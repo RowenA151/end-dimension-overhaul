@@ -1,0 +1,15 @@
+# Overview and a first session
+
+_Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
+
+The mod replaces the End with a dimension eight times the Overworld's scale, organised into regional clusters: a dragon's island (the Eyrie) ringed by satellite islands, all inside the dragon's domain, with vast Wastes between clusters. Each cluster corresponds to a star-shaped group of strongholds in the Overworld at one eighth the spacing. Two travel networks sit on top. The portal network is player-built: paired physical portals that link satellites to the Eyrie, Eyries to bases, and anything to anything once players start carrying them. The Lattice is ancient: a transit dimension reached through rare First Hubs in the Wastes, where a player crosses hundreds of thousands of blocks in minutes and, with the right potion, arrives in the Overworld at the same coordinates.
+
+The dragon is not the point. Leaving it alive keeps a thriving domain that pays out services: tempering, falling XP, scales, breath, intact cities. Killing it pays out objects: its heart, head, wings, hoard and scales, and lights every link on its island at once, at the cost of watching the domain die around you. The deeper game is building and maintaining a portal network across many clusters while slowly learning what the First were.
+
+## A first session
+
+You follow Eyes of Ender and they lead you not to a stronghold but to something smaller a few hundred blocks short of one: a trial-chamber-style ruin with an End aesthetic. You clear it. The construct in its last room drops a key. Behind the dragon-motif door the vault ejects a physical map, a 32:1 rendering of an island cluster with a dragon on the central island, and the 2×2 frame in the next room already has two Eyes in it. You add two more.
+
+You arrive in a quiet room on a satellite island. Outside, breath clouds drift at mid-height and the horizon shimmers like the inside of a dome. The map says the Eyrie is to the northeast, and the dark chained frame in the corner of the room matches a mark on it. You put the key to the frame; it lights, and its partner lights somewhere you can't see. You step through onto the Eyrie. The dragon is overhead. Lightning walks across the pillars. Everything around the perch is alive: slow creatures grazing the clouds with their mouths open, serpents in the breath, glowing growth on every surface. You deploy nothing, because you have no elytra, but you learn fast what the posts with chains do to anyone who tries.
+
+You leave through the link, come back with friends, and one night you kill it. The storm collapses into a fog you can bottle. Every frame on the island snaps its chains and lights in sequence. The vault under the perch opens for each of you once. The heart is in your hand, and everything around you has started to shiver. Back in the Overworld, people look up and see a radial pattern of stars where there was nothing. Your network is visible from home.

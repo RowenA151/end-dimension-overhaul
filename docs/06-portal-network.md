@@ -1,0 +1,37 @@
+# The portal network
+
+_Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
+
+Portals (working name Phase Links; see Naming) are paired physical objects. A portal is a single block with a block entity and a dyeable frame model; it is mined with a diamond pickaxe and carried as an item, so players relocate them, build personal networks, trade them, and connect a base directly to any place they have reached. Portals are blast-proof and piston-immovable; only mining moves them. JADE shows the pickaxe requirement, and satellite arrival rooms contain a broken frame as the narrative hint.
+
+## The Homing Tether
+
+A pair is one item until placed. Placing it puts the Anchor in the world and hands the player the Tether, a normal item with no restrictions: drop it, store it, trade it, die with it. Every pair carries a pair id and a generation number. Sneak + right-click an Anchor whose partner is not placed and it recalls: a fresh Tether is minted at the Anchor, the generation increments, and every older Tether with that pair id becomes a Severed Tether, inert, with a tooltip naming the Anchor that reclaimed it. Recall is the only rule; its cost is the walk back to the Anchor, and it never has to fight a death or inventory mod. Whichever half is placed is the Anchor, so mining one side of a placed pair makes the other side the Anchor. Losing both loose halves loses the pair. Two orphaned halves placed adjacent and struck with the Tuning Fork become a new pair. A pair with a loose Tether renders in the sky as a flickering star at the Anchor's position.
+
+One saved-data registry keyed by pair id holds each half's state (placed at dimension and position, or loose with generation). Placement, mining, tuning, recall and death all write to it; the sky, the orphan tint and JADE read from it. The item carries only pair id and generation.
+
+## Activation and travel
+
+Throw an ender pearl through the frame to travel. One pearl per player per trip. Animals and mobs pass; anything leashed to the player passes at one pearl each. Pearls are renewable through Endermen, and Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes form a closed economy.
+
+## Tuning
+
+By default a pair connects only within the End. To use one across dimensions, tune the pair with the Tuning Fork and a dimension material: Ancient Debris for the Nether, a Diamond for the Overworld, an Eye of Ender for the End (the default), an Echo Shard for a Dead First Space pocket. Tuning applies to the pair and can be done on the Anchor block or the Tether item; retuning overwrites and the old material is not returned.
+
+## Degradation and repair
+
+Each mine-and-place after the first on each side adds visible damage, three crack stages like an anvil. After a configurable count (default six moves) the portal becomes a Broken Portal item, unusable until repaired, never destroyed. Repair is the XP Altar, a rare naturally generated structure that absorbs nearby sculk as fuel. Degradation and the altar ship together. Recall is not a placement and adds no damage.
+
+## Supply
+
+Portals come from satellite structures, the main stronghold's portal room and the Eyrie Vault, and they are craftable, but very expensively and never before a first End visit: the recipe includes two Lodestones as the paired anchors and an End-only ingredient (a shulker shell or a bottle of breath) so a portal is a way back, never a way in. Scarcity is what makes placement and degradation matter; the recipe sits behind config until playtesting says otherwise.
+
+## Permanence
+
+A link travelled in both directions never shuts off again, whatever happens to the dragon. Links never travelled bidirectionally re-chain when a dragon is resummoned.
+
+## The sky
+
+As the server unlocks portals, lights appear in the Overworld night sky: a live map of the whole network, the same for every player, from the viewer's position. Angular position is compass direction in the End; elevation is distance, with the zenith at the viewer's own Overworld position × 8 (nearby links high, distant ones toward the horizon). Portals in tuned dimensions project to End space (Overworld × 8, Nether × 64). Nodes within about 2° merge. Satellite links are small dim white, Eyrie links medium purple, First Hubs large amber. State is colour: green tint moved to the Overworld, dim grey inside an active domain, red tint orphaned, flickering for a loose Tether. A spyglass zooms to a light and may reveal its type; the amethyst-enhanced spyglass filters by type and extends range.
+
+The server sends each player the raw graph and the client renders it in a custom Overworld sky layer drawn after the stars, respecting rain, moon and daylight; the graph updates about once a minute and on unlock, move or destroy events. The End sky does not show the network; inside, you navigate by the Chart.

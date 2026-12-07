@@ -1,0 +1,27 @@
+# End Cities, loot and storage
+
+_Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
+
+## The No-GUI rule
+
+Nothing that generates in the End opens a screen. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space.
+
+## Two city states
+
+Domain End Cities generate inside or at the edge of active domains, vanilla in layout and function: shulkers present and hostile, ships with elytra, full loot in vaults. The domain's atmosphere preserves them. Decaying End Cities generate in the Wastes and are what a Domain City becomes once its dragon dies and the days pass: towers truncated, bridges broken, purpur degraded into a crumbled variant, shulkers absent or shellless, ships crashed and mostly stripped, void-tear pools seeping up through the lower levels, First architecture growing on the purpur. Both are one structure set with two processors; the registry picks the state at generation and the Destabilised timers carry a city from one to the other at runtime.
+
+Elytra remain tied to ships, with the distribution widened slightly: Domain City ships at normal rates, and damaged elytra on crashed Decaying City ships, so the kill is the clean route to flight rather than the only one. The Dragonwing Elytra sits above both.
+
+## Loot
+
+Diamond armour and weapons, iron and other basic materials are removed; players reaching End Cities already have that gear. Loot shifts to enhancement and resources: Void Enchantments, smithing templates, energy-dense materials (nether stars rarely, XP bottles, glowstone, redstone, wither skulls, mob heads, breath), End materials (chorus, shulker shells), and First-adjacent materials (sealed First Liquid, architectural fragments). Decaying City loot is in damaged vaults and in fragment blocks on the ground that break into drops, never item entities, and skews toward energy-dense materials and First Liquid.
+
+A Void Enchantment is a physical item for a specific enchantment at a specific level. Right-click it on a held item and that enchantment goes one level above max; the book step is gone because vanilla anvils clamp above-max levels. An allow-list keeps it to enchantments where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing) and excludes binary ones (Mending, Silk Touch, Infinity, Channeling). Both city types hold a one-time enchanting altar on the same code path: in a Domain City the altar's rune and crystal colour say which enchantment it applies, in a Decaying City the effect is randomised from a weighted pool. One use each. The ceiling is always one above vanilla max, or one above a modded ceiling if a mod raises it, so the altar is always the top option. Crystal tempering (proposed) is the repeatable source and lives with the dragon.
+
+Smithing templates: End trim templates ship; an End upgrade material is Dragon Scale (proposed property: immunity to shulker levitation and breath damage, with a full set shortening chain drag). An "Anchored" upgrade that keeps gear out of void tears is the fallback if scales prove too strong.
+
+## Ender Relay and Ender Bundle
+
+The Ender Relay is a naturally generated structure in the Wastes and at village edges, not a craftable block. Crouch + right-click deposits the held stack; right-click retrieves the most recently deposited; one in, one out, no screen. Inside an active domain every Relay shares one communal pool capped at 27 stacks (refusals are visible), so a server coordinates; outside, a Relay is personal. Communal scoping is a config, on by default for private servers. A domain's clearance turns its Relays personal.
+
+The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Echo Shard and a First architectural fragment, drawing on the same personal pool as out-of-domain Relays, with limited capacity and no access to a domain's communal pool. The First used similar resonant containers between their wells. Deferred past the first playable.
