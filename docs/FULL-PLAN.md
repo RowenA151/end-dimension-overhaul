@@ -1,6 +1,6 @@
+# End Dimension Overhaul Design
 
 _The complete End Dimension Overhaul design (consolidated design doc v2, 2026-10-01) in one file, unabridged. The same text is split by feature area in [docs/](./). The Bestiary has the per-entity detail: [bestiary/](../bestiary/README.md)._
-# End Dimension Overhaul Design
 
 Oct 1, 2026 · @Rowen
 
