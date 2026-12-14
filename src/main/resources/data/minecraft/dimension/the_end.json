@@ -8,7 +8,8 @@
       "grove": "endoverhaul:chorus_grove",
       "margin": "endoverhaul:first_margin",
       "wastes": "endoverhaul:end_wastes",
-      "deep": "endoverhaul:void_kelp_forest"
+      "deep": "endoverhaul:void_kelp_forest",
+      "shelf": "endoverhaul:crystal_shelf"
     }
   }
 }

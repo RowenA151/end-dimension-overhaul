@@ -46,4 +46,20 @@ class EndZonesTest {
                 }
         }
     }
+
+    @Test
+    void theCrystalShelfIsTheOuterWastesBandAndCanBeTurnedOff() {
+        ClusterLattice l = new ClusterLattice(3, S);
+        Cluster c = l.cluster(0, 0);
+        int e = S.endScale();
+        double r = c.domainRadius();
+        java.util.function.DoubleFunction<EndZones.Zone> at = past -> EndZones.zone(l, (c.centerX() + r + past) * e, c.centerZ() * e, 60, 600, 400);
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.WASTES, at.apply(300));
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.SHELF, at.apply(450));
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.DEEP, at.apply(650));
+        // At or past deepWastes there is no Shelf; below the margin it starts just past the margin.
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.WASTES, EndZones.zone(l, (c.centerX() + r + 450) * e, c.centerZ() * e, 60, 600, 600));
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.MARGIN, EndZones.zone(l, (c.centerX() + r + 30) * e, c.centerZ() * e, 60, 600, 10));
+        org.junit.jupiter.api.Assertions.assertEquals(EndZones.Zone.SHELF, EndZones.zone(l, (c.centerX() + r + 70) * e, c.centerZ() * e, 60, 600, 10));
+    }
 }

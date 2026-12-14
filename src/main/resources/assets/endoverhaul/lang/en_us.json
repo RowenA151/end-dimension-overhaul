@@ -225,5 +225,10 @@
   "message.endoverhaul.bundle.full": "The bundle can't start another stack (%s, fills to %s)",
   "message.endoverhaul.bundle.out": "From your ender chest (%s stacks left, bundle fills to %s)",
   "message.endoverhaul.bundle.empty": "Your ender chest is empty",
-  "message.endoverhaul.bundle.nothing": "Hold something in your other hand to put in"
+  "message.endoverhaul.bundle.nothing": "Hold something in your other hand to put in",
+  "block.endoverhaul.shelf_crystal": "Shelf Crystal",
+  "tooltip.endoverhaul.shelf_crystal": "Grows in spires on the Crystal Shelf, far out in the Wastes",
+  "block.endoverhaul.drift_crystal": "Drift Crystal",
+  "tooltip.endoverhaul.drift_crystal": "Grown on the Crystal Shelf, it makes all near it fall slowly; once moved, it only glows",
+  "biome.endoverhaul.crystal_shelf": "Crystal Shelf"
 }

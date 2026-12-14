@@ -1262,7 +1262,7 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
-        add.accept(new Check("End biomes follow distance from the domain: Chorus Grove, First Margin, End Wastes, then Void Kelp Forest with tendrils", () -> {
+        add.accept(new Check("End biomes follow distance from the domain: Chorus Grove, First Margin, End Wastes, Crystal Shelf, then Void Kelp Forest with tendrils", () -> {
             var c = l.cluster(0, 0);
             int es = l.settings().endScale();
             java.util.List<String> seen = new java.util.ArrayList<>();
@@ -1272,8 +1272,9 @@ public final class SmokeTest {
                 String b = end.getBiome(BlockPos.containing(ox * es, 64, oz * es)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
                 if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(b)) seen.add(b);
             }
-            require(seen.size() >= 3 && seen.size() <= 4 && seen.get(0).equals("chorus_grove") && seen.get(1).equals("first_margin") && seen.get(2).equals("end_wastes")
-                    && (seen.size() == 3 || seen.get(3).equals("void_kelp_forest")), "walking out of the domain met " + seen);
+            require(seen.size() >= 3 && seen.size() <= 5 && seen.get(0).equals("chorus_grove") && seen.get(1).equals("first_margin") && seen.get(2).equals("end_wastes")
+                    && (seen.size() < 4 || seen.get(3).equals("crystal_shelf")) && (seen.size() < 5 || seen.get(4).equals("void_kelp_forest")),
+                    "walking out of the domain met " + seen);
             // Tendrils hang under deep-Wastes islands.
             var rnd = new java.util.Random(7);
             int tendrils = 0, tried = 0;
@@ -1291,6 +1292,48 @@ public final class SmokeTest {
             require(tried > 0, "found no deep-Wastes island to look under");
             require(tendrils > 0, "no tendrils under " + tried + " deep-Wastes island chunks");
             EndOverhaul.LOGGER.info("SMOKE Biomes walking out: {}; {} tendril blocks found after {} island chunks", seen, tendrils, tried);
+        }));
+        add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
+            var rnd = new java.util.Random(17);
+            int crystals = 0, tried = 0;
+            BlockPos drift = null;
+            for (int i = 0; i < 60000 && tried < 60 && drift == null; i++) {
+                int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 20) continue;
+                boolean inner = true; // away from the band's edges, where biome blending may differ
+                for (int dx = -16; dx <= 16 && inner; dx += 32)
+                    for (int dz = -16; dz <= 16 && inner; dz += 32)
+                        inner = io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x + dx, z + dz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                                == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF;
+                if (!inner) continue;
+                String b = end.getBiome(new BlockPos(x, 64, z)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+                require(b.equals("crystal_shelf"), "a Shelf-zone column at " + x + ", " + z + " has biome " + b);
+                tried++;
+                var ch = end.getChunk(x >> 4, z >> 4);
+                for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
+                        ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
+                    var st = ch.getBlockState(q);
+                    if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
+                    else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())) drift = q.immutable();
+                }
+            }
+            require(tried > 0, "found no Crystal Shelf island");
+            require(crystals > 0, "no crystal spires on " + tried + " Shelf island chunks");
+            require(drift != null, "no Drift Crystal on " + tried + " Shelf island chunks");
+            server.managedBlock(() -> server.getPendingTasksCount() == 0);
+            final BlockPos d = drift;
+            require(io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, d), "a Shelf Drift Crystal at " + d + " is inactive");
+            require(io.github.rowena151.endoverhaul.shelf.DriftFields.fieldAt(end, d.offset(3, 2, 0)).filter(d::equals).isPresent(),
+                    "no field 3 blocks from the Drift Crystal at " + d);
+            // Inside a domain a Drift Crystal does nothing: the Eyrie is the heart of one.
+            var c0 = l.cluster(0, 0);
+            require(!io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, BlockPos.containing(c0.centerX() * l.settings().endScale(), 80, c0.centerZ() * l.settings().endScale())),
+                    "a Drift Crystal at the Eyrie would make a field");
+            EndOverhaul.LOGGER.info("SMOKE Crystal Shelf: {} crystal blocks, Drift Crystal at {} after {} island chunks", crystals, d, tried);
         }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());

@@ -91,6 +91,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
+    private static final ModConfigSpec.IntValue SHELF_START;
+    private static final ModConfigSpec.IntValue SHELF_RADIUS;
+    private static final ModConfigSpec.DoubleValue SHELF_GRAVITY;
+    private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
+    private static final ModConfigSpec.IntValue SHELF_SPIRES;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
@@ -439,6 +444,14 @@ public final class EndOverhaulConfig {
         BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
                 .defineInRange("deepWastes", 600, 1, 100000);
         GROVE_FOG = b.comment("How far you can see inside a Chorus Grove, blocks (reduced visibility).").defineInRange("groveFogDistance", 48, 8, 1024);
+        SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
+                .defineInRange("crystalShelf", 400, 1, 100000);
+        b.pop();
+        b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
+        SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
+        SHELF_GRAVITY = b.comment("Gravity inside a field, as a fraction of normal (0.25: a quarter).").defineInRange("fieldGravity", 0.25, 0.05, 1.0);
+        SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
+        SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
         b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
@@ -732,6 +745,11 @@ public final class EndOverhaulConfig {
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
     public static int biomeMargin() { return safe(BIOME_MARGIN, 60); }
+    public static int shelfStart() { return safe(SHELF_START, 400); }
+    public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
+    public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
+    public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
+    public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 48); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
