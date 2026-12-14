@@ -30,6 +30,11 @@ public final class ModPotions {
     public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_DOUBLE = EFFECTS.register("dimensional_phase_double", () -> new DimensionalPhaseEffect(EndOverhaulConfig::doubleCharge));
     public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_TRIPLE = EFFECTS.register("dimensional_phase_triple", () -> new DimensionalPhaseEffect(EndOverhaulConfig::tripleCharge));
 
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.DestabilisedEffect> DESTABILISED = EFFECTS.register("destabilised",
+            () -> (io.github.rowena151.endoverhaul.effect.DestabilisedEffect) new io.github.rowena151.endoverhaul.effect.DestabilisedEffect()
+                    .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, EndOverhaul.id("destabilised_slow"), -EndOverhaulConfig.destabilisedSlow(),
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", PHASE);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", PHASE_HALF);

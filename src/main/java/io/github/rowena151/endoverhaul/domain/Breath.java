@@ -49,7 +49,12 @@ public final class Breath {
             // Each player gets one chance per interval, or per Roost interval while in the Roost.
             if (p.isSpectator() || (t + p.getId()) % roostInterval != 0) continue;
             Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
-            if (c == null) continue;
+            if (c == null) {
+                // A placed Heart's mini-domain breathes too, at the domain edge's rate.
+                if ((t + p.getId()) % interval == 0 && Destabilisation.inHeartZone(level, p.position())
+                        && level.random.nextDouble() < EndOverhaulConfig.breathChance()) settle(level, p.blockPosition());
+                continue;
+            }
             int e = EndLattice.get(level.getServer()).settings().endScale();
             int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
             boolean roost = io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1],

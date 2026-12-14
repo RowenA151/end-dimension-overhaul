@@ -29,6 +29,11 @@ public final class ModDomain {
             () -> new ChainPostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops()
                     .strength(6.0F, 6.0F).sound(SoundType.CHAIN).lightLevel(s -> 3).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.DragonHeartBlock> DRAGON_HEART = BLOCKS.register("dragon_heart",
+            () -> new io.github.rowena151.endoverhaul.block.DragonHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
+                    .strength(5.0F, 1200.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 10).noOcclusion().forceSolidOn()
+                    .pushReaction(PushReaction.BLOCK)));
+
     public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
     public static final ResourceKey<PoiType> CHAIN_POST_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE,
             ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "chain_post"));
@@ -46,5 +51,6 @@ public final class ModDomain {
         Grounding.register();
         io.github.rowena151.endoverhaul.domain.Breath.register();
         io.github.rowena151.endoverhaul.domain.DomainSync.register(bus);
+        io.github.rowena151.endoverhaul.domain.Destabilisation.register();
     }
 }
