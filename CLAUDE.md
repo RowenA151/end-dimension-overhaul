@@ -1,0 +1,17 @@
+# End Dimension Overhaul: notes for agents
+
+NeoForge 1.21.1 mod (mod id `endoverhaul`, package `io.github.rowena151.endoverhaul`), JDK 21, ModDevGradle.
+The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design.
+
+## Build and test
+- `./gradlew build`: compile + JUnit tests (`src/test`, pure logic: lattice, scaling).
+- `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in
+  `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
+- `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
+- Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
+
+## Rules
+- Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
+- World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
+- Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
+- New items get one-line tooltips and never a GUI.

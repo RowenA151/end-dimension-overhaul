@@ -1,0 +1,33 @@
+package io.github.rowena151.endoverhaul;
+
+import com.mojang.logging.LogUtils;
+import io.github.rowena151.endoverhaul.command.EndOverhaulCommands;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.slf4j.Logger;
+
+@Mod(EndOverhaul.MODID)
+public final class EndOverhaul {
+    public static final String MODID = "endoverhaul";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public EndOverhaul(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.STARTUP, EndOverhaulConfig.STARTUP_SPEC);
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
+                EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> EndLattice.clearActiveSeed());
+    }
+
+    public static net.minecraft.resources.ResourceLocation id(String path) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
+}
