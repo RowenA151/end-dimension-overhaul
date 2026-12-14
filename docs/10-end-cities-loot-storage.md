@@ -4,7 +4,7 @@ _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated
 
 ## The No-GUI rule
 
-Nothing that generates in the End opens a screen. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space.
+Nothing that generates in the End opens a screen, and nothing the mod adds opens one anywhere. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space.
 
 ## Two city states
 
@@ -18,7 +18,7 @@ Diamond armour and weapons, iron and other basic materials are removed; players 
 
 A Void Enchantment is a physical item for a specific enchantment at a specific level. Right-click it on a held item and that enchantment goes one level above max; the book step is gone because vanilla anvils clamp above-max levels. An allow-list keeps it to enchantments where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing) and excludes binary ones (Mending, Silk Touch, Infinity, Channeling). Both city types hold a one-time enchanting altar on the same code path: in a Domain City the altar's rune and crystal colour say which enchantment it applies, in a Decaying City the effect is randomised from a weighted pool. One use each. The ceiling is always one above vanilla max, or one above a modded ceiling if a mod raises it, so the altar is always the top option. Crystal tempering (proposed) is the repeatable source and lives with the dragon.
 
-Smithing templates: End trim templates ship; an End upgrade material is Dragon Scale (proposed property: immunity to shulker levitation and breath damage, with a full set shortening chain drag). An "Anchored" upgrade that keeps gear out of void tears is the fallback if scales prove too strong.
+Smithing templates: End trim templates ship. The End upgrade is Anchored, applied with a Dragon Scale and the Anchored template on any tool, weapon or armour piece. An Anchored item cannot be lost to the End: dropped into void tears or the void it floats at the surface instead of vanishing, and it never despawns in the End. It adds no combat stats, so the kill's reward stays an object rather than a power spike.
 
 ## Ender Relay and Ender Bundle
 

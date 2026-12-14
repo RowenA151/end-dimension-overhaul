@@ -11,7 +11,6 @@ Biomes follow a distance-from-domain rule rather than noise, which makes the wor
 | First Margin | Domain edges | Transitional; degrading wells, the First venturing in after a clearance | Committed |
 | Crystal Shelf | Outer Wastes | Large crystal formations, low-gravity pockets | Deferred |
 | Void Kelp Forest | Deep Wastes | Void Drifter habitat; tall void-tendrils hanging from islands | Committed |
-| Still Reaches (was Balloon Fields) | Outer Wastes | Slow silent floating forms; drifting island clusters; atmosphere, not interaction | Deferred |
 | Inverted Shelf | Deep Wastes, rare | Gravity reversed locally; islands grow down from a ceiling layer | Deferred |
 
-Gravity biomes stay out of domains. Within a domain the world behaves predictably; the esoteric biomes are rewards for the open void, they are the most engine-hostile item in the design, and none of them block a playable build. Some deep-Wastes biomes hold First Hub portals embedded in terrain.
+Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, alive dimension, and the End's outer Wastes should be emptier, not cuter. Gravity is done with bounded field volumes saved with the generated island group, never a biome-wide rule: an entity inside the volume gets reduced or reversed gravity, outside it nothing changes. Gravity biomes stay out of domains. Within a domain the world behaves predictably; the esoteric biomes are rewards for the open void, they are the most engine-hostile item in the design, and none of them block a playable build. Some deep-Wastes biomes hold Lattice Gate portals embedded in terrain.

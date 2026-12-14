@@ -10,7 +10,7 @@ First, the Origin. The First lived at wells of their own liquid in a dimension w
 
 Then the dragons. Dragons stabilised reality wherever they roosted. For the First inside a new domain this was a slow catastrophe: their wells decayed to void tears and they began to lose their shape. Before they finished, they built. The purpur cities are the First's last work, cruder and heavier than their old geometry because they were building in stable space for the first time, and the ships were how they moved between islands under a sky that suddenly had dragons in it. Then they lost themselves. Endermen are what they became: the stretched form compressed, the phase-walk collapsed into teleportation, the water weakness, the picking up of blocks as a residual building instinct, the speech that is the old language played backwards. Shulkers are the domain-evolved defenders left behind in the cities, and the cities survive only where the stability that shaped them survives.
 
-The escape. Some First tried to leave. They reached the Deep Dark of the Overworld and built the Ancient Cities, and at the center of each they built a portal home. It half-worked: the portals reach Dead First Space, cold pockets of their own geometry, and no further. The Ancient Cities are tombs of an attempt. Sculk in the Overworld is their residue; the Warden is residue given shape, which is why it hesitates at an Echo Shard; Echo Shards are what a First leaves when it finally fades, which is why a Recovery Compass finds what was lost.
+The escape. The End was the First's home. When the dragons took it, some of them left. They reached the Deep Dark of the Overworld and built the Ancient Cities, and at the center of each they built a great frame pointing onward, somewhere further than the End: the place the souls go, which Mojang will open as the Sift. The story never says whether any First arrived. Beside each great frame they kept a small frame of their own, and those reach only the Dead Lattice, cold pockets of their own geometry, and no further. The Ancient Cities are waystations of an exodus, and the End is the home they left behind. Sculk in the Overworld is their residue; the Warden is residue given shape, which is why it hesitates at an Echo Shard; Echo Shards are what a First leaves when it finally fades, which is why a Recovery Compass finds what was lost.
 
 The builders. Overworld people found Eyes of Ender and learned where they pointed. They mapped a cluster, built entry points around it, and left survey stations with a chart of the islands and a dragon on the vault door, because they knew what was there. The strongholds are theirs, and the Threshold Keepers are the guards they left.
 
@@ -20,7 +20,7 @@ The builders. Overworld people found Eyes of Ender and learned where they pointe
 | --- | --- |
 | Enderman sounds are reversed speech | The old language, degraded; the First speak the original |
 | Endermen hate water, teleport, carry blocks | Phase collapse, void nature, a building instinct that outlived the builder |
-| The Ancient City frame, Echo Shards, the Recovery Compass | The failed portal home; what a fading First leaves; a First artifact that finds what is lost |
+| The Ancient City frame, Echo Shards, the Recovery Compass | The First's door onward (vanilla's to open, likely to the Sift); what a fading First leaves; a First artifact that finds what is lost |
 | Sculk spreads on death; the Warden is sculk | First residue; residue given shape |
 | Phantoms, insomnia, cats | Wyrm shadows bleeding through a thinned boundary; cats sense presences; in the End the shadows need no insomnia |
 | Phantom Membrane repairs elytra | End material repairing End material |
@@ -31,3 +31,7 @@ The builders. Overworld people found Eyes of Ender and learned where they pointe
 | The End Poem | Plays on a player's first passage through an Eyrie link after a kill; its long dream reads better in an End you live in |
 
 The Eye above the Lattice has no lore, here or anywhere, and gets a codename in the source so it cannot leak through a tooltip, an advancement or a changelog.
+
+## The Sift
+
+The lore is written so that Mojang's Sift (2027) confirms it rather than breaks it. The Sift's flora grows from red sculk and its story is about souls and a portal found deep underground; in this mod's reading the red sculk is First residue changed by souls, and the Sift is where the First were going. Nothing in the mod's text names the Sift. If Mojang opens the Ancient City frame to somewhere else, the reading still holds: the frame was their door onward, and the End was home.

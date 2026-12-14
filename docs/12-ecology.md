@@ -14,7 +14,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Deferred |
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Deferred |
 | End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Deferred |
-| Chorus Crawler | 2 | Colony creature on chorus; pearl-fed it grows an amethyst-cored chorus tree | Deferred |
+| Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it | Deferred |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Committed |
@@ -24,11 +24,11 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Committed |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
-| Threshold Keeper | Overworld | Satellite miniboss construct; drops the Trial Key | Proposed |
+| Threshold Keeper | Overworld | Satellite miniboss construct; drops the Trial Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a village within \~2,000 blocks; pocket portal if framed | Committed |
 | Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 
-Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; Chorus Fruit on a Stick steers a ridden Drifter like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. Void Shard to Prismarine conversion is open and, if kept, one-way and lossy.
+Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; Chorus Fruit on a Stick steers a ridden Drifter like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.

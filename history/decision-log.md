@@ -93,3 +93,39 @@ Explicitly out: dragon pet; anything the kill would gate that the design promise
 - Per-cluster dragon fight is the riskiest engineering item; build early.
 - Lore addition: the First, mid-corruption inside newly stabilised domains, built the End Cities before becoming Endermen.
 - Build order: 37 increments in 7 milestones (M0–M6); M0–M2 are playable with no dragon.
+
+## Final decisions (2026-12-14)
+
+Rowen reviewed the plan against Mojang's Sift (announced 2026-09-26, due 2027) and decided the first group below. Rowen then asked Claude to make every remaining decision in line with the theme and finalize the plan; the second group is those calls, each with its reason. Nothing in the design is open now ([resolved questions](../docs/18-resolved-questions.md)).
+
+Decided by Rowen
+- Cut the vanilla dragon; each cluster has a new dragon entity on the vanilla model. Reason: vanilla's dragon AI and fight are hard-wired to (0, 0).
+- Accept the Sift risk to the Ancient City lore. The End becomes the First's home before they moved on, and the Ancient City frame is their door onward (likely the Sift).
+- Mod items may carry tooltips but nothing ever opens a screen.
+- Existing worlds are out of scope.
+- Accept all review picks (4k spacing settled, Enderman stare threshold and head pacification, crystal tempering, Threshold Keeper, Anchored scale upgrade, Ancient City work built last, the Sift ideas), except the name: keep Rift Gate. Rift Gate is the player portal; Anchor and Tether name its halves.
+- Add a sound plan.
+
+Decided by Claude on Rowen's instruction (reason after each)
+- The mod never touches the Ancient City's central frame; the Dead Lattice portal is a side frame beside it. Leaves Mojang's frame free so the Sift can't break the mod.
+- Lore never names the Sift. Keeps it true whatever Mojang does.
+- Rift Gate recipe ships enabled: Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian, one pair. "Very, very expensive" means a Wither per gate; shells keep it a way back, never a way in.
+- Recall works even while another player holds the Tether; public preset refuses. Recall is the one rule and should not have exceptions by default.
+- Private and public server presets (gate destruction, recall, Heart removal, communal Relay). Player agency stays the default without letting one player seal a gate for a public server.
+- End Remastered not supported. It replaces the same stronghold and eye loop.
+- Well Heart shriek: Darkness and a phase-away, the village's First gone for a day, no damage. "The dimension does not punish; it just becomes less", and the First's only hostility stays reserved for Aberrants.
+- Offering table written down with usual and occasional responses and hidden modifiers. Lets it be built and tuned while players still only see patterns.
+- Dragonwing Elytra: 864 durability, 4× domain drain, membrane 50%, scale 25%. Twice an elytra outside, half an elytra's life inside a domain.
+- Dragon Scale upgrade is Anchored (items can't be lost to the void) with no combat stats. Keeps the kill's reward an object, not a power spike.
+- Eyrie Vault always has a Rift Gate pair and a Drifting Ender Eye, plus two rolls. The kill should always open the network and the Lattice path.
+- Destabilised timers in in-game time (Grazers 5 min, Wyrms 1 day, coral 2 days, shulkers 7 days, cities 10 days), computed from the clear tick. Readable in one play session for Grazers, a week for cities; correct even in unloaded chunks.
+- Spatial Anchoring extended tier dropped; Void Shard and its prismarine conversion cut; Chorus Crawler cut; Still Reaches cut; large chorus trees worldgen-only. Fewer items and less whimsy; the Sift will own whimsy.
+- End Respawn Anchor recipe: Creaking Heart, four Echo Shards, four Crying Obsidian. Echoes vanilla's anchor and the "remembers you" idea.
+- Gravity done with bounded field volumes; still deferred. Contains the most engine-hostile feature.
+- Enderman phased movement cut; their language lives in the sound plan.
+- Breath tide: the domain cloud rises and falls with the moon (Y 144–176). Borrows the Sift's tides as a navigation skill.
+- Sift slot reserved at Overworld tier with its own tuning material and a pink sky colour. Ready the day it ships.
+- Names final: Lattice Gate (was First Hub), the Dead Lattice (was Dead First Space), Threshold Ruins.
+- Teaching through ruin murals, one-line tooltips and advancements. No text explains lore.
+- Performance budget per system added. A 32,000-block dimension has to make the void cheap.
+- Releases: M0–M2 ship as a travel release; the sky moves to the end of M3. Art is vanilla-derived until M3, then original per milestone. Build on NeoForge 1.21.1 through M3, then decide on a port once the Sift's entry is known.

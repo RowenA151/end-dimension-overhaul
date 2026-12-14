@@ -96,18 +96,18 @@ _Derived variant (Shulker) · Hostile · **Committed**_ — What a shulker becom
 - Committed with the Decaying City work; needs a model without the shell.
 
 ## Ender Dragon (per cluster)
-_Vanilla, behaviour changed · Boss · **Core**_ — One per cluster. An environmental feature with consequences, not a quest.
+_New entity on the vanilla model · Boss · **Core**_ — One per cluster. An environmental feature with consequences, not a quest.
 
-**Look.** Vanilla Ender Dragon; same entity, a new per-cluster fight controller and new domain behaviours.
+**Look.** The vanilla Ender Dragon's model and textures on a new entity with its own AI, its own per-cluster fight controller and its domain behaviours. The vanilla dragon never spawns in this End.
 
 **Habitat.** The Eyrie at the center of every cluster. Its domain covers all satellites plus ~2,000 End blocks beyond.
 
-**Field notes.** The fight is vanilla-style with domain and crystal mechanics layered on. It is never required to use the Eyrie as a hub, only to light every link at once and to lift the grounding. Proposed: the dragon has a job in its ecosystem. It patrols and perches, its flyovers thicken breath along its routes, and it replants Chain Posts that players have broken.
+**Field notes.** The fight is vanilla-style with domain and crystal mechanics layered on. It is never required to use the Eyrie as a hub, only to light every link at once and to lift the grounding. The dragon has a job in its ecosystem. It patrols and perches, its flyovers thicken breath along its routes, and it replants Chain Posts that players have broken.
 
 **Behaviours**
-- Patrol and perch cycle over the Eyrie and its satellites (proposed).
-- Flyovers deposit breath clouds along the route (proposed).
-- Replants broken Chain Posts slowly (proposed).
+- Patrol and perch cycle over the Eyrie and its satellites.
+- Flyovers deposit breath clouds along the route.
+- Replants broken Chain Posts slowly.
 - Roars when a player deploys elytra inside the domain.
 - On death: domain clears, every Eyrie link unlocks in sequence, gateways do not spawn.
 - Resummon: see [docs/05-the-dragon.md](../docs/05-the-dragon.md). Since 2026-09-30 the Dragon Heart on the pedestal plus crystals on the pillars is the resummon key, and the heart is not consumed; the egg is a trophy and compass.

@@ -4,6 +4,12 @@ _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated
 
 Seven milestones, each testable on its own, ordered so nothing waits on an unbuilt system and the riskiest engineering (the per-cluster dragon fight) lands as early as its dependencies allow. M0 through M2 are playable with no dragon: enter the End through a cluster, travel by portal, come home by the void. Target platform is NeoForge 1.21.1. An admin command set (dump the lattice, teleport to cluster N, force a domain state, light every link, spawn a portal at a crack stage) and a config surface for every number in this document are part of M0, because a 32,000-block dimension cannot be tested by walking.
 
+Releases follow the milestones. M0 to M2 ship on their own as the travel release: clusters, entry, Rift Gates and the void, with no dragon and no sky. The sky map (increment 16) moves to the end of M3, after the dragon fight, because it is a big rendering job that the travel loop does not need to be fun. M3 adds dragons and the sky, and each later milestone is its own update.
+
+Art and sound are produced in two passes. Until M3, every new block, item and mob uses retinted and recombined vanilla textures and layered, re-pitched vanilla sounds, so nothing waits on art. From M3 on, each milestone carries its own original pixel art and sound work before release, following the sound plan.
+
+The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how the Sift is entered, decide whether to port before M4. The Dead Lattice (increment 35) is built last in M5 so the Ancient City work follows whatever vanilla does with that frame.
+
 | # | Increment | Depends on | Done when |
 | --- | --- | --- | --- |
 | M0 | Foundation |  |  |
@@ -24,9 +30,8 @@ Seven milestones, each testable on its own, ordered so nothing waits on an unbui
 | 13 | Tuning Fork, Nether and Overworld tuning | 11 | Base-to-Eyrie link works |
 | 14 | Degradation, Broken Portal, XP Altar | 11 | Sixth move cracks, seventh breaks, altar repairs |
 | 15 | Pre-placed satellite-to-Eyrie pairs, chained state, key unlock | 8, 11 | Key on the satellite half lights its Eyrie partner |
-| 16 | Sky: graph sync, Overworld sky layer, colours, merging, spyglass | 11 | A friend at home sees the new link |
 | M3 | Dragons and domains |  |  |
-| 17 | Per-cluster fight controller, scoped boss bar, kill unlocks all, gateways retired | 8, 15 | Two clusters, two live dragons, two independent fights |
+| 17 | Custom dragon entity (vanilla model, new AI) + per-cluster fight controller, scoped boss bar, kill unlocks all, gateways retired | 8, 15 | Two clusters, two live dragons, two independent fights |
 | 18 | Domain runtime: boundary cloud, Chain Posts, breath, Grounded and The Air Clears | 1, 17 | Fly under the layer near a post and get pulled; above it, don't; break the posts and fly |
 | 19 | The Roost: density, storm, falling XP, scale shedding | 17, 18 | Standing in the Roost for an hour pays |
 | 20 | Kill rewards: Heart, Head, Wings, Eyrie Vault, bulk scales, first-kill XP | 17 | Every object drops; vault opens once per player |
@@ -34,19 +39,20 @@ Seven milestones, each testable on its own, ordered so nothing waits on an unbui
 | 22 | Resummon with the Heart; permanence rule; colonist conversion | 17 | Heart stays on the pedestal; un-travelled links re-chain |
 | 23 | Egg pulse and Draconic Compass | 17 | Both find a live dragon |
 | 24 | Potion of Ascent | 18 | Flight above the layer; safe landing on expiry |
-| 25 | Enderman stare threshold and dragon-head pacification (if adopted) | — | No dependencies |
+| 25 | Enderman stare threshold and dragon-head pacification | — | No dependencies |
+| 16 | Sky: graph sync, Overworld sky layer, colours, merging, spyglass (built last in M3) | 11 | A friend at home sees the new link |
 | M4 | Cities and loot |  |  |
 | 26 | Domain and Decaying city variants via processors | 1 | Same city, two states, chosen by registry |
 | 27 | Loot overhaul, Void Enchantments on held item, one-time altars | 26 | Sharpness VI by right-click; Mending excluded |
 | 28 | Ender Relay with domain scoping | 1 | Two players in one domain share a pool; outside they don't |
 | M5 | The First |  |  |
-| 29 | First Hub + Lattice dimension (fixed position, virtual travel, skybox, the Eye) | 1 | Cross 200,000 End blocks with no chunk loading |
-| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest hub |
+| 29 | Lattice Gate + Lattice dimension (fixed position, virtual travel, skybox, the Eye) | 1 | Cross 200,000 End blocks with no chunk loading |
+| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest Lattice Gate |
 | 31 | The First: stretch-phase, voice, well offerings, sculk trail | — | Throw a nether star in the well and something happens |
 | 32 | First village, Void Well, Well Heart, First Liquid | 31 | Bottle from the cloud without draining the well |
 | 33 | Potion of Spatial Anchoring, real recipe | 18, 32 | Lattice to 200,000, drink, arrive at Overworld 200,000 |
 | 34 | End Respawn Anchor | 32 | Die charged, items at the anchor |
-| 35 | Dead pockets: Ancient City portals, dead dimension, Echo Shard tuning | 11, 29 | A private void room per tuned pair |
+| 35 | Dead Lattice: Ancient City side frames, dead dimension, Echo Shard tuning (built last in M5) | 11, 29 | A private void room per tuned pair |
 | M6 | Ecology and biomes |  |  |
 | 36 | Biome layer (distance rule, Wastes, Chorus Grove, First Margin, Void Kelp Forest); core creatures (Drifter first, then Grazers, Wyrms, Endermites); Domain Coral; Stabilised Chorus | 1, 8, 18 | Biome follows distance; every core loop renewable without a kill |
-| 37 | Deferred creatures, Still Reaches, one gravity biome, Brewer, Bundle; sound pass; compatibility pass; balance config | all | Eyes-closed zone test passes; every open question answered |
+| 37 | Deferred creatures, one gravity biome, Brewer, Bundle; original sound and music pass; compatibility pass; balance config | all | Eyes-closed zone test passes; balance numbers confirmed in playtest |
