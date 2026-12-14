@@ -6,7 +6,9 @@
   "mixins": [
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",
-    "MapItemSavedDataInvoker"
+    "MapItemSavedDataInvoker",
+    "StructurePieceInvoker",
+    "StrongholdPortalRoomMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "endoverhaul:rift_recipe_enabled"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "LNL",
+    "CSC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "S": {
+      "item": "minecraft:shulker_shell"
+    },
+    "L": {
+      "item": "minecraft:lodestone"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "id": "endoverhaul:rift_gate",
+    "count": 1
+  }
+}

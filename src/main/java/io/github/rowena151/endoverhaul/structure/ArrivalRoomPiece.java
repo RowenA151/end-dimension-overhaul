@@ -1,7 +1,15 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftLattice;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -34,7 +42,7 @@ public class ArrivalRoomPiece extends BuildPiece {
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
-                new BoundingBox(center.getX() - R, center.getY() - 3, center.getZ() - R, center.getX() + R, center.getY() + 6, center.getZ() + R));
+                box(center, eyrie ? RiftLattice.EYRIE_RING + 2 : R));
         this.eyrie = eyrie;
     }
 
@@ -47,6 +55,17 @@ public class ArrivalRoomPiece extends BuildPiece {
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("eyrie", eyrie);
+    }
+
+    private static BoundingBox box(BlockPos c, int r) {
+        return new BoundingBox(c.getX() - r, c.getY() - 3, c.getZ() - r, c.getX() + r, c.getY() + 6, c.getZ() + r);
+    }
+
+    private void latticeHalf(int x, int y, int z, Satellite s, int side) {
+        if (!inClip(x, y, z)) return;
+        BlockPos p = at(x, y, z);
+        level().setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, true), 2);
+        if (level().getBlockEntity(p) instanceof RiftGateBlockEntity be) be.set(RiftLattice.pairId(seed, s), side, RiftLattice.ref(s));
     }
 
     @Override
@@ -75,13 +94,34 @@ public class ArrivalRoomPiece extends BuildPiece {
         for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
         set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
-        if (eyrie) return;
+        if (eyrie) {
+            // One chained half per satellite, in a ring facing it: the hub every keyed satellite links into.
+            ClusterLattice l = EndLattice.forSeed(seed);
+            int e = l.settings().endScale();
+            Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
+            for (Satellite s : c.satellites()) {
+                int[] xz = RiftLattice.eyrieHalf(c, s, e);
+                int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
+                // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
+                fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
+                fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
+                fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
+                latticeHalf(dx, 1, dz, s, 1);
+                fill(dx, 2, dz, dx, 4, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+            }
+            return;
+        }
         // Broken frame in the south-west corner.
         set(-4, 1, 3, frame);
         set(-3, 1, 4, frame.setValue(ThresholdFrameBlock.SOCKET, true));
         set(-5, 1, 4, Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
-        // The island's chained portal half (lit by a Trial Key once Rift Gates exist).
-        set(-4, 1, -4, Blocks.CRYING_OBSIDIAN.defaultBlockState());
-        fill(-4, 2, -4, -4, 4, -4, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+        // The island's own Rift Gate half, pre-paired with a half on the Eyrie and chained until a Trial Key lights it.
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        Satellite s = l.nearestSatellite(origin.getX() / (double) e, origin.getZ() / (double) e);
+        set(RiftLattice.SAT_DX, 0, RiftLattice.SAT_DZ, BRICKS);
+        latticeHalf(RiftLattice.SAT_DX, 1, RiftLattice.SAT_DZ, s, 0);
+        fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 4, RiftLattice.SAT_DZ,
+                Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
     }
 }

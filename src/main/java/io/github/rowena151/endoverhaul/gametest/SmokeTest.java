@@ -171,6 +171,78 @@ public final class SmokeTest {
                 require(Math.abs(d.x() - c.centerX()) <= 63 * 16 && Math.abs(d.z() - c.centerZ()) <= 63 * 16, "marker off the chart at " + d.x() + "," + d.z());
         }));
 
+        add.accept(new Check("every spawn satellite has a chained Rift Gate paired with a chained half on the Eyrie", () -> {
+            List<String> bad = new ArrayList<>();
+            long seed = ow.getSeed();
+            for (Satellite s : spawn.satellites()) {
+                java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(seed, s);
+                int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
+                int[] eyr = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
+                if (a == null) bad.add("satellite " + s.index() + " half at " + sat[0] + "," + sat[1]);
+                else if (!end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED)) bad.add("satellite " + s.index() + " half unchained");
+                if (b == null) bad.add("Eyrie half for satellite " + s.index() + " at " + eyr[0] + "," + eyr[1]);
+            }
+            require(bad.isEmpty(), "missing or wrong: " + bad);
+        }));
+        add.accept(new Check("a Trial Key on the satellite half lights its Eyrie partner, and a pearl crosses", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);
+            int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
+            int[] eyr = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+            BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
+            require(a != null && b != null, "halves not found");
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            player.setPos(a.getX() + 1.5, a.getY(), a.getZ() + 0.5);
+            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "crossed while chained");
+            var key = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
+            io.github.rowena151.endoverhaul.rift.RiftGates.unlock(end, a, player, key);
+            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
+            require(!end.getBlockState(a).getValue(chained) && !end.getBlockState(b).getValue(chained), "not both unchained");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "travel refused after the key");
+            // A fake player's network handler ignores teleports, so check the journey the gate recorded and where it lands.
+            var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow();
+            require(pair.travelled(0), "crossing not recorded");
+            var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
+            require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b)) < 3, "would land at " + land + ", Eyrie half at " + b);
+        }));
+        add.accept(new Check("the main stronghold's portal room has a chest with a Rift Gate", () -> {
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var stronghold = reg.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
+            var start = ow.getChunk(spawn.centerX() >> 4, spawn.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
+            require(start != null && start.isValid(), "no stronghold start at the cluster center");
+            var room = start.getPieces().stream().filter(p -> p instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom).findFirst();
+            require(room.isPresent(), "stronghold has no portal room");
+            var box = room.get().getBoundingBox();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
+            boolean found = false;
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                if (ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c && c.getLootTable() != null
+                        && c.getLootTable().location().equals(io.github.rowena151.endoverhaul.EndOverhaul.id("chests/stronghold_portal_room"))) found = true;
+            require(found, "no Rift Gate chest in the portal room " + box);
+        }));
+
+        add.accept(new Check("an XP Altar generates near spawn with sculk to burn", () -> {
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var altar = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    io.github.rowena151.endoverhaul.EndOverhaul.id("xp_altar")));
+            var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(altar), BlockPos.ZERO, 150, false);
+            require(found != null, "no XP Altar within 150 chunks");
+            BlockPos c = found.getFirst();
+            ow.getChunk(c.getX() >> 4, c.getZ() >> 4, ChunkStatus.FULL, true);
+            BlockPos block = null;
+            for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight() && block == null; y++)
+                for (int dx = -8; dx <= 8 && block == null; dx++)
+                    for (int dz = -8; dz <= 8 && block == null; dz++) {
+                        BlockPos p = new BlockPos(c.getX() + dx, y, c.getZ() + dz);
+                        if (ow.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get())) block = p;
+                    }
+            require(block != null, "structure at " + c + " has no altar block");
+            int fuel = io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(ow, block).size();
+            require(fuel >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.altarSculkCost(), "only " + fuel + " sculk around the altar at " + block);
+        }));
+
         add.accept(new Check("void tears ocean fills the End below y 0", () -> {
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
@@ -209,6 +281,16 @@ public final class SmokeTest {
         for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
             if (ow.getBlockState(new BlockPos(x - 1, y, z)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) return y;
         return -1;
+    }
+
+    /** The Rift Gate half of {@code pair} in the End column at (x, z), or null. */
+    private static BlockPos riftHalf(ServerLevel end, int x, int z, java.util.UUID pair) {
+        end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        for (int y = end.getMinBuildHeight(); y < end.getMaxBuildHeight(); y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (end.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be && pair.equals(be.pair())) return p;
+        }
+        return null;
     }
 
     /** Lit return-frame portal blocks around End point (x, z), where an arrival room's frame sits. */

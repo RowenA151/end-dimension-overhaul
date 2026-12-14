@@ -1,0 +1,250 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.RiftGateBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftGates;
+import io.github.rowena151.endoverhaul.rift.RiftHalfData;
+import io.github.rowena151.endoverhaul.rift.RiftNetwork;
+import io.github.rowena151.endoverhaul.rift.RiftNetwork.Refusal;
+import io.github.rowena151.endoverhaul.rift.RiftRegistry;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** M2: Rift Gates (increments 11–15) driven through the real items and blocks. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class RiftGameTests {
+    private RiftGameTests() {}
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper h, BlockPos at) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 v = h.absoluteVec(Vec3.atBottomCenterOf(at));
+        p.teleportTo(h.getLevel(), v.x, v.y, v.z, 0, 0);
+        return p;
+    }
+
+    private static void done(GameTestHelper h, ServerPlayer p) {
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** Use the held item on the top face of {@code onto} (relative); returns the absolute position placed. */
+    private static BlockPos useOnTop(GameTestHelper h, ServerPlayer p, BlockPos onto) {
+        BlockPos abs = h.absolutePos(onto);
+        ItemStack held = p.getMainHandItem();
+        held.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false)));
+        return abs.above();
+    }
+
+    private static ItemStack findLoose(ServerPlayer p) {
+        for (ItemStack s : p.getInventory().items) if (s.has(ModRift.RIFT_HALF.get())) return s;
+        return ItemStack.EMPTY;
+    }
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, Blocks.STONE);
+    }
+
+    /** Pair in this test's Overworld spot, tuned to the Overworld, halves at relative (0,1,0) and (4,1,4). */
+    private static UUID tunedPair(GameTestHelper h) {
+        ServerLevel l = h.getLevel();
+        UUID id = UUID.randomUUID();
+        BlockPos a = h.absolutePos(new BlockPos(0, 1, 0)), b = h.absolutePos(new BlockPos(4, 1, 4));
+        RiftNetwork.Loose t = RiftRegistry.edit(l.getServer(), n -> n.create(id, RiftRegistry.place(l, a)));
+        RiftRegistry.edit(l.getServer(), n -> n.place(t, RiftRegistry.place(l, b)));
+        RiftRegistry.edit(l.getServer(), n -> n.tune(id, Level.OVERWORLD.location().toString()));
+        RiftGates.setHalf(l, a, id, 0, 0, false);
+        RiftGates.setHalf(l, b, id, 1, 0, false);
+        return id;
+    }
+
+    @GameTest(template = "empty5")
+    public static void placeCarryTuneRecallNoDupes(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RIFT_GATE.get()));
+        BlockPos anchor = useOnTop(h, p, new BlockPos(0, 0, 0));
+        h.assertTrue(h.getLevel().getBlockState(anchor).is(ModRift.RIFT_GATE.get()), "Anchor not placed");
+        ItemStack tether = findLoose(p);
+        h.assertTrue(tether.is(ModItems.RIFT_TETHER.get()), "no Tether handed over");
+        RiftHalfData d = tether.get(ModRift.RIFT_HALF.get());
+        ItemStack copy = tether.copy();
+
+        p.setItemInHand(InteractionHand.MAIN_HAND, tether);
+        BlockPos second = useOnTop(h, p, new BlockPos(4, 0, 4));
+        h.assertTrue(h.getLevel().getBlockState(second).is(ModRift.RIFT_GATE.get()), "Tether not placed");
+        RiftNetwork n = RiftRegistry.network(h.getLevel().getServer());
+        h.assertTrue(n.canTravel(d.pair(), 0) == Refusal.NOT_TUNED, "untuned pair worked in the Overworld");
+
+        // A duplicated Tether cannot place the same side again.
+        p.setItemInHand(InteractionHand.MAIN_HAND, copy);
+        BlockPos dupe = useOnTop(h, p, new BlockPos(2, 0, 0));
+        h.assertFalse(h.getLevel().getBlockState(dupe).is(ModRift.RIFT_GATE.get()), "a copied Tether placed a second half");
+
+        // Tune with the fork and a diamond in the off hand.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.TUNING_FORK.get()));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND));
+        p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false)));
+        h.assertTrue(p.getOffhandItem().isEmpty(), "tuning material not spent");
+        h.assertTrue(n.canTravel(d.pair(), 0) == Refusal.NONE, "tuned pair still refused: " + n.canTravel(d.pair(), 0));
+
+        // Mine the second half: back in the inventory as a loose half; then recall from the Anchor severs it.
+        p.getInventory().clearContent();
+        RiftGates.mined(h.getLevel(), second, p);
+        h.getLevel().removeBlock(second, false);
+        ItemStack carried = findLoose(p);
+        h.assertTrue(carried.is(ModItems.RIFT_TETHER.get()), "mining did not return the half");
+        RiftGates.recall(h.getLevel(), anchor, p);
+        h.assertTrue(n.check(carried.get(ModRift.RIFT_HALF.get()).loose()) == Refusal.SEVERED, "old Tether not severed by recall");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void pearlCarriesPlayerAndLeashedMob(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(1, 1, 0));
+        p.getInventory().add(new ItemStack(Items.ENDER_PEARL, 1));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 1));
+        pig.setLeashedTo(p, true);
+        BlockPos gate = h.absolutePos(new BlockPos(0, 1, 0));
+        boolean went = RiftGates.travel(h.getLevel(), gate, p);
+        h.assertTrue(went, "travel refused");
+        BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
+        h.assertTrue(p.blockPosition().distManhattan(dest) <= 2, "player at " + p.blockPosition() + ", partner at " + dest);
+        h.assertTrue(pig.blockPosition().distManhattan(dest) <= 2, "pig left behind at " + pig.blockPosition());
+        h.assertTrue(pig.getLeashHolder() == p, "pig no longer leashed");
+        h.assertTrue(p.getInventory().countItem(Items.ENDER_PEARL) == 0, "leashed pig did not cost a pearl");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void thrownPearlUsesTheGate(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(2, 1, 0));
+        var pearl = new net.minecraft.world.entity.projectile.ThrownEnderpearl(h.getLevel(), p);
+        Vec3 above = h.absoluteVec(new Vec3(0.5, 3.5, 0.5));
+        pearl.setPos(above.x, above.y, above.z);
+        pearl.setDeltaMovement(0, -0.6, 0);
+        h.getLevel().addFreshEntity(pearl);
+        BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
+        h.succeedWhen(() -> {
+            h.assertTrue(p.blockPosition().distManhattan(dest) <= 2, "player not at the partner yet: " + p.blockPosition());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = "empty5")
+    public static void sixthMoveCracksSeventhBreaksAltarRepairs(GameTestHelper h) {
+        floor(h);
+        UUID id = tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        ServerLevel l = h.getLevel();
+        BlockPos b = h.absolutePos(new BlockPos(4, 1, 4));
+        int limit = EndOverhaulConfig.riftMoveLimit();
+        for (int move = 1; move <= limit; move++) {
+            p.getInventory().clearContent();
+            RiftGates.mined(l, b, p);
+            l.removeBlock(b, false);
+            ItemStack half = findLoose(p);
+            h.assertTrue(half.is(ModItems.RIFT_TETHER.get()), "move " + move + ": broke early");
+            p.setItemInHand(InteractionHand.MAIN_HAND, half);
+            useOnTop(h, p, new BlockPos(4, 0, 4));
+            int cracks = l.getBlockState(b).getValue(RiftGateBlock.CRACKS);
+            h.assertTrue(cracks == RiftNetwork.crackStage(move, limit), "move " + move + " shows " + cracks + " cracks");
+        }
+        h.assertTrue(l.getBlockState(b).getValue(RiftGateBlock.CRACKS) == 3, "last move not fully cracked");
+        p.getInventory().clearContent();
+        RiftGates.mined(l, b, p);
+        l.removeBlock(b, false);
+        ItemStack broken = findLoose(p);
+        h.assertTrue(broken.is(ModItems.BROKEN_RIFT_GATE.get()), "the move past the limit did not break it: " + broken);
+
+        // XP Altar with exactly enough sculk.
+        BlockPos altar = new BlockPos(2, 1, 2);
+        h.setBlock(altar, ModRift.XP_ALTAR.get());
+        int cost = EndOverhaulConfig.altarSculkCost();
+        for (int i = 0; i < cost; i++) h.setBlock(new BlockPos(i % 5, 0, i / 5 == 0 ? 0 : 1), Blocks.SCULK);
+        p.setItemInHand(InteractionHand.MAIN_HAND, broken);
+        BlockPos aAbs = h.absolutePos(altar);
+        l.getBlockState(aAbs).useItemOn(broken, l, p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(aAbs), Direction.UP, aAbs, false));
+        ItemStack mended = p.getMainHandItem();
+        h.assertTrue(mended.is(ModItems.RIFT_TETHER.get()), "altar did not mend it: " + mended);
+        h.assertTrue(mended.get(ModRift.RIFT_HALF.get()).moves() == 0, "wear not cleared");
+        h.assertTrue(RiftRegistry.network(l.getServer()).check(mended.get(ModRift.RIFT_HALF.get()).loose()) == Refusal.NONE, "mended half not live");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5")
+    public static void trialKeyLightsBothChainedHalves(GameTestHelper h) {
+        floor(h);
+        ServerLevel l = h.getLevel();
+        UUID id = UUID.randomUUID();
+        BlockPos a = h.absolutePos(new BlockPos(0, 1, 0)), b = h.absolutePos(new BlockPos(4, 1, 4));
+        for (BlockPos pos : new BlockPos[] {a, b}) {
+            l.setBlock(pos, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, true), 3);
+            ((RiftGateBlockEntity) l.getBlockEntity(pos)).set(id, pos == a ? 0 : 1, "0,0,0");
+        }
+        RiftGates.resolve(l, a);
+        RiftGates.resolve(l, b);
+        RiftNetwork n = RiftRegistry.network(l.getServer());
+        h.assertTrue(n.canTravel(id, 0) == Refusal.CHAINED, "pre-placed pair not chained");
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        ItemStack key = new ItemStack(ModItems.TRIAL_KEY.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, key);
+        RiftGates.unlock(l, a, p, key);
+        h.assertTrue(key.isEmpty(), "key not spent");
+        h.assertFalse(l.getBlockState(a).getValue(RiftGateBlock.CHAINED), "keyed half still chained");
+        h.assertFalse(l.getBlockState(b).getValue(RiftGateBlock.CHAINED), "partner half still chained");
+        h.assertTrue(n.canTravel(id, 0) != Refusal.CHAINED, "registry still chained");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void baseToEndLinkWithOverworldTuning(GameTestHelper h) {
+        floor(h);
+        ServerLevel ow = h.getLevel();
+        ServerLevel end = ow.getServer().getLevel(Level.END);
+        BlockPos e = new BlockPos(100, 80, 100);
+        end.getChunk(e.getX() >> 4, e.getZ() >> 4);
+        end.setBlock(e.below(), Blocks.OBSIDIAN.defaultBlockState(), 3);
+        UUID id = UUID.randomUUID();
+        BlockPos a = h.absolutePos(new BlockPos(0, 1, 0));
+        RiftNetwork.Loose t = RiftRegistry.edit(ow.getServer(), n -> n.create(id, RiftRegistry.place(ow, a)));
+        RiftRegistry.edit(ow.getServer(), n -> n.place(t, RiftRegistry.place(end, e)));
+        RiftGates.setHalf(ow, a, id, 0, 0, false);
+        RiftGates.setHalf(end, e, id, 1, 0, false);
+        ServerPlayer p = player(h, new BlockPos(1, 1, 0));
+        h.assertFalse(RiftGates.travel(ow, a, p), "untuned pair crossed out of the End");
+        RiftRegistry.edit(ow.getServer(), n -> n.tune(id, Level.OVERWORLD.location().toString()));
+        h.assertTrue(RiftGates.travel(ow, a, p), "tuned pair refused");
+        h.assertTrue(p.level() == end && p.blockPosition().distManhattan(e) <= 2, "player at " + p.level().dimension() + " " + p.blockPosition());
+        end.removeBlock(e, false);
+        done(h, p);
+    }
+}
