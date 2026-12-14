@@ -1,0 +1,398 @@
+package io.github.rowena151.endoverhaul.entity;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.domain.Destabilisation;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.registry.ModGrazers;
+import java.util.EnumSet;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The Breath Grazer (bestiary sphere 3): a slow, open-mouthed filter feeder of an active domain. It drifts to the
+ * breath clouds and feeds in them, and a feeding Grazer now and then breathes out a fresh cloud: a herd makes more
+ * breath than it takes, the clearest reason to leave a dragon alive. A glass bottle draws breath from one without
+ * killing it (then it needs time to fill again); a bottle of dragon's breath breeds them; a lead keeps them. Outside an
+ * active domain or a Heart's zone they don't feed, and in a dead domain their Destabilised fate (config) kills them.
+ * Ethereal: a wild one is not saved; one that was bred, fed, leashed or named is.
+ */
+public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
+    private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_FLEEING = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.BOOLEAN);
+    private static final String ACTION = "action";
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.breath_grazer.idle"),
+            DRIFT = RawAnimation.begin().thenLoop("animation.breath_grazer.drift"),
+            REST = RawAnimation.begin().thenLoop("animation.breath_grazer.rest_drift"),
+            FEED = RawAnimation.begin().thenLoop("animation.breath_grazer.feed"),
+            FLEE = RawAnimation.begin().thenLoop("animation.breath_grazer.flee"),
+            DEATH = RawAnimation.begin().thenPlayAndHold("animation.breath_grazer.death");
+    /** Ticks the death animation plays before the body goes (its 3 s). */
+    public static final int DEATH_TICKS = 60;
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private int feedTicks, bottleCooldown, fleeTicks;
+
+    public BreathGrazer(EntityType<? extends BreathGrazer> type, Level level) {
+        super(type, level);
+        moveControl = new FlyingMoveControl(this, 10, true);
+        setNoGravity(true);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 16.0).add(Attributes.MOVEMENT_SPEED, 0.12)
+                .add(Attributes.FLYING_SPEED, 0.12).add(Attributes.FOLLOW_RANGE, 32.0);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
+        nav.setCanOpenDoors(false);
+        nav.setCanFloat(true);
+        nav.setCanPassDoors(true);
+        return nav;
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new PanicGoal(this, 1.6));
+        goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.0, s -> s.is(Items.DRAGON_BREATH), false));
+        goalSelector.addGoal(4, new SeekBreathGoal());
+        goalSelector.addGoal(5, new GrazeWanderGoal());
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_FEEDING, false);
+        b.define(DATA_FLEEING, false);
+    }
+
+    public boolean isFeeding() {
+        return entityData.get(DATA_FEEDING);
+    }
+
+    @Override
+    public boolean isFlying() {
+        return true;
+    }
+
+    // ---- feeding: in a cloud, in a living domain or a Heart's zone ----
+
+    /** Whether this spot can feed a Grazer: an active domain or a placed Heart's zone. */
+    public static boolean nourishing(ServerLevel level, Vec3 at) {
+        return Domains.isActive(level, at.x, at.z) || Destabilisation.inHeartZone(level, at);
+    }
+
+    /** The breath cloud this Grazer is inside (within the cloud's radius and a few blocks above it), or null. */
+    @Nullable
+    public AreaEffectCloud cloudHere(ServerLevel level) {
+        for (AreaEffectCloud c : Breath.nearby(level, blockPosition(), 4)) {
+            double dx = c.getX() - getX(), dz = c.getZ() - getZ(), dy = getY() - c.getY();
+            if (dx * dx + dz * dz <= (c.getRadius() + 0.5) * (c.getRadius() + 0.5) && dy >= -1 && dy <= 4) return c;
+        }
+        return null;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (bottleCooldown > 0) bottleCooldown--;
+        if (fleeTicks > 0) fleeTicks--;
+        boolean fleeing = fleeTicks > 0 || isPanicking();
+        if (entityData.get(DATA_FLEEING) != fleeing) entityData.set(DATA_FLEEING, fleeing);
+        boolean feeding = !fleeing && tickCount % 10 == 0 ? cloudHere(sl) != null && nourishing(sl, position()) : isFeeding() && !fleeing;
+        if (feeding != isFeeding()) entityData.set(DATA_FEEDING, feeding);
+        if (!feeding) feedTicks = 0; // one cloud's worth of feeding, not time gathered across many
+        else if (++feedTicks >= EndOverhaulConfig.grazerExhaleTicks()) {
+            feedTicks = 0;
+            exhale(sl);
+        }
+        // Now and then, at rest, it peeks about.
+        if (!feeding && !fleeing && getDeltaMovement().lengthSqr() < 1.0E-3 && random.nextInt(600) == 0) triggerAnim(ACTION, "idle_peek");
+    }
+
+    /** Breathes out a fresh cloud nearby (net-positive breath); returns it, or null if the clouds around are at their cap. */
+    @Nullable
+    public AreaEffectCloud exhale(ServerLevel level) {
+        AreaEffectCloud c = Breath.settle(level, blockPosition(), EndOverhaulConfig.grazerCloudCapFactor());
+        if (c != null) level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
+        return c;
+    }
+
+    public int feedTicks() {
+        return feedTicks;
+    }
+
+    /**
+     * Wanders a little, always over land and a few blocks above it, and (in the End) inside a living domain or a
+     * Heart's zone; never while feeding. Keeps Grazers off the void and out of the tear ocean.
+     */
+    private class GrazeWanderGoal extends Goal {
+        private double tx, ty, tz;
+
+        GrazeWanderGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isFeeding() || isVehicle() || random.nextInt(reducedTickDelay(60)) != 0) return false;
+            for (int i = 0; i < 6; i++) {
+                double x = getX() + random.nextInt(21) - 10, z = getZ() + random.nextInt(21) - 10;
+                int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+                if (ground <= Math.max(level().getMinBuildHeight(), 0) + 1) continue; // the void or the tear ocean
+                if (!level().getFluidState(new BlockPos((int) Math.floor(x), ground - 1, (int) Math.floor(z))).isEmpty()) continue;
+                if (level() instanceof ServerLevel sl && sl.dimension() == Level.END && !nourishing(sl, new Vec3(x, ground, z))) continue;
+                tx = x;
+                ty = ground + 2 + random.nextInt(5);
+                tz = z;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !isFeeding() && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().moveTo(tx, ty, tz, 0.7);
+        }
+    }
+
+    /** Heads for the nearest breath cloud within range and hovers just over it. */
+    private class SeekBreathGoal extends Goal {
+        @Nullable private AreaEffectCloud target;
+
+        SeekBreathGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!(level() instanceof ServerLevel sl) || random.nextInt(reducedTickDelay(20)) != 0 || cloudHere(sl) != null) return false;
+            if (!nourishing(sl, position())) return false;
+            List<AreaEffectCloud> clouds = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.grazerSeekRange());
+            target = null;
+            for (AreaEffectCloud c : clouds) if (target == null || c.distanceToSqr(BreathGrazer.this) < target.distanceToSqr(BreathGrazer.this)) target = c;
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return target != null && target.isAlive() && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().moveTo(target.getX(), target.getY() + 1.5, target.getZ(), 1.0);
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+        }
+    }
+
+    // ---- the bottle, breeding and the lead ----
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.is(Items.GLASS_BOTTLE) && !isBaby()) {
+            if (level().isClientSide) return InteractionResult.CONSUME;
+            if (bottleCooldown > 0 || !nourishing((ServerLevel) level(), position())) return InteractionResult.FAIL;
+            bottleCooldown = EndOverhaulConfig.grazerBottleCooldown();
+            player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(Items.DRAGON_BREATH)));
+            level().playSound(null, blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            triggerAnim(ACTION, new String[] {"pop_left", "pop_right", "pop_top"}[random.nextInt(3)]);
+            setPersistenceRequired(); // tended: kept
+            return InteractionResult.SUCCESS;
+        }
+        if (isFood(held)) {
+            InteractionResult r = super.mobInteract(player, hand);
+            if (r.consumesAction()) {
+                setPersistenceRequired();
+                if (!player.getAbilities().instabuild && !player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE)))
+                    player.drop(new ItemStack(Items.GLASS_BOTTLE), false); // the bottle comes back
+            }
+            return r;
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    public int bottleCooldown() {
+        return bottleCooldown;
+    }
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return stack.is(Items.DRAGON_BREATH);
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        BreathGrazer child = ModGrazers.BREATH_GRAZER.get().create(level);
+        if (child != null) child.setPersistenceRequired();
+        return child;
+    }
+
+    // ---- ethereal ----
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isPersistenceRequired() || requiresCustomPersistence() || hasCustomName() || isLeashed());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !hasCustomName() && !isLeashed();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("BottleCooldown", bottleCooldown);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        bottleCooldown = tag.getInt("BottleCooldown");
+    }
+
+    // ---- body ----
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean wasCalm = fleeTicks <= 0;
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive() && !level().isClientSide) {
+            fleeTicks = 100;
+            triggerAnim(ACTION, wasCalm ? "startled" : "hurt");
+        }
+        return hit;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {}
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.PHANTOM_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.PHANTOM_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.PHANTOM_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.5F + (random.nextFloat() - 0.5F) * 0.1F;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.5F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 240;
+    }
+
+    // ---- animation (GeckoLib) ----
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "base", 8, state -> {
+            if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            if (entityData.get(DATA_FLEEING)) return state.setAndContinue(FLEE);
+            if (isFeeding()) return state.setAndContinue(FEED);
+            if (state.isMoving()) return state.setAndContinue(DRIFT);
+            return state.setAndContinue(isLeashed() ? REST : IDLE);
+        }));
+        AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
+        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top"})
+            action.triggerableAnim(a, RawAnimation.begin().then("animation.breath_grazer." + a, software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
+        controllers.add(action);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}
