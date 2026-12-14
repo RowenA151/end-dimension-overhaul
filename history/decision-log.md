@@ -543,3 +543,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Grazers spawn by their own rule, as Drifters do (no light or grass rule), now that the spawn-position check is asked.
 - Spawners: the Drifter spawner honours a cancelled finalize; the Grazer, Wyrm and shadow spawners now ask NeoForge's spawn-position check, so other mods can veto them.
 - Left as noted: ClusterBiomeSource gives all Wastes without a running server (only matters to tools that read the biome source offline). The sweep-2 FIGHTS/SNAPS cleanup and the TODO in Destabilisation stay open.
+
+## 2026-12-14: step 37d, sound pass 1 (docs/16)
+- The mod now has its own sound events (registry/ModSounds, assets/endoverhaul/sounds.json), each a re-pitched vanilla sound with its own subtitle. Original recordings and music wait for an audio contributor; nothing here needs new audio files.
+- Zone beds, through the biomes' own ambient and additions sounds (so they need no code and fade as vanilla's do): Chorus Grove has a low wind loop (Soul Sand Valley's, pitched down) with far wingbeats and a chain creak now and then; the First Margin keeps only the occasional wingbeat; the End Wastes are near silent, with a rare far call (an Enderman's voice, low); the Crystal Shelf rings with low amethyst; the Void Kelp Forest has void tears lapping. All quiet: "the End should make players turn their volume up".
+- Signature sounds now with their own subtitles: chains dragging a flier down (grounding), Rift Gate pull, arrival thrum, cracking and unchaining, the well swallowing an offering and an offering surfacing, the Well Heart's pulse.
+- Volumes and chances live in the sound and biome JSON (resource and data packs can change them), not in the mod config: they are mixing, not balance.
+- Known limit: the Grove bed is per biome, so it doesn't yet thin as a cleared domain dies (docs/16 "cleared domain"). That needs a client-side ambience driven by the domain state; deferred.

@@ -230,5 +230,18 @@
   "tooltip.endoverhaul.shelf_crystal": "Grows in spires on the Crystal Shelf, far out in the Wastes",
   "block.endoverhaul.drift_crystal": "Drift Crystal",
   "tooltip.endoverhaul.drift_crystal": "Grown on the Crystal Shelf, it makes all near it fall slowly; once moved, it only glows",
-  "biome.endoverhaul.crystal_shelf": "Crystal Shelf"
+  "biome.endoverhaul.crystal_shelf": "Crystal Shelf",
+  "subtitles.endoverhaul.ambient.domain": "Wingbeats and chains far off",
+  "subtitles.endoverhaul.ambient.wastes": "Something calls, far away",
+  "subtitles.endoverhaul.ambient.shelf": "Crystals ring",
+  "subtitles.endoverhaul.ambient.kelp": "Void tears lap",
+  "subtitles.endoverhaul.domain.grounded": "Chains drag a flier down",
+  "subtitles.endoverhaul.rift.travel": "Rift Gate pulls",
+  "subtitles.endoverhaul.rift.arrive": "Rift Gate thrums",
+  "subtitles.endoverhaul.rift.crack": "Rift Gate cracks",
+  "subtitles.endoverhaul.rift.unchain": "Rift Gate chains fall away",
+  "subtitles.endoverhaul.well.swallow": "Well swallows an offering",
+  "subtitles.endoverhaul.well.surface": "Offering surfaces",
+  "subtitles.endoverhaul.well.pulse": "Well Heart pulses",
+  "subtitles.endoverhaul.ambient.margin": "Wingbeats far off"
 }

@@ -79,6 +79,7 @@ public final class FirstWell {
                 }
                 level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
                 level.playSound(null, pos, gift.isEmpty() ? SoundEvents.SCULK_CLICKING : SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
+                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
                 first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(centre))).ifPresent(f -> {
                     f.getLookControl().setLookAt(centre);
                     f.speak();
@@ -122,8 +123,10 @@ public final class FirstWell {
 
     /** Up and out over the rim. */
     private static void floatOut(ServerLevel level, BlockPos pos, ItemEntity item) {
+        boolean first = !isAnswered(item); // the splash once per answer, not at every re-launch of a stuck item
         answered(item);
         if (item.getDeltaMovement().y > 0.05) return;
+        if (first) level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SURFACE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         Vec3 away = item.position().subtract(Vec3.atBottomCenterOf(pos));
         double h = Math.hypot(away.x, away.z);
         double ax = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.x / h, az = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.z / h;

@@ -270,7 +270,7 @@ public class WellHeartBlockEntity extends BlockEntity {
      */
     public void shriek(ServerLevel level, LivingEntity attacker) {
         Vec3 c = Vec3.atCenterOf(worldPosition);
-        level.playSound(null, worldPosition, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 2.0F, 0.6F);
+        level.playSound(null, worldPosition, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_PULSE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.sendParticles(ParticleTypes.SONIC_BOOM, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
         attacker.addEffect(new MobEffectInstance(MobEffects.DARKNESS, EndOverhaulConfig.shriekDarknessTicks(), 0));
         double d = EndOverhaulConfig.shriekDistance();
