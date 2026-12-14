@@ -68,7 +68,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH;
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
+            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES;
+    private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -404,6 +406,12 @@ public final class EndOverhaulConfig {
         FIRST_NIGHT = b.comment("Generosity added at night (Overworld time).").defineInRange("nightGenerosity", 0.3, -1.0, 1.0);
         FIRST_MOON = b.comment("Generosity from the moon: full adds this much, new takes it away.").defineInRange("moonGenerosity", 0.2, 0.0, 1.0);
         b.pop();
+        b.comment("End Respawn Anchor (docs/08)").push("anchor");
+        ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
+        ANCHOR_XP = b.comment("Experience points a sneaking empty-handed use pours in for one charge.").defineInRange("xpPerCharge", 100, 1, 100000);
+        ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
+        ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -616,6 +624,10 @@ public final class EndOverhaulConfig {
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
+    public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
+    public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }
+    public static int anchorMotesPerCharge() { return safe(ANCHOR_MOTES, 4); }
+    public static double anchorVillageChance() { return safeD(ANCHOR_VILLAGE, 0.35); }
     public static int stabilisedChorusReach() { return safe(STABLE_CHORUS_REACH, 8); }
     public static int wellCloudBottles() { return safe(CLOUD_BOTTLES, 2); }
     public static int wellCloudRegenTicks() { return safe(CLOUD_REGEN, 12000); }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "minecraft:block/respawn_anchor_0"
+    },
+    "charge=1": {
+      "model": "minecraft:block/respawn_anchor_1"
+    },
+    "charge=2": {
+      "model": "minecraft:block/respawn_anchor_2"
+    },
+    "charge=3": {
+      "model": "minecraft:block/respawn_anchor_3"
+    },
+    "charge=4": {
+      "model": "minecraft:block/respawn_anchor_4"
+    }
+  }
+}
