@@ -91,6 +91,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
+    private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
+            MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
+    private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
     private static final ModConfigSpec.IntValue SHELF_RADIUS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY;
@@ -466,6 +469,19 @@ public final class EndOverhaulConfig {
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
         b.pop();
+        b.comment("Void Motes (bestiary sphere 1): drifting lights that mark First territory").push("motes");
+        MOTE_INTERVAL = b.comment("Ticks between mote spawn attempts per player in the End.").defineInRange("spawnInterval", 60, 1, 72000);
+        MOTE_CAP = b.comment("Most motes within capRadius of a Void Well (0 turns spawning off).").defineInRange("cap", 8, 0, 64);
+        MOTE_CAP_RADIUS = b.comment("Radius round a Void Well, blocks, within which motes count toward its cap.").defineInRange("capRadius", 32, 4, 128);
+        MOTE_RANGE = b.comment("Blocks from a player within which a Void Well can gather motes.").defineInRange("spawnRange", 48, 8, 128);
+        MOTE_LIFETIME = b.comment("Ticks a mote drifts before it fades (unless bottled).").defineInRange("lifetime", 6000, 200, 240000);
+        MOTE_ROAM = b.comment("How far a mote drifts from where it appeared, blocks.").defineInRange("roam", 6.0, 1.0, 32.0);
+        MOTE_GENEROSITY = b.comment("Generosity a mote released by a well adds to its offerings while the First are receptive.").defineInRange("releaseGenerosity", 0.25, 0.0, 1.0);
+        MOTE_RECEPTIVE = b.comment("Ticks the First stay receptive after a mote is released by their well.").defineInRange("receptiveTicks", 2400, 0, 72000);
+        MOTE_SENSE = b.comment("Blocks a shaken Bottled Void Mote can sense the nearest Void Well.").defineInRange("senseRange", 256, 16, 1024);
+        MOTE_RELEASE_RANGE = b.comment("Blocks from a Void Well within which a released mote makes its First receptive.").defineInRange("releaseRange", 16, 1, 64);
+        MOTE_SHAKE_COOLDOWN = b.comment("Ticks between shakes of a Bottled Void Mote.").defineInRange("shakeCooldown", 20, 0, 1200);
+        b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
         DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
@@ -757,6 +773,17 @@ public final class EndOverhaulConfig {
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
     public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
     public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
+    public static int moteInterval() { return safe(MOTE_INTERVAL, 60); }
+    public static int moteCap() { return safe(MOTE_CAP, 8); }
+    public static int moteRange() { return safe(MOTE_RANGE, 48); }
+    public static int moteLifetime() { return safe(MOTE_LIFETIME, 6000); }
+    public static double moteRoam() { return safeD(MOTE_ROAM, 6.0); }
+    public static double moteGenerosity() { return safeD(MOTE_GENEROSITY, 0.25); }
+    public static int moteReceptiveTicks() { return safe(MOTE_RECEPTIVE, 2400); }
+    public static int moteSense() { return safe(MOTE_SENSE, 256); }
+    public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
+    public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
+    public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
     public static int bundleStacks() { return safe(BUNDLE_STACKS, 18); }
     public static int bundleCooldown() { return safe(BUNDLE_COOLDOWN, 10); }
     public static boolean relayCommunal() { return choice(RELAY_COMMUNAL); }

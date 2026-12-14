@@ -37,7 +37,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 - Open: the exact response table for offerings and how much is deliberately random.
 
 ## Void Mote
-_Creature · Passive · **Deferred**_ — Tiny drifting lights that mark First territory.
+_Creature · Passive · **Core**_ — Tiny drifting lights that mark First territory.
 
 **Habitat.** Clusters near First villages, Void Wells, Dead Lattice entrances and Dimensional Tears.
 

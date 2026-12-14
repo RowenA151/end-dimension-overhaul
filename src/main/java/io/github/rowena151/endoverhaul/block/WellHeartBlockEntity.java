@@ -205,6 +205,20 @@ public class WellHeartBlockEntity extends BlockEntity {
         return cooldown > 0 && bottleAnsweredAt >= 0 && now - bottleAnsweredAt < cooldown;
     }
 
+    /** When a Bottled Void Mote was last released by the well (-1: never). */
+    private long moteReleasedAt = -1;
+
+    /** A mote was set free by the well: the First here are more receptive for a while. */
+    public void moteReleased(long now) {
+        moteReleasedAt = now;
+        setChanged();
+    }
+
+    /** The receptivity a recent mote release adds to offerings at this well (0 when none). */
+    public double moteGenerosity(long now) {
+        return moteReleasedAt >= 0 && now - moteReleasedAt < EndOverhaulConfig.moteReceptiveTicks() ? EndOverhaulConfig.moteGenerosity() : 0;
+    }
+
     /** A Bottle o' Enchanting was answered with First Liquid: the well takes no more for a while. */
     public void bottleAnswered(long now) {
         bottleAnsweredAt = now;
@@ -296,6 +310,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putInt("Population", population);
         tag.putBoolean("BrewersPlaced", brewersPlaced);
         tag.putLong("BottleAnsweredAt", bottleAnsweredAt);
+        tag.putLong("MoteReleasedAt", moteReleasedAt);
         tag.putInt("BrewersSet", brewersSet);
         tag.putInt("BrewerTries", brewerTries);
         tag.putLong("HiddenUntil", hiddenUntil);
@@ -316,6 +331,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         population = tag.contains("Population") ? tag.getInt("Population") : -1;
         brewersPlaced = tag.getBoolean("BrewersPlaced");
         bottleAnsweredAt = tag.contains("BottleAnsweredAt") ? tag.getLong("BottleAnsweredAt") : -1;
+        moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
         brewersSet = tag.getInt("BrewersSet");
         brewerTries = tag.getInt("BrewerTries");
         hiddenUntil = tag.getLong("HiddenUntil");

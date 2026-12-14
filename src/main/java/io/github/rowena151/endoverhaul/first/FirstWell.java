@@ -51,7 +51,8 @@ public final class FirstWell {
             floatOut(level, pos, item);
             return;
         }
-        double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity());
+        double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
+                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()));
         Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, !first.isEmpty(),
                 EndOverhaulConfig.offerings());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);

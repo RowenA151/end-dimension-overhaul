@@ -192,9 +192,14 @@ public final class ClientTour {
             if (vf != null) {
                 BlockPos v = vf.getFirst();
                 int vx = v.getX() + 8, vz = v.getZ() + 8;
-                STOPS.add(new Stop("first-village-arrive", List.of("effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
+                STOPS.add(new Stop("first-village-arrive", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
                 STOPS.add(new Stop("first-village", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run tp @s ~0.5 ~5 ~-9.5 0 25"), 200));
+                // Void Motes round the well, held in place, seen up close.
+                String vm = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon endoverhaul:void_mote ";
+                STOPS.add(new Stop("first-village-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
+                        vm + "~0.3 ~3 ~1.2 {PersistenceRequired:1b,NoAI:1b}", vm + "~2.5 ~2.6 ~1.5 {PersistenceRequired:1b,NoAI:1b}",
+                        "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~2.5 ~-5.5 facing ~0.5 ~2 ~0.5"), 80));
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
