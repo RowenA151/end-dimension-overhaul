@@ -156,6 +156,65 @@ public final class SmokeTest {
                     new net.minecraft.world.phys.Vec3(spawn.centerX() + 3.5, 30, spawn.centerZ() - 2.5), 1.0, true).orElseThrow();
             require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "stronghold portal landed at " + t.pos() + ", Eyrie room at " + x + "," + z);
         }));
+        add.accept(new Check("the stronghold's real portal room and a Threshold frame land on the Eyrie and the satellite", () -> {
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var stronghold = reg.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
+            var start = ow.getChunk(spawn.centerX() >> 4, spawn.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
+            require(start != null, "no stronghold start");
+            var room = start.getPieces().stream().filter(p -> p instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom)
+                    .findFirst().orElseThrow().getBoundingBox().getCenter();
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(ow);
+            stand.moveTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5);
+            var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, stand, room);
+            int ex = spawn.centerX() * e, ez = spawn.centerZ() * e;
+            require(t != null && t.newLevel() == end && Math.abs(t.pos().x - ex) < 6 && Math.abs(t.pos().z - ez) < 6,
+                    "portal room at " + room + " (" + Math.round(Math.sqrt(room.distSqr(new BlockPos(spawn.centerX(), room.getY(), spawn.centerZ()))))
+                            + " from the center) landed at " + (t == null ? null : t.pos()) + ", Eyrie " + ex + "," + ez);
+            Satellite s = l.nearestSatellite(0, 0);
+            int fy = frameY(ow, s.x(), s.z());
+            BlockPos portal = null;
+            for (BlockPos q : BlockPos.betweenClosed(s.x() - 2, fy - 1, s.z() - 2, s.x() + 3, fy + 1, s.z() + 3))
+                if (ow.getBlockState(q).getBlock() instanceof io.github.rowena151.endoverhaul.block.ThresholdPortalBlock) portal = q.immutable();
+            BlockPos at = portal != null ? portal : new BlockPos(s.x(), fy, s.z());
+            if (portal == null) ow.setBlock(at, io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), 3);
+            var t2 = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, stand, at);
+            require(t2 != null && Math.abs(t2.pos().x - s.x() * e) < 6 && Math.abs(t2.pos().z - s.z() * e) < 6,
+                    "Threshold frame landed at " + (t2 == null ? null : t2.pos()) + ", satellite " + s.x() * e + "," + s.z() * e);
+            if (portal == null) ow.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        }));
+        add.accept(new Check("the ruin vault gives its Rift Gate and a key bound to its satellite to the first opener only", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            int fy = frameY(ow, s.x(), s.z());
+            BlockPos v = null;
+            for (BlockPos q : BlockPos.betweenClosed(s.x() - 12, fy - 4, s.z() - 20, s.x() + 12, fy + 4, s.z()))
+                if (ow.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity) v = q.immutable();
+            require(v != null, "no vault near the frame at " + s.x() + "," + fy + "," + s.z());
+            var vault = (net.minecraft.world.level.block.entity.vault.VaultBlockEntity) ow.getBlockEntity(v);
+            var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE, EndOverhaul.id("vault/threshold_ruin")));
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(v))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
+            var first = table.getRandomItems(params);
+            var key = first.stream().filter(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())).findFirst();
+            require(first.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())), "first opener got no Rift Gate: " + first);
+            require(key.isPresent() && io.github.rowena151.endoverhaul.rift.RiftLattice.ref(s).equals(
+                    key.get().get(io.github.rowena151.endoverhaul.registry.ModRift.KEY_SATELLITE.get())), "first opener's key not bound to " + s + ": " + key);
+            vault.getServerData().addToRewardedPlayers(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow));
+            var second = table.getRandomItems(params);
+            require(second.stream().noneMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())
+                    || i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "second opener got a gate or key: " + second);
+        }));
+        add.accept(new Check("the Threshold Ruin has no dragon heads (the head is the dragon's drop)", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            int fy = frameY(ow, s.x(), s.z());
+            int heads = 0;
+            for (BlockPos q : BlockPos.betweenClosed(s.x() - 30, fy - 10, s.z() - 50, s.x() + 30, fy + 40, s.z() + 10)) {
+                var st = ow.getBlockState(q);
+                if (st.is(net.minecraft.world.level.block.Blocks.DRAGON_HEAD) || st.is(net.minecraft.world.level.block.Blocks.DRAGON_WALL_HEAD)) heads++;
+            }
+            require(heads == 0, heads + " dragon heads in the ruin");
+        }));
         add.accept(new Check("Cluster Chart is centered on the stronghold and marks it and every satellite", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             Cluster c = l.nearestCluster(s.x(), s.z());

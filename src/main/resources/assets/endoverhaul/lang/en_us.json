@@ -65,5 +65,7 @@
   "message.endoverhaul.rift.refused.not_orphans": "These halves cannot be joined",
   "message.endoverhaul.rift.refused.none": "",
   "message.endoverhaul.altar.unworn": "It is not worn",
-  "message.endoverhaul.altar.hungry": "The altar needs more sculk nearby (%s of %s)"
+  "message.endoverhaul.altar.hungry": "The altar needs more sculk nearby (%s of %s)",
+  "message.endoverhaul.rift.wrong_key": "This key belongs to another island's link",
+  "tooltip.endoverhaul.trial_key.bound": "Unchains this island's Rift Gate to the Eyrie"
 }

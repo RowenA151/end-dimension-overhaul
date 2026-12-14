@@ -146,10 +146,11 @@ public class ThresholdRuinPiece extends BuildPiece {
         // Dragon-motif surround: purpur and obsidian framing the vault.
         fill(9, 1, 36, 13, 4, 36, PURPUR);
         fill(10, 4, 36, 12, 4, 36, OBSIDIAN);
-        set(10, 1, 36, Blocks.DRAGON_HEAD.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, 8));
-        set(12, 1, 36, Blocks.DRAGON_HEAD.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, 8));
+        // No dragon heads here: the head is the dragon's own drop (docs/05). End rods stand in for the eyes of the motif.
+        set(10, 1, 36, Blocks.PURPUR_PILLAR.defaultBlockState());
+        set(12, 1, 36, Blocks.PURPUR_PILLAR.defaultBlockState());
+        set(10, 2, 35, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.NORTH));
+        set(12, 2, 35, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.NORTH));
         BlockPos v = at(11, 1, 35);
         if (inClip(11, 1, 35)) {
             level().setBlock(v, Blocks.VAULT.defaultBlockState().setValue(VaultBlock.FACING, Direction.NORTH), 2);

@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.block;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
@@ -85,7 +87,22 @@ public class RiftGateBlock extends BaseEntityBlock {
             if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) RiftGates.unlock(sl, pos, sp, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (stack.is(net.minecraft.world.item.Items.ENDER_PEARL)) {
+            // Using a pearl on a half spends it and crosses, the same as throwing it at the block. The traveller's pearl is
+            // taken first, so leashed mobs pay from what is left; a refused crossing gives it back.
+            if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !player.getCooldowns().isOnCooldown(stack.getItem())) {
+                boolean creative = player.getAbilities().instabuild;
+                ItemStack paid = creative ? ItemStack.EMPTY : stack.split(1);
+                if (RiftGates.travel(sl, pos, sp)) {
+                    player.getCooldowns().addCooldown(stack.getItem(), EndOverhaulConfig.riftPearlCooldown());
+                } else if (!paid.isEmpty()) {
+                    stack.grow(1);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // Anything else in hand (a Tuning Fork, a block to place) does its own thing; only an empty hand reads the gate.
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

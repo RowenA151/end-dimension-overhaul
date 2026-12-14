@@ -117,9 +117,27 @@ public class ThresholdKeeper extends IronGolem {
     }
 
     @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        bossBar.addPlayer(player);
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide && tickCount % 10 == 0) updateBossBarPlayers();
+    }
+
+    public java.util.Collection<ServerPlayer> bossBarViewers() {
+        return bossBar.getPlayers();
+    }
+
+    /** Only players in the fight see the bar: inside the hall's reach, not everyone who can see the Keeper's chunk. */
+    private void updateBossBarPlayers() {
+        double r = EndOverhaulConfig.keeperBossBarRange();
+        for (ServerPlayer p : new java.util.ArrayList<>(bossBar.getPlayers()))
+            if (!inFight(p, r)) bossBar.removePlayer(p);
+        if (level() instanceof ServerLevel sl)
+            for (ServerPlayer p : sl.players()) if (inFight(p, r)) bossBar.addPlayer(p);
+    }
+
+    private boolean inFight(ServerPlayer p, double r) {
+        return isAlive() && p.isAlive() && !p.isSpectator() && p.level() == level()
+                && Math.abs(p.getY() - getY()) <= EndOverhaulConfig.keeperBossBarVerticalRange() && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
     }
 
     @Override

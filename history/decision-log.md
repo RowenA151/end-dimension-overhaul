@@ -145,3 +145,13 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The XP Altar spends levels and eight sculk blocks around it per repair, turning them to deepslate, so an altar runs dry unless the player feeds it sculk.
 - The Eyrie's lattice halves stand on purpur plinths in a ring 9 blocks out from the centre, one per satellite, each facing its satellite.
 - XP Altars generate on the Overworld surface for now; moving them to the deep dark waits for the M4 loot pass.
+
+## Build decisions, 2026-12-14 (Rowen's playtest and review sweep 1)
+
+- A stronghold's End portal always lands on its cluster's Eyrie room, and a Threshold frame always lands in its satellite's arrival room, however far the portal room sits from the lattice point. Frames only exist at lattice points, so there is no distance limit.
+- Right-clicking a Rift Gate half with an Ender Pearl spends the pearl and crosses, the same as throwing one at it. Only an empty hand reads the gate (describe, or recall when sneaking); any other item does its own thing.
+- The Threshold Keeper's boss bar shows only to players within 24 blocks of it and 8 above or below (config), not to everyone in tracking range.
+- The Threshold Ruin has no dragon heads. The head is the dragon's own drop (docs/05).
+- The ruin vault gives its Rift Gate, and hands back the Trial Key, to the first opener only. That returned key is bound to its satellite and lights only that island's Eyrie link. A key straight from the Keeper is unbound and lights any one link.
+- Rift Gates, Threshold frames and portals and the XP Altar are wither- and dragon-immune.
+- The chain column over a lattice half goes when the half is lit.

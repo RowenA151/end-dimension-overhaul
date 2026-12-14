@@ -142,6 +142,57 @@ public final class RiftGameTests {
         done(h, p);
     }
 
+    @GameTest(template = "empty5")
+    public static void rightClickWithAPearlCrossesAndOtherItemsAreNotSwallowed(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(1, 1, 0));
+        BlockPos gate = h.absolutePos(new BlockPos(0, 1, 0));
+        var state = h.getLevel().getBlockState(gate);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(gate), net.minecraft.core.Direction.UP, gate, false);
+        ItemStack fork = new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TUNING_FORK.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, fork);
+        var r = state.useItemOn(fork, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(r == net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION, "fork click swallowed by the gate: " + r);
+        ItemStack pearls = new ItemStack(Items.ENDER_PEARL, 2);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pearls);
+        state.useItemOn(pearls, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
+        h.assertTrue(p.blockPosition().distManhattan(dest) <= 2, "player at " + p.blockPosition() + ", partner at " + dest);
+        h.assertTrue(pearls.getCount() == 1, "pearls left " + pearls.getCount());
+        BlockPos partner = h.absolutePos(new BlockPos(4, 1, 4));
+        var hit2 = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(partner), net.minecraft.core.Direction.UP, partner, false);
+        h.getLevel().getBlockState(partner).useItemOn(pearls, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit2);
+        h.assertTrue(pearls.getCount() == 1 && p.blockPosition().distManhattan(dest) <= 2, "crossed again during the pearl cooldown");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5")
+    public static void pearlUsePaysForThePlayerFirstAndARefusalKeepsIt(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(1, 1, 0));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 1));
+        pig.setLeashedTo(p, true);
+        BlockPos gate = h.absolutePos(new BlockPos(0, 1, 0));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(gate), net.minecraft.core.Direction.UP, gate, false);
+        ItemStack one = new ItemStack(Items.ENDER_PEARL, 1);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, one);
+        h.getLevel().getBlockState(gate).useItemOn(one, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(one.isEmpty(), "pearl not spent");
+        h.assertFalse(pig.getLeashHolder() == p && pig.blockPosition().distManhattan(h.absolutePos(new BlockPos(4, 1, 4))) <= 2,
+                "the pig crossed on the player's only pearl");
+        // A half that leads nowhere refuses, and the pearl stays in hand.
+        BlockPos lone = h.absolutePos(new BlockPos(2, 1, 4));
+        h.getLevel().setBlock(lone, ModRift.RIFT_GATE.get().defaultBlockState(), 3);
+        ItemStack two = new ItemStack(Items.ENDER_PEARL, 2);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, two);
+        var hitLone = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(lone), net.minecraft.core.Direction.UP, lone, false);
+        h.getLevel().getBlockState(lone).useItemOn(two, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hitLone);
+        h.assertTrue(two.getCount() == 2, "refused crossing kept " + two.getCount() + " of 2 pearls");
+        done(h, p);
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void thrownPearlUsesTheGate(GameTestHelper h) {
         floor(h);
@@ -214,10 +265,20 @@ public final class RiftGameTests {
         RiftGates.resolve(l, b);
         RiftNetwork n = RiftRegistry.network(l.getServer());
         h.assertTrue(n.canTravel(id, 0) == Refusal.CHAINED, "pre-placed pair not chained");
+        l.setBlock(a.above(), net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState(), 3);
+        l.setBlock(a.above(2), net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState(), 3);
         ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        ItemStack wrong = new ItemStack(ModItems.TRIAL_KEY.get());
+        wrong.set(ModRift.KEY_SATELLITE.get(), "9,9,0");
+        p.setItemInHand(InteractionHand.MAIN_HAND, wrong);
+        RiftGates.unlock(l, a, p, wrong);
+        h.assertFalse(wrong.isEmpty(), "another island's key was spent");
+        h.assertTrue(n.canTravel(id, 0) == Refusal.CHAINED, "another island's key lit the link");
         ItemStack key = new ItemStack(ModItems.TRIAL_KEY.get());
+        key.set(ModRift.KEY_SATELLITE.get(), "0,0,0");
         p.setItemInHand(InteractionHand.MAIN_HAND, key);
         RiftGates.unlock(l, a, p, key);
+        h.assertTrue(l.getBlockState(a.above()).isAir() && l.getBlockState(a.above(2)).isAir(), "chains left hanging over the lit half");
         h.assertTrue(key.isEmpty(), "key not spent");
         h.assertFalse(l.getBlockState(a).getValue(RiftGateBlock.CHAINED), "keyed half still chained");
         h.assertFalse(l.getBlockState(b).getValue(RiftGateBlock.CHAINED), "partner half still chained");
@@ -246,5 +307,16 @@ public final class RiftGameTests {
         h.assertTrue(p.level() == end && p.blockPosition().distManhattan(e) <= 2, "player at " + p.level().dimension() + " " + p.blockPosition());
         end.removeBlock(e, false);
         done(h, p);
+    }
+
+    @GameTest(template = "empty5")
+    public static void witherAndDragonCannotBreakTheModsPortals(GameTestHelper h) {
+        for (var b : new net.minecraft.world.level.block.Block[] {ModRift.RIFT_GATE.get(), ModRift.XP_ALTAR.get(),
+                io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get(), io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get()}) {
+            var st = b.defaultBlockState();
+            h.assertFalse(net.minecraft.world.entity.boss.wither.WitherBoss.canDestroy(st), b + " can be broken by a Wither");
+            h.assertTrue(st.is(net.minecraft.tags.BlockTags.DRAGON_IMMUNE), b + " can be broken by a dragon");
+        }
+        h.succeed();
     }
 }

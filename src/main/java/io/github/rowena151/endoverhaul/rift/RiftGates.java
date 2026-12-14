@@ -82,6 +82,15 @@ public final class RiftGates {
         return Optional.of(ref);
     }
 
+    /** The chain column hung over a lattice half goes when it is lit, so it no longer looks bound or catches pearls. */
+    public static void dropChains(ServerLevel level, BlockPos pos) {
+        for (int i = 1; i <= 4; i++) {
+            BlockPos up = pos.above(i);
+            if (!level.getBlockState(up).is(net.minecraft.world.level.block.Blocks.CHAIN)) break;
+            level.setBlock(up, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
     public static ServerLevel level(MinecraftServer server, String dimension) {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension)));
     }
@@ -214,19 +223,28 @@ public final class RiftGates {
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return;
         MinecraftServer server = level.getServer();
+        String bound = key.get(ModRift.KEY_SATELLITE.get());
+        if (bound != null && !bound.equals(RiftRegistry.network(server).pair(ref.get().pair()).map(RiftNetwork.Pair::lattice).orElse(null))) {
+            say(player, "wrong_key");
+            return;
+        }
         if (!RiftRegistry.edit(server, n -> n.unchain(ref.get().pair()))) {
             say(player, "not_chained");
             return;
         }
         key.consume(1, player);
         level.setBlock(pos, level.getBlockState(pos).setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+        dropChains(level, pos);
         level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.5F, 0.8F);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 1.0F);
         ServerLevel[] out = new ServerLevel[1];
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
         halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> {
             BlockState s = out[0].getBlockState(other);
-            if (s.is(ModRift.RIFT_GATE.get())) out[0].setBlock(other, s.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+            if (s.is(ModRift.RIFT_GATE.get())) {
+                out[0].setBlock(other, s.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+                dropChains(out[0], other);
+            }
         });
         say(player, "unlocked");
     }

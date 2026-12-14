@@ -41,7 +41,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
             "minecraft:diamond=minecraft:overworld", "minecraft:ender_eye=minecraft:the_end", "minecraft:echo_shard=endoverhaul:dead_lattice");
-    private static final ModConfigSpec.IntValue KEEPER_PULL_COOLDOWN, KEEPER_SWEEP_COOLDOWN, KEEPER_SWEEP_WINDUP, KEEPER_VULNERABLE_TICKS, KEEPER_LEASH;
+    private static final ModConfigSpec.IntValue KEEPER_PULL_COOLDOWN, KEEPER_SWEEP_COOLDOWN, KEEPER_SWEEP_WINDUP, KEEPER_VULNERABLE_TICKS, KEEPER_LEASH, KEEPER_BAR_RANGE, KEEPER_BAR_VERTICAL, RIFT_PEARL_COOLDOWN;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -109,6 +109,9 @@ public final class EndOverhaulConfig {
         KEEPER_SWEEP_COOLDOWN = b.defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
+        KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
+                .defineInRange("bossBarRange", 24, 4, 128);
+        KEEPER_BAR_VERTICAL = b.comment("...and within this many blocks above or below it.").defineInRange("bossBarVerticalRange", 8, 2, 64);
         b.pop();
 
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
@@ -122,6 +125,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("leashRadius", 10, 0, 64);
         RIFT_TUNING = b.comment("Tuning Fork materials: item=dimension. A pair works in the End and in the dimension it is tuned to.")
                 .defineListAllowEmpty("tuningMaterials", DEFAULT_TUNING, () -> "minecraft:item=minecraft:dimension", o -> o instanceof String s && s.contains("="));
+        RIFT_PEARL_COOLDOWN = b.comment("Ticks before a pearl can be used on a gate again, like a thrown pearl's cooldown.")
+                .defineInRange("pearlUseCooldown", 20, 0, 200);
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         b.pop();
@@ -196,6 +201,9 @@ public final class EndOverhaulConfig {
     public static int keeperSweepCooldown() { return safe(KEEPER_SWEEP_COOLDOWN, 160); }
     public static int keeperVulnerableTicks() { return safe(KEEPER_VULNERABLE_TICKS, 60); }
     public static double keeperVulnerableMultiplier() { return safeD(KEEPER_VULNERABLE_MULT, 2.0); }
+    public static int keeperBossBarRange() { return safe(KEEPER_BAR_RANGE, 24); }
+    public static int keeperBossBarVerticalRange() { return safe(KEEPER_BAR_VERTICAL, 8); }
+    public static int riftPearlCooldown() { return safe(RIFT_PEARL_COOLDOWN, 20); }
 
     public static int riftMoveLimit() { return safe(RIFT_MOVE_LIMIT, 6); }
     public static boolean riftRecallFromOthers() { return safeB(RIFT_RECALL_OTHERS, true); }

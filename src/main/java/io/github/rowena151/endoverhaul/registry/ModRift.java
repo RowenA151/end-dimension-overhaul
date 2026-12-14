@@ -35,6 +35,9 @@ public final class ModRift {
     public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(EndOverhaul.MODID);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<RiftHalfData>> RIFT_HALF =
             COMPONENTS.registerComponentType("rift_half", b -> b.persistent(RiftHalfData.CODEC).networkSynchronized(RiftHalfData.STREAM_CODEC));
+    /** The satellite (lattice ref) a Trial Key returned by a ruin vault belongs to. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> KEY_SATELLITE =
+            COMPONENTS.registerComponentType("key_satellite", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SEVERED_BY =
             COMPONENTS.registerComponentType("severed_by", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
