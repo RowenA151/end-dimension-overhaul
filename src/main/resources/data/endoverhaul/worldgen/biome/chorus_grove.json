@@ -11,7 +11,12 @@
     },
     "sky_color": 0,
     "water_color": 4159204,
-    "water_fog_color": 329011
+    "water_fog_color": 329011,
+    "ambient_sound": "endoverhaul:ambient.domain.loop",
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.domain.additions",
+      "tick_chance": 0.004
+    }
   },
   "features": [
     [],

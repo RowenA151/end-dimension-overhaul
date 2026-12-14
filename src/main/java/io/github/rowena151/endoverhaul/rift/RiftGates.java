@@ -187,7 +187,7 @@ public final class RiftGates {
         ItemStack drop = looseStack(r.value(), tuning);
         if (!player.getInventory().add(drop)) Block.popResource(level, pos, drop);
         if (r.value().broken()) {
-            level.playSound(null, pos, SoundEvents.ANVIL_DESTROY, SoundSource.BLOCKS, 1.0F, 0.6F);
+            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_CRACK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             say(player, "broke");
         }
     }
@@ -264,7 +264,7 @@ public final class RiftGates {
         key.consume(1, player);
         level.setBlock(pos, level.getBlockState(pos).setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
         dropChains(level, pos);
-        level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.5F, 0.8F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 1.0F);
         ServerLevel[] out = new ServerLevel[1];
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
@@ -344,7 +344,7 @@ public final class RiftGates {
         List<Mob> leashed = level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(EndOverhaulConfig.riftLeashRadius()),
                 m -> m.getLeashHolder() == player);
 
-        level.playSound(null, pos, SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 1.0F, 0.6F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         // The crossing's residue can leave an Endermite at the half left behind, more often the more it is cracked.
         io.github.rowena151.endoverhaul.mite.Endermites.residue(level, player.blockPosition(),
@@ -366,7 +366,7 @@ public final class RiftGates {
             if (moved == m) m.teleportTo(arrive.x, arrive.y, arrive.z);
             if (moved instanceof Leashable lm) lm.setLeashedTo(player, true);
         }
-        dest.playSound(null, other.get(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.6F);
+        dest.playSound(null, other.get(), io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         dest.sendParticles(ParticleTypes.REVERSE_PORTAL, arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
         RiftRegistry.edit(server, net -> {
             net.noteTravel(ref.get().pair(), ref.get().side());
