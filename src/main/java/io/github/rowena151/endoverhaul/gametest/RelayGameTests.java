@@ -51,8 +51,8 @@ public class RelayGameTests {
         h.setBlock(at, ModRelay.ENDER_RELAY.get());
         BlockPos abs = h.absolutePos(at);
         var hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
-        var a = tester(h, "relay_a");
-        var b = tester(h, "relay_b");
+        var a = h.makeMockServerPlayerInLevel(); // machine fake players are refused
+        var b = h.makeMockServerPlayerInLevel();
         a.getEnderChestInventory().clearContent();
         b.getEnderChestInventory().clearContent();
         a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 4));
@@ -68,6 +68,11 @@ public class RelayGameTests {
         a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(a.getMainHandItem().is(Items.DIAMOND) && a.getMainHandItem().getCount() == 4, "the owner did not get the diamonds back");
         h.assertTrue(a.getEnderChestInventory().isEmpty(), "the pool kept a copy");
+        var bot = tester(h, "relay_bot");
+        bot.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
+        bot.setShiftKeyDown(true);
+        bot.gameMode.useItemOn(bot, h.getLevel(), bot.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(bot.getMainHandItem().is(Items.DIAMOND), "a machine fake player used a Relay");
         h.succeed();
     }
 

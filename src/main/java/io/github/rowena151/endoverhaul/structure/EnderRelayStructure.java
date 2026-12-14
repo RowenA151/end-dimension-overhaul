@@ -34,7 +34,7 @@ public class EnderRelayStructure extends Structure {
             int h = height(ctx, x + d[0], z + d[1]);
             if (h <= floor || Math.abs(h - y) > 2) return Optional.empty();
         }
-        BlockPos center = new BlockPos(x, y, z);
+        BlockPos center = new BlockPos(x, y + 1, z); // the dais replaces the top block; the Relay stands on the surface
         long seed = ctx.seed();
         return Optional.of(new GenerationStub(center, b -> b.addPiece(new EnderRelayPiece(center, seed))));
     }

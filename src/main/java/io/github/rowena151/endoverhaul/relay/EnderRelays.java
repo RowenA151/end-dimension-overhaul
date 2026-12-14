@@ -38,14 +38,16 @@ public final class EnderRelays {
     }
 
     public static Target scopeAt(ServerLevel level, BlockPos pos) {
-        if (level.dimension() != Level.END || !EndOverhaulConfig.relayCommunal()) return Target.PERSONAL;
+        if (level.dimension() != Level.END) return Target.PERSONAL;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
         double x = (pos.getX() + 0.5) / e, z = (pos.getZ() + 0.5) / e;
         Cluster c = l.nearestCluster(x, z);
         if (!c.inDomain(x, z)) return Target.PERSONAL;
-        DomainState s = DomainRegistry.get(level.getServer()).touch(c.cell(), level.getGameTime()).state();
-        return new Target(s == DomainState.ACTIVE ? Scope.COMMUNAL : Scope.FALLEN, c.cell());
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell()); // a click never records a domain
+        boolean alive = entry == null || entry.state() == DomainState.ACTIVE;
+        // With communal pools switched off, a domain's Relays act as a fallen one's: personal, giving back what was left.
+        return new Target(alive && EndOverhaulConfig.relayCommunal() ? Scope.COMMUNAL : Scope.FALLEN, c.cell());
     }
 
     public static void register() {
@@ -54,7 +56,7 @@ public final class EnderRelays {
 
     private static void onUse(PlayerInteractEvent.RightClickBlock e) {
         Player p = e.getEntity();
-        if (p.isSpectator() || !e.getLevel().getBlockState(e.getPos()).is(ModRelay.ENDER_RELAY.get())) return;
+        if (p.isSpectator() || p instanceof net.neoforged.neoforge.common.util.FakePlayer || !e.getLevel().getBlockState(e.getPos()).is(ModRelay.ENDER_RELAY.get())) return;
         e.setCanceled(true);
         e.setCancellationResult(e.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(e.getLevel().isClientSide) : InteractionResult.FAIL);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getLevel() instanceof ServerLevel level)) return;
@@ -104,20 +106,27 @@ public final class EnderRelays {
             cap = cap(t);
             from = whose(t);
         }
-        int slot = RelayPool.top(c, cap);
+        int slot = RelayPool.top(c, c.getContainerSize()); // a lowered cap limits deposits, never takes
         if (slot < 0) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.empty." + from), true);
             return 0;
         }
-        ItemStack s = c.getItem(slot).copy();
-        int had = s.getCount();
+        ItemStack top = c.getItem(slot);
+        int given;
         if (p.getMainHandItem().isEmpty()) {
-            p.setItemInHand(InteractionHand.MAIN_HAND, s);
-            s = ItemStack.EMPTY;
-        } else p.getInventory().add(s);
-        int given = had - s.getCount();
-        c.setItem(slot, s);
-        c.setChanged();
+            p.setItemInHand(InteractionHand.MAIN_HAND, top.copy());
+            given = top.getCount();
+        } else if (p.hasInfiniteMaterials()) {
+            given = 0; // creative add() voids what does not fit; hand over only into an empty hand
+        } else {
+            ItemStack s = top.copy();
+            p.getInventory().add(s);
+            given = top.getCount() - s.getCount();
+        }
+        if (given > 0) {
+            c.setItem(slot, top.copyWithCount(top.getCount() - given));
+            c.setChanged();
+        }
         if (given == 0) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.hands"), true);
             return 0;
