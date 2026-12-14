@@ -2,9 +2,9 @@
 
 A planned Minecraft Java Edition mod that rebuilds the End as a dimension to live in, navigate and reshape, and turns it into the game's long-range travel layer. **Target platform: NeoForge 1.21.1.**
 
-> **Status: M0 and M1 in code** (see [Building and testing](#building-and-testing)). Mod id `endoverhaul`, NeoForge 21.1.268, Java 21.
+> **Status: design final (2026-12-14); M0 and M1 in code** (see [Building and testing](#building-and-testing)). Mod id `endoverhaul`, NeoForge 21.1.268, Java 21. Every open question is resolved; see [docs/18-resolved-questions.md](docs/18-resolved-questions.md).
 >
-> **The full plan:** [docs/FULL-PLAN.md](docs/FULL-PLAN.md) is the complete design doc v2 (2026-10-01), unabridged, in one file. The files below carry the same complete text split by feature area, not summaries. The [Bestiary](bestiary/README.md) and the [September review](history/design-review-2026-09-27-full.md) are in full too.
+> **The full plan:** [docs/FULL-PLAN.md](docs/FULL-PLAN.md) is the complete design, unabridged, in one file (design doc v2 of 2026-10-01 plus the final decisions of 2026-12-14). The files below carry the same complete text split by feature area, not summaries. The [Bestiary](bestiary/README.md) and the [September review](history/design-review-2026-09-27-full.md) are in full too.
 
 ## Building and testing
 
@@ -26,7 +26,7 @@ Admin commands (op): `/endoverhaul where`, `/endoverhaul lattice dump [radius]`,
 
 The End becomes eight times the Overworld's scale, organised into regional clusters: a dragon's island (the **Eyrie**) ringed by satellite islands inside the dragon's **domain**, with vast **Wastes** between clusters. Each cluster mirrors a star-shaped group of Overworld strongholds at one eighth the spacing.
 
-Two travel networks sit on top. The **portal network** is player-built: paired physical portals you find, carry, place, break and repair. The **Lattice** is ancient: a transit dimension reached through rare First Hubs, where a player crosses hundreds of thousands of blocks in minutes.
+Two travel networks sit on top. The **portal network** is player-built: paired physical portals you find, carry, place, break and repair. The **Lattice** is ancient: a transit dimension reached through rare Lattice Gates, where a player crosses hundreds of thousands of blocks in minutes.
 
 The dragon is not the point. Leaving it alive pays out services (XP, scales, breath, intact cities). Killing it pays out objects (heart, head, wings, hoard) and lights every link on its island, at the cost of watching its domain die around you.
 
@@ -39,7 +39,7 @@ The dragon is not the point. Leaving it alive pays out services (XP, scales, bre
 ## Fixed foundations (not up for debate)
 
 - **The End is 8× the Overworld** (64× the Nether). Everything derives from this.
-- Dragon islands are ~4,000 Overworld blocks apart, so ~32,000 End blocks (6,000 / 48,000 is a config alternative).
+- Dragon islands are ~4,000 Overworld blocks apart, so ~32,000 End blocks (6,000 / 48,000 is a config alternative only).
 - **A vault key lights one Eyrie portal; the dragon kill lights all of them.**
 - The End only speeds up travel through the portal network (one-time setup) or the Lattice plus the Potion of Spatial Anchoring (one-time fast trip), never by walking.
 
@@ -54,9 +54,9 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 02 | [Scale and geometry](docs/02-scale-and-geometry.md) | 8× scaling, the seeded cluster lattice, the number table |
 | 03 | [Stronghold clusters and entry](docs/03-stronghold-clusters-and-entry.md) | Overworld clusters, satellite structures, Threshold Keeper, End frames, arrival rooms |
 | 04 | [Dragon domains](docs/04-dragon-domains.md) | Domain registry, cloud boundary, Chain Posts and grounding, breath, the Roost, Endermen |
-| 05 | [The dragon](docs/05-the-dragon.md) | Per-cluster fight, live-or-kill rewards, the Destabilised effect, resummoning with the Heart |
+| 05 | [The dragon](docs/05-the-dragon.md) | Custom per-cluster dragon and fight, live-or-kill rewards, the Destabilised effect, resummoning with the Heart |
 | 06 | [Portal network](docs/06-portal-network.md) | Homing Tether, pearl travel, tuning, degradation, supply, permanence, the sky map |
-| 07 | [The First and the Lattice](docs/07-the-first-and-the-lattice.md) | Villages, Void Wells, offerings, First Hubs, the Lattice, Dead First Space |
+| 07 | [The First and the Lattice](docs/07-the-first-and-the-lattice.md) | Villages, Void Wells, offerings, Lattice Gates, the Lattice, Dead Lattice |
 | 08 | [Void, death and respawn](docs/08-void-death-respawn.md) | Void tears ocean, death rules, the End Respawn Anchor |
 | 09 | [Potions](docs/09-potions.md) | Dimensional Phase, Spatial Anchoring, Ascent; charge modifiers |
 | 10 | [End Cities, loot and storage](docs/10-end-cities-loot-storage.md) | No-GUI rule, Domain vs Decaying cities, Void Enchantments, Ender Relay and Bundle |
@@ -65,7 +65,9 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 13 | [Lore](docs/13-lore.md) | Three eras and how vanilla's loose ends are explained |
 | 14 | [Naming and compatibility](docs/14-naming-and-compatibility.md) | Working vs recommended names; mod compatibility notes |
 | 15 | [Build order](docs/15-build-order.md) | 37 increments in milestones M0–M6 |
-| 16 | [Open questions](docs/16-open-questions.md) | Everything still undecided, with recommendations |
+| 16 | [Sound and music](docs/16-sound.md) | Zone ambience, signature sounds, mixing rules |
+| 17 | [The Sift](docs/17-the-sift.md) | How the plan uses Mojang's 2027 dimension |
+| 18 | [Resolved questions](docs/18-resolved-questions.md) | Every former open question and its final answer |
 
 ## Bestiary
 
@@ -73,13 +75,13 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 
 ## History
 
-- [Decision log](history/decision-log.md): what Rowen settled in the September 2026 review and the 2026-09-30 live-or-kill dragon design.
+- [Decision log](history/decision-log.md): what Rowen settled in the September 2026 review, the 2026-09-30 live-or-kill dragon design, and the final decisions of 2026-12-14 with their reasons.
 - [Full design review, 2026-09-27](history/design-review-2026-09-27-full.md): archived. Where it disagrees with `docs/`, the docs win.
 
 ## Status vocabulary
 
-**Accepted / Core** is in the design and needed for the first playable build. **Committed** is designed and scheduled later. **Proposed** came out of review and is not yet accepted. **Deferred** is designed but pushed past 1.0. **Open** is undecided and listed in [Open questions](docs/16-open-questions.md).
+**Accepted / Core** is in the design and needed for the first playable build. **Committed** is designed and scheduled later. **Deferred** is designed but pushed past 1.0. **Cut** was dropped and is kept in the bestiary for the record. Nothing is open.
 
 ## Milestones at a glance
 
-M0 Foundation (lattice, registry, scaling, void tears, Phase potion, End frames) → M1 Clusters and entry → M2 Portals → M3 Dragons and domains → M4 Cities and loot → M5 The First → M6 Ecology and biomes. M0–M2 are playable with no dragon. Details in [Build order](docs/15-build-order.md).
+M0 Foundation (lattice, registry, scaling, void tears, Phase potion, End frames) → M1 Clusters and entry → M2 Rift Gates → M3 Dragons, domains and the sky → M4 Cities and loot → M5 The First → M6 Ecology and biomes. M0–M2 are playable with no dragon and ship together as the travel release. Details in [Build order](docs/15-build-order.md).

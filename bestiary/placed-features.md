@@ -12,7 +12,7 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 **Behaviours**
 - Detects fall-flying players below the cloud layer in range.
 - Chain animation with a distinct downward trail; roar cue from the dragon.
-- Breakable by players; regrown by the dragon on patrol (proposed).
+- Breakable by players; regrown by the dragon on patrol.
 - Fires the Grounded advancement on first drag.
 
 | Input | Response |
@@ -30,7 +30,7 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 ## Dimensional Tear
 _Placed feature · Inert · **Committed**_ — A vertical slash in reality that points toward the First.
 
-**Habitat.** Near void-tear pools and First Hub portals. One within ~2,000 End blocks reliably means a First village.
+**Habitat.** Near void-tear pools and Lattice Gate portals. One within ~2,000 End blocks reliably means a First village.
 
 **Field notes.** Faintly shows something on the other side. Does not move or react. Walking through shifts the player's coordinates slightly before correcting. The First are drawn to them.
 
@@ -41,7 +41,7 @@ _Placed feature · Inert · **Committed**_ — A vertical slash in reality that 
 
 | Input | Response |
 | --- | --- |
-| Portal frame built around a Tear | Becomes a fixed portal to a Dead First Space pocket (consumes one half of a pair) |
+| Portal frame built around a Tear | Becomes a fixed portal to a Dead Lattice pocket (consumes one half of a pair) |
 
 **Drops.** None.
 

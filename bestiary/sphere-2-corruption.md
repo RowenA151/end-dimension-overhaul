@@ -3,7 +3,7 @@
 Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers evolved once space was stable enough to have an inside.
 
 ## Chorus Crawler
-_Creature · Passive · **Deferred**_ — Colony creatures that live on chorus and phase between stalks.
+_Creature · Passive · **Cut** (2026-12-14)_ — Colony creatures that live on chorus and phase between stalks. Cut for tone; kept here for the record. Large chorus trees are now worldgen-only.
 
 **Habitat.** In and around chorus growths, in loose colonies around established plants. Present in domains and wastes.
 
@@ -47,7 +47,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 | Chorus Fruit on a Stick | Steers a ridden large Drifter (strider logic) |
 | Player mounts a large one | Void-tear transit with no Overworld transport |
 
-**Drops.** Void Shard. Frog eats a small Drifter: Void Froglight. Shard to prismarine conversion is TBD.
+**Drops.** None. Frog eats a small Drifter: Void Froglight. (The Void Shard was cut on 2026-12-14.)
 
 **Design notes**
 - Build before any other creature; it is rung 1 of the accessibility ladder.
