@@ -144,8 +144,15 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal {
         if (away.lengthSqr() < 1.0E-4) away = new Vec3(1, 0, 0);
         away = away.normalize();
         double push = EndOverhaulConfig.wyrmBurstPush();
-        from.push(away.x * push, 0.35, away.z * push);
-        from.hurtMarked = true; // send the push to the client: no damage
+        // Pushed only when standing, not sneaking, with ground where the push lands: someone bridging, pillaring, gliding or
+        // at an island's edge is never shoved off it (and a mid-air push would replace their own momentum).
+        int lx = Mth.floor(from.getX() + away.x * 3), lz = Mth.floor(from.getZ() + away.z * 3);
+        boolean footing = from.onGround() && !from.isShiftKeyDown() && level.hasChunk(lx >> 4, lz >> 4)
+                && level.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz) >= from.getY() - 2;
+        if (footing) {
+            from.push(away.x * push, 0.35, away.z * push);
+            from.hurtMarked = true; // send the push to the client: no damage
+        }
         // Reposition: away from the player and up, but never out over the void or the tear ocean (then only up).
         double d = 12 + random.nextInt(6);
         double tx = getX() - away.x * d, tz = getZ() - away.z * d;

@@ -67,7 +67,7 @@ public final class WyrmSpawner {
             Wyrm w = ModWyrms.WYRM.get().create(level);
             if (w == null) break;
             w.moveTo(x + 0.5 + r.nextInt(9) - 4, ground + lo + r.nextInt(hi - lo + 1), z + 0.5 + r.nextInt(9) - 4, r.nextFloat() * 360.0F, 0.0F);
-            if (!level.noCollision(w)) continue;
+            if (!level.noCollision(w) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(w, level, MobSpawnType.NATURAL)) continue;
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(w, level, level.getCurrentDifficultyAt(w.blockPosition()), MobSpawnType.NATURAL, null);
             if (w.isSpawnCancelled()) continue;
             if (level.addFreshEntity(w)) out.add(w);

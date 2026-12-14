@@ -65,6 +65,7 @@ public final class DrifterSpawner {
         d.moveTo(x + 0.5, y, z + 0.5, r.nextFloat() * 360.0F, 0.0F);
         if (!level.noCollision(d) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(d, level, MobSpawnType.NATURAL)) return null;
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(d, level, level.getCurrentDifficultyAt(surface), MobSpawnType.NATURAL, null);
+        if (d.isSpawnCancelled()) return null;
         level.addFreshEntity(d);
         return d;
     }

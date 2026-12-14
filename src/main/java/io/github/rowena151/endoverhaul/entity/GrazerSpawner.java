@@ -68,7 +68,7 @@ public final class GrazerSpawner {
             BreathGrazer g = ModGrazers.BREATH_GRAZER.get().create(level);
             if (g == null) break;
             g.moveTo(x + 0.5 + r.nextInt(7) - 3, ground + 3 + r.nextInt(5), z + 0.5 + r.nextInt(7) - 3, r.nextFloat() * 360.0F, 0.0F);
-            if (!level.noCollision(g)) continue;
+            if (!level.noCollision(g) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(g, level, MobSpawnType.NATURAL)) continue;
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(g, level, level.getCurrentDifficultyAt(g.blockPosition()), MobSpawnType.NATURAL, null);
             if (g.isSpawnCancelled()) continue;
             if (level.addFreshEntity(g)) out.add(g);

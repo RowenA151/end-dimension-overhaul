@@ -39,6 +39,8 @@ public final class Endermites {
     public static Endermite residue(ServerLevel level, BlockPos pos, double chance) {
         if (chance <= 0 || level.random.nextDouble() >= chance) return null;
         if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) return null;
+        if (level.getEntitiesOfClass(Endermite.class, new net.minecraft.world.phys.AABB(pos).inflate(16)).size() >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.miteLocalCap())
+            return null; // residue mites are kept: never let a busy gate fill up
         Endermite m = EntityType.ENDERMITE.create(level);
         if (m == null) return null;
         m.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);

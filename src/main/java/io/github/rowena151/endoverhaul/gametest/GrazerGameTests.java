@@ -156,4 +156,24 @@ public class GrazerGameTests {
         g.discard();
         h.succeed();
     }
+
+    @GameTest(template = "empty5", batch = "grazer_crowd")
+    public static void grazersInACrowdWillNotBreedAndSpawnInTheDark(GameTestHelper h) {
+        java.util.List<BreathGrazer> herd = new java.util.ArrayList<>();
+        for (int i = 0; i < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.grazerBreedCap() - 1; i++) {
+            BreathGrazer g = h.spawn(ModGrazers.BREATH_GRAZER.get(), new BlockPos(1 + i % 3, 2, 1 + (i / 3) % 3));
+            g.setPersistenceRequired();
+            g.setNoAi(true);
+            herd.add(g);
+        }
+        h.assertTrue(herd.get(0).canFallInLove(), "a herd below the cap would not breed");
+        BreathGrazer more = h.spawn(ModGrazers.BREATH_GRAZER.get(), new BlockPos(2, 2, 2));
+        more.setPersistenceRequired();
+        herd.add(more);
+        h.assertFalse(herd.get(0).canFallInLove(), "a herd at the cap would still breed");
+        // Spawned in the End's dark, in the air: no light or grass rule.
+        h.assertTrue(more.checkSpawnRules(h.getLevel(), net.minecraft.world.entity.MobSpawnType.NATURAL), "a Grazer refused its spawn spot");
+        herd.forEach(BreathGrazer::discard);
+        h.succeed();
+    }
 }
