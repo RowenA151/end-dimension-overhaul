@@ -886,6 +886,50 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
+            var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
+            var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());
+            require(near.size() >= 2, "fewer than two gates within drift range of the origin");
+            var first = near.get(0);
+            var aimed = io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, 0, 0);
+            require(first.equals(aimed), "the eye seeks " + aimed + ", not the nearest gate " + first);
+            var eye = io.github.rowena151.endoverhaul.item.DriftingEyeItem.launch(end, 0.5, 120, 0.5,
+                    new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get(), 5), first, null);
+            try {
+                var acc = (io.github.rowena151.endoverhaul.mixin.EyeOfEnderAccessor) eye;
+                require(acc.endoverhaul$survives(), "a Drifting Ender Eye can shatter");
+                require(eye.getItem().getCount() == 1 && eye.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get()),
+                        "the thrown eye carries " + eye.getItem());
+                double gx = first.x() - 0.5, gz = first.z() - 0.5, tx = acc.endoverhaul$tx() - 0.5, tz = acc.endoverhaul$tz() - 0.5;
+                double cos = (gx * tx + gz * tz) / (Math.hypot(gx, gz) * Math.hypot(tx, tz));
+                require(cos > 0.999, "the eye heads " + tx + ", " + tz + " rather than toward the gate at " + first.x() + ", " + first.z());
+            } finally {
+                eye.discard();
+            }
+            // Over the void with no thrower near, its flight ends with the eye hanging where it stopped, not lost.
+            BlockPos voidAt = new BlockPos(first.x() + 300, 100, first.z());
+            end.getChunk(voidAt.getX() >> 4, voidAt.getZ() >> 4);
+            var lost = io.github.rowena151.endoverhaul.item.DriftingEyeItem.launch(end, voidAt.getX() + 0.5, 100, voidAt.getZ() + 0.5,
+                    new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get()), first, null);
+            var held = io.github.rowena151.endoverhaul.item.DriftingEyeItem.land(lost);
+            require(lost.isRemoved() && held != null && !held.isRemoved() && held.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get()),
+                    "the eye's flight over the void left nothing behind");
+            boolean overVoid = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, voidAt.getX(), voidAt.getZ()) <= end.getMinBuildHeight();
+            require(!overVoid || held.isNoGravity(), "an eye set down over the void would fall out of the world");
+            held.discard();
+            var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server);
+            seals.seal(first.x(), first.z());
+            try {
+                require(near.get(1).equals(io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, 0, 0)), "a sealed gate still draws the eye");
+            } finally {
+                seals.unseal(first.x(), first.z());
+            }
+            var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT)
+                    .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(end)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
+            require(loot.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get())), "the Eyrie Vault gives no Drifting Ender Eye: " + loot);
+        }));
         int pass = 0;
         for (Check c : checks) {
             try {

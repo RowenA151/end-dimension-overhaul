@@ -45,6 +45,10 @@ public final class ModLattice {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<LatticeTrip>> TRIP = ATTACHMENTS.register("lattice_trip",
             () -> AttachmentType.builder(() -> LatticeTrip.NONE).serialize(LatticeTrip.CODEC).build());
 
+    /** Who threw a Drifting Ender Eye, so it comes back to them when its flight ends. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<java.util.UUID>> DRIFT_OWNER = ATTACHMENTS.register("drift_owner",
+            () -> AttachmentType.builder(() -> new java.util.UUID(0L, 0L)).serialize(net.minecraft.core.UUIDUtil.CODEC).build());
+
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         TYPES.register(bus);

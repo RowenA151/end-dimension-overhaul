@@ -42,6 +42,8 @@ public final class ModItems {
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.DraconicCompassItem> DRACONIC_COMPASS = ITEMS.register("draconic_compass",
             () -> new io.github.rowena151.endoverhaul.item.DraconicCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.DriftingEyeItem> DRIFTING_ENDER_EYE = ITEMS.register("drifting_ender_eye",
+            () -> new io.github.rowena151.endoverhaul.item.DriftingEyeItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR = ITEMS.registerSimpleBlockItem(ModCities.CRUMBLED_PURPUR);
@@ -58,7 +60,10 @@ public final class ModItems {
                 e.accept(WING_MEMBRANE.get());
                 e.accept(DRAGON_HEART.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(DRACONIC_COMPASS.get());
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(DRACONIC_COMPASS.get());
+                e.accept(DRIFTING_ENDER_EYE.get());
+            }
             if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) e.accept(CRUMBLED_PURPUR.get());
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());

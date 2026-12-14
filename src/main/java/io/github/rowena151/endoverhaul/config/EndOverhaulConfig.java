@@ -67,6 +67,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
+    private static final ModConfigSpec.IntValue DRIFT_RANGE;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -362,6 +363,7 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
+        DRIFT_RANGE = b.comment("A Drifting Ender Eye seeks the nearest standing Lattice Gate within this many End blocks.").defineInRange("driftRange", 400000, 1000, 10000000);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -553,6 +555,7 @@ public final class EndOverhaulConfig {
                 safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
                 safeD(SKY_MARKER_MAX, d.markerMax()), safe(SKY_FIELD, d.field()));
     }
+    public static int driftRange() { return safe(DRIFT_RANGE, 400000); }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
     /** Navigation tuning per tick: top speed 1,024 blocks a second is 51.2 a tick. */
     public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {

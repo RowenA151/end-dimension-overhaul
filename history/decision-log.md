@@ -351,3 +351,9 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The server sends the client a small view (position, entry, aim, visible gates, sky numbers) whenever it changes, and every 2 seconds regardless. The client glides between views, so constellations don't step at 20 Hz. It draws only what the server says is visible.
 - Gates in the night sky: once anyone has passed through a gate (entered or arrived), it joins the Overworld sky graph as an amber light, unless it has been sealed.
 - Tour screenshots: research/m5-lattice-2026-12-14/.
+
+## Build decisions, 2026-12-14 (M5 step 30, the Drifting Ender Eye; calls made by Claude)
+- Thrown in the End, a Drifting Ender Eye flies like an Eye of Ender toward the nearest Lattice Gate that is not sealed, within 400,000 End blocks (`latticeGates.driftRange`). It never shatters. When its flight ends it goes back into the thrower's inventory if they are within 64 blocks; otherwise it is set down where it stopped, hanging in the air if only void lies below, so it is never lost to the void. A reloaded eye (logout mid-flight) still ends this way. It finds the gate from the seeded gate layout, so no chunk is loaded.
+- Outside the End, or with no standing gate in reach, it hangs still: a short action-bar line, a soft chime, nothing spent.
+- It is the vanilla eye entity carrying this item, so it looks and sounds like an Eye of Ender; the item art is an amber recolour of the ender eye (gates are amber).
+- Stacks to 16, rare. Found: always one in the Eyrie Vault (with the Rift Gate), and a 1 in 5 extra roll in Domain End City vaults. The First's well (later) may also give one.
