@@ -1,0 +1,123 @@
+package io.github.rowena151.endoverhaul.first;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The exchange (docs/07): an item in a Void Well is answered by the First nearby (pure table: {@link Offerings}).
+ * Only an item a player threw is an offering. One item of a stack is taken at a time; whatever is not taken, and whatever the well gives, floats back up and is
+ * never offered again by lying there. Nothing is ever drawn from a player's inventory.
+ */
+public final class FirstWell {
+    private FirstWell() {}
+
+    /** Persistent tag on an item entity the well has already answered: it is pushed out, not offered again. */
+    public static final String ANSWERED = "endoverhaul_well_answered";
+
+    public static void offer(ServerLevel level, BlockPos pos, ItemEntity item) {
+        ItemStack stack = item.getItem();
+        if (stack.isEmpty()) return;
+        // Answered already (a gift, or what was left): pushed out. A stack that grew since (merged with a fresh throw) counts as fresh.
+        var data = item.getPersistentData();
+        if (data.contains(ANSWERED) && stack.getCount() <= data.getInt(ANSWERED)) {
+            floatOut(level, pos, item);
+            return;
+        }
+        // Only what a player throws is an offering: droppers and hoppers get nothing from the First.
+        if (!(item.getOwner() instanceof net.minecraft.world.entity.player.Player)) {
+            floatOut(level, pos, item);
+            return;
+        }
+        List<TheFirst> first = level.getEntitiesOfClass(TheFirst.class, new AABB(pos).inflate(EndOverhaulConfig.firstOfferRadius()), TheFirst::isAlive);
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), generosity(level), !first.isEmpty(),
+                EndOverhaulConfig.offerings());
+        Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+        switch (r) {
+            case FLOAT_BACK -> floatOut(level, pos, item);
+            case MOURN -> {
+                for (TheFirst f : first) f.mourn(EndOverhaulConfig.firstMournTicks(), centre);
+                floatOut(level, pos, item);
+            }
+            default -> {
+                stack.shrink(1);
+                if (stack.isEmpty()) item.discard();
+                else {
+                    item.setItem(stack.copy());
+                    floatOut(level, pos, item);
+                }
+                ItemStack gift = gift(r);
+                if (!gift.isEmpty()) {
+                    ItemEntity out = new ItemEntity(level, centre.x, centre.y + 0.4, centre.z, gift);
+                    answered(out);
+                    out.setDeltaMovement((level.random.nextDouble() - 0.5) * 0.1, 0.35, (level.random.nextDouble() - 0.5) * 0.1);
+                    out.hasImpulse = true;
+                    level.addFreshEntity(out);
+                }
+                level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
+                level.playSound(null, pos, gift.isEmpty() ? SoundEvents.SCULK_CLICKING : SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
+                first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(centre))).ifPresent(f -> {
+                    f.getLookControl().setLookAt(centre);
+                    f.speak();
+                });
+            }
+        }
+    }
+
+    /** What the well gives for an answer. Until the End Respawn Anchor exists (step 34), its row gives three First Liquid. */
+    public static ItemStack gift(Offerings.Response r) {
+        return switch (r) {
+            case FIRST_LIQUID -> new ItemStack(ModFirst.FIRST_LIQUID.get());
+            case THREE_FIRST_LIQUID, ANCHOR -> new ItemStack(ModFirst.FIRST_LIQUID.get(), 3);
+            case SEALED_FIRST_LIQUID -> new ItemStack(ModFirst.SEALED_FIRST_LIQUID.get());
+            case FRAGMENT -> new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get());
+            case LOCATOR -> new ItemStack(ModItems.DRIFTING_ENDER_EYE.get());
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    /**
+     * How kind the First are now, in [-1, 1]: kinder at night and under a full moon (the Overworld's sky; the End has
+     * none of its own). Horns, music and a drained well join this later.
+     */
+    public static double generosity(ServerLevel level) {
+        ServerLevel ow = level.getServer().overworld();
+        long t = ow.getDayTime() % 24000L;
+        double g = (t >= 13000 && t < 23000) ? EndOverhaulConfig.firstNightGenerosity() : 0;
+        g += (ow.getMoonBrightness() - 0.5) * 2 * EndOverhaulConfig.firstMoonGenerosity();
+        return Math.max(-1, Math.min(1, g));
+    }
+
+    public static void answered(ItemEntity item) {
+        item.getPersistentData().putInt(ANSWERED, item.getItem().getCount());
+    }
+
+    public static boolean isAnswered(ItemEntity item) {
+        return item.getPersistentData().contains(ANSWERED) && item.getItem().getCount() <= item.getPersistentData().getInt(ANSWERED);
+    }
+
+    /** Up and out over the rim. */
+    private static void floatOut(ServerLevel level, BlockPos pos, ItemEntity item) {
+        answered(item);
+        if (item.getDeltaMovement().y > 0.05) return;
+        Vec3 away = item.position().subtract(Vec3.atBottomCenterOf(pos));
+        double h = Math.hypot(away.x, away.z);
+        double ax = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.x / h, az = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.z / h;
+        item.setDeltaMovement(ax * 0.15, 0.4, az * 0.15);
+        item.hasImpulse = true;
+    }
+}

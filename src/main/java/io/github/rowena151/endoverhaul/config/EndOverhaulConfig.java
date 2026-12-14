@@ -68,6 +68,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK;
+    private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -365,6 +367,27 @@ public final class EndOverhaulConfig {
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
         DRIFT_RANGE = b.comment("A Drifting Ender Eye seeks the nearest standing Lattice Gate within this many End blocks.").defineInRange("driftRange", 400000, 1000, 10000000);
         b.pop();
+
+        b.comment("The First and their wells (docs/07).").push("first");
+        OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
+        FIRST_SCULK_GROUND = b.comment("Of the sculk a First leaves, the share that turns End Stone to Sculk rather than a vein.").defineInRange("sculkGroundShare", 0.3, 0.0, 1.0);
+        FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
+        FIRST_FOLLOW_SPEED = b.comment("Speed multiplier as the body follows.").defineInRange("followSpeed", 2.4, 0.01, 10.0);
+        FIRST_PHASE_RANGE = b.comment("A First hurt by a player phases up to this many blocks away.").defineInRange("phaseRange", 16, 2, 64);
+        FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
+        FIRST_WELL_RADIUS = b.comment("The First keep within this many blocks of their well.").defineInRange("wellRadius", 16, 2, 128);
+        FIRST_REACH = b.comment("Ticks of the slow reach in each stretch-phase step.").defineInRange("reachTicks", 20, 1, 200);
+        FIRST_FOLLOW = b.comment("Ticks of the body following fast in each step.").defineInRange("followTicks", 6, 1, 200);
+        FIRST_STAND = b.comment("Average ticks a First stands considering between walks.").defineInRange("standTicks", 240, 1, 24000);
+        FIRST_TRAIL = b.comment("Chance each moving tick that a First leaves sculk where it steps.").defineInRange("trailChance", 0.04, 0.0, 1.0);
+        FIRST_OFFER_RADIUS = b.comment("A well answers only with a First this close.").defineInRange("offerRadius", 24, 1, 128);
+        FIRST_MOURN = b.comment("Ticks the First stand mourning after an Echo Shard is offered.").defineInRange("mournTicks", 200, 1, 24000);
+        OFFER_NOTHING = b.comment("Chance an accepted offering brings nothing back.").defineInRange("nothingChance", 0.05, 0.0, 1.0);
+        OFFER_SOMETIMES = b.comment("Base chance of an offering's rarer answer.").defineInRange("sometimesChance", 0.2, 0.0, 1.0);
+        OFFER_SWING = b.comment("How far generosity moves the rarer answer's chance.").defineInRange("generositySwing", 0.15, 0.0, 1.0);
+        FIRST_NIGHT = b.comment("Generosity added at night (Overworld time).").defineInRange("nightGenerosity", 0.3, -1.0, 1.0);
+        FIRST_MOON = b.comment("Generosity from the moon: full adds this much, new takes it away.").defineInRange("moonGenerosity", 0.2, 0.0, 1.0);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -554,6 +577,23 @@ public final class EndOverhaulConfig {
                 safeD(SKY_MIN_RADIUS, d.minRadius()), safeD(SKY_MAX_RADIUS, d.maxRadius()), safe(SKY_MIN_STARS, d.minStars()), safe(SKY_MAX_STARS, d.maxStars()),
                 safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
                 safeD(SKY_MARKER_MAX, d.markerMax()), safe(SKY_FIELD, d.field()));
+    }
+    public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
+    public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
+    public static int firstFollowTicks() { return safe(FIRST_FOLLOW, 6); }
+    public static int firstStandTicks() { return safe(FIRST_STAND, 240); }
+    public static double firstTrailChance() { return safeD(FIRST_TRAIL, 0.04); }
+    public static int firstOfferRadius() { return safe(FIRST_OFFER_RADIUS, 24); }
+    public static double firstSculkGroundShare() { return safeD(FIRST_SCULK_GROUND, 0.3); }
+    public static double firstReachSpeed() { return safeD(FIRST_REACH_SPEED, 0.3); }
+    public static double firstFollowSpeed() { return safeD(FIRST_FOLLOW_SPEED, 2.4); }
+    public static int firstPhaseRange() { return safe(FIRST_PHASE_RANGE, 16); }
+    public static int firstDomainCheckTicks() { return safe(FIRST_DOMAIN_CHECK, 100); }
+    public static int firstMournTicks() { return safe(FIRST_MOURN, 200); }
+    public static double firstNightGenerosity() { return safeD(FIRST_NIGHT, 0.3); }
+    public static double firstMoonGenerosity() { return safeD(FIRST_MOON, 0.2); }
+    public static io.github.rowena151.endoverhaul.first.Offerings.Params offerings() {
+        return new io.github.rowena151.endoverhaul.first.Offerings.Params(safeD(OFFER_NOTHING, 0.05), safeD(OFFER_SOMETIMES, 0.2), safeD(OFFER_SWING, 0.15), safeD(OFFER_BOTTLE, 0.25));
     }
     public static int driftRange() { return safe(DRIFT_RANGE, 400000); }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
