@@ -357,3 +357,23 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Outside the End, or with no standing gate in reach, it hangs still: a short action-bar line, a soft chime, nothing spent.
 - It is the vanilla eye entity carrying this item, so it looks and sounds like an Eye of Ender; the item art is an amber recolour of the ender eye (gates are amber).
 - Stacks to 16, rare. Found: always one in the Eyrie Vault (with the Rift Gate), and a 1 in 5 extra roll in Domain End City vaults. The First's well (later) may also give one.
+
+## Build decisions, 2026-12-14 (M5 step 31, the First and the well's exchange; calls made by Claude)
+- Step 31 builds the First, the Void Well surface and the offerings. Villages, the Well Heart, refilling, the shriek, the bottling cloud and draining are step 32.
+- The First (`endoverhaul:the_first`): a passive creature, 40 health, 3.4 blocks tall. Stand-in art is the Enderman frame, taller, slate dark with sculk-cyan eyes, until the model pass.
+  - Stretch-phase: each stride is a slow 1-second reach and then the body following fast in 0.3 seconds (`first.reachTicks`, `first.followTicks`). The renderer lengthens the body forward through the reach and snaps it back. At rest it now and then slips a little out of phase.
+  - It stands considering for long spells between short walks (`first.standTicks`, 240 average).
+  - It never attacks a player. Hurt by one, it phases up to 16 blocks away. It is killable; a kill by a player drops a Sculk Catalyst 1 time in 10.
+  - It never walks into an active domain, and one that finds itself inside phases out. These checks only read the domain record; a wandering First never creates one.
+  - Its voice is the Enderman's at about half pitch (no new audio yet; the reversed-speech sound is for the audio pass).
+  - Where it walks it leaves Sculk Vein, and sometimes turns End Stone to Sculk (4% of moving ticks, `first.trailChance`). Only End Stone converts, so a First led into a base marks the floor with veins at most. It respects mobGriefing.
+- The Void Well block is the well's dark surface, half a block deep, unbreakable, and immune to the dragon and the Wither. An item a player threw that settles in it is the offering. Items from droppers, dispensers or anything else float back unanswered, so the exchange can't be automated.
+- The exchange follows the docs/07 table (`first/Offerings`, pure). A well answers only with a First within 24 blocks (`first.offerRadius`); otherwise everything floats back. One item of a stack is taken at a time; the rest, and every gift, float back up and are never offered again by lying there.
+  - The rarer answer has a 20% base chance (Bottle o' Enchanting: 25%), and there is a 5% chance of nothing.
+  - Generosity shifts both: night in the Overworld adds 0.3 and the moon adds up to ±0.2 (full kind, new less so). Each point of generosity moves the rarer chance by 0.15 and halves the chance of nothing. Horns, music and draining join in step 32.
+  - An Echo Shard makes the First nearby go still and mourn for 10 seconds; the shard comes back.
+  - The "Lattice Gate locating item" is the Drifting Ender Eye.
+  - Until the End Respawn Anchor exists (step 34), the Nether Star's rarer answer gives three First Liquid like its usual one.
+  - Resin is not in 1.21.1, so its row waits for the port.
+- New items: First Liquid (stacks to 16), Sealed First Liquid (stoppered; it will count as First Liquid in recipes) and the Architectural Fragment. The well answers with soul particles, a sculk sound and a nearby First speaking.
+- Tour screenshots: research/m5-first-2026-12-14/.

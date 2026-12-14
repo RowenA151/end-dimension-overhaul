@@ -21,6 +21,20 @@ public final class Domains {
         return DomainRegistry.get(level.getServer()).touch(c.cell(), level.getGameTime()).state() == DomainState.ACTIVE ? c : null;
     }
 
+    /**
+     * Read-only form of {@link #activeAt} for questions asked often (a creature choosing where to walk): records
+     * nothing. A domain never yet recorded counts as active, as every domain starts.
+     */
+    public static boolean isActive(ServerLevel level, double x, double z) {
+        if (level.dimension() != Level.END) return false;
+        ClusterLattice l = EndLattice.get(level.getServer());
+        int e = l.settings().endScale();
+        Cluster c = l.nearestCluster(x / e, z / e);
+        if (!c.inDomain(x / e, z / e)) return false;
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        return entry == null || entry.state() == DomainState.ACTIVE;
+    }
+
     /** Height of the breath cloud layer now, following the moon. */
     public static double cloudHeight(Level level) {
         return BreathTide.height(level.getDayTime(), EndOverhaulConfig.cloudMean(), EndOverhaulConfig.tideAmplitude());

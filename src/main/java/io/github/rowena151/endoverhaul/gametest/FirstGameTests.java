@@ -1,0 +1,122 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.first.FirstWell;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class FirstGameTests {
+    private static final BlockPos WELL = new BlockPos(2, 1, 2);
+
+    @SuppressWarnings("removal")
+    private static ItemEntity drop(GameTestHelper h, ItemStack s) {
+        ItemEntity e = loose(h, s);
+        e.setThrower(h.makeMockServerPlayerInLevel());
+        return e;
+    }
+
+    private static ItemEntity loose(GameTestHelper h, ItemStack s) {
+        Vec3 at = h.absoluteVec(Vec3.atBottomCenterOf(WELL).add(0, 0.2, 0));
+        ItemEntity e = new ItemEntity(h.getLevel(), at.x, at.y, at.z, s);
+        e.setDeltaMovement(Vec3.ZERO);
+        h.getLevel().addFreshEntity(e);
+        return e;
+    }
+
+    private static List<ItemEntity> items(GameTestHelper h, Item item) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(WELL)).inflate(6), i -> i.getItem().is(item));
+    }
+
+    @GameTest(template = "empty5")
+    public static void aNetherStarInTheWellIsAnsweredWhileDirtFloatsBack(GameTestHelper h) {
+        h.setBlock(WELL, ModFirst.VOID_WELL.get());
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
+        f.setNoAi(true);
+        ItemEntity star = drop(h, new ItemStack(Items.NETHER_STAR, 2));
+        ItemEntity dirt = drop(h, new ItemStack(Items.DIRT, 3));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), dirt);
+        h.assertTrue(star.getItem().getCount() == 1 && FirstWell.isAnswered(star), "one star should be taken and the other float back");
+        h.assertTrue(dirt.isAlive() && dirt.getItem().getCount() == 3 && dirt.getDeltaMovement().y > 0, "dirt was not floated back untouched");
+        // A star is answered with First Liquid (three), an anchor (three, until step 34) or, rarely, nothing.
+        int liquid = items(h, ModFirst.FIRST_LIQUID.get()).stream().mapToInt(i -> i.getItem().getCount()).sum();
+        h.assertTrue(liquid == 0 || liquid == 3, "the star gave " + liquid + " First Liquid");
+        h.assertTrue(items(h, ModFirst.FIRST_LIQUID.get()).stream().allMatch(FirstWell::isAnswered), "a gift could be offered again");
+        // Offered again while lying there, an answered item is only pushed out.
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);
+        h.assertTrue(star.getItem().getCount() == 1, "an answered item was taken again");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void anItemNoPlayerThrewIsNoOffering(GameTestHelper h) {
+        h.setBlock(WELL, ModFirst.VOID_WELL.get());
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
+        f.setNoAi(true);
+        ItemEntity star = loose(h, new ItemStack(Items.NETHER_STAR));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);
+        h.assertTrue(star.isAlive() && star.getItem().getCount() == 1, "an item from a dropper or hopper was taken");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void withNoFirstNearTheWellGivesNothingAndTakesNothing(GameTestHelper h) {
+        h.setBlock(WELL, ModFirst.VOID_WELL.get());
+        ItemEntity star = drop(h, new ItemStack(Items.NETHER_STAR));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);
+        h.assertTrue(star.isAlive() && star.getItem().getCount() == 1, "a well with no First took the offering");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void anEchoShardMakesTheFirstMournAndIsReturned(GameTestHelper h) {
+        h.setBlock(WELL, ModFirst.VOID_WELL.get());
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
+        ItemEntity shard = drop(h, new ItemStack(Items.ECHO_SHARD));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), shard);
+        h.assertTrue(f.mourning(), "the First did not mourn");
+        h.assertTrue(shard.isAlive() && shard.getItem().getCount() == 1, "the shard was not returned");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    @SuppressWarnings("removal")
+    public static void theFirstNeverAttackAPlayerAndPhaseAwayWhenHurt(GameTestHelper h) {
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(2, 1, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new Vec3(2.5, 1, 0.5)));
+        h.assertFalse(f.canAttack(p), "a First may attack a player");
+        Vec3 before = f.position();
+        f.hurt(h.getLevel().damageSources().playerAttack(p), 1.0F);
+        h.assertTrue(f.isAlive(), "one blow killed it");
+        h.assertTrue(f.position().distanceTo(before) > 1.0, "hurt by a player, it did not phase away");
+        f.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aFirstLeavesSculkWhereItSteps(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 0, 2), Blocks.END_STONE);
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(2, 1, 2));
+        f.setNoAi(true);
+        for (int i = 0; i < 20; i++) f.trail();
+        boolean vein = h.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.SCULK_VEIN), sculk = h.getBlockState(new BlockPos(2, 0, 2)).is(Blocks.SCULK);
+        h.assertTrue(vein || sculk, "twenty steps grew no sculk");
+        h.succeed();
+    }
+}

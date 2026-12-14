@@ -169,6 +169,17 @@ public final class ClientTour {
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
         if (only == null || only.isBlank() || "city".startsWith(only) || only.startsWith("city")) cityStops(server, l, c, end);
         if (only == null || only.isBlank() || only.startsWith("lattice")) latticeStops(mc, server, end);
+        if (only == null || only.isBlank() || only.startsWith("first")) {
+            // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
+            int wx = ox - 40, wy = oy + 60, wz = oz;
+            STOPS.add(new Stop("first-arrive", List.of("time set noon", ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 80));
+            STOPS.add(new Stop("first-well", List.of(ow1 + "fill " + (wx - 6) + " " + wy + " " + (wz - 6) + " " + (wx + 6) + " " + wy + " " + (wz + 6) + " minecraft:end_stone",
+                    ow1 + "fill " + (wx - 1) + " " + (wy + 1) + " " + (wz - 1) + " " + (wx + 1) + " " + (wy + 1) + " " + (wz + 1) + " endoverhaul:void_well",
+                    ow1 + "summon endoverhaul:the_first " + (wx + 3.5) + " " + (wy + 1) + " " + (wz + 0.5) + " {NoAI:1b,Rotation:[90f,0f]}",
+                    ow1 + "summon endoverhaul:the_first " + (wx - 2.5) + " " + (wy + 1) + " " + (wz + 3.5) + " {Rotation:[200f,0f]}",
+                    ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 100));
+            STOPS.add(new Stop("first-close", List.of(ow1 + "tp @s " + (wx + 6.5) + " " + (wy + 2.5) + " " + (wz - 1.5) + " 60 10"), 60));
+        }
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }

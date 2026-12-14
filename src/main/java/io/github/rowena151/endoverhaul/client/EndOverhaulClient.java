@@ -53,6 +53,11 @@ public final class EndOverhaulClient {
     }
 
     @SubscribeEvent
+    static void firstRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), TheFirstRenderer::new);
+    }
+
+    @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void dragonRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         // Vanilla's dragon model and textures until M3's art pass.
