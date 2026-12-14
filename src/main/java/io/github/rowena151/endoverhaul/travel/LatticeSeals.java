@@ -10,6 +10,20 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class LatticeSeals extends SavedData {
     public static final String NAME = "endoverhaul_lattice_seals";
     private final LongOpenHashSet sealed = new LongOpenHashSet();
+    /** Gates someone has passed through: they shine amber in the night sky (docs/06). */
+    private final LongOpenHashSet known = new LongOpenHashSet();
+
+    public void know(int x, int z) {
+        if (known.add(key(x, z))) setDirty();
+    }
+
+    /** Known, unsealed gates as End {x, z} pairs. */
+    public java.util.List<int[]> lit() {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (long k : known) if (!sealed.contains(k)) out.add(new int[] {(int) (k >> 32), (int) k});
+        out.sort(java.util.Comparator.<int[]>comparingInt(a -> a[0]).thenComparingInt(a -> a[1]));
+        return out;
+    }
 
     public static LatticeSeals get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(LatticeSeals::new, LatticeSeals::load, null), NAME);
@@ -35,12 +49,14 @@ public final class LatticeSeals extends SavedData {
     private static LatticeSeals load(CompoundTag tag, HolderLookup.Provider registries) {
         LatticeSeals s = new LatticeSeals();
         for (long k : tag.getLongArray("sealed")) s.sealed.add(k);
+        for (long k : tag.getLongArray("known")) s.known.add(k);
         return s;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLongArray("sealed", sealed.toLongArray());
+        tag.putLongArray("known", known.toLongArray());
         return tag;
     }
 }

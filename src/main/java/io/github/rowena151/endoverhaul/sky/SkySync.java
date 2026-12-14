@@ -91,6 +91,19 @@ public final class SkySync {
 
     /** The graph as it stands. */
     public static List<SkyGraph.Node> graph(MinecraftServer server) {
+        List<SkyGraph.Node> nodes = rifts(server);
+        // Lattice Gates someone has passed through, large and amber, after the network's own lights.
+        int max = EndOverhaulConfig.skyMaxNodes();
+        if (nodes.size() >= max) return nodes;
+        List<SkyGraph.Node> out = new ArrayList<>(nodes);
+        for (int[] g : io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server).lit()) {
+            if (out.size() >= max) break;
+            out.add(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false));
+        }
+        return List.copyOf(out);
+    }
+
+    private static List<SkyGraph.Node> rifts(MinecraftServer server) {
         ClusterLattice l = EndLattice.get(server);
         int e = l.settings().endScale();
         DomainRegistry domains = DomainRegistry.get(server);
@@ -129,7 +142,7 @@ public final class SkySync {
         lastSent = now;
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
-            EndOverhaul.LOGGER.warn("The sky shows only the first {} lit Rift Gate halves (sky.maxNodes); the rest stay dark", now.size());
+            EndOverhaul.LOGGER.warn("The sky shows only the first {} sky lights (lit Rift Gate halves and Lattice Gates, sky.maxNodes); the rest stay dark", now.size());
         }
         Graph g = payload(now);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (canReceive(p)) PacketDistributor.sendToPlayer(p, g);

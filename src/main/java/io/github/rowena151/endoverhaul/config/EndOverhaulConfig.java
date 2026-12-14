@@ -64,7 +64,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
     private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE;
-    private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS;
+    private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
+    private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
+            SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -347,6 +349,19 @@ public final class EndOverhaulConfig {
         LATTICE_FAR_CONE = b.comment("Degrees either side of travel within which far gates resolve.").defineInRange("farSightDegrees", 20.0, 1.0, 180.0);
         LATTICE_PITCH = b.comment("Looking further up or down than this never steers (to look at what is above).").defineInRange("steerPitch", 60.0, 10.0, 90.0);
         LATTICE_LEAVE_TICKS = b.comment("Ticks of crouching that take a traveller back out the way they came.").defineInRange("leaveTicks", 60, 1, 1200);
+        SKY_BAND = b.comment("Constellations sit within this many degrees of the horizon (never more than half of steerPitch, so a gate seen is a gate you can steer at).")
+                .defineInRange("skyBand", 30.0, 0.0, 80.0);
+        SKY_SIZE = b.comment("A constellation's radius is atan(skySize / apparent distance).").defineInRange("skySize", 1500.0, 1.0, 1000000.0);
+        SKY_APPARENT = b.comment("True distance is divided by this to give apparent distance (the Lattice's secret scale).").defineInRange("skyApparent", 8.0, 1.0, 64.0);
+        SKY_MIN_RADIUS = b.comment("Smallest constellation radius, degrees.").defineInRange("skyMinRadius", 1.2, 0.1, 45.0);
+        SKY_MAX_RADIUS = b.comment("Largest constellation radius, degrees.").defineInRange("skyMaxRadius", 18.0, 0.1, 45.0);
+        SKY_MIN_STARS = b.comment("Fewest stars in a constellation.").defineInRange("skyMinStars", 4, 1, 16);
+        SKY_MAX_STARS = b.comment("Most stars in a constellation.").defineInRange("skyMaxStars", 7, 1, 16);
+        SKY_MARKER_HEIGHT = b.comment("Height above the End's origin of what is above.").defineInRange("skyMarkerHeight", 60000.0, 1.0, 10000000.0);
+        SKY_MARKER_SIZE = b.comment("Its size: angular radius is atan(skyMarkerSize / distance).").defineInRange("skyMarkerSize", 9000.0, 1.0, 10000000.0);
+        SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
+        SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
+        SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -530,6 +545,14 @@ public final class EndOverhaulConfig {
     public static int latticeSight() { return safe(LATTICE_SIGHT, 120000); }
     public static int latticeFarSight() { return safe(LATTICE_FAR_SIGHT, 400000); }
     public static double latticeFarCone() { return safeD(LATTICE_FAR_CONE, 20.0); }
+    public static io.github.rowena151.endoverhaul.lattice.LatticeSky.Params latticeSky() {
+        var d = io.github.rowena151.endoverhaul.lattice.LatticeSky.Params.DEFAULT;
+        double band = Math.min(safeD(SKY_BAND, d.band()), safeD(LATTICE_PITCH, 60.0) / 2);
+        return new io.github.rowena151.endoverhaul.lattice.LatticeSky.Params(band, safeD(SKY_SIZE, d.size()), safeD(SKY_APPARENT, d.apparent()),
+                safeD(SKY_MIN_RADIUS, d.minRadius()), safeD(SKY_MAX_RADIUS, d.maxRadius()), safe(SKY_MIN_STARS, d.minStars()), safe(SKY_MAX_STARS, d.maxStars()),
+                safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
+                safeD(SKY_MARKER_MAX, d.markerMax()), safe(SKY_FIELD, d.field()));
+    }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
     /** Navigation tuning per tick: top speed 1,024 blocks a second is 51.2 a tick. */
     public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {
