@@ -44,7 +44,9 @@ public final class FirstWell {
         }
         List<TheFirst> first = level.getEntitiesOfClass(TheFirst.class, new AABB(pos).inflate(EndOverhaulConfig.firstOfferRadius()), TheFirst::isAlive);
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), generosity(level), !first.isEmpty(),
+        var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, pos);
+        double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity());
+        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, !first.isEmpty(),
                 EndOverhaulConfig.offerings());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
         switch (r) {
