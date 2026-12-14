@@ -94,6 +94,11 @@ public final class ClientTour {
         List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "effect give @s minecraft:night_vision infinite 0 true");
         STOPS.add(new Stop("ruin-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 9.5) + " 0 55"), 160));
         STOPS.add(new Stop("keeper-hall", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 15"), 140));
+        // Awake: its idle loop in the final model (Phase 1 = Guard, without starting a fight).
+        STOPS.add(new Stop("keeper-awake", List.of("execute in minecraft:overworld positioned " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5)
+                + " run data merge entity @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..48] {Phase:1}"), 100));
+        STOPS.add(new Stop("keeper-close", List.of("execute in minecraft:overworld positioned " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5)
+                + " as @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..48] at @s run tp @p ^ ^1 ^7 facing entity @s eyes"), 60));
         STOPS.add(new Stop("vault", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 120));
         STOPS.add(new Stop("frame-room", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 4) + " " + (oz + 39) + " 0 40"), 120));
         int ax = s.x() * e, az = s.z() * e;

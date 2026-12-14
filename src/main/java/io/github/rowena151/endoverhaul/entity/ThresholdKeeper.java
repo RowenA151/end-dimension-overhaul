@@ -51,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops the Trial Key.
  */
-public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, software.bernie.geckolib.animatable.GeoEntity {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
@@ -65,6 +65,18 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
     /** Rising from dormancy: invulnerable and not yet showing its bar. */
     private boolean awakening;
+
+    // ---- animation (GeckoLib): the phase is synced so the client holds the dormant pose; one-shots are triggered ----
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_PHASE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Ticks the death animation plays before the body is removed (4 s, the animation's length). */
+    public static final int DEATH_TICKS = 80;
+    private static final String ACTION = "action";
+    private static final software.bernie.geckolib.animation.RawAnimation IDLE = software.bernie.geckolib.animation.RawAnimation.begin().thenLoop("animation.threshold_keeper.idle"),
+            WALK = software.bernie.geckolib.animation.RawAnimation.begin().thenLoop("animation.threshold_keeper.walk"),
+            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold("animation.threshold_keeper.death"),
+            DORMANT_POSE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold("animation.threshold_keeper.dormant");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     public ThresholdKeeper(EntityType<? extends IronGolem> type, Level level) {
         super(type, level);
@@ -135,6 +147,62 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         glareCooldown = glare;
     }
 
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_PHASE, DORMANT);
+    }
+
+    /** The phase as the client sees it. */
+    public int syncedPhase() {
+        return entityData.get(DATA_PHASE);
+    }
+
+    /** Plays a one-shot animation on every watching client (emerge, chain_pull, sweep, vulnerable, hurt). */
+    private int actionLock;
+
+    private void play(String anim) {
+        if (level().isClientSide) return;
+        triggerAnim(ACTION, anim);
+        if (!anim.equals("hurt")) actionLock = 20; // a flinch doesn't cut a move off in its first second
+    }
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        // Base: dormant it holds the first frame of its rising (the `dormant` pose); then idle or walk; dead, the fall.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> {
+            if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            if (syncedPhase() == DORMANT) return state.setAndContinue(DORMANT_POSE);
+            return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        }));
+        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 2,
+                state -> software.bernie.geckolib.animation.PlayState.STOP);
+        for (String a : new String[] {"emerge", "chain_pull", "sweep", "vulnerable", "hurt"})
+            action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.threshold_keeper." + a));
+        controllers.add(action);
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    /** A one-shot under way must not cover the fall: a kill in the Eye's opening is the likeliest kill. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
+    }
+
+    /** The death animation plays out before the body goes (vanilla removes it after one second). */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
     /** Wake the Keeper: it rises at its post, invulnerable, then fights. */
     public void awaken() {
         if (phase != DORMANT) return;
@@ -142,6 +210,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         shifting = EndOverhaulConfig.keeperAwakenTicks();
         awakening = shifting > 0;
         getNavigation().stop();
+        entityData.set(DATA_PHASE, phase);
+        play("emerge");
         level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.4F);
         level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
@@ -162,7 +232,10 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (isVulnerable()) dealt *= (float) EndOverhaulConfig.keeperVulnerableMultiplier();
         else if (source.getDirectEntity() instanceof Projectile) dealt *= (float) EndOverhaulConfig.keeperProjectileMultiplier();
         boolean hit = super.hurt(source, dealt);
-        if (hit && isAlive() && !level().isClientSide) checkPhase();
+        if (hit && isAlive() && !level().isClientSide) {
+            checkPhase();
+            if (sweepWindup < 0 && slamWindup < 0 && glareWindup < 0 && vulnerable <= 0 && actionLock <= 0) play("hurt"); // never over a telegraph
+        }
         return hit;
     }
 
@@ -233,6 +306,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        if (entityData.get(DATA_PHASE) != phase) entityData.set(DATA_PHASE, phase);
+        if (actionLock > 0) actionLock--;
         if (shifting > 0 && --shifting == 0) awakening = false; // counted here so pauses end even with no AI
         bossBar.setProgress(getHealth() / getMaxHealth());
         if (tickCount % 10 == 0) updateBossBarPlayers();
@@ -306,6 +381,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         phase = tag.getInt("Phase");
+        entityData.set(DATA_PHASE, phase);
         shifting = tag.getInt("Shifting");
         awakening = tag.getBoolean("Awakening");
         idle = tag.getInt("Idle");
@@ -375,6 +451,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         public void start() {
             LivingEntity t = getTarget();
             Vec3 dir = position().subtract(t.position()).normalize();
+            play("chain_pull");
             t.push(dir.x * 1.6, 0.5, dir.z * 1.6);
             t.hurtMarked = true;
             int cd = EndOverhaulConfig.keeperPullCooldown();
@@ -412,6 +489,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepsLeft = phase >= UNBOUND ? 1 : 0;
             sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
+            play("sweep");
             level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.4F);
         }
 
@@ -441,11 +519,13 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (sweepsLeft > 0) {
                 sweepsLeft--;
                 sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
+                play("sweep");
                 return;
             }
             sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
             int open = EndOverhaulConfig.keeperVulnerableTicks();
             vulnerable = phase >= BARED ? open * 3 / 2 : open;
+            play("vulnerable");
         }
     }
 
