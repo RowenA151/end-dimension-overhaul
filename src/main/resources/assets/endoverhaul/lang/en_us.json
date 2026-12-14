@@ -208,5 +208,14 @@
   "block.endoverhaul.stabilised_chorus_plant": "Stabilised Chorus Plant",
   "tooltip.endoverhaul.stabilised_chorus_plant": "Chorus grown in stable space; bears Stabilised Chorus Fruit",
   "block.endoverhaul.stabilised_chorus_flower": "Stabilised Chorus Flower",
-  "tooltip.endoverhaul.stabilised_chorus_flower": "Grows in order inside a living domain; planted elsewhere it is only chorus"
+  "tooltip.endoverhaul.stabilised_chorus_flower": "Grows in order inside a living domain; planted elsewhere it is only chorus",
+  "entity.endoverhaul.end_brewer": "End Brewer",
+  "item.endoverhaul.end_brewer_spawn_egg": "End Brewer Spawn Egg",
+  "tooltip.endoverhaul.end_brewer_spawn_egg": "A living brewing stand; feed it one ingredient",
+  "item.endoverhaul.potion_clump": "Potion Clump",
+  "item.endoverhaul.potion_clump.of": "%s Clump",
+  "tooltip.endoverhaul.potion_clump": "Eat it as the potion, or bottle it to keep it longer",
+  "item.endoverhaul.bottled_clump": "%s (Bottled Clump)",
+  "item.endoverhaul.brewer_residue": "Brewer Residue",
+  "tooltip.endoverhaul.brewer_residue": "With a glass bottle, makes an Awkward Potion"
 }

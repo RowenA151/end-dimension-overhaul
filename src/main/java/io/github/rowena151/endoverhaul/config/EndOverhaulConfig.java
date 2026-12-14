@@ -82,7 +82,8 @@ public final class EndOverhaulConfig {
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
     private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
-    private static final ModConfigSpec.IntValue STAB_TRUNK;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_VILLAGE;
+    private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
@@ -473,6 +474,12 @@ public final class EndOverhaulConfig {
         CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
         CORAL_CHARGE = b.comment("Duration multiplier of the Potion of Ascent brewed with Coral Dust (from a triple-charged one; never below the triple charge).").defineInRange("dustCharge", 4.0, 1.0, 16.0);
         b.pop();
+        b.comment("End Brewer (bestiary sphere 1): a living brewing stand the First keep by their wells.").push("brewer");
+        BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
+        BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
+        BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
+        BREWER_VILLAGE = b.comment("Brewers a First village keeps by its well (placed once, never replaced).").defineInRange("villageBrewers", 1, 0, 8);
+        b.pop();
         b.comment("Stabilised Chorus (placed features): chorus grown in stable space, in one symmetric shape.").push("stabilisedChorus");
         STAB_TRUNK = b.comment("Stems in a Stabilised Chorus's trunk before it crowns into four arms.").defineInRange("trunkHeight", 4, 1, 16);
         STAB_GROW = b.comment("Chance per random tick that a fed Stabilised Chorus flower grows a step.").defineInRange("growChance", 0.5, 0.0, 1.0);
@@ -856,6 +863,10 @@ public final class EndOverhaulConfig {
     public static int coralPatchSize() { return safe(CORAL_PATCH, 6); }
     public static double coralDustCharge() { return Math.max(tripleCharge(), safeD(CORAL_CHARGE, 4.0)); }
     public static int coralCrowd() { return safe(CORAL_CROWD, 8); }
+    public static int brewerBrewTicks() { return safe(BREWER_TICKS, 400); }
+    public static int brewerClumps() { return safe(BREWER_CLUMPS, 3); }
+    public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
+    public static int brewerVillage() { return safe(BREWER_VILLAGE, 1); }
     public static int stabilisedTrunk() { return safe(STAB_TRUNK, 4); }
     public static double stabilisedGrowChance() { return safeD(STAB_GROW, 0.5); }
     public static double stabilisedChanceCenter() { return safeD(STAB_CHANCE_CENTER, 0.15); }

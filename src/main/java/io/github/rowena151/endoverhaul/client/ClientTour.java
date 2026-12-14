@@ -276,6 +276,11 @@ public final class ClientTour {
                 g + "~6 ~6 ~12 {PersistenceRequired:1b,NoAI:1b,Rotation:[120f,0f]}",
                 end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~5 ~ 0 10"), 100));
         STOPS.add(new Stop("biome-grove-grazer-close", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~6 ~6 ~2 facing ~3 ~5 ~6"), 60));
+        // Two End Brewers (stand-in model): one bubbling with Regeneration, one empty.
+        String br = end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon endoverhaul:end_brewer ";
+        STOPS.add(new Stop("biome-grove-brewer", List.of(br + "~4 ~ ~3 {PersistenceRequired:1b,NoAI:1b,BrewState:1,BrewTicks:99999,Potion:\"minecraft:regeneration\",Rotation:[200f,0f]}",
+                br + "~2 ~ ~5 {PersistenceRequired:1b,NoAI:1b,Rotation:[160f,0f]}",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~3 ~2 ~0 facing ~3 ~0.5 ~4"), 80));
         // A pair of Wyrms (stand-in model) drifting over the grove, one seen side-on up close.
         String w = end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon endoverhaul:wyrm ";
         STOPS.add(new Stop("biome-grove-wyrm", List.of(w + "~-10 ~12 ~8 {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}", w + "~-6 ~15 ~14 {PersistenceRequired:1b,NoAI:1b,Rotation:[140f,0f]}",
