@@ -192,3 +192,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The client draws the cloud layer from the server's mean and amplitude, so what players see is where grounding stops.
 - "Grounded" fires on the first drag; "The Air Clears" fires on leaving a living dragon's domain (not when the dragon dies around you). Both sit in the End advancement tab.
 - Deferred: the dragon replanting broken posts along its patrol (needs the patrol AI), posts thickening along the dragon's routes, the Dragonwing Elytra's exemption (the item comes with step 20), and the dome-like edge distortion seen from outside.
+
+## Build decisions, 2026-12-14 (M3 step 19, the Roost; calls made by Claude)
+- The Roost is the circle of 80 blocks (config) around the perch, while its dragon lives.
+- Falling XP: flying (not perched) over the Roost with someone standing in it, the dragon drops a 2-point orb every 5 seconds (config), about 1,400 XP an hour of flight. A repeat kill pays 500, so an hour under the dragon is worth more than killing it again but far less than a first kill.
+- Dragon Scales: one is shed every 5 to 8 minutes (docs/05's perch cycle; config), onto the perch or under the dragon if it is over the Roost, only while someone is in the Roost. A scale lasts 10 minutes on the ground (twice an item's life) and no more are shed while 16 lie loose (config), so an empty Roost never piles up. That is 7 to 12 an hour, so 30 to 60 minutes matches a kill's 4 to 8. Until the patrol AI exists the cycle is a timer. The scale is an item for now; its uses (Anchored, Dragonwing repairs) come with step 20.
+- The storm: lightning on a random pillar top or the perch, every 30 seconds while all crystals stand, quickening to every 5 seconds once all have fallen (config); a falling crystal quickens it at once. The bolt is only shown to players within 256 blocks and never exists on the server, so it has no fire, damage, mob conversions, lightning-rod pulses, copper scraping or advancements, and the thunder stays in and around the Roost.
+- Breath in the Roost settles four times as often, at a 60% chance, and up to four times as many clouds may hang there (config), so it can be bottled by walking.
+- The Roost runs only while a player stands in it and the perch is loaded. Its timers live in memory, so a restart starts a new perch cycle.
+- Deferred: Sphere 3 creatures at full density (the ecology steps), the crystal hum and storm rumble sounds (the sound pass).

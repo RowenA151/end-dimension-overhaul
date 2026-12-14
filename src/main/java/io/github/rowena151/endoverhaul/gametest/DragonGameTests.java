@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.Roost;
 import io.github.rowena151.endoverhaul.mixin.EnderDragonAccessor;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
 import net.minecraft.core.BlockPos;
@@ -50,5 +51,57 @@ public final class DragonGameTests {
         h.assertTrue(d.getHealth() < before, "dragon not hurt: " + d.getHealth() + " of " + before);
         d.discard();
         h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aDragonOverItsRoostTrailsXpOnlyInFlightAndOnlyWithSomeoneThere(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 6, 2));
+        d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        h.assertFalse(d.trailXp(h.getLevel()), "trailed XP with no one in the Roost");
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absolutePos(new BlockPos(1, 1, 1)).getCenter());
+        d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+        h.assertFalse(d.trailXp(h.getLevel()), "a perched dragon trailed XP");
+        d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        h.assertTrue(d.trailXp(h.getLevel()), "a flying dragon over its Roost trailed no XP");
+        var orbs = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, d.getBoundingBox().inflate(16));
+        h.assertTrue(!orbs.isEmpty(), "no XP orb near the dragon");
+        d.setFightOrigin(d.getFightOrigin().offset(500, 0, 0));
+        h.assertFalse(d.trailXp(h.getLevel()), "trailed XP outside the Roost");
+        orbs.forEach(net.minecraft.world.entity.Entity::discard);
+        p.discard();
+        d.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void anHourInTheRoostShedsScalesAndBringsTheStorm(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 6, 2));
+        BlockPos perch = h.absolutePos(new BlockPos(2, 1, 2));
+        int[] at = {perch.getX(), perch.getZ()};
+        var t = new Roost.Timers();
+        for (int i = 0; i < 72000 / 20; i++) Roost.tick(h.getLevel(), new io.github.rowena151.endoverhaul.lattice.CellPos(0, 0), at, d, t, 20);
+        h.assertTrue(t.shed >= 7 && t.shed <= 12, "shed " + t.shed + " scales in an hour, not 7 to 12");
+        h.assertTrue(t.strikes > 0, "no storm in an hour");
+        var scales = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(perch).inflate(90),
+                i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
+        h.assertTrue(scales.size() == t.shed, scales.size() + " scales lying about for " + t.shed + " shed");
+        scales.forEach(net.minecraft.world.entity.Entity::discard);
+        d.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void theStormIsOnlyLight(GameTestHelper h) {
+        var pig = h.spawn(EntityType.PIG, new BlockPos(1, 1, 1));
+        Roost.strike(h.getLevel(), h.absolutePos(new BlockPos(1, 1, 1)));
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.LightningBolt.class, pig.getBoundingBox().inflate(8)).isEmpty(),
+                "the storm made a real bolt");
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(pig.isAlive() && pig.getHealth() == pig.getMaxHealth(), "the storm hurt a pig");
+            h.assertBlockNotPresent(net.minecraft.world.level.block.Blocks.FIRE, new BlockPos(1, 1, 1));
+            pig.discard();
+            h.succeed();
+        });
     }
 }

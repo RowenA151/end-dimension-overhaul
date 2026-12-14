@@ -68,6 +68,7 @@ public final class ClusterFights {
         final ChunkPos perchChunk;
         boolean ticket;
         int missingTicks;
+        final Roost.Timers roost = new Roost.Timers();
 
         Fight(ChunkPos perchChunk) {
             this.perchChunk = perchChunk;
@@ -106,6 +107,7 @@ public final class ClusterFights {
         DomainRegistry domains = DomainRegistry.get(server);
         Map<Long, List<ServerPlayer>> inDomain = new HashMap<>();
         Set<Long> nearPerch = new HashSet<>();
+        Set<Long> inRoost = new HashSet<>();
         Map<Long, Cluster> clusters = new HashMap<>();
         int arena = EndOverhaulConfig.arenaRadius();
         for (ServerPlayer p : end.players()) {
@@ -117,6 +119,7 @@ public final class ClusterFights {
             int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
             double dx = p.getX() - perch[0], dz = p.getZ() - perch[1];
             if (dx * dx + dz * dz <= (double) arena * arena) nearPerch.add(key);
+            if (DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1], EndOverhaulConfig.roostRadius())) inRoost.add(key);
         }
         for (Long key : clusters.keySet()) FIGHTS.computeIfAbsent(key, k -> new Fight(perchChunk(clusters.get(k), e)));
 
@@ -147,6 +150,9 @@ public final class ClusterFights {
                 f.ticket = false;
             }
             ClusterDragon d = active ? find(end, cell) : null;
+            if (d != null && d.dragonDeathTime == 0 && inRoost.contains(key) && arenaLoaded(end, f.perchChunk)) {
+                Roost.tick(end, cell, DragonArena.perch(l.cluster(cell), e, EndOverhaulConfig.perchOffset()), d, f.roost, 20);
+            }
             f.bar.setVisible(d != null);
             if (d != null) f.bar.setProgress(d.getHealth() / d.getMaxHealth());
             Set<ServerPlayer> want = new HashSet<>(d == null ? List.of() : inDomain.getOrDefault(key, List.of()));
