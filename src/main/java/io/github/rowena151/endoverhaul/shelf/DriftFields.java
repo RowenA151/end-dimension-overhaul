@@ -79,6 +79,12 @@ public final class DriftFields {
         AttributeInstance g = le.getAttribute(Attributes.GRAVITY);
         if (g == null) return;
         AttributeModifier had = g.getModifier(MODIFIER);
+        // Fields exist only in the End: elsewhere there is nothing to look for, and a modifier carried out (a player
+        // keeps its entity across dimensions) comes off at once.
+        if (level.dimension() != Level.END && !testServer(level)) {
+            if (had != null) g.removeModifier(MODIFIER);
+            return;
+        }
         boolean in = had != null;
         if (in) le.resetFallDistance(); // drifting down is never a fall
         // Every 10 ticks; every tick for something falling fast toward a field, so it can't drop through one unseen.

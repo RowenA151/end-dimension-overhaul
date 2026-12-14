@@ -1,0 +1,12 @@
+{
+  "type": "endoverhaul:modded_city_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "endoverhaul:vault/end_city" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "endoverhaul:vault/decaying_city" }
+      ]
+    }
+  ]
+}
