@@ -1,0 +1,50 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import com.google.common.collect.ImmutableSet;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.ChainPostBlock;
+import io.github.rowena151.endoverhaul.domain.Grounding;
+import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Registrations for the domain runtime (build step 18): Chain Posts, their point of interest and world-gen feature. */
+public final class ModDomain {
+    private ModDomain() {}
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
+    public static final DeferredBlock<ChainPostBlock> CHAIN_POST = BLOCKS.register("chain_post",
+            () -> new ChainPostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops()
+                    .strength(6.0F, 6.0F).sound(SoundType.CHAIN).lightLevel(s -> 3).noOcclusion().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
+    public static final ResourceKey<PoiType> CHAIN_POST_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE,
+            ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "chain_post"));
+    public static final DeferredHolder<PoiType, PoiType> CHAIN_POST_POI_TYPE = POI_TYPES.register("chain_post",
+            () -> new PoiType(ImmutableSet.copyOf(CHAIN_POST.get().getStateDefinition().getPossibleStates()), 0, 1));
+
+    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
+    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CHAIN_POST_FEATURE =
+            FEATURES.register("chain_post", ChainPostFeature::new);
+
+    public static void register(IEventBus bus) {
+        BLOCKS.register(bus);
+        POI_TYPES.register(bus);
+        FEATURES.register(bus);
+        Grounding.register();
+        io.github.rowena151.endoverhaul.domain.Breath.register();
+        io.github.rowena151.endoverhaul.domain.DomainSync.register(bus);
+    }
+}

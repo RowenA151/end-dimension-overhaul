@@ -34,6 +34,7 @@ public final class ModItems {
     public static final DeferredItem<RiftItems.TuningFork> TUNING_FORK = ITEMS.register("tuning_fork",
             () -> new RiftItems.TuningFork(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
@@ -46,6 +47,7 @@ public final class ModItems {
             }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(XP_ALTAR.get());
+                e.accept(CHAIN_POST.get());
             }
         });
     }

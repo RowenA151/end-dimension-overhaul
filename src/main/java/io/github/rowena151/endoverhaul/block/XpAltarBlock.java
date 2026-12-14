@@ -77,4 +77,10 @@ public class XpAltarBlock extends Block {
         out.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(center)));
         return out;
     }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext ctx,
+            java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.xp_altar").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
 }

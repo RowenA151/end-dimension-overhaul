@@ -1,0 +1,46 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.domain.BreathTide;
+import io.github.rowena151.endoverhaul.domain.DomainSync;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * The domain's boundary made visible: inside an active domain, a drifting layer of dragon's breath hangs at the tide's
+ * height around the player. Reaching it is the way out of the Chain Posts' reach.
+ */
+@EventBusSubscriber(modid = EndOverhaul.MODID, value = Dist.CLIENT)
+public final class BreathLayer {
+    private BreathLayer() {}
+
+    private static final int RADIUS = 40;
+    private static final int PER_TICK = 24;
+    private static final double SHOW_WITHIN = 80;
+
+    @SubscribeEvent
+    static void loggedOut(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
+        DomainSync.clientInDomain = false;
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || mc.isPaused() || mc.level.dimension() != Level.END || !DomainSync.clientInDomain) return;
+        double cloud = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
+        if (Math.abs(mc.player.getY() - cloud) > SHOW_WITHIN) return;
+        RandomSource r = mc.level.random;
+        for (int i = 0; i < PER_TICK; i++) {
+            double x = mc.player.getX() + (r.nextDouble() * 2 - 1) * RADIUS;
+            double z = mc.player.getZ() + (r.nextDouble() * 2 - 1) * RADIUS;
+            double y = cloud + r.nextGaussian() * 1.5;
+            mc.level.addParticle(ParticleTypes.DRAGON_BREATH, x, y, z, (r.nextDouble() - 0.5) * 0.02, 0.0, (r.nextDouble() - 0.5) * 0.02);
+        }
+    }
+}

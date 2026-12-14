@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:end/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:chain"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.grounded.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.grounded.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "grounded": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

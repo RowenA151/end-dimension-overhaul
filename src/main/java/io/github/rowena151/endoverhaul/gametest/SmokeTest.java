@@ -51,6 +51,7 @@ public final class SmokeTest {
         ClusterLattice l = EndLattice.get(server);
         int e = l.settings().endScale();
         Cluster spawn = l.cluster(0, 0);
+        BlockPos[] post = new BlockPos[1];
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
@@ -359,6 +360,36 @@ public final class SmokeTest {
             require(a.getFightOrigin().getX() == perch[0] && a.getFightOrigin().getZ() == perch[1], "spawn dragon origin " + a.getFightOrigin());
             require(b.getFightOrigin().getX() == p2[0] && b.getFightOrigin().getZ() == p2[1], "other dragon origin " + b.getFightOrigin());
         }));
+        add.accept(new Check("Chain Posts stand on the domain's land, none in the Wastes, and hold fliers only under the cloud", () -> {
+            var postBlock = io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST.get();
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
+            List<BlockPos> found = postsAround(end, cx, cz, 6, postBlock);
+            require(!found.isEmpty(), "no Chain Post within 6 chunks of the Eyrie center " + cx + "," + cz);
+            Cluster next = l.cluster(1, 0);
+            int wx = (spawn.centerX() + next.centerX()) / 2 * e, wz = (spawn.centerZ() + next.centerZ()) / 2 * e;
+            if (!l.nearestCluster((double) wx / e, (double) wz / e).inDomain((double) wx / e, (double) wz / e))
+                require(postsAround(end, wx, wz, 2, postBlock).isEmpty(), "a Chain Post in the Wastes at " + wx + "," + wz);
+            post[0] = found.get(0);
+            // Points of interest placed during world gen are registered by tasks queued for the server thread.
+            server.managedBlock(() -> server.getPendingTasksCount() == 0);
+            double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);
+            var under = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud - 10, post[0].getZ() + 0.5);
+            var over = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud + 5, post[0].getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, under.x, under.z) != null, "no active domain at " + under);
+            require(io.github.rowena151.endoverhaul.domain.Grounding.nearestPost(end, under, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postRange()).isPresent(), "post " + post[0] + " is not a point of interest");
+            require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isPresent(), "post " + post[0] + " does not hold a flier at " + under);
+            require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, over).isEmpty(), "post " + post[0] + " holds a flier above the cloud at " + over);
+        }));
+        add.accept(new Check("breath clouds settle on the Eyrie's land, up to the cap", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
+            BlockPos near = new BlockPos(cx, top(end, cx, cz), cz);
+            int made = 0;
+            for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
+            require(made > 0, "no breath cloud settled near " + near);
+            int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
+            require(made <= max, made + " clouds settled, over the cap " + max);
+            for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
+        }));
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
             var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(a != null, "spawn dragon missing");
@@ -379,6 +410,12 @@ public final class SmokeTest {
                 require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
                         "Eyrie half of satellite " + s + " still shows chains");
             }
+        }));
+        add.accept(new Check("a slain domain's Chain Posts hold no one", () -> {
+            require(post[0] != null, "no post found earlier");
+            double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);
+            var under = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud - 10, post[0].getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isEmpty(), "a slain domain's post still holds at " + under);
         }));
 
         int pass = 0;
@@ -424,6 +461,25 @@ public final class SmokeTest {
                 for (int y = 0; y < 200; y++)
                     if (end.getBlockState(new BlockPos(x + dx, y, z + dz)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())) portals++;
         return portals;
+    }
+
+    /** Chain Posts on the surface of the chunks within {@code r} chunks of End block (x, z). */
+    private static List<BlockPos> postsAround(ServerLevel level, int x, int z, int r, net.minecraft.world.level.block.Block postBlock) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                ChunkAccess chunk = level.getChunk((x >> 4) + dx, (z >> 4) + dz, ChunkStatus.FULL, true);
+                for (int bx = 0; bx < 16; bx++)
+                    for (int bz = 0; bz < 16; bz++) {
+                        int wx = chunk.getPos().getMinBlockX() + bx, wz = chunk.getPos().getMinBlockZ() + bz;
+                        int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                        for (int dy = 1; dy >= -3; dy--) {
+                            BlockPos p = new BlockPos(wx, y + dy, wz);
+                            if (chunk.getBlockState(p).is(postBlock)) out.add(p);
+                        }
+                    }
+            }
+        return out;
     }
 
     /** Highest non-air block in the column after full generation, or -1 if the column is empty. */

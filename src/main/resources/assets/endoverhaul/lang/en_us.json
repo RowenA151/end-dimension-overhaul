@@ -68,5 +68,11 @@
   "message.endoverhaul.altar.hungry": "The altar needs more sculk nearby (%s of %s)",
   "message.endoverhaul.rift.wrong_key": "This key belongs to another island's link",
   "tooltip.endoverhaul.trial_key.bound": "Unchains this island's Rift Gate to the Eyrie",
-  "entity.endoverhaul.cluster_dragon": "Ender Dragon"
+  "entity.endoverhaul.cluster_dragon": "Ender Dragon",
+  "block.endoverhaul.chain_post": "Chain Post",
+  "tooltip.endoverhaul.chain_post": "Drags fliers under the breath cloud to the ground",
+  "advancements.endoverhaul.grounded.title": "Grounded",
+  "advancements.endoverhaul.grounded.description": "Be dragged out of the sky by a Chain Post",
+  "advancements.endoverhaul.the_air_clears.title": "The Air Clears",
+  "advancements.endoverhaul.the_air_clears.description": "Leave a living dragon's domain"
 }

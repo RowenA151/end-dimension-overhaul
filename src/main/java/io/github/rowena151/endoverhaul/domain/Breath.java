@@ -1,0 +1,102 @@
+package io.github.rowena151.endoverhaul.domain;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Breath: harmless clouds of dragon's breath settle slowly over the land of an active domain, thicker toward the Eyrie,
+ * and a glass bottle fills from them as from the dragon's own. Dragon's breath without killing anything, at the price
+ * of the Chain Posts.
+ */
+public final class Breath {
+    private Breath() {}
+
+    public static final String TAG = "endoverhaul_breath";
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.END) tick(level);
+        });
+        NeoForge.EVENT_BUS.addListener(Breath::bottle);
+    }
+
+    private static void tick(ServerLevel level) {
+        int interval = EndOverhaulConfig.breathInterval() * 20;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || (level.getGameTime() + p.getId()) % interval != 0) continue;
+            Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
+            if (c == null) continue;
+            int e = EndLattice.get(level.getServer()).settings().endScale();
+            double d = c.distance(p.getX() / e, p.getZ() / e) / Math.max(1, c.domainRadius());
+            double chance = EndOverhaulConfig.breathChance() * (1.5 - 0.5 * Math.min(1.0, d));
+            if (level.random.nextDouble() < chance) settle(level, p.blockPosition());
+        }
+    }
+
+    /** Settles one breath cloud on land within 24 blocks of {@code near}, unless enough already hang there. */
+    public static AreaEffectCloud settle(ServerLevel level, BlockPos near) {
+        if (nearby(level, near, 32).size() >= EndOverhaulConfig.breathMaxNearby()) return null;
+        int x = near.getX() + level.random.nextInt(49) - 24, z = near.getZ() + level.random.nextInt(49) - 24;
+        if (!level.hasChunk(x >> 4, z >> 4)) return null;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        if (y <= level.getMinBuildHeight() + 5 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return null;
+        AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);
+        cloud.setParticle(ParticleTypes.DRAGON_BREATH);
+        cloud.setRadius(2.5F);
+        cloud.setRadiusPerTick(0.0F);
+        cloud.setWaitTime(0);
+        cloud.setDuration(EndOverhaulConfig.breathDuration());
+        cloud.addTag(TAG);
+        level.addFreshEntity(cloud);
+        return cloud;
+    }
+
+    public static List<AreaEffectCloud> nearby(ServerLevel level, BlockPos at, double r) {
+        return level.getEntitiesOfClass(AreaEffectCloud.class, new AABB(at).inflate(r), c -> c.isAlive() && c.getTags().contains(TAG));
+    }
+
+    private static void bottle(PlayerInteractEvent.RightClickItem e) {
+        if (e.getLevel() instanceof ServerLevel && tryBottle(e.getEntity(), e.getHand())) {
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+        }
+    }
+
+    /** A glass bottle used in a breath cloud fills with dragon's breath, as in the dragon's own. True if it did. */
+    public static boolean tryBottle(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!stack.is(Items.GLASS_BOTTLE) || !(player.level() instanceof ServerLevel level)) return false;
+        List<AreaEffectCloud> clouds = level.getEntitiesOfClass(AreaEffectCloud.class, player.getBoundingBox().inflate(2.0),
+                c -> c.isAlive() && c.getTags().contains(TAG));
+        if (clouds.isEmpty()) return false;
+        AreaEffectCloud cloud = clouds.get(0);
+        cloud.setRadius(cloud.getRadius() - 0.5F);
+        if (cloud.getRadius() < 0.5F) cloud.discard();
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.FLUID_PICKUP, player.position());
+        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.DRAGON_BREATH)));
+        player.swing(hand, true);
+        return true;
+    }
+}
