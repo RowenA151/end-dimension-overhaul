@@ -928,6 +928,31 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
+            int far = 200000;
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            try {
+                fp.teleportTo(end, far + 0.5, 80, far + 0.5, 0, 0);
+                // Drunk, sneaking (down a dimension): the drink path, not the helper.
+                fp.setShiftKeyDown(true);
+                io.github.rowena151.endoverhaul.registry.ModPotions.ANCHORING.value().applyInstantenousEffect(fp, fp, fp, 0, 1.0);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() == ow);
+                require(fp.level() == ow, "the drinker is still in " + fp.level().dimension().location());
+                BlockPos feet = fp.blockPosition();
+                // A surface: free to stand in, on solid ground or the sea's top (Phase's arrival rules).
+                var below = ow.getBlockState(feet.below());
+                require(ow.getBlockState(feet).getCollisionShape(ow, feet).isEmpty() && (below.isFaceSturdy(ow, feet.below(), net.minecraft.core.Direction.UP) || !below.getFluidState().isEmpty()
+                        || !ow.getFluidState(feet).isEmpty()), "the arrival at " + feet + " is not a surface: " + ow.getBlockState(feet) + " over " + below);
+                require(Math.abs(fp.getX() - far) < 2 && Math.abs(fp.getZ() - far) < 2, "arrived at " + fp.getX() + ", " + fp.getZ() + " not " + far);
+                EndOverhaul.LOGGER.info("SMOKE Anchored arrival at {}", fp.blockPosition());
+            } finally {
+                server.getPlayerList().remove(fp);
+            }
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());

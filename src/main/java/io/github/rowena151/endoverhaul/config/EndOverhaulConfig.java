@@ -68,7 +68,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN;
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -385,6 +385,7 @@ public final class EndOverhaulConfig {
         SHRIEK_DARKNESS = b.comment("Ticks of Darkness the shriek gives an attacker.").defineInRange("shriekDarknessTicks", 200, 0, 12000);
         SHRIEK_DISTANCE = b.comment("The shriek phases an attacker about this far from the well.").defineInRange("shriekDistance", 32, 0, 256);
         CLOUD_RADIUS = b.comment("Radius of the thin cloud around a well.").defineInRange("cloudRadius", 5.0, 1.0, 32.0);
+        STABLE_CHORUS_REACH = b.comment("Stabilised Chorus Fruit takes you up to this many blocks straight ahead.").defineInRange("stabilisedChorusReach", 8, 2, 64);
         CLOUD_BOTTLES = b.comment("Most bottles a well's cloud holds at once.").defineInRange("cloudBottles", 2, 0, 64);
         CLOUD_REGEN = b.comment("Ticks for a well's cloud to gather one bottle's worth again (half a day).").defineInRange("cloudRegenTicks", 12000, 1, 1000000);
         CLOUD_PASSES = b.comment("Passes of a glass bottle through the cloud to fill it.").defineInRange("cloudPasses", 8, 1, 1000);
@@ -615,6 +616,7 @@ public final class EndOverhaulConfig {
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
+    public static int stabilisedChorusReach() { return safe(STABLE_CHORUS_REACH, 8); }
     public static int wellCloudBottles() { return safe(CLOUD_BOTTLES, 2); }
     public static int wellCloudRegenTicks() { return safe(CLOUD_REGEN, 12000); }
     public static int wellCloudPasses() { return safe(CLOUD_PASSES, 8); }
