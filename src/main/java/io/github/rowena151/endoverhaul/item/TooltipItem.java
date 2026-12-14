@@ -16,6 +16,9 @@ public class TooltipItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip." + BuiltInRegistries.ITEM.getKey(this).toLanguageKey()).withStyle(ChatFormatting.GRAY));
+        String key = "tooltip." + BuiltInRegistries.ITEM.getKey(this).toLanguageKey();
+        // A Trial Key handed back by a vault is bound to its island: it lights that link and opens no vault.
+        if (stack.has(io.github.rowena151.endoverhaul.registry.ModRift.KEY_SATELLITE.get())) key += ".bound";
+        lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
     }
 }

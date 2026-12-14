@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.block;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
@@ -86,11 +88,16 @@ public class RiftGateBlock extends BaseEntityBlock {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.is(net.minecraft.world.item.Items.ENDER_PEARL)) {
-            // Using a pearl on a half spends it and crosses, the same as throwing it at the block.
-            if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !player.getCooldowns().isOnCooldown(stack.getItem())
-                    && RiftGates.travel(sl, pos, sp)) {
-                stack.consume(1, player);
-                player.getCooldowns().addCooldown(stack.getItem(), 20);
+            // Using a pearl on a half spends it and crosses, the same as throwing it at the block. The traveller's pearl is
+            // taken first, so leashed mobs pay from what is left; a refused crossing gives it back.
+            if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !player.getCooldowns().isOnCooldown(stack.getItem())) {
+                boolean creative = player.getAbilities().instabuild;
+                ItemStack paid = creative ? ItemStack.EMPTY : stack.split(1);
+                if (RiftGates.travel(sl, pos, sp)) {
+                    player.getCooldowns().addCooldown(stack.getItem(), EndOverhaulConfig.riftPearlCooldown());
+                } else if (!paid.isEmpty()) {
+                    stack.grow(1);
+                }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

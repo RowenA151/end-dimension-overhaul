@@ -137,7 +137,7 @@ public class ThresholdKeeper extends IronGolem {
 
     private boolean inFight(ServerPlayer p, double r) {
         return isAlive() && p.isAlive() && !p.isSpectator() && p.level() == level()
-                && Math.abs(p.getY() - getY()) <= 8 && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
+                && Math.abs(p.getY() - getY()) <= EndOverhaulConfig.keeperBossBarVerticalRange() && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
     }
 
     @Override

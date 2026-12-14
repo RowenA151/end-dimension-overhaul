@@ -41,7 +41,7 @@ public final class PositionalTravel {
     public static DimensionTransition frame(ServerLevel from, Entity entity, BlockPos pos) {
         ServerLevel to = from.getServer().getLevel(frameTarget(from));
         if (to == null) return null;
-        if (to.dimension() == Level.END) {
+        if (from.dimension() == Level.OVERWORLD && to.dimension() == Level.END) {
             // A frame always belongs to one lattice point: a Threshold frame to its satellite, a stronghold's portal to
             // its cluster's Eyrie. Land there, however far the portal room sits from the stronghold's center.
             ClusterLattice l = EndLattice.get(to.getServer());

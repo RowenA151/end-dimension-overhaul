@@ -160,6 +160,36 @@ public final class RiftGameTests {
         BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
         h.assertTrue(p.blockPosition().distManhattan(dest) <= 2, "player at " + p.blockPosition() + ", partner at " + dest);
         h.assertTrue(pearls.getCount() == 1, "pearls left " + pearls.getCount());
+        BlockPos partner = h.absolutePos(new BlockPos(4, 1, 4));
+        var hit2 = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(partner), net.minecraft.core.Direction.UP, partner, false);
+        h.getLevel().getBlockState(partner).useItemOn(pearls, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit2);
+        h.assertTrue(pearls.getCount() == 1 && p.blockPosition().distManhattan(dest) <= 2, "crossed again during the pearl cooldown");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5")
+    public static void pearlUsePaysForThePlayerFirstAndARefusalKeepsIt(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(1, 1, 0));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 1));
+        pig.setLeashedTo(p, true);
+        BlockPos gate = h.absolutePos(new BlockPos(0, 1, 0));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(gate), net.minecraft.core.Direction.UP, gate, false);
+        ItemStack one = new ItemStack(Items.ENDER_PEARL, 1);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, one);
+        h.getLevel().getBlockState(gate).useItemOn(one, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(one.isEmpty(), "pearl not spent");
+        h.assertFalse(pig.getLeashHolder() == p && pig.blockPosition().distManhattan(h.absolutePos(new BlockPos(4, 1, 4))) <= 2,
+                "the pig crossed on the player's only pearl");
+        // A half that leads nowhere refuses, and the pearl stays in hand.
+        BlockPos lone = h.absolutePos(new BlockPos(2, 1, 4));
+        h.getLevel().setBlock(lone, ModRift.RIFT_GATE.get().defaultBlockState(), 3);
+        ItemStack two = new ItemStack(Items.ENDER_PEARL, 2);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, two);
+        var hitLone = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(lone), net.minecraft.core.Direction.UP, lone, false);
+        h.getLevel().getBlockState(lone).useItemOn(two, h.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hitLone);
+        h.assertTrue(two.getCount() == 2, "refused crossing kept " + two.getCount() + " of 2 pearls");
         done(h, p);
     }
 
