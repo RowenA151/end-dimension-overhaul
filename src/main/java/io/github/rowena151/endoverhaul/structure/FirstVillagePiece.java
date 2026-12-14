@@ -66,6 +66,13 @@ public class FirstVillagePiece extends BuildPiece {
             if (rand(300 + i) < 0.4) set(sx, top, sz, Blocks.SCULK.defaultBlockState());
             else set(sx, top + 1, sz, Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true));
         }
+        // Sometimes an End Respawn Anchor, uncharged, at the way in: between the first two stones.
+        if (rand(500) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.anchorVillageChance()) {
+            double a = (rand(10) * 0.6 + 1 + rand(11) * 0.6) / 2 * Math.PI * 2 / stones;
+            int ax = (int) Math.round(Math.cos(a) * 6), az = (int) Math.round(Math.sin(a) * 6);
+            int top = surface(ax, az);
+            if (top > -100) set(ax, top + 1, az, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
+        }
     }
 
     /** Relative y of the ground at relative (x, z) if it is in this chunk and near the well's level, else -1 sentinel (negative). */

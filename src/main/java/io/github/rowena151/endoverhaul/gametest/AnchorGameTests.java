@@ -1,0 +1,125 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
+import io.github.rowena151.endoverhaul.first.FirstWell;
+import io.github.rowena151.endoverhaul.first.Offerings;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class AnchorGameTests {
+    private static final BlockPos ANCHOR = new BlockPos(4, 1, 4);
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper h, BlockPos anchor) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        p.setRespawnPosition(h.getLevel().dimension(), h.absolutePos(anchor), 0, false, false);
+        p.getInventory().add(new ItemStack(Items.DIAMOND, 3));
+        p.getInventory().add(new ItemStack(Items.STICK, 5));
+        return p;
+    }
+
+    private static int count(GameTestHelper h, BlockPos at, double r, net.minecraft.world.item.Item item) {
+        return h.getEntities(EntityType.ITEM, at, r).stream().map(ItemEntity::getItem).filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    @GameTest(template = "empty5")
+    public static void dieChargedItemsAtTheAnchor(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 3));
+        ServerPlayer p = player(h, ANCHOR);
+        p.die(h.getLevel().damageSources().generic());
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 0, "the death left charge " + EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)));
+        h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 && count(h, ANCHOR.above(), 1.5, Items.STICK) == 5, "the items are not at the anchor");
+        h.assertTrue(count(h, new BlockPos(0, 1, 0), 1.5, Items.DIAMOND) + count(h, new BlockPos(0, 1, 0), 1.5, Items.STICK) == 0, "items stayed where the player fell");
+        h.assertTrue(h.getEntities(EntityType.ITEM, ANCHOR.above(), 1.5).stream().allMatch(i -> i.getAge() == -32768),
+                "the returned items will despawn");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void keepInventoryLeavesTheChargeAlone(GameTestHelper h) {
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
+        boolean was = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        try {
+            h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 2));
+            ServerPlayer p = player(h, ANCHOR);
+            p.die(h.getLevel().damageSources().generic());
+            h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 2, "keepInventory still spent the charge");
+            h.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "keepInventory lost the items");
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void anUnchargedAnchorProtectsNothing(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
+        ServerPlayer p = player(h, ANCHOR);
+        p.die(h.getLevel().damageSources().generic());
+        h.assertTrue(count(h, ANCHOR.above(), 1.2, Items.DIAMOND) == 0, "an uncharged anchor took the items");
+        h.assertTrue(count(h, new BlockPos(0, 1, 0), 3, Items.DIAMOND) == 3, "the items did not drop where the player fell");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void sculkLiquidAndXpChargeItAndItIsAPlaceToWake(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
+        ServerPlayer p = player(h, new BlockPos(0, 1, 0));
+        p.getInventory().clearContent();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SCULK, 2));
+        h.useBlock(ANCHOR, p);
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 1 && p.getMainHandItem().getCount() == 1, "sculk did not charge it");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModFirst.FIRST_LIQUID.get(), 4));
+        for (int i = 0; i < 3; i++) h.useBlock(ANCHOR, p);
+        BlockState s = h.getBlockState(ANCHOR);
+        h.assertTrue(EndRespawnAnchorBlock.charge(s) == 1 && s.getValue(EndRespawnAnchorBlock.MOTES) == 3, "three bottles should not be a charge yet: " + s);
+        h.useBlock(ANCHOR, p);
+        s = h.getBlockState(ANCHOR);
+        h.assertTrue(EndRespawnAnchorBlock.charge(s) == 2 && s.getValue(EndRespawnAnchorBlock.MOTES) == 0, "four bottles should be one charge: " + s);
+        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == 4, "the bottles did not come back");
+        // Raw XP: sneaking with an empty hand.
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.giveExperiencePoints(150);
+        p.setShiftKeyDown(true);
+        h.useBlock(ANCHOR, p);
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 3 && EndRespawnAnchorBlock.points(p) == 50, "xp did not charge it: xp " + EndRespawnAnchorBlock.points(p));
+        h.useBlock(ANCHOR, p);
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 3, "it charged without enough xp");
+        // Not sneaking: it becomes the spawn, and respawning there is possible.
+        p.setShiftKeyDown(false);
+        h.useBlock(ANCHOR, p);
+        h.assertTrue(h.absolutePos(ANCHOR).equals(p.getRespawnPosition()), "the anchor did not set the spawn");
+        var wake = h.getBlockState(ANCHOR).getRespawnPosition(EntityType.PLAYER, h.getLevel(), h.absolutePos(ANCHOR), 0);
+        h.assertTrue(wake.isPresent(), "nowhere to stand up at the anchor");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void theAnchorComesFromTheFirstAndTheCraft(GameTestHelper h) {
+        h.assertTrue(FirstWell.gift(Offerings.Response.ANCHOR).is(ModFirst.END_RESPAWN_ANCHOR_ITEM.get()), "the rare answer is not an anchor");
+        var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "end_respawn_anchor"));
+        h.assertTrue(recipe.isPresent() && recipe.get().value().getResultItem(h.getLevel().registryAccess()).is(ModFirst.END_RESPAWN_ANCHOR_ITEM.get()), "no anchor recipe");
+        h.assertTrue(ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().is(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL), "it does not need a diamond pickaxe");
+        h.succeed();
+    }
+}

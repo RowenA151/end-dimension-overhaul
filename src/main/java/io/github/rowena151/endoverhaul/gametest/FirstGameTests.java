@@ -74,8 +74,11 @@ public class FirstGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5")
+    // Its own batch, and the First other tests left nearby sent away: the well's offer radius reaches past this plot.
+    @GameTest(template = "empty5", batch = "lonely_well")
     public static void withNoFirstNearTheWellGivesNothingAndTakesNothing(GameTestHelper h) {
+        h.getLevel().getEntitiesOfClass(TheFirst.class, new net.minecraft.world.phys.AABB(h.absolutePos(WELL))
+                .inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.firstOfferRadius() + 1)).forEach(TheFirst::discard);
         h.setBlock(WELL, ModFirst.VOID_WELL.get());
         ItemEntity star = drop(h, new ItemStack(Items.NETHER_STAR));
         FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);

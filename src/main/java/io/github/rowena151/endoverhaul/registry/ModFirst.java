@@ -40,6 +40,13 @@ public final class ModFirst {
                     .sound(SoundType.SCULK).lightLevel(s -> 3).pushReaction(PushReaction.BLOCK).noOcclusion()));
 
     public static final DeferredItem<BlockItem> VOID_WELL_ITEM = ITEMS.registerSimpleBlockItem(VOID_WELL);
+    /** End Respawn Anchor (docs/08): a diamond pickaxe mines it; it glows brighter with each charge. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock> END_RESPAWN_ANCHOR = BLOCKS.register("end_respawn_anchor",
+            () -> new io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .requiresCorrectToolForDrops().strength(50.0F, 1200.0F).sound(SoundType.SCULK_CATALYST)
+                    .lightLevel(s -> net.minecraft.world.level.block.RespawnAnchorBlock.getScaledChargeLevel(s, 15))));
+    public static final DeferredItem<BlockItem> END_RESPAWN_ANCHOR_ITEM = ITEMS.register("end_respawn_anchor",
+            () -> new BlockItem(END_RESPAWN_ANCHOR.get(), new Item.Properties().rarity(Rarity.RARE)));
     /** Unmineable and explosion-proof (docs/07). */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.WellHeartBlock> WELL_HEART = BLOCKS.register("well_heart",
             () -> new io.github.rowena151.endoverhaul.block.WellHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F)
@@ -95,6 +102,7 @@ public final class ModFirst {
         PIECES.register(bus);
         // After the mod's other bottling (Void Tears, Breath), which take precedence.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.WellCloud::onUse);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.AnchorDeaths::onDrops);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(THE_FIRST.get(), TheFirst.createAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -105,6 +113,7 @@ public final class ModFirst {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(VOID_WELL_ITEM.get());
                 e.accept(WELL_HEART_ITEM.get());
+                e.accept(END_RESPAWN_ANCHOR_ITEM.get());
             }
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(THE_FIRST_SPAWN_EGG.get());
         });

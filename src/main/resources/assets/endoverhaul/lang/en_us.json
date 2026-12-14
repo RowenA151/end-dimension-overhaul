@@ -170,5 +170,7 @@
   "message.endoverhaul.relay.empty.own": "Your Relay is empty",
   "message.endoverhaul.relay.empty.domain": "The domain's Relay is empty",
   "message.endoverhaul.relay.hands": "Your hands and pack are full",
-  "block.endoverhaul.lattice_portal": "Lattice Gate"
+  "block.endoverhaul.lattice_portal": "Lattice Gate",
+  "block.endoverhaul.end_respawn_anchor": "End Respawn Anchor",
+  "tooltip.endoverhaul.end_respawn_anchor": "Wake here; while charged, all you carry returns here when you die"
 }

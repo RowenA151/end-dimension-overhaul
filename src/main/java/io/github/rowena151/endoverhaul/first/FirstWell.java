@@ -80,11 +80,12 @@ public final class FirstWell {
         }
     }
 
-    /** What the well gives for an answer. Until the End Respawn Anchor exists (step 34), its row gives three First Liquid. */
+    /** What the well gives for an answer. The anchor comes uncharged. */
     public static ItemStack gift(Offerings.Response r) {
         return switch (r) {
             case FIRST_LIQUID -> new ItemStack(ModFirst.FIRST_LIQUID.get());
-            case THREE_FIRST_LIQUID, ANCHOR -> new ItemStack(ModFirst.FIRST_LIQUID.get(), 3);
+            case THREE_FIRST_LIQUID -> new ItemStack(ModFirst.FIRST_LIQUID.get(), 3);
+            case ANCHOR -> new ItemStack(ModFirst.END_RESPAWN_ANCHOR_ITEM.get());
             case SEALED_FIRST_LIQUID -> new ItemStack(ModFirst.SEALED_FIRST_LIQUID.get());
             case FRAGMENT -> new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get());
             case LOCATOR -> new ItemStack(ModItems.DRIFTING_ENDER_EYE.get());
