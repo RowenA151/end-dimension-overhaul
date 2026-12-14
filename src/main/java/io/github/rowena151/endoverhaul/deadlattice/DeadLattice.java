@@ -82,6 +82,8 @@ public final class DeadLattice {
         int next;
         /** Taken from config when the world's first pocket is made, then never changed: rooms do not move. */
         int spacing;
+        /** A city's room: where its one door leads back to (beside the city's frame). */
+        final Map<Integer, PocketEntry> fixed = new HashMap<>();
 
         static Pockets load(CompoundTag tag, HolderLookup.Provider p) {
             Pockets d = new Pockets();
@@ -94,6 +96,9 @@ public final class DeadLattice {
                 d.byPair.put(id, i);
                 d.byIndex.put(i, id);
             }
+            CompoundTag f = tag.getCompound("fixed");
+            for (String k : f.getAllKeys())
+                PocketEntry.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, f.get(k)).result().ifPresent(e -> d.fixed.put(Integer.parseInt(k), e));
             return d;
         }
 
@@ -104,6 +109,9 @@ public final class DeadLattice {
             CompoundTag m = new CompoundTag();
             byPair.forEach((k, v) -> m.putInt(k.toString(), v));
             tag.put("pockets", m);
+            CompoundTag f = new CompoundTag();
+            fixed.forEach((k, v) -> PocketEntry.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, v).result().ifPresent(t -> f.put(k.toString(), t)));
+            tag.put("fixed", f);
             return tag;
         }
 
@@ -170,7 +178,7 @@ public final class DeadLattice {
             player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused.no_room"), true);
             return false;
         }
-        build(dl, index, s);
+        build(dl, index, s, -1);
         // Where they came in is beside the half they struck (the pearl may have been thrown from mid-air).
         Vec3 beside = RiftGates.standNear(from, half);
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(from.dimension().location().toString(), beside.x, beside.y, beside.z));
@@ -190,9 +198,17 @@ public final class DeadLattice {
     /** Through the door at {@code door}: out to that side's half, else the other half, else where you came in, else world spawn. */
     public static DimensionTransition leave(ServerLevel dl, ServerPlayer player, BlockPos door) {
         MinecraftServer server = dl.getServer();
-        int s = pockets(server).spacing();
+        Pockets pockets = pockets(server);
+        int s = pockets.spacing();
         int side = sideAt(door, s);
-        Optional<RiftNetwork.Pair> pair = pockets(server).pairAt(indexAt(door, s)).flatMap(id -> RiftRegistry.network(server).pair(id));
+        // A city's room has one door, back to the city.
+        PocketEntry city = pockets.fixed.get(indexAt(door, s));
+        if (city != null) {
+            Optional<Origin> o = resolve(server, city);
+            if (o.isPresent()) return new DimensionTransition(o.get().level(), o.get().pos(), Vec3.ZERO, player.getYRot(), player.getXRot(),
+                    DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+        }
+        Optional<RiftNetwork.Pair> pair = pockets.pairAt(indexAt(door, s)).flatMap(id -> RiftRegistry.network(server).pair(id));
         if (pair.isPresent()) {
             for (int hs : new int[] {side, 1 - side}) {
                 ServerLevel[] out = new ServerLevel[1];
@@ -217,7 +233,10 @@ public final class DeadLattice {
 
     /** Where a player in a pocket came in from, if that dimension still exists. */
     public static Optional<Origin> cameFrom(MinecraftServer server, ServerPlayer player) {
-        PocketEntry e = player.getData(ModDeadLattice.ENTRY);
+        return resolve(server, player.getData(ModDeadLattice.ENTRY));
+    }
+
+    private static Optional<Origin> resolve(MinecraftServer server, PocketEntry e) {
         if (!e.present()) return Optional.empty();
         ResourceLocation id = ResourceLocation.tryParse(e.dimension());
         ServerLevel l = id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
@@ -229,10 +248,71 @@ public final class DeadLattice {
         return level.dimension() == ModDeadLattice.DEAD_LATTICE;
     }
 
+    /**
+     * Through an Ancient City's small frame: into that city's own cold room (one per frame, one of three designs), in
+     * front of its one door. Null if there is no room for it.
+     */
+    public static DimensionTransition enterCity(ServerLevel level, ServerPlayer player, BlockPos portal) {
+        MinecraftServer server = level.getServer();
+        ServerLevel dl = server.getLevel(ModDeadLattice.DEAD_LATTICE);
+        if (dl == null) return null;
+        BlockPos base = portal;
+        while (level.getBlockState(base.below()).is(ModDeadLattice.DEAD_PORTAL.get())) base = base.below();
+        // A city's room shares the pocket table with the pairs' rooms, under a name no pair can have.
+        UUID key = UUID.nameUUIDFromBytes(("city|" + level.dimension().location() + "|" + base.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Pockets pockets = pockets(server);
+        int s = pockets.spacing(), index = pockets.indexOf(key);
+        Vec3 at = arrival(index, 0, s);
+        if (!dl.getWorldBorder().isWithinBounds(BlockPos.containing(at))) {
+            player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused.no_room"), true);
+            return null;
+        }
+        Vec3 out = besidePortal(level, base);
+        PocketEntry back = new PocketEntry(level.dimension().location().toString(), out.x, out.y, out.z);
+        if (!back.equals(pockets.fixed.get(index))) {
+            pockets.fixed.put(index, back);
+            pockets.setDirty();
+        }
+        build(dl, index, s, Math.floorMod(key.hashCode(), ROOMS));
+        player.setData(ModDeadLattice.ENTRY, back);
+        return new DimensionTransition(dl, at, Vec3.ZERO, 0, 0, DimensionTransition.PLAY_PORTAL_SOUND.then(e -> {
+            if (e.level() instanceof ServerLevel l) l.playSound(null, e.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.AMBIENT, 0.15F, 0.5F);
+        }));
+    }
+
+    /** Somewhere to stand on the open side of a portal (its doorway faces across its axis). */
+    public static Vec3 besidePortal(ServerLevel level, BlockPos base) {
+        var axis = level.getBlockState(base).getOptionalValue(io.github.rowena151.endoverhaul.block.DeadPortalBlock.AXIS).orElse(net.minecraft.core.Direction.Axis.X);
+        for (var d : axis == net.minecraft.core.Direction.Axis.X ? new net.minecraft.core.Direction[] {net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.NORTH}
+                : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST}) {
+            BlockPos p = base.relative(d);
+            if (level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                    && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP))
+                return Vec3.atBottomCenterOf(p);
+        }
+        // Neither side looks safe (the floor mined?): still the open side, never back inside the doorway.
+        BlockPos p = base.relative(axis == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.EAST);
+        return Vec3.atBottomCenterOf(level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                ? p : base.relative(axis == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.WEST));
+    }
+
     // ---- the room ----
 
+    /** How many fixed room designs a city's frame can lead to. */
+    public static final int ROOMS = 3;
+
+    /** Murals on a city room's far wall (9 wide, 5 tall, top row first): R reinforced deepslate, B black, S sculk. */
+    private static final String[][] MURALS = {
+            {"RRRR.....", "R..R..B..", "R..R.BB.B", "R..R..B.B", "RRRR..B.B"}, // they leave by the frame
+            {".B.....B.", "..BBBBB..", "....B....", "..SSSSS..", ".SSSSSSS."}, // a dragon over the island
+            {"....B....", "...BB....", "....B....", "..RSSSR..", "..RRRRR.."}, // one kneels at the well
+    };
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> ROOM_LOOT =
+            net.minecraft.resources.ResourceKey.create(Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("chests/dead_lattice_room"));
+
     /** Build pocket {@code index}'s room if it is not there yet (its floor's middle is the mark). */
-    public static void build(ServerLevel dl, int index, int spacing) {
+    /** Build pocket {@code index}'s room if it is not there yet; {@code design} -1 for a pair's two-door room, else a city room. */
+    public static void build(ServerLevel dl, int index, int spacing, int design) {
         BlockPos c = centre(index, spacing);
         dl.getChunk(c); // and the room spans at most its neighbours
         if (!dl.getBlockState(c).isAir()) return;
@@ -257,8 +337,8 @@ public final class DeadLattice {
                     dl.setBlock(c.offset(x, y, z), s, 2);
                 }
         dl.setBlock(c, frame, 2); // the mark, and nobody digs through the middle
-        // A door in each end wall: a reinforced deepslate frame around a cold doorway.
-        for (int side = 0; side < 2; side++) {
+        // A door in each end wall (a city room has only the first): a reinforced deepslate frame around a cold doorway.
+        for (int side = 0; side < (design < 0 ? 2 : 1); side++) {
             int z = side == 0 ? -l : l;
             for (int x = -2; x <= 2; x++)
                 for (int y = 0; y <= 4; y++) {
@@ -269,6 +349,27 @@ public final class DeadLattice {
         // Two soul lanterns hang from the ceiling; the sculk here is cold and never spreads (there is no catalyst).
         for (int x : new int[] {-2, 2})
             dl.setBlock(c.offset(x, HEIGHT, 0), Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true), 2);
+        if (design >= 0) {
+            String[] m = MURALS[design % MURALS.length];
+            for (int row = 0; row < m.length; row++)
+                for (int x = -WIDTH; x <= WIDTH; x++) {
+                    char ch = m[row].charAt(x + WIDTH);
+                    BlockState s = switch (ch) {
+                        case 'R' -> frame;
+                        case 'B' -> Blocks.BLACK_CONCRETE.defaultBlockState();
+                        case 'S' -> Blocks.SCULK.defaultBlockState();
+                        default -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+                    };
+                    dl.setBlock(c.offset(x, HEIGHT - row, l), s, 2);
+                }
+            // Columns down the sides, differing by design, and a chest that sometimes holds a way out.
+            for (int z = -LENGTH + 2; z <= LENGTH - 2; z += design == 1 ? 3 : 4)
+                for (int y = 1; y <= HEIGHT; y++)
+                    for (int x : new int[] {-WIDTH, WIDTH}) dl.setBlock(c.offset(x, y, z), design == 2 ? tile : Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 2);
+            BlockPos chest = c.offset(0, 1, LENGTH - 1);
+            dl.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 2);
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(dl, r, chest, ROOM_LOOT);
+        }
         for (int i = 0; i < 6; i++) {
             int x = r.nextInt(2 * WIDTH - 1) - (WIDTH - 1), z = r.nextInt(2 * LENGTH - 3) - (LENGTH - 2);
             if (x == 0 && z == 0) continue;

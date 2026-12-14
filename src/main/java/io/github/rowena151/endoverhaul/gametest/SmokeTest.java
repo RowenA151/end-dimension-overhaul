@@ -1025,6 +1025,78 @@ public final class SmokeTest {
                 for (var hs : halves) for (var h : hs) if (h != null) end.removeBlock(h, false);
             }
         }));
+        add.accept(new Check("An Ancient City has the First's small frame in its lower hall; it leads to the city's own cold room and back", () -> {
+            var dl = server.getLevel(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE);
+            var reg = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var city = reg.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.ANCIENT_CITY);
+            var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(city), BlockPos.ZERO, 100, false);
+            require(found != null, "no Ancient City within 100 chunks");
+            BlockPos start = found.getFirst();
+            BlockPos portal = null;
+            for (int cx = -4; cx <= 4 && portal == null; cx++)
+                for (int cz = -4; cz <= 4 && portal == null; cz++) {
+                    var ch = ow.getChunk((start.getX() >> 4) + cx, (start.getZ() >> 4) + cz);
+                    var pos = new BlockPos.MutableBlockPos();
+                    for (int x = 0; x < 16 && portal == null; x++)
+                        for (int z = 0; z < 16 && portal == null; z++)
+                            for (int y = -60; y < 0; y++) {
+                                pos.set(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
+                                if (ch.getBlockState(pos).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())) {
+                                    portal = pos.immutable();
+                                    break;
+                                }
+                            }
+                }
+            require(portal != null, "no First frame in the Ancient City at " + start);
+            require(ow.getBlockState(portal.above()).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())
+                    && ow.getBlockState(portal.below()).is(net.minecraft.world.level.block.Blocks.REINFORCED_DEEPSLATE), "the frame at " + portal + " is not whole");
+            // The bay's lamp post and its target still stand beside it (vanilla's contraption is left alone).
+            boolean lamp = false, target = false;
+            for (BlockPos q : BlockPos.betweenClosed(portal.offset(-3, -2, -3), portal.offset(3, 3, 3))) {
+                lamp |= ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.REDSTONE_LAMP);
+                target |= ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.TARGET);
+            }
+            require(lamp && target, "the frame broke the bay's lamp post (lamp " + lamp + ", target " + target + ")");
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "city_wanderer"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, ow, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            try {
+                fp.teleportTo(ow, portal.getX() + 0.5, portal.getY(), portal.getZ() + 0.5, 0, 0);
+                var in = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enterCity(ow, fp, portal);
+                require(in != null, "the frame leads nowhere");
+                fp.changeDimension(in);
+                require(fp.level() == dl, "the wanderer is in " + fp.level().dimension().location());
+                int sp = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(server).spacing();
+                int idx = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp);
+                BlockPos c = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.centre(idx, sp);
+                require(dl.getBlockState(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH - 1)).is(net.minecraft.world.level.block.Blocks.CHEST), "the city room has no chest");
+                require(!dl.getBlockState(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1)).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()),
+                        "a city room has a second door");
+                // Walk out through its one door: back at the city's frame.
+                BlockPos door = c.offset(0, 1, -(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1));
+                fp.teleportTo(dl, door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 180, 0);
+                fp.setPortalCooldown(0);
+                for (int t = 0; t < 200 && fp.level() == dl; t++) {
+                    dl.getBlockState(fp.blockPosition()).entityInside(dl, fp.blockPosition(), fp);
+                    fp.doTick();
+                }
+                require(fp.level() == ow && fp.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(portal)) < 3,
+                        "the door let the wanderer out at " + fp.position() + " in " + fp.level().dimension().location() + ", not by the frame at " + portal);
+                // The same frame is the same room; and Phase down from it lands in the Overworld above the city.
+                var again = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enterCity(ow, fp, portal.above());
+                fp.changeDimension(again);
+                require(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp) == idx, "the frame opened a different room the second time");
+                require(io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect.shift(dl, fp, -1, 1.0), "Phase fizzled in a city room");
+                server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() == ow);
+                require(fp.level() == ow && Math.abs(fp.getX() - portal.getX()) < 4 && Math.abs(fp.getZ() - portal.getZ()) < 4,
+                        "Phase from a city room landed at " + fp.position() + " in " + fp.level().dimension().location() + ", not by the city at " + portal);
+                EndOverhaul.LOGGER.info("SMOKE First frame at {} (city start {}), room {}; Phase out at {}", portal, start, idx, fp.blockPosition());
+            } finally {
+                server.getPlayerList().remove(fp);
+            }
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());

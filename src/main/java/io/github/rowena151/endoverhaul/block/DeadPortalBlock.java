@@ -20,13 +20,34 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A cold doorway at the end of a Dead Lattice pocket: players step through and come out at that side's Rift Gate half. */
+/**
+ * A cold doorway. At the end of a Dead Lattice pocket, players step through and come out at that side's Rift Gate half
+ * (or, in a city's room, back at the city). In an Ancient City's lower hall, it is the First's small frame into that
+ * city's own cold room.
+ */
 public class DeadPortalBlock extends Block implements Portal {
     public static final MapCodec<DeadPortalBlock> CODEC = simpleCodec(DeadPortalBlock::new);
-    private static final VoxelShape SHAPE = Block.box(0, 0, 6, 16, 16, 10);
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction.Axis> AXIS =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
+    private static final VoxelShape X_AXIS = Block.box(0, 0, 6, 16, 16, 10), Z_AXIS = Block.box(6, 0, 0, 10, 16, 16);
 
     public DeadPortalBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(AXIS, net.minecraft.core.Direction.Axis.X));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+        b.add(AXIS);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rot) {
+        return switch (rot) {
+            case CLOCKWISE_90, COUNTERCLOCKWISE_90 -> state.setValue(AXIS, state.getValue(AXIS) == net.minecraft.core.Direction.Axis.X
+                    ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X);
+            default -> state;
+        };
     }
 
     @Override
@@ -36,7 +57,7 @@ public class DeadPortalBlock extends Block implements Portal {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return state.getValue(AXIS) == net.minecraft.core.Direction.Axis.Z ? Z_AXIS : X_AXIS;
     }
 
     @Override
@@ -51,7 +72,8 @@ public class DeadPortalBlock extends Block implements Portal {
 
     @Override
     public DimensionTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
-        return entity instanceof ServerPlayer p && DeadLattice.isDead(level) ? DeadLattice.leave(level, p, pos) : null;
+        if (!(entity instanceof ServerPlayer p)) return null;
+        return DeadLattice.isDead(level) ? DeadLattice.leave(level, p, pos) : DeadLattice.enterCity(level, p, pos);
     }
 
     @Override
@@ -67,6 +89,8 @@ public class DeadPortalBlock extends Block implements Portal {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(4) != 0) return;
-        level.addParticle(ParticleTypes.SCULK_SOUL, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + 0.5, 0, 0.005, 0);
+        boolean z = state.getValue(AXIS) == net.minecraft.core.Direction.Axis.Z;
+        level.addParticle(ParticleTypes.SCULK_SOUL, pos.getX() + (z ? 0.5 : random.nextDouble()), pos.getY() + random.nextDouble(),
+                pos.getZ() + (z ? random.nextDouble() : 0.5), 0, 0.005, 0);
     }
 }

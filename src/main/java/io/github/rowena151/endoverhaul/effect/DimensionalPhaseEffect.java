@@ -63,8 +63,13 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
             var o = entity instanceof net.minecraft.server.level.ServerPlayer sp
                     ? io.github.rowena151.endoverhaul.deadlattice.DeadLattice.cameFrom(server, sp) : Optional.<io.github.rowena151.endoverhaul.deadlattice.DeadLattice.Origin>empty();
             if (o.isEmpty() || direction > 0) return fizzle(from, entity);
-            basis = o.get().level();
-            at = o.get().pos();
+            // End-tier: measured as if from the End above where they came in (an Ancient City's room lands by its city).
+            basis = server.getLevel(Level.END);
+            if (basis == null) return fizzle(from, entity);
+            String came = o.get().level().dimension().location().toString();
+            var f = EndOverhaulConfig.scale().factor(came, Level.END.location().toString());
+            if (f.isEmpty()) return fizzle(from, entity);
+            at = new Vec3(o.get().pos().x * f.get(), o.get().pos().y, o.get().pos().z * f.get());
         }
         Optional<String> next = EndOverhaulConfig.scale().neighbour(basis.dimension().location().toString(), direction);
         ServerLevel to = next.map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))).orElse(null);
