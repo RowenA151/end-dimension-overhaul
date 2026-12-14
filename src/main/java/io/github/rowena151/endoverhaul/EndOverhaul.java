@@ -35,6 +35,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFirst.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModDeadLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();

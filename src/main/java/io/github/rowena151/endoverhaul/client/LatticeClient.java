@@ -34,6 +34,12 @@ public final class LatticeClient {
 
     static void effects(RegisterDimensionSpecialEffectsEvent e) {
         e.register(EndOverhaul.id("lattice"), new Effects());
+        e.register(EndOverhaul.id("dead_lattice"), new Effects()); // a dark still void: no constellations, no Eye
+    }
+
+    private static boolean inDeadLattice() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.dimension() == io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE;
     }
 
     private static boolean inLattice() {
@@ -44,7 +50,7 @@ public final class LatticeClient {
     static void register() {
         LatticeSkyRenderer.register();
         NeoForge.EVENT_BUS.addListener((SelectMusicEvent e) -> {
-            if (inLattice()) e.setMusic(null);
+            if (inLattice() || inDeadLattice()) e.setMusic(null);
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
             if (inLattice() && e.getSound() != null && e.getSound().getSource() != net.minecraft.sounds.SoundSource.MASTER) e.setSound(null); // menus still click

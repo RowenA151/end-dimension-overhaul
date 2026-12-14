@@ -297,7 +297,8 @@ public final class RiftGates {
         MinecraftServer server = level.getServer();
         RiftNetwork n = RiftRegistry.network(server);
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
-        if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE) return false;
+        if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
+                || io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning())) return false;
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         if (other.isEmpty()) {
@@ -328,6 +329,9 @@ public final class RiftGates {
         RiftNetwork n = RiftRegistry.network(server);
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
         if (pair == null) return false;
+        // Tuned with an Echo Shard: the pair's own pocket of the Dead Lattice, not its partner.
+        if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning()))
+            return io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enter(level, pos, player, pair, ref.get().side());
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         Refusal r = n.canTravel(ref.get().pair(), ref.get().side());

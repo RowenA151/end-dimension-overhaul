@@ -12,6 +12,7 @@
     "endoverhaul:void_altar",
     "endoverhaul:cracked_vault",
     "endoverhaul:void_well",
-    "endoverhaul:well_heart"
+    "endoverhaul:well_heart",
+    "endoverhaul:dead_portal"
   ]
 }

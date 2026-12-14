@@ -953,6 +953,78 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("A Rift Gate pair tuned with an Echo Shard opens a private void room of its own, one per tuned pair", () -> {
+            var dl = server.getLevel(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE);
+            require(dl != null, "no Dead Lattice dimension");
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "pocket_keeper"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            java.util.UUID[] ids = new java.util.UUID[2];
+            BlockPos[][] halves = new BlockPos[2][2];
+            try {
+                for (int k = 0; k < 2; k++) {
+                    java.util.UUID id = java.util.UUID.randomUUID();
+                    ids[k] = id;
+                    BlockPos a = new BlockPos(40 + k * 8, 150, 40), b = new BlockPos(40 + k * 8, 150, 60);
+                    halves[k] = new BlockPos[] {a, b};
+                    end.getChunk(a);
+                    end.getChunk(b);
+                    var t = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.create(id, io.github.rowena151.endoverhaul.rift.RiftRegistry.place(end, a)));
+                    io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.place(t, io.github.rowena151.endoverhaul.rift.RiftRegistry.place(end, b)));
+                    io.github.rowena151.endoverhaul.rift.RiftGates.setHalf(end, a, id, 0, 0, false);
+                    io.github.rowena151.endoverhaul.rift.RiftGates.setHalf(end, b, id, 1, 0, false);
+                }
+                // Untuned, a pearl at the half goes to its partner as ever.
+                fp.teleportTo(end, 40.5, 151, 38.5, 0, 0);
+                require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, halves[0][0], fp) && fp.level() == end && fp.getZ() > 55, "an untuned pair did not carry the traveller to its partner");
+                // Tuned with an Echo Shard (the fork's material table), each pair opens its own pocket.
+                String dead = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftTuning().get("minecraft:echo_shard");
+                require(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(dead), "an Echo Shard tunes to " + dead);
+                for (var id : ids) io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.tune(id, dead));
+                int[] pocket = new int[2];
+                int sp = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(server).spacing();
+                for (int k = 0; k < 2; k++) {
+                    fp.teleportTo(end, halves[k][1].getX() + 0.5, 151, halves[k][1].getZ() + 2.5, 0, 0);
+                    require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, halves[k][1], fp), "the pearl at a tuned half went nowhere");
+                    require(fp.level() == dl, "the traveller is in " + fp.level().dimension().location() + ", not the Dead Lattice");
+                    pocket[k] = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp);
+                    BlockPos c = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.centre(pocket[k], sp);
+                    require(dl.getBlockState(c).is(net.minecraft.world.level.block.Blocks.REINFORCED_DEEPSLATE), "no room at pocket " + pocket[k]);
+                    require(dl.getBlockState(fp.blockPosition().below()).isSolid() && dl.getBlockState(fp.blockPosition()).isAir() && dl.getBlockState(fp.blockPosition().above()).isAir(),
+                            "the traveller does not stand in the room: " + fp.blockPosition());
+                    require(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.sideAt(fp.blockPosition(), sp) == 1, "came in by side 1 but stands by side 0's door");
+                    // Side 0's door leads to side 0's half.
+                    BlockPos door = c.offset(0, 1, -(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1));
+                    require(dl.getBlockState(door).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()), "no door at " + door);
+                    require(dl.getBlockState(door.north()).is(net.minecraft.world.level.block.Blocks.REINFORCED_DEEPSLATE), "nothing behind the door but the void");
+                    // Walk into the doorway and stand there as a player would, ticking, until it lets them out.
+                    fp.teleportTo(dl, door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 180, 0);
+                    fp.setPortalCooldown(0);
+                    for (int t = 0; t < 200 && fp.level() == dl; t++) {
+                        dl.getBlockState(fp.blockPosition()).entityInside(dl, fp.blockPosition(), fp);
+                        fp.doTick();
+                    }
+                    require(fp.level() == end && fp.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(halves[k][0])) < 3,
+                            "the side 0 door let the traveller out at " + fp.position() + " in " + fp.level().dimension().location() + ", not by " + halves[k][0]);
+                }
+                require(pocket[0] != pocket[1], "two tuned pairs share pocket " + pocket[0]);
+                // Going in again, by either half, is the same room.
+                fp.teleportTo(end, halves[0][0].getX() + 0.5, 151, halves[0][0].getZ() - 1.5, 0, 0);
+                require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, halves[0][0], fp) && fp.level() == dl
+                        && io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp) == pocket[0], "the first pair's other half opened a different room");
+                // Shifting down by Phase from a pocket lands in the Overworld under where the traveller came in (End-tier).
+                fp.setShiftKeyDown(true);
+                require(io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect.shift(dl, fp, -1, 1.0), "Phase fizzled in a pocket");
+                server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() == ow);
+                require(fp.level() == ow, "Phase from a pocket did not reach the Overworld: " + fp.level().dimension().location());
+                EndOverhaul.LOGGER.info("SMOKE Dead Lattice pockets {} and {}; Phase out landed at {}", pocket[0], pocket[1], fp.blockPosition());
+            } finally {
+                server.getPlayerList().remove(fp);
+                for (var hs : halves) for (var h : hs) if (h != null) end.removeBlock(h, false);
+            }
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());

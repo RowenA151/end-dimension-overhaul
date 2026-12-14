@@ -185,6 +185,12 @@ public final class RiftItems {
                     say(p, "not_a_tuning_material");
                     return InteractionResult.FAIL;
                 }
+                // Only a player's own pair makes a pocket; a lattice link keeps to the lattice.
+                if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(dim)
+                        && RiftRegistry.network(sl.getServer()).pair(ref.get().pair()).map(x -> x.lattice() != null).orElse(true)) {
+                    say(p, "no_pocket");
+                    return InteractionResult.FAIL;
+                }
                 RiftRegistry.edit(sl.getServer(), n -> n.tune(ref.get().pair(), dim));
                 if (!p.getAbilities().instabuild) material.shrink(1);
                 sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.0F);
@@ -199,6 +205,12 @@ public final class RiftItems {
                 UUID id = UUID.randomUUID();
                 var r = RiftRegistry.edit(sl.getServer(), n -> n.rePair(ref.get().pair(), ref.get().side(), oref.get().pair(), oref.get().side(), id));
                 if (!r.ok()) continue;
+                // A pocket goes with the half that was struck (else the other's): the new pair keeps that room and its tuning.
+                RiftRegistry.edit(sl.getServer(), n -> {
+                    var pk = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(sl.getServer());
+                    if (pk.move(ref.get().pair(), id) || pk.move(oref.get().pair(), id)) n.tune(id, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM);
+                    return null;
+                });
                 RiftGates.setHalf(sl, pos, id, 0, r.value().half(0).moves(), false);
                 RiftGates.setHalf(sl, o, id, 1, r.value().half(1).moves(), false);
                 sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.7F);

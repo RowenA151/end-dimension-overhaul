@@ -172,5 +172,8 @@
   "message.endoverhaul.relay.hands": "Your hands and pack are full",
   "block.endoverhaul.lattice_portal": "Lattice Gate",
   "block.endoverhaul.end_respawn_anchor": "End Respawn Anchor",
-  "tooltip.endoverhaul.end_respawn_anchor": "Wake here; while charged, all you carry returns here when you die"
+  "tooltip.endoverhaul.end_respawn_anchor": "Wake here; while charged, all you carry returns here when you die",
+  "block.endoverhaul.dead_portal": "Cold Doorway",
+  "message.endoverhaul.rift.no_pocket": "A lattice link keeps to the lattice; only your own pair can hold a pocket",
+  "message.endoverhaul.rift.refused.no_room": "The Dead Lattice has no room left for another pocket"
 }
