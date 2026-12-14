@@ -63,6 +63,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
+        SkyRenderer.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());

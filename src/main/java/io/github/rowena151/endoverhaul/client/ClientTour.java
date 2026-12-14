@@ -151,6 +151,18 @@ public final class ClientTour {
         STOPS.add(new Stop("perch", List.of(end + "tp @s " + (perch[0] - 12.5) + " " + 80 + " " + (perch[1] - 12.5) + " -45 35"), 100));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
                 "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
+        // M3 step 16: the network in the Overworld night sky, from the spawn area, after lighting a few clusters' links.
+        List<String> light = new ArrayList<>(List.of("gamemode spectator @s", "effect clear @s", "time set 18000", "weather clear"));
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) light.add(end + "endoverhaul dragon " + i + " " + j + " light");
+        light.add(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 0 -60");
+        STOPS.add(new Stop("sky-up", light, 200));
+        STOPS.add(new Stop("sky-east", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " -90 -20"), 60));
+        STOPS.add(new Stop("sky-west", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 90 -20"), 60));
+        STOPS.add(new Stop("sky-zenith", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 0 -90"), 60));
+        // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
+        String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
+        if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
 

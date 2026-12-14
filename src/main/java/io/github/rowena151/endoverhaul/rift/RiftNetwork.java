@@ -35,6 +35,8 @@ public final class RiftNetwork {
         int moves;
         boolean everPlaced;
         boolean broken;
+        /** Ever lifted from where it stood (mined, or gone by other means): a lattice half is no longer where generated. */
+        boolean moved;
 
         public Place placed() {
             return placed;
@@ -50,6 +52,10 @@ public final class RiftNetwork {
 
         public boolean everPlaced() {
             return everPlaced;
+        }
+
+        public boolean moved() {
+            return moved;
         }
     }
 
@@ -244,6 +250,7 @@ public final class RiftNetwork {
         if (h.placed == null) return Result.no(Refusal.NOT_PLACED);
         if (p.chained) return Result.no(Refusal.CHAINED);
         h.placed = null;
+        h.moved = true;
         if (p.lattice != null) p.taken = true;
         if (h.moves >= moveLimit) h.broken = true;
         return Result.ok(looseOf(p, side));
@@ -252,7 +259,10 @@ public final class RiftNetwork {
     /** A half vanished without being mined (replaced by a command, say): it is simply gone from that spot. */
     public void forget(UUID id, int side) {
         Pair p = pairs.get(id);
-        if (p != null) p.halves[side].placed = null;
+        if (p != null) {
+            p.halves[side].placed = null;
+            p.halves[side].moved = true;
+        }
     }
 
     /** Recall from the Anchor on {@code anchorSide}: a fresh Tether for the other side; older ones are severed. */
@@ -366,7 +376,8 @@ public final class RiftNetwork {
         return pairs.computeIfAbsent(id, Pair::new);
     }
 
-    public static void restoreHalf(Half h, Place placed, int moves, boolean everPlaced, boolean broken) {
+    public static void restoreHalf(Half h, Place placed, int moves, boolean everPlaced, boolean broken, boolean moved) {
+        h.moved = moved;
         h.placed = placed;
         h.moves = moves;
         h.everPlaced = everPlaced;
