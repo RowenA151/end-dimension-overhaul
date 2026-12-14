@@ -74,6 +74,15 @@ neoForge {
             gameDirectory = project.file('run-gametest')
         }
 
+        // Headless dedicated server on a fresh, normally generated world; runs SmokeTest and exits (non-zero on failure).
+        smokeTest {
+            server()
+            programArgument '--nogui'
+            systemProperty 'endoverhaul.smokeTest', 'true'
+            systemProperty 'java.awt.headless', 'true'
+            gameDirectory = project.file('run-smoke')
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -202,4 +211,21 @@ idea {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     testLogging { events "failed"; exceptionFormat "full" }
+}
+
+// Game tests always start from a fresh world, so world-gen changes are what gets tested.
+def gameTestWorld = file('run-gametest/world')
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst { gameTestWorld.deleteDir() }
+}
+
+// The smoke-test server starts from a fresh world with a fixed seed and an accepted EULA.
+def smokeDir = file('run-smoke')
+tasks.matching { it.name == 'runSmokeTest' }.configureEach {
+    doFirst {
+        new File(smokeDir, 'world').deleteDir()
+        smokeDir.mkdirs()
+        new File(smokeDir, 'eula.txt').text = 'eula=true\n'
+        new File(smokeDir, 'server.properties').text = 'level-seed=20261214\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\n'
+    }
 }

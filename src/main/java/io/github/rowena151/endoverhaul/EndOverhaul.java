@@ -21,10 +21,12 @@ public final class EndOverhaul {
 
     public EndOverhaul(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.STARTUP, EndOverhaulConfig.STARTUP_SPEC);
+        io.github.rowena151.endoverhaul.registry.ModWorldgen.register(modBus);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
                 EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> EndLattice.clearActiveSeed());
+        io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
     }
 
     public static net.minecraft.resources.ResourceLocation id(String path) {

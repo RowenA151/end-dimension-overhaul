@@ -37,7 +37,7 @@ public final class FoundationGameTests {
     public static void domainStateRoundTrips(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         DomainRegistry reg = DomainRegistry.get(server);
-        CellPos cell = new CellPos(-7, 11);
+        CellPos cell = new CellPos(-1000 - h.getLevel().getRandom().nextInt(100000), 11);
         long now = server.overworld().getGameTime();
         h.assertTrue(reg.touch(cell, now).state() == DomainState.ACTIVE, "new domain not active");
         reg.setState(cell, DomainState.SLAIN, now + 5);

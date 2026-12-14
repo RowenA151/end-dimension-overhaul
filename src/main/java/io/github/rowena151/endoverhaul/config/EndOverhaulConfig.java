@@ -61,11 +61,11 @@ public final class EndOverhaulConfig {
 
         b.comment("End terrain.").push("terrain");
         EYRIE_RADIUS = b.comment("Radius of the Eyrie (dragon island) in End blocks.").defineInRange("eyrieRadius", 180, 32, 1000);
-        SATELLITE_ISLAND_RADIUS = b.comment("Radius of a satellite island in End blocks.").defineInRange("satelliteIslandRadius", 72, 16, 500);
-        DOMAIN_DEBRIS_THRESHOLD = b.comment("Small-island noise threshold inside a domain. Higher is denser; vanilla is -0.9.")
-                .defineInRange("domainDebrisThreshold", -0.82, -1.0, 1.0);
-        WASTES_DEBRIS_THRESHOLD = b.comment("Small-island noise threshold in the Wastes between domains.")
-                .defineInRange("wastesDebrisThreshold", -0.94, -1.0, 1.0);
+        SATELLITE_ISLAND_RADIUS = b.comment("Radius of a satellite island in End blocks.").defineInRange("satelliteIslandRadius", 96, 16, 500);
+        DOMAIN_DEBRIS_THRESHOLD = b.comment("Chance that a 16x16 cell inside a domain seeds a small debris island.")
+                .defineInRange("domainDebrisChance", 0.003, 0.0, 1.0);
+        WASTES_DEBRIS_THRESHOLD = b.comment("Chance that a 16x16 cell in the Wastes between domains seeds a debris island.")
+                .defineInRange("wastesDebrisChance", 0.0006, 0.0, 1.0);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -106,15 +106,15 @@ public final class EndOverhaulConfig {
     }
 
     public static double satelliteIslandRadius() {
-        return safe(SATELLITE_ISLAND_RADIUS, 72);
+        return safe(SATELLITE_ISLAND_RADIUS, 96);
     }
 
-    public static double domainDebrisThreshold() {
-        return safeD(DOMAIN_DEBRIS_THRESHOLD, -0.82);
+    public static double domainDebrisChance() {
+        return safeD(DOMAIN_DEBRIS_THRESHOLD, 0.003);
     }
 
-    public static double wastesDebrisThreshold() {
-        return safeD(WASTES_DEBRIS_THRESHOLD, -0.94);
+    public static double wastesDebrisChance() {
+        return safeD(WASTES_DEBRIS_THRESHOLD, 0.0006);
     }
 
     private static int safe(ModConfigSpec.IntValue v, int fallback) {
