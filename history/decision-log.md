@@ -600,3 +600,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Local smoke runs delete the mod's STARTUP config first, as CI starts without one.
 - Kept as designed: the End Brewer outclasses a brewing stand for lasting potions (one ingredient, three doses, no fuel or bottles). It is the First's gift and lives only in villages far out in the End; revisit in playtests if it makes brewing stands pointless.
 - Still open: the FIGHTS/SNAPS cleanup and the TODO in Destabilisation.
+
+## 2026-12-14: step 37k, Dimensional Tears (placed features)
+- A Dimensional Tear (block `endoverhaul:dimensional_tear`) is a three-block vertical slash standing a block over the surface: dark core, violet rim, faint light, drifting particles. It has no body, can't be mined, pushed or blown up, drops nothing and has no item.
+- World gen: a 0.4% chance per chunk (`tears.chunkChance`) in the End Wastes and the Void Kelp Forest (over the void-tear pools), so roughly one every 250 blocks. First villages are a few hundred blocks apart across the Wastes, so a tear reliably means one within ~2,000 blocks without the feature having to look for one (world gen stays cheap and thread safe).
+- Walking through one shifts a player up to 2 blocks along its face (`tears.skipBlocks`), and 8 ticks later (`tears.correctTicks`) they are put right, both only if there is room.
+- Void Motes gather at tears as at Void Wells (the tear is a point of interest), and a shaken bottle still points to wells only.
+- Deferred: "the First are drawn to them" (their strolls ignore tears for now); tears beside Lattice Gate portals; a portal frame built round a tear becoming a fixed Dead Lattice pocket portal (needs the Echo-tuned pair rules).
+- After review: the dragon and the Wither can't break tears either (immune tags); the feature keeps to its two biomes and stands only on End Stone or over the void-tear pools; a shift never passes through a wall (the whole path must be clear), keeps the player's speed (relative teleport), follows the face of the tear actually touched, and a player just put right isn't shifted again for 2 seconds; nothing is put right across a death, a dimension change or a mount.

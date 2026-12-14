@@ -91,6 +91,12 @@ public class BottledVoidMoteItem extends TooltipItem {
      * point-of-interest data from disk on the server thread.
      */
     public static Optional<BlockPos> nearestWell(ServerLevel level, BlockPos pos, int range) {
+        return nearest(level, pos, range, h -> h.is(ModMotes.VOID_WELL_POI));
+    }
+
+    /** The nearest point of interest matching {@code type} within {@code range}, in loaded chunks only. */
+    public static Optional<BlockPos> nearest(ServerLevel level, BlockPos pos, int range,
+            java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> type) {
         var poi = level.getPoiManager();
         var source = level.getChunkSource();
         int r = Math.floorDiv(range, 16) + 1;
@@ -101,7 +107,7 @@ public class BottledVoidMoteItem extends TooltipItem {
         for (int cx = cx0 - r; cx <= cx0 + r; cx++)
             for (int cz = cz0 - r; cz <= cz0 + r; cz++) {
                 if (!source.hasChunk(cx, cz)) continue;
-                var it = poi.getInChunk(h -> h.is(ModMotes.VOID_WELL_POI), new net.minecraft.world.level.ChunkPos(cx, cz), PoiManager.Occupancy.ANY).iterator();
+                var it = poi.getInChunk(type, new net.minecraft.world.level.ChunkPos(cx, cz), PoiManager.Occupancy.ANY).iterator();
                 while (it.hasNext()) {
                     BlockPos w = it.next().getPos();
                     long d = (long) w.distSqr(pos);

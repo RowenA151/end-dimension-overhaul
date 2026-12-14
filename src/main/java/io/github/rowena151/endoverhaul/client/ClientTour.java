@@ -209,6 +209,11 @@ public final class ClientTour {
                 STOPS.add(new Stop("first-village-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         pe + "minecraft:enderman ~-10 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~-9 ~1.6 ~-17 facing ~-9 ~1.5 ~-12"), 80));
+                // A Dimensional Tear standing on the village's edge.
+                String tp = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run ";
+                STOPS.add(new Stop("first-village-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
+                        tp + "setblock ~12 ~2 ~-6 endoverhaul:dimensional_tear[axis=x]", tp + "setblock ~12 ~3 ~-6 endoverhaul:dimensional_tear[axis=x]",
+                        tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);

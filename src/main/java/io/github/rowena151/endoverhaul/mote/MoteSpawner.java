@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
-/** Void Motes gather around Void Wells near players in the End, up to a few per well. */
+/** Void Motes gather around Void Wells and Dimensional Tears near players in the End, up to a few at each. */
 public final class MoteSpawner {
     private MoteSpawner() {}
 
@@ -25,7 +25,9 @@ public final class MoteSpawner {
     /** Tries one spawn by the nearest Void Well to {@code near}; returns the motes spawned. Public for tests. */
     public static List<VoidMote> trySpawn(ServerLevel level, BlockPos near, boolean tickingOnly) {
         List<VoidMote> out = new ArrayList<>();
-        var well = BottledVoidMoteItem.nearestWell(level, near, EndOverhaulConfig.moteRange());
+        // Motes gather by Void Wells and Dimensional Tears.
+        var well = BottledVoidMoteItem.nearest(level, near, EndOverhaulConfig.moteRange(),
+                h -> h.is(ModMotes.VOID_WELL_POI) || h.is(io.github.rowena151.endoverhaul.registry.ModTear.TEAR_POI));
         if (well.isEmpty()) return out;
         BlockPos w = well.get();
         if (tickingOnly ? !level.isPositionEntityTicking(w) : !level.isLoaded(w)) return out;
