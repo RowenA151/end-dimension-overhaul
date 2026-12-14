@@ -44,6 +44,14 @@ public final class RelayPool {
      * any gap. Shrinks {@code stack} by what went in, records the order, and returns how many went in.
      */
     public static int deposit(Container c, ItemStack stack, int cap, List<Integer> order) {
+        return deposit(c, stack, cap, order, cap);
+    }
+
+    /**
+     * As {@link #deposit(Container, ItemStack, int, List)}, but a new slot is only started while fewer than
+     * {@code maxUsed} slots are occupied (topping up the latest stack is always allowed).
+     */
+    public static int deposit(Container c, ItemStack stack, int cap, List<Integer> order, int maxUsed) {
         int size = Math.min(cap, c.getContainerSize()), before = stack.getCount();
         int t = latest(c, size, order), last = -1;
         if (t >= 0) {
@@ -56,7 +64,7 @@ public final class RelayPool {
                 if (moved > 0) last = t;
             }
         }
-        if (!stack.isEmpty()) {
+        if (!stack.isEmpty() && used(c, size) < maxUsed) {
             int slot = t + 1 < size && c.getItem(t + 1).isEmpty() ? t + 1 : -1;
             for (int i = 0; slot < 0 && i < size; i++) if (c.getItem(i).isEmpty()) slot = i;
             if (slot >= 0) {

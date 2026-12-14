@@ -43,6 +43,11 @@ public final class ModRelay {
                     .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
 
+    /** A carried Relay on the personal pool (docs/10); crafted like a bundle (rabbit hide and string; the vanilla Bundle is feature-flagged in 1.21.1) around an Echo Shard and a First fragment. */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.relay.EnderBundleItem> ENDER_BUNDLE = ITEMS.register("ender_bundle",
+            () -> new io.github.rowena151.endoverhaul.relay.EnderBundleItem(new net.minecraft.world.item.Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+
     public static final DeferredHolder<StructureType<?>, StructureType<EnderRelayStructure>> RELAY_STRUCTURE =
             TYPES.register("ender_relay", () -> () -> EnderRelayStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> RELAY_PIECE =
@@ -55,6 +60,9 @@ public final class ModRelay {
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
         EnderRelays.register();
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ENDER_BUNDLE.get());
+        });
         VillageRelays.register();
     }
 }

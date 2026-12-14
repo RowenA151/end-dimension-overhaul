@@ -57,6 +57,8 @@ public final class EnderRelays {
     private static void onUse(PlayerInteractEvent.RightClickBlock e) {
         Player p = e.getEntity();
         if (p.isSpectator() || p instanceof net.neoforged.neoforge.common.util.FakePlayer || !e.getLevel().getBlockState(e.getPos()).is(ModRelay.ENDER_RELAY.get())) return;
+        // A crouched click with an Ender Bundle is the bundle's own deposit, never the bundle going into the Relay.
+        if (p.isSecondaryUseActive() && p.getMainHandItem().is(ModRelay.ENDER_BUNDLE.get())) return;
         e.setCanceled(true);
         e.setCancellationResult(e.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(e.getLevel().isClientSide) : InteractionResult.FAIL);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getLevel() instanceof ServerLevel level)) return;
@@ -118,10 +120,25 @@ public final class EnderRelays {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.empty." + from), true);
             return 0;
         }
+        int given = handOver(p, c, slot, order, InteractionHand.MAIN_HAND);
+        if (given == 0) {
+            p.displayClientMessage(Component.translatable("message.endoverhaul.relay.hands"), true);
+            return 0;
+        }
+        p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, RelayPool.used(c, cap), cap), true);
+        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);
+        return given;
+    }
+
+    /**
+     * Hands the stack in {@code slot} of {@code c} to the player: into {@code into} if that hand is empty, else into the
+     * pack (a creative player only takes it into the empty hand). Shrinks the slot by what was given; returns how many.
+     */
+    public static int handOver(Player p, Container c, int slot, java.util.List<Integer> order, InteractionHand into) {
         ItemStack top = c.getItem(slot);
         int given;
-        if (p.getMainHandItem().isEmpty()) {
-            p.setItemInHand(InteractionHand.MAIN_HAND, top.copy());
+        if (p.getItemInHand(into).isEmpty()) {
+            p.setItemInHand(into, top.copy());
             given = top.getCount();
         } else if (p.hasInfiniteMaterials()) {
             given = 0; // creative add() voids what does not fit; hand over only into an empty hand
@@ -135,12 +152,6 @@ public final class EnderRelays {
             if (c.getItem(slot).isEmpty()) RelayPool.forget(order, slot);
             c.setChanged();
         }
-        if (given == 0) {
-            p.displayClientMessage(Component.translatable("message.endoverhaul.relay.hands"), true);
-            return 0;
-        }
-        p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, RelayPool.used(c, cap), cap), true);
-        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);
         return given;
     }
 }
