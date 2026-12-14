@@ -39,7 +39,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 ## Void Mote
 _Creature · Passive · **Deferred**_ — Tiny drifting lights that mark First territory.
 
-**Habitat.** Clusters near First villages, Void Wells, Dead First Space entrances and Dimensional Tears.
+**Habitat.** Clusters near First villages, Void Wells, Dead Lattice entrances and Dimensional Tears.
 
 **Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a village.
 
