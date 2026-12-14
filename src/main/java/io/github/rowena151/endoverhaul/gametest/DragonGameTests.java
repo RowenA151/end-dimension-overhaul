@@ -57,7 +57,14 @@ public final class DragonGameTests {
     public static void aDragonOverItsRoostTrailsXpOnlyInFlightAndOnlyWithSomeoneThere(GameTestHelper h) {
         ClusterDragon d = still(h, new BlockPos(2, 6, 2));
         d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        // With no one in the Roost: far off where no other test's players stand.
+        var home = d.position();
+        var origin = d.getFightOrigin();
+        d.moveTo(home.x + 200000, home.y, home.z);
+        d.setFightOrigin(origin.offset(200000, 0, 0));
         h.assertFalse(d.trailXp(h.getLevel()), "trailed XP with no one in the Roost");
+        d.moveTo(home.x, home.y, home.z);
+        d.setFightOrigin(origin);
         var p = h.makeMockServerPlayerInLevel();
         p.moveTo(h.absolutePos(new BlockPos(1, 1, 1)).getCenter());
         d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
