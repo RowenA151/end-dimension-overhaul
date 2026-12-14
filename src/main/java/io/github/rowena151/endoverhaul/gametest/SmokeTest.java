@@ -461,6 +461,41 @@ public final class SmokeTest {
             double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);
             var under = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud - 10, post[0].getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isEmpty(), "a slain domain's post still holds at " + under);
+            int crumbled = io.github.rowena151.endoverhaul.domain.Destabilisation.crumblePosts(end, net.minecraft.world.phys.Vec3.atCenterOf(post[0]));
+            require(crumbled > 0 && !end.getBlockState(post[0]).is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST.get()),
+                    "the slain domain's post at " + post[0] + " did not crumble");
+        }));
+        add.accept(new Check("creatures in a slain domain are destabilised and meet their fate; the Wastes' are spared; a Heart shelters", () -> {
+            var effect = io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED;
+            BlockPos at = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell()).above().east(3);
+            var doomed = net.minecraft.world.entity.EntityType.SHULKER.create(end);
+            doomed.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            end.addFreshEntity(doomed);
+            Cluster next = l.cluster(1, 0);
+            int wx = (spawn.centerX() + next.centerX()) / 2 * e, wz = (spawn.centerZ() + next.centerZ()) / 2 * e;
+            boolean wastes = !l.nearestCluster((double) wx / e, (double) wz / e).inDomain((double) wx / e, (double) wz / e);
+            var spared = net.minecraft.world.entity.EntityType.SHULKER.create(end);
+            end.getChunk(wx >> 4, wz >> 4);
+            spared.moveTo(wx + 0.5, 90, wz + 0.5);
+            if (wastes) end.addFreshEntity(spared);
+            long now = end.getGameTime();
+            io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, now);
+            require(doomed.hasEffect(effect), "a shulker in the slain domain is not destabilised");
+            if (wastes) require(!spared.hasEffect(effect), "a shulker in the Wastes is destabilised with no domain dead");
+            end.setBlock(at.west(), io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
+            io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, now);
+            require(!doomed.hasEffect(effect), "a Heart beside it did not restore it");
+            end.setBlock(at.west(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).peek(spawn.cell());
+            long due = entry.stateSince() + io.github.rowena151.endoverhaul.domain.Destabilisation.fates().get("minecraft:shulker").grace() + 1;
+            io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, due);
+            require(doomed.isRemoved(), "the shulker outlived its grace");
+            require(!end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, doomed.getBoundingBox().inflate(3),
+                    i -> i.getItem().is(net.minecraft.world.item.Items.SHULKER_SHELL)).isEmpty(), "no shell shed");
+            if (wastes) {
+                require(spared.isAlive(), "the Wastes' shulker met a fate");
+                spared.discard();
+            }
         }));
 
         int pass = 0;

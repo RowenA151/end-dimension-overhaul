@@ -50,7 +50,11 @@ public final class EndOverhaulConfig {
             STORM_WILD, ROOST_BREATH_FACTOR, MAX_LOOSE_SCALES;
     private static final ModConfigSpec.DoubleValue ROOST_BREATH_CHANCE;
     private static final ModConfigSpec.IntValue KILL_SCALES_MIN, KILL_SCALES_MAX, FIRST_KILL_XP, REPEAT_KILL_XP, STORM_CLOUDS, STORM_CLOUDS_PER_DAY,
-            STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD;
+            STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD, HEART_RADIUS, DESTABILISE_INTERVAL;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> DESTABILISE_FATES;
+    private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
+    private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
+            "endoverhaul:wyrm=24000:fall");
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
@@ -227,6 +231,15 @@ public final class EndOverhaulConfig {
         VAULT_REACH = b.comment("A vault this close to a perch is that cluster's Eyrie Vault, sealed while its dragon lives.")
                 .defineInRange("vaultReach", 16, 4, 64);
         b.pop();
+
+        b.comment("Destabilised: what a dead domain does to the creatures that need it, and the Heart's shelter.").push("destabilised");
+        HEART_RADIUS = b.comment("Radius of the mini-domain a placed Dragon Heart projects.").defineInRange("heartRadius", 48, 8, 128);
+        DESTABILISE_INTERVAL = b.comment("Ticks between checks of Sphere 3 creatures and of Chain Posts in dead domains.")
+                .defineInRange("checkInterval", 100, 20, 1200);
+        DESTABILISED_SLOW = b.comment("How much slower a Destabilised creature moves (0.3 = 30%).").defineInRange("slow", 0.3, 0.0, 0.9);
+        DESTABILISE_FATES = b.comment("Entity type = grace in ticks : fate (die, shed, fall). Only creatures in a dead domain are destabilised; the clock starts when the domain died.")
+                .defineListAllowEmpty("fates", DEFAULT_FATES, () -> "minecraft:shulker=168000:shed", o -> o instanceof String s && s.contains("=") && s.contains(":"));
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -365,6 +378,25 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    public static int heartRadius() { return safe(HEART_RADIUS, 48); }
+    public static double destabilisedSlow() { return safeD(DESTABILISED_SLOW, 0.3); }
+    public static int destabiliseInterval() { return safe(DESTABILISE_INTERVAL, 100); }
+
+    /** Entity type id to "grace:fate" for creatures a dead domain destabilises. */
+    public static java.util.Map<String, String> destabiliseFates() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        List<? extends String> raw;
+        try {
+            raw = DESTABILISE_FATES.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_FATES;
+        }
+        for (String s : raw) {
+            int i = s.indexOf('=');
+            if (i > 0) m.put(s.substring(0, i).trim(), s.substring(i + 1).trim());
+        }
+        return m;
+    }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {
