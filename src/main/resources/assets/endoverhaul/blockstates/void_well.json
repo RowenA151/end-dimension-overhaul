@@ -1,1 +1,1 @@
-{ "variants": { "": { "model": "endoverhaul:block/void_well" } } }
+{ "variants": { "full=true": { "model": "endoverhaul:block/void_well" }, "full=false": { "model": "endoverhaul:block/void_well_empty" } } }

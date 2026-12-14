@@ -40,6 +40,36 @@ public final class ModFirst {
                     .sound(SoundType.SCULK).lightLevel(s -> 3).pushReaction(PushReaction.BLOCK).noOcclusion()));
 
     public static final DeferredItem<BlockItem> VOID_WELL_ITEM = ITEMS.registerSimpleBlockItem(VOID_WELL);
+    /** Unmineable and explosion-proof (docs/07). */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.WellHeartBlock> WELL_HEART = BLOCKS.register("well_heart",
+            () -> new io.github.rowena151.endoverhaul.block.WellHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F)
+                    .noLootTable().sound(SoundType.SCULK_CATALYST).lightLevel(s -> 6).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> WELL_HEART_ITEM = ITEMS.register("well_heart",
+            () -> new BlockItem(WELL_HEART.get(), new Item.Properties().rarity(Rarity.RARE)) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines,
+                                            net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.well_heart").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.block.WellHeartBlockEntity>> WELL_HEART_ENTITY =
+            BLOCK_ENTITIES.register("well_heart", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    io.github.rowena151.endoverhaul.block.WellHeartBlockEntity::new, WELL_HEART.get()).build(null));
+    /** Progress of each player's slow bottling from a well's cloud. */
+    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
+    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<Integer>> CLOUD_GATHERED =
+            ATTACHMENTS.register("cloud_gathered", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.StructureType<?>> TYPES =
+            DeferredRegister.create(Registries.STRUCTURE_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
+            DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.FirstVillageStructure>> VILLAGE_STRUCTURE =
+            TYPES.register("first_village", () -> () -> io.github.rowena151.endoverhaul.structure.FirstVillageStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> VILLAGE_PIECE =
+            PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstVillagePiece::new);
     public static final DeferredItem<TooltipItem> FIRST_LIQUID = ITEMS.register("first_liquid",
             () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<TooltipItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
@@ -59,6 +89,12 @@ public final class ModFirst {
         ENTITIES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        ATTACHMENTS.register(bus);
+        TYPES.register(bus);
+        PIECES.register(bus);
+        // After the mod's other bottling (Void Tears, Breath), which take precedence.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.WellCloud::onUse);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(THE_FIRST.get(), TheFirst.createAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -66,7 +102,10 @@ public final class ModFirst {
                 e.accept(SEALED_FIRST_LIQUID.get());
                 e.accept(ARCHITECTURAL_FRAGMENT.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(VOID_WELL_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                e.accept(VOID_WELL_ITEM.get());
+                e.accept(WELL_HEART_ITEM.get());
+            }
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(THE_FIRST_SPAWN_EGG.get());
         });
     }

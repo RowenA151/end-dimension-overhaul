@@ -143,7 +143,12 @@ public class TheFirst extends PathfinderMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        // A player does not register as a threat; it simply is no longer where it was.
+        // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
+        if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
+                && !(attacker instanceof net.neoforged.neoforge.common.util.FakePlayer) && attacker.gameMode.getGameModeForPlayer().isSurvival() && heart() != null) {
+            heart().shriek(sl, attacker);
+            return hit;
+        }
         if (hit && isAlive() && !level().isClientSide && source.getEntity() instanceof Player) {
             getNavigation().stop();
             int r = EndOverhaulConfig.firstPhaseRange();
@@ -151,6 +156,30 @@ public class TheFirst extends PathfinderMob {
                 if (phaseTo(getX() + (random.nextDouble() - 0.5) * 2 * r, getY() + random.nextInt(r) - r / 2, getZ() + (random.nextDouble() - 0.5) * 2 * r)) break;
         }
         return hit;
+    }
+
+    @Nullable
+    private io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart() {
+        return well != null && level().isLoaded(well) && level().getBlockEntity(well) instanceof io.github.rowena151.endoverhaul.block.WellHeartBlockEntity be ? be : null;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide && heart() != null) heart().lost(getUUID()); // the village becomes less
+    }
+
+    /** A well drained again and again: they drift toward the one who drains it, more insistently. */
+    public void drift(Player p) {
+        if (mourning() || distanceToSqr(p) < 9) return;
+        getNavigation().moveTo(p, 1.0);
+        getLookControl().setLookAt(p);
+    }
+
+    /** They are not led away from their well. */
+    @Override
+    public boolean canBeLeashed() {
+        return false;
     }
 
     @Override

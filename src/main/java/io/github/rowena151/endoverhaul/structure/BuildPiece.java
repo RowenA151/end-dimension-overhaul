@@ -16,8 +16,12 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 public abstract class BuildPiece extends StructurePiece {
     protected final BlockPos origin;
     protected final long seed;
-    private WorldGenLevel level;
-    private BoundingBox clip;
+    /**
+     * The level and clip of the postProcess call running on this thread. A piece spanning several chunks is
+     * post-processed for each of them, and C2ME may run those calls in parallel, so this is per thread, not per piece.
+     */
+    private static final ThreadLocal<WorldGenLevel> LEVEL = new ThreadLocal<>();
+    private static final ThreadLocal<BoundingBox> CLIP = new ThreadLocal<>();
 
     protected BuildPiece(StructurePieceType type, BlockPos origin, long seed, BoundingBox box) {
         super(type, 0, box);
@@ -40,12 +44,12 @@ public abstract class BuildPiece extends StructurePiece {
     }
 
     protected void begin(WorldGenLevel level, BoundingBox clip) {
-        this.level = level;
-        this.clip = clip;
+        LEVEL.set(level);
+        CLIP.set(clip);
     }
 
     protected WorldGenLevel level() {
-        return level;
+        return LEVEL.get();
     }
 
     protected BlockPos at(int x, int y, int z) {
@@ -53,12 +57,12 @@ public abstract class BuildPiece extends StructurePiece {
     }
 
     protected boolean inClip(int x, int y, int z) {
-        return clip.isInside(at(x, y, z));
+        return CLIP.get().isInside(at(x, y, z));
     }
 
     protected void set(int x, int y, int z, BlockState state) {
         BlockPos p = at(x, y, z);
-        if (clip.isInside(p)) level.setBlock(p, state, 2);
+        if (CLIP.get().isInside(p)) LEVEL.get().setBlock(p, state, 2);
     }
 
     protected void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {

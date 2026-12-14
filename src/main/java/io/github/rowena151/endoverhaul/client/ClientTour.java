@@ -179,6 +179,18 @@ public final class ClientTour {
                     ow1 + "summon endoverhaul:the_first " + (wx - 2.5) + " " + (wy + 1) + " " + (wz + 3.5) + " {Rotation:[200f,0f]}",
                     ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 100));
             STOPS.add(new Stop("first-close", List.of(ow1 + "tp @s " + (wx + 6.5) + " " + (wy + 2.5) + " " + (wz - 1.5) + " 60 10"), 60));
+            // A generated village in the End's Wastes.
+            ServerLevel endL = server.getLevel(Level.END);
+            var vh = endL.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("first_village")));
+            var vf = endL.getChunkSource().getGenerator().findNearestMapStructure(endL, net.minecraft.core.HolderSet.direct(vh), BlockPos.ZERO, 100, false);
+            if (vf != null) {
+                BlockPos v = vf.getFirst();
+                int vx = v.getX() + 8, vz = v.getZ() + 8;
+                STOPS.add(new Stop("first-village-arrive", List.of("effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
+                STOPS.add(new Stop("first-village", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                        + " positioned over motion_blocking run tp @s ~0.5 ~5 ~-9.5 0 25"), 200));
+            }
         }
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);

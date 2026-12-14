@@ -68,8 +68,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK;
-    private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED;
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN;
+    private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -374,6 +374,21 @@ public final class EndOverhaulConfig {
         FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
         FIRST_FOLLOW_SPEED = b.comment("Speed multiplier as the body follows.").defineInRange("followSpeed", 2.4, 0.01, 10.0);
         FIRST_PHASE_RANGE = b.comment("A First hurt by a player phases up to this many blocks away.").defineInRange("phaseRange", 16, 2, 64);
+        VILLAGE_MIN = b.comment("Fewest First in a village.").defineInRange("villageMin", 2, 0, 16);
+        VILLAGE_MAX = b.comment("Most First in a village.").defineInRange("villageMax", 5, 0, 16);
+        VILLAGE_CLEARANCE = b.comment("A village stands at least this many End blocks outside every domain (never inside or adjacent to one).").defineInRange("villageClearance", 256, 0, 100000);
+        WELL_REFILL = b.comment("Ticks a drained well takes to fill again (one in-game day).").defineInRange("wellRefillTicks", 24000, 20, 1000000);
+        WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
+        WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
+        WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs the village one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
+        WELL_DRAIN_GENEROSITY = b.comment("Generosity lost for each draining remembered.").defineInRange("drainGenerosity", 0.15, 0.0, 1.0);
+        SHRIEK_DARKNESS = b.comment("Ticks of Darkness the shriek gives an attacker.").defineInRange("shriekDarknessTicks", 200, 0, 12000);
+        SHRIEK_DISTANCE = b.comment("The shriek phases an attacker about this far from the well.").defineInRange("shriekDistance", 32, 0, 256);
+        CLOUD_RADIUS = b.comment("Radius of the thin cloud around a well.").defineInRange("cloudRadius", 5.0, 1.0, 32.0);
+        CLOUD_BOTTLES = b.comment("Most bottles a well's cloud holds at once.").defineInRange("cloudBottles", 2, 0, 64);
+        CLOUD_REGEN = b.comment("Ticks for a well's cloud to gather one bottle's worth again (half a day).").defineInRange("cloudRegenTicks", 12000, 1, 1000000);
+        CLOUD_PASSES = b.comment("Passes of a glass bottle through the cloud to fill it.").defineInRange("cloudPasses", 8, 1, 1000);
+        CLOUD_COOLDOWN = b.comment("Ticks between passes of a bottle through the cloud.").defineInRange("cloudCooldown", 20, 0, 1200);
         FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
         FIRST_WELL_RADIUS = b.comment("The First keep within this many blocks of their well.").defineInRange("wellRadius", 16, 2, 128);
         FIRST_REACH = b.comment("Ticks of the slow reach in each stretch-phase step.").defineInRange("reachTicks", 20, 1, 200);
@@ -589,6 +604,21 @@ public final class EndOverhaulConfig {
     public static double firstFollowSpeed() { return safeD(FIRST_FOLLOW_SPEED, 2.4); }
     public static int firstPhaseRange() { return safe(FIRST_PHASE_RANGE, 16); }
     public static int firstDomainCheckTicks() { return safe(FIRST_DOMAIN_CHECK, 100); }
+    public static int villageMin() { return safe(VILLAGE_MIN, 2); }
+    public static int villageMax() { return Math.max(villageMin(), safe(VILLAGE_MAX, 5)); }
+    public static int villageClearance() { return safe(VILLAGE_CLEARANCE, 256); }
+    public static int wellRefillTicks() { return safe(WELL_REFILL, 24000); }
+    public static int wellDrainMemoryTicks() { return safe(WELL_DRAIN_MEMORY, 72000); }
+    public static int wellInsistentDrains() { return safe(WELL_INSISTENT, 2); }
+    public static int wellShrinkDrains() { return safe(WELL_SHRINK, 4); }
+    public static double wellDrainGenerosity() { return safeD(WELL_DRAIN_GENEROSITY, 0.15); }
+    public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
+    public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
+    public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
+    public static int wellCloudBottles() { return safe(CLOUD_BOTTLES, 2); }
+    public static int wellCloudRegenTicks() { return safe(CLOUD_REGEN, 12000); }
+    public static int wellCloudPasses() { return safe(CLOUD_PASSES, 8); }
+    public static int wellCloudCooldown() { return safe(CLOUD_COOLDOWN, 20); }
     public static int firstMournTicks() { return safe(FIRST_MOURN, 200); }
     public static double firstNightGenerosity() { return safeD(FIRST_NIGHT, 0.3); }
     public static double firstMoonGenerosity() { return safeD(FIRST_MOON, 0.2); }

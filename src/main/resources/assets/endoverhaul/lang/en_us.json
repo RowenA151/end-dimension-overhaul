@@ -91,6 +91,8 @@
   "entity.endoverhaul.the_first": "The First",
   "item.endoverhaul.the_first_spawn_egg": "The First Spawn Egg",
   "block.endoverhaul.void_well": "Void Well",
+  "block.endoverhaul.well_heart": "Well Heart",
+  "tooltip.endoverhaul.well_heart": "Keeps a village's well; do not strike it",
   "tooltip.endoverhaul.void_well": "Throw an offering in; the First answer if they are near",
   "tooltip.endoverhaul.the_first_spawn_egg": "One of the First; they keep to their well",
   "item.endoverhaul.first_liquid": "First Liquid",

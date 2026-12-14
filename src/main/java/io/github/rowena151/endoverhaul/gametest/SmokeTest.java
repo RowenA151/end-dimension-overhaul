@@ -886,6 +886,48 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("First villages stand in the Wastes with a Void Well round its Heart; the cloud fills a bottle without draining the well, a bottle on the well drains it, and it refills in a day", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(found != null, "no First village within reach of the origin");
+            BlockPos f0 = found.getFirst();
+            end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
+            BlockPos heart = null;
+            for (BlockPos q : BlockPos.betweenClosed(f0.getX() + 8, end.getMinBuildHeight(), f0.getZ() + 8, f0.getX() + 8, end.getMaxBuildHeight() - 1, f0.getZ() + 8))
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) heart = q.immutable();
+            require(heart != null, "the village at " + f0 + " has no Well Heart");
+            int wells = 0;
+            for (BlockPos q : BlockPos.betweenClosed(heart.offset(-1, 0, -1), heart.offset(1, 0, 1)))
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get())) wells++;
+            require(wells == 8, "the Heart at " + heart + " has " + wells + " of 8 well blocks round it");
+            require(!io.github.rowena151.endoverhaul.domain.Domains.isActive(end, heart.getX(), heart.getZ())
+                    && io.github.rowena151.endoverhaul.structure.FirstVillageStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
+                    "the village at " + heart + " is in or beside a domain");
+            EndOverhaul.LOGGER.info("SMOKE First village at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
+            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
+            require(be != null && be.full(), "the well at " + heart + " is not full");
+            be.settle(end);
+            var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "well_visitor"));
+            p.moveTo(heart.getX() + 3.5, heart.getY() + 1, heart.getZ() + 0.5);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 4));
+            try {
+                for (int i = 0; i < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellCloudPasses(); i++) {
+                    io.github.rowena151.endoverhaul.first.WellCloud.resetPasses();
+                    require(io.github.rowena151.endoverhaul.first.WellCloud.gather(end, p, net.minecraft.world.InteractionHand.MAIN_HAND), "not in the well's cloud");
+                }
+                require(p.getInventory().countItem(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get()) == 1, "the cloud filled no bottle");
+                require(be.full(), "bottling from the cloud drained the well");
+                require(be.drain(end) && !be.full() && !end.getBlockState(heart.east()).getValue(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL), "a bottle on the well did not drain it");
+                be.rewind(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellRefillTicks());
+                be.update(end);
+                require(be.full() && end.getBlockState(heart.east()).getValue(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL), "the well did not refill");
+            } finally {
+                p.getInventory().clearContent();
+                p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
+            }
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());
