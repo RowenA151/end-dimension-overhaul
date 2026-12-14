@@ -15,6 +15,8 @@ public final class ModLoot {
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<ClusterChartFunction>> CLUSTER_CHART =
             FUNCTIONS.register("cluster_chart", () -> new LootItemFunctionType<>(ClusterChartFunction.CODEC));
 
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.VoidEnchantmentFunction>> VOID_ENCHANTMENT =
+            FUNCTIONS.register("void_enchantment", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.VoidEnchantmentFunction.CODEC));
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.BindKeyFunction>> BIND_KEY =
             FUNCTIONS.register("bind_key", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.BindKeyFunction.CODEC));
 

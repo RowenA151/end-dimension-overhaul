@@ -676,7 +676,7 @@ public final class SmokeTest {
             reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
                     now - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L);
             try {
-                int domainShulkers = 0;
+                int domainShulkers = 0, cityVaults = 0;
                 for (Cluster c : java.util.List.of(living, dead)) {
                     boolean alive = c == living;
                     BlockPos centre = new BlockPos(c.centerX() * e, 64, c.centerZ() * e);
@@ -699,20 +699,32 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
+                        else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
+                        else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) {
+                            vaults++;
+                            require(end.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
+                                    && vb.getConfig().keyItem().is(net.minecraft.world.item.Items.SHULKER_SHELL)
+                                    && vb.getConfig().lootTable().equals(io.github.rowena151.endoverhaul.city.EndCities.DOMAIN_VAULT_LOOT),
+                                    "the city vault at " + q + " is not shell-keyed with the End City loot");
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
                     }
+                    require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
+                    require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
+                    cityVaults += alive ? vaults : cracked;
                     int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers", alive ? "living" : "dead", at, purpur, crumbled, shulkers);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled");
                         domainShulkers = shulkers;
                     } else require(crumbled > 20 && shulkers == 0, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled, " + shulkers + " shulkers");
                 }
                 require(domainShulkers > 0, "the Domain City has no shulkers");
+                require(cityVaults > 0, "neither city has a vault");
             } finally {
                 reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }

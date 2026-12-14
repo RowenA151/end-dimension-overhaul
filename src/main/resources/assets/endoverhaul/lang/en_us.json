@@ -100,5 +100,18 @@
   "sky.endoverhaul.tint.orphan": "orphaned",
   "sky.endoverhaul.many": "%s, among %s lights",
   "block.endoverhaul.crumbled_purpur": "Crumbled Purpur",
-  "tooltip.endoverhaul.crumbled_purpur": "Purpur left too long without a dragon"
+  "tooltip.endoverhaul.crumbled_purpur": "Purpur left too long without a dragon",
+  "item.endoverhaul.void_enchantment": "Void Enchantment",
+  "item.endoverhaul.void_enchantment.of": "Void Enchantment: %s",
+  "tooltip.endoverhaul.void_enchantment": "Hold in your main hand; enchants the item in your off hand",
+  "block.endoverhaul.cracked_vault": "Cracked Vault",
+  "tooltip.endoverhaul.cracked_vault": "Its lock is broken: opens by hand, once for each visitor",
+  "message.endoverhaul.cracked_vault.empty": "Nothing left in it for you",
+  "message.endoverhaul.void.applied": "%s settles into the item",
+  "message.endoverhaul.void.not_allowed": "%s will not go past its limit",
+  "message.endoverhaul.void.no_item": "Hold the item to enchant in your off hand",
+  "message.endoverhaul.void.book": "%s will not settle into a book; hold the item itself",
+  "message.endoverhaul.void.unsupported": "%s cannot go on that item",
+  "message.endoverhaul.void.conflict": "%s clashes with an enchantment already on that item",
+  "message.endoverhaul.void.already": "That item already holds %s"
 }

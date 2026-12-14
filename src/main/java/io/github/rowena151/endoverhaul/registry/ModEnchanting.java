@@ -1,0 +1,52 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.enchant.VoidEnchantmentItem;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Registrations for loot and enchanting (build step 27): Void Enchantments and the Decaying City's cracked vaults. */
+public final class ModEnchanting {
+    private ModEnchanting() {}
+
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, EndOverhaul.MODID);
+    /** Which enchantment a Void Enchantment raises. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Holder<Enchantment>>> VOID_ENCHANTMENT =
+            COMPONENTS.registerComponentType("void_enchantment", b -> b.persistent(Enchantment.CODEC).networkSynchronized(Enchantment.STREAM_CODEC));
+
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+    public static final DeferredItem<VoidEnchantmentItem> VOID_ENCHANTMENT_ITEM = ITEMS.register("void_enchantment",
+            () -> new VoidEnchantmentItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
+    public static final DeferredBlock<CrackedVaultBlock> CRACKED_VAULT = BLOCKS.register("cracked_vault",
+            () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(50.0F)
+                    .noLootTable().sound(SoundType.VAULT).noOcclusion()));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CRACKED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_VAULT);
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrackedVaultBlockEntity>> CRACKED_VAULT_ENTITY =
+            BLOCK_ENTITIES.register("cracked_vault", () -> BlockEntityType.Builder.of(CrackedVaultBlockEntity::new, CRACKED_VAULT.get()).build(null));
+
+    public static void register(IEventBus bus) {
+        COMPONENTS.register(bus);
+        ITEMS.register(bus);
+        BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+    }
+}

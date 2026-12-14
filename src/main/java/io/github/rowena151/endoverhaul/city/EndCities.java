@@ -117,9 +117,38 @@ public final class EndCities {
         return s;
     }
 
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> DOMAIN_VAULT_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("vault/end_city"));
+
+    /**
+     * A city chest becomes a vault (docs/10, no screens in the End). A Domain City's is a vanilla vault opened with a
+     * Shulker Shell: the city's guardians carry its keys. A Decaying City's is a Cracked Vault: its lock is broken and
+     * it opens by hand, once per player, with leaner loot.
+     */
+    public static void vault(ServerLevelAccessor level, BlockPos chest, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        if (!box.isInside(chest)) return;
+        var old = level.getBlockState(chest);
+        if (!old.is(net.minecraft.world.level.block.Blocks.CHEST)) return; // another mod already changed it
+        Direction facing = old.hasProperty(net.minecraft.world.level.block.ChestBlock.FACING)
+                ? old.getValue(net.minecraft.world.level.block.ChestBlock.FACING) : Direction.NORTH;
+        // Clear the chest's block entity first: a chunk still generating keeps it otherwise, under the new block.
+        level.getChunk(chest).removeBlockEntity(chest);
+        level.setBlock(chest, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        if (state == CityState.DOMAIN) {
+            level.setBlock(chest, net.minecraft.world.level.block.Blocks.VAULT.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.VaultBlock.FACING, facing), 2);
+            if (level.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity v)
+                v.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(DOMAIN_VAULT_LOOT, 4.0, 4.5,
+                        new ItemStack(Items.SHULKER_SHELL), java.util.Optional.empty()));
+        } else {
+            level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
+        }
+    }
+
     /**
      * A decaying city's data markers: no shulkers; a ship's elytra survives only sometimes, and damaged. Returns
-     * true when it handled the marker (vanilla's handling is skipped); chests are left to vanilla until the loot pass.
+     * true when it handled the marker (vanilla's handling is skipped). Chests are handled by {@link #vault}.
      */
     public static boolean decayingMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random,
             net.minecraft.world.level.levelgen.structure.BoundingBox box, StructurePlaceSettings settings) {

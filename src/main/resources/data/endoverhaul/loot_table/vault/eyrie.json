@@ -15,12 +15,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:book",
+          "name": "endoverhaul:void_enchantment",
           "weight": 4,
           "functions": [
             {
-              "function": "minecraft:enchant_randomly",
-              "options": "#minecraft:on_random_loot"
+              "function": "endoverhaul:void_enchantment"
             }
           ]
         },
