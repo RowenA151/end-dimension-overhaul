@@ -67,6 +67,17 @@ public final class DeadLattice {
         return i >= 0 && p.getZ() >= centre(i, spacing).getZ() ? 1 : 0;
     }
 
+    /** Rooms keep what players leave, so the two blocks a traveller arrives in are cleared each time. */
+    public static void clearArrival(ServerLevel dl, Vec3 at) {
+        BlockPos feet = BlockPos.containing(at);
+        for (BlockPos p : new BlockPos[] {feet, feet.above()})
+            if (!dl.getBlockState(p).getCollisionShape(dl, p).isEmpty() || !dl.getFluidState(p).isEmpty()) {
+                dl.destroyBlock(p, true); // what was there drops, nothing is lost
+                // destroyBlock leaves a fluid's own block behind (a lava source stays lava): clear it too.
+                if (!dl.getFluidState(p).isEmpty()) dl.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+    }
+
     /** Where you stand on arriving through side {@code side}: just inside that door, facing in. */
     public static Vec3 arrival(int index, int side, int spacing) {
         BlockPos c = centre(index, spacing);
@@ -179,6 +190,7 @@ public final class DeadLattice {
             return false;
         }
         build(dl, index, s, -1);
+        clearArrival(dl, at);
         // Where they came in is beside the half they struck (the pearl may have been thrown from mid-air).
         Vec3 beside = RiftGates.standNear(from, half);
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(from.dimension().location().toString(), beside.x, beside.y, beside.z));
@@ -274,6 +286,7 @@ public final class DeadLattice {
             pockets.setDirty();
         }
         build(dl, index, s, Math.floorMod(key.hashCode(), ROOMS));
+        clearArrival(dl, at);
         player.setData(ModDeadLattice.ENTRY, back);
         return new DimensionTransition(dl, at, Vec3.ZERO, 0, 0, DimensionTransition.PLAY_PORTAL_SOUND.then(e -> {
             if (e.level() instanceof ServerLevel l) l.playSound(null, e.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.AMBIENT, 0.15F, 0.5F);
@@ -362,13 +375,16 @@ public final class DeadLattice {
                     };
                     dl.setBlock(c.offset(x, HEIGHT - row, l), s, 2);
                 }
-            // Columns down the sides, differing by design, and a chest that sometimes holds a way out.
+            // Columns down the sides, differing by design, and a vault that sometimes holds a way out.
             for (int z = -LENGTH + 2; z <= LENGTH - 2; z += design == 1 ? 3 : 4)
                 for (int y = 1; y <= HEIGHT; y++)
                     for (int x : new int[] {-WIDTH, WIDTH}) dl.setBlock(c.offset(x, y, z), design == 2 ? tile : Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 2);
             BlockPos chest = c.offset(0, 1, LENGTH - 1);
-            dl.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 2);
-            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(dl, r, chest, ROOM_LOOT);
+            // A Cracked Vault, not a chest: it opens once per player by hand and never opens a screen (docs/18).
+            dl.removeBlockEntity(chest);
+            dl.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, net.minecraft.core.Direction.NORTH), 2);
+            if (dl.getBlockEntity(chest) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v) v.setLoot(ROOM_LOOT);
         }
         for (int i = 0; i < 6; i++) {
             int x = r.nextInt(2 * WIDTH - 1) - (WIDTH - 1), z = r.nextInt(2 * LENGTH - 3) - (LENGTH - 2);

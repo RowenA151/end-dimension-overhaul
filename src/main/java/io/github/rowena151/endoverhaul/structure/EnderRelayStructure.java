@@ -8,7 +8,6 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -41,7 +40,7 @@ public class EnderRelayStructure extends Structure {
     }
 
     private static int height(GenerationContext ctx, int x, int z) {
-        return ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        return FirstVillageStructure.ground(ctx, x, z); // dry ground only: the void-tear ocean counts as void
     }
 
     @Override

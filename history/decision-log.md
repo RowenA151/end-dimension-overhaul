@@ -435,3 +435,13 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Existing structures keep spawning: all four biomes are in `#minecraft:is_end` and `#minecraft:has_structure/end_city`, and the three outer ones are in `#c:is_outer_end_island`, for other End mods. End cities can now appear in any of the four.
 - The biome layer is fixed per world: changing either distance after a world exists leaves seams.
 - Shots: research/m6-biomes-2026-12-14/.
+
+## 2026-12-14: review sweep 4 (M5) fixes
+
+- **Overworld arrivals land on the canopy.** Phase and Spatial Anchoring now read `MOTION_BLOCKING` (leaves count), so a forest arrival stands on the treetops, never inside a trunk. Smoke seed 31337 (forest at 200,000/200,000) joins the CI list.
+- **City cold rooms hold a Cracked Vault, not a chest** (docs/18, no GUI). Same `chests/dead_lattice_room` loot, once per player.
+- **Relay shrines need dry ground,** through the same `ground` rule villages use (the void-tear ocean counts as void).
+- **Pocket arrivals are cleared on entry:** blocks left in the two arrival cells drop as items rather than suffocate the next traveller.
+- **The First's sculk needs open ground:** End Stone becomes Sculk only with nothing above it (a heightmap check, since the End has no sky light). Roofed floors, End Stone bases included, get veins at most, which is what the step 31 entry promised.
+- **Accepted as is:** XP bottles into the well (a cleric's bottle is about 3 emeralds, so a First Liquid costs about 12: a fair renewable trade, and the cloud stays capped); a reloaded Drifting Eye drifts the wrong way but still lands and returns; a hand-rearranged ender chest can confuse the personal Relay's order (rare, and nothing is lost); a stranded First dropped by a census (low risk at default radii). Revisit if playtests show them.
+- **Not carried into existing worlds:** city rooms built before this fix keep their chest (existing worlds are out of scope).

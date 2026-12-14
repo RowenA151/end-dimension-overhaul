@@ -943,9 +943,9 @@ public final class SmokeTest {
                 server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() == ow);
                 require(fp.level() == ow, "the drinker is still in " + fp.level().dimension().location());
                 BlockPos feet = fp.blockPosition();
-                // A surface: free to stand in, on solid ground or the sea's top (Phase's arrival rules).
+                // A surface: free to stand in, on something to stand on (a canopy counts) or the sea's top (Phase's arrival rules).
                 var below = ow.getBlockState(feet.below());
-                require(ow.getBlockState(feet).getCollisionShape(ow, feet).isEmpty() && (below.isFaceSturdy(ow, feet.below(), net.minecraft.core.Direction.UP) || !below.getFluidState().isEmpty()
+                require(ow.getBlockState(feet).getCollisionShape(ow, feet).isEmpty() && (!below.getCollisionShape(ow, feet.below()).isEmpty() || !below.getFluidState().isEmpty()
                         || !ow.getFluidState(feet).isEmpty()), "the arrival at " + feet + " is not a surface: " + ow.getBlockState(feet) + " over " + below);
                 require(Math.abs(fp.getX() - far) < 2 && Math.abs(fp.getZ() - far) < 2, "arrived at " + fp.getX() + ", " + fp.getZ() + " not " + far);
                 EndOverhaul.LOGGER.info("SMOKE Anchored arrival at {}", fp.blockPosition());
@@ -1071,7 +1071,9 @@ public final class SmokeTest {
                 int sp = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(server).spacing();
                 int idx = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp);
                 BlockPos c = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.centre(idx, sp);
-                require(dl.getBlockState(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH - 1)).is(net.minecraft.world.level.block.Blocks.CHEST), "the city room has no chest");
+                require(dl.getBlockState(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH - 1)).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()), "the city room has no vault");
+                require(dl.getBlockEntity(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH - 1)) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity,
+                        "the city room's vault has no loot holder");
                 require(!dl.getBlockState(c.offset(0, 1, io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1)).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()),
                         "a city room has a second door");
                 // Walk out through its one door: back at the city's frame.

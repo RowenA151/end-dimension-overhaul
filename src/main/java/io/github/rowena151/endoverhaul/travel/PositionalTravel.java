@@ -112,7 +112,7 @@ public final class PositionalTravel {
         if (level.dimension() == Level.END) return endLanding(level, x, z);
         if (level.dimensionType().hasCeiling()) return ceilingLanding(level, x, z);
         ChunkAccess c = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-        int y = c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
+        int y = c.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1; // on the canopy, never inside a tree
         return new BlockPos(x, Math.max(y, level.getMinBuildHeight() + 1), z);
     }
 
