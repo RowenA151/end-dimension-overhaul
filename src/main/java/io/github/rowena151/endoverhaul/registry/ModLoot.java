@@ -15,7 +15,18 @@ public final class ModLoot {
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<ClusterChartFunction>> CLUSTER_CHART =
             FUNCTIONS.register("cluster_chart", () -> new LootItemFunctionType<>(ClusterChartFunction.CODEC));
 
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.BindKeyFunction>> BIND_KEY =
+            FUNCTIONS.register("bind_key", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.BindKeyFunction.CODEC));
+
+    public static final DeferredRegister<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> CONDITIONS =
+            DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType,
+            net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> FIRST_VAULT_OPENER = CONDITIONS.register("first_vault_opener",
+                    () -> new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(
+                            io.github.rowena151.endoverhaul.loot.FirstVaultOpenerCondition.CODEC));
+
     public static void register(IEventBus bus) {
         FUNCTIONS.register(bus);
+        CONDITIONS.register(bus);
     }
 }

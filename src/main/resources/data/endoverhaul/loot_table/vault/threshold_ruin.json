@@ -20,7 +20,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:trial_key"
+          "name": "endoverhaul:trial_key",
+          "functions": [
+            {
+              "function": "endoverhaul:bind_key"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "endoverhaul:first_vault_opener"
         }
       ]
     },
@@ -30,6 +40,11 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:rift_gate"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "endoverhaul:first_vault_opener"
         }
       ]
     },

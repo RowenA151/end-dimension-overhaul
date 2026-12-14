@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:rift_gate",
+    "endoverhaul:threshold_frame",
+    "endoverhaul:threshold_portal",
+    "endoverhaul:xp_altar"
+  ]
+}

@@ -39,4 +39,22 @@ public final class KeeperGameTests {
             h.assertTrue(pig.getHealth() < pig.getMaxHealth() || !pig.isAlive(), "sweep did not hurt the pig");
         });
     }
+
+    @GameTest(template = "empty5", timeoutTicks = 60)
+    @SuppressWarnings("deprecation")
+    public static void bossBarOnlyForPlayersInTheFight(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setNoAi(true);
+        var near = h.makeMockServerPlayerInLevel();
+        near.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 2.5)));
+        var far = h.makeMockServerPlayerInLevel();
+        far.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 60.5)));
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(k.bossBarViewers().contains(near), "player beside the Keeper has no bar");
+            h.assertFalse(k.bossBarViewers().contains(far), "player 58 blocks away sees the bar");
+            h.getLevel().getServer().getPlayerList().remove(near);
+            h.getLevel().getServer().getPlayerList().remove(far);
+            h.succeed();
+        });
+    }
 }

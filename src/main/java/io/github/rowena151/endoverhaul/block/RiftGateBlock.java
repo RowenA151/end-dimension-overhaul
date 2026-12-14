@@ -85,7 +85,17 @@ public class RiftGateBlock extends BaseEntityBlock {
             if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) RiftGates.unlock(sl, pos, sp, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (stack.is(net.minecraft.world.item.Items.ENDER_PEARL)) {
+            // Using a pearl on a half spends it and crosses, the same as throwing it at the block.
+            if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !player.getCooldowns().isOnCooldown(stack.getItem())
+                    && RiftGates.travel(sl, pos, sp)) {
+                stack.consume(1, player);
+                player.getCooldowns().addCooldown(stack.getItem(), 20);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // Anything else in hand (a Tuning Fork, a block to place) does its own thing; only an empty hand reads the gate.
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

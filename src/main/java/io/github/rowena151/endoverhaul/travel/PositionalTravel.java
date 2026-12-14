@@ -41,6 +41,26 @@ public final class PositionalTravel {
     public static DimensionTransition frame(ServerLevel from, Entity entity, BlockPos pos) {
         ServerLevel to = from.getServer().getLevel(frameTarget(from));
         if (to == null) return null;
+        if (to.dimension() == Level.END) {
+            // A frame always belongs to one lattice point: a Threshold frame to its satellite, a stronghold's portal to
+            // its cluster's Eyrie. Land there, however far the portal room sits from the stronghold's center.
+            ClusterLattice l = EndLattice.get(to.getServer());
+            int e = l.settings().endScale();
+            boolean threshold = from.getBlockState(pos).getBlock() instanceof io.github.rowena151.endoverhaul.block.ThresholdPortalBlock;
+            int x, z;
+            if (threshold) {
+                Satellite s = l.nearestSatellite(pos.getX(), pos.getZ());
+                x = s.x() * e;
+                z = s.z() * e;
+            } else {
+                Cluster c = l.nearestCluster(pos.getX(), pos.getZ());
+                x = c.centerX() * e;
+                z = c.centerZ() * e;
+            }
+            BlockPos land = landing(to, x, z);
+            return new DimensionTransition(to, Vec3.atBottomCenterOf(land), Vec3.ZERO, Direction.WEST.toYRot(), entity.getXRot(),
+                    DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+        }
         return to(from, to, entity, entity.position(), 1.0, true).orElse(null);
     }
 
