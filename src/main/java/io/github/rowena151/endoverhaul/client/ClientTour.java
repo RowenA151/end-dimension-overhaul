@@ -200,6 +200,10 @@ public final class ClientTour {
                 STOPS.add(new Stop("first-village-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
                         vm + "~0.3 ~3 ~1.2 {PersistenceRequired:1b,NoAI:1b}", vm + "~2.5 ~2.6 ~1.5 {PersistenceRequired:1b,NoAI:1b}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~2.5 ~-5.5 facing ~0.5 ~2 ~0.5"), 80));
+                // A Hollow, half faded, drifting past the village's edge.
+                STOPS.add(new Stop("first-village-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                        + " positioned over motion_blocking run summon endoverhaul:hollow ~4 ~1 ~-10 {PersistenceRequired:1b,NoAI:1b,Fade:0.5f,Rotation:[90f,0f]}",
+                        "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~3 ~-16 facing ~4 ~2.5 ~-10"), 80));
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);

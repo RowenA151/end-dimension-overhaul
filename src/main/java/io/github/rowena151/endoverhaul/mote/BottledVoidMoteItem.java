@@ -57,6 +57,9 @@ public class BottledVoidMoteItem extends TooltipItem {
             if (!m.isSpawnCancelled()) level.addFreshEntity(m);
         }
         level.playSound(null, p.blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.6F, 1.6F);
+        // A Hollow nearby steadies and follows whoever freed the mote.
+        for (var h : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.hollow.Hollow.class, p.getBoundingBox().inflate(EndOverhaulConfig.hollowSteadyRange())))
+            h.steady(p, level.getGameTime());
         nearestWell(level, p.blockPosition(), EndOverhaulConfig.moteReleaseRange()).ifPresent(w -> {
             WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, w);
             if (heart != null) heart.moteReleased(level.getGameTime());

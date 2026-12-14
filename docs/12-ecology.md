@@ -12,7 +12,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | --- | --- | --- | --- |
 | The First | 1 | Source of First Liquid; the only sculk growers; the well is the exchange | Core |
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
-| The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Deferred |
+| The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
 | End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Deferred |
 | Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |

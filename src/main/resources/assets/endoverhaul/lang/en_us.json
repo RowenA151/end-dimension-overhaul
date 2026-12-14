@@ -260,5 +260,6 @@
   "entity.endoverhaul.void_mote": "Void Mote",
   "item.endoverhaul.bottled_void_mote": "Bottled Void Mote",
   "tooltip.endoverhaul.bottled_void_mote": "Shake to feel for a well; let it go near one to please the First",
-  "message.endoverhaul.mote.still": "The mote lies still"
+  "message.endoverhaul.mote.still": "The mote lies still",
+  "entity.endoverhaul.hollow": "Hollow"
 }
