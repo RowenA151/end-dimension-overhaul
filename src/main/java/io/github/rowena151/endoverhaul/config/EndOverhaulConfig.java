@@ -46,6 +46,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
     private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
+    private static final ModConfigSpec.IntValue ROOST_RADIUS, XP_TRAIL_INTERVAL, XP_TRAIL_VALUE, SCALE_SHED_MIN, SCALE_SHED_MAX, STORM_CALM,
+            STORM_WILD, ROOST_BREATH_FACTOR, MAX_LOOSE_SCALES;
+    private static final ModConfigSpec.DoubleValue ROOST_BREATH_CHANCE;
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
@@ -192,6 +195,20 @@ public final class EndOverhaulConfig {
         BREATH_MAX_NEARBY = b.comment("No new breath cloud settles where this many already hang within 32 blocks.").defineInRange("breathMaxNearby", 4, 0, 32);
         BREATH_DURATION = b.comment("Ticks a breath cloud hangs before it thins away.").defineInRange("breathDuration", 1200, 100, 24000);
         b.pop();
+
+        b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
+        ROOST_RADIUS = b.comment("Radius of the Roost around the perch.").defineInRange("roostRadius", 80, 32, 160);
+        XP_TRAIL_INTERVAL = b.comment("Ticks between the XP orbs a dragon trails while flying over the Roost.").defineInRange("xpTrailInterval", 100, 10, 2400);
+        XP_TRAIL_VALUE = b.comment("Experience in each trailed orb.").defineInRange("xpTrailValue", 2, 1, 100);
+        SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales (one per perch cycle).").defineInRange("scaleShedMin", 6000, 200, 72000);
+        SCALE_SHED_MAX = b.comment("Most ticks between shed Dragon Scales.").defineInRange("scaleShedMax", 9600, 200, 72000);
+        STORM_CALM = b.comment("Ticks between storm strikes while every crystal stands.").defineInRange("stormCalm", 600, 20, 12000);
+        STORM_WILD = b.comment("Ticks between storm strikes once every crystal has fallen.").defineInRange("stormWild", 100, 10, 12000);
+        ROOST_BREATH_FACTOR = b.comment("Breath clouds settle this many times as often in the Roost, and this many times as many may hang there.")
+                .defineInRange("roostBreathFactor", 4, 1, 16);
+        ROOST_BREATH_CHANCE = b.comment("Chance of a breath cloud each Roost interval.").defineInRange("roostBreathChance", 0.6, 0.0, 1.0);
+        MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost.").defineInRange("maxLooseScales", 16, 1, 256);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -309,6 +326,16 @@ public final class EndOverhaulConfig {
     public static double breathChance() { return safeD(BREATH_CHANCE, 0.4); }
     public static int breathMaxNearby() { return safe(BREATH_MAX_NEARBY, 4); }
     public static int breathDuration() { return safe(BREATH_DURATION, 1200); }
+    public static int roostRadius() { return safe(ROOST_RADIUS, 80); }
+    public static int xpTrailInterval() { return safe(XP_TRAIL_INTERVAL, 100); }
+    public static int xpTrailValue() { return safe(XP_TRAIL_VALUE, 2); }
+    public static int scaleShedMin() { return safe(SCALE_SHED_MIN, 6000); }
+    public static int scaleShedMax() { return Math.max(scaleShedMin(), safe(SCALE_SHED_MAX, 9600)); }
+    public static int stormCalm() { return safe(STORM_CALM, 600); }
+    public static int stormWild() { return Math.min(stormCalm(), safe(STORM_WILD, 100)); }
+    public static int roostBreathFactor() { return safe(ROOST_BREATH_FACTOR, 4); }
+    public static double roostBreathChance() { return safeD(ROOST_BREATH_CHANCE, 0.6); }
+    public static int maxLooseScales() { return safe(MAX_LOOSE_SCALES, 16); }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {

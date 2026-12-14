@@ -33,6 +33,8 @@ public final class ModItems {
             () -> new RiftItems.Severed(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<RiftItems.TuningFork> TUNING_FORK = ITEMS.register("tuning_fork",
             () -> new RiftItems.TuningFork(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<TooltipItem> DRAGON_SCALE = ITEMS.register("dragon_scale",
+            () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
 
@@ -44,6 +46,7 @@ public final class ModItems {
                 e.accept(TRIAL_KEY.get());
                 e.accept(RIFT_GATE.get());
                 e.accept(TUNING_FORK.get());
+                e.accept(DRAGON_SCALE.get());
             }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(XP_ALTAR.get());

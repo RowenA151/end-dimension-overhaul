@@ -95,7 +95,28 @@ public class ClusterDragon extends EnderDragon {
         // in a slain domain) leaves, so a cluster never has two.
         if (level() instanceof ServerLevel server && tickCount % 100 == 0 && dragonDeathTime == 0 && !ClusterFights.isCurrent(server, this)) {
             discard();
+            return;
         }
+        if (level() instanceof ServerLevel server && dragonDeathTime == 0 && tickCount % EndOverhaulConfig.xpTrailInterval() == 0) trailXp(server);
+    }
+
+    /** Flying over the Roost, the dragon trails XP: standing in the most dangerous part of the domain is paid for. */
+    public boolean trailXp(ServerLevel server) {
+        if (getPhaseManager().getCurrentPhase().isSitting()) return false;
+        BlockPos o = getFightOrigin();
+        int r = EndOverhaulConfig.roostRadius();
+        if (!DragonArena.inRoost(getX(), getZ(), o.getX(), o.getZ(), r)) return false;
+        // Paid to whoever stands in the Roost: no one there, no XP.
+        boolean someone = false;
+        for (var p : server.players()) {
+            if (!p.isSpectator() && DragonArena.inRoost(p.getX(), p.getZ(), o.getX(), o.getZ(), r)) {
+                someone = true;
+                break;
+            }
+        }
+        if (!someone) return false;
+        net.minecraft.world.entity.ExperienceOrb.award(server, position().add(0, -2, 0), EndOverhaulConfig.xpTrailValue());
+        return true;
     }
 
     @Override

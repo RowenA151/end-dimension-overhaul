@@ -74,5 +74,7 @@
   "advancements.endoverhaul.grounded.title": "Grounded",
   "advancements.endoverhaul.grounded.description": "Be dragged out of the sky by a Chain Post",
   "advancements.endoverhaul.the_air_clears.title": "The Air Clears",
-  "advancements.endoverhaul.the_air_clears.description": "Leave a living dragon's domain"
+  "advancements.endoverhaul.the_air_clears.description": "Leave a living dragon's domain",
+  "item.endoverhaul.dragon_scale": "Dragon Scale",
+  "tooltip.endoverhaul.dragon_scale": "Shed by a living dragon over its Roost"
 }

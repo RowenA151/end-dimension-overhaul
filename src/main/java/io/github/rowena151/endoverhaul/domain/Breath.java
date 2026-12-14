@@ -43,11 +43,23 @@ public final class Breath {
 
     private static void tick(ServerLevel level) {
         int interval = EndOverhaulConfig.breathInterval() * 20;
+        int roostInterval = Math.max(1, interval / EndOverhaulConfig.roostBreathFactor());
+        long t = level.getGameTime();
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || (level.getGameTime() + p.getId()) % interval != 0) continue;
+            // Each player gets one chance per interval, or per Roost interval while in the Roost.
+            if (p.isSpectator() || (t + p.getId()) % roostInterval != 0) continue;
             Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
             if (c == null) continue;
             int e = EndLattice.get(level.getServer()).settings().endScale();
+            int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+            boolean roost = io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1],
+                    EndOverhaulConfig.roostRadius());
+            // The Roost's breath is thick enough to bottle by walking: clouds settle more often and more may hang there.
+            if (!roost && (t + p.getId()) % interval != 0) continue;
+            if (roost) {
+                if (level.random.nextDouble() < EndOverhaulConfig.roostBreathChance()) settle(level, p.blockPosition(), EndOverhaulConfig.roostBreathFactor());
+                continue;
+            }
             double d = c.distance(p.getX() / e, p.getZ() / e) / Math.max(1, c.domainRadius());
             double chance = EndOverhaulConfig.breathChance() * (1.5 - 0.5 * Math.min(1.0, d));
             if (level.random.nextDouble() < chance) settle(level, p.blockPosition());
@@ -56,7 +68,12 @@ public final class Breath {
 
     /** Settles one breath cloud on land within 24 blocks of {@code near}, unless enough already hang there. */
     public static AreaEffectCloud settle(ServerLevel level, BlockPos near) {
-        if (nearby(level, near, 32).size() >= EndOverhaulConfig.breathMaxNearby()) return null;
+        return settle(level, near, 1);
+    }
+
+    /** As {@link #settle(ServerLevel, BlockPos)}, with the cap on nearby clouds multiplied by {@code capFactor}. */
+    public static AreaEffectCloud settle(ServerLevel level, BlockPos near, int capFactor) {
+        if (nearby(level, near, 32).size() >= EndOverhaulConfig.breathMaxNearby() * capFactor) return null;
         int x = near.getX() + level.random.nextInt(49) - 24, z = near.getZ() + level.random.nextInt(49) - 24;
         if (!level.hasChunk(x >> 4, z >> 4)) return null;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);

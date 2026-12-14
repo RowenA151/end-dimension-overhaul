@@ -37,4 +37,20 @@ public final class DragonArena {
         }
         return out;
     }
+
+    /**
+     * Ticks between storm strikes over the Roost: {@code calm} while every crystal stands, {@code wild} once all have
+     * fallen, sliding between the two as they fall.
+     */
+    public static int stormInterval(int crystals, int count, int calm, int wild) {
+        if (count <= 0) return wild;
+        double t = Math.max(0, Math.min(count, crystals)) / (double) count;
+        return (int) Math.round(wild + (calm - wild) * t);
+    }
+
+    /** Whether End block (x, z) is within {@code radius} of the perch at (px, pz). */
+    public static boolean inRoost(double x, double z, int px, int pz, int radius) {
+        double dx = x - px, dz = z - pz;
+        return dx * dx + dz * dz <= (double) radius * radius;
+    }
 }
