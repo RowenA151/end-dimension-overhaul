@@ -106,6 +106,13 @@ public class RiftGateBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+        super.stepOn(level, pos, state, entity);
+        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.world.entity.Mob mob && !state.getValue(CHAINED))
+            RiftGates.carryMob(sl, pos, mob);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) {
             if (player.isShiftKeyDown()) RiftGates.recall(sl, pos, sp);

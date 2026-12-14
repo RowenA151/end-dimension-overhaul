@@ -319,4 +319,31 @@ public final class RiftGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aMobWalksThroughALitHalfForFree(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(0, 2, 0));
+        BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
+        h.assertTrue(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES),
+                "the Keeper is not tagged as a boss, so it could walk off with the ruin's key");
+        h.succeedWhen(() -> {
+            h.assertTrue(pig.blockPosition().distManhattan(dest) <= 2, "pig still at " + pig.blockPosition());
+            h.assertFalse(h.getLevel().getBlockState(pig.blockPosition().below()).is(ModRift.RIFT_GATE.get()), "pig landed on the partner half");
+        });
+    }
+
+    @GameTest(template = "empty5")
+    public static void phaseOnlyMovesTheDrinker(GameTestHelper h) {
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        var phase = io.github.rowena151.endoverhaul.registry.ModPotions.PHASE.get();
+        var thrown = new net.minecraft.world.entity.projectile.ThrownPotion(h.getLevel(), pig);
+        phase.applyInstantenousEffect(thrown, pig, pig, 0, 1.0);
+        phase.applyInstantenousEffect(null, null, pig, 0, 1.0);
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(pig.isAlive() && pig.level() == h.getLevel() && !pig.isRemoved(), "a splash or arrow moved the pig");
+            h.succeed();
+        });
+    }
 }

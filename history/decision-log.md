@@ -155,3 +155,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The ruin vault gives its Rift Gate, and hands back the Trial Key, to the first opener only. That returned key is bound to its satellite and lights only that island's Eyrie link. A key straight from the Keeper is unbound and lights any one link.
 - Rift Gates, Threshold frames and portals and the XP Altar are wither- and dragon-immune.
 - The chain column over a lattice half goes when the half is lit.
+
+## Build decisions, 2026-12-14 (review sweep 1, P2; Rowen asleep, calls made by Claude)
+
+- Dimensional Phase affects only whoever drinks it. The splash, lingering and tipped-arrow variants vanilla makes for every potion are inert, so Phase can't move another player or a mob between dimensions.
+- A player riding anything is thrown clear when they fall into void tears and carried home like anyone else. Only a ridden Void Drifter (later) will float.
+- The Threshold Keeper counts as an enemy. On Peaceful it stands its post without fighting, and it never despawns, because it holds the ruin's only key.
+- A mob that steps onto a lit Rift Gate half walks through to the partner for free (docs/06: "animals and mobs pass"). It then waits 5 seconds before it can pass again. Players still pay a pearl, leashed mobs still go with their player, and bosses never pass.
+- Follow-up after review: a mob steps out beside the partner half rather than on top of it, so it doesn't walk straight back. The Keeper is tagged `c:bosses`, so it never walks through a gate with the ruin's key. Village golems now treat the Keeper as an enemy, which is fine: they never come down into the ruin.
