@@ -80,7 +80,7 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 - Deferred; villages first.
 
 ## Aberrant Enderman
-_Vanilla variant (Enderman) · Hostile · **Committed**_ — What a First becomes when a domain closes over it.
+_Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes when a domain closes over it.
 
 **Look.** Vanilla Enderman model with a distinct texture so other players can tell the story; otherwise identical behaviour.
 
