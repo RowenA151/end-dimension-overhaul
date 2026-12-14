@@ -196,5 +196,13 @@
   "tooltip.endoverhaul.breath_grazer_spawn_egg": "Filter feeder of a living domain; a herd makes more breath than it takes",
   "entity.endoverhaul.wyrm": "Wyrm",
   "item.endoverhaul.wyrm_spawn_egg": "Wyrm Spawn Egg",
-  "tooltip.endoverhaul.wyrm_spawn_egg": "Lesser wingless draconic; sheds scales of Phantom Membrane"
+  "tooltip.endoverhaul.wyrm_spawn_egg": "Lesser wingless draconic; sheds scales of Phantom Membrane",
+  "block.endoverhaul.domain_coral": "Domain Coral",
+  "tooltip.endoverhaul.domain_coral": "Glows while its domain lives; feed it breath or membrane to spread it",
+  "block.endoverhaul.bleached_domain_coral": "Bleached Domain Coral",
+  "tooltip.endoverhaul.bleached_domain_coral": "Died with its domain; may wake if the dragon returns",
+  "block.endoverhaul.domain_coral_block": "Domain Coral Block",
+  "tooltip.endoverhaul.domain_coral_block": "Glowing coral pressed into a block",
+  "item.endoverhaul.coral_dust": "Coral Dust",
+  "tooltip.endoverhaul.coral_dust": "Brewed into a triple-charged Potion of Ascent, it stretches the flight"
 }

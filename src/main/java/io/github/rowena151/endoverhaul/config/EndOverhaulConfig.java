@@ -80,6 +80,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
     private static final ModConfigSpec.IntValue WYRM_SHED_MIN, WYRM_SHED_MAX, WYRM_BURST_COOLDOWN, WYRM_SEEK, WYRM_HEIGHT_MIN, WYRM_HEIGHT_MAX,
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
+    private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
+    private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
@@ -455,6 +457,20 @@ public final class EndOverhaulConfig {
         GRAZER_RANGE = b.comment("Blocks around a player where Grazers are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 48, 16, 128);
         GRAZER_HERD = b.comment("Most Grazers in one spawned herd.").defineInRange("herdSize", 3, 1, 8);
         b.pop();
+        b.comment("Domain Coral (placed features): glowing growth that reads a domain's health; feeds on breath.").push("coral");
+        CORAL_SPREAD = b.comment("Chance per random tick that fed coral spreads to bare End Stone nearby.").defineInRange("spreadChance", 0.04, 0.0, 1.0);
+        CORAL_REGROW = b.comment("Chance per random tick that bleached coral in a fed spot comes back to life (slow regrowth after a resummon).").defineInRange("regrowChance", 0.01, 0.0, 1.0);
+        CORAL_BREATH_FACTOR = b.comment("Spread and regrowth are multiplied by this near a breath cloud (8 blocks): coral grows toward breath.").defineInRange("breathFactor", 4.0, 1.0, 64.0);
+        CORAL_CROWD = b.comment("Coral stops spreading where this many already grow within 3 blocks: patches, not carpets.").defineInRange("crowdCap", 8, 1, 147);
+        CORAL_BREATH_GROWTH = b.comment("Coral a bottle of dragon's breath cultivates at once.").defineInRange("breathGrowth", 1, 0, 16);
+        CORAL_MEMBRANE_GROWTH = b.comment("Coral a Phantom Membrane makes surge at once.").defineInRange("membraneGrowth", 3, 0, 16);
+        CORAL_BLEACH = b.comment("Ticks after a domain dies before its coral starts to bleach, at the Eyrie (2 days).").defineInRange("bleachTicks", 48000, 0, 7200000);
+        CORAL_BLEACH_SPREAD = b.comment("Further ticks for the bleaching to reach the domain's edge: it spreads outward from the Eyrie.").defineInRange("bleachSpreadTicks", 6000, 0, 7200000);
+        CORAL_CHANCE_CENTER = b.comment("Chance of a coral patch in a chunk at the Eyrie.").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
+        CORAL_CHANCE_EDGE = b.comment("Chance of a coral patch in a chunk at the domain's edge.").defineInRange("patchChanceEdge", 0.04, 0.0, 1.0);
+        CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
+        CORAL_CHARGE = b.comment("Duration multiplier of the Potion of Ascent brewed with Coral Dust (from a triple-charged one; never below the triple charge).").defineInRange("dustCharge", 4.0, 1.0, 16.0);
+        b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
@@ -820,6 +836,18 @@ public final class EndOverhaulConfig {
     public static int grazerMaxCap() { return safe(GRAZER_MAX_CAP, 8); }
     public static int grazerRange() { return safe(GRAZER_RANGE, 48); }
     public static int grazerHerd() { return safe(GRAZER_HERD, 3); }
+    public static double coralSpreadChance() { return safeD(CORAL_SPREAD, 0.04); }
+    public static double coralRegrowChance() { return safeD(CORAL_REGROW, 0.01); }
+    public static double coralBreathFactor() { return safeD(CORAL_BREATH_FACTOR, 4.0); }
+    public static int coralBreathGrowth() { return safe(CORAL_BREATH_GROWTH, 1); }
+    public static int coralMembraneGrowth() { return safe(CORAL_MEMBRANE_GROWTH, 3); }
+    public static int coralBleachTicks() { return safe(CORAL_BLEACH, 48000); }
+    public static int coralBleachSpreadTicks() { return safe(CORAL_BLEACH_SPREAD, 6000); }
+    public static double coralChanceCenter() { return safeD(CORAL_CHANCE_CENTER, 0.5); }
+    public static double coralChanceEdge() { return safeD(CORAL_CHANCE_EDGE, 0.04); }
+    public static int coralPatchSize() { return safe(CORAL_PATCH, 6); }
+    public static double coralDustCharge() { return Math.max(tripleCharge(), safeD(CORAL_CHARGE, 4.0)); }
+    public static int coralCrowd() { return safe(CORAL_CROWD, 8); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return safe(WYRM_SHED_MAX, 12000); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }

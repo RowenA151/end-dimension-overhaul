@@ -57,6 +57,8 @@ public final class ModPotions {
     public static final DeferredHolder<Potion, Potion> ASCENT_HALF = ascent("ascent_half", EndOverhaulConfig::halfCharge);
     public static final DeferredHolder<Potion, Potion> ASCENT_DOUBLE = ascent("ascent_double", EndOverhaulConfig::doubleCharge);
     public static final DeferredHolder<Potion, Potion> ASCENT_TRIPLE = ascent("ascent_triple", EndOverhaulConfig::tripleCharge);
+    /** Coral Dust stretches a triple-charged Ascent further: the longest flight needs a living domain's coral. */
+    public static final DeferredHolder<Potion, Potion> ASCENT_CORAL = ascent("ascent_coral", EndOverhaulConfig::coralDustCharge);
 
     private static DeferredHolder<Potion, Potion> ascent(String name, java.util.function.DoubleSupplier charge) {
         return POTIONS.register(name, () -> new Potion("ascent",
@@ -89,6 +91,7 @@ public final class ModPotions {
             b.addMix(POTION_OF_ASCENT, Items.SUGAR, ASCENT_HALF);
             b.addMix(POTION_OF_ASCENT, Items.GLOWSTONE_DUST, ASCENT_DOUBLE);
             b.addMix(POTION_OF_ASCENT, Items.AMETHYST_SHARD, ASCENT_TRIPLE);
+            b.addMix(ASCENT_TRIPLE, ModCoral.CORAL_DUST.get(), ASCENT_CORAL);
         });
     }
 }
