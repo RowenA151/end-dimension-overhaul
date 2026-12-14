@@ -1,0 +1,42 @@
+package io.github.rowena151.endoverhaul.lattice;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.MinecraftServer;
+
+/** Access to the lattice for a world seed. One lattice per seed, shared by every thread. */
+public final class EndLattice {
+    private static final ConcurrentHashMap<Long, ClusterLattice> BY_SEED = new ConcurrentHashMap<>();
+
+    private EndLattice() {}
+
+    public static ClusterLattice forSeed(long seed) {
+        return BY_SEED.computeIfAbsent(seed, s -> new ClusterLattice(s, EndOverhaulConfig.lattice()));
+    }
+
+    public static ClusterLattice get(MinecraftServer server) {
+        return forSeed(server.getWorldData().worldGenOptions().seed());
+    }
+
+    /** Seed of the running server, for world-gen code that is not handed one (density functions). */
+    private static volatile long activeSeed;
+    private static volatile boolean hasActiveSeed;
+
+    public static void setActiveSeed(long seed) {
+        activeSeed = seed;
+        hasActiveSeed = true;
+    }
+
+    public static void clearActiveSeed() {
+        hasActiveSeed = false;
+    }
+
+    public static ClusterLattice active() {
+        if (!hasActiveSeed) throw new IllegalStateException("No server running; the lattice seed is unknown");
+        return forSeed(activeSeed);
+    }
+
+    public static boolean hasActive() {
+        return hasActiveSeed;
+    }
+}

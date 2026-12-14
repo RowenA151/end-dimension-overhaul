@@ -1,0 +1,51 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.Potions;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Potion of Dimensional Phase and its charges. Gunpowder and dragon's breath still make splash and lingering
+ * versions; charge uses vanilla's unused modifiers: Sugar half, Glowstone double, Amethyst Shard triple.
+ */
+public final class ModPotions {
+    private ModPotions() {}
+
+    public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, EndOverhaul.MODID);
+    public static final DeferredRegister<Potion> POTIONS = DeferredRegister.create(Registries.POTION, EndOverhaul.MODID);
+
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE = EFFECTS.register("dimensional_phase", DimensionalPhaseEffect::new);
+
+    public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", 0);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", 3);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", 1);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_TRIPLE = phase("dimensional_phase_triple", 2);
+
+    private static DeferredHolder<Potion, Potion> phase(String name, int amplifier) {
+        return POTIONS.register(name, () -> new Potion("dimensional_phase", new MobEffectInstance(PHASE, 1, amplifier)));
+    }
+
+    public static void register(IEventBus bus) {
+        EFFECTS.register(bus);
+        POTIONS.register(bus);
+        NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent e) -> {
+            var b = e.getBuilder();
+            b.addMix(Potions.AWKWARD, Items.CHORUS_FRUIT, SHIFTING);
+            b.addMix(SHIFTING, ModItems.VOID_TEARS_BOTTLE.get(), DIMENSIONAL_PHASE);
+            b.addMix(DIMENSIONAL_PHASE, Items.SUGAR, DIMENSIONAL_PHASE_HALF);
+            b.addMix(DIMENSIONAL_PHASE, Items.GLOWSTONE_DUST, DIMENSIONAL_PHASE_DOUBLE);
+            b.addMix(DIMENSIONAL_PHASE, Items.AMETHYST_SHARD, DIMENSIONAL_PHASE_TRIPLE);
+        });
+    }
+}

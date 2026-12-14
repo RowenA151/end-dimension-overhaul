@@ -1,0 +1,84 @@
+package io.github.rowena151.endoverhaul.structure;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+
+/**
+ * A structure piece built in code from an origin, clipped to the chunk being generated. Subclasses describe the
+ * build with {@link #set} and {@link #fill} in coordinates relative to {@link #origin}.
+ */
+public abstract class BuildPiece extends StructurePiece {
+    protected final BlockPos origin;
+    protected final long seed;
+    private WorldGenLevel level;
+    private BoundingBox clip;
+
+    protected BuildPiece(StructurePieceType type, BlockPos origin, long seed, BoundingBox box) {
+        super(type, 0, box);
+        this.origin = origin;
+        this.seed = seed;
+    }
+
+    protected BuildPiece(StructurePieceType type, CompoundTag tag) {
+        super(type, tag);
+        this.origin = new BlockPos(tag.getInt("ox"), tag.getInt("oy"), tag.getInt("oz"));
+        this.seed = tag.getLong("seed");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
+        tag.putInt("ox", origin.getX());
+        tag.putInt("oy", origin.getY());
+        tag.putInt("oz", origin.getZ());
+        tag.putLong("seed", seed);
+    }
+
+    protected void begin(WorldGenLevel level, BoundingBox clip) {
+        this.level = level;
+        this.clip = clip;
+    }
+
+    protected WorldGenLevel level() {
+        return level;
+    }
+
+    protected BlockPos at(int x, int y, int z) {
+        return origin.offset(x, y, z);
+    }
+
+    protected boolean inClip(int x, int y, int z) {
+        return clip.isInside(at(x, y, z));
+    }
+
+    protected void set(int x, int y, int z, BlockState state) {
+        BlockPos p = at(x, y, z);
+        if (clip.isInside(p)) level.setBlock(p, state, 2);
+    }
+
+    protected void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
+        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++)
+            for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++)
+                for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) set(x, y, z, state);
+    }
+
+    /** A box with walls, floor and ceiling of {@code shell} and air inside. */
+    protected void room(int x0, int y0, int z0, int x1, int y1, int z1, BlockState shell, BlockState air) {
+        fill(x0, y0, z0, x1, y1, z1, shell);
+        fill(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, air);
+    }
+
+    /** Deterministic per-piece randomness, independent of chunk processing order. */
+    protected double rand(int salt) {
+        long h = seed ^ (salt * 0x9E3779B97F4A7C15L) ^ origin.asLong();
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+        h ^= h >>> 31;
+        return (h >>> 11) * 0x1.0p-53;
+    }
+}

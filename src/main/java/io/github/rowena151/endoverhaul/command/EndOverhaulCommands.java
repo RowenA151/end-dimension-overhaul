@@ -1,0 +1,178 @@
+package io.github.rowena151.endoverhaul.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.lattice.CellPos;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.scale.DimensionScale;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
+
+/** Admin commands (permission level 2): a 32,000-block dimension cannot be tested by walking. */
+public final class EndOverhaulCommands {
+    private static final SimpleCommandExceptionType UNKNOWN_DIM =
+            new SimpleCommandExceptionType(Component.literal("This dimension is not in the scale hierarchy"));
+    private static final SimpleCommandExceptionType BAD_STATE =
+            new SimpleCommandExceptionType(Component.literal("Unknown domain state"));
+    private static final SimpleCommandExceptionType NO_SATELLITE =
+            new SimpleCommandExceptionType(Component.literal("That cluster has no such satellite"));
+
+    private EndOverhaulCommands() {}
+
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("endoverhaul").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("where").executes(EndOverhaulCommands::where))
+                .then(Commands.literal("lattice")
+                        .then(Commands.literal("dump")
+                                .executes(c -> dump(c, 2))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(0, 64))
+                                        .executes(c -> dump(c, IntegerArgumentType.getInteger(c, "radius"))))))
+                .then(Commands.literal("tp")
+                        .then(Commands.argument("i", IntegerArgumentType.integer())
+                                .then(Commands.argument("j", IntegerArgumentType.integer())
+                                        .executes(c -> tp(c, -1, Level.END))
+                                        .then(Commands.literal("overworld").executes(c -> tp(c, -1, Level.OVERWORLD)))
+                                        .then(Commands.argument("satellite", IntegerArgumentType.integer(0, 15))
+                                                .executes(c -> tp(c, IntegerArgumentType.getInteger(c, "satellite"), Level.END))
+                                                .then(Commands.literal("overworld")
+                                                        .executes(c -> tp(c, IntegerArgumentType.getInteger(c, "satellite"), Level.OVERWORLD)))))))
+                .then(Commands.literal("domain")
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("i", IntegerArgumentType.integer())
+                                        .then(Commands.argument("j", IntegerArgumentType.integer())
+                                                .then(Commands.argument("state", StringArgumentType.word())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                                java.util.Arrays.stream(DomainState.values()).map(DomainState::id), b))
+                                                        .executes(EndOverhaulCommands::setState)))))));
+    }
+
+    /** The source position converted to Overworld coordinates. */
+    private static double[] overworldPos(CommandSourceStack src) throws CommandSyntaxException {
+        String dim = src.getLevel().dimension().location().toString();
+        Vec3 p = src.getPosition();
+        return EndOverhaulConfig.scale().scale(dim, DimensionScale.OVERWORLD, p.x, p.z).orElseThrow(UNKNOWN_DIM::create);
+    }
+
+    private static int where(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        MinecraftServer server = src.getServer();
+        ClusterLattice lattice = EndLattice.get(server);
+        double[] ow = overworldPos(src);
+        int e = lattice.settings().endScale();
+        Cluster nearest = lattice.nearestCluster(ow[0], ow[1]);
+        long now = server.overworld().getGameTime();
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("Overworld %.0f, %.0f = End %.0f, %.0f%n", ow[0], ow[1], ow[0] * e, ow[1] * e));
+        sb.append(String.format("Nearest cluster %s: stronghold %d, %d / Eyrie %d, %d, %.0f Overworld blocks away%n",
+                nearest.cell(), nearest.centerX(), nearest.centerZ(), nearest.centerX() * e, nearest.centerZ() * e,
+                nearest.distance(ow[0], ow[1])));
+        if (nearest.inDomain(ow[0], ow[1])) {
+            DomainRegistry.Entry entry = DomainRegistry.get(server).touch(nearest.cell(), now);
+            sb.append(String.format("Inside its domain (radius %d / End %d): %s, first seen %d ticks ago, in this state %d ticks%n",
+                    nearest.domainRadius(), nearest.domainRadius() * e, entry.state().id(), now - entry.firstSeen(),
+                    now - entry.stateSince()));
+        } else {
+            sb.append("In the Wastes, outside every domain\n");
+        }
+        Satellite s = lattice.nearestSatellite(ow[0], ow[1]);
+        sb.append(String.format("Nearest satellite %s #%d at %d, %d / End %d, %d", s.cell(), s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+        String text = sb.toString();
+        src.sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    private static int dump(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        MinecraftServer server = src.getServer();
+        ClusterLattice lattice = EndLattice.get(server);
+        double[] ow = overworldPos(src);
+        int e = lattice.settings().endScale();
+        List<Cluster> clusters = lattice.clustersAround(ow[0], ow[1], radius);
+        DomainRegistry reg = DomainRegistry.get(server);
+        StringBuilder sb = new StringBuilder();
+        sb.append("# End Dimension Overhaul lattice dump, seed ").append(lattice.seed()).append('\n');
+        sb.append("# ").append(lattice.settings()).append('\n');
+        sb.append("# cell | stronghold (Overworld) | Eyrie (End) | domain radius OW/End | state | satellites (Overworld -> End)\n");
+        for (Cluster cl : clusters) {
+            DomainRegistry.Entry entry = reg.peek(cl.cell());
+            sb.append(String.format("%s | %d %d | %d %d | %d/%d | %s |", cl.cell(), cl.centerX(), cl.centerZ(), cl.centerX() * e,
+                    cl.centerZ() * e, cl.domainRadius(), cl.domainRadius() * e, entry == null ? "active (untouched)" : entry.state().id()));
+            for (Satellite s : cl.satellites())
+                sb.append(String.format(" #%d %d %d -> %d %d;", s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+            sb.append('\n');
+        }
+        Path out = server.getWorldPath(LevelResource.ROOT).resolve("endoverhaul").resolve("lattice-dump.txt");
+        try {
+            Files.createDirectories(out.getParent());
+            Files.writeString(out, sb.toString());
+        } catch (IOException ex) {
+            src.sendFailure(Component.literal("Could not write " + out + ": " + ex.getMessage()));
+        }
+        int n = clusters.size();
+        src.sendSuccess(() -> Component.literal(n + " clusters within " + radius + " cells written to " + out.toAbsolutePath().normalize()), false);
+        for (Cluster cl : clusters.subList(0, Math.min(5, n))) {
+            src.sendSuccess(() -> Component.literal(String.format("  %s stronghold %d,%d Eyrie %d,%d, %d satellites, domain %d",
+                    cl.cell(), cl.centerX(), cl.centerZ(), cl.centerX() * e, cl.centerZ() * e, cl.satellites().size(), cl.domainRadius() * e)), false);
+        }
+        return n;
+    }
+
+    private static int tp(CommandContext<CommandSourceStack> c, int satellite, net.minecraft.resources.ResourceKey<Level> dim)
+            throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        MinecraftServer server = src.getServer();
+        ClusterLattice lattice = EndLattice.get(server);
+        Cluster cl = lattice.cluster(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+        int x = cl.centerX(), z = cl.centerZ();
+        if (satellite >= 0) {
+            if (satellite >= cl.satellites().size()) throw NO_SATELLITE.create();
+            x = cl.satellites().get(satellite).x();
+            z = cl.satellites().get(satellite).z();
+        }
+        ServerLevel level = server.getLevel(dim);
+        if (level == null) throw UNKNOWN_DIM.create();
+        double f = EndOverhaulConfig.scale().factor(DimensionScale.OVERWORLD, dim.location().toString()).orElseThrow(UNKNOWN_DIM::create);
+        int tx = (int) Math.floor(x * f), tz = (int) Math.floor(z * f);
+        level.getChunk(tx >> 4, tz >> 4); // force generation so the heightmap is real
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, tx, tz);
+        if (y <= level.getMinBuildHeight()) y = Math.max(level.getSeaLevel(), 100);
+        src.getPlayerOrException().teleportTo(level, tx + 0.5, y + 1, tz + 0.5, Set.of(), src.getRotation().y, src.getRotation().x);
+        int fy = y;
+        int fx = tx, fz = tz;
+        src.sendSuccess(() -> Component.literal(String.format("Teleported to %s %d %d %d", dim.location(), fx, fy + 1, fz)), true);
+        return 1;
+    }
+
+    private static int setState(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        DomainState s = DomainState.byId(StringArgumentType.getString(c, "state"));
+        if (s == null) throw BAD_STATE.create();
+        CellPos cell = new CellPos(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+        DomainRegistry.get(src.getServer()).setState(cell, s, src.getServer().overworld().getGameTime());
+        src.sendSuccess(() -> Component.literal("Domain " + cell + " is now " + s.id()), true);
+        return 1;
+    }
+}

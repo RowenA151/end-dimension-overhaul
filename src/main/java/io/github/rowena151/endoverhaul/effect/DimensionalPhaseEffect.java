@@ -1,0 +1,80 @@
+package io.github.rowena151.endoverhaul.effect;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.travel.PositionalTravel;
+import java.util.Optional;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.InstantenousMobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Potion of Dimensional Phase: shifts the drinker one dimension up (×8) or, sneaking, down (÷8). No portal.
+ * Amplifier encodes the charge: 0 standard, 1 double (×16), 2 triple (×24), 3 half (×4). Shifting up from the top
+ * of the hierarchy or down from the bottom fizzles; the potion is spent either way.
+ */
+public class DimensionalPhaseEffect extends InstantenousMobEffect {
+    public DimensionalPhaseEffect() {
+        super(MobEffectCategory.NEUTRAL, 0x3A1466);
+    }
+
+    public static double charge(int amplifier) {
+        return switch (amplifier) {
+            case 1 -> 2.0;
+            case 2 -> 3.0;
+            case 3 -> 0.5;
+            default -> 1.0;
+        };
+    }
+
+    @Override
+    public void applyInstantenousEffect(@Nullable Entity source, @Nullable Entity indirect, LivingEntity target, int amplifier, double health) {
+        if (!(target.level() instanceof ServerLevel from)) return;
+        shift(from, target, target.isShiftKeyDown() ? -1 : 1, charge(amplifier));
+    }
+
+    @Override
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        return false;
+    }
+
+    /** Shift {@code entity} one step in {@code direction}; returns false if it fizzled. */
+    public static boolean shift(ServerLevel from, Entity entity, int direction, double charge) {
+        MinecraftServer server = from.getServer();
+        Optional<String> next = EndOverhaulConfig.scale().neighbour(from.dimension().location().toString(), direction);
+        ServerLevel to = next.map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))).orElse(null);
+        if (to == null) {
+            from.playSound(null, entity.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6F, 1.6F);
+            from.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
+            return false;
+        }
+        var transition = PositionalTravel.to(from, to, entity, entity.position(), charge);
+        if (transition.isEmpty()) return false;
+        from.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        from.playSound(null, entity.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        // Change dimension after the current tick so the potion/bottle bookkeeping finishes in the old level first.
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            Entity moved = entity.changeDimension(transition.get());
+            if (moved != null && moved.level() instanceof ServerLevel l) {
+                l.sendParticles(ParticleTypes.REVERSE_PORTAL, moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+                l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.9F);
+            }
+        }));
+        return true;
+    }
+
+    public static boolean inLevel(Level level) {
+        return level instanceof ServerLevel;
+    }
+}

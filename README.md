@@ -2,9 +2,25 @@
 
 A planned Minecraft Java Edition mod that rebuilds the End as a dimension to live in, navigate and reshape, and turns it into the game's long-range travel layer. **Target platform: NeoForge 1.21.1.**
 
-> **Status: design final (2026-12-14), no code yet.** Every open question is resolved; see [docs/18-resolved-questions.md](docs/18-resolved-questions.md).
+> **Status: design final (2026-12-14); M0 and M1 in code** (see [Building and testing](#building-and-testing)). Mod id `endoverhaul`, NeoForge 21.1.268, Java 21. Every open question is resolved; see [docs/18-resolved-questions.md](docs/18-resolved-questions.md).
 >
 > **The full plan:** [docs/FULL-PLAN.md](docs/FULL-PLAN.md) is the complete design, unabridged, in one file (design doc v2 of 2026-10-01 plus the final decisions of 2026-12-14). The files below carry the same complete text split by feature area, not summaries. The [Bestiary](bestiary/README.md) and the [September review](history/design-review-2026-09-27-full.md) are in full too.
+
+## Building and testing
+
+- `./gradlew build` builds `build/libs/endoverhaul-<version>.jar` and runs the unit tests.
+- `./gradlew runGameTestServer` runs the in-game tests on a headless server.
+- `./gradlew runSmokeTest` generates a fresh normal world (seed 20261214) and checks the End, strongholds and ruins.
+- `./gradlew runClient` / `runServer` to play. Use a **new world**: the End is replaced at world creation.
+
+What M0 + M1 give you in game: the vanilla End, dragon fight and ring strongholds are gone. Strongholds sit at cluster
+centers; Eyes of Ender lead to the nearest **Threshold Ruin** (beat the Threshold Keeper, use its Trial Key on the vault
+for the **Cluster Chart**, add two Eyes to the 2×2 frame). End frames are positional (×8 in, ÷8 back) and land you in the
+satellite island's arrival room. Below the islands is an ocean of **void tears** that drops you back in the Overworld at
+End ÷ 8; bottle it to brew the **Potion of Dimensional Phase**.
+
+Admin commands (op): `/endoverhaul where`, `/endoverhaul lattice dump [radius]`, `/endoverhaul tp <i> <j> [satellite] [overworld]`,
+`/endoverhaul domain set <i> <j> <active|slain|abandoned>`. Every number lives in `config/endoverhaul-startup.toml`.
 
 ## The pitch
 

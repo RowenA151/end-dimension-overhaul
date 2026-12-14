@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "endoverhaul:cluster",
+    "salt": 2014,
+    "satellite": 14,
+    "scale": 8
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:arrival_room",
+      "weight": 1
+    }
+  ]
+}
