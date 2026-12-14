@@ -27,7 +27,9 @@
     [],
     [],
     [],
-    []
+    [
+      "endoverhaul:dimensional_tear"
+    ]
   ],
   "has_precipitation": false,
   "spawn_costs": {},

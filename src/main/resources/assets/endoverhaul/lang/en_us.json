@@ -265,5 +265,6 @@
   "entity.endoverhaul.peeled": "Peeled",
   "item.endoverhaul.peeled_spawn_egg": "Peeled Spawn Egg",
   "entity.endoverhaul.aberrant_enderman": "Aberrant Enderman",
-  "item.endoverhaul.aberrant_enderman_spawn_egg": "Aberrant Enderman Spawn Egg"
+  "item.endoverhaul.aberrant_enderman_spawn_egg": "Aberrant Enderman Spawn Egg",
+  "block.endoverhaul.dimensional_tear": "Dimensional Tear"
 }

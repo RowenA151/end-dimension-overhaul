@@ -95,6 +95,8 @@ public final class EndOverhaulConfig {
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
     private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE;
+    private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
+    private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
@@ -508,6 +510,11 @@ public final class EndOverhaulConfig {
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
         b.pop();
+        b.comment("Dimensional Tears (placed features): slashes in reality in the Wastes and over void-tear pools").push("tears");
+        TEAR_CHANCE = b.comment("Chance per Wastes or Void Kelp Forest chunk of a Dimensional Tear (world gen).").defineInRange("chunkChance", 0.004, 0.0, 1.0);
+        TEAR_SKIP = b.comment("Most blocks a tear shifts a player who walks through it.").defineInRange("skipBlocks", 2.0, 0.0, 8.0);
+        TEAR_CORRECT = b.comment("Ticks before a shifted player is put right.").defineInRange("correctTicks", 8, 1, 200);
+        b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
         DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
@@ -810,6 +817,9 @@ public final class EndOverhaulConfig {
     public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
     public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
     public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
+    public static double tearChance() { return safeD(TEAR_CHANCE, 0.004); }
+    public static double tearSkip() { return safeD(TEAR_SKIP, 2.0); }
+    public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
     public static double peeledChance() { return safeD(PEELED_CHANCE, 0.08); }
     public static int peeledWellDistance() { return safe(PEELED_AWAY, 128); }

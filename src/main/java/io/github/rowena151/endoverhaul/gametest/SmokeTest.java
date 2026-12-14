@@ -1071,6 +1071,38 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, and the feature stands one over a Wastes island", () -> {
+            var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+            var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));
+            for (String b : new String[] {"end_wastes", "void_kelp_forest"}) {
+                var biome = biomes.get(EndOverhaul.id(b));
+                require(biome != null && biome.getGenerationSettings().features().stream().anyMatch(set -> set.stream().anyMatch(f -> f.is(tearKey))),
+                        b + " has no Dimensional Tear feature");
+            }
+            var tl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var tr = new java.util.Random(13);
+            BlockPos placed = null;
+            for (int i = 0; i < 20000 && placed == null; i++) {
+                int x = tr.nextInt(400000) - 200000, z = tr.nextInt(400000) - 200000;
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(tl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(tl, x, z) < 40) continue;
+                end.getChunk(x >> 4, z >> 4);
+                if (io.github.rowena151.endoverhaul.tear.DimensionalTearFeature.placeAt(end, x, z, true))
+                    placed = new BlockPos(x, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z), z);
+            }
+            require(placed != null, "no Wastes island would take a tear");
+            // The tear has no body, so look up from the solid ground for it.
+            int base = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, placed.getX(), placed.getZ());
+            int count = 0;
+            for (int y = base; y < base + 6; y++)
+                if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get())) {
+                    count++;
+                    end.setBlock(new BlockPos(placed.getX(), y, placed.getZ()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+            require(count == 3, "the tear at " + placed + " is " + count + " blocks tall, not 3");
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);
