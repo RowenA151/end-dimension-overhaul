@@ -74,7 +74,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
-    private static final ModConfigSpec.IntValue MITE_LURE;
+    private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
@@ -466,6 +466,8 @@ public final class EndOverhaulConfig {
         MITE_CRACK = b.comment("Added chance per crack stage (0 to 3) of the half crossed from: degrading gates draw more.").defineInRange("crackChance", 0.06, 0.0, 1.0);
         MITE_POTION = b.comment("Chance a Phase or Spatial Anchoring jump leaves an Endermite where the drinker left.").defineInRange("potionChance", 0.1, 0.0, 1.0);
         MITE_LURE = b.comment("Blocks within which an Endermite goes after a thrown Ender Pearl.").defineInRange("lureRange", 16, 0, 64);
+        MITE_LOCAL_CAP = b.comment("No travel residue where this many Endermites are already within 16 blocks (residue mites are kept, so this stops a busy gate filling up).")
+                .defineInRange("localCap", 4, 0, 64);
         b.pop();
         b.comment("Breath Grazers (bestiary sphere 3): filter feeders of active domains. Their death outside a domain is in domain.fates").push("grazers");
         GRAZER_EXHALE = b.comment("Ticks a Grazer feeds in a breath cloud before it breathes out a new one.").defineInRange("exhaleTicks", 1200, 20, 72000);
@@ -478,6 +480,8 @@ public final class EndOverhaulConfig {
         GRAZER_MAX_CAP = b.comment("Most Grazers within spawnRange of a player in the oldest domains.").defineInRange("maxCap", 8, 0, 64);
         GRAZER_RANGE = b.comment("Blocks around a player where Grazers are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 48, 16, 128);
         GRAZER_HERD = b.comment("Most Grazers in one spawned herd.").defineInRange("herdSize", 3, 1, 8);
+        GRAZER_BREED_CAP = b.comment("Grazers refuse to breed with this many already within 48 blocks (a herd by a placed Heart would otherwise grow without end).")
+                .defineInRange("breedCap", 16, 2, 256);
         b.pop();
         b.comment("Domain Coral (placed features): glowing growth that reads a domain's health; feeds on breath.").push("coral");
         CORAL_SPREAD = b.comment("Chance per random tick that fed coral spreads to bare End Stone nearby.").defineInRange("spreadChance", 0.04, 0.0, 1.0);
@@ -878,6 +882,8 @@ public final class EndOverhaulConfig {
     public static int grazerMaxCap() { return safe(GRAZER_MAX_CAP, 8); }
     public static int grazerRange() { return safe(GRAZER_RANGE, 48); }
     public static int grazerHerd() { return safe(GRAZER_HERD, 3); }
+    public static int grazerBreedCap() { return safe(GRAZER_BREED_CAP, 16); }
+    public static int miteLocalCap() { return safe(MITE_LOCAL_CAP, 4); }
     public static double coralSpreadChance() { return safeD(CORAL_SPREAD, 0.04); }
     public static double coralRegrowChance() { return safeD(CORAL_REGROW, 0.01); }
     public static double coralBreathFactor() { return safeD(CORAL_BREATH_FACTOR, 4.0); }

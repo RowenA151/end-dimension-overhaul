@@ -61,7 +61,7 @@ public final class WyrmShadows {
         Phantom ph = EntityType.PHANTOM.create(level);
         if (ph == null) return null;
         ph.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360.0F, 0.0F);
-        if (!level.noCollision(ph)) return null;
+        if (!level.noCollision(ph) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(ph, level, MobSpawnType.NATURAL)) return null;
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(ph, level, level.getCurrentDifficultyAt(ph.blockPosition()), MobSpawnType.NATURAL, null);
         if (ph.isSpawnCancelled()) return null;
         shade(ph);

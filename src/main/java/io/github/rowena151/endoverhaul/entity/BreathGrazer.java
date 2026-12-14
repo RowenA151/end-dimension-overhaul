@@ -277,6 +277,18 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         return stack.is(Items.DRAGON_BREATH);
     }
 
+    /** It drifts in the End's dark, above the ground: no light or grass rule for its spawns (as for Drifters). */
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true;
+    }
+
+    /** No breeding in a crowd: a herd kept fed by a placed Heart would otherwise grow without end. */
+    @Override
+    public boolean canFallInLove() {
+        return super.canFallInLove() && level().getEntitiesOfClass(BreathGrazer.class, getBoundingBox().inflate(48)).size() < EndOverhaulConfig.grazerBreedCap();
+    }
+
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {

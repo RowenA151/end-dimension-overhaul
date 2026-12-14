@@ -89,6 +89,7 @@ public class WyrmGameTests {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(w.getX() + 1.2, w.getY(), w.getZ(), 0, 0);
+        p.setOnGround(true); // standing: the full push (mock players don't simulate footing)
         float health = p.getHealth();
         h.succeedWhen(() -> {
             h.assertTrue(w.burstCooldown() > 0, "the Wyrm did not burst at a player beside it");
@@ -97,6 +98,26 @@ public class WyrmGameTests {
             w.discard();
             h.getLevel().getServer().getPlayerList().remove(p);
         });
+    }
+
+    @GameTest(template = "empty5")
+    public static void aBurstNeverShovesAPlayerWithNoFootingOrWhoIsSneaking(GameTestHelper h) {
+        Wyrm w = wyrm(h, 2);
+        w.setPersistenceRequired();
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(w.getX() + 1.2, w.getY(), w.getZ(), 0, 0);
+        p.setOnGround(false); // pillaring or gliding
+        p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        w.burst(h.getLevel(), p);
+        h.assertTrue(p.getDeltaMovement().lengthSqr() == 0, "a player with no footing was pushed: " + p.getDeltaMovement());
+        p.setOnGround(true);
+        p.setShiftKeyDown(true); // bridging
+        w.burst(h.getLevel(), p);
+        h.assertTrue(p.getDeltaMovement().lengthSqr() == 0, "a sneaking player was pushed: " + p.getDeltaMovement());
+        w.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     @GameTest(template = "empty5", batch = "wyrm_fall", timeoutTicks = 300)

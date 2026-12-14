@@ -535,3 +535,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Only a grown crystal holds a field. Mined and placed again, it is a lamp, so players can't carry low-gravity pads around. Fields work only in the End and never inside a domain.
 - Cost: the POI scan runs only for entities within a few blocks of the Shelf band (pure lattice maths first).
 - Deferred: riders don't get the field (vanilla fires no tick event for passengers); items and projectiles keep normal gravity; the Inverted Shelf; final crystal art.
+
+## 2026-12-14: review sweep 5 fixes (research/review-sweep-5-2026-12-14.md)
+- Residue Endermites are kept (persistent), so travel leaves none where 4 or more are already within 16 blocks (`endermites.localCap`). A busy home gate no longer piles up mites.
+- Grazers refuse to breed with 16 or more within 48 blocks (`grazers.breedCap`), so a herd fed by a placed Heart can't grow without end.
+- A Wyrm's burst pushes a player only when they stand, aren't sneaking, and there's ground where the push lands. Someone bridging, pillaring, gliding or at an island's edge isn't pushed at all (a mid-air push would also replace their own momentum); the breath and the Wyrm's retreat still happen.
+- Grazers spawn by their own rule, as Drifters do (no light or grass rule), now that the spawn-position check is asked.
+- Spawners: the Drifter spawner honours a cancelled finalize; the Grazer, Wyrm and shadow spawners now ask NeoForge's spawn-position check, so other mods can veto them.
+- Left as noted: ClusterBiomeSource gives all Wastes without a running server (only matters to tools that read the biome source offline). The sweep-2 FIGHTS/SNAPS cleanup and the TODO in Destabilisation stay open.

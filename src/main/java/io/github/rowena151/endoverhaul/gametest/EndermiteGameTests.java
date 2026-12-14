@@ -39,7 +39,7 @@ public class EndermiteGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "mite_residue")
     public static void travelLeavesAnEndermiteBehind(GameTestHelper h) {
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
         var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
@@ -58,6 +58,30 @@ public class EndermiteGameTests {
         boolean lured = m.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof Endermites.PearlLure);
         h.assertTrue(lured, "an Endermite has no pearl lure");
         m.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mite_crowd")
+    public static void aCrowdedSpotLeavesNoMoreResidue(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean was = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        java.util.List<Endermite> mites = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.miteLocalCap() - 1; i++) {
+                Endermite m = h.spawn(EntityType.ENDERMITE, new BlockPos(1 + i % 3, 1, 1 + i / 3));
+                m.setNoAi(true);
+                mites.add(m);
+            }
+            Endermite last = Endermites.residue(h.getLevel(), at, 1.0); // one below the cap: still drawn
+            h.assertTrue(last != null, "a spot one below the cap drew no mite");
+            mites.add(last);
+            h.assertTrue(Endermites.residue(h.getLevel(), at, 1.0) == null, "a spot already crowded with mites drew another");
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+            mites.forEach(Endermite::discard);
+        }
         h.succeed();
     }
 
