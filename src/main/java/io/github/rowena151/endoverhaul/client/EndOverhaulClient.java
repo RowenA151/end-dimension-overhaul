@@ -88,6 +88,7 @@ public final class EndOverhaulClient {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
         GroveFog.register();
+        GroveAmbience.register();
         SkyRenderer.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
