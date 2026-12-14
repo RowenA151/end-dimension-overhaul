@@ -499,3 +499,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Coral Dust: a triple-charged Ascent plus Dust gives the longest Ascent (4x, never below the triple charge). The spec's "breath linger on splash potions" is deferred.
 - World gen: one patch of up to 6 per chunk, with a 50% chance at the Eyrie falling to 4% at the domain edge (the same per-chunk roll as Chain Posts), every coral inside the domain.
 - Deferred art: generated stand-in textures.
+
+## 2026-12-14: step 36g, the Stabilised Chorus plant
+- The stand-in is gone: ordinary chorus now always drops ordinary fruit. Stabilised Chorus Fruit comes from the Stabilised Chorus Plant, whose stems drop 0 to 1 fruit, as vanilla chorus does.
+- Growth rule: a flower in a fed spot (an active domain or a Heart's zone) grows one fixed candelabra. That is a trunk of 4 stems from End Stone, then a crown that puts out 4 arms at once (each goes out 1 block, then up 2 to a ripe flower), or none if anything is in the way. In that case it ripens where it stands and keeps its symmetry. A flower set anywhere but a straight trunk from End Stone ripens at once, so replanting on an arm can't multiply crowns. Each growth step has a 50% chance per random tick.
+- The stability is the place's: a stabilised flower planted on End Stone outside a domain turns into an ordinary chorus flower, while one on its own stem waits. An ordinary chorus flower rooted in End Stone becomes stabilised when it grows inside a domain, and that is how a player starts a crop.
+- The flower drops only when an entity breaks it (vanilla's rule), so cutting the root doesn't shower flowers.
+- World gen: one grown plant per chunk, with a 15% chance at the Eyrie falling to 2% at the domain edge, on End Stone with room to stand. Textures are recoloured vanilla chorus (stand-in art).
+- Deferred: the stabilised flower fires no CropGrowEvent of its own.

@@ -1064,6 +1064,31 @@ public final class SmokeTest {
             }
             require(patches >= 3, "only " + patches + " coral patches (" + coral + " coral) in the 81 chunks around the Eyrie");
         }));
+        add.accept(new Check("Stabilised Chorus stands grown in its symmetric shape around the Eyrie", () -> {
+            var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var gc = gl.cluster(0, 0);
+            int ge = gl.settings().endScale();
+            int x0 = gc.centerX() * ge, z0 = gc.centerZ() * ge;
+            var flower = io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_FLOWER.get();
+            var stem = io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_PLANT.get();
+            int plants = 0;
+            int trunk = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.stabilisedTrunk();
+            for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) {
+                var ch = end.getChunk((x0 >> 4) + cx, (z0 >> 4) + cz);
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                    int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                    var at = new BlockPos(ch.getPos().getMinBlockX() + x, top, ch.getPos().getMinBlockZ() + z);
+                    // A ripe arm tip: count the plant by its north arm, and check that arm's crown has all four.
+                    if (!end.getBlockState(at).is(flower)) continue;
+                    BlockPos crown = at.below(2).south();
+                    if (!end.getBlockState(crown).is(stem) || !end.getBlockState(crown.below(trunk)).is(stem)) continue;
+                    for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                        require(end.getBlockState(crown.relative(d).above(2)).is(flower), "a stabilised crown at " + crown + " lacks its " + d + " arm");
+                    plants++;
+                }
+            }
+            require(plants >= 1, "no grown Stabilised Chorus in the 81 chunks around the Eyrie");
+        }));
         add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
             var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());

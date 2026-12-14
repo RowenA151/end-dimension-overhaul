@@ -53,15 +53,7 @@ public final class ModItems {
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
-        // Chorus that grew in a living domain bears stabilised fruit (a stand-in source until its own plant, step 36).
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
-            if (!e.getState().is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) && !e.getState().is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) return;
-            var c = net.minecraft.world.phys.Vec3.atCenterOf(e.getPos());
-            if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(e.getLevel(), c.x, c.z)
-                    && !io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(e.getLevel(), c)) return; // a living domain, or a placed Heart's
-            for (var drop : e.getDrops())
-                if (drop.getItem().is(Items.CHORUS_FRUIT)) drop.setItem(new ItemStack(STABILISED_CHORUS_FRUIT.get(), drop.getItem().getCount()));
-        });
+        // Stabilised Chorus Fruit comes from its own plant (registry/ModChorus); ordinary chorus stays ordinary.
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 e.accept(VOID_TEARS_BOTTLE.get());
