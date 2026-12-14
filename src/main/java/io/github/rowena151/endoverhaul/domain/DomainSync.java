@@ -44,6 +44,7 @@ public final class DomainSync {
     }
 
     public static void send(ServerPlayer p, boolean active) {
+        if (p.connection == null || !p.connection.hasChannel(InDomain.TYPE)) return; // a test player, or a client without the mod
         PacketDistributor.sendToPlayer(p, new InDomain(active, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cloudMean(),
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.tideAmplitude()));
     }

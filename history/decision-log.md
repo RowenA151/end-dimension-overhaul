@@ -403,3 +403,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The drop handler runs at LOW priority, so a grave mod that cancels the drops wins. Items that other mods add later, at LOWEST, stay where the player fell.
 - Where it's found: 35% of First villages have one, uncharged, between the first two standing stones (`anchor.villageChance`). Decaying city vaults give one 8% of the time. A Nether Star offering's rare answer is now an anchor rather than three First Liquid. A diamond pickaxe mines it, and a mined anchor drops uncharged.
 - The art reuses vanilla's respawn anchor models for now.
+
+## Build decisions, 2026-12-14 (M5 step 35a, Dead Lattice pockets; calls made by Claude)
+- Step 35 ships in two parts. 35a is the player-made pockets; 35b is the Ancient City side frames and the fixed cold rooms.
+- A Rift Gate pair tuned with an Echo Shard no longer joins its two halves directly. A pearl at either half (in the End) takes you into the pair's own room in `endoverhaul:dead_lattice`, just inside that side's door. Each door leads out to its own side's half; if that half is gone, to the other half; then to where you came in; and last to world spawn. The room joins the two halves and holds whatever you leave in it.
+- The room is cold First architecture: a deepslate-brick hall 9 by 17 inside, two reinforced-deepslate doorways, two hanging soul lanterns, and a little sculk that never spreads. A reinforced shell closes it in, so nobody digs or walks out into the void.
+- Rooms are laid out on a grid 256 wide in the Dead Lattice dimension, `deadLattice.pocketSpacing` apart (1024 by default). A world keeps the spacing it had when its first pocket was made, so a config change never moves rooms. A room past the world border is refused.
+- No mob is carried into a pocket. A world-generated lattice link can't be tuned to one. A pair re-made with the Tuning Fork keeps the struck half's room (or else the other half's) and its tuning.
+- Phase and Spatial Anchoring in a pocket shift from where you came in: shifting down lands in the Overworld under that spot, and shifting up fizzles. That is the End-tier rule.
+- The sky is the Lattice's black void with no constellations and no Eye, and there's no music. A faint, low shrieker tone plays on arrival as the "single cold tone".

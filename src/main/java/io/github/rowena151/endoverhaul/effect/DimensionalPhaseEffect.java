@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.travel.PositionalTravel;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -55,14 +56,20 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
     /** Shift {@code entity} one step in {@code direction}; returns false if it fizzled. */
     public static boolean shift(ServerLevel from, Entity entity, int direction, double charge) {
         MinecraftServer server = from.getServer();
-        Optional<String> next = EndOverhaulConfig.scale().neighbour(from.dimension().location().toString(), direction);
-        ServerLevel to = next.map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))).orElse(null);
-        if (to == null) {
-            from.playSound(null, entity.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6F, 1.6F);
-            from.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
-            return false;
+        // The Dead Lattice is End-tier with no place of its own: a pocket shifts from where its traveller came in.
+        ServerLevel basis = from;
+        Vec3 at = entity.position();
+        if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(from)) {
+            var o = entity instanceof net.minecraft.server.level.ServerPlayer sp
+                    ? io.github.rowena151.endoverhaul.deadlattice.DeadLattice.cameFrom(server, sp) : Optional.<io.github.rowena151.endoverhaul.deadlattice.DeadLattice.Origin>empty();
+            if (o.isEmpty() || direction > 0) return fizzle(from, entity);
+            basis = o.get().level();
+            at = o.get().pos();
         }
-        var transition = PositionalTravel.to(from, to, entity, entity.position(), charge);
+        Optional<String> next = EndOverhaulConfig.scale().neighbour(basis.dimension().location().toString(), direction);
+        ServerLevel to = next.map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))).orElse(null);
+        if (to == null) return fizzle(from, entity);
+        var transition = PositionalTravel.to(basis, to, entity, at, charge);
         if (transition.isEmpty()) return false;
         from.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         from.playSound(null, entity.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
@@ -75,6 +82,12 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
             }
         }));
         return true;
+    }
+
+    private static boolean fizzle(ServerLevel from, Entity entity) {
+        from.playSound(null, entity.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6F, 1.6F);
+        from.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
+        return false;
     }
 
     public static boolean inLevel(Level level) {
