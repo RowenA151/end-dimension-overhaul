@@ -361,7 +361,7 @@ Biomes follow a distance-from-domain rule rather than noise, which makes the wor
 | End Wastes | Everywhere between clusters | Sparse floating islands over the void-tear ocean; default biome; First habitat; Decaying Cities | Core |
 | Chorus Grove | Inside domains | Dense chorus growth, reduced visibility; stabilised near the Roost | Core |
 | First Margin | Domain edges | Transitional; degrading wells, the First venturing in after a clearance | Committed |
-| Crystal Shelf | Outer Wastes | Large crystal formations, low-gravity pockets | Deferred |
+| Crystal Shelf | Outer Wastes | Large crystal formations, low-gravity pockets | Built (step 37) |
 | Void Kelp Forest | Deep Wastes | Void Drifter habitat; tall void-tendrils hanging from islands | Committed |
 | Inverted Shelf | Deep Wastes, rare | Gravity reversed locally; islands grow down from a ceiling layer | Deferred |
 

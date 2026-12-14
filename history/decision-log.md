@@ -527,3 +527,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Recipe: string, architectural fragment, string / rabbit hide, Echo Shard, rabbit hide / three rabbit hide. That is the vanilla Bundle's materials rather than a Bundle, because the Bundle is feature-flagged in 1.21.1. The Echo Shard gates it behind an Ancient City.
 - Machines' fake players can't use it (their ender chests are never saved). A crouched click on a Relay with the bundle in hand is the bundle's own deposit, so the bundle never goes into the Relay.
 - Best held in the main hand: with it in the off-hand, vanilla tries the main hand's item first (tooltip says so). Texture: a recoloured vanilla bundle (stand-in art).
+
+## 2026-12-14: step 37c, the Crystal Shelf (the one gravity biome)
+- Where: the outer Wastes, a band from 400 to 600 Overworld blocks past a domain's edge (`biomes.crystalShelf`; at or past `deepWastes` turns it off), between End Wastes and the Void Kelp Forest. It follows the same distance rule as the other biomes, so it is a ring, never noise. Old worlds that add this version get a seam there; existing worlds are out of scope.
+- Look: leaning spires of Shelf Crystal (stand-in: recoloured amethyst) on island End Stone, up to 3 a chunk (`shelf.spiresPerChunk`), each checked against the biome so the edge follows the biome, not the chunk.
+- Gravity is a bounded field, never a biome rule: 10% of spire chunks crown their tallest spire with a Drift Crystal (`shelf.driftChance`). Within 12 blocks of it (`shelf.fieldRadius`) living things get a quarter of normal gravity (`shelf.fieldGravity`, at least 0.05 so nothing floats away) and take no fall damage while drifting. The field is the crystal's point of interest, saved with its chunk, so it is "saved with the island group". Checked every 10 ticks, and every tick for anything falling fast toward one.
+- Only a grown crystal holds a field. Mined and placed again, it is a lamp, so players can't carry low-gravity pads around. Fields work only in the End and never inside a domain.
+- Cost: the POI scan runs only for entities within a few blocks of the Shelf band (pure lattice maths first).
+- Deferred: riders don't get the field (vanilla fires no tick event for passengers); items and projectiles keep normal gravity; the Inverted Shelf; final crystal art.

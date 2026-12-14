@@ -305,6 +305,18 @@ public final class ClientTour {
             STOPS.add(new Stop("drifter-close", List.of(end + "run tp @s " + (x + 23) + " 1.2 " + (z - 1) + " facing " + (x + 26) + " -0.5 " + (z - 2)), 60));
             break;
         }
+        // The Crystal Shelf: spires on an outer-Wastes island, seen from just off its edge.
+        var srnd = new java.util.Random(23);
+        for (int i = 0; i < 20000; i++) {
+            int x = srnd.nextInt(400000) - 200000, z = srnd.nextInt(400000) - 200000;
+            if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                    != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
+            if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 60) continue;
+            STOPS.add(new Stop("biome-shelf-arrive", List.of(end + "run tp @s " + x + " 120 " + z), 200));
+            STOPS.add(new Stop("biome-shelf", List.of(end + "positioned " + x + " 0 " + z + " positioned over motion_blocking run tp @s ~-18 ~9 ~-18 facing ~ ~2 ~"), 100));
+            break;
+        }
     }
 
     /** The First's small frame in the nearest Ancient City, then the city's cold room and its mural. */
