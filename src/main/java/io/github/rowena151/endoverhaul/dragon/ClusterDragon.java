@@ -1,0 +1,104 @@
+package io.github.rowena151.endoverhaul.dragon;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.CellPos;
+import io.github.rowena151.endoverhaul.mixin.EnderDragonAccessor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * One cluster's dragon: vanilla's model, sounds and attacks, flying around its own perch instead of the End's origin.
+ * It belongs to a lattice cell and reports its death to {@link ClusterFights}, which owns the fight around it.
+ */
+public class ClusterDragon extends EnderDragon {
+    private CellPos cell = new CellPos(0, 0);
+    private int crystals;
+    private long crystalsCountedAt = Long.MIN_VALUE;
+
+    public ClusterDragon(EntityType<? extends EnderDragon> type, Level level) {
+        super(type, level);
+    }
+
+    public CellPos cell() {
+        return cell;
+    }
+
+    public void setCell(CellPos cell) {
+        this.cell = cell;
+    }
+
+    /** Live crystals on this perch's pillars, counted at most once a second. */
+    public int crystalsAlive() {
+        long now = level().getGameTime();
+        if (now - crystalsCountedAt >= 20) {
+            BlockPos o = getFightOrigin();
+            int r = EndOverhaulConfig.pillarRing() + 12;
+            crystals = level().getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(r, 96, r)).size();
+            crystalsCountedAt = now;
+        }
+        return crystals;
+    }
+
+    /** Vanilla's 24 flight nodes (rings of 60, 40 and 20), centered on the perch and never below it. */
+    @Override
+    public int findClosestNode() {
+        Node[] nodes = ((EnderDragonAccessor) this).endoverhaul$nodes();
+        if (nodes[0] == null) {
+            BlockPos o = getFightOrigin();
+            for (int i = 0; i < 24; i++) {
+                int up = 5, x, z;
+                if (i < 12) {
+                    x = Mth.floor(60.0F * Mth.cos(2.0F * (-(float) Math.PI + (float) (Math.PI / 12) * i)));
+                    z = Mth.floor(60.0F * Mth.sin(2.0F * (-(float) Math.PI + (float) (Math.PI / 12) * i)));
+                } else if (i < 20) {
+                    x = Mth.floor(40.0F * Mth.cos(2.0F * (-(float) Math.PI + (float) (Math.PI / 8) * (i - 12))));
+                    z = Mth.floor(40.0F * Mth.sin(2.0F * (-(float) Math.PI + (float) (Math.PI / 8) * (i - 12))));
+                    up += 10;
+                } else {
+                    x = Mth.floor(20.0F * Mth.cos(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * (i - 20))));
+                    z = Mth.floor(20.0F * Mth.sin(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * (i - 20))));
+                }
+                int ground = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(o.getX() + x, 0, o.getZ() + z)).getY();
+                int y = Math.max(o.getY() + 10, ground + up);
+                nodes[i] = new Node(o.getX() + x, y, o.getZ() + z);
+            }
+            int[] adj = ((EnderDragonAccessor) this).endoverhaul$nodeAdjacency();
+            int[] vanilla = {6146, 8197, 8202, 16404, 32808, 32848, 65696, 131392, 131712, 263424, 526848, 525313, 1581057, 3166214,
+                    2138120, 6373424, 4358208, 12910976, 9044480, 9706496, 15216640, 13688832, 11763712, 8257536};
+            System.arraycopy(vanilla, 0, adj, 0, 24);
+        }
+        return findClosestNode(getX(), getY(), getZ());
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        boolean killed = reason == RemovalReason.KILLED && !isRemoved();
+        super.remove(reason);
+        if (killed && level() instanceof ServerLevel server) ClusterFights.onKilled(server, this);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putLong("Cell", cell.key());
+        BlockPos o = getFightOrigin();
+        tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        cell = CellPos.fromKey(tag.getLong("Cell"));
+        int[] p = tag.getIntArray("Perch");
+        if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
+    }
+}

@@ -139,6 +139,16 @@ public final class ClientTour {
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
                 "effect give @s minecraft:slow_falling infinite 0 true",
                 ow1 + "tp @s " + (ox + 8.5) + " " + (gy + 1) + " " + (oz - 17.5) + " 0 25"), 120));
+        // M3: the spawn cluster's arena and its dragon (only a non-spectator wakes it).
+        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        String wake = end + "endoverhaul dragon " + c.cell().i() + " " + c.cell().j() + " spawn";
+        String face = "execute in minecraft:the_end at @e[type=endoverhaul:cluster_dragon,limit=1] run tp @s ~-22 ~8 ~-22 facing entity @e[type=endoverhaul:cluster_dragon,limit=1]";
+        STOPS.add(new Stop("dragon-arena", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s",
+                "gamemode creative @s", "effect give @s minecraft:slow_falling infinite 0 true", "effect give @s minecraft:night_vision infinite 0 true",
+                end + "tp @s " + (perch[0] - 45.5) + " " + 120 + " " + (perch[1] - 45.5) + " -45 30", wake), 400));
+        STOPS.add(new Stop("dragon-near", List.of(wake, face), 60));
+        STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
+        STOPS.add(new Stop("perch", List.of(end + "tp @s " + (perch[0] - 12.5) + " " + 80 + " " + (perch[1] - 12.5) + " -45 35"), 100));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
                 "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);

@@ -9,7 +9,12 @@
     "MapItemSavedDataInvoker",
     "StructurePieceInvoker",
     "StrongholdPortalRoomMixin",
-    "VaultServerDataInvoker"
+    "VaultServerDataInvoker",
+    "EnderDragonAccessor",
+    "DragonPhaseOriginMixin",
+    "DragonLandingApproachMixin",
+    "DragonHoldingPatternMixin",
+    "EndCrystalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

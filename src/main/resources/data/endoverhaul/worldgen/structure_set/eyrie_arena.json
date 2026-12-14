@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "endoverhaul:cluster",
+    "salt": 2200,
+    "satellite": -1,
+    "scale": 8
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:eyrie_arena",
+      "weight": 1
+    }
+  ]
+}

@@ -41,6 +41,7 @@ public final class EndOverhaulConfig {
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
+    private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
@@ -154,6 +155,16 @@ public final class EndOverhaulConfig {
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         b.pop();
+
+        b.comment("Each cluster's dragon and its fight.").push("dragon");
+        PERCH_OFFSET = b.comment("The perch sits this many End blocks south of the Eyrie center, clear of the arrival room.")
+                .defineInRange("perchOffset", 56, 32, 80);
+        PILLAR_COUNT = b.comment("Obsidian pillars with End Crystals around the perch.").defineInRange("pillarCount", 10, 0, 20);
+        PILLAR_RING = b.comment("Radius of the pillar ring around the perch.").defineInRange("pillarRing", 30, 16, 40);
+        ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
+                .defineInRange("arenaRadius", 256, 64, 1024);
+        DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -252,6 +263,11 @@ public final class EndOverhaulConfig {
     public static int riftLeashRadius() { return safe(RIFT_LEASH_RADIUS, 10); }
     public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
     public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
+    public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
+    public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
+    public static int pillarRing() { return safe(PILLAR_RING, 30); }
+    public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
+    public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {

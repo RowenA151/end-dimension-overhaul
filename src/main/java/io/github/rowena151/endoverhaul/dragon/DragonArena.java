@@ -1,0 +1,40 @@
+package io.github.rowena151.endoverhaul.dragon;
+
+import io.github.rowena151.endoverhaul.lattice.CellPos;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Where a cluster's fight happens, in End blocks: the perch the dragon lands on (south of the Eyrie center, clear of the
+ * arrival room and its ring of Rift Gate halves) and the ring of crystal pillars around it. Pure, so it unit tests.
+ */
+public final class DragonArena {
+    private DragonArena() {}
+
+    /** One pillar: offset from the perch, radius, height of its top above the perch floor, and whether it is caged. */
+    public record Pillar(int dx, int dz, int radius, int height, boolean caged) {}
+
+    /** End x, z of the perch of cluster {@code c}. */
+    public static int[] perch(Cluster c, int endScale, int offset) {
+        return new int[] {c.centerX() * endScale, c.centerZ() * endScale + offset};
+    }
+
+    /** The cluster's pillars, fixed per world seed and cell. Heights run 22 to 22 + 3 × (count − 1), shuffled. */
+    public static List<Pillar> pillars(long seed, CellPos cell, int count, int ring) {
+        Random r = new Random(seed ^ (cell.key() * 0x9E3779B97F4A7C15L) ^ 0x5DEECE66DL);
+        List<Integer> heights = new ArrayList<>();
+        for (int i = 0; i < count; i++) heights.add(22 + 3 * i);
+        java.util.Collections.shuffle(heights, r);
+        double start = r.nextDouble() * Math.PI * 2;
+        List<Pillar> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double a = start + Math.PI * 2 * i / count;
+            int h = heights.get(i);
+            int radius = 2 + (h - 22) / 9; // taller pillars are thicker, like vanilla's
+            out.add(new Pillar((int) Math.round(Math.cos(a) * ring), (int) Math.round(Math.sin(a) * ring), radius, h, h <= 25));
+        }
+        return out;
+    }
+}

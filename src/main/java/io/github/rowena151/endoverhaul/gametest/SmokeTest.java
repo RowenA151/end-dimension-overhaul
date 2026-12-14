@@ -77,6 +77,8 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Wastes midway between clusters are mostly void", () -> {
             Cluster other = l.cluster(1, 0);
+        // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
+        var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             int land = 0;
             for (int dx = -2; dx <= 2; dx++)
@@ -304,6 +306,8 @@ public final class SmokeTest {
 
         add.accept(new Check("void tears ocean fills the End below y 0", () -> {
             Cluster other = l.cluster(1, 0);
+        // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
+        var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
             for (int y : new int[] {-1, -20, -47}) {
@@ -317,6 +321,68 @@ public final class SmokeTest {
                     net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end), new net.minecraft.world.phys.Vec3(8000.5, -2, 8000.5), 1.0).orElseThrow();
             require(t.newLevel() == ow && (int) Math.floor(t.pos().x) == 1000 && (int) Math.floor(t.pos().z) == 1000, "landed at " + t.pos());
             require(t.pos().y > ow.getSeaLevel() - 20, "landed underground at " + t.pos());
+        }));
+
+        // M3: one dragon and one fight per cluster.
+        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(spawn, e,
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        add.accept(new Check("the Eyrie has a perch with a bedrock post and a ring of pillars with End Crystals", () -> {
+            int ring = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() + 6;
+            for (int cx = (perch[0] - ring) >> 4; cx <= (perch[0] + ring) >> 4; cx++)
+                for (int cz = (perch[1] - ring) >> 4; cz <= (perch[1] + ring) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            int y = top(end, perch[0], perch[1]);
+            require(end.getBlockState(new BlockPos(perch[0], y, perch[1])).is(net.minecraft.world.level.block.Blocks.BEDROCK),
+                    "no bedrock post on the perch at " + perch[0] + "," + y + "," + perch[1]);
+            int crystals = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
+                    new net.minecraft.world.phys.AABB(perch[0], end.getMinBuildHeight(), perch[1], perch[0], end.getMaxBuildHeight(), perch[1])
+                            .inflate(ring, 0, ring)).size();
+            int want = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount();
+            require(crystals == want, crystals + " crystals around the perch, expected " + want);
+        }));
+        Cluster other = l.cluster(1, 0);
+        // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
+        var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];
+        add.accept(new Check("two clusters have two dragons, each flying around its own perch", () -> {
+            var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, true);
+            var b = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, other, true);
+            require(a != null && b != null && a != b && !a.getUUID().equals(b.getUUID()), "dragons " + a + " / " + b);
+            dragons[0] = a;
+            dragons[1] = b;
+            require(a.cell().equals(spawn.cell()) && b.cell().equals(other.cell()), "cells " + a.cell() + " / " + b.cell());
+            require(io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, false) == a, "a second call made another dragon");
+            for (var d : List.of(a, b)) {
+                d.findClosestNode();
+                var o = d.getFightOrigin();
+                for (var n : ((io.github.rowena151.endoverhaul.mixin.EnderDragonAccessor) d).endoverhaul$nodes()) {
+                    double dx = n.x - o.getX(), dz = n.z - o.getZ();
+                    require(Math.sqrt(dx * dx + dz * dz) <= 61, "node " + n + " is " + Math.round(Math.sqrt(dx * dx + dz * dz)) + " from perch " + o);
+                    require(n.y > o.getY(), "node " + n + " below the perch " + o);
+                }
+            }
+            int[] p2 = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(other, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+            require(a.getFightOrigin().getX() == perch[0] && a.getFightOrigin().getZ() == perch[1], "spawn dragon origin " + a.getFightOrigin());
+            require(b.getFightOrigin().getX() == p2[0] && b.getFightOrigin().getZ() == p2[1], "other dragon origin " + b.getFightOrigin());
+        }));
+        add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
+            var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
+            require(a != null, "spawn dragon missing");
+            a.kill();
+            io.github.rowena151.endoverhaul.dragon.ClusterFights.flushSnaps(end);
+            var domains = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
+            long now = end.getGameTime();
+            require(domains.touch(spawn.cell(), now).state() == io.github.rowena151.endoverhaul.domain.DomainState.SLAIN, "spawn domain not slain");
+            require(domains.touch(other.cell(), now).state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "other domain changed");
+            require(dragons[1] != null && dragons[1].isAlive() && !dragons[1].isRemoved(), "other dragon gone");
+            require(io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, false) == null, "a slain domain kept a dragon");
+            var net = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+            for (Satellite s : spawn.satellites()) {
+                var id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);
+                require(net.pair(id).map(p -> !p.chained()).orElse(false), "link of satellite " + s + " still chained");
+                int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
+                        "Eyrie half of satellite " + s + " still shows chains");
+            }
         }));
 
         int pass = 0;
