@@ -120,7 +120,7 @@ public class WellGameTests {
         h.assertTrue(be.members().size() == n, "the census did not fill the village: " + be.members().size() + " of " + n);
         TheFirst stranger = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
         stranger.setWell(h.absolutePos(HEART));
-        TheFirst member = h.getLevel().getEntity(be.members().iterator().next()) instanceof TheFirst f ? f : null;
+        TheFirst member = be.first(h.getLevel()).stream().findFirst().orElse(null);
         h.assertTrue(member != null && !member.canBeLeashed(), "a First can be leashed");
         member.discard(); // led off and lost from sight
         be.count(h.getLevel());
@@ -134,7 +134,9 @@ public class WellGameTests {
         WellHeartBlockEntity be = well(h);
         int start = be.population();
         be.count(h.getLevel());
-        TheFirst f = (TheFirst) h.getLevel().getEntity(be.members().iterator().next());
+        // One of its First that is here (a member placed in a far chunk may not be found by UUID).
+        TheFirst f = be.first(h.getLevel()).stream().findFirst().orElse(null);
+        h.assertTrue(f != null, "the census placed none of the village's First nearby");
         f.kill();
         h.assertTrue(be.population() == start - 1, "a kill did not make the village smaller: " + be.population());
         int before = be.population();

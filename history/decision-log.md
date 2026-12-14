@@ -507,3 +507,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The flower drops only when an entity breaks it (vanilla's rule), so cutting the root doesn't shower flowers.
 - World gen: one grown plant per chunk, with a 15% chance at the Eyrie falling to 2% at the domain edge, on End Stone with room to stand. Textures are recoloured vanilla chorus (stand-in art).
 - Deferred: the stabilised flower fires no CropGrowEvent of its own.
+
+## 2026-12-14: step 37a, the End Brewer
+- A living brewing stand (stand-in model: a glass bulb on three legs, with its liquid in the potion's colour). Feed it one ingredient and it brews at once with no base. The ingredient is mixed into an Awkward Potion, or failing that a Water Bottle (Fermented Spider Eye gives Weakness). Awkward, Mundane and Thick don't count as brews. Modded brewing mixes work.
+- A brew takes 20 s (`brewer.brewTicks`). It keeps still and fizzes in the potion's effect colour, which is its living demonstration; it does not apply the effects to itself. It then holds 3 clumps, and an empty hand takes them one at a time.
+- Potion Clump: eaten (16 ticks), it works as the potion. A clump plus a glass bottle in a crafting grid gives a Bottled Clump, whose lasting effects last 1.5x as long (`brewer.bottleFactor`). This is the spec's "glass bottle on a clump" without a new GUI. A brewing stand makes the Bottled Clump splash (gunpowder) or lingering (dragon's breath).
+- Kept like a pet: saved, never despawns, and out of the spawn cap. It takes a lead (vanilla rules).
+- Habitat: each First village's Well Heart places 1 Brewer by the well once (`brewer.villageBrewers`), retrying at the next few censuses if the ground won't take it. A Brewer that is killed is not replaced: killing one removes infrastructure from the village.
+- Drops: Brewer Residue (1 to 2). Residue plus a glass bottle gives an Awkward Potion, the minor crafting component.
+- Deferred: llama-style caravan lead-links, the JADE hover (current potion and mL), the final model.

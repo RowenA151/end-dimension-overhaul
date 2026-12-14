@@ -54,9 +54,11 @@ public class WyrmGameTests {
     public static void aNourishedWyrmShedsPhantomMembrane(GameTestHelper h) {
         BlockPos heart = heart(h);
         Wyrm w = wyrm(h, 3);
+        w.setPersistenceRequired(); // a wild one would despawn with a far-off player (another test's) in the level
         w.setShedTicks(3);
         h.succeedWhen(() -> {
-            h.assertTrue(membranes(h, w) > 0, "a nourished Wyrm shed no scale");
+            h.assertTrue(membranes(h, w) > 0, "a nourished Wyrm shed no scale (alive " + w.isAlive() + ", shedTicks " + w.shedTicks() + ", fed "
+                    + io.github.rowena151.endoverhaul.entity.BreathGrazer.nourishing(h.getLevel(), w.position()) + ", at " + w.blockPosition() + ")");
             h.assertTrue(w.isAlive() && w.shedTicks() > 3, "the Wyrm died, or its next shed is not ahead");
             unheart(h, heart);
             clearMembranes(h, w.position());
@@ -69,6 +71,7 @@ public class WyrmGameTests {
         Wyrm w = wyrm(h, 3);
         w.setShedTicks(2);
         h.assertFalse(w.shouldBeSaved(), "a wild Wyrm would be saved");
+        w.setPersistenceRequired();
         h.runAfterDelay(20, () -> {
             try {
                 h.assertTrue(membranes(h, w) == 0, "a starving Wyrm shed a scale");
@@ -82,6 +85,7 @@ public class WyrmGameTests {
     @GameTest(template = "empty5", batch = "wyrm_burst")
     public static void aPlayerTooCloseIsPushedOffUnharmed(GameTestHelper h) {
         Wyrm w = wyrm(h, 2);
+        w.setPersistenceRequired();
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(w.getX() + 1.2, w.getY(), w.getZ(), 0, 0);
@@ -100,6 +104,7 @@ public class WyrmGameTests {
         // NoAI too: the fall must not depend on its AI (and its kill drops nothing without a player, so the scales are the shed).
         Wyrm w = wyrm(h, 4);
         w.setNoAi(true);
+        w.setPersistenceRequired();
         w.fall();
         h.assertTrue(w.isFalling() && !w.isNoGravity(), "a falling Wyrm still floats");
         Vec3 at = w.position();

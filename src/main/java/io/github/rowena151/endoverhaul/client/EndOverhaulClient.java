@@ -50,6 +50,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), VoidDrifterRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), BreathGrazerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), WyrmRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), EndBrewerRenderer::new);
     }
 
     @SubscribeEvent
@@ -63,6 +64,14 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(WyrmModel.LAYER, WyrmModel::createLayer);
+        e.registerLayerDefinition(EndBrewerModel.LAYER, EndBrewerModel::createLayer);
+    }
+
+    @SubscribeEvent
+    static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) {
+        // A potion clump takes its potion's colour on its overlay layer.
+        e.register((stack, layer) -> layer != 1 ? -1 : 0xFF000000 | stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                net.minecraft.world.item.alchemy.PotionContents.EMPTY).getColor(), io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get());
     }
 
     @SubscribeEvent
