@@ -29,6 +29,13 @@ public final class ModRelay {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
     public static final DeferredRegister<StructureType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
+
+    /** The deposit order of a player's personal pool (their ender chest), kept through death like the chest. */
+    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<java.util.List<Integer>>> PERSONAL_ORDER =
+            ATTACHMENTS.register("relay_order", () -> net.neoforged.neoforge.attachment.AttachmentType.<java.util.List<Integer>>builder(() -> new java.util.ArrayList<>())
+                    .serialize(com.mojang.serialization.Codec.INT.listOf().xmap(java.util.ArrayList::new, l -> l)).copyOnDeath().build());
 
     /** Generated, never crafted: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
@@ -46,6 +53,7 @@ public final class ModRelay {
         ITEMS.register(bus);
         TYPES.register(bus);
         PIECES.register(bus);
+        ATTACHMENTS.register(bus);
         EnderRelays.register();
         VillageRelays.register();
     }

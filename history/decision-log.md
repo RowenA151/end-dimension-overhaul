@@ -331,3 +331,12 @@ Decided by Claude on Rowen's instruction (reason after each)
   - Relay shrines keep 96 blocks clear of gates.
   - The config section is `latticeGates`.
 - Not yet: End Cities in the Wastes don't avoid gates. That is rare, since a city needs land, and a city over a gate leaves the gate island intact under its own blocks.
+
+## Build decisions, 2026-12-14 (review sweep 3 fixes; calls made by Claude)
+- A Relay gives back the latest deposit even from a hand-arranged ender chest. Each pool keeps its deposit order: the personal one on the player (kept through death, like the chest), the communal one with the domain's pool. With no recorded deposits left, a take falls back to the highest slot.
+- Post replanting never loads a neighbouring chunk to check the ground; a column on an unloaded edge is skipped.
+- M4's deferrals are tracked as row 28a in docs/15.
+- The Cracked Vault is unbreakable in survival, like the vault, so one player can't wipe it for everyone. Machine fake players can't open it.
+- Relay shrines keep 4 chunks clear of End Cities (exclusion zone).
+- An altar is only placed into open air.
+- Flagged to Rowen, not changed: village Relays give players who have never been to the End their ender chest's 27 slots early. Village Relays can be turned off with `relay.villageWeight` 0.

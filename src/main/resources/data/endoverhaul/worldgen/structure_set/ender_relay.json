@@ -3,7 +3,11 @@
     "type": "minecraft:random_spread",
     "salt": 52817361,
     "spacing": 20,
-    "separation": 8
+    "separation": 8,
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 4
+    }
   },
   "structures": [
     {

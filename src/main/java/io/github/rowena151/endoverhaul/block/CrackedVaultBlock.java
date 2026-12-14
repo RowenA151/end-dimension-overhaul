@@ -75,7 +75,7 @@ public class CrackedVaultBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof CrackedVaultBlockEntity v)
+        if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer) && level.getBlockEntity(pos) instanceof CrackedVaultBlockEntity v)
             v.open(sl, sp, state.getValue(FACING));
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

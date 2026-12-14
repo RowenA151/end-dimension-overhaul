@@ -47,6 +47,7 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 26 | Domain and Decaying city variants via processors | 1 | Same city, two states, chosen by registry |
 | 27 | Loot overhaul, Void Enchantments on held item, one-time altars | 26 | Sharpness VI by right-click; Mending excluded |
 | 28 | Ender Relay with domain scoping | 1 | Two players in one domain share a pool; outside they don't |
+| 28a | M4 follow-ups (deferred while building M4; see history/decision-log.md) | 26–28 | Decaying Cities: void-tear pools, First architecture, First Liquid, architectural fragments and ground fragment blocks in their loot, shellless shulkers, tilted ships; runtime decay of already generated Domain Cities; altar crystal colours per enchantment; the Ender Bundle; the Drifting Ender Eye in the Eyrie Vault (with step 30); End Cities keeping clear of Lattice Gates |
 | M5 | The First |  |  |
 | 29 | Lattice Gate + Lattice dimension (fixed position, virtual travel, skybox, the Eye) | 1 | Cross 200,000 End blocks with no chunk loading |
 | 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest Lattice Gate |
