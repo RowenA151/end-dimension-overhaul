@@ -1,0 +1,86 @@
+package io.github.rowena151.endoverhaul.entity;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Drifters appear on the void-tear ocean near players in the End, in loaded chunks only, up to a cap per player
+ * (higher in the Void Kelp Forest). They are ethereal, so they come and go with the player rather than being saved.
+ */
+public final class DrifterSpawner {
+    private DrifterSpawner() {}
+
+    public static final ResourceKey<Biome> KELP_FOREST = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
+
+    public static void onLevelTick(LevelTickEvent.Post e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+        int interval = EndOverhaulConfig.drifterInterval();
+        if (level.getGameTime() % interval != 0 || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) return;
+        for (ServerPlayer p : level.players()) if (!p.isSpectator()) trySpawnNear(level, p);
+    }
+
+    @Nullable
+    public static VoidDrifter trySpawnNear(ServerLevel level, ServerPlayer p) {
+        return trySpawnNear(level, p, true);
+    }
+
+    /**
+     * One attempt near {@code p}; returns the Drifter spawned, or null. {@code tickingOnly} false lets a test that
+     * runs before the server ticks (no chunk is entity-ticking yet) spawn into merely loaded chunks.
+     */
+    @Nullable
+    public static VoidDrifter trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
+        int range = EndOverhaulConfig.drifterRange();
+        int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap();
+        int near = level.getEntitiesOfClass(VoidDrifter.class, new AABB(p.blockPosition()).inflate(range, 128, range)).size();
+        if (near >= Math.max(cap, kelp)) return null;
+        RandomSource r = level.random;
+        double angle = r.nextDouble() * Math.PI * 2, dist = range / 4.0 + r.nextDouble() * range * 0.75;
+        int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
+        BlockPos column = new BlockPos(x, 0, z);
+        if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return null; // loaded border chunks would freeze it
+        BlockPos surface = surface(level, x, z);
+        if (surface == null) return null;
+        // Denser in the Void Kelp Forest: the cap is the spawn spot's.
+        if (near >= (level.getBiome(surface).is(KELP_FOREST) ? kelp : cap)) return null;
+        VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(level);
+        if (d == null) return null;
+        d.setLarge(r.nextDouble() < EndOverhaulConfig.drifterLargeShare());
+        double y = surface.getY() + level.getFluidState(surface).getHeight(level, surface) - (d.isLarge() ? 0.35 : 1.2);
+        d.moveTo(x + 0.5, y, z + 0.5, r.nextFloat() * 360.0F, 0.0F);
+        if (!level.noCollision(d) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(d, level, MobSpawnType.NATURAL)) return null;
+        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(d, level, level.getCurrentDifficultyAt(surface), MobSpawnType.NATURAL, null);
+        level.addFreshEntity(d);
+        return d;
+    }
+
+    /** The top void-tear block of a column with at least two blocks of tears and room above; null if none. */
+    @Nullable
+    public static BlockPos surface(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+        for (int y = m.getY(); y > level.getMinBuildHeight(); y--) {
+            m.setY(y);
+            if (!VoidDrifter.isTears(level.getFluidState(m))) continue;
+            BlockPos top = m.immutable();
+            boolean deep = VoidDrifter.isTears(level.getFluidState(top.below()));
+            boolean open = level.getBlockState(top.above()).isAir() && level.getBlockState(top.above(2)).isAir();
+            return deep && open ? top : null;
+        }
+        return null;
+    }
+}
