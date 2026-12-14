@@ -66,6 +66,12 @@ public final class EndOverhaulClient {
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());
+            // The Draconic Compass turns like a lodestone compass towards the target the server keeps on it.
+            net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRACONIC_COMPASS.get(),
+                    ResourceLocation.withDefaultNamespace("angle"), new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> {
+                        var t = stack.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
+                        return t == null ? null : t.target().orElse(null);
+                    }));
         });
     }
 }

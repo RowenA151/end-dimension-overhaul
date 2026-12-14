@@ -82,5 +82,7 @@
   "tooltip.endoverhaul.wing_membrane": "Torn from a dragon's wing",
   "message.endoverhaul.vault_sealed": "The dragon sits on its hoard",
   "block.endoverhaul.dragon_heart": "Dragon Heart",
-  "effect.endoverhaul.destabilised": "Destabilised"
+  "effect.endoverhaul.destabilised": "Destabilised",
+  "item.endoverhaul.draconic_compass": "Draconic Compass",
+  "tooltip.endoverhaul.draconic_compass": "Points to the nearest living dragon in the End"
 }

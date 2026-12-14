@@ -54,6 +54,8 @@ public final class EndOverhaulConfig {
             RESUMMON_CRYSTALS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> DESTABILISE_FATES;
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
+    private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
+    private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
             "endoverhaul:wyrm=24000:fall");
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
@@ -243,6 +245,15 @@ public final class EndOverhaulConfig {
         DESTABILISE_FATES = b.comment("Entity type = grace in ticks : fate (die, shed, fall). Only creatures in a dead domain are destabilised; the clock starts when the domain died.")
                 .defineListAllowEmpty("fates", DEFAULT_FATES, () -> "minecraft:shulker=168000:shed", o -> o instanceof String s && s.contains("=") && s.contains(":"));
         b.pop();
+
+        b.comment("The dragon egg: dropped by the first kill, it pulses in the offhand and makes the Draconic Compass.").push("egg");
+        FIRST_KILL_EGG = b.comment("A cluster's first kill drops a dragon egg with the rest of its rewards.").define("firstKillEgg", true);
+        SENSE_CELLS = b.comment("How many lattice cells around you the egg and the compass search for a living dragon.").defineInRange("senseCells", 2, 1, 16);
+        PULSE_NEAR = b.comment("Within this many blocks of a living dragon the egg pulses at its fastest.").defineInRange("pulseNear", 64, 8, 4096);
+        PULSE_FAR = b.comment("Beyond this many blocks the egg pulses at its slowest (about half a cell, so it quickens over a whole journey).").defineInRange("pulseFar", 16000, 64, 262144);
+        PULSE_FASTEST = b.comment("Ticks between pulses at its fastest.").defineInRange("pulseFastest", 8, 2, 200);
+        PULSE_SLOWEST = b.comment("Ticks between pulses at its slowest.").defineInRange("pulseSlowest", 80, 2, 1200);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -381,6 +392,12 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    public static boolean firstKillEgg() { return safeB(FIRST_KILL_EGG, true); }
+    public static int senseCells() { return safe(SENSE_CELLS, 2); }
+    public static int pulseNear() { return safe(PULSE_NEAR, 64); }
+    public static int pulseFar() { return Math.max(pulseNear() + 1, safe(PULSE_FAR, 16000)); }
+    public static int pulseFastest() { return safe(PULSE_FASTEST, 8); }
+    public static int pulseSlowest() { return Math.max(pulseFastest(), safe(PULSE_SLOWEST, 80)); }
     /** Never more than there are pillars, or no resummon could ever happen. */
     public static int resummonCrystals() { return Math.max(1, Math.min(safe(RESUMMON_CRYSTALS, 4), Math.max(1, pillarCount()))); }
     public static int heartRadius() { return safe(HEART_RADIUS, 48); }
