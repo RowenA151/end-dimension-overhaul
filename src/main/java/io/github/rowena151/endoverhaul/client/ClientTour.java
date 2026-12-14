@@ -162,8 +162,37 @@ public final class ClientTour {
         STOPS.add(new Stop("sky-zenith", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 0 -90"), 60));
         // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
+        if (only == null || only.isBlank() || "city".startsWith(only) || only.startsWith("city")) cityStops(server, l, c, end);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
+    }
+
+    /** A Domain City near the spawn Eyrie, and a Decaying one near a neighbouring domain marked long dead. */
+    private static void cityStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster spawn, String end) {
+        ServerLevel the = server.getLevel(Level.END);
+        int e = l.settings().endScale();
+        Cluster dead = l.cluster(spawn.cell().i() + 1, spawn.cell().j());
+        server.submit(() -> io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).setState(dead.cell(),
+                io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
+                the.getGameTime() - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L)).join();
+        var city = the.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+        for (Cluster k : List.of(spawn, dead)) {
+            var found = the.getChunkSource().getGenerator().findNearestMapStructure(the, net.minecraft.core.HolderSet.direct(city),
+                    new BlockPos(k.centerX() * e, 64, k.centerZ() * e), 64, false);
+            if (found == null) continue;
+            var start = the.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), city.value(),
+                    the.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS));
+            if (start == null || !start.isValid()) continue;
+            var box = start.getBoundingBox();
+            var mid = box.getCenter();
+            int r = Math.max(box.getXSpan(), box.getZSpan());
+            String look = " facing " + mid.getX() + " " + mid.getY() + " " + mid.getZ();
+            String name = k == spawn ? "city-domain" : "city-decaying";
+            STOPS.add(new Stop(name, List.of("gamemode spectator @s", "time set 6000",
+                    end + "tp @s " + (mid.getX() - r * 0.7) + " " + (box.maxY() + 10) + " " + (mid.getZ() - r * 0.7) + look), 400));
+            STOPS.add(new Stop(name + "-close", List.of(end + "tp @s " + (mid.getX() - 14) + " " + (box.minY() + 18) + " " + (mid.getZ() - 14) + look), 200));
+        }
     }
 
     private static int gateY(ServerLevel level, int x, int z) {
