@@ -11,6 +11,15 @@
       ]
     },
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:drifting_ender_eye"
+        }
+      ]
+    },
+    {
       "rolls": 2,
       "entries": [
         {

@@ -26,7 +26,9 @@
     "EndCityPlacementMixin",
     "EndCityPieceMixin",
     "EndCityStructureMixin",
-    "DragonDeathRoarMixin"
+    "DragonDeathRoarMixin",
+    "EyeOfEnderAccessor",
+    "EyeOfEnderLandingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
