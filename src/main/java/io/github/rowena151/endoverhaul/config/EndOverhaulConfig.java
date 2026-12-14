@@ -59,6 +59,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
+    private static final ModConfigSpec.BooleanValue CITY_ALTARS;
     private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
@@ -298,6 +299,7 @@ public final class EndOverhaulConfig {
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
+        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         b.pop();
 
@@ -480,6 +482,7 @@ public final class EndOverhaulConfig {
     public static double cityElytraDurability() { return safeD(CITY_ELYTRA_LEFT, 0.2); }
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
     public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
+    public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }

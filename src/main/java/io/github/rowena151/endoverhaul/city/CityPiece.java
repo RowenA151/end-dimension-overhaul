@@ -5,4 +5,7 @@ public interface CityPiece {
     CityState endoverhaul$cityState();
 
     void endoverhaul$setCityState(CityState state);
+
+    /** Whether this is the city's first base floor, the one that holds its altar (the house towers reuse the template). */
+    boolean endoverhaul$holdsAltar();
 }

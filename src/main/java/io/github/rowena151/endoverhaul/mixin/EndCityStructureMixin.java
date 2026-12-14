@@ -17,10 +17,12 @@ public abstract class EndCityStructureMixin {
     @Inject(method = "generatePieces", at = @At("HEAD"))
     private void endoverhaul$decide(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
         EndCities.LAYING_OUT.set(EndCities.stateAt(context.seed(), start.getX(), start.getZ(), EndCities.gameTime()));
+        EndCities.ALTAR_UNCLAIMED.set(Boolean.TRUE);
     }
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
         EndCities.LAYING_OUT.remove();
+        EndCities.ALTAR_UNCLAIMED.remove();
     }
 }

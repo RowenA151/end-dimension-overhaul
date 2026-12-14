@@ -60,7 +60,10 @@ public final class ModItems {
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(DRACONIC_COMPASS.get());
             if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) e.accept(CRUMBLED_PURPUR.get());
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
+                e.accept(ModEnchanting.VOID_ALTAR_ITEM.get());
+            }
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS)
                 e.getParameters().holders().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
                         .ifPresent(tag -> tag.forEach(h -> {

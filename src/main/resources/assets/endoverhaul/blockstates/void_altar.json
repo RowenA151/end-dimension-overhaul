@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "spent=false": {
+      "model": "endoverhaul:block/void_altar"
+    },
+    "spent=true": {
+      "model": "endoverhaul:block/void_altar_spent"
+    }
+  }
+}

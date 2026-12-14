@@ -27,6 +27,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityPieceMixin implements CityPiece {
     @Unique private CityState endoverhaul$state;
+    @Unique private boolean endoverhaul$altar;
+
+    @Override
+    public boolean endoverhaul$holdsAltar() {
+        return endoverhaul$altar;
+    }
 
     @Override
     public CityState endoverhaul$cityState() {
@@ -41,16 +47,22 @@ public abstract class EndCityPieceMixin implements CityPiece {
     @Inject(method = "<init>(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Ljava/lang/String;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Z)V", at = @At("TAIL"))
     private void endoverhaul$stamp(StructureTemplateManager templates, String name, BlockPos start, Rotation rotation, boolean overwrite, CallbackInfo ci) {
         endoverhaul$state = EndCities.LAYING_OUT.get();
+        if ("base_floor".equals(name) && EndCities.ALTAR_UNCLAIMED.get() != null) {
+            endoverhaul$altar = true;
+            EndCities.ALTAR_UNCLAIMED.remove();
+        }
     }
 
     @Inject(method = "<init>(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"))
     private void endoverhaul$load(StructureTemplateManager templates, CompoundTag tag, CallbackInfo ci) {
         endoverhaul$state = EndCities.read(tag);
+        endoverhaul$altar = tag.getBoolean("endoverhaul_altar");
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void endoverhaul$save(StructurePieceSerializationContext context, CompoundTag tag, CallbackInfo ci) {
         EndCities.write(tag, endoverhaul$state);
+        if (endoverhaul$altar) tag.putBoolean("endoverhaul_altar", true);
     }
 
     @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true)

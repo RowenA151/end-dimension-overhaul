@@ -699,7 +699,7 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
@@ -712,12 +712,20 @@ public final class SmokeTest {
                                     && vb.getConfig().lootTable().equals(io.github.rowena151.endoverhaul.city.EndCities.DOMAIN_VAULT_LOOT),
                                     "the city vault at " + q + " is not shell-keyed with the End City loot");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) {
+                            altars++;
+                            require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity va
+                                    && va.rune().isPresent() == alive && !st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT),
+                                    "the altar at " + q + " should " + (alive ? "name a rune" : "be worn") + " and be unspent");
+                            require(end.getBlockState(q.below()).isSolid() || !alive, "the Domain City altar at " + q + " stands on nothing");
+                        }
                     }
+                    require(altars == (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityAltars() ? 1 : 0), "the city at " + at + " has " + altars + " altars, not one");
                     require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
                     int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled");
                         domainShulkers = shulkers;

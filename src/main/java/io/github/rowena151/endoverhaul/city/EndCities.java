@@ -30,6 +30,8 @@ public final class EndCities {
     public static final ThreadLocal<CityState> CURRENT = new ThreadLocal<>();
     /** The state of the city whose pieces this thread is laying out (structure starts). */
     public static final ThreadLocal<CityState> LAYING_OUT = new ThreadLocal<>();
+    /** Set while a city is laid out until its first piece (the start's base floor) takes the altar. */
+    public static final ThreadLocal<Boolean> ALTAR_UNCLAIMED = new ThreadLocal<>();
 
     /** The Overworld's game time as of the last server tick, for world-gen threads (structure starts carry no level). */
     private static volatile long gameTime;
@@ -171,5 +173,38 @@ public final class EndCities {
         frame.setItem(elytra, false);
         level.addFreshEntity(frame);
         return true;
+    }
+
+    /** The base floor's middle, where each city's one-time altar stands (local to the base_floor template). */
+    private static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
+
+    /**
+     * Each city's one-time enchanting altar, in the middle of its base floor. A Domain City's names one enchantment
+     * from the allow-list (weighted, rolled from the seed and position); a Decaying City's rune is worn away.
+     */
+    public static void altar(WorldGenLevel level, BlockPos templatePos, StructurePlaceSettings settings, CityState state) {
+        BlockPos at = templatePos.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(settings, ALTAR_LOCAL));
+        var box = settings.getBoundingBox();
+        if (box != null && !box.isInside(at)) return;
+        if (!EndOverhaulConfig.cityAltars()) return;
+        level.setBlock(at, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get().defaultBlockState(), 2);
+        if (state != CityState.DOMAIN || !(level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity altar)) return;
+        var tag = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getTagOrEmpty(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED);
+        java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> all = new java.util.ArrayList<>();
+        int total = 0;
+        for (var h : tag) {
+            all.add(h);
+            total += Math.max(1, h.value().getWeight());
+        }
+        if (all.isEmpty()) return;
+        int roll = (int) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 3) * total);
+        for (var h : all) {
+            roll -= Math.max(1, h.value().getWeight());
+            if (roll < 0) {
+                h.unwrapKey().ifPresent(altar::setRune);
+                return;
+            }
+        }
     }
 }

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/enchanting_table",
+  "textures": {
+    "particle": "minecraft:block/obsidian",
+    "top": "minecraft:block/respawn_anchor_top_off",
+    "side": "minecraft:block/obsidian",
+    "bottom": "minecraft:block/obsidian"
+  }
+}
