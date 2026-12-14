@@ -56,6 +56,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
+    private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
+            ASCENT_GRACE;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
             "endoverhaul:wyrm=24000:fall");
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
@@ -254,6 +256,18 @@ public final class EndOverhaulConfig {
         PULSE_FASTEST = b.comment("Ticks between pulses at its fastest.").defineInRange("pulseFastest", 8, 2, 200);
         PULSE_SLOWEST = b.comment("Ticks between pulses at its slowest.").defineInRange("pulseSlowest", 80, 2, 1200);
         b.pop();
+
+        b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
+        ASCENT_DURATION = b.comment("Ticks a standard Potion of Ascent lasts; charges scale it (half, double, triple).").defineInRange("duration", 1800, 100, 72000);
+        ASCENT_ABOVE = b.comment("Blocks above the cloud layer the drinker is launched to.").defineInRange("above", 40, 0, 256);
+        ASCENT_CLOUD = b.comment("The cloud layer outside the End (vanilla's Overworld clouds sit at 192). The End uses the breath tide.")
+                .defineInRange("cloudHeight", 192, 0, 2000);
+        ASCENT_LIFT = b.comment("Strength of the launch, as a Levitation level (30 = about 30 blocks a second).").defineInRange("lift", 30, 1, 100);
+        ASCENT_MAX_LAUNCH = b.comment("The launch gives up after this many ticks.").defineInRange("maxLaunchTicks", 400, 20, 2400);
+        ASCENT_STALL = b.comment("The launch gives up after this many ticks without climbing (a roof overhead).").defineInRange("stallTicks", 20, 2, 200);
+        ASCENT_GRACE = b.comment("Ticks a launch may wait for the player to start climbing (lag) before a stall counts.").defineInRange("graceTicks", 40, 0, 400);
+        ASCENT_LANDING = b.comment("Most ticks of Slow Falling when Ascent ends in the air; it ends on touchdown.").defineInRange("landingTicks", 1200, 20, 12000);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -392,6 +406,14 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    public static int ascentDuration() { return safe(ASCENT_DURATION, 1800); }
+    public static int ascentAbove() { return safe(ASCENT_ABOVE, 40); }
+    public static int ascentCloudHeight() { return safe(ASCENT_CLOUD, 192); }
+    public static int ascentLift() { return safe(ASCENT_LIFT, 30); }
+    public static int ascentMaxLaunchTicks() { return safe(ASCENT_MAX_LAUNCH, 400); }
+    public static int ascentStallTicks() { return safe(ASCENT_STALL, 20); }
+    public static int ascentGraceTicks() { return safe(ASCENT_GRACE, 40); }
+    public static int ascentLandingTicks() { return safe(ASCENT_LANDING, 1200); }
     public static boolean firstKillEgg() { return safeB(FIRST_KILL_EGG, true); }
     public static int senseCells() { return safe(SENSE_CELLS, 2); }
     public static int pulseNear() { return safe(PULSE_NEAR, 64); }

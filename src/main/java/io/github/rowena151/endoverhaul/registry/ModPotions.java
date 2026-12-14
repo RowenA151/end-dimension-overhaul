@@ -35,11 +35,25 @@ public final class ModPotions {
                     .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, EndOverhaul.id("destabilised_slow"), -EndOverhaulConfig.destabilisedSlow(),
                             net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.AscentEffect> ASCENT = EFFECTS.register("ascent",
+            io.github.rowena151.endoverhaul.effect.AscentEffect::new);
+
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", PHASE);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", PHASE_HALF);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", PHASE_DOUBLE);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_TRIPLE = phase("dimensional_phase_triple", PHASE_TRIPLE);
+
+    // Charge modifiers stretch Ascent's duration, not its height (docs/09).
+    public static final DeferredHolder<Potion, Potion> POTION_OF_ASCENT = ascent("ascent", () -> 1.0);
+    public static final DeferredHolder<Potion, Potion> ASCENT_HALF = ascent("ascent_half", EndOverhaulConfig::halfCharge);
+    public static final DeferredHolder<Potion, Potion> ASCENT_DOUBLE = ascent("ascent_double", EndOverhaulConfig::doubleCharge);
+    public static final DeferredHolder<Potion, Potion> ASCENT_TRIPLE = ascent("ascent_triple", EndOverhaulConfig::tripleCharge);
+
+    private static DeferredHolder<Potion, Potion> ascent(String name, java.util.function.DoubleSupplier charge) {
+        return POTIONS.register(name, () -> new Potion("ascent",
+                new MobEffectInstance(ASCENT, Math.max(20, (int) Math.round(EndOverhaulConfig.ascentDuration() * charge.getAsDouble())), 0)));
+    }
 
     private static DeferredHolder<Potion, Potion> phase(String name, DeferredHolder<MobEffect, DimensionalPhaseEffect> effect) {
         return POTIONS.register(name, () -> new Potion("dimensional_phase", new MobEffectInstance(effect, 1, 0)));
@@ -48,6 +62,7 @@ public final class ModPotions {
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
         POTIONS.register(bus);
+        io.github.rowena151.endoverhaul.effect.Ascent.register();
         NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent e) -> {
             var b = e.getBuilder();
             b.addMix(Potions.AWKWARD, Items.CHORUS_FRUIT, SHIFTING);
@@ -55,6 +70,12 @@ public final class ModPotions {
             b.addMix(DIMENSIONAL_PHASE, Items.SUGAR, DIMENSIONAL_PHASE_HALF);
             b.addMix(DIMENSIONAL_PHASE, Items.GLOWSTONE_DUST, DIMENSIONAL_PHASE_DOUBLE);
             b.addMix(DIMENSIONAL_PHASE, Items.AMETHYST_SHARD, DIMENSIONAL_PHASE_TRIPLE);
+            // Awkward + Phantom Membrane stays vanilla's Slow Falling; a second membrane gives the wings.
+            b.addMix(Potions.SLOW_FALLING, Items.PHANTOM_MEMBRANE, POTION_OF_ASCENT);
+            b.addMix(Potions.LONG_SLOW_FALLING, Items.PHANTOM_MEMBRANE, POTION_OF_ASCENT);
+            b.addMix(POTION_OF_ASCENT, Items.SUGAR, ASCENT_HALF);
+            b.addMix(POTION_OF_ASCENT, Items.GLOWSTONE_DUST, ASCENT_DOUBLE);
+            b.addMix(POTION_OF_ASCENT, Items.AMETHYST_SHARD, ASCENT_TRIPLE);
         });
     }
 }

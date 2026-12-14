@@ -19,12 +19,15 @@
     "DragonCrystalRingsMixin",
     "DragonCrystalTargetsMixin",
     "ExperienceOrbAccessor",
-    "ServerLevelEntitiesAccessor"
+    "ServerLevelEntitiesAccessor",
+    "LivingEntityWingsMixin",
+    "PlayerWingsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "WorldOpenFlowsMixin"
+    "WorldOpenFlowsMixin",
+    "LocalPlayerWingsMixin"
   ]
 }

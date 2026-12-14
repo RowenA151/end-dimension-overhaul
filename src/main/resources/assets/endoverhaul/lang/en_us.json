@@ -84,5 +84,10 @@
   "block.endoverhaul.dragon_heart": "Dragon Heart",
   "effect.endoverhaul.destabilised": "Destabilised",
   "item.endoverhaul.draconic_compass": "Draconic Compass",
-  "tooltip.endoverhaul.draconic_compass": "Points to the nearest living dragon in the End"
+  "tooltip.endoverhaul.draconic_compass": "Points to the nearest living dragon in the End",
+  "effect.endoverhaul.ascent": "Ascent",
+  "item.minecraft.potion.effect.ascent": "Potion of Ascent",
+  "item.minecraft.splash_potion.effect.ascent": "Splash Potion of Ascent",
+  "item.minecraft.lingering_potion.effect.ascent": "Lingering Potion of Ascent",
+  "item.minecraft.tipped_arrow.effect.ascent": "Arrow of Ascent"
 }
