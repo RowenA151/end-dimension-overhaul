@@ -45,10 +45,17 @@ public final class FirstWell {
         List<TheFirst> first = level.getEntitiesOfClass(TheFirst.class, new AABB(pos).inflate(EndOverhaulConfig.firstOfferRadius()), TheFirst::isAlive);
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, pos);
+        boolean xp = stack.is(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE);
+        // A well that answered a Bottle o' Enchanting with First Liquid lately takes no more: they float back, unspent.
+        if (xp && heart != null && heart.bottleCooling(level.getGameTime())) {
+            floatOut(level, pos, item);
+            return;
+        }
         double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity());
         Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, !first.isEmpty(),
                 EndOverhaulConfig.offerings());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+        if (xp && r == Offerings.Response.FIRST_LIQUID && heart != null) heart.bottleAnswered(level.getGameTime());
         switch (r) {
             case FLOAT_BACK -> floatOut(level, pos, item);
             case MOURN -> {

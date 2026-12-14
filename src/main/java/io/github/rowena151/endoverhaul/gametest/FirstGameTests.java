@@ -42,6 +42,36 @@ public class FirstGameTests {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(WELL)).inflate(6), i -> i.getItem().is(item));
     }
 
+    @GameTest(template = "empty5", batch = "well_bottles")
+    public static void aWellRestsAfterABottleOEnchantingGivesFirstLiquid(GameTestHelper h) {
+        h.setBlock(WELL, ModFirst.VOID_WELL.get());
+        h.setBlock(WELL.east(), ModFirst.WELL_HEART.get());
+        var heart = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) h.getBlockEntity(WELL.east());
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
+        f.setNoAi(true);
+        // Bottles one at a time until one is answered with First Liquid (a 25% or so chance each).
+        @SuppressWarnings("removal")
+        var thrower = h.makeMockServerPlayerInLevel();
+        for (int i = 0; i < 200 && items(h, ModFirst.FIRST_LIQUID.get()).isEmpty(); i++) {
+            ItemEntity bottle = loose(h, new ItemStack(Items.EXPERIENCE_BOTTLE));
+            bottle.setThrower(thrower);
+            FirstWell.offer(h.getLevel(), h.absolutePos(WELL), bottle);
+        }
+        h.assertFalse(items(h, ModFirst.FIRST_LIQUID.get()).isEmpty(), "200 bottles gave no First Liquid");
+        long now = h.getLevel().getGameTime();
+        h.assertTrue(heart.bottleCooling(now), "the well does not rest after a bottle gave First Liquid");
+        h.assertFalse(heart.bottleCooling(now + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.firstBottleCooldown()), "the rest never ends");
+        ItemEntity late = drop(h, new ItemStack(Items.EXPERIENCE_BOTTLE, 2));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), late);
+        h.assertTrue(late.isAlive() && late.getItem().getCount() == 2 && FirstWell.isAnswered(late), "a resting well took a bottle");
+        // Other offerings are still answered.
+        ItemEntity star = drop(h, new ItemStack(Items.NETHER_STAR));
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), star);
+        h.assertTrue(!star.isAlive() || star.getItem().isEmpty(), "a resting well refused a Nether Star");
+        h.getLevel().getServer().getPlayerList().remove(thrower);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void aNetherStarInTheWellIsAnsweredWhileDirtFloatsBack(GameTestHelper h) {
         h.setBlock(WELL, ModFirst.VOID_WELL.get());
