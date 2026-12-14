@@ -6,6 +6,10 @@
     "endoverhaul:threshold_portal",
     "endoverhaul:xp_altar",
     "endoverhaul:chain_post",
-    "endoverhaul:dragon_heart"
+    "endoverhaul:dragon_heart",
+    "endoverhaul:lattice_portal",
+    "endoverhaul:ender_relay",
+    "endoverhaul:void_altar",
+    "endoverhaul:cracked_vault"
   ]
 }
