@@ -43,6 +43,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
             DRAGON_SEEK_SECONDS;
+    private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
+            BREATH_MAX_NEARBY, BREATH_DURATION;
+    private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
+    private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
@@ -169,6 +173,25 @@ public final class EndOverhaulConfig {
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
         b.pop();
+
+        b.comment("The dragon's domain: the breath cloud layer, its tide, and the Chain Posts that ground fliers under it.").push("domain");
+        CLOUD_MEAN = b.comment("Mean height of the breath cloud layer.").defineInRange("cloudMean", 160, 64, 300);
+        TIDE_AMPLITUDE = b.comment("The cloud rises this far above the mean at full moon and sinks as far below it at new moon.")
+                .defineInRange("tideAmplitude", 16, 0, 64);
+        POST_RANGE = b.comment("Horizontal reach of a Chain Post, in blocks.").defineInRange("postRange", 48, 4, 128);
+        POST_CHANCE_CENTER = b.comment("Chance per chunk of land of a Chain Post at the Eyrie.").defineInRange("postChanceCenter", 0.25, 0.0, 1.0);
+        POST_CHANCE_EDGE = b.comment("Chance per chunk of land of a Chain Post at the domain's edge.").defineInRange("postChanceEdge", 0.06, 0.0, 1.0);
+        GROUNDING_DELAY = b.comment("Ticks a player may fall-fly within a post's reach under the cloud before it grounds them (short bursts are allowed).")
+                .defineInRange("groundingDelay", 40, 0, 400);
+        DRAG_TICKS = b.comment("Longest a grounding drag lasts, in ticks.").defineInRange("dragTicks", 100, 10, 600);
+        DRAG_SPEED = b.comment("Downward speed of a grounding drag, in blocks per tick.").defineInRange("dragSpeed", 1.2, 0.2, 4.0);
+        BREATH_INTERVAL = b.comment("Seconds between chances of a breath cloud settling near each player in an active domain.")
+                .defineInRange("breathInterval", 15, 1, 600);
+        BREATH_CHANCE = b.comment("Chance of a breath cloud each interval at the domain's edge; it rises to 1.5x this at the Eyrie.")
+                .defineInRange("breathChance", 0.4, 0.0, 1.0);
+        BREATH_MAX_NEARBY = b.comment("No new breath cloud settles where this many already hang within 32 blocks.").defineInRange("breathMaxNearby", 4, 0, 32);
+        BREATH_DURATION = b.comment("Ticks a breath cloud hangs before it thins away.").defineInRange("breathDuration", 1200, 100, 24000);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -274,6 +297,18 @@ public final class EndOverhaulConfig {
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
     public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
+    public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
+    public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
+    public static int postRange() { return safe(POST_RANGE, 48); }
+    public static double postChanceCenter() { return safeD(POST_CHANCE_CENTER, 0.25); }
+    public static double postChanceEdge() { return safeD(POST_CHANCE_EDGE, 0.06); }
+    public static int groundingDelay() { return safe(GROUNDING_DELAY, 40); }
+    public static int dragTicks() { return safe(DRAG_TICKS, 100); }
+    public static double dragSpeed() { return safeD(DRAG_SPEED, 1.2); }
+    public static int breathInterval() { return safe(BREATH_INTERVAL, 15); }
+    public static double breathChance() { return safeD(BREATH_CHANCE, 0.4); }
+    public static int breathMaxNearby() { return safe(BREATH_MAX_NEARBY, 4); }
+    public static int breathDuration() { return safe(BREATH_DURATION, 1200); }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {

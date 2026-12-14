@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:end/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_breath"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_air_clears.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_air_clears.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "the_air_clears": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

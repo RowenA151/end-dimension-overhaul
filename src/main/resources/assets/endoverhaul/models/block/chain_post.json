@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/sculk_sensor",
+  "textures": {
+    "bottom": "minecraft:block/obsidian",
+    "side": "minecraft:block/crying_obsidian",
+    "top": "minecraft:block/purpur_pillar_top",
+    "tendrils": "minecraft:block/chain",
+    "particle": "minecraft:block/obsidian"
+  },
+  "render_type": "minecraft:cutout"
+}
