@@ -637,6 +637,58 @@ public final class SmokeTest {
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
             shulker.discard();
         }));
+        add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+            var reg = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
+            // Clusters no other check touches: one never recorded (alive), one marked long dead before its cities exist.
+            Cluster living = l.cluster(spawn.cell().i(), spawn.cell().j() + 1);
+            Cluster dead = l.cluster(spawn.cell().i() - 1, spawn.cell().j());
+            long now = end.getGameTime();
+            reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
+                    now - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L);
+            try {
+                int domainShulkers = 0;
+                for (Cluster c : java.util.List.of(living, dead)) {
+                    boolean alive = c == living;
+                    BlockPos centre = new BlockPos(c.centerX() * e, 64, c.centerZ() * e);
+                    var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(city), centre, 64, false);
+                    require(found != null, "no End City near the domain at " + centre);
+                    BlockPos at = found.getFirst();
+                    var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(at), city.value(),
+                            end.getChunk(at.getX() >> 4, at.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
+                    require(start != null && start.isValid(), "no city start at " + at);
+                    var box = start.getBoundingBox();
+                    var want = alive ? io.github.rowena151.endoverhaul.city.CityState.DOMAIN : io.github.rowena151.endoverhaul.city.CityState.DECAYING;
+                    for (var piece : start.getPieces())
+                        require(piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp && cp.endoverhaul$cityState() == want,
+                                "a piece of the city at " + at + " was laid out " + (piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp2 ? cp2.endoverhaul$cityState() : "unstamped") + ", not " + want);
+                    // The state is the city's for good: the domain changing before its chunks finish does not split it.
+                    if (!alive) reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
+                    // Freshly generated here, so the shulkers the city spawned are in the level as the chunks finish.
+                    for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                        for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)
+                            require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
+                    for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                        for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
+                    int purpur = 0, crumbled = 0;
+                    for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                        var st = end.getBlockState(q);
+                        if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
+                    }
+                    int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers", alive ? "living" : "dead", at, purpur, crumbled, shulkers);
+                    if (alive) {
+                        require(purpur > 100 && crumbled == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled");
+                        domainShulkers = shulkers;
+                    } else require(crumbled > 20 && shulkers == 0, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled, " + shulkers + " shulkers");
+                }
+                require(domainShulkers > 0, "the Domain City has no shulkers");
+            } finally {
+                reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
+            }
+        }));
         int pass = 0;
         for (Check c : checks) {
             try {

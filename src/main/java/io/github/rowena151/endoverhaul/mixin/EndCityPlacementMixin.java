@@ -1,0 +1,55 @@
+package io.github.rowena151.endoverhaul.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.EndCities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
+import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.ChunkPos;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * End City pieces in two states (docs/10): the state stamped on the piece when its city was laid out. A decaying piece
+ * is placed with crumbling added (on a copy of the settings, never the shared ones), or left out entirely.
+ */
+@Mixin(TemplateStructurePiece.class)
+public abstract class EndCityPlacementMixin {
+    @Shadow @Final protected String templateName;
+
+    @Inject(method = "postProcess", at = @At("HEAD"))
+    private void endoverhaul$cityState(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
+            BoundingBox box, ChunkPos chunk, BlockPos pos, CallbackInfo ci) {
+        EndCities.CURRENT.set((Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece ? EndCities.placing(piece, level, pos) : null);
+    }
+
+    @Inject(method = "postProcess", at = @At("RETURN"))
+    private void endoverhaul$clear(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
+            BoundingBox box, ChunkPos chunk, BlockPos pos, CallbackInfo ci) {
+        EndCities.CURRENT.remove();
+    }
+
+    @WrapOperation(method = "postProcess", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;placeInWorld(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/util/RandomSource;I)Z"))
+    private boolean endoverhaul$decay(StructureTemplate template, ServerLevelAccessor level, BlockPos at, BlockPos pivot,
+            StructurePlaceSettings settings, RandomSource random, int flags, Operation<Boolean> original) {
+        if (EndCities.CURRENT.get() != CityState.DECAYING || !(level instanceof WorldGenLevel w))
+            return original.call(template, level, at, pivot, settings, random, flags);
+        if (EndCities.dropsPiece(templateName, w.getSeed(), at)) return false;
+        return original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed()), random, flags);
+    }
+}

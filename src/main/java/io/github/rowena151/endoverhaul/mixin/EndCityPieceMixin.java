@@ -1,0 +1,61 @@
+package io.github.rowena151.endoverhaul.mixin;
+
+import io.github.rowena151.endoverhaul.city.CityPiece;
+import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.EndCities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.structures.EndCityPieces;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Every End City piece carries its city's state (docs/10): stamped when the city is laid out, saved with the piece,
+ * so a city whose chunks generate days apart is one state throughout. A Decaying piece's markers spawn no shulkers
+ * and at best a damaged elytra.
+ */
+@Mixin(EndCityPieces.EndCityPiece.class)
+public abstract class EndCityPieceMixin implements CityPiece {
+    @Unique private CityState endoverhaul$state;
+
+    @Override
+    public CityState endoverhaul$cityState() {
+        return endoverhaul$state;
+    }
+
+    @Override
+    public void endoverhaul$setCityState(CityState state) {
+        endoverhaul$state = state;
+    }
+
+    @Inject(method = "<init>(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Ljava/lang/String;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Z)V", at = @At("TAIL"))
+    private void endoverhaul$stamp(StructureTemplateManager templates, String name, BlockPos start, Rotation rotation, boolean overwrite, CallbackInfo ci) {
+        endoverhaul$state = EndCities.LAYING_OUT.get();
+    }
+
+    @Inject(method = "<init>(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"))
+    private void endoverhaul$load(StructureTemplateManager templates, CompoundTag tag, CallbackInfo ci) {
+        endoverhaul$state = EndCities.read(tag);
+    }
+
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void endoverhaul$save(StructurePieceSerializationContext context, CompoundTag tag, CallbackInfo ci) {
+        EndCities.write(tag, endoverhaul$state);
+    }
+
+    @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true)
+    private void endoverhaul$decayingMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box, CallbackInfo ci) {
+        if (EndCities.CURRENT.get() != CityState.DECAYING) return;
+        if (EndCities.decayingMarker(name, pos, level, random, box, ((TemplateStructurePiece) (Object) this).placeSettings())) ci.cancel();
+    }
+}

@@ -21,7 +21,10 @@
     "ExperienceOrbAccessor",
     "ServerLevelEntitiesAccessor",
     "LivingEntityWingsMixin",
-    "PlayerWingsMixin"
+    "PlayerWingsMixin",
+    "EndCityPlacementMixin",
+    "EndCityPieceMixin",
+    "EndCityStructureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

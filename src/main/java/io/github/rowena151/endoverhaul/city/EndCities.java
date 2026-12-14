@@ -1,0 +1,146 @@
+package io.github.rowena151.endoverhaul.city;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+
+/**
+ * Vanilla End Cities in two states (docs/10): one structure, the domain registry picking the state when a piece is
+ * placed. A Domain City is left exactly as vanilla builds it. A Decaying City loses tower tops and bridge spans, its
+ * purpur crumbles and holes open, its shulkers are gone and its ships keep a damaged elytra at best. Every roll is
+ * seeded from the world seed and the position, so a city decays the same way however its chunks are generated.
+ * Reads only the seed's lattice and the registry's thread-safe view: safe on any world-gen thread.
+ */
+public final class EndCities {
+    private EndCities() {}
+
+    /** The state of the city whose piece this thread is placing; null for any other structure. */
+    public static final ThreadLocal<CityState> CURRENT = new ThreadLocal<>();
+    /** The state of the city whose pieces this thread is laying out (structure starts). */
+    public static final ThreadLocal<CityState> LAYING_OUT = new ThreadLocal<>();
+
+    /** The Overworld's game time as of the last server tick, for world-gen threads (structure starts carry no level). */
+    private static volatile long gameTime;
+
+    public static long gameTime() {
+        return gameTime;
+    }
+
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) ->
+                gameTime = e.getServer().overworld().getGameTime());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD)
+                gameTime = l.getGameTime();
+        });
+    }
+
+    private static final String TAG = "endoverhaul_city";
+
+    public static CityState read(net.minecraft.nbt.CompoundTag tag) {
+        if (!tag.contains(TAG)) return null;
+        try {
+            return CityState.valueOf(tag.getString(TAG));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    public static void write(net.minecraft.nbt.CompoundTag tag, CityState state) {
+        if (state != null) tag.putString(TAG, state.name());
+    }
+
+    /**
+     * The state a piece is placed in: the one stamped when its city was laid out; for a piece from before this mod
+     * version, decided now from the start's position and stamped. Only End cities change: elsewhere (a command
+     * placing one in the Overworld, say) a city is left as vanilla builds it.
+     */
+    public static CityState placing(CityPiece piece, WorldGenLevel level, BlockPos startAnchor) {
+        if (level.getLevel().dimension() != net.minecraft.world.level.Level.END) return null;
+        CityState s = piece.endoverhaul$cityState();
+        if (s == null) {
+            s = stateAt(level, startAnchor);
+            piece.endoverhaul$setCityState(s);
+        }
+        return s;
+    }
+
+    /** The state a city generating at End (x, z) takes, given the level's current game time. */
+    public static CityState stateAt(long seed, double x, double z, long gameTime) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        double lx = x / e, lz = z / e;
+        Cluster c = l.nearestCluster(lx, lz);
+        boolean near = c.distance(lx, lz) <= c.domainRadius() * EndOverhaulConfig.cityDomainEdge();
+        if (!near) return CityState.DECAYING;
+        DomainRegistry.Entry entry = DomainRegistry.viewOf(c.cell());
+        if (entry != null && entry.state() == DomainState.ABANDONED) return CityState.DECAYING; // fully decayed
+        boolean cleared = entry != null && entry.state() != DomainState.ACTIVE;
+        long since = cleared ? gameTime - entry.stateSince() : 0;
+        return CityState.choose(true, cleared, since, EndOverhaulConfig.cityDecayDays() * 24000L);
+    }
+
+    public static CityState stateAt(WorldGenLevel level, BlockPos pos) {
+        return stateAt(level.getSeed(), pos.getX(), pos.getZ(), level.getLevelData().getGameTime());
+    }
+
+    /** Whether a decaying city leaves out this whole piece (a tower's top, a span of bridge). */
+    public static boolean dropsPiece(String template, long seed, BlockPos at) {
+        double chance = switch (template) {
+            case "tower_top", "fat_tower_top" -> EndOverhaulConfig.cityTopsLost();
+            case "bridge_piece" -> EndOverhaulConfig.cityBridgeGaps();
+            default -> 0;
+        };
+        return chance > 0 && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 1) < chance;
+    }
+
+    /** The settings a decaying piece is placed with: the vanilla ones plus crumbling, harder on ships. */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed) {
+        boolean ship = "ship".equals(template);
+        StructurePlaceSettings s = vanilla.copy();
+        double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
+        s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
+                (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
+                (float) EndOverhaulConfig.cityLightsLost()));
+        return s;
+    }
+
+    /**
+     * A decaying city's data markers: no shulkers; a ship's elytra survives only sometimes, and damaged. Returns
+     * true when it handled the marker (vanilla's handling is skipped); chests are left to vanilla until the loot pass.
+     */
+    public static boolean decayingMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random,
+            net.minecraft.world.level.levelgen.structure.BoundingBox box, StructurePlaceSettings settings) {
+        if (name.startsWith("Sentry")) return true;
+        if (!name.startsWith("Elytra")) return false;
+        if (!box.isInside(pos) || !net.minecraft.world.level.Level.isInSpawnableBounds(pos)) return true;
+        long seed = level instanceof WorldGenLevel w ? w.getSeed() : 0;
+        if (CityState.roll(seed, pos.getX(), pos.getY(), pos.getZ(), 2) >= EndOverhaulConfig.cityElytraChance()) return true;
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        int max = elytra.getMaxDamage();
+        double spread = EndOverhaulConfig.cityElytraSpread();
+        double left = EndOverhaulConfig.cityElytraDurability() * (1 - spread + 2 * spread * random.nextDouble());
+        elytra.setDamageValue(Math.max(0, Math.min(max - 1, max - (int) Math.round(max * left))));
+        Direction facing = settings.getRotation().rotate(Direction.SOUTH);
+        // The wall it hangs on may have fallen away: patch it, or the frame would drop its elytra as a loose item.
+        BlockPos wall = pos.relative(facing.getOpposite());
+        if (!level.getBlockState(wall).isFaceSturdy(level, wall, facing))
+            level.setBlock(wall, io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState(), 2);
+        ItemFrame frame = new ItemFrame(level.getLevel(), pos, facing);
+        frame.setItem(elytra, false);
+        level.addFreshEntity(frame);
+        return true;
+    }
+}

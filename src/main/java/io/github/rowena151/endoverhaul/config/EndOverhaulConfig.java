@@ -58,6 +58,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE;
+    private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
+    private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -277,6 +279,21 @@ public final class EndOverhaulConfig {
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         b.pop();
 
+        b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
+        CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
+        CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
+        CITY_TOPS = b.comment("Chance a Decaying City tower loses its top.").defineInRange("topsLost", 0.6, 0.0, 1.0);
+        CITY_BRIDGES = b.comment("Chance each span of a Decaying City bridge is gone.").defineInRange("bridgeGaps", 0.3, 0.0, 1.0);
+        CITY_CRUMBLE = b.comment("Share of a Decaying City's purpur that is Crumbled Purpur.").defineInRange("crumble", 0.35, 0.0, 1.0);
+        CITY_HOLES = b.comment("Share of a Decaying City's purpur that has fallen away.").defineInRange("holes", 0.07, 0.0, 1.0);
+        CITY_TRIM = b.comment("Holes in purpur stairs and slabs, as a multiple of the holes in purpur blocks.").defineInRange("trimHolesFactor", 2.0, 0.0, 10.0);
+        CITY_LIGHTS = b.comment("Share of a Decaying City's end rods and magenta glass that is gone.").defineInRange("lightsLost", 0.7, 0.0, 1.0);
+        CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
+        CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
+        CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
+        CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
+        b.pop();
+
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
         ASCENT_DURATION = b.comment("Ticks a standard Potion of Ascent lasts; charges scale it (half, double, triple).").defineInRange("duration", 1800, 100, 72000);
         ASCENT_ABOVE = b.comment("Blocks above the cloud layer the drinker is launched to.").defineInRange("above", 40, 0, 256);
@@ -432,6 +449,18 @@ public final class EndOverhaulConfig {
     public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
     public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
+    public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
+    public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }
+    public static double cityTopsLost() { return safeD(CITY_TOPS, 0.6); }
+    public static double cityBridgeGaps() { return safeD(CITY_BRIDGES, 0.3); }
+    public static double cityCrumble() { return safeD(CITY_CRUMBLE, 0.35); }
+    public static double cityHoles() { return safeD(CITY_HOLES, 0.07); }
+    public static double cityShipDecay() { return safeD(CITY_SHIP, 1.8); }
+    public static double cityElytraChance() { return safeD(CITY_ELYTRA, 0.5); }
+    public static double cityElytraDurability() { return safeD(CITY_ELYTRA_LEFT, 0.2); }
+    public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
+    public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
+    public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
     public static int stareGraceTicks() { return safe(STARE_GRACE, 4); }

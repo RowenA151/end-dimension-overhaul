@@ -22,6 +22,30 @@ public final class DomainRegistry extends SavedData {
 
     private final Map<Long, Entry> entries = new HashMap<>();
 
+    /**
+     * An immutable copy of the entries, republished on every change, for world-gen threads (city state at
+     * generation): they must not touch the live map or the server level.
+     */
+    private static volatile Map<Long, Entry> view = Map.of();
+
+    /** The domain's entry as world gen sees it; null if never recorded. Safe on any thread. */
+    public static Entry viewOf(CellPos cell) {
+        return view.get(cell.key());
+    }
+
+    private void publish() {
+        view = Map.copyOf(entries);
+    }
+
+    /** Loads the registry as soon as the Overworld exists, so world gen never reads a previous world's view. */
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD)
+                get(l.getServer()).publish();
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> view = Map.of());
+    }
+
     public static DomainRegistry get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(DomainRegistry::new, DomainRegistry::load), NAME);
     }
@@ -33,6 +57,7 @@ public final class DomainRegistry extends SavedData {
             e = new Entry(DomainState.ACTIVE, gameTime, gameTime);
             entries.put(cell.key(), e);
             setDirty();
+            publish();
         }
         return e;
     }
@@ -46,6 +71,7 @@ public final class DomainRegistry extends SavedData {
         if (old.state() != state) {
             entries.put(cell.key(), new Entry(state, old.firstSeen(), gameTime));
             setDirty();
+            publish();
         }
     }
 
@@ -76,6 +102,7 @@ public final class DomainRegistry extends SavedData {
             if (s == null) s = DomainState.ACTIVE;
             r.entries.put(t.getLong("cell"), new Entry(s, t.getLong("firstSeen"), t.getLong("stateSince")));
         }
+        r.publish();
         return r;
     }
 }

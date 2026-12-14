@@ -98,5 +98,7 @@
   "sky.endoverhaul.tint.overworld": "set in the Overworld",
   "sky.endoverhaul.tint.domain": "inside a living domain",
   "sky.endoverhaul.tint.orphan": "orphaned",
-  "sky.endoverhaul.many": "%s, among %s lights"
+  "sky.endoverhaul.many": "%s, among %s lights",
+  "block.endoverhaul.crumbled_purpur": "Crumbled Purpur",
+  "tooltip.endoverhaul.crumbled_purpur": "Purpur left too long without a dragon"
 }
