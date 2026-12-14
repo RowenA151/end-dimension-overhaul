@@ -90,6 +90,23 @@ public final class SmokeTest {
                     "found " + found + ", cluster center " + spawn.centerX() + "," + spawn.centerZ());
         }));
 
+        add.accept(new Check("void tears ocean fills the End below y 0", () -> {
+            Cluster other = l.cluster(1, 0);
+            int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
+            end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+            for (int y : new int[] {-1, -20, -47}) {
+                var fluid = end.getFluidState(new BlockPos(x, y, z));
+                require(fluid.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get()), "no void tears at y " + y + ": " + fluid);
+            }
+            require(end.getBlockState(new BlockPos(x, 2, z)).isAir(), "ocean above y 0");
+        }));
+        add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
+            var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow,
+                    net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end), new net.minecraft.world.phys.Vec3(8000.5, -2, 8000.5), 1.0).orElseThrow();
+            require(t.newLevel() == ow && (int) Math.floor(t.pos().x) == 1000 && (int) Math.floor(t.pos().z) == 1000, "landed at " + t.pos());
+            require(t.pos().y > ow.getSeaLevel() - 20, "landed underground at " + t.pos());
+        }));
+
         int pass = 0;
         for (Check c : checks) {
             try {

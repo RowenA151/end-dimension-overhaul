@@ -4,13 +4,16 @@
     "Name": "minecraft:end_stone"
   },
   "default_fluid": {
-    "Name": "minecraft:air"
+    "Name": "endoverhaul:void_tears",
+    "Properties": {
+      "level": "0"
+    }
   },
   "disable_mob_generation": true,
   "legacy_random_source": true,
   "noise": {
-    "height": 128,
-    "min_y": 0,
+    "height": 176,
+    "min_y": -48,
     "size_horizontal": 2,
     "size_vertical": 1
   },
