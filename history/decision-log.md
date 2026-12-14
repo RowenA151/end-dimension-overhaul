@@ -172,3 +172,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Reset: with no target in its hall for 10 seconds it walks home and heals to the top of its current phase. Phases never reset.
 - The hall's four pillars are now 2×2 so they give real cover from the Glare.
 - Art stays the recoloured golem until Rowen's Blockbench model is final. The sweep and slam play the golem's swing.
+
+## Build decisions, 2026-12-14 (M3 step 17, one dragon per cluster; calls made by Claude)
+- The cluster dragon is vanilla's dragon (model, sounds, breath, phases) flown around its own perch: its flight nodes, landing and takeoff are shifted from (0, 0) to the perch, and it counts the crystals on its own pillars. The "new AI" of docs/05 (moving centre, patrol route, perch cycle) comes with step 18, the domain runtime it depends on.
+- The perch sits 56 blocks south of the Eyrie center, clear of the arrival room and its ring of Rift Gate halves. Ten obsidian pillars ring it at 30 blocks; the two shortest are caged, as in vanilla.
+- A cluster has one recorded dragon. A new one rises only when none is recorded (first visit, or the old one was discarded by an admin). A recorded dragon that wandered into an unloaded chunk is fetched by loading the chunk it was last seen in, never replaced; any other dragon of that cluster leaves on its own. The kill counts only for the recorded dragon.
+- The boss bar shows to players inside the dragon's domain only, so two fights never share a bar.
+- On a kill, every Eyrie link of the cluster is lit in the registry at once; the gate blocks in loaded chunks drop their chains one by one (10 ticks apart), and halves in unloaded chunks drop theirs when their chunk loads. A kill never loads or generates chunks out at the satellites.
+- End gateways stay retired: there is no vanilla fight, so none are made.
+- Known for later: the dragon can still break unprotected Eyrie blocks (purpur, end stone bricks) like vanilla's; and the client draws the head pose during landing as if the perch were at (0, 0). Both wait for the custom model and the step 18 runtime.

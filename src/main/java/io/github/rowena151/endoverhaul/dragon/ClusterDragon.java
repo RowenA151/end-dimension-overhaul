@@ -81,9 +81,21 @@ public class ClusterDragon extends EnderDragon {
 
     @Override
     public void remove(RemovalReason reason) {
-        boolean killed = reason == RemovalReason.KILLED && !isRemoved();
+        boolean first = !isRemoved();
         super.remove(reason);
-        if (killed && level() instanceof ServerLevel server) ClusterFights.onKilled(server, this);
+        if (!first || !(level() instanceof ServerLevel server)) return;
+        if (reason == RemovalReason.KILLED) ClusterFights.onKilled(server, this);
+        else if (reason == RemovalReason.DISCARDED) ClusterFights.onDiscarded(server, this);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // A dragon that is not its cluster's recorded dragon (a stale copy reloaded with an old chunk, or a leftover
+        // in a slain domain) leaves, so a cluster never has two.
+        if (level() instanceof ServerLevel server && tickCount % 100 == 0 && dragonDeathTime == 0 && !ClusterFights.isCurrent(server, this)) {
+            discard();
+        }
     }
 
     @Override

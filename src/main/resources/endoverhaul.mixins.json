@@ -14,7 +14,9 @@
     "DragonPhaseOriginMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
-    "EndCrystalMixin"
+    "EndCrystalMixin",
+    "DragonCrystalRingsMixin",
+    "DragonCrystalTargetsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

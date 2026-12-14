@@ -41,7 +41,8 @@ public final class EndOverhaulConfig {
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
-    private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY;
+    private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
+            DRAGON_SEEK_SECONDS;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
@@ -164,6 +165,9 @@ public final class EndOverhaulConfig {
         ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
+        DRAGON_SPAWN_HEIGHT = b.comment("A new dragon rises this many blocks above its perch.").defineInRange("spawnHeight", 60, 10, 200);
+        DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
+                .defineInRange("seekSeconds", 10, 1, 600);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -268,6 +272,8 @@ public final class EndOverhaulConfig {
     public static int pillarRing() { return safe(PILLAR_RING, 30); }
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
+    public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
+    public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {

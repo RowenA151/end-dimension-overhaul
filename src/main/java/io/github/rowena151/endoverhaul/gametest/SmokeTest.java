@@ -77,8 +77,6 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Wastes midway between clusters are mostly void", () -> {
             Cluster other = l.cluster(1, 0);
-        // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
-        var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             int land = 0;
             for (int dx = -2; dx <= 2; dx++)
@@ -306,8 +304,6 @@ public final class SmokeTest {
 
         add.accept(new Check("void tears ocean fills the End below y 0", () -> {
             Cluster other = l.cluster(1, 0);
-        // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
-        var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
             for (int y : new int[] {-1, -20, -47}) {

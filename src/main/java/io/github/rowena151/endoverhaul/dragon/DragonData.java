@@ -19,6 +19,7 @@ public final class DragonData extends SavedData {
 
     private final Map<Long, UUID> dragons = new HashMap<>();
     private final Set<Long> killedBefore = new HashSet<>();
+    private final Map<Long, Long> lastSeen = new HashMap<>();
 
     public static DragonData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(DragonData::new, DragonData::load), NAME);
@@ -32,6 +33,16 @@ public final class DragonData extends SavedData {
         if (id == null) dragons.remove(cell.key());
         else dragons.put(cell.key(), id);
         setDirty();
+    }
+
+    /** The chunk (as a long) the cluster's dragon was last seen in, or null. */
+    public Long lastSeen(CellPos cell) {
+        return lastSeen.get(cell.key());
+    }
+
+    public void setLastSeen(CellPos cell, long chunk) {
+        Long old = lastSeen.put(cell.key(), chunk);
+        if (old == null || old != chunk) setDirty();
     }
 
     public boolean killedBefore(CellPos cell) {
@@ -51,6 +62,8 @@ public final class DragonData extends SavedData {
             CompoundTag t = new CompoundTag();
             t.putLong("cell", e.getKey());
             t.putUUID("dragon", e.getValue());
+            Long seen = lastSeen.get(e.getKey());
+            if (seen != null) t.putLong("lastSeen", seen);
             list.add(t);
         }
         tag.put("dragons", list);
@@ -63,6 +76,7 @@ public final class DragonData extends SavedData {
         for (Tag raw : tag.getList("dragons", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;
             d.dragons.put(t.getLong("cell"), t.getUUID("dragon"));
+            if (t.contains("lastSeen")) d.lastSeen.put(t.getLong("cell"), t.getLong("lastSeen"));
         }
         for (long k : tag.getLongArray("killedBefore")) d.killedBefore.add(k);
         return d;

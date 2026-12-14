@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.dragon;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.RiftGateBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -58,8 +60,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class ClusterFights {
     private ClusterFights() {}
 
-    private static final int SPAWN_HEIGHT = 60;
-    private static final int MISSING_TICKS_BEFORE_RESPAWN = 200;
+    /** Loads the chunk a missing dragon was last seen in, for a few seconds, so it comes back to its fight. */
+    private static final TicketType<ChunkPos> SEEK = TicketType.create("endoverhaul_dragon_seek", java.util.Comparator.comparingLong(ChunkPos::toLong), 100);
 
     private static final class Fight {
         final ServerBossEvent bar;
@@ -85,6 +87,9 @@ public final class ClusterFights {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.END) tick(level);
+        });
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.END && e.getChunk() instanceof LevelChunk chunk) onChunkLoad(level, chunk);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             FIGHTS.clear();
@@ -124,10 +129,16 @@ public final class ClusterFights {
                 end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
                 f.ticket = true;
                 if (active && arenaLoaded(end, f.perchChunk)) {
-                    if (ensureDragon(end, l.cluster(cell), false) == null) f.missingTicks += 20;
-                    else f.missingTicks = 0;
-                    if (f.missingTicks >= MISSING_TICKS_BEFORE_RESPAWN) {
-                        ensureDragon(end, l.cluster(cell), true);
+                    // Spawns only when the cluster has no recorded dragon; a recorded one that is merely unloaded
+                    // is fetched by loading the chunk it was last seen in, never replaced.
+                    ClusterDragon d = ensureDragon(end, l.cluster(cell), false);
+                    DragonData data = DragonData.get(server);
+                    if (d != null) {
+                        f.missingTicks = 0;
+                        data.setLastSeen(cell, d.chunkPosition().toLong());
+                    } else if ((f.missingTicks += 20) >= EndOverhaulConfig.dragonSeekSeconds() * 20 && data.lastSeen(cell) != null) {
+                        ChunkPos seen = new ChunkPos(data.lastSeen(cell));
+                        end.getChunkSource().addRegionTicket(SEEK, seen, 2, seen);
                         f.missingTicks = 0;
                     }
                 }
@@ -160,7 +171,20 @@ public final class ClusterFights {
         UUID id = DragonData.get(end.getServer()).dragon(cell);
         if (id == null) return null;
         Entity found = end.getEntity(id);
-        return found instanceof ClusterDragon d && d.isAlive() ? d : null;
+        return found instanceof ClusterDragon d && !d.isRemoved() ? d : null;
+    }
+
+    /** Whether this dragon is its cluster's recorded dragon in a domain that still has one. */
+    static boolean isCurrent(ServerLevel end, ClusterDragon dragon) {
+        UUID id = DragonData.get(end.getServer()).dragon(dragon.cell());
+        if (id == null) return DomainRegistry.get(end.getServer()).touch(dragon.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
+        return id.equals(dragon.getUUID());
+    }
+
+    /** A dragon discarded by a command or as a duplicate: if it was the recorded one, the cluster may raise another. */
+    static void onDiscarded(ServerLevel end, ClusterDragon dragon) {
+        DragonData data = DragonData.get(end.getServer());
+        if (dragon.getUUID().equals(data.dragon(dragon.cell()))) data.setDragon(dragon.cell(), null);
     }
 
     /**
@@ -177,7 +201,7 @@ public final class ClusterFights {
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         List<ClusterDragon> near = end.getEntitiesOfClass(ClusterDragon.class,
                 new AABB(perch[0], end.getMinBuildHeight(), perch[1], perch[0], end.getMaxBuildHeight(), perch[1]).inflate(192, 0, 192),
-                x -> x.isAlive() && x.cell().equals(c.cell()));
+                x -> !x.isRemoved() && x.cell().equals(c.cell()));
         if (!near.isEmpty()) {
             data.setDragon(c.cell(), near.get(0).getUUID());
             return near.get(0);
@@ -189,12 +213,16 @@ public final class ClusterFights {
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
         int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
+        if (y <= end.getMinBuildHeight() + 10) {
+            EndOverhaul.LOGGER.warn("Cluster {} has no perch at {} {} (void); no dragon", c.cell(), perch[0], perch[1]);
+            return null;
+        }
         ClusterDragon d = ModDragon.CLUSTER_DRAGON.get().create(end);
         if (d == null) return null;
         d.setCell(c.cell());
         d.setFightOrigin(new BlockPos(perch[0], y, perch[1]));
         d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-        d.moveTo(perch[0] + 0.5, y + SPAWN_HEIGHT, perch[1] + 0.5, end.random.nextFloat() * 360.0F, 0.0F);
+        d.moveTo(perch[0] + 0.5, y + EndOverhaulConfig.dragonSpawnHeight(), perch[1] + 0.5, end.random.nextFloat() * 360.0F, 0.0F);
         end.addFreshEntity(d);
         DragonData.get(end.getServer()).setDragon(c.cell(), d.getUUID());
         EndOverhaul.LOGGER.info("Dragon of cluster {} rises over its perch at {} {} {}", c.cell(), perch[0], y, perch[1]);
@@ -205,6 +233,10 @@ public final class ClusterFights {
     static void onKilled(ServerLevel end, ClusterDragon dragon) {
         MinecraftServer server = end.getServer();
         CellPos cell = dragon.cell();
+        if (!dragon.getUUID().equals(DragonData.get(server).dragon(cell))) {
+            EndOverhaul.LOGGER.info("A stray dragon of cluster {} died; the cluster's fight is unchanged", cell);
+            return;
+        }
         DragonData.get(server).markKilled(cell);
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
         Fight f = FIGHTS.get(cell.key());
@@ -242,14 +274,37 @@ public final class ClusterFights {
         MinecraftServer server = end.getServer();
         RiftNetwork.Pair pair = RiftRegistry.network(server).pair(s.pair()).orElse(null);
         if (pair == null) return;
+        // Only halves in loaded chunks snap now, so a kill never loads or generates chunks far out at the satellites;
+        // the rest drop their chains when their chunk next loads (see onChunkLoad).
+        if (pair.half(s.side()).placed() == null) {
+            if (pair.lattice() == null) return;
+            ClusterLattice l = EndLattice.get(server);
+            Satellite sat = RiftLattice.fromRef(l, pair.lattice());
+            int e = l.settings().endScale();
+            int[] xz = s.side() == 0 ? RiftLattice.satelliteHalf(sat, e) : RiftLattice.eyrieHalf(l.cluster(sat.cell()), sat, e);
+            if (!end.hasChunk(xz[0] >> 4, xz[1] >> 4)) return;
+        }
         ServerLevel[] out = new ServerLevel[1];
-        RiftGates.halfPos(server, pair, s.side(), out).ifPresent(pos -> {
+        RiftGates.halfPos(server, pair, s.side(), out).filter(pos -> out[0].isLoaded(pos)).ifPresent(pos -> {
             BlockState st = out[0].getBlockState(pos);
             if (st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED)) {
                 out[0].setBlock(pos, st.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
                 RiftGates.dropChains(out[0], pos);
                 out[0].playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 2.0F, 0.7F);
             }
+        });
+    }
+
+    /** A still-chained lattice half loading after its link was lit by a kill drops its chains on the next tick. */
+    private static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
+        // The event can come from a chunk worker thread: look at the chunk on the server thread.
+        level.getServer().execute(() -> {
+            List<BlockPos> chained = new ArrayList<>();
+            for (var be : chunk.getBlockEntities().values()) {
+                if (be instanceof RiftGateBlockEntity gate && gate.lattice() != null && be.getBlockState().is(ModRift.RIFT_GATE.get())
+                        && be.getBlockState().getValue(RiftGateBlock.CHAINED)) chained.add(be.getBlockPos());
+            }
+            for (BlockPos pos : chained) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
         });
     }
 
