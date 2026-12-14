@@ -1042,6 +1042,33 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            java.util.List<io.github.rowena151.endoverhaul.entity.Wyrm> all = new java.util.ArrayList<>();
+            try {
+                var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+                var gc = gl.cluster(0, 0);
+                int ge = gl.settings().endScale();
+                int x = gc.centerX() * ge + 24, z = gc.centerZ() * ge;
+                for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
+                fp.teleportTo(end, x + 0.5, 120, z + 0.5, 0, 0);
+                for (int i = 0; i < 64 && all.isEmpty(); i++) all.addAll(io.github.rowena151.endoverhaul.entity.WyrmSpawner.trySpawnNear(end, fp, false));
+                require(!all.isEmpty(), "64 attempts in an active domain made no Wyrm");
+                for (var w : all) {
+                    require(!w.shouldBeSaved(), "a wild Wyrm would be saved");
+                    int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, w.getBlockX(), w.getBlockZ());
+                    // Measured at its own column, up to 4 blocks from the spawn column: loose bounds for steep ground.
+                    require(w.getY() > ground && w.getY() < ground + 40, "a Wyrm spawned at y " + w.getY() + ", ground " + ground);
+                }
+            } finally {
+                all.forEach(net.minecraft.world.entity.Entity::discard);
+                server.getPlayerList().remove(fp);
+            }
+        }));
         add.accept(new Check("A Rift Gate pair tuned with an Echo Shard opens a private void room of its own, one per tuned pair", () -> {
             var dl = server.getLevel(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE);
             require(dl != null, "no Dead Lattice dimension");

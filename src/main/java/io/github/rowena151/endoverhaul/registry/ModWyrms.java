@@ -1,0 +1,55 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.entity.WyrmShadows;
+import io.github.rowena151.endoverhaul.entity.WyrmSpawner;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Wyrms and their shadows (bestiary sphere 3). */
+public final class ModWyrms {
+    private ModWyrms() {}
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Wyrm>> WYRM = ENTITIES.register("wyrm",
+            () -> EntityType.Builder.of(Wyrm::new, MobCategory.AMBIENT).sized(1.8F, 0.9F).eyeHeight(0.5F).clientTrackingRange(10).build("wyrm"));
+
+    public static final DeferredItem<DeferredSpawnEggItem> WYRM_SPAWN_EGG = ITEMS.register("wyrm_spawn_egg",
+            () -> new DeferredSpawnEggItem(WYRM, 0x1B1426, 0x7B4FA8, new Item.Properties()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.endoverhaul.wyrm_spawn_egg").withStyle(ChatFormatting.GRAY));
+                }
+            });
+
+    public static void register(IEventBus bus) {
+        ENTITIES.register(bus);
+        ITEMS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM.get(), Wyrm.createAttributes().build()));
+        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(WYRM_SPAWN_EGG.get());
+        });
+        NeoForge.EVENT_BUS.addListener(WyrmSpawner::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(WyrmShadows::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(WyrmShadows::onDrops);
+    }
+}
