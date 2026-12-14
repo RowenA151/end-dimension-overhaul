@@ -54,18 +54,21 @@ public final class ClusterStructurePlacement extends RandomSpreadStructurePlacem
 
     @Override
     public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
-        Cluster c = clusterFor(seed, chunkX, chunkZ);
+        return pointOf(clusterFor(seed, chunkX, chunkZ));
+    }
+
+    /** This placement's lattice point in a cluster, as a chunk (the center when the cluster has no such satellite). */
+    private ChunkPos pointOf(Cluster c) {
         if (satellite < 0 || satellite >= c.satellites().size())
             return new ChunkPos((c.centerX() * scale) >> 4, (c.centerZ() * scale) >> 4);
         var sat = c.satellites().get(satellite);
         return new ChunkPos((sat.x() * scale) >> 4, (sat.z() * scale) >> 4);
     }
 
+    /** Asks the lattice, which also finds satellites that lie outside their own cluster's cell. */
     @Override
     protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int x, int z) {
-        if (satellite >= 0 && satellite >= clusterFor(state.getLevelSeed(), x, z).satellites().size()) return false;
-        ChunkPos p = getPotentialStructureChunk(state.getLevelSeed(), x, z);
-        return p.x == x && p.z == z;
+        return EndLattice.forSeed(state.getLevelSeed()).isPointChunk(satellite, scale, x, z);
     }
 
     @Override

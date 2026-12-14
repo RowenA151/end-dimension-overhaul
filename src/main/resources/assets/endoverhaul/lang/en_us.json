@@ -17,5 +17,8 @@
   "item.minecraft.tipped_arrow.effect.dimensional_phase": "Arrow of Dimensional Phase",
   "entity.endoverhaul.threshold_keeper": "Threshold Keeper",
   "item.endoverhaul.cluster_chart": "Cluster Chart",
-  "tooltip.endoverhaul.cluster_chart": "The stronghold marks where the Eyrie stands; dots are satellites"
+  "tooltip.endoverhaul.cluster_chart": "The stronghold marks where the Eyrie stands; dots are satellites",
+  "effect.endoverhaul.dimensional_phase_half": "Dimensional Phase (Half Charge)",
+  "effect.endoverhaul.dimensional_phase_double": "Dimensional Phase (Double Charge)",
+  "effect.endoverhaul.dimensional_phase_triple": "Dimensional Phase (Triple Charge)"
 }

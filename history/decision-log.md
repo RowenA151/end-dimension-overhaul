@@ -129,3 +129,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Teaching through ruin murals, one-line tooltips and advancements. No text explains lore.
 - Performance budget per system added. A 32,000-block dimension has to make the void cheap.
 - Releases: M0–M2 ship as a travel release; the sky moves to the end of M3. Art is vanilla-derived until M3, then original per milestone. Build on NeoForge 1.21.1 through M3, then decide on a port once the Sift's entry is known.
+
+## Build decisions, 2026-12-14 (audit of M0 + M1)
+
+- Default cluster spacing is 4,000 in code too, as docs/18 settled. The spawn cluster's neighbours re-roll their jitter so domains never touch at that spacing.
+- Phase charges are separate potions and effects rather than a data component: vanilla shows a potency numeral for amplifiers (the half charge read "IV"), and separate effects keep splash, lingering and tipped arrows working with no extra code.
+- The Eyrie gets an arrival room with a lit return frame, so the main stronghold's portal is two-way like every other frame.
+- Murals, void-tear pools, ruin variants and an End-drawn Cluster Chart are increment 10a, after M1's core and before M2 ships.

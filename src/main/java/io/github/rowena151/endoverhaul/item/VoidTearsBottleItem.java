@@ -29,7 +29,7 @@ public class VoidTearsBottleItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
         if (user instanceof ServerPlayer player) {
             player.awardStat(Stats.ITEM_USED.get(this));
-            DimensionTransition t = player.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+            DimensionTransition t = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING); // true: not a death, keeps anchor charges
             level.playSound(null, player.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.6F);
             ItemStack rest = ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE), false);
             player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> player.changeDimension(t)));

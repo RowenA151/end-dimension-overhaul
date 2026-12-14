@@ -32,12 +32,18 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
 
+    private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
+    private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
+    private static final ModConfigSpec.DoubleValue KEEPER_HEALTH, KEEPER_ATTACK, KEEPER_ARMOR, KEEPER_SPEED;
+    private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
+    private static final ModConfigSpec.IntValue KEEPER_PULL_COOLDOWN, KEEPER_SWEEP_COOLDOWN, KEEPER_SWEEP_WINDUP, KEEPER_VULNERABLE_TICKS, KEEPER_LEASH;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("Cluster lattice. Overworld blocks; the End sees every distance multiplied by endScale.",
                 "Changing these under an existing world moves every cluster.").push("lattice");
         LatticeSettings d = LatticeSettings.DEFAULT;
-        CLUSTER_SPACING = b.comment("Distance between neighbouring clusters (Overworld). 6000 recommended, 4000 for a denser world.")
+        CLUSTER_SPACING = b.comment("Distance between neighbouring clusters (Overworld). 4000 by default; 6000 is the alternative for a sparser world.")
                 .defineInRange("clusterSpacing", d.clusterSpacing(), 2000, 100_000);
         JITTER = b.comment("How far a cluster may move off its grid point, as a fraction of the spacing.")
                 .defineInRange("jitter", d.jitter(), 0.0, 0.4);
@@ -66,6 +72,38 @@ public final class EndOverhaulConfig {
                 .defineInRange("domainDebrisChance", 0.003, 0.0, 1.0);
         WASTES_DEBRIS_THRESHOLD = b.comment("Chance that a 16x16 cell in the Wastes between domains seeds a debris island.")
                 .defineInRange("wastesDebrisChance", 0.0006, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Positional travel.").push("travel");
+        END_SEARCH_RADIUS = b.comment("Arriving in the End, look this far (End blocks) for island ground before building a platform.")
+                .defineInRange("endLandingSearchRadius", 64, 0, 512);
+        FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
+                .defineInRange("frameSnapDistance", 1024, 0, 16_384);
+        END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")
+                .defineInRange("endPlatformY", 49, -40, 250);
+        NETHER_SCAN_TOP = b.comment("Arriving in the Nether, scan down from this height for open floor.")
+                .defineInRange("netherScanTop", 120, 8, 250);
+        HALF_CHARGE = b.comment("Potion of Dimensional Phase: distance multiplier of the half charge (Sugar).")
+                .defineInRange("halfCharge", 0.5, 0.01, 1.0);
+        DOUBLE_CHARGE = b.comment("...of the double charge (Glowstone).").defineInRange("doubleCharge", 2.0, 1.0, 64.0);
+        TRIPLE_CHARGE = b.comment("...of the triple charge (Amethyst Shard).").defineInRange("tripleCharge", 3.0, 1.0, 64.0);
+        b.pop();
+
+        b.comment("Threshold Keeper, the satellite ruin's guardian. Times are in ticks.").push("keeper");
+        KEEPER_HEALTH = b.defineInRange("health", 120.0, 1.0, 2048.0);
+        KEEPER_ATTACK = b.defineInRange("attackDamage", 12.0, 0.0, 256.0);
+        KEEPER_ARMOR = b.defineInRange("armor", 8.0, 0.0, 30.0);
+        KEEPER_SPEED = b.defineInRange("movementSpeed", 0.22, 0.0, 2.0);
+        KEEPER_LEASH = b.comment("How far the Keeper strays from its hall.").defineInRange("leashRadius", 10, 1, 64);
+        KEEPER_PULL_MIN = b.comment("Chain pull reaches targets between pullMinRange and pullMaxRange blocks.").defineInRange("pullMinRange", 6.0, 0.0, 64.0);
+        KEEPER_PULL_MAX = b.defineInRange("pullMaxRange", 16.0, 0.0, 64.0);
+        KEEPER_PULL_COOLDOWN = b.defineInRange("pullCooldown", 100, 0, 6000);
+        KEEPER_SWEEP_RADIUS = b.comment("Telegraphed ground sweep.").defineInRange("sweepRadius", 4.5, 0.5, 32.0);
+        KEEPER_SWEEP_DAMAGE = b.defineInRange("sweepDamage", 10.0, 0.0, 256.0);
+        KEEPER_SWEEP_WINDUP = b.defineInRange("sweepWindup", 24, 0, 600);
+        KEEPER_SWEEP_COOLDOWN = b.defineInRange("sweepCooldown", 160, 0, 6000);
+        KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
+        KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -116,6 +154,28 @@ public final class EndOverhaulConfig {
     public static double wastesDebrisChance() {
         return safeD(WASTES_DEBRIS_THRESHOLD, 0.0006);
     }
+
+    public static int endLandingSearchRadius() { return safe(END_SEARCH_RADIUS, 64); }
+    public static int frameSnapDistance() { return safe(FRAME_SNAP, 1024); }
+    public static int endPlatformY() { return safe(END_PLATFORM_Y, 49); }
+    public static int netherScanTop() { return safe(NETHER_SCAN_TOP, 120); }
+    public static double halfCharge() { return safeD(HALF_CHARGE, 0.5); }
+    public static double doubleCharge() { return safeD(DOUBLE_CHARGE, 2.0); }
+    public static double tripleCharge() { return safeD(TRIPLE_CHARGE, 3.0); }
+    public static double keeperHealth() { return safeD(KEEPER_HEALTH, 120.0); }
+    public static double keeperAttack() { return safeD(KEEPER_ATTACK, 12.0); }
+    public static double keeperArmor() { return safeD(KEEPER_ARMOR, 8.0); }
+    public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
+    public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
+    public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
+    public static double keeperPullMax() { return safeD(KEEPER_PULL_MAX, 16.0); }
+    public static int keeperPullCooldown() { return safe(KEEPER_PULL_COOLDOWN, 100); }
+    public static double keeperSweepRadius() { return safeD(KEEPER_SWEEP_RADIUS, 4.5); }
+    public static double keeperSweepDamage() { return safeD(KEEPER_SWEEP_DAMAGE, 10.0); }
+    public static int keeperSweepWindup() { return safe(KEEPER_SWEEP_WINDUP, 24); }
+    public static int keeperSweepCooldown() { return safe(KEEPER_SWEEP_COOLDOWN, 160); }
+    public static int keeperVulnerableTicks() { return safe(KEEPER_VULNERABLE_TICKS, 60); }
+    public static double keeperVulnerableMultiplier() { return safeD(KEEPER_VULNERABLE_MULT, 2.0); }
 
     private static int safe(ModConfigSpec.IntValue v, int fallback) {
         try {

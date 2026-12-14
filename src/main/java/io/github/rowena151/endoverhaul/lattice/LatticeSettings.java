@@ -27,8 +27,8 @@ public record LatticeSettings(
         int domainMargin,
         int endScale) {
 
-    /** Defaults from docs/02-scale-and-geometry.md, with the recommended 6,000-block spacing. */
-    public static final LatticeSettings DEFAULT = new LatticeSettings(6000, 0.2, 600, 1200, 4, 9, 250, 750, 250, 8);
+    /** Defaults from docs/02-scale-and-geometry.md, with the default 4,000-block spacing (docs/18). */
+    public static final LatticeSettings DEFAULT = new LatticeSettings(4000, 0.2, 600, 1200, 4, 9, 250, 750, 250, 8);
 
     public LatticeSettings {
         clusterSpacing = Math.max(16, clusterSpacing - Math.floorMod(clusterSpacing, 16));

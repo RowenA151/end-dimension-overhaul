@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -24,16 +25,19 @@ public final class ModPotions {
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, EndOverhaul.MODID);
     public static final DeferredRegister<Potion> POTIONS = DeferredRegister.create(Registries.POTION, EndOverhaul.MODID);
 
-    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE = EFFECTS.register("dimensional_phase", DimensionalPhaseEffect::new);
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE = EFFECTS.register("dimensional_phase", () -> new DimensionalPhaseEffect(() -> 1.0));
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_HALF = EFFECTS.register("dimensional_phase_half", () -> new DimensionalPhaseEffect(EndOverhaulConfig::halfCharge));
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_DOUBLE = EFFECTS.register("dimensional_phase_double", () -> new DimensionalPhaseEffect(EndOverhaulConfig::doubleCharge));
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_TRIPLE = EFFECTS.register("dimensional_phase_triple", () -> new DimensionalPhaseEffect(EndOverhaulConfig::tripleCharge));
 
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", 0);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", 3);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", 1);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_TRIPLE = phase("dimensional_phase_triple", 2);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", PHASE);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", PHASE_HALF);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", PHASE_DOUBLE);
+    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_TRIPLE = phase("dimensional_phase_triple", PHASE_TRIPLE);
 
-    private static DeferredHolder<Potion, Potion> phase(String name, int amplifier) {
-        return POTIONS.register(name, () -> new Potion("dimensional_phase", new MobEffectInstance(PHASE, 1, amplifier)));
+    private static DeferredHolder<Potion, Potion> phase(String name, DeferredHolder<MobEffect, DimensionalPhaseEffect> effect) {
+        return POTIONS.register(name, () -> new Potion("dimensional_phase", new MobEffectInstance(effect, 1, 0)));
     }
 
     public static void register(IEventBus bus) {

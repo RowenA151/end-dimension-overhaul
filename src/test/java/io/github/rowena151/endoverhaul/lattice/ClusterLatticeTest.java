@@ -102,6 +102,29 @@ class ClusterLatticeTest {
     void settingsRejectOverlappingDomains() {
         assertThrows(IllegalArgumentException.class, () -> new LatticeSettings(2000, 0.2, 100, 200, 4, 9, 250, 750, 250, 8));
         assertEquals(4000, new LatticeSettings(4000, 0.2, 600, 1200, 4, 9, 250, 500, 250, 8).clusterSpacing());
-        assertEquals(6000 >> 4, S.spacingChunks());
+        assertEquals(4000 >> 4, S.spacingChunks());
+    }
+
+    /** Regression: spawn-cluster satellites outside cell (0, 0) never got their ruin or arrival room (48% of seeds). */
+    @Test
+    void everySatelliteIsAPlacementPointAcrossSeeds() {
+        int outside = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++) {
+                    Cluster c = l.cluster(i, j);
+                    for (int scale : new int[] {1, 8}) {
+                        assertTrue(l.isPointChunk(-1, scale, Math.floorDiv(c.centerX() * scale, 16), Math.floorDiv(c.centerZ() * scale, 16)),
+                                "seed " + seed + " center of " + c.cell());
+                        for (Satellite s : c.satellites()) {
+                            if (!l.cellAt(s.x(), s.z()).equals(c.cell())) outside++;
+                            assertTrue(l.isPointChunk(s.index(), scale, Math.floorDiv(s.x() * scale, 16), Math.floorDiv(s.z() * scale, 16)),
+                                    "seed " + seed + " satellite " + s.index() + " of " + c.cell() + " at scale " + scale);
+                        }
+                    }
+                }
+        }
+        assertTrue(outside > 0, "the seeds should include satellites outside their cell");
     }
 }

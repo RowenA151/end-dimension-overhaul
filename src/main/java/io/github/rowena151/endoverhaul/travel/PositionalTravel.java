@@ -27,12 +27,6 @@ import net.minecraft.world.phys.Vec3;
  * (Overworld to End is ×8, End to Overworld ÷8). Used by End frames, void tears and the Phase potion.
  */
 public final class PositionalTravel {
-    /** How far around the scaled point to look for an End island before building a platform. */
-    public static final int END_SEARCH_RADIUS = 64;
-
-    /** End frames land on the lattice point they were placed for if it is this close (End blocks). */
-    public static final int FRAME_SNAP = 1024;
-
     private PositionalTravel() {}
 
     private static long sq(long v) {
@@ -60,7 +54,7 @@ public final class PositionalTravel {
 
     /**
      * As {@link #to(ServerLevel, ServerLevel, Entity, Vec3, double)}; with {@code snapToLattice}, an End arrival within
-     * {@link #FRAME_SNAP} blocks of an Eyrie or satellite point lands exactly on it (in the Eyrie's middle or the
+     * frameSnapDistance (config) blocks of an Eyrie or satellite point lands exactly on it (in the Eyrie's middle or the
      * satellite's arrival room). Frames use it: every frame was placed by the lattice for that island.
      */
     public static Optional<DimensionTransition> to(ServerLevel from, ServerLevel to, Entity entity, Vec3 at, double charge, boolean snapToLattice) {
@@ -75,7 +69,7 @@ public final class PositionalTravel {
             Cluster c = l.nearestCluster(tx / (double) e, tz / (double) e);
             Satellite s = l.nearestSatellite(tx / (double) e, tz / (double) e);
             long dC = sq(c.centerX() * e - tx) + sq(c.centerZ() * e - tz), dS = sq(s.x() * e - tx) + sq(s.z() * e - tz);
-            if (Math.min(dC, dS) <= (long) FRAME_SNAP * FRAME_SNAP) {
+            if (Math.min(dC, dS) <= (long) EndOverhaulConfig.frameSnapDistance() * EndOverhaulConfig.frameSnapDistance()) {
                 tx = dS <= dC ? s.x() * e : c.centerX() * e;
                 tz = dS <= dC ? s.z() * e : c.centerZ() * e;
             }
@@ -100,9 +94,9 @@ public final class PositionalTravel {
         return new BlockPos(x, Math.max(y, level.getMinBuildHeight() + 1), z);
     }
 
-    /** Nearest island surface within {@link #END_SEARCH_RADIUS}, else vanilla's obsidian platform at y 50. */
+    /** Nearest island surface within endLandingSearchRadius (config), else an obsidian platform at endPlatformY. */
     public static BlockPos endLanding(ServerLevel level, int x, int z) {
-        for (int r = 0; r <= END_SEARCH_RADIUS; r += 4) {
+        for (int r = 0; r <= EndOverhaulConfig.endLandingSearchRadius(); r += 4) {
             int steps = Math.max(1, r * 2);
             for (int k = 0; k < (r == 0 ? 1 : steps * 4); k++) {
                 int dx, dz;
@@ -118,7 +112,7 @@ public final class PositionalTravel {
                 if (p != null) return p;
             }
         }
-        BlockPos platform = new BlockPos(x, 49, z);
+        BlockPos platform = new BlockPos(x, EndOverhaulConfig.endPlatformY(), z);
         EndPlatformFeature.createEndPlatform(level, platform, true);
         return platform.above();
     }
@@ -126,16 +120,18 @@ public final class PositionalTravel {
     private static BlockPos standable(ServerLevel level, int x, int z) {
         ChunkAccess c = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         int top = c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
-        if (top <= Math.max(level.getMinBuildHeight(), level.getSeaLevel())) return null;
+        // Ground must be above the void-tears ocean (y 0). Not getSeaLevel(): it reports 63 here, which rejected every
+        // low island and sent arrivals off the arrival rooms.
+        if (top <= Math.max(level.getMinBuildHeight(), 0)) return null;
         BlockState ground = c.getBlockState(new BlockPos(x, top, z));
         if (!ground.isSolid() || !ground.getFluidState().isEmpty()) return null;
         return new BlockPos(x, top + 1, z);
     }
 
-    /** Nether-style: scan down from y 120 for two air blocks over a solid floor; else carve a pocket. */
+    /** Nether-style: scan down from netherScanTop (config) for two air blocks over a solid floor; else carve a pocket. */
     private static BlockPos ceilingLanding(ServerLevel level, int x, int z) {
         ChunkAccess c = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(120, level.getMaxBuildHeight() - 3), z);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(EndOverhaulConfig.netherScanTop(), level.getMaxBuildHeight() - 3), z);
         for (; p.getY() > level.getMinBuildHeight() + 1; p.move(0, -1, 0)) {
             if (c.getBlockState(p).isAir() && c.getBlockState(p.above()).isAir()) {
                 BlockState below = c.getBlockState(p.below());

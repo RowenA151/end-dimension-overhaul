@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,7 +40,6 @@ import net.minecraft.world.phys.Vec3;
  * construct; it never helps villages and can't be repaired.
  */
 public class ThresholdKeeper extends IronGolem {
-    public static final int PULL_COOLDOWN = 100, SWEEP_COOLDOWN = 160, SWEEP_WINDUP = 24, VULNERABLE_TICKS = 60;
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
 
@@ -54,12 +54,13 @@ public class ThresholdKeeper extends IronGolem {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return IronGolem.createAttributes().add(Attributes.MAX_HEALTH, 120.0).add(Attributes.MOVEMENT_SPEED, 0.22)
-                .add(Attributes.ATTACK_DAMAGE, 12.0).add(Attributes.ARMOR, 8.0).add(Attributes.FOLLOW_RANGE, 24.0);
+        return IronGolem.createAttributes().add(Attributes.MAX_HEALTH, EndOverhaulConfig.keeperHealth())
+                .add(Attributes.MOVEMENT_SPEED, EndOverhaulConfig.keeperSpeed()).add(Attributes.ATTACK_DAMAGE, EndOverhaulConfig.keeperAttack())
+                .add(Attributes.ARMOR, EndOverhaulConfig.keeperArmor()).add(Attributes.FOLLOW_RANGE, 24.0);
     }
 
     public void setHome(BlockPos home) {
-        restrictTo(home, 10);
+        restrictTo(home, EndOverhaulConfig.keeperLeash());
     }
 
     @Override
@@ -99,7 +100,7 @@ public class ThresholdKeeper extends IronGolem {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, isVulnerable() ? amount * 2 : amount);
+        return super.hurt(source, isVulnerable() ? amount * (float) EndOverhaulConfig.keeperVulnerableMultiplier() : amount);
     }
 
     @Override
@@ -144,7 +145,7 @@ public class ThresholdKeeper extends IronGolem {
         if (hasCustomName()) bossBar.setName(getDisplayName());
     }
 
-    /** Chain pull: at 6–16 blocks, yank the target toward the Keeper. */
+    /** Chain pull: at pullMinRange–pullMaxRange blocks (config), yank the target toward the Keeper. */
     private class PullGoal extends Goal {
         PullGoal() {
             setFlags(EnumSet.noneOf(Flag.class));
@@ -155,7 +156,7 @@ public class ThresholdKeeper extends IronGolem {
             LivingEntity t = getTarget();
             if (t == null || pullCooldown > 0 || isWindingUp()) return false;
             double d = distanceTo(t);
-            return d >= 6 && d <= 16 && hasLineOfSight(t);
+            return d >= EndOverhaulConfig.keeperPullMin() && d <= EndOverhaulConfig.keeperPullMax() && hasLineOfSight(t);
         }
 
         @Override
@@ -164,7 +165,7 @@ public class ThresholdKeeper extends IronGolem {
             Vec3 dir = position().subtract(t.position()).normalize();
             t.push(dir.x * 1.6, 0.5, dir.z * 1.6);
             t.hurtMarked = true;
-            pullCooldown = PULL_COOLDOWN;
+            pullCooldown = EndOverhaulConfig.keeperPullCooldown();
             level().playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.5F, 0.5F);
             if (level() instanceof ServerLevel sl) {
                 for (int i = 0; i <= 10; i++) {
@@ -184,7 +185,7 @@ public class ThresholdKeeper extends IronGolem {
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && sweepCooldown <= 0 && distanceTo(t) < 4.5;
+            return t != null && sweepCooldown <= 0 && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
         }
 
         @Override
@@ -194,7 +195,7 @@ public class ThresholdKeeper extends IronGolem {
 
         @Override
         public void start() {
-            sweepWindup = SWEEP_WINDUP;
+            sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
             level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.4F);
         }
@@ -205,15 +206,15 @@ public class ThresholdKeeper extends IronGolem {
             if (level() instanceof ServerLevel sl && sweepWindup % 4 == 0)
                 sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2, getZ(), 10, 1.2, 0.2, 1.2, 0.01);
             if (--sweepWindup < 0) {
-                for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.5), e -> e != ThresholdKeeper.this)) {
-                    e.hurt(damageSources().mobAttack(ThresholdKeeper.this), 10.0F);
+                for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this)) {
+                    e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
                     Vec3 away = e.position().subtract(position()).normalize();
                     e.push(away.x * 1.4, 0.4, away.z * 1.4);
                     e.hurtMarked = true;
                 }
                 level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 2.0F, 0.5F);
-                sweepCooldown = SWEEP_COOLDOWN;
-                vulnerable = VULNERABLE_TICKS;
+                sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
+                vulnerable = EndOverhaulConfig.keeperVulnerableTicks();
             }
         }
     }
