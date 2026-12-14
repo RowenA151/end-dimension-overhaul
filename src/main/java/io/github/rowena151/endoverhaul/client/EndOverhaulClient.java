@@ -74,6 +74,7 @@ public final class EndOverhaulClient {
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
+        GroveFog.register();
         SkyRenderer.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());

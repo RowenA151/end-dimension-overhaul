@@ -193,6 +193,7 @@ public final class ClientTour {
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
+        if (only == null || only.isBlank() || only.startsWith("biome")) biomeStops(server);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
@@ -253,6 +254,27 @@ public final class ClientTour {
         }).join()));
         STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
         STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
+    }
+
+    /** A Chorus Grove inside the spawn cluster's domain, and the tendrils under a deep-Wastes island. */
+    private static void biomeStops(net.minecraft.server.MinecraftServer server) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+        var c = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        int gx = (int) ((c.centerX() + c.domainRadius() * 0.5) * e), gz = c.centerZ() * e;
+        String end = "execute in minecraft:the_end ";
+        STOPS.add(new Stop("biome-grove-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 120 " + gz), 200));
+        STOPS.add(new Stop("biome-grove", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~3 ~ 30 10"), 100));
+        var rnd = new java.util.Random(11);
+        for (int i = 0; i < 20000; i++) {
+            int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
+            if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep()) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
+            if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 60) continue;
+            STOPS.add(new Stop("biome-kelp-arrive", List.of(end + "run tp @s " + (x + 14) + " 8 " + z), 200));
+            STOPS.add(new Stop("biome-kelp", List.of(end + "run tp @s " + (x + 18) + " 6 " + z + " facing " + x + " 22 " + z), 100));
+            break;
+        }
     }
 
     /** The First's small frame in the nearest Ancient City, then the city's cold room and its mural. */

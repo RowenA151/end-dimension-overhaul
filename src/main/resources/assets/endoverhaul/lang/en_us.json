@@ -175,5 +175,11 @@
   "tooltip.endoverhaul.end_respawn_anchor": "Wake here; while charged, all you carry returns here when you die",
   "block.endoverhaul.dead_portal": "Cold Doorway",
   "message.endoverhaul.rift.no_pocket": "A lattice link keeps to the lattice; only your own pair can hold a pocket",
-  "message.endoverhaul.rift.refused.no_room": "The Dead Lattice has no room left for another pocket"
+  "message.endoverhaul.rift.refused.no_room": "The Dead Lattice has no room left for another pocket",
+  "block.endoverhaul.void_tendril": "Void Tendril",
+  "tooltip.endoverhaul.void_tendril": "Hangs from the islands of the deep Wastes",
+  "biome.endoverhaul.chorus_grove": "Chorus Grove",
+  "biome.endoverhaul.first_margin": "First Margin",
+  "biome.endoverhaul.end_wastes": "End Wastes",
+  "biome.endoverhaul.void_kelp_forest": "Void Kelp Forest"
 }

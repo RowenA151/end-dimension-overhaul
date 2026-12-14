@@ -1097,6 +1097,36 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("End biomes follow distance from the domain: Chorus Grove, First Margin, End Wastes, then Void Kelp Forest with tendrils", () -> {
+            var c = l.cluster(0, 0);
+            int es = l.settings().endScale();
+            java.util.List<String> seen = new java.util.ArrayList<>();
+            for (double d = 0; d < c.domainRadius() + 900; d += 10) {
+                double ox = c.centerX() + d, oz = c.centerZ();
+                if (!l.nearestCluster(ox, oz).equals(c)) break;
+                String b = end.getBiome(BlockPos.containing(ox * es, 64, oz * es)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+                if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(b)) seen.add(b);
+            }
+            require(seen.size() >= 3 && seen.size() <= 4 && seen.get(0).equals("chorus_grove") && seen.get(1).equals("first_margin") && seen.get(2).equals("end_wastes")
+                    && (seen.size() == 3 || seen.get(3).equals("void_kelp_forest")), "walking out of the domain met " + seen);
+            // Tendrils hang under deep-Wastes islands.
+            var rnd = new java.util.Random(7);
+            int tendrils = 0, tried = 0;
+            for (int i = 0; i < 4000 && tried < 24 && tendrils == 0; i++) {
+                int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep()) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 20) continue;
+                tried++;
+                var ch = end.getChunk(x >> 4, z >> 4);
+                for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
+                        ch.getPos().getMaxBlockX(), 120, ch.getPos().getMaxBlockZ()))
+                    if (ch.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.VOID_TENDRIL.get())) tendrils++;
+            }
+            require(tried > 0, "found no deep-Wastes island to look under");
+            require(tendrils > 0, "no tendrils under " + tried + " deep-Wastes island chunks");
+            EndOverhaul.LOGGER.info("SMOKE Biomes walking out: {}; {} tendril blocks found after {} island chunks", seen, tendrils, tried);
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());
