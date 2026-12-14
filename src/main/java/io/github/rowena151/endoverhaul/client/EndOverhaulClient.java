@@ -55,6 +55,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void firstRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), TheFirstRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), VoidDrifterRenderer::new);
     }
 
     @SubscribeEvent

@@ -953,6 +953,62 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("A ridden Void Drifter crosses the void tears without the tears carrying its rider home, and Drifters spawn on the tears", () -> {
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "drifter_rider"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            io.github.rowena151.endoverhaul.entity.VoidDrifter d = null;
+            try {
+                BlockPos top = null;
+                for (int k = 0; k < 16 && top == null; k++) {
+                    int x = 120000 + k * 37, z = 120000;
+                    end.getChunk(x >> 4, z >> 4);
+                    top = io.github.rowena151.endoverhaul.entity.DrifterSpawner.surface(end, x, z);
+                }
+                require(top != null, "found no open void-tear ocean");
+                // The spawner tries 12 to 48 blocks out: load the chunks around for it.
+                for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) end.getChunk((top.getX() >> 4) + cx, (top.getZ() >> 4) + cz);
+                fp.teleportTo(end, top.getX() + 0.5, top.getY() + 3, top.getZ() + 0.5, 0, 0);
+                fp.hasChangedDimension(); // the client's acknowledgement: until then the tears leave a player alone
+                d = io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get().create(end);
+                d.setLarge(true);
+                d.moveTo(top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5, 0, 0);
+                end.addFreshEntity(d);
+                require(fp.startRiding(d, true), "could not mount the Drifter");
+                // Both the rider and the mount touch the tears: neither carries the rider home.
+                end.getBlockState(top).entityInside(end, top, fp);
+                end.getBlockState(top).entityInside(end, top, d);
+                require(fp.level() == end && fp.getVehicle() == d, "the tears carried a Drifter's rider to " + fp.level().dimension().location());
+                // A rider on a mount that rides the Drifter is kept too.
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(end);
+                pig.moveTo(d.getX(), d.getY() + 1, d.getZ(), 0, 0);
+                end.addFreshEntity(pig);
+                fp.stopRiding();
+                require(pig.startRiding(d, true) && fp.startRiding(pig, true), "could not stack a pig on the Drifter");
+                end.getBlockState(top).entityInside(end, top, pig);
+                end.getBlockState(top).entityInside(end, top, fp);
+                require(fp.level() == end, "the tears carried home a rider whose mount rides a Drifter");
+                fp.stopRiding();
+                pig.discard();
+                require(fp.startRiding(d, true), "could not remount the Drifter");
+                io.github.rowena151.endoverhaul.entity.VoidDrifter spawned = null;
+                for (int i = 0; i < 64 && spawned == null; i++) spawned = io.github.rowena151.endoverhaul.entity.DrifterSpawner.trySpawnNear(end, fp, false);
+                require(spawned != null, "64 spawn attempts on the tears made no Drifter");
+                require(!Double.isNaN(spawned.tearsSurface()), "a Drifter spawned off the tears at " + spawned.blockPosition());
+                require(!spawned.shouldBeSaved(), "a wild Drifter would be saved with its chunk");
+                spawned.discard();
+                // Off the Drifter, the tears take the player home as before.
+                fp.stopRiding();
+                end.getBlockState(top).entityInside(end, top, fp);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() != end);
+                require(fp.level() != end, "a dismounted player in the tears stayed in the End");
+            } finally {
+                if (d != null) d.discard();
+                server.getPlayerList().remove(fp);
+            }
+        }));
         add.accept(new Check("A Rift Gate pair tuned with an Echo Shard opens a private void room of its own, one per tuned pair", () -> {
             var dl = server.getLevel(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE);
             require(dl != null, "no Dead Lattice dimension");

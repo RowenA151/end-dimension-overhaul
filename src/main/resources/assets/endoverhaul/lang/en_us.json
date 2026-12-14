@@ -181,5 +181,14 @@
   "biome.endoverhaul.chorus_grove": "Chorus Grove",
   "biome.endoverhaul.first_margin": "First Margin",
   "biome.endoverhaul.end_wastes": "End Wastes",
-  "biome.endoverhaul.void_kelp_forest": "Void Kelp Forest"
+  "biome.endoverhaul.void_kelp_forest": "Void Kelp Forest",
+  "entity.endoverhaul.void_drifter": "Void Drifter",
+  "item.endoverhaul.void_drifter_spawn_egg": "Void Drifter Spawn Egg",
+  "tooltip.endoverhaul.void_drifter_spawn_egg": "The End's fish; the large ones carry a rider over the tears",
+  "item.endoverhaul.void_tears_bucket": "Bucket of Void Tears",
+  "tooltip.endoverhaul.void_tears_bucket": "Catches a small Void Drifter",
+  "item.endoverhaul.void_drifter_bucket": "Bucket of Void Drifter",
+  "tooltip.endoverhaul.void_drifter_bucket": "A small Void Drifter in its tears",
+  "item.endoverhaul.chorus_fruit_on_a_stick": "Chorus Fruit on a Stick",
+  "tooltip.endoverhaul.chorus_fruit_on_a_stick": "Steers a ridden Void Drifter; use it to urge one on"
 }

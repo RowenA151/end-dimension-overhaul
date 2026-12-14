@@ -71,6 +71,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
+    private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -419,6 +421,14 @@ public final class EndOverhaulConfig {
                 .defineInRange("deepWastes", 600, 1, 100000);
         GROVE_FOG = b.comment("How far you can see inside a Chorus Grove, blocks (reduced visibility).").defineInRange("groveFogDistance", 48, 8, 1024);
         b.pop();
+        b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
+        DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
+        DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
+        DRIFTER_KELP_CAP = b.comment("The cap in the Void Kelp Forest, where they are densest.").defineInRange("kelpForestCap", 12, 0, 256);
+        DRIFTER_RANGE = b.comment("Blocks around a player where Drifters are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 48, 16, 128);
+        DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
+        DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
@@ -742,4 +752,11 @@ public final class EndOverhaulConfig {
             return fallback;
         }
     }
+
+    public static int drifterInterval() { return safe(DRIFTER_INTERVAL, 40); }
+    public static int drifterCap() { return safe(DRIFTER_CAP, 6); }
+    public static int drifterKelpCap() { return safe(DRIFTER_KELP_CAP, 12); }
+    public static int drifterRange() { return safe(DRIFTER_RANGE, 48); }
+    public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
+    public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
 }

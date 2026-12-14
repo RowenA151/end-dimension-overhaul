@@ -23,12 +23,15 @@ public class VoidTearsBlock extends LiquidBlock {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
         if (level.isClientSide || level.dimension() != Level.END) return;
+        // A Void Drifter is the one mount the tears let a rider keep: neither it nor its riders are carried home.
+        // (A grown large one: a rider on a small one sits under the surface. A mount riding a Drifter counts too.)
+        if (io.github.rowena151.endoverhaul.entity.VoidDrifter.carries(entity.getRootVehicle())) return;
         if (entity instanceof ServerPlayer player) carryHome((ServerLevel) level, player);
-        // A mount in the tears carries its riders in with it, even when their own feet are above the surface.
+        // Any other mount in the tears carries its riders in with it, even when their own feet are above the surface.
         else for (Entity rider : entity.getIndirectPassengers()) if (rider instanceof ServerPlayer p) carryHome((ServerLevel) level, p);
     }
 
-    /** A rider is thrown clear and carried home like anyone else (only a ridden Void Drifter, later, will float). */
+    /** A rider is thrown clear and carried home like anyone else (a ridden Void Drifter is the exception). */
     private static void carryHome(ServerLevel end, ServerPlayer player) {
         if (player.isSpectator() || player.isChangingDimension()) return;
         ServerLevel ow = player.server.overworld();

@@ -193,7 +193,7 @@ public final class ClientTour {
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
-        if (only == null || only.isBlank() || only.startsWith("biome")) biomeStops(server);
+        if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
@@ -273,6 +273,16 @@ public final class ClientTour {
             if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 60) continue;
             STOPS.add(new Stop("biome-kelp-arrive", List.of(end + "run tp @s " + (x + 14) + " 8 " + z), 200));
             STOPS.add(new Stop("biome-kelp", List.of(end + "run tp @s " + (x + 18) + " 6 " + z + " facing " + x + " 22 " + z), 100));
+            // Void Drifters on the tears there: two large, three small, held still for the camera.
+            String nbt = "{PersistenceRequired:1b,NoAI:1b,Large:%db}";
+            STOPS.add(new Stop("drifter", List.of(
+                    end + "run summon endoverhaul:void_drifter " + (x + 26) + " -0.45 " + (z - 2) + " " + String.format(nbt, 1),
+                    end + "run summon endoverhaul:void_drifter " + (x + 31) + " -0.45 " + (z + 3) + " " + String.format(nbt, 1),
+                    end + "run summon endoverhaul:void_drifter " + (x + 24) + " -1.3 " + (z + 2) + " " + String.format(nbt, 0),
+                    end + "run summon endoverhaul:void_drifter " + (x + 25) + " -1.3 " + (z + 4) + " " + String.format(nbt, 0),
+                    end + "run summon endoverhaul:void_drifter " + (x + 28) + " -1.3 " + (z - 4) + " " + String.format(nbt, 0),
+                    end + "run tp @s " + (x + 20) + " 2.5 " + z + " facing " + (x + 27) + " -0.5 " + z), 120));
+            STOPS.add(new Stop("drifter-close", List.of(end + "run tp @s " + (x + 23) + " 1.2 " + (z - 1) + " facing " + (x + 26) + " -0.5 " + (z - 2)), 60));
             break;
         }
     }
