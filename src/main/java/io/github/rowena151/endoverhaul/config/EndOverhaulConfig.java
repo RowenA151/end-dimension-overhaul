@@ -56,6 +56,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
+    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE;
+    private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
@@ -257,6 +259,14 @@ public final class EndOverhaulConfig {
         PULSE_SLOWEST = b.comment("Ticks between pulses at its slowest.").defineInRange("pulseSlowest", 80, 2, 1200);
         b.pop();
 
+        b.comment("Endermen everywhere: eye contact is a threshold, and a dragon head hides you.").push("endermen");
+        STARE_TICKS = b.comment("Ticks of sustained eye contact before an Enderman takes offence (vanilla: at once).").defineInRange("stareTicks", 60, 1, 1200);
+        STARE_RANGE = b.comment("How far away a stare is tracked: match it to the Enderman follow range (vanilla 64) if a pack changes that.").defineInRange("stareRange", 64, 8, 256);
+        STARE_GRACE = b.comment("Ticks a stare may slip off an Enderman's eyes and still count as unbroken.").defineInRange("stareGraceTicks", 4, 0, 40);
+        DRAGON_HEAD_VISIBILITY = b.comment("How visible a player wearing or holding a dragon head is to Endermen (vanilla invisibility without armour: 0.07).")
+                .defineInRange("dragonHeadVisibility", 0.07, 0.0, 1.0);
+        b.pop();
+
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
         ASCENT_DURATION = b.comment("Ticks a standard Potion of Ascent lasts; charges scale it (half, double, triple).").defineInRange("duration", 1800, 100, 72000);
         ASCENT_ABOVE = b.comment("Blocks above the cloud layer the drinker is launched to.").defineInRange("above", 40, 0, 256);
@@ -406,6 +416,10 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    public static int stareTicks() { return safe(STARE_TICKS, 60); }
+    public static int stareRange() { return safe(STARE_RANGE, 64); }
+    public static int stareGraceTicks() { return safe(STARE_GRACE, 4); }
+    public static double dragonHeadVisibility() { return safeD(DRAGON_HEAD_VISIBILITY, 0.07); }
     public static int ascentDuration() { return safe(ASCENT_DURATION, 1800); }
     public static int ascentAbove() { return safe(ASCENT_ABOVE, 40); }
     public static int ascentCloudHeight() { return safe(ASCENT_CLOUD, 192); }

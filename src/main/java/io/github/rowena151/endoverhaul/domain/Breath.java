@@ -121,7 +121,9 @@ public final class Breath {
     }
 
     public static List<AreaEffectCloud> nearby(ServerLevel level, BlockPos at, double r) {
-        return level.getEntitiesOfClass(AreaEffectCloud.class, new AABB(at).inflate(r), c -> c.isAlive() && c.getTags().contains(TAG));
+        // The whole column: clouds settle on the ground wherever it lies, which on a steep island can be far below.
+        AABB box = new AABB(at.getX() - r, level.getMinBuildHeight(), at.getZ() - r, at.getX() + r + 1, level.getMaxBuildHeight(), at.getZ() + r + 1);
+        return level.getEntitiesOfClass(AreaEffectCloud.class, box, c -> c.isAlive() && c.getTags().contains(TAG));
     }
 
     private static void bottle(PlayerInteractEvent.RightClickItem e) {
