@@ -80,7 +80,7 @@ public final class EndermanCalm {
         net.minecraft.world.phys.AABB ray = new net.minecraft.world.phys.AABB(eye, eye.add(p.getViewVector(1.0F).scale(r))).inflate(3.0);
         EnderMan found = null;
         double best = Double.MAX_VALUE;
-        for (EnderMan e : p.level().getEntitiesOfClass(EnderMan.class, ray, x -> x.isAlive())) {
+        for (EnderMan e : p.level().getEntitiesOfClass(EnderMan.class, ray, x -> x.isAlive() && !(x instanceof io.github.rowena151.endoverhaul.peeled.Peeled))) {
             double d = e.distanceToSqr(p);
             if (d < best && gazes(p, e)) {
                 best = d;

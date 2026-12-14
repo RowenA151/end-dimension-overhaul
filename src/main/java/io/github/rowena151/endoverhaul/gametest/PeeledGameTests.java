@@ -1,0 +1,151 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.peeled.Peeled;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModPeeled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class PeeledGameTests {
+    private static final BlockPos HEART = new BlockPos(2, 1, 2);
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(0.5, 1, 0.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        return p;
+    }
+
+    private static WellHeartBlockEntity well(GameTestHelper h) {
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) h.setBlock(HEART.offset(x, 0, z), ModFirst.VOID_WELL.get());
+        h.setBlock(HEART, ModFirst.WELL_HEART.get());
+        return (WellHeartBlockEntity) h.getBlockEntity(HEART);
+    }
+
+    private static Peeled peeled(GameTestHelper h, BlockPos at) {
+        Peeled p = h.spawn(ModPeeled.PEELED.get(), at);
+        p.setPersistenceRequired();
+        return p;
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void thePeeledNeverHuntsByStareAndCanBeLeashed(GameTestHelper h) {
+        Peeled p = peeled(h, new BlockPos(1, 1, 1));
+        h.assertTrue(p.targetSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal().getClass().getName().contains("LookForPlayer")),
+                "the Peeled still hunts players who look at it");
+        h.assertTrue(p.canBeLeashed(), "a Peeled can't be leashed");
+        p.discard();
+        h.succeed();
+    }
+
+    // Alone in its batch: moved out of range, it would be near the other tests' wells.
+    @GameTest(template = "empty5", batch = "peeled_alone")
+    public static void aLeashedPeeledStepsIntoAVillageWellAndFillsIt(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        heart.settle(h.getLevel());
+        h.assertTrue(heart.population() > 0, "the test well has no village");
+        h.assertTrue(heart.drain(h.getLevel()) && !heart.full(), "could not empty the well first");
+        ServerPlayer pl = player(h);
+        // Leashed but out of range (wellRange 3 from the nearest well block): nothing yet.
+        Peeled p = peeled(h, new BlockPos(2, 1, 2));
+        p.setNoAi(true);
+        var away = h.absoluteVec(new Vec3(2.5, 1, 2.5)).add(EndOverhaulConfig.peeledWellRange() + 3, 0, 0);
+        p.moveTo(away.x, away.y, away.z);
+        pl.moveTo(away.x + 1, away.y, away.z); // the holder beside it, so the lead doesn't pull it toward the well
+        p.setLeashedTo(pl, true);
+        h.runAfterDelay(20, () -> {
+            h.assertFalse(p.isRemoved(), "the Peeled stepped in from out of range");
+            var near = h.absoluteVec(new Vec3(4.5, 1, 4.5));
+            p.moveTo(near.x, near.y, near.z);
+            pl.moveTo(near.x + 1, near.y, near.z);
+            h.succeedWhen(() -> {
+                h.assertTrue(p.isRemoved(), "the Peeled did not step in");
+                h.assertTrue(heart.supercharged(h.getLevel().getGameTime()) && heart.full(), "the well is not supercharged and full");
+            });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void aWellWithoutAVillageTakesNoPeeled(GameTestHelper h) {
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.setBlock(HEART.offset(x, 0, z), ModFirst.VOID_WELL.get());
+        ServerPlayer pl = player(h);
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        p.setLeashedTo(pl, true);
+        h.runAfterDelay(30, () -> {
+            h.assertFalse(p.isRemoved(), "a Peeled stepped into a well with no Heart");
+            p.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void aLeashedPeeledNeverDespawnsAndDoesNotTeleport(GameTestHelper h) {
+        ServerPlayer pl = player(h);
+        Peeled p = h.spawn(ModPeeled.PEELED.get(), new BlockPos(1, 1, 1));
+        h.assertTrue(p.removeWhenFarAway(1.0E6), "a wild Peeled should despawn like a mob");
+        p.setLeashedTo(pl, true);
+        h.assertFalse(p.removeWhenFarAway(1.0E6), "a leashed Peeled can despawn");
+        BlockPos before = p.blockPosition();
+        p.hurt(h.getLevel().damageSources().drown(), 1);
+        h.assertTrue(p.blockPosition().equals(before), "the Peeled teleported when hurt");
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void anUnleashedPeeledLeavesTheWellAlone(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        p.setNoAi(true);
+        h.runAfterDelay(30, () -> {
+            h.assertFalse(p.isRemoved() || heart.supercharged(h.getLevel().getGameTime()), "an unleashed Peeled supercharged the well");
+            p.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void aSuperchargedWellOverflowsThenEmpties(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        long now = h.getLevel().getGameTime();
+        heart.bottleAnswered(now);
+        h.assertTrue(heart.bottleCooling(now), "the bottle cooldown is not running");
+        heart.supercharge(h.getLevel());
+        h.assertFalse(heart.bottleCooling(now), "a supercharged well still refuses Bottles o' Enchanting");
+        // An answered Bottle o' Enchanting comes out of the overflow.
+        heart.bottleAnswered(now);
+        h.assertTrue(heart.overflow() == EndOverhaulConfig.peeledOverflowBottles() - 1, "an answered bottle did not use the overflow");
+        heart.supercharge(h.getLevel());
+        int n = EndOverhaulConfig.peeledOverflowBottles();
+        for (int i = 0; i < n; i++) {
+            h.assertTrue(heart.drain(h.getLevel()) && heart.full(), "bottle " + (i + 1) + " of the overflow emptied the well");
+        }
+        h.assertTrue(heart.drains() == 0, "overflow bottles counted as drainings: " + heart.drains());
+        h.assertTrue(heart.drain(h.getLevel()) && !heart.full(), "the well kept overflowing past its " + n + " bottles");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void superchargeEndsWithItsWindow(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        long now = h.getLevel().getGameTime();
+        heart.supercharge(h.getLevel());
+        h.assertTrue(heart.supercharged(now), "not supercharged");
+        h.assertFalse(heart.supercharged(now + EndOverhaulConfig.peeledSuperchargeTicks()), "the supercharge never ends");
+        h.succeed();
+    }
+}

@@ -1,0 +1,104 @@
+package io.github.rowena151.endoverhaul.peeled;
+
+import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The Peeled (bestiary sphere 2): an Enderman far from every anchor, unwinding toward the First it once was. It wanders
+ * alone, ignores eye contact, takes no blocks, and fights like an Enderman only when struck. Unlike an Enderman it can be
+ * leashed; led to a First village's Void Well it steps in, and the well is supercharged.
+ */
+public class Peeled extends EnderMan {
+    public Peeled(EntityType<? extends Peeled> type, Level level) {
+        super(type, level);
+        xpReward = 10; // an Enderman gives 5
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return EnderMan.createAttributes().add(Attributes.MAX_HEALTH, 30.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        // An Enderman's goals without the stare, the block taking and the Endermite hunting.
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8, 0.0F));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return isAlive() && getTarget() == null;
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level() instanceof ServerLevel sl && isAlive() && isLeashed() && tickCount % 10 == 0) {
+            BottledVoidMoteItem.nearestWell(sl, blockPosition(), EndOverhaulConfig.peeledWellRange()).ifPresent(w -> stepIn(sl, w));
+        }
+    }
+
+    /** At a village well: the First gather, it steps in, and the well is supercharged. Returns the Heart, or null. */
+    @Nullable
+    public WellHeartBlockEntity stepIn(ServerLevel level, BlockPos well) {
+        WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, well);
+        // Only a living village's well: one with a Heart and First still keeping it.
+        if (heart == null || heart.population() == 0) return null;
+        heart.supercharge(level);
+        for (TheFirst f : level.getEntitiesOfClass(TheFirst.class, new AABB(well).inflate(EndOverhaulConfig.firstOfferRadius() * 2), TheFirst::isAlive))
+            f.getLookControl().setLookAt(getX(), getEyeY(), getZ());
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 12, 0.4, 0.4, 0.4, 0.02);
+        level.playSound(null, well, ModSounds.WELL_SWALLOW.get(), SoundSource.NEUTRAL, 1.2F, 0.6F);
+        dropLeash(true, true);
+        discard();
+        return heart;
+    }
+
+    /** It no longer teleports: where an Enderman would blink away, the Peeled only half remembers how (a glimpse). */
+    @Override
+    protected boolean teleport() {
+        return false;
+    }
+
+    /** A Peeled on a lead is being taken somewhere: it never despawns, nor in Peaceful (it only fights back). */
+    @Override
+    public boolean removeWhenFarAway(double distSqr) {
+        return !isLeashed();
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
+    }
+
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true; // placed by its own spawner, whose rules are the habitat
+    }
+}

@@ -1022,6 +1022,34 @@ public final class SmokeTest {
             if (near != null) near.discard();
             require(near == null, "a Hollow appeared beside the well at " + well.get());
         }));
+        add.accept(new Check("The Peeled stand alone on Wastes islands, never in a domain's grove", () -> {
+            var pl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var pr = new java.util.Random(9);
+            io.github.rowena151.endoverhaul.peeled.Peeled made = null;
+            int tries = 0;
+            for (int i = 0; i < 20000 && made == null && tries < 60; i++) {
+                int x = pr.nextInt(400000) - 200000, z = pr.nextInt(400000) - 200000;
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(pl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(pl, x, z) < 40) continue;
+                tries++;
+                end.getChunk(x >> 4, z >> 4);
+                made = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, x, z, false);
+            }
+            require(made != null, "no Peeled could stand on " + tries + " Wastes island spots");
+            BlockPos at = made.blockPosition();
+            made.discard();
+            require(!end.getBlockState(at.below()).isAir(), "the Peeled at " + at + " is not standing on anything");
+            // The Eyrie's island is inside a domain: never there.
+            var gc = pl.cluster(0, 0);
+            int ge = pl.settings().endScale();
+            int ex = gc.centerX() * ge + 24, ez = gc.centerZ() * ge;
+            end.getChunk(ex >> 4, ez >> 4);
+            var inDomain = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, ex, ez, false);
+            if (inDomain != null) inDomain.discard();
+            require(inDomain == null, "a Peeled appeared inside the spawn cluster's domain");
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);

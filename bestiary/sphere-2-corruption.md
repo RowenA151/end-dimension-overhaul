@@ -55,7 +55,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 - Presentation: wrong to look at, not cute.
 
 ## The Peeled
-_Vanilla variant (Enderman) · Conditional · **Deferred**_ — An Enderman far from every anchor, unwinding back toward something older.
+_Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from every anchor, unwinding back toward something older.
 
 **Look.** Vanilla Enderman model, slightly shorter, desaturated texture; occasional stretch-phase glimpse instead of a full teleport.
 
