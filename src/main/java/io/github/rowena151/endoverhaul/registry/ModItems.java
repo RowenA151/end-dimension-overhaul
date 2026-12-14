@@ -35,6 +35,10 @@ public final class ModItems {
             () -> new RiftItems.TuningFork(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<TooltipItem> DRAGON_SCALE = ITEMS.register("dragon_scale",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<TooltipItem> DRAGON_HEART = ITEMS.register("dragon_heart",
+            () -> new TooltipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<TooltipItem> WING_MEMBRANE = ITEMS.register("wing_membrane",
+            () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
 
@@ -47,6 +51,8 @@ public final class ModItems {
                 e.accept(RIFT_GATE.get());
                 e.accept(TUNING_FORK.get());
                 e.accept(DRAGON_SCALE.get());
+                e.accept(WING_MEMBRANE.get());
+                e.accept(DRAGON_HEART.get());
             }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(XP_ALTAR.get());

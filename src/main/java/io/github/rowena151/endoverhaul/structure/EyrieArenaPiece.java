@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.lattice.CellPos;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -73,6 +74,7 @@ public class EyrieArenaPiece extends BuildPiece {
                 fill(x, 1, z, x, 8, z, AIR);
             }
         fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
+        vault();
 
         List<DragonArena.Pillar> pillars = pillars();
         for (int i = 0; i < pillars.size(); i++) {
@@ -93,6 +95,36 @@ public class EyrieArenaPiece extends BuildPiece {
                     crystal.setShowBottom(true);
                     level.addFreshEntity(crystal);
                 }
+            }
+        }
+    }
+
+    /**
+     * The Eyrie Vault: the dragon sits on its hoard. A chamber under the dais, reached by a ladder shaft from its south
+     * rim, with a vault keyed to a Dragon Scale. It stays sealed while the cluster's dragon lives.
+     */
+    private void vault() {
+        BlockState stone = Blocks.END_STONE.defaultBlockState(), bricks = Blocks.END_STONE_BRICKS.defaultBlockState();
+        fill(-4, -8, -4, 4, -1, 7, stone);
+        fill(-3, -7, -3, 3, -7, 5, bricks);
+        fill(-3, -6, -3, 3, -4, 5, AIR);
+        fill(-3, -3, -3, 3, -3, 5, bricks);
+        // The shaft: a ladder against its south wall from the dais rim down to the chamber.
+        fill(0, -6, 6, 0, 0, 6, AIR);
+        fill(0, -6, 7, 0, 0, 7, bricks);
+        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH);
+        fill(0, -6, 6, 0, 0, 6, ladder);
+        set(-2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
+        set(2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
+        fill(-1, -6, -3, 1, -5, -3, Blocks.PURPUR_PILLAR.defaultBlockState());
+        set(0, -6, -2, Blocks.OBSIDIAN.defaultBlockState());
+        if (inClip(0, -5, -2)) {
+            BlockPos v = at(0, -5, -2);
+            level().setBlock(v, Blocks.VAULT.defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.SOUTH), 2);
+            if (level().getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) {
+                vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
+                        4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),
+                        java.util.Optional.empty()));
             }
         }
     }

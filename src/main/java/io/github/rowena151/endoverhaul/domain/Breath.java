@@ -89,6 +89,32 @@ public final class Breath {
         return cloud;
     }
 
+    /**
+     * The breath storm: when a dragon dies, the Roost's atmosphere collapses onto the Eyrie as {@code count} bottleable
+     * clouds around {@code center} that hang for {@code duration} ticks.
+     */
+    public static int storm(ServerLevel level, BlockPos center, int count, int duration) {
+        int spread = EndOverhaulConfig.breathStormSpread();
+        int made = 0;
+        for (int i = 0; i < count * 3 && made < count; i++) {
+            int x = center.getX() + level.random.nextInt(2 * spread + 1) - spread, z = center.getZ() + level.random.nextInt(2 * spread + 1) - spread;
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            // On the Eyrie's ground, not on pillar tops or in the void or water.
+            if (y <= level.getMinBuildHeight() + 5 || y > center.getY() + 6 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) continue;
+            AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);
+            cloud.setParticle(ParticleTypes.DRAGON_BREATH);
+            cloud.setRadius(2.5F);
+            cloud.setRadiusPerTick(0.0F);
+            cloud.setWaitTime(0);
+            cloud.setDuration(duration);
+            cloud.addTag(TAG);
+            level.addFreshEntity(cloud);
+            made++;
+        }
+        return made;
+    }
+
     public static List<AreaEffectCloud> nearby(ServerLevel level, BlockPos at, double r) {
         return level.getEntitiesOfClass(AreaEffectCloud.class, new AABB(at).inflate(r), c -> c.isAlive() && c.getTags().contains(TAG));
     }

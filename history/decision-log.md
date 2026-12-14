@@ -201,3 +201,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Breath in the Roost settles four times as often, at a 60% chance, and up to four times as many clouds may hang there (config), so it can be bottled by walking.
 - The Roost runs only while a player stands in it and the perch is loaded. Its timers live in memory, so a restart starts a new perch cycle.
 - Deferred: Sphere 3 creatures at full density (the ecology steps), the crystal hum and storm rumble sounds (the sound pass).
+
+## Build decisions, 2026-12-14 (M3 step 20, kill rewards; calls made by Claude)
+- Every object of docs/05 drops on the perch floor beside the bedrock post when a cluster's dragon dies: one Dragon Heart, one Dragon Head, two Wing Membranes and 4 to 8 Dragon Scales (config). The Heart and Head never despawn (the Heart is the only way to resummon); the rest last 10 minutes. The objects drop whatever doMobLoot says; only the XP follows it.
+- XP is paid on the perch: 12,000 for a cluster's first kill, 500 for each later one (vanilla's pattern, config), under doMobLoot. Vanilla's death-animation XP is switched off for the cluster dragon so it is not paid twice.
+- The breath storm: the Roost's air collapses onto the Eyrie as 12 bottleable clouds plus one per in-game day the domain lived (at most 40), hanging for 5 minutes (config). Older domains collapse harder.
+- The Eyrie Vault is a vanilla vault in a chamber under the dais, reached by a ladder shaft from its south rim. Its key is a Dragon Scale: the dragon's own shed scale opens its hoard. It stays sealed while the dragon lives (a right-click says "The dragon sits on its hoard") and then follows vanilla rules: once per player, items ejected, no screen; a resummon does not reset it.
+- Vault loot: always one Rift Gate, plus two rolls from an enchanted book (standing in for Void Enchantments until they exist), the Spire armour trim template (the End trim) and 2 to 4 Dragon Scales. The Drifting Ender Eye joins it when that item is built.
+- The Heart's resummon and its mini-domain, and the Dragonwing Elytra and Anchored upgrade, come with steps 21, 22 and a later crafting step; the items carry neutral tooltips until then.

@@ -111,4 +111,30 @@ public final class DragonGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty5")
+    public static void aFirstKillDropsEveryRewardOnThePerch(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos perch = h.absolutePos(new BlockPos(2, 1, 2));
+        io.github.rowena151.endoverhaul.dragon.EyrieRewards.drop(level, perch, true, 5 * 24000L, false);
+        var box = new net.minecraft.world.phys.AABB(perch).inflate(4, 8, 4);
+        var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box);
+        int heart = 0, head = 0, membranes = 0, scales = 0;
+        for (var i : items) {
+            var st = i.getItem();
+            if (st.is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get())) heart += st.getCount();
+            if (st.is(net.minecraft.world.item.Items.DRAGON_HEAD)) head += st.getCount();
+            if (st.is(io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get())) membranes += st.getCount();
+            if (st.is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())) scales += st.getCount();
+        }
+        h.assertTrue(heart == 1 && head == 1 && membranes == 2, "heart " + heart + ", head " + head + ", membranes " + membranes);
+        h.assertTrue(scales >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.killScalesMin()
+                && scales <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.killScalesMax(), scales + " scales");
+        int xp = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).stream()
+                .mapToInt(o -> o.getValue() * ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) o).endoverhaul$count()).sum();
+        h.assertTrue(xp == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.firstKillXp(), "first kill paid " + xp + " XP");
+        items.forEach(net.minecraft.world.entity.Entity::discard);
+        level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeed();
+    }
 }
