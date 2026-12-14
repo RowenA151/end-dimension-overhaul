@@ -27,10 +27,15 @@ public class ThresholdRuinStructure extends Structure {
         Satellite s = EndLattice.forSeed(ctx.seed()).nearestSatellite(cx, cz);
         if ((s.x() >> 4) != ctx.chunkPos().x || (s.z() >> 4) != ctx.chunkPos().z) return Optional.empty();
         int surface = ctx.chunkGenerator().getFirstOccupiedHeight(s.x(), s.z(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 8, surface - ThresholdRuinPiece.DEPTH);
+        // The stair comes up 42 blocks from the frame, so ground there can differ: bury the ruin under the lower
+        // of the two and give the stair a shaft up to the higher entrance ground.
+        int entrance = ctx.chunkGenerator().getFirstOccupiedHeight(s.x(), s.z() - ThresholdRuinPiece.FRAME_Z,
+                Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 8, Math.min(surface, entrance) - ThresholdRuinPiece.DEPTH);
+        int shaft = Math.max(0, entrance - (floor + ThresholdRuinPiece.DEPTH + 1));
         BlockPos origin = new BlockPos(s.x() - ThresholdRuinPiece.FRAME_X, floor, s.z() - ThresholdRuinPiece.FRAME_Z);
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> b.addPiece(new ThresholdRuinPiece(origin, seed))));
+        return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> b.addPiece(new ThresholdRuinPiece(origin, seed, shaft))));
     }
 
     @Override

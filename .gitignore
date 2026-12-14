@@ -40,3 +40,4 @@ repo/
 !**/src/**/repo/
 run-gametest/
 run-smoke/
+run-tour/

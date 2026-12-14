@@ -4,9 +4,13 @@
   "package": "io.github.rowena151.endoverhaul.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "EndPortalBlockMixin"
+    "EndPortalBlockMixin",
+    "PrimaryLevelDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "WorldOpenFlowsMixin"
+  ]
 }

@@ -83,6 +83,14 @@ neoForge {
             gameDirectory = project.file('run-smoke')
         }
 
+        // Dev only: automated screenshot tour of a world copied into run-tour/saves/tour (see ClientTour).
+        tourClient {
+            client()
+            systemProperty 'endoverhaul.clientTour', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'tour'
+            gameDirectory = project.file('run-tour')
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it

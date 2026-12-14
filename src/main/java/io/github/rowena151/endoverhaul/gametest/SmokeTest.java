@@ -116,6 +116,13 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, vault.getCenter())
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "vault loot has no Cluster Chart: " + loot);
+            // The stair (or its shaft) must open to the surface, not end under the ground.
+            int ex = s.x() - 1, ez = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.FRAME_Z;
+            ow.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
+            int open = y - 1 + io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.DEPTH + 1;
+            while (ow.getBlockState(new BlockPos(ex, open, ez)).isAir() && open < ow.getMaxBuildHeight()) open++;
+            int ground = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez);
+            require(open >= ground, "ruin entrance at " + ex + "," + ez + " is buried: air stops at y " + open + ", ground at " + ground);
         }));
         add.accept(new Check("arrival room with a lit return frame on the satellite island; frames land inside it", () -> {
             Satellite s = l.nearestSatellite(0, 0);

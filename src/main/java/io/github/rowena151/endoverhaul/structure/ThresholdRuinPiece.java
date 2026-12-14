@@ -22,6 +22,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -52,13 +54,24 @@ public class ThresholdRuinPiece extends BuildPiece {
     private static final BlockState OBSIDIAN = Blocks.OBSIDIAN.defaultBlockState();
     private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y);
 
-    public ThresholdRuinPiece(BlockPos origin, long seed) {
+    /** Extra height of the entrance shaft when the ground at the stair top is higher than the stair. */
+    private final int shaft;
+
+    public ThresholdRuinPiece(BlockPos origin, long seed, int shaft) {
         super(ModStructures.THRESHOLD_RUIN_PIECE.get(), origin, seed,
-                new BoundingBox(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + 22, origin.getY() + DEPTH + 1, origin.getZ() + 47));
+                new BoundingBox(origin.getX(), origin.getY(), origin.getZ() - 1, origin.getX() + 22, origin.getY() + DEPTH + 1 + shaft, origin.getZ() + 47));
+        this.shaft = shaft;
     }
 
     public ThresholdRuinPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.THRESHOLD_RUIN_PIECE.get(), tag);
+        this.shaft = tag.getInt("shaft");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
+        super.addAdditionalSaveData(ctx, tag);
+        tag.putInt("shaft", shaft);
     }
 
     @Override
@@ -82,6 +95,18 @@ public class ThresholdRuinPiece extends BuildPiece {
         }
         // Open the top so the stair reads from the surface.
         fill(10, DEPTH, 0, 12, DEPTH + 1, 1, AIR);
+        // The ground over the stair top can sit higher than the stair: the entrance ground differs from the frame's,
+        // and the structure's terrain adaptation piles earth over the box. Run a laddered shaft up to it.
+        BlockPos top0 = at(11, 0, 0);
+        // Same answer from every chunk the shaft touches: neighbours of the chunk being built are readable.
+        int ground = level().getHeight(Heightmap.Types.WORLD_SURFACE_WG, top0.getX(), top0.getZ()) - origin.getY();
+        int top = Math.max(DEPTH + 1 + shaft, ground);
+        if (top > DEPTH + 1) {
+            fill(9, DEPTH, -1, 13, top, 2, BRICKS);
+            fill(10, DEPTH, 0, 12, top, 1, AIR);
+            BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH);
+            for (int y = DEPTH + 1; y <= top; y++) set(11, y, 0, ladder);
+        }
     }
 
     private void hall() {

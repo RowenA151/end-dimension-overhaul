@@ -1,0 +1,114 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Dev-only automated look around, for checking rendering without a person at the keyboard (e.g. under Xvfb).
+ * Enabled with {@code -Dendoverhaul.clientTour=true} (see the {@code tourClient} run): once a singleplayer world is
+ * loaded it runs commands to move between the mod's landmarks, waits for chunks to draw, screenshots each stop into
+ * {@code screenshots/}, then quits.
+ */
+public final class ClientTour {
+    private record Stop(String name, List<String> commands, int waitTicks) {}
+
+    private static final List<Stop> STOPS = new ArrayList<>();
+    private static int index = -1, timer, startDelay = 200;
+
+    private ClientTour() {}
+
+    public static void registerIfEnabled() {
+        if (!Boolean.getBoolean("endoverhaul.clientTour")) return;
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+    }
+
+    private static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getSingleplayerServer() == null) return;
+        if (startDelay-- > 0) return;
+        if (index < 0) {
+            plan(mc);
+            index = 0;
+            run(mc, STOPS.get(0));
+            return;
+        }
+        if (--timer > 0) return;
+        Stop s = STOPS.get(index);
+        Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
+                c -> EndOverhaul.LOGGER.info("TOUR {}", c.getString()));
+        if (++index >= STOPS.size()) {
+            EndOverhaul.LOGGER.info("TOUR DONE");
+            mc.stop();
+            return;
+        }
+        run(mc, STOPS.get(index));
+    }
+
+    private static void run(Minecraft mc, Stop s) {
+        EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
+        var server = mc.getSingleplayerServer();
+        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+        var src = player.createCommandSourceStack().withPermission(4);
+        for (String c : s.commands()) server.getCommands().performPrefixedCommand(src, c);
+        timer = s.waitTicks();
+    }
+
+    /** Works out coordinates on the server thread's data (read-only lookups plus forced chunk loads). */
+    private static void plan(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        Cluster c = l.cluster(0, 0);
+        Satellite s = l.nearestSatellite(0, 0);
+        ServerLevel ow = server.overworld();
+        ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.FULL, true);
+        int fy = 64;
+        for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
+            if (ow.getBlockState(new BlockPos(s.x() - 1, y, s.z())).is(ModBlocks.THRESHOLD_FRAME.get())) {
+                fy = y;
+                break;
+            }
+        // Ruin origin: frame corner is (11, 1, 42) from it.
+        int ox = s.x() - 11, oy = fy - 1, oz = s.z() - 42;
+        String ow1 = "execute in minecraft:overworld run ";
+        String end = "execute in minecraft:the_end run ";
+        List<String> base = List.of("gamemode spectator @s", "time set noon", "weather clear", "effect give @s minecraft:night_vision infinite 0 true");
+        STOPS.add(new Stop("ruin-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 9.5) + " 0 55"), 160));
+        STOPS.add(new Stop("keeper-hall", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 15"), 140));
+        STOPS.add(new Stop("vault", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 120));
+        STOPS.add(new Stop("frame-room", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 4) + " " + (oz + 39) + " 0 40"), 120));
+        int ax = s.x() * e, az = s.z() * e;
+        STOPS.add(new Stop("arrival-room", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (ax - 5.5) + " 90 " + (az - 7.5) + " -35 30"), 260));
+        STOPS.add(new Stop("satellite-island", List.of(end + "tp @s " + (ax - 60.5) + " 110 " + (az - 60.5) + " -45 25"), 260));
+        int ex = c.centerX() * e, ez = c.centerZ() * e;
+        STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));
+        STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " 20 " + (ez + 0.5) + " 90 10"), 260));
+        STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
+                "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
+        EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
+    }
+
+    private static List<String> cat(List<String> a, String b) {
+        List<String> out = new ArrayList<>(a);
+        out.add(b);
+        return out;
+    }
+
+    static boolean inEnd(Minecraft mc) {
+        return mc.level != null && mc.level.dimension() == Level.END;
+    }
+}
