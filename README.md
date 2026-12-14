@@ -2,7 +2,7 @@
 
 A planned Minecraft Java Edition mod that rebuilds the End as a dimension to live in, navigate and reshape, and turns it into the game's long-range travel layer. **Target platform: NeoForge 1.21.1.**
 
-> **Status: design final (2026-12-14); M0 and M1 in code** (see [Building and testing](#building-and-testing)). Mod id `endoverhaul`, NeoForge 21.1.268, Java 21. Every open question is resolved; see [docs/18-resolved-questions.md](docs/18-resolved-questions.md).
+> **Status: design final (2026-12-14); M0, M1 and M2 (the travel release) in code** (see [Building and testing](#building-and-testing)). Mod id `endoverhaul`, NeoForge 21.1.268, Java 21. Every open question is resolved; see [docs/18-resolved-questions.md](docs/18-resolved-questions.md).
 >
 > **The full plan:** [docs/FULL-PLAN.md](docs/FULL-PLAN.md) is the complete design, unabridged, in one file (design doc v2 of 2026-10-01 plus the final decisions of 2026-12-14). The files below carry the same complete text split by feature area, not summaries. The [Bestiary](bestiary/README.md) and the [September review](history/design-review-2026-09-27-full.md) are in full too.
 
@@ -18,6 +18,15 @@ centers; Eyes of Ender lead to the nearest **Threshold Ruin** (beat the Threshol
 for the **Cluster Chart**, add two Eyes to the 2×2 frame). End frames are positional (×8 in, ÷8 back) and land you in the
 satellite island's arrival room. Below the islands is an ocean of **void tears** that drops you back in the Overworld at
 End ÷ 8; bottle it to brew the **Potion of Dimensional Phase**.
+
+What M2 adds: **Rift Gates**, a player-built pair of blocks. Place both halves, throw an Ender Pearl at one and
+you step out at the other, with any mob on your lead. The first gate comes from a satellite's vault,
+the main stronghold's portal room, or a costly recipe (Nether Star, Lodestones, Shulker Shells, Crying Obsidian). Mining
+a half gives its **Tether**; every move after the first wears it (cracks at the sixth, a **Broken Rift Gate** at the
+seventh) and an **XP Altar**, found in the Overworld ringed with sculk, repairs it for levels and sculk. Sneak-use recalls
+your other half to you. A **Tuning Fork** with a material in the off hand tunes a pair (diamond: Overworld, ancient debris:
+the Nether, ender eye: the End). Every satellite arrival room holds a chained half pre-paired with one on the Eyrie's ring;
+a Trial Key lights both.
 
 Admin commands (op): `/endoverhaul where`, `/endoverhaul lattice dump [radius]`, `/endoverhaul tp <i> <j> [satellite] [overworld]`,
 `/endoverhaul domain set <i> <j> <active|slain|abandoned>`. Every number lives in `config/endoverhaul-startup.toml`.

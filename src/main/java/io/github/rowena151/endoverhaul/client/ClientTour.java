@@ -86,7 +86,7 @@ public final class ClientTour {
         int ox = s.x() - 11, oy = fy - 1, oz = s.z() - 42;
         String ow1 = "execute in minecraft:overworld run ";
         String end = "execute in minecraft:the_end run ";
-        List<String> base = List.of("gamemode spectator @s", "time set noon", "weather clear", "effect give @s minecraft:night_vision infinite 0 true");
+        List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "effect give @s minecraft:night_vision infinite 0 true");
         STOPS.add(new Stop("ruin-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 9.5) + " 0 55"), 160));
         STOPS.add(new Stop("keeper-hall", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 15"), 140));
         STOPS.add(new Stop("vault", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 120));
@@ -97,9 +97,59 @@ public final class ClientTour {
         int ex = c.centerX() * e, ez = c.centerZ() * e;
         STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));
         STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " 20 " + (ez + 0.5) + " 90 10"), 260));
+        // M2: the chained lattice halves, an XP Altar, every gate texture stage and the items in hand.
+        ServerLevel endLevel = server.getLevel(Level.END);
+        int[] sh = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
+        int sy = gateY(endLevel, sh[0], sh[1]);
+        STOPS.add(new Stop("rift-gate-arrival", List.of(end + "tp @s " + (sh[0] + 3.5) + " " + (sy + 1.6) + " " + (sh[1] + 3.5) + " 135 25"), 200));
+        int[] eh = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(c, s, e);
+        int ey = gateY(endLevel, eh[0], eh[1]);
+        STOPS.add(new Stop("eyrie-ring", List.of(end + "tp @s " + (ex + 0.5) + " " + (ey + 16) + " " + (ez + 0.5) + " 0 90"), 240));
+        var altar = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("xp_altar")));
+        var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(altar), BlockPos.ZERO, 150, false);
+        if (found != null) {
+            BlockPos ap = found.getFirst(), block = ap;
+            ow.getChunk(ap.getX() >> 4, ap.getZ() >> 4, ChunkStatus.FULL, true);
+            search:
+            for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
+                for (int dx = -8; dx <= 8; dx++)
+                    for (int dz = -8; dz <= 8; dz++) {
+                        BlockPos p = ap.offset(dx, 0, dz).atY(y);
+                        if (ow.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get())) {
+                            block = p;
+                            break search;
+                        }
+                    }
+            STOPS.add(new Stop("xp-altar", List.of(ow1 + "tp @s " + (block.getX() - 2.5) + " " + (block.getY() + 2.2) + " " + (block.getZ() - 2.5) + " -45 30"), 200));
+            EndOverhaul.LOGGER.info("TOUR XP Altar block at {}", block);
+        }
+        int gy = 200;
+        String at = ow1 + "setblock ";
+        STOPS.add(new Stop("gate-cracks", List.of(
+                ow1 + "fill " + (ox + 3) + " " + gy + " " + (oz - 15) + " " + (ox + 13) + " " + gy + " " + (oz - 13) + " minecraft:smooth_stone",
+                at + (ox + 4) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[chained=true]",
+                at + (ox + 6) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=0]",
+                at + (ox + 8) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=1]",
+                at + (ox + 10) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=2]",
+                at + (ox + 12) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=3]",
+                ow1 + "tp @s " + (ox + 8.5) + " " + (gy + 4) + " " + (oz - 19.5) + " 0 30"), 140));
+        STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
+                "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
+                "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
+                "effect give @s minecraft:slow_falling infinite 0 true",
+                ow1 + "tp @s " + (ox + 8.5) + " " + (gy + 1) + " " + (oz - 17.5) + " 0 25"), 120));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
                 "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
+    }
+
+    private static int gateY(ServerLevel level, int x, int z) {
+        level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        for (int y = level.getMaxBuildHeight() - 1; y >= level.getMinBuildHeight(); y--)
+            if (level.getBlockState(new BlockPos(x, y, z)).is(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE.get())) return y;
+        EndOverhaul.LOGGER.warn("TOUR no Rift Gate in column {} {}", x, z);
+        return 80;
     }
 
     private static List<String> cat(List<String> a, String b) {

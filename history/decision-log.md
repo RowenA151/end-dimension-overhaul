@@ -136,3 +136,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Phase charges are separate potions and effects rather than a data component: vanilla shows a potency numeral for amplifiers (the half charge read "IV"), and separate effects keep splash, lingering and tipped arrows working with no extra code.
 - The Eyrie gets an arrival room with a lit return frame, so the main stronghold's portal is two-way like every other frame.
 - Murals, void-tear pools, ruin variants and an End-drawn Cluster Chart are increment 10a, after M1's core and before M2 ships.
+
+## Build decisions, 2026-12-14 (M2, Rift Gates)
+
+- The ruin vault hands the Trial Key back along with its loot, and the loot always includes a Rift Gate. The key is the only thing that unchains the arrival room's lattice half, and the design says satellites supply the first gates.
+- A Rift Gate travels by pearl only; there is no walk-in surface. One pearl per traveler, and a leashed mob within 10 blocks follows for one more pearl.
+- "Moves" count placements after the first. Cracks show at one third, two thirds and the full limit (6 by default); the seventh placement drops a Broken Rift Gate.
+- The XP Altar spends levels and eight sculk blocks around it per repair, turning them to deepslate, so an altar runs dry unless the player feeds it sculk.
+- The Eyrie's lattice halves stand on purpur plinths in a ring 9 blocks out from the centre, one per satellite, each facing its satellite.
+- XP Altars generate on the Overworld surface for now; moving them to the deep dark waits for the M4 loot pass.

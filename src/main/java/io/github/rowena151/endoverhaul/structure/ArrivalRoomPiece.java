@@ -42,7 +42,7 @@ public class ArrivalRoomPiece extends BuildPiece {
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
-                box(center, eyrie ? RiftLattice.EYRIE_RING + 1 : R));
+                box(center, eyrie ? RiftLattice.EYRIE_RING + 2 : R));
         this.eyrie = eyrie;
     }
 
@@ -102,10 +102,12 @@ public class ArrivalRoomPiece extends BuildPiece {
             for (Satellite s : c.satellites()) {
                 int[] xz = RiftLattice.eyrieHalf(c, s, e);
                 int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
-                fill(dx, -3, dz, dx, 0, dz, BRICKS);
-                fill(dx, 2, dz, dx, 4, dz, AIR);
+                // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
+                fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
+                fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
+                fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
                 latticeHalf(dx, 1, dz, s, 1);
-                set(dx, 2, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+                fill(dx, 2, dz, dx, 4, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
             }
             return;
         }
