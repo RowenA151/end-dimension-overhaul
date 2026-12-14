@@ -103,6 +103,16 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return super.hurt(source, isVulnerable() ? amount * (float) EndOverhaulConfig.keeperVulnerableMultiplier() : amount);
     }
 
+    private boolean peaceful() {
+        return level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
+    @Override
+    public void setTarget(@javax.annotation.Nullable LivingEntity target) {
+        if (target != null && peaceful()) return; // on Peaceful it holds its post and picks no fights
+        super.setTarget(target);
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -174,7 +184,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            if (t == null || pullCooldown > 0 || isWindingUp()) return false;
+            if (t == null || peaceful() || pullCooldown > 0 || isWindingUp()) return false;
             double d = distanceTo(t);
             return d >= EndOverhaulConfig.keeperPullMin() && d <= EndOverhaulConfig.keeperPullMax() && hasLineOfSight(t);
         }
@@ -205,12 +215,17 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && sweepCooldown <= 0 && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
+            return t != null && !peaceful() && sweepCooldown <= 0 && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return sweepWindup >= 0;
+            return sweepWindup >= 0 && !peaceful();
+        }
+
+        @Override
+        public void stop() {
+            sweepWindup = -1;
         }
 
         @Override

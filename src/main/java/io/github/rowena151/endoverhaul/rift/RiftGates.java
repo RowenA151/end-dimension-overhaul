@@ -266,14 +266,20 @@ public final class RiftGates {
         if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE) return false;
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
-        if (other.isEmpty()) return false;
+        if (other.isEmpty()) {
+            mob.setPortalCooldown(20); // don't look the partner up again every tick
+            return false;
+        }
         ServerLevel dest = out[0];
-        Vec3 arrive = standNear(dest, other.get());
+        Vec3 arrive = besideGate(dest, other.get());
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
         mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
         Entity moved = mob.level() == dest ? mob : mob.changeDimension(new DimensionTransition(dest, arrive, Vec3.ZERO, mob.getYRot(), mob.getXRot(),
                 DimensionTransition.DO_NOTHING));
-        if (moved == null) return false;
+        if (moved == null) {
+            mob.setPortalCooldown(20);
+            return false;
+        }
         if (moved == mob) mob.teleportTo(arrive.x, arrive.y, arrive.z);
         moved.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
         dest.playSound(null, other.get(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.6F, 1.4F);
@@ -338,6 +344,17 @@ public final class RiftGates {
             if (clear(level, p) && !level.getBlockState(p.below()).isAir()) return Vec3.atBottomCenterOf(p);
         }
         return Vec3.atBottomCenterOf(gate.above());
+    }
+
+    /** Where a walking mob steps out: beside the partner, not on top of it, so it doesn't walk straight back. */
+    private static Vec3 besideGate(ServerLevel level, BlockPos gate) {
+        level.getChunk(gate.getX() >> 4, gate.getZ() >> 4, ChunkStatus.FULL, true);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos p = gate.relative(d);
+            if (clear(level, p) && !level.getBlockState(p.below()).isAir() && !level.getBlockState(p.below()).is(ModRift.RIFT_GATE.get()))
+                return Vec3.atBottomCenterOf(p);
+        }
+        return standNear(level, gate);
     }
 
     private static boolean clear(ServerLevel level, BlockPos feet) {

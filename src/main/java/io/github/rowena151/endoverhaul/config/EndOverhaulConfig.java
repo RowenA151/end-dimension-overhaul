@@ -127,7 +127,7 @@ public final class EndOverhaulConfig {
                 .defineListAllowEmpty("tuningMaterials", DEFAULT_TUNING, () -> "minecraft:item=minecraft:dimension", o -> o instanceof String s && s.contains("="));
         RIFT_PEARL_COOLDOWN = b.comment("Ticks before a pearl can be used on a gate again, like a thrown pearl's cooldown.")
                 .defineInRange("pearlUseCooldown", 20, 0, 200);
-        RIFT_MOB_COOLDOWN = b.comment("Ticks before a mob that walked through a gate can pass again.").defineInRange("mobCooldown", 100, 0, 6000);
+        RIFT_MOB_COOLDOWN = b.comment("Ticks before a mob that walked through a gate can pass again.").defineInRange("mobCooldown", 100, 1, 6000);
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         b.pop();

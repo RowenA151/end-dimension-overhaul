@@ -162,3 +162,4 @@ Decided by Claude on Rowen's instruction (reason after each)
 - A player riding anything is thrown clear when they fall into void tears and carried home like anyone else. Only a ridden Void Drifter (later) will float.
 - The Threshold Keeper counts as an enemy. On Peaceful it stands its post without fighting, and it never despawns, because it holds the ruin's only key.
 - A mob that steps onto a lit Rift Gate half walks through to the partner for free (docs/06: "animals and mobs pass"). It then waits 5 seconds before it can pass again. Players still pay a pearl, leashed mobs still go with their player, and bosses never pass.
+- Follow-up after review: a mob steps out beside the partner half rather than on top of it, so it doesn't walk straight back. The Keeper is tagged `c:bosses`, so it never walks through a gate with the ruin's key. Village golems now treat the Keeper as an enemy, which is fine: they never come down into the ruin.

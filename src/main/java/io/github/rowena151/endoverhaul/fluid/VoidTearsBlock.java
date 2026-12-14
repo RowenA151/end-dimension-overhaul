@@ -22,11 +22,19 @@ public class VoidTearsBlock extends LiquidBlock {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
-        if (level.isClientSide || level.dimension() != Level.END || !(entity instanceof ServerPlayer player)) return;
+        if (level.isClientSide || level.dimension() != Level.END) return;
+        if (entity instanceof ServerPlayer player) carryHome((ServerLevel) level, player);
+        // A mount in the tears carries its riders in with it, even when their own feet are above the surface.
+        else for (Entity rider : entity.getIndirectPassengers()) if (rider instanceof ServerPlayer p) carryHome((ServerLevel) level, p);
+    }
+
+    /** A rider is thrown clear and carried home like anyone else (only a ridden Void Drifter, later, will float). */
+    private static void carryHome(ServerLevel end, ServerPlayer player) {
         if (player.isSpectator() || player.isChangingDimension()) return;
-        // A rider is thrown clear and carried home like anyone else (only a ridden Void Drifter, later, will float).
-        if (player.isPassenger()) player.stopRiding();
         ServerLevel ow = player.server.overworld();
-        PositionalTravel.to((ServerLevel) level, ow, player, player.position(), 1.0).ifPresent(player::changeDimension);
+        PositionalTravel.to(end, ow, player, player.position(), 1.0).ifPresent(t -> {
+            if (player.isPassenger()) player.stopRiding();
+            player.changeDimension(t);
+        });
     }
 }

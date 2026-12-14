@@ -326,7 +326,12 @@ public final class RiftGameTests {
         tunedPair(h);
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(0, 2, 0));
         BlockPos dest = h.absolutePos(new BlockPos(4, 1, 4));
-        h.succeedWhen(() -> h.assertTrue(pig.blockPosition().distManhattan(dest) <= 2, "pig still at " + pig.blockPosition()));
+        h.assertTrue(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES),
+                "the Keeper is not tagged as a boss, so it could walk off with the ruin's key");
+        h.succeedWhen(() -> {
+            h.assertTrue(pig.blockPosition().distManhattan(dest) <= 2, "pig still at " + pig.blockPosition());
+            h.assertFalse(h.getLevel().getBlockState(pig.blockPosition().below()).is(ModRift.RIFT_GATE.get()), "pig landed on the partner half");
+        });
     }
 
     @GameTest(template = "empty5")
