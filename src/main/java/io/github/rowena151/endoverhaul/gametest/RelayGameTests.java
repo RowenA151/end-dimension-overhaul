@@ -86,6 +86,12 @@ public class RelayGameTests {
         RelayPool.deposit(c, new ItemStack(Items.DIRT, 5), 27, o);
         ItemStack out = RelayPool.take(c, 27, o);
         h.assertTrue(out.is(Items.DIRT) && out.getCount() == 5, "got " + out + " back instead of the dirt just put in");
+        RelayPool.deposit(c, new ItemStack(Items.CLAY_BALL), 27, o);
+        RelayPool.deposit(c, new ItemStack(Items.FLINT), 27, o);
+        int flintSlot = o.get(o.size() - 1);
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.FLINT), "the flint did not come back first");
+        c.setItem(flintSlot, new ItemStack(Items.DIAMOND_SWORD)); // put by hand into the slot just emptied
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.CLAY_BALL), "a hand-placed item was taken for the latest deposit");
         RelayPool.deposit(c, new ItemStack(Items.DIRT, 2), 27, o);
         RelayPool.deposit(c, new ItemStack(Items.SAND, 2), 27, o);
         h.assertTrue(RelayPool.take(c, 27, o).is(Items.SAND) && RelayPool.take(c, 27, o).is(Items.DIRT), "deposits did not come back newest first");

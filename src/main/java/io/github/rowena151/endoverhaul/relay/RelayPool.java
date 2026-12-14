@@ -75,11 +75,17 @@ public final class RelayPool {
         return moved;
     }
 
+    /** Drops an emptied slot from the order, so something later put there by hand is not taken for a deposit. */
+    public static void forget(List<Integer> order, int slot) {
+        order.removeIf(s -> s == slot);
+    }
+
     /** Removes and returns the latest stack (empty if the pool is). */
     public static ItemStack take(Container c, int cap, List<Integer> order) {
         int t = latest(c, cap, order);
         if (t < 0) return ItemStack.EMPTY;
         ItemStack s = c.removeItemNoUpdate(t);
+        forget(order, t);
         c.setChanged();
         return s;
     }

@@ -337,6 +337,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Post replanting never loads a neighbouring chunk to check the ground; a column on an unloaded edge is skipped.
 - M4's deferrals are tracked as row 28a in docs/15.
 - The Cracked Vault is unbreakable in survival, like the vault, so one player can't wipe it for everyone. Machine fake players can't open it.
-- Relay shrines keep 4 chunks clear of End Cities (exclusion zone).
+- Relay shrines keep 2 chunks clear of End City placement spots (exclusion zone). That costs about 15% of End shrines, including some in the void where no city stands; 4 chunks would have cost about 42%.
 - An altar is only placed into open air.
 - Flagged to Rowen, not changed: village Relays give players who have never been to the End their ender chest's 27 slots early. Village Relays can be turned off with `relay.villageWeight` 0.

@@ -132,6 +132,7 @@ public final class EnderRelays {
         }
         if (given > 0) {
             c.setItem(slot, top.copyWithCount(top.getCount() - given));
+            if (c.getItem(slot).isEmpty()) RelayPool.forget(order, slot);
             c.setChanged();
         }
         if (given == 0) {
