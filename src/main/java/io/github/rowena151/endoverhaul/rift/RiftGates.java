@@ -287,6 +287,11 @@ public final class RiftGates {
     public static boolean carryMob(ServerLevel level, BlockPos pos, Mob mob) {
         if (mob.isOnPortalCooldown() || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
                 || mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return false;
+        switch (EndOverhaulConfig.riftMobsPass()) {
+            case NONE -> { return false; }
+            case PASSIVE -> { if (mob instanceof net.minecraft.world.entity.monster.Enemy) return false; }
+            default -> {}
+        }
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return false;
         MinecraftServer server = level.getServer();

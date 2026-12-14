@@ -591,7 +591,20 @@ public final class SmokeTest {
                         net.minecraft.world.level.ChunkPos.asLong((perch[0] + p.dx()) >> 4, (perch[1] + p.dz()) >> 4)));
             });
             for (var p : pillars) { int px = perch[0] + p.dx(), pz = perch[1] + p.dz(); require(end.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(px >> 4, pz >> 4)), "pillar chunk entities not loaded at " + px + " " + pz); }
+            // Break a post near the perch while the domain is slain: nothing replants it until the dragon returns.
+            BlockPos broken = end.getPoiManager().getInSquare(h -> h.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), pedestal, 72,
+                    net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                    .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4)).findFirst().orElse(null);
+            if (broken != null) {
+                end.setBlock(broken, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0);
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4), "the broken post's chunk does not count as lost");
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) == null, "a post was replanted in a slain domain");
+            } else EndOverhaul.LOGGER.warn("SMOKE no Chain Post within 72 blocks of the perch; the replant-on-resummon case is skipped on this seed");
             require(io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "no resummon with the Heart and " + need + " crystals");
+            server.managedBlock(() -> server.getPendingTasksCount() == 0);
+            require(broken == null || !io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4),
+                    "the post broken at " + broken + " was not replanted by the resummon");
             io.github.rowena151.endoverhaul.dragon.ClusterFights.flushSnaps(end);
             require(fates.touch(spawn.cell(), end.getGameTime()).state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "domain not active again");
             var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
@@ -632,6 +645,21 @@ public final class SmokeTest {
                 if (want) require(end.getBlockState(half.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "no chains hung again over " + half);
             }
             require(rechained > 0, "no link re-chained at all");
+            // The resummoned domain's posts hold again: loaded chunks that should hold a post have one (bar bare void).
+            int owed = 0, held = 0;
+            for (int cx = (pedestal.getX() - 256) >> 4; cx <= (pedestal.getX() + 256) >> 4; cx++)
+                for (int cz = (pedestal.getZ() - 256) >> 4; cz <= (pedestal.getZ() + 256) >> 4; cz++) {
+                    if (!end.hasChunk(cx, cz) || !io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, cx, cz)
+                            || !l.nearestCluster((cx * 16 + 8.0) / e, (cz * 16 + 8.0) / e).cell().equals(spawn.cell())) continue;
+                    if (end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, cx * 16 + 8, cz * 16 + 8) <= end.getMinBuildHeight() + 1) continue;
+                    owed++;
+                    if (end.getPoiManager().getInChunk(h -> h.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI),
+                            new net.minecraft.world.level.ChunkPos(cx, cz), net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).findAny().isPresent()) held++;
+                }
+            // Chunks the arena or chorus cover may have no bare ground; every chunk that has some holds its post again.
+            require(io.github.rowena151.endoverhaul.domain.PostReplant.burst(end, spawn, pedestal) == 0, "the resummon left plantable posts unplanted");
+            require(owed > 0 && held * 2 >= owed, "only " + held + " of " + owed + " post chunks near the perch hold a post after the resummon");
+            EndOverhaul.LOGGER.info("SMOKE {} of {} post chunks near the perch hold a post after the resummon", held, owed);
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
             require(!shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "the shulker did not recover");
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");

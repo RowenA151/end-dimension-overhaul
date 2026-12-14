@@ -12,7 +12,7 @@ One saved-data registry keyed by pair id holds each half's state (placed at dime
 
 ## Activation and travel
 
-Throw an ender pearl through the frame to travel. One pearl per player per trip. Animals and mobs pass; anything leashed to the player passes at one pearl each. Pearls are renewable through Endermen, and Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes form a closed economy.
+Throw an ender pearl through the frame to travel. One pearl per player per trip. Animals and other passive mobs pass (monsters stay out by default, config `rift.mobsPass`); anything leashed to the player passes at one pearl each. Pearls are renewable through Endermen, and Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes form a closed economy.
 
 ## Tuning
 

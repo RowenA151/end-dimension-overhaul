@@ -24,7 +24,8 @@
     "PlayerWingsMixin",
     "EndCityPlacementMixin",
     "EndCityPieceMixin",
-    "EndCityStructureMixin"
+    "EndCityStructureMixin",
+    "DragonDeathRoarMixin"
   ],
   "injectors": {
     "defaultRequire": 1

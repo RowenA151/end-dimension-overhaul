@@ -1,0 +1,32 @@
+package io.github.rowena151.endoverhaul.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.level.Level;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/**
+ * Vanilla's dying dragon roars to every player in every dimension (global level event 1028): right for one dragon,
+ * wrong for one per cluster. A cluster dragon's death roar carries only across its own domain.
+ */
+@Mixin(EnderDragon.class)
+public abstract class DragonDeathRoarMixin {
+    @WrapOperation(method = "tickDeath", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;globalLevelEvent(ILnet/minecraft/core/BlockPos;I)V"))
+    private void endoverhaul$localRoar(Level level, int event, BlockPos pos, int data, Operation<Void> original) {
+        if (!((Object) this instanceof ClusterDragon)) {
+            original.call(level, event, pos, data);
+            return;
+        }
+        // Sound range is 16 blocks per unit of volume.
+        float volume = (float) (EndOverhaulConfig.dragonRoarRange() / 16.0);
+        level.playSound(null, pos, SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, volume, 1.0F);
+    }
+}

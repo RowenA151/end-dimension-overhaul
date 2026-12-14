@@ -50,6 +50,7 @@ public final class ModDomain {
         FEATURES.register(bus);
         Grounding.register();
         io.github.rowena151.endoverhaul.domain.DomainRegistry.register();
+        io.github.rowena151.endoverhaul.domain.PostReplant.register();
         io.github.rowena151.endoverhaul.domain.Breath.register();
         io.github.rowena151.endoverhaul.domain.DomainSync.register(bus);
         io.github.rowena151.endoverhaul.sky.SkySync.register(bus);
