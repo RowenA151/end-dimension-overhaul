@@ -76,5 +76,10 @@
   "advancements.endoverhaul.the_air_clears.title": "The Air Clears",
   "advancements.endoverhaul.the_air_clears.description": "Leave a living dragon's domain",
   "item.endoverhaul.dragon_scale": "Dragon Scale",
-  "tooltip.endoverhaul.dragon_scale": "Shed by a living dragon over its Roost"
+  "tooltip.endoverhaul.dragon_scale": "Shed by a living dragon over its Roost",
+  "item.endoverhaul.dragon_heart": "Dragon Heart",
+  "tooltip.endoverhaul.dragon_heart": "The heart of a slain dragon, still warm",
+  "item.endoverhaul.wing_membrane": "Wing Membrane",
+  "tooltip.endoverhaul.wing_membrane": "Torn from a dragon's wing",
+  "message.endoverhaul.vault_sealed": "The dragon sits on its hoard"
 }

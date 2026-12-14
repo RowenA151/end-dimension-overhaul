@@ -16,7 +16,8 @@
     "DragonHoldingPatternMixin",
     "EndCrystalMixin",
     "DragonCrystalRingsMixin",
-    "DragonCrystalTargetsMixin"
+    "DragonCrystalTargetsMixin",
+    "ExperienceOrbAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

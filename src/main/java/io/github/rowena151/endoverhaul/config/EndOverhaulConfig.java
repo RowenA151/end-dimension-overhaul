@@ -49,6 +49,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue ROOST_RADIUS, XP_TRAIL_INTERVAL, XP_TRAIL_VALUE, SCALE_SHED_MIN, SCALE_SHED_MAX, STORM_CALM,
             STORM_WILD, ROOST_BREATH_FACTOR, MAX_LOOSE_SCALES;
     private static final ModConfigSpec.DoubleValue ROOST_BREATH_CHANCE;
+    private static final ModConfigSpec.IntValue KILL_SCALES_MIN, KILL_SCALES_MAX, FIRST_KILL_XP, REPEAT_KILL_XP, STORM_CLOUDS, STORM_CLOUDS_PER_DAY,
+            STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD;
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
@@ -209,6 +211,22 @@ public final class EndOverhaulConfig {
         ROOST_BREATH_CHANCE = b.comment("Chance of a breath cloud each Roost interval.").defineInRange("roostBreathChance", 0.6, 0.0, 1.0);
         MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost.").defineInRange("maxLooseScales", 16, 1, 256);
         b.pop();
+
+        b.comment("What a dragon's death gives.").push("kill");
+        KILL_SCALES_MIN = b.comment("Fewest Dragon Scales dropped by a kill.").defineInRange("scalesMin", 4, 0, 64);
+        KILL_SCALES_MAX = b.comment("Most Dragon Scales dropped by a kill.").defineInRange("scalesMax", 8, 0, 64);
+        FIRST_KILL_XP = b.comment("Experience for a cluster's first kill (vanilla's first dragon: 12000).").defineInRange("firstKillXp", 12000, 0, 100000);
+        REPEAT_KILL_XP = b.comment("Experience for each later kill of a cluster's dragon (vanilla: 500).").defineInRange("repeatKillXp", 500, 0, 100000);
+        STORM_CLOUDS = b.comment("Breath clouds the breath storm leaves over the Eyrie when a young domain dies.").defineInRange("breathStormClouds", 12, 0, 128);
+        STORM_CLOUDS_PER_DAY = b.comment("Extra breath-storm clouds per in-game day the domain lived: older domains collapse harder.")
+                .defineInRange("breathStormCloudsPerDay", 1, 0, 32);
+        STORM_CLOUDS_MAX = b.comment("Most breath-storm clouds.").defineInRange("breathStormCloudsMax", 40, 0, 256);
+        STORM_DURATION = b.comment("Ticks the breath storm's clouds hang.").defineInRange("breathStormDuration", 6000, 200, 72000);
+        STORM_SPREAD = b.comment("The breath storm's clouds settle this far around the perch.").defineInRange("breathStormSpread", 32, 4, 96);
+        KILL_MEMBRANES = b.comment("Wing Membranes dropped by a kill.").defineInRange("wingMembranes", 2, 0, 16);
+        VAULT_REACH = b.comment("A vault this close to a perch is that cluster's Eyrie Vault, sealed while its dragon lives.")
+                .defineInRange("vaultReach", 16, 4, 64);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -336,6 +354,17 @@ public final class EndOverhaulConfig {
     public static int roostBreathFactor() { return safe(ROOST_BREATH_FACTOR, 4); }
     public static double roostBreathChance() { return safeD(ROOST_BREATH_CHANCE, 0.6); }
     public static int maxLooseScales() { return safe(MAX_LOOSE_SCALES, 16); }
+    public static int killScalesMin() { return safe(KILL_SCALES_MIN, 4); }
+    public static int killScalesMax() { return Math.max(killScalesMin(), safe(KILL_SCALES_MAX, 8)); }
+    public static int firstKillXp() { return safe(FIRST_KILL_XP, 12000); }
+    public static int repeatKillXp() { return safe(REPEAT_KILL_XP, 500); }
+    public static int breathStormClouds() { return safe(STORM_CLOUDS, 12); }
+    public static int breathStormCloudsPerDay() { return safe(STORM_CLOUDS_PER_DAY, 1); }
+    public static int breathStormCloudsMax() { return safe(STORM_CLOUDS_MAX, 40); }
+    public static int breathStormDuration() { return safe(STORM_DURATION, 6000); }
+    public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
+    public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
+    public static int vaultReach() { return safe(VAULT_REACH, 16); }
 
     /** Tuning material item id to the dimension it tunes a pair to. */
     public static java.util.Map<String, String> riftTuning() {

@@ -243,8 +243,12 @@ public final class ClusterFights {
             EndOverhaul.LOGGER.info("A stray dragon of cluster {} died; the cluster's fight is unchanged", cell);
             return;
         }
+        boolean firstKill = !DragonData.get(server).killedBefore(cell);
+        long age = end.getGameTime() - DomainRegistry.get(server).touch(cell, end.getGameTime()).stateSince();
         DragonData.get(server).markKilled(cell);
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
+        BlockPos origin = dragon.getFightOrigin();
+        EyrieRewards.drop(end, EyrieRewards.floor(end, origin.getX(), origin.getZ()), firstKill, age, true);
         Fight f = FIGHTS.get(cell.key());
         if (f != null) {
             f.bar.removeAllPlayers();

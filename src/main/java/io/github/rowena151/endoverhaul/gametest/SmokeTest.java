@@ -390,6 +390,20 @@ public final class SmokeTest {
             require(made <= max, made + " clouds settled, over the cap " + max);
             for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
         }));
+        add.accept(new Check("the Eyrie Vault sits sealed under the perch, keyed to a Dragon Scale", () -> {
+            BlockPos v = eyrieVault(end, spawn, e);
+            require(v != null, "no vault under the spawn cluster's perch");
+            require(end.getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
+                    && vb.getConfig().keyItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())
+                    && vb.getConfig().lootTable().equals(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT), "vault at " + v + " is not keyed to a scale");
+            require(io.github.rowena151.endoverhaul.dragon.EyrieRewards.sealed(end, v), "vault at " + v + " opens while the dragon lives");
+            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
+            var ev = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(fake, net.minecraft.world.InteractionHand.MAIN_HAND, v,
+                    new net.minecraft.world.phys.BlockHitResult(v.getCenter(), net.minecraft.core.Direction.SOUTH, v, false));
+            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            require(ev.isCanceled(), "a scale on the sealed vault was not refused");
+        }));
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
             var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(a != null, "spawn dragon missing");
@@ -410,6 +424,37 @@ public final class SmokeTest {
                 require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
                         "Eyrie half of satellite " + s + " still shows chains");
             }
+        }));
+        add.accept(new Check("the kill drops Heart, Head, Wings and scales on the perch and unseals the Eyrie Vault", () -> {
+            BlockPos p = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
+            var items = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p).inflate(4, 8, 4));
+            for (var item : new net.minecraft.world.item.Item[] {io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get(),
+                    net.minecraft.world.item.Items.DRAGON_HEAD, io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get(),
+                    io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()}) {
+                require(items.stream().anyMatch(i -> i.getItem().is(item)), "no " + item + " on the perch at " + p);
+            }
+            BlockPos v = eyrieVault(end, spawn, e);
+            require(v != null && !io.github.rowena151.endoverhaul.dragon.EyrieRewards.sealed(end, v), "vault still sealed after the kill");
+            // Vanilla rules: a scale opens it once per player.
+            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var hit = new net.minecraft.world.phys.BlockHitResult(v.getCenter(), net.minecraft.core.Direction.SOUTH, v, false);
+            var active = end.getBlockState(v).setValue(net.minecraft.world.level.block.VaultBlock.STATE,
+                    net.minecraft.world.level.block.entity.vault.VaultState.ACTIVE);
+            var scales = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get(), 2);
+            fake.setItemInHand(hand, scales);
+            end.setBlock(v, active, 3);
+            require(!net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(fake, hand, v, hit).isCanceled(), "the unsealed vault refused the scale");
+            end.getBlockState(v).useItemOn(fake.getItemInHand(hand), end, fake, hand, hit);
+            require(fake.getItemInHand(hand).getCount() == 1, "the vault took " + (2 - fake.getItemInHand(hand).getCount()) + " scales, not 1");
+            var vb = (net.minecraft.world.level.block.entity.vault.VaultBlockEntity) end.getBlockEntity(v);
+            require(((io.github.rowena151.endoverhaul.mixin.VaultServerDataInvoker) vb.getServerData()).endoverhaul$rewardedPlayers().contains(fake.getUUID()),
+                    "the opener was not recorded");
+            end.setBlock(v, active, 3);
+            end.getBlockState(v).useItemOn(fake.getItemInHand(hand), end, fake, hand, hit);
+            require(fake.getItemInHand(hand).getCount() == 1, "the vault opened twice for one player");
+            fake.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
+            require(!io.github.rowena151.endoverhaul.domain.Breath.nearby(end, p, 48).isEmpty(), "no breath storm over the Eyrie");
         }));
         add.accept(new Check("a slain domain's Chain Posts hold no one", () -> {
             require(post[0] != null, "no post found earlier");
@@ -461,6 +506,19 @@ public final class SmokeTest {
                 for (int y = 0; y < 200; y++)
                     if (end.getBlockState(new BlockPos(x + dx, y, z + dz)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())) portals++;
         return portals;
+    }
+
+    /** The vault under cluster {@code c}'s perch, or null. */
+    private static BlockPos eyrieVault(ServerLevel end, Cluster c, int e) {
+        int[] p = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        int top = top(end, p[0], p[1]);
+        for (int y = top; y > top - 20; y--)
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dz = -3; dz <= 3; dz++) {
+                    BlockPos q = new BlockPos(p[0] + dx, y, p[1] + dz);
+                    if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.VAULT)) return q;
+                }
+        return null;
     }
 
     /** Chain Posts on the surface of the chunks within {@code r} chunks of End block (x, z). */

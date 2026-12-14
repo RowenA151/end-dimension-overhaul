@@ -33,6 +33,7 @@ public final class ModDragon {
             PIECES.register("eyrie_arena", () -> (StructurePieceType) EyrieArenaPiece::new);
 
     public static void register(IEventBus bus) {
+        io.github.rowena151.endoverhaul.dragon.EyrieRewards.register();
         ENTITIES.register(bus);
         TYPES.register(bus);
         PIECES.register(bus);

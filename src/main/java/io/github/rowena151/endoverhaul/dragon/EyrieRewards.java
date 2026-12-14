@@ -1,0 +1,115 @@
+package io.github.rowena151.endoverhaul.dragon;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.lattice.CellPos;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/**
+ * What a cluster's dragon leaves when it dies: its Heart, its Head, two Wing Membranes, a pile of Dragon Scales and its
+ * XP on the perch; the Roost's air collapsing into a breath storm; and the Eyrie Vault under the perch, sealed while the
+ * dragon lived, opening (once per player, vanilla rules) for a Dragon Scale.
+ */
+public final class EyrieRewards {
+    private EyrieRewards() {}
+
+    public static final ResourceKey<LootTable> VAULT_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/eyrie"));
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(EyrieRewards::sealedVault);
+        // The kill's XP is paid on the perch by drop(), first kill or not; vanilla's death-animation XP would add 500 more.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent e) -> {
+            if (e.getEntity() instanceof ClusterDragon) e.setDroppedExperience(0);
+        });
+    }
+
+    /**
+     * Drops every reward beside the bedrock post on the perch floor {@code floor} (the block the post stands on):
+     * {@code firstKill} pays the large XP sum, and {@code storm} lets the Roost's air collapse into the breath storm.
+     */
+    public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm) {
+        List<ItemStack> loot = new ArrayList<>();
+        loot.add(new ItemStack(ModItems.DRAGON_HEART.get()));
+        loot.add(new ItemStack(Items.DRAGON_HEAD));
+        if (EndOverhaulConfig.killMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.killMembranes()));
+        int min = EndOverhaulConfig.killScalesMin(), max = EndOverhaulConfig.killScalesMax();
+        int scales = min + end.random.nextInt(max - min + 1);
+        if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
+        Vec3 at = Vec3.atBottomCenterOf(floor.above().south(2));
+        for (ItemStack stack : loot) {
+            ItemEntity item = new ItemEntity(end, at.x, at.y, at.z, stack.copy(), 0.0, 0.0, 0.0);
+            // The Heart is the only way to resummon this dragon, and the Head its trophy: neither may despawn.
+            if (stack.is(ModItems.DRAGON_HEART.get()) || stack.is(Items.DRAGON_HEAD)) item.setUnlimitedLifetime();
+            else item.setExtendedLifetime();
+            end.addFreshEntity(item);
+        }
+        int xp = firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp();
+        if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)) ExperienceOrb.award(end, at.add(0, 0.5, 0), xp);
+        if (storm) {
+            int days = (int) Math.min(Integer.MAX_VALUE, Math.max(0, domainAge) / 24000L);
+            int clouds = Math.min(EndOverhaulConfig.breathStormCloudsMax(),
+                    EndOverhaulConfig.breathStormClouds() + days * EndOverhaulConfig.breathStormCloudsPerDay());
+            Breath.storm(end, floor, clouds, EndOverhaulConfig.breathStormDuration());
+        }
+        return loot;
+    }
+
+    /** The perch floor under the bedrock post at End (x, z): the first non-bedrock block below the top. Loads the chunk. */
+    public static BlockPos floor(ServerLevel end, int x, int z) {
+        end.getChunk(x >> 4, z >> 4);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+        while (p.getY() > end.getMinBuildHeight() && end.getBlockState(p).is(Blocks.BEDROCK)) p.move(0, -1, 0);
+        return p.immutable();
+    }
+
+    /** Whether the vault at {@code pos} is a cluster's Eyrie Vault whose dragon still lives. */
+    public static boolean sealed(ServerLevel end, BlockPos pos) {
+        if (end.dimension() != Level.END || !end.getBlockState(pos).is(Blocks.VAULT)) return false;
+        ClusterLattice l = EndLattice.get(end.getServer());
+        int e = l.settings().endScale();
+        // The arena belongs to the cluster whose center is perchOffset north of its perch.
+        Cluster c = l.nearestCluster(pos.getX() / (double) e, (pos.getZ() - EndOverhaulConfig.perchOffset()) / (double) e);
+        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())) return false;
+        return DomainRegistry.get(end.getServer()).touch(c.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
+    }
+
+    private static void sealedVault(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || !sealed(level, e.getPos())) return;
+        e.getEntity().displayClientMessage(Component.translatable("message.endoverhaul.vault_sealed"), true);
+        e.setCancellationResult(InteractionResult.FAIL);
+        e.setCanceled(true);
+    }
+
+    /** The perch floor of cluster {@code cell}. Loads its chunk. */
+    public static BlockPos perch(ServerLevel end, CellPos cell) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        int[] p = DragonArena.perch(l.cluster(cell), l.settings().endScale(), EndOverhaulConfig.perchOffset());
+        return floor(end, p[0], p[1]);
+    }
+}
