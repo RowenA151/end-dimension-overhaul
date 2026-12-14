@@ -21,7 +21,7 @@ The exchange with the First is the well. Throw an item into it and the First res
 | Netherite Ingot or scrap | An architectural fragment | A Drifting Ender Eye |
 | Wither Skull | An architectural fragment | First Liquid |
 | Heart of the Sea | A sealed First Liquid | A Lattice Gate locating item |
-| Bottle o' Enchanting | Nothing (the First accept it) | First Liquid, about one in four |
+| Bottle o' Enchanting | Nothing (the First accept it) | First Liquid, about one in four; after one, that well takes no more bottles for a day (config) |
 | Resin | Nothing | An architectural fragment |
 | Echo Shard | The First go still and mourn | Nothing; the shard is returned |
 

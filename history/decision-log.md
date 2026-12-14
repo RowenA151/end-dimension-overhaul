@@ -516,3 +516,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Habitat: each First village's Well Heart places 1 Brewer by the well once (`brewer.villageBrewers`), retrying at the next few censuses if the ground won't take it. A Brewer that is killed is not replaced: killing one removes infrastructure from the village.
 - Drops: Brewer Residue (1 to 2). Residue plus a glass bottle gives an Awkward Potion, the minor crafting component.
 - Deferred: llama-style caravan lead-links, the JADE hover (current potion and mL), the final model.
+
+## 2026-12-14: balance calls (the coordinator, on Rowen's word "you decide")
+- Village Ender Relays keep giving ender chest storage from the start. It is only vanilla ender chest access, so there's nothing to gate.
+- Bottle o' Enchanting offerings get a per-well rest. Once a well answers a bottle with First Liquid, it refuses Bottles o' Enchanting for 24000 ticks of game time (`first.bottleCooldownTicks`; 0 turns it off). That is about 20 minutes of the server running; sleeping and `/time` don't shorten it. A refused bottle floats back unspent, and other offerings are still answered. XP farms can't turn into a First Liquid farm, while each village still gives about one First Liquid a day this way (roughly 4 to 5 bottles' worth). The rest is stored on the Well Heart, as the time of the last answer, so a config change applies at once.

@@ -42,6 +42,8 @@ public class WellHeartBlockEntity extends BlockEntity {
     private double cloud = -1;
     /** Whether the village's Brewers have been set by the well (once; a Brewer killed is not replaced). */
     private boolean brewersPlaced;
+    /** Game time a Bottle o' Enchanting was last answered with First Liquid here (-1: never). */
+    private long bottleAnsweredAt = -1;
     private int brewersSet, brewerTries;
     private long cloudAt;
 
@@ -197,6 +199,18 @@ public class WellHeartBlockEntity extends BlockEntity {
         }
     }
 
+    /** Whether the well refuses Bottles o' Enchanting now (one gave First Liquid less than the cooldown ago). */
+    public boolean bottleCooling(long now) {
+        int cooldown = EndOverhaulConfig.firstBottleCooldown();
+        return cooldown > 0 && bottleAnsweredAt >= 0 && now - bottleAnsweredAt < cooldown;
+    }
+
+    /** A Bottle o' Enchanting was answered with First Liquid: the well takes no more for a while. */
+    public void bottleAnswered(long now) {
+        bottleAnsweredAt = now;
+        setChanged();
+    }
+
     /** A Brewer by the well, kept like a pet. */
     private boolean spawnBrewer(ServerLevel level) {
         int r = Math.max(3, EndOverhaulConfig.firstWellRadius() / 2);
@@ -281,6 +295,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("DrainDecay", lastDrainDecay);
         tag.putInt("Population", population);
         tag.putBoolean("BrewersPlaced", brewersPlaced);
+        tag.putLong("BottleAnsweredAt", bottleAnsweredAt);
         tag.putInt("BrewersSet", brewersSet);
         tag.putInt("BrewerTries", brewerTries);
         tag.putLong("HiddenUntil", hiddenUntil);
@@ -300,6 +315,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         lastDrainDecay = tag.getLong("DrainDecay");
         population = tag.contains("Population") ? tag.getInt("Population") : -1;
         brewersPlaced = tag.getBoolean("BrewersPlaced");
+        bottleAnsweredAt = tag.contains("BottleAnsweredAt") ? tag.getLong("BottleAnsweredAt") : -1;
         brewersSet = tag.getInt("BrewersSet");
         brewerTries = tag.getInt("BrewerTries");
         hiddenUntil = tag.getLong("HiddenUntil");
