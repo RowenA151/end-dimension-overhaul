@@ -429,7 +429,7 @@ public final class SmokeTest {
             BlockPos p = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
             var items = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p).inflate(4, 8, 4));
             for (var item : new net.minecraft.world.item.Item[] {io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get(),
-                    net.minecraft.world.item.Items.DRAGON_HEAD, io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get(),
+                    net.minecraft.world.item.Items.DRAGON_HEAD, net.minecraft.world.item.Items.DRAGON_EGG, io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get(),
                     io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()}) {
                 require(items.stream().anyMatch(i -> i.getItem().is(item)), "no " + item + " on the perch at " + p);
             }
@@ -521,6 +521,18 @@ public final class SmokeTest {
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
             require(shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "no destabilised shulker to recover");
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned with nothing on the perch");
+            // The egg and the compass find a living dragon: not this slain cluster's.
+            var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
+            require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
+            require(sensed.equals(io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY() + 50, floor.getZ())),
+                    "the sensed target moves with the holder's height");
+            var compass = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRACONIC_COMPASS.get());
+            io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, end, floor.getX(), floor.getY(), floor.getZ());
+            require(compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass found no dragon");
+            require(!io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, end, floor.getX(), floor.getY() + 3, floor.getZ()),
+                    "the compass was rewritten with no change of target");
+            io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, ow, 0, 64, 0);
+            require(!compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass points in the Overworld");
             end.setBlock(pedestal, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
             require(io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, perch[0], perch[1]).equals(floor), "the Heart on the pedestal fooled the floor lookup");
             var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
@@ -567,6 +579,15 @@ public final class SmokeTest {
             require(target != null && (int) Math.floor(target.y) == pedestal.getY(), "the landing aims at " + target + ", not the post top at y " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
             require(end.getBlockState(pedestal).is(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get()), "the Heart left the pedestal");
+            var found = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
+            require(found != null && found.getX() == d.getBlockX() && found.getZ() == d.getBlockZ(), "the egg senses " + found + ", not the risen dragon at " + d.blockPosition());
+            var holder = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            holder.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 2.5);
+            holder.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DRAGON_EGG));
+            io.github.rowena151.endoverhaul.dragon.DragonSense.tickEgg(holder);
+            long near = io.github.rowena151.endoverhaul.dragon.DragonSense.nextPulse(holder) - end.getGameTime();
+            require(near == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pulseFastest(), "the egg pulses every " + near + " ticks beside a dragon");
+            holder.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
             int crowned = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, new net.minecraft.world.phys.AABB(floor).inflate(96, 96, 96)).size();
             int fresh = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
                     new net.minecraft.world.phys.AABB(floor).inflate(96, 96, 96), x -> !x.showsBottom()).size();

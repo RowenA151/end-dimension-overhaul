@@ -60,11 +60,14 @@ public final class EyrieRewards {
         int min = EndOverhaulConfig.killScalesMin(), max = EndOverhaulConfig.killScalesMax();
         int scales = min + end.random.nextInt(max - min + 1);
         if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
+        // The cluster's one egg (docs/05: a trophy and a compass): dropped with the rest, so it never sits on the
+        // pedestal the Heart needs, and never teleports off the island when someone reaches for it.
+        if (firstKill && EndOverhaulConfig.firstKillEgg()) loot.add(new ItemStack(Items.DRAGON_EGG));
         Vec3 at = Vec3.atBottomCenterOf(floor.above().south(2));
         for (ItemStack stack : loot) {
             ItemEntity item = new ItemEntity(end, at.x, at.y, at.z, stack.copy(), 0.0, 0.0, 0.0);
             // The Heart is the only way to resummon this dragon, and the Head its trophy: neither may despawn.
-            if (stack.is(ModItems.DRAGON_HEART.get()) || stack.is(Items.DRAGON_HEAD)) item.setUnlimitedLifetime();
+            if (stack.is(ModItems.DRAGON_HEART.get()) || stack.is(Items.DRAGON_HEAD) || stack.is(Items.DRAGON_EGG)) item.setUnlimitedLifetime();
             else item.setExtendedLifetime();
             end.addFreshEntity(item);
         }

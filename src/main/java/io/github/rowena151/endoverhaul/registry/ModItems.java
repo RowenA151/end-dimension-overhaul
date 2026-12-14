@@ -39,6 +39,8 @@ public final class ModItems {
             () -> new net.minecraft.world.item.BlockItem(ModDomain.DRAGON_HEART.get(), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredItem<TooltipItem> WING_MEMBRANE = ITEMS.register("wing_membrane",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.DraconicCompassItem> DRACONIC_COMPASS = ITEMS.register("draconic_compass",
+            () -> new io.github.rowena151.endoverhaul.item.DraconicCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
 
@@ -54,6 +56,7 @@ public final class ModItems {
                 e.accept(WING_MEMBRANE.get());
                 e.accept(DRAGON_HEART.get());
             }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(DRACONIC_COMPASS.get());
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(XP_ALTAR.get());
                 e.accept(CHAIN_POST.get());
