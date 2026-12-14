@@ -20,6 +20,19 @@ public final class DragonData extends SavedData {
     private final Map<Long, UUID> dragons = new HashMap<>();
     private final Set<Long> killedBefore = new HashSet<>();
     private final Map<Long, Long> lastSeen = new HashMap<>();
+    /** Who killed each cluster's dragon last (players only), for the public preset's Heart rule. */
+    private final Map<Long, UUID> killers = new HashMap<>();
+
+    @org.jetbrains.annotations.Nullable
+    public UUID killer(CellPos cell) {
+        return killers.get(cell.key());
+    }
+
+    public void setKiller(CellPos cell, @org.jetbrains.annotations.Nullable UUID player) {
+        if (player == null) killers.remove(cell.key());
+        else killers.put(cell.key(), player);
+        setDirty();
+    }
 
     public static DragonData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(DragonData::new, DragonData::load), NAME);
@@ -68,6 +81,14 @@ public final class DragonData extends SavedData {
         }
         tag.put("dragons", list);
         tag.putLongArray("killedBefore", killedBefore.stream().mapToLong(Long::longValue).toArray());
+        ListTag ks = new ListTag();
+        for (Map.Entry<Long, UUID> e : killers.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("cell", e.getKey());
+            t.putUUID("killer", e.getValue());
+            ks.add(t);
+        }
+        tag.put("killers", ks);
         return tag;
     }
 
@@ -79,6 +100,10 @@ public final class DragonData extends SavedData {
             if (t.contains("lastSeen")) d.lastSeen.put(t.getLong("cell"), t.getLong("lastSeen"));
         }
         for (long k : tag.getLongArray("killedBefore")) d.killedBefore.add(k);
+        for (Tag raw : tag.getList("killers", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            if (t.hasUUID("killer")) d.killers.put(t.getLong("cell"), t.getUUID("killer"));
+        }
         return d;
     }
 }

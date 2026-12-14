@@ -60,7 +60,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
-    private static final ModConfigSpec.BooleanValue RELAY_COMMUNAL;
+
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
     private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE;
@@ -106,7 +106,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
-    private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
+    private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
+    private static final ModConfigSpec.EnumValue<Preset> SERVER_PRESET;
+    private static final ModConfigSpec.EnumValue<Choice> RIFT_RECALL_OTHERS, RELAY_COMMUNAL, GATES_DESTRUCTIBLE;
+    private static final ModConfigSpec.EnumValue<HeartRemoval> HEART_REMOVAL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
             "minecraft:diamond=minecraft:overworld", "minecraft:ender_eye=minecraft:the_end", "minecraft:echo_shard=endoverhaul:dead_lattice");
@@ -114,6 +117,12 @@ public final class EndOverhaulConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("Server presets (docs/14): one switch for the settings that differ between a private and a public server.").push("presets");
+        SERVER_PRESET = b.comment("PRIVATE (default): Lattice Gates can be destroyed, a Tether can be recalled while another player holds it, anyone may lift a",
+                "Dragon Heart off its pedestal, and Relays in a living domain share a communal pool. PUBLIC: none of those.",
+                "Each of those settings can still be set by hand (latticeGates.destructible, rift.recallFromOtherPlayers, dragon.heartRemoval, relay.communal).")
+                .defineEnum("serverPreset", Preset.PRIVATE);
+        b.pop();
         b.comment("Cluster lattice. Overworld blocks; the End sees every distance multiplied by endScale.",
                 "Changing these under an existing world moves every cluster.").push("lattice");
         LatticeSettings d = LatticeSettings.DEFAULT;
@@ -205,8 +214,8 @@ public final class EndOverhaulConfig {
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
         RIFT_MOVE_LIMIT = b.comment("Moves (placements after the first) a half survives; mining it after that many breaks it.")
                 .defineInRange("moveLimit", 6, 1, 64);
-        RIFT_RECALL_OTHERS = b.comment("Allow recalling an Anchor while another player holds the Tether (public servers may refuse).")
-                .define("recallFromOtherPlayers", true);
+        RIFT_RECALL_OTHERS = b.comment("Allow recalling an Anchor while another player holds the Tether: PRESET (yes on private servers), YES or NO.")
+                .defineEnum("recallFromOtherPlayers", Choice.PRESET);
         RIFT_RECIPE = b.comment("Enable the crafting recipe (Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian).")
                 .define("recipeEnabled", true);
         RIFT_LEASH_RADIUS = b.comment("Leashed mobs this close to a player travel with them, one ender pearl each.")
@@ -223,6 +232,8 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Each cluster's dragon and its fight.").push("dragon");
+        HEART_REMOVAL = b.comment("Who may lift a Dragon Heart off its perch pedestal: PRESET (anyone on private servers, the killer on public), ANYONE or KILLER_ONLY.")
+                .defineEnum("heartRemoval", HeartRemoval.PRESET);
         DRAGON_ROAR_RANGE = b.comment("Blocks a cluster dragon's death roar carries (vanilla's dragon is heard everywhere).").defineInRange("deathRoarRange", 512, 16, 4096);
         PERCH_OFFSET = b.comment("The perch sits this many End blocks south of the Eyrie center, clear of the arrival room.")
                 .defineInRange("perchOffset", 56, 32, 80);
@@ -353,8 +364,8 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Ender Relays: generated drop points, one in and one out, no screen.").push("relay");
-        RELAY_COMMUNAL = b.comment("Relays inside a living domain share one communal pool (off: every Relay is personal; docs/14 suggests off for large public servers).")
-                .define("communal", true);
+        RELAY_COMMUNAL = b.comment("Relays inside a living domain share one communal pool (NO: every Relay is personal): PRESET (yes on private servers), YES or NO.")
+                .defineEnum("communal", Choice.PRESET);
         RELAY_COMMUNAL_STACKS = b.comment("Stacks a domain's communal pool holds.").defineInRange("communalStacks", 27, 1, 27);
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
         RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
@@ -364,6 +375,8 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Lattice Gates and the Lattice (docs/07). Distances are End blocks.").push("latticeGates");
+        GATES_DESTRUCTIBLE = b.comment("Whether a Lattice Gate's frame can be broken (sealing the gate for good): PRESET (yes on private servers), YES or NO.")
+                .defineEnum("destructible", Choice.PRESET);
         LATTICE_REGION = b.comment("At most one Lattice Gate per square region this wide (rounded down to a multiple of 16).").defineInRange("gateRegion", 48000, 4096, 1000000);
         LATTICE_CLEARANCE = b.comment("A gate keeps this far from every domain's edge.").defineInRange("gateClearance", 10000, 0, 100000);
         LATTICE_JITTER = b.comment("How far a gate may wander from the point where four clusters meet.").defineInRange("gateJitter", 3000, 0, 20000);
@@ -640,7 +653,48 @@ public final class EndOverhaulConfig {
     public static int dragonRoarRange() { return safe(DRAGON_ROAR_RANGE, 512); }
 
     public static int riftMoveLimit() { return safe(RIFT_MOVE_LIMIT, 6); }
-    public static boolean riftRecallFromOthers() { return safeB(RIFT_RECALL_OTHERS, true); }
+    public static boolean riftRecallFromOthers() { return choice(RIFT_RECALL_OTHERS); }
+
+    public enum Preset { PRIVATE, PUBLIC }
+    /** A preset-governed switch: PRESET follows presets.serverPreset (on for PRIVATE), YES and NO override it. */
+    public enum Choice { PRESET, YES, NO }
+    public enum HeartRemoval { PRESET, ANYONE, KILLER_ONLY }
+
+    public static Preset serverPreset() {
+        try {
+            return SERVER_PRESET.get();
+        } catch (IllegalStateException e) {
+            return Preset.PRIVATE;
+        }
+    }
+
+    private static boolean choice(ModConfigSpec.EnumValue<Choice> v) {
+        Choice c;
+        try {
+            c = v.get();
+        } catch (IllegalStateException e) {
+            c = Choice.PRESET;
+        }
+        return c == Choice.PRESET ? serverPreset() == Preset.PRIVATE : c == Choice.YES;
+    }
+
+    public static boolean latticeGatesDestructible() { return choice(GATES_DESTRUCTIBLE); }
+
+    /** Tests only: switch the preset in memory (not saved). */
+    public static void presetForTests(Preset p) {
+        SERVER_PRESET.set(p);
+    }
+
+    /** Whether only the player who killed a cluster's dragon may lift its Heart off the perch pedestal. */
+    public static boolean heartKillerOnly() {
+        HeartRemoval h;
+        try {
+            h = HEART_REMOVAL.get();
+        } catch (IllegalStateException e) {
+            h = HeartRemoval.PRESET;
+        }
+        return h == HeartRemoval.PRESET ? serverPreset() == Preset.PUBLIC : h == HeartRemoval.KILLER_ONLY;
+    }
     public static boolean riftRecipeEnabled() { return safeB(RIFT_RECIPE, true); }
     public static int riftLeashRadius() { return safe(RIFT_LEASH_RADIUS, 10); }
     public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
@@ -705,7 +759,7 @@ public final class EndOverhaulConfig {
     public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
     public static int bundleStacks() { return safe(BUNDLE_STACKS, 18); }
     public static int bundleCooldown() { return safe(BUNDLE_COOLDOWN, 10); }
-    public static boolean relayCommunal() { return safeB(RELAY_COMMUNAL, true); }
+    public static boolean relayCommunal() { return choice(RELAY_COMMUNAL); }
     public static int relayCommunalStacks() { return safe(RELAY_COMMUNAL_STACKS, 27); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }

@@ -243,5 +243,7 @@
   "subtitles.endoverhaul.well.swallow": "Well swallows an offering",
   "subtitles.endoverhaul.well.surface": "Offering surfaces",
   "subtitles.endoverhaul.well.pulse": "Well Heart pulses",
-  "subtitles.endoverhaul.ambient.margin": "Wingbeats far off"
+  "subtitles.endoverhaul.ambient.margin": "Wingbeats far off",
+  "message.endoverhaul.preset.gate": "On this server, Lattice Gates can't be broken",
+  "message.endoverhaul.preset.heart": "Only the one who slew this dragon may take its Heart"
 }

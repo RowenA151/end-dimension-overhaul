@@ -256,6 +256,7 @@ public final class ClusterFights {
         boolean firstKill = !DragonData.get(server).killedBefore(cell);
         long age = end.getGameTime() - DomainRegistry.get(server).touch(cell, end.getGameTime()).stateSince();
         DragonData.get(server).markKilled(cell);
+        DragonData.get(server).setKiller(cell, dragon.slayer());
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
         BlockPos origin = dragon.getFightOrigin();
         EyrieRewards.drop(end, EyrieRewards.floor(end, origin.getX(), origin.getZ()), firstKill, age, true);

@@ -79,6 +79,25 @@ public class ClusterDragon extends EnderDragon {
         return findClosestNode(getX(), getY(), getZ());
     }
 
+    /** The player who dealt the killing blow, kept through the 10 s death (vanilla forgets kill credit after 5 s). */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID slayer;
+
+    @org.jetbrains.annotations.Nullable
+    public java.util.UUID slayer() {
+        return slayer;
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource src) {
+        if (slayer == null && !isRemoved()) {
+            net.minecraft.world.entity.Entity by = src.getEntity() != null ? src.getEntity() : getKillCredit();
+            // A machine's fake player never counts: no real player could then ever lift the Heart.
+            if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) slayer = pl.getUUID();
+        }
+        super.die(src);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         boolean first = !isRemoved();
@@ -125,6 +144,7 @@ public class ClusterDragon extends EnderDragon {
         tag.putLong("Cell", cell.key());
         BlockPos o = getFightOrigin();
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
+        if (slayer != null) tag.putUUID("Slayer", slayer);
     }
 
     @Override
@@ -133,5 +153,6 @@ public class ClusterDragon extends EnderDragon {
         cell = CellPos.fromKey(tag.getLong("Cell"));
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
+        if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
     }
 }

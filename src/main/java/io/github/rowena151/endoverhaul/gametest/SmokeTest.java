@@ -559,6 +559,29 @@ public final class SmokeTest {
             require(!compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass points in the Overworld");
             end.setBlock(pedestal, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
             require(io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, perch[0], perch[1]).equals(floor), "the Heart on the pedestal fooled the floor lookup");
+            // The public preset: only the dragon's killer may lift its Heart off the pedestal.
+            {
+                var data = io.github.rowena151.endoverhaul.dragon.DragonData.get(server);
+                var killedBy = data.killer(spawn.cell());
+                java.util.UUID slayer = java.util.UUID.randomUUID();
+                var stranger = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "smoke_other"));
+                var killer = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(slayer, "smoke_slayer"));
+                stranger.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                killer.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var presetWas = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.serverPreset();
+                try {
+                    data.setKiller(spawn.cell(), slayer);
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.presetForTests(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.Preset.PUBLIC);
+                    require(io.github.rowena151.endoverhaul.preset.PresetGuards.pedestal(end, pedestal), "the perch pedestal at " + pedestal + " is not recognised");
+                    require(!io.github.rowena151.endoverhaul.preset.PresetGuards.mayLiftHeart(end, pedestal, stranger), "on a public server a stranger may take the Heart");
+                    require(io.github.rowena151.endoverhaul.preset.PresetGuards.mayLiftHeart(end, pedestal, killer), "on a public server the killer may not take the Heart");
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.presetForTests(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.Preset.PRIVATE);
+                    require(io.github.rowena151.endoverhaul.preset.PresetGuards.mayLiftHeart(end, pedestal, stranger), "on a private server a stranger may not take the Heart");
+                } finally {
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.presetForTests(presetWas);
+                    data.setKiller(spawn.cell(), killedBy);
+                }
+            }
             var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing());
             int need = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.resummonCrystals();
