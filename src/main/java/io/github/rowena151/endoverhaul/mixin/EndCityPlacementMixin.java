@@ -47,9 +47,14 @@ public abstract class EndCityPlacementMixin {
             target = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;placeInWorld(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/util/RandomSource;I)Z"))
     private boolean endoverhaul$decay(StructureTemplate template, ServerLevelAccessor level, BlockPos at, BlockPos pivot,
             StructurePlaceSettings settings, RandomSource random, int flags, Operation<Boolean> original) {
-        if (EndCities.CURRENT.get() != CityState.DECAYING || !(level instanceof WorldGenLevel w))
-            return original.call(template, level, at, pivot, settings, random, flags);
-        if (EndCities.dropsPiece(templateName, w.getSeed(), at)) return false;
-        return original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed()), random, flags);
+        CityState city = EndCities.CURRENT.get();
+        if (city == null || !(level instanceof WorldGenLevel w)) return original.call(template, level, at, pivot, settings, random, flags);
+        boolean placed;
+        if (city == CityState.DECAYING) {
+            if (EndCities.dropsPiece(templateName, w.getSeed(), at)) return false;
+            placed = original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed()), random, flags);
+        } else placed = original.call(template, level, at, pivot, settings, random, flags);
+        if (placed && (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece && piece.endoverhaul$holdsAltar()) EndCities.altar(w, at, settings, city);
+        return placed;
     }
 }

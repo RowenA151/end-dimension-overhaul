@@ -113,5 +113,12 @@
   "message.endoverhaul.void.book": "%s will not settle into a book; hold the item itself",
   "message.endoverhaul.void.unsupported": "%s cannot go on that item",
   "message.endoverhaul.void.conflict": "%s clashes with an enchantment already on that item",
-  "message.endoverhaul.void.already": "That item already holds %s"
+  "message.endoverhaul.void.already": "That item already holds %s",
+  "block.endoverhaul.void_altar": "Void Altar",
+  "tooltip.endoverhaul.void_altar": "Use it once with an item in your main hand: one enchantment goes past its limit",
+  "message.endoverhaul.altar.one": "The altar takes one item at a time",
+  "message.endoverhaul.altar.rune": "The rune reads: %s",
+  "message.endoverhaul.altar.worn": "The rune is worn past reading",
+  "message.endoverhaul.altar.spent": "The altar is spent",
+  "message.endoverhaul.altar.nothing": "Nothing the altar holds will take on that item"
 }

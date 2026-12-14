@@ -92,4 +92,58 @@ public class LootGameTests {
         h.assertTrue(second == first, "the vault opened twice for one player");
         h.succeed();
     }
+
+    private static net.minecraft.server.level.ServerPlayer tester(GameTestHelper h, String name) {
+        return net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+    }
+
+    @GameTest(template = "empty5")
+    public static void aDomainAltarGivesItsRuneOnceThenIsSpent(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEnchanting.VOID_ALTAR.get());
+        var altar = (io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity) h.getBlockEntity(at);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        altar.setRune(Enchantments.SHARPNESS);
+        var p = tester(h, "altar_tester");
+        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        altar.use(h.getLevel(), p, pick);
+        h.assertTrue(pick.getEnchantments().isEmpty(), "a pickaxe took the altar's Sharpness");
+        h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, false);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        altar.use(h.getLevel(), p, sword);
+        h.assertTrue(sword.getEnchantments().getLevel(sharp) == 6, "the sword is not Sharpness VI");
+        h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, true);
+        ItemStack another = new ItemStack(Items.DIAMOND_SWORD);
+        altar.use(h.getLevel(), p, another);
+        h.assertTrue(another.getEnchantments().isEmpty(), "a spent altar enchanted again");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aWornAltarPicksSomethingTheItemCanTake(GameTestHelper h) {
+        var level = h.getLevel();
+        var random = net.minecraft.util.RandomSource.create(42);
+        for (int i = 0; i < 40; i++) {
+            ItemStack boots = new ItemStack(Items.DIAMOND_BOOTS);
+            var e = io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.pick(level, boots, random);
+            h.assertTrue(e != null, "nothing fits diamond boots");
+            h.assertTrue(VoidEnchanting.check(e, boots) == VoidEnchanting.Result.APPLIED, "picked " + e + " for boots");
+        }
+        h.assertTrue(io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.pick(level, new ItemStack(Items.STICK), random) == null, "a stick got a pick");
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEnchanting.VOID_ALTAR.get());
+        var altar = (io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity) h.getBlockEntity(at);
+        var p = tester(h, "worn_tester");
+        ItemStack stick = new ItemStack(Items.STICK);
+        altar.use(level, p, stick);
+        h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, false);
+        ItemStack two = new ItemStack(Items.DIAMOND_SWORD, 2);
+        altar.use(level, p, two);
+        h.assertTrue(two.getEnchantments().isEmpty(), "a stack of two was enchanted at once");
+        ItemStack bow = new ItemStack(Items.BOW);
+        altar.use(level, p, bow);
+        h.assertTrue(!bow.getEnchantments().isEmpty(), "the worn altar gave the bow nothing");
+        h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, true);
+        h.succeed();
+    }
 }

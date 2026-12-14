@@ -290,3 +290,11 @@ Decided by Claude on Rowen's instruction (reason after each)
   - **Decaying City:** a Cracked Vault (new block, vanilla vault art, as hard to break as a vault, drops nothing). Its lock is broken, so it opens by hand once per player. Its `vault/decaying_city` table leans to energy-dense materials, with a rare Void Enchantment.
 - The Eyrie Vault's enchanted-book roll is now a Void Enchantment (docs/05).
 - Not yet: First Liquid, architectural fragments and ground fragment blocks in Decaying Cities (M5 materials); the Drifting Ender Eye in the Eyrie Vault (M5).
+
+## Build decisions, 2026-12-14 (M4 step 27b, one-time enchanting altars; calls made by Claude)
+- Each End City has one Void Altar, in the middle of its first base floor (the start piece; the house towers reuse that template but get none). It replaces nothing but air, and `cities.altars` turns them off.
+- **Domain City:** the altar names one enchantment from `#endoverhaul:void_enchantable`, rolled from the world seed and its position, weighted by vanilla enchantment weight. Used with an item, it applies that enchantment one above max, as a Void Enchantment does. It refuses what the Void refuses and stays unspent.
+- **Decaying City:** the rune is worn away. Used with an item, it picks among the allowed enchantments that item can take now, weighted the same way. An item nothing fits is refused and the altar stays unspent.
+- docs/10's "rune and crystal colour" became a rune read by right-clicking the altar with an empty hand (action-bar line). There is one block model for every enchantment instead of a colour per enchantment. Crystal colours can come with final art.
+- One use each, for anyone: a spent altar goes dark (obsidian-topped model, no light, no particles) and is kept as a landmark. It is unbreakable in survival, like a vault, and drops nothing. It takes one item at a time, never a stack.
+- Art for now: enchanting-table shape with crying obsidian and the respawn anchor's top; final art is still to come.
