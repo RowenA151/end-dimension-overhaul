@@ -89,6 +89,15 @@ Vanilla ring-based stronghold generation is replaced by a custom structure place
 
 The Threshold Keeper is a construct the stronghold builders left to guard their survey: end stone and chains animated by a single Eye of Ender. Slow heavy melee, a telegraphed chain sweep, a chain pull at range that previews domain grounding, and a vulnerable window after the sweep. It drops the Trial Key. The vault behind the dragon-motif door takes the key and ejects the Cluster Chart, a 32:1 physical map of the cluster showing the Eyrie and every satellite at accurate relative positions. The 2×2 End frame takes a minimum of two Eyes and a maximum of four, always vanilla Eyes of Ender. End Remastered is not supported, because it replaces the same stronghold and eye loop.
 
+The Keeper's fight (decided 2026-12-14) has three phases.
+
+- **Waking.** It stands dormant at its post until a player comes within 8 blocks or strikes it. The waking blow glances off. It rises for two seconds, invulnerable, and only then shows its boss bar, to players in the hall.
+- **Guard.** Slow heavy melee, the chain pull at range, and the telegraphed sweep, after which the Eye is exposed.
+- **Unbound (below 60%).** It sheds its chains. The sweep comes twice, the second quicker, before the opening. It gains the Chain Slam: a ring marks the floor, then everyone standing inside is hurt and thrown up. Jump or step out.
+- **Bared Eye (below 25%).** It moves faster and its openings last half again as long. It gains the Eye's Glare: a line of light grows toward a target at range and burns them only if they are still in sight when it lands. The hall's 2×2 pillars are the cover.
+
+Arrows and other projectiles do half damage unless the Eye is exposed, so the fight is fought in the hall. If its target leaves the hall or no one fights it for ten seconds, it walks home and heals to the top of its current phase; phases never reset. Every number is a config value.
+
 ### End frames
 
 End portal frames are positional and two-way, like Nether portals. The Overworld frame lands you at 8 × its position, and the return frame in the arrival room brings you back. Frames cannot be crafted or moved, so every entry point was placed by the lattice. If the target chunk is void, vanilla's obsidian-platform logic is reused.

@@ -2,6 +2,9 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import java.util.EnumSet;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -34,18 +37,34 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Threshold Keeper: end stone and chains animated by a single Eye, guarding a satellite ruin's survey.
- * Slow heavy melee; a chain pull at range that previews domain grounding; a telegraphed chain sweep, after which it
- * is vulnerable (double damage) for a few seconds. Drops the Trial Key. Built on the golem body so it reads as a
- * construct; it never helps villages and can't be repaired.
+ * The Threshold Keeper: end stone and chains animated by a single Eye, guarding a satellite ruin's survey. A three-phase
+ * miniboss (docs/03; phases decided 2026-12-14, see the decision log):
+ * <ul>
+ * <li>Dormant at its post until a player comes close or hurts it; it rises (invulnerable) and only then shows its bar.
+ * <li>Guard (full health to phase2Health): slow heavy melee, the chain pull at range (a preview of domain grounding),
+ *     and the telegraphed chain sweep, after which the Eye is exposed and takes extra damage.
+ * <li>Unbound (below phase2Health): it sheds its chains. The sweep comes twice before the opening, and it gains the
+ *     Chain Slam, a telegraphed ground ring that launches anyone inside.
+ * <li>Bared Eye (below phase3Health): faster, the opening lasts longer, and it gains the Eye's Glare, a charged beam that
+ *     only lands if the target is still in sight when it fires: break line of sight behind the hall's pillars.
+ * </ul>
+ * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
+ * while it walks home and heals to the top of its current phase (phases never reset). Drops the Trial Key.
  */
 public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
+    private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
+
+    /** 0 dormant, 1 guard, 2 unbound, 3 bared eye. */
+    public static final int DORMANT = 0, GUARD = 1, UNBOUND = 2, BARED = 3;
 
     private final ServerBossEvent bossBar = new ServerBossEvent(Component.translatable("entity.endoverhaul.threshold_keeper"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
-    private int pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, vulnerable;
+    private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
+    private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
+    /** Rising from dormancy: invulnerable and not yet showing its bar. */
+    private boolean awakening;
 
     public ThresholdKeeper(EntityType<? extends IronGolem> type, Level level) {
         super(type, level);
@@ -65,12 +84,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(0, new GlareGoal());
+        goalSelector.addGoal(0, new SlamGoal());
         goalSelector.addGoal(0, new SweepGoal());
         goalSelector.addGoal(1, new PullGoal());
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 0.9, true));
+        goalSelector.addGoal(2, new FightingGoal(new MeleeAttackGoal(this, 0.9, true)));
         goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
-        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(7, new FightingGoal(new LookAtPlayerGoal(this, Player.class, 12.0F)));
+        goalSelector.addGoal(8, new FightingGoal(new RandomLookAroundGoal(this)));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> !((Player) p).isCreative()));
     }
@@ -90,17 +111,161 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return false;
     }
 
+    public int phase() {
+        return phase;
+    }
+
     public boolean isVulnerable() {
         return vulnerable > 0;
     }
 
     public boolean isWindingUp() {
-        return sweepWindup >= 0;
+        return sweepWindup >= 0 || slamWindup >= 0 || glareWindup >= 0;
+    }
+
+    /** Awake, not mid phase change, and not on Peaceful: free to act. */
+    public boolean canAct() {
+        return phase != DORMANT && shifting <= 0 && !peaceful();
+    }
+
+    /** Test and admin hook: set the attack cooldowns (ticks). */
+    public void setCooldowns(int sweep, int slam, int glare) {
+        sweepCooldown = sweep;
+        slamCooldown = slam;
+        glareCooldown = glare;
+    }
+
+    /** Wake the Keeper: it rises at its post, invulnerable, then fights. */
+    public void awaken() {
+        if (phase != DORMANT) return;
+        phase = GUARD;
+        shifting = EndOverhaulConfig.keeperAwakenTicks();
+        awakening = shifting > 0;
+        getNavigation().stop();
+        level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.4F);
+        level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, isVulnerable() ? amount * (float) EndOverhaulConfig.keeperVulnerableMultiplier() : amount);
+        if (phase == DORMANT && !level().isClientSide) {
+            // Only a player wakes it; the blow that does glances off, and the Keeper turns on whoever struck it.
+            if (source.getEntity() instanceof Player p && !p.isCreative() && !p.isSpectator()) {
+                awaken();
+                setLastHurtByMob(p);
+                setTarget(p);
+            }
+            if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        }
+        if (shifting > 0 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        float dealt = amount;
+        if (isVulnerable()) dealt *= (float) EndOverhaulConfig.keeperVulnerableMultiplier();
+        else if (source.getDirectEntity() instanceof Projectile) dealt *= (float) EndOverhaulConfig.keeperProjectileMultiplier();
+        boolean hit = super.hurt(source, dealt);
+        if (hit && isAlive() && !level().isClientSide) checkPhase();
+        return hit;
+    }
+
+    private void checkPhase() {
+        float f = getHealth() / getMaxHealth();
+        if (phase == GUARD && f < EndOverhaulConfig.keeperPhase2()) shiftTo(UNBOUND);
+        else if (phase == UNBOUND && f < EndOverhaulConfig.keeperPhase3()) shiftTo(BARED);
+    }
+
+    private void shiftTo(int next) {
+        phase = next;
+        // One huge blow can't skip a phase: the Unbound phase is always fought.
+        if (next == UNBOUND) setHealth(Math.max(getHealth(), (float) (getMaxHealth() * EndOverhaulConfig.keeperPhase3()) + 1.0F));
+        shifting = EndOverhaulConfig.keeperShiftTicks();
+        sweepWindup = slamWindup = glareWindup = -1;
+        sweepsLeft = 0;
+        getNavigation().stop();
+        level().playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 2.5F, 0.4F);
+        level().playSound(null, blockPosition(), next == BARED ? SoundEvents.ENDER_EYE_DEATH : SoundEvents.IRON_GOLEM_DAMAGE,
+                SoundSource.HOSTILE, 2.0F, 0.5F);
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(next == BARED ? ParticleTypes.END_ROD : ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.6, getZ(), 30, 0.6, 0.8, 0.6, 0.05);
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (next == BARED && speed != null && !speed.hasModifier(BARED_SPEED))
+            speed.addPermanentModifier(new AttributeModifier(BARED_SPEED, EndOverhaulConfig.keeperPhase3Speed() - 1.0,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    }
+
+    /** Top of the current phase's health: where a reset heals it back to. */
+    private float phaseCap() {
+        double f = phase >= BARED ? EndOverhaulConfig.keeperPhase3() : phase == UNBOUND ? EndOverhaulConfig.keeperPhase2() : 1.0;
+        return (float) (getMaxHealth() * f);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (peaceful() && getTarget() != null) setTarget(null);
+        LivingEntity t = getTarget();
+        if (phase == DORMANT) {
+            getNavigation().stop();
+            if (t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
+        }
+        if (shifting > 0) {
+            getNavigation().stop();
+            if (tickCount % 4 == 0 && level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
+        }
+        if (pullCooldown > 0) pullCooldown--;
+        if (sweepCooldown > 0) sweepCooldown--;
+        if (slamCooldown > 0) slamCooldown--;
+        if (glareCooldown > 0) glareCooldown--;
+        if (vulnerable > 0) {
+            vulnerable--;
+            if (tickCount % 5 == 0 && level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.2, getZ(), 6, 0.4, 0.3, 0.4, 0.1);
+        }
+        // Reset: nobody to fight (or the target left the hall) for a while; walk home and heal to the phase's top.
+        boolean away = t == null || (hasRestriction() && !isWithinRestriction(t.blockPosition()));
+        idle = phase != DORMANT && away ? idle + 1 : 0;
+        if (idle >= EndOverhaulConfig.keeperResetTicks()) {
+            if (t != null) setTarget(null);
+            if (getHealth() < phaseCap() && tickCount % 20 == 0) setHealth(Math.min(phaseCap(), getHealth() + getMaxHealth() * 0.05F));
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) return;
+        if (shifting > 0 && --shifting == 0) awakening = false; // counted here so pauses end even with no AI
+        bossBar.setProgress(getHealth() / getMaxHealth());
+        if (tickCount % 10 == 0) updateBossBarPlayers();
+    }
+
+    public java.util.Collection<ServerPlayer> bossBarViewers() {
+        return bossBar.getPlayers();
+    }
+
+    /** Only players in the fight see the bar, and only once the Keeper has woken. */
+    private void updateBossBarPlayers() {
+        double r = EndOverhaulConfig.keeperBossBarRange();
+        for (ServerPlayer p : new java.util.ArrayList<>(bossBar.getPlayers()))
+            if (!inFight(p, r)) bossBar.removePlayer(p);
+        if (level() instanceof ServerLevel sl)
+            for (ServerPlayer p : sl.players()) if (inFight(p, r)) bossBar.addPlayer(p);
+    }
+
+    private boolean inFight(ServerPlayer p, double r) {
+        return phase != DORMANT && !awakening && isAlive() && p.isAlive() && !p.isSpectator() && p.level() == level()
+                && Math.abs(p.getY() - getY()) <= EndOverhaulConfig.keeperBossBarVerticalRange() && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
+    }
+
+    @Override
+    public void setCustomName(@javax.annotation.Nullable Component name) {
+        super.setCustomName(name);
+        bossBar.setName(getDisplayName());
+    }
+
+    /** Iron golems shove any Enemy they bump into into a fight; the Keeper only wakes for players. */
+    @Override
+    protected void doPush(net.minecraft.world.entity.Entity e) {
+        e.push(this);
     }
 
     private boolean peaceful() {
@@ -113,43 +278,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.setTarget(target);
     }
 
-    @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
-        // On Peaceful the Keeper stands its post without fighting (it never despawns: it holds the ruin's only key).
-        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && getTarget() != null) setTarget(null);
-        if (pullCooldown > 0) pullCooldown--;
-        if (sweepCooldown > 0) sweepCooldown--;
-        if (vulnerable > 0) {
-            vulnerable--;
-            if (tickCount % 5 == 0 && level() instanceof ServerLevel sl)
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.2, getZ(), 6, 0.4, 0.3, 0.4, 0.1);
-        }
-        bossBar.setProgress(getHealth() / getMaxHealth());
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (!level().isClientSide && tickCount % 10 == 0) updateBossBarPlayers();
-    }
-
-    public java.util.Collection<ServerPlayer> bossBarViewers() {
-        return bossBar.getPlayers();
-    }
-
-    /** Only players in the fight see the bar: inside the hall's reach, not everyone who can see the Keeper's chunk. */
-    private void updateBossBarPlayers() {
-        double r = EndOverhaulConfig.keeperBossBarRange();
-        for (ServerPlayer p : new java.util.ArrayList<>(bossBar.getPlayers()))
-            if (!inFight(p, r)) bossBar.removePlayer(p);
-        if (level() instanceof ServerLevel sl)
-            for (ServerPlayer p : sl.players()) if (inFight(p, r)) bossBar.addPlayer(p);
-    }
-
-    private boolean inFight(ServerPlayer p, double r) {
-        return isAlive() && p.isAlive() && !p.isSpectator() && p.level() == level()
-                && Math.abs(p.getY() - getY()) <= EndOverhaulConfig.keeperBossBarVerticalRange() && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
+    public int slamsLanded() {
+        return slamsLanded;
     }
 
     @Override
@@ -161,18 +291,70 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("Phase", phase);
+        tag.putInt("Shifting", shifting);
+        tag.putBoolean("Awakening", awakening);
+        tag.putInt("Idle", idle);
         tag.putInt("PullCooldown", pullCooldown);
         tag.putInt("SweepCooldown", sweepCooldown);
+        tag.putInt("SlamCooldown", slamCooldown);
+        tag.putInt("GlareCooldown", glareCooldown);
         if (hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        phase = tag.getInt("Phase");
+        shifting = tag.getInt("Shifting");
+        awakening = tag.getBoolean("Awakening");
+        idle = tag.getInt("Idle");
         pullCooldown = tag.getInt("PullCooldown");
         sweepCooldown = tag.getInt("SweepCooldown");
+        slamCooldown = tag.getInt("SlamCooldown");
+        glareCooldown = tag.getInt("GlareCooldown");
         if (tag.contains("Home")) setHome(BlockPos.of(tag.getLong("Home")));
         if (hasCustomName()) bossBar.setName(getDisplayName());
+    }
+
+    /** Wraps a vanilla goal so it only runs while the Keeper is awake and free to act. */
+    private class FightingGoal extends Goal {
+        private final Goal inner;
+
+        FightingGoal(Goal inner) {
+            this.inner = inner;
+            setFlags(inner.getFlags());
+        }
+
+        @Override
+        public boolean canUse() {
+            return canAct() && !isWindingUp() && inner.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canAct() && !isWindingUp() && inner.canContinueToUse();
+        }
+
+        @Override
+        public void start() {
+            inner.start();
+        }
+
+        @Override
+        public void stop() {
+            inner.stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return inner.requiresUpdateEveryTick();
+        }
+
+        @Override
+        public void tick() {
+            inner.tick();
+        }
     }
 
     /** Chain pull: at pullMinRange–pullMaxRange blocks (config), yank the target toward the Keeper. */
@@ -184,7 +366,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            if (t == null || peaceful() || pullCooldown > 0 || isWindingUp()) return false;
+            if (t == null || !canAct() || pullCooldown > 0 || isWindingUp()) return false;
             double d = distanceTo(t);
             return d >= EndOverhaulConfig.keeperPullMin() && d <= EndOverhaulConfig.keeperPullMax() && hasLineOfSight(t);
         }
@@ -195,7 +377,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             Vec3 dir = position().subtract(t.position()).normalize();
             t.push(dir.x * 1.6, 0.5, dir.z * 1.6);
             t.hurtMarked = true;
-            pullCooldown = EndOverhaulConfig.keeperPullCooldown();
+            int cd = EndOverhaulConfig.keeperPullCooldown();
+            pullCooldown = phase >= UNBOUND ? cd * 7 / 10 : cd;
             level().playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.5F, 0.5F);
             if (level() instanceof ServerLevel sl) {
                 for (int i = 0; i <= 10; i++) {
@@ -206,7 +389,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
     }
 
-    /** Chain sweep: wind up (stand still, rattle), then hit everyone close and expose the Eye. */
+    /** Chain sweep: wind up (stand still, rattle), then hit everyone close; unbound, it sweeps twice; then the Eye opens. */
     private class SweepGoal extends Goal {
         SweepGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -215,12 +398,21 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && !peaceful() && sweepCooldown <= 0 && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
+            return t != null && canAct() && sweepCooldown <= 0 && slamWindup < 0 && glareWindup < 0
+                    && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return sweepWindup >= 0 && !peaceful();
+            return sweepWindup >= 0 && canAct();
+        }
+
+        @Override
+        public void start() {
+            sweepsLeft = phase >= UNBOUND ? 1 : 0;
+            sweepWindup = EndOverhaulConfig.keeperSweepWindup();
+            getNavigation().stop();
+            level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.4F);
         }
 
         @Override
@@ -229,10 +421,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
 
         @Override
-        public void start() {
-            sweepWindup = EndOverhaulConfig.keeperSweepWindup();
-            getNavigation().stop();
-            level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.4F);
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
@@ -240,17 +430,146 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             getNavigation().stop();
             if (level() instanceof ServerLevel sl && sweepWindup % 4 == 0)
                 sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2, getZ(), 10, 1.2, 0.2, 1.2, 0.01);
-            if (--sweepWindup < 0) {
-                for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this)) {
-                    e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
-                    Vec3 away = e.position().subtract(position()).normalize();
-                    e.push(away.x * 1.4, 0.4, away.z * 1.4);
-                    e.hurtMarked = true;
-                }
-                level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 2.0F, 0.5F);
-                sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
-                vulnerable = EndOverhaulConfig.keeperVulnerableTicks();
+            if (--sweepWindup >= 0) return;
+            level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4); // the golem's swing
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this)) {
+                e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
+                Vec3 away = e.position().subtract(position()).normalize();
+                e.push(away.x * 1.4, 0.4, away.z * 1.4);
+                e.hurtMarked = true;
             }
+            if (sweepsLeft > 0) {
+                sweepsLeft--;
+                sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
+                return;
+            }
+            sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
+            int open = EndOverhaulConfig.keeperVulnerableTicks();
+            vulnerable = phase >= BARED ? open * 3 / 2 : open;
+        }
+    }
+
+    /** Unbound and after: the Chain Slam. A ring marks the ground, then everyone standing in it is hurt and thrown up. */
+    private class SlamGoal extends Goal {
+        SlamGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = getTarget();
+            return t != null && canAct() && phase >= UNBOUND && slamCooldown <= 0 && sweepWindup < 0 && glareWindup < 0
+                    && distanceTo(t) <= EndOverhaulConfig.keeperSlamRadius() + 2;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return slamWindup >= 0 && canAct();
+        }
+
+        @Override
+        public void start() {
+            slamWindup = EndOverhaulConfig.keeperSlamWindup();
+            getNavigation().stop();
+            level().playSound(null, blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.0F, 0.5F);
+        }
+
+        @Override
+        public void stop() {
+            slamWindup = -1;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            getNavigation().stop();
+            double r = EndOverhaulConfig.keeperSlamRadius();
+            if (level() instanceof ServerLevel sl && slamWindup % 3 == 0)
+                for (int i = 0; i < 24; i++) {
+                    double a = Math.PI * 2 * i / 24;
+                    sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX() + Math.cos(a) * r, getY() + 0.1, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                }
+            if (--slamWindup >= 0) return;
+            level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4);
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 2, r),
+                    e -> e != ThresholdKeeper.this && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
+                e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSlamDamage());
+                Vec3 away = e.position().subtract(position()).normalize();
+                e.push(away.x * 0.6, 0.9, away.z * 0.6);
+                e.hurtMarked = true;
+            }
+            level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.0F, 0.6F);
+            if (level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3, r / 3, 0.1, r / 3, 0);
+            slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
+            slamsLanded++;
+        }
+    }
+
+    /** Bared Eye: the Glare. It stares, a line of light charging toward the target; if the target is still seen, it burns. */
+    private class GlareGoal extends Goal {
+        private LivingEntity aim;
+
+        GlareGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = getTarget();
+            return t != null && canAct() && phase >= BARED && glareCooldown <= 0 && sweepWindup < 0 && slamWindup < 0
+                    && distanceTo(t) > EndOverhaulConfig.keeperSweepRadius() && distanceTo(t) <= EndOverhaulConfig.keeperGlareRange() && hasLineOfSight(t);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return glareWindup >= 0 && aim != null && aim.isAlive() && canAct();
+        }
+
+        @Override
+        public void start() {
+            aim = getTarget();
+            glareWindup = EndOverhaulConfig.keeperGlareWindup();
+            getNavigation().stop();
+            level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.5F, 0.6F);
+        }
+
+        @Override
+        public void stop() {
+            glareWindup = -1;
+            aim = null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            getNavigation().stop();
+            getLookControl().setLookAt(aim, 30.0F, 30.0F);
+            int total = Math.max(1, EndOverhaulConfig.keeperGlareWindup());
+            if (level() instanceof ServerLevel sl && glareWindup % 2 == 0) {
+                Vec3 from = position().add(0, 2.2, 0), to = aim.position().add(0, aim.getBbHeight() / 2, 0);
+                double reach = 1.0 - Math.max(0, glareWindup) / (double) total; // the line grows toward the target
+                for (int i = 0; i <= 12; i++) {
+                    Vec3 p = from.lerp(to, reach * i / 12.0);
+                    sl.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                }
+            }
+            if (--glareWindup >= 0) return;
+            if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.keeperGlareRange() + 2) {
+                aim.hurt(damageSources().indirectMagic(ThresholdKeeper.this, ThresholdKeeper.this), (float) EndOverhaulConfig.keeperGlareDamage());
+                level().playSound(null, aim.blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.5F, 0.6F);
+            } else {
+                level().playSound(null, blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.0F, 0.8F);
+            }
+            glareCooldown = EndOverhaulConfig.keeperGlareCooldown();
         }
     }
 }

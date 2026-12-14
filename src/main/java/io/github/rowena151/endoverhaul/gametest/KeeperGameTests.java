@@ -29,6 +29,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void sweepHitsAndExposes(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.awaken();
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(3, 1, 2));
         pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
         pig.setHealth(1000);
@@ -40,20 +41,159 @@ public final class KeeperGameTests {
         });
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 60)
+    @GameTest(template = "empty5", timeoutTicks = 100)
     @SuppressWarnings("deprecation")
     public static void bossBarOnlyForPlayersInTheFight(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
         k.setNoAi(true);
+        k.awaken();
         var near = h.makeMockServerPlayerInLevel();
         near.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 2.5)));
         var far = h.makeMockServerPlayerInLevel();
         far.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 60.5)));
-        h.runAfterDelay(25, () -> {
+        h.runAfterDelay(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 15, () -> {
             h.assertTrue(k.bossBarViewers().contains(near), "player beside the Keeper has no bar");
             h.assertFalse(k.bossBarViewers().contains(far), "player 58 blocks away sees the bar");
             h.getLevel().getServer().getPlayerList().remove(near);
             h.getLevel().getServer().getPlayerList().remove(far);
+            h.succeed();
+        });
+    }
+
+    private static ThresholdKeeper awake(GameTestHelper h, BlockPos at) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), at);
+        k.awaken();
+        return k;
+    }
+
+    /** Push the Keeper past a phase threshold the way a fight would: set health just above it, then land a blow. */
+    private static void bringTo(ThresholdKeeper k, double fraction) {
+        k.setHealth((float) (k.getMaxHealth() * fraction) + 0.5F);
+        k.invulnerableTime = 0;
+        k.hurt(k.damageSources().generic(), 5.0F);
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    @SuppressWarnings("deprecation")
+    public static void dormantUntilAPlayerComesCloseOrStrikes(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        ThresholdKeeper k2 = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(0, 1, 4));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(3, 1, 2));
+        var near = h.makeMockServerPlayerInLevel();
+        near.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 2.5)));
+        k.hurt(k.damageSources().mobAttack(pig), 10.0F);
+        k.setTarget(pig);
+        h.runAfterDelay(15, () -> {
+            h.assertTrue(k.phase() == ThresholdKeeper.DORMANT, "a pig woke it");
+            h.assertTrue(k.bossBarViewers().isEmpty(), "a dormant Keeper shows its bar");
+            k.setTarget(near); // a player walks up (the mock player counts as creative, so set the target by hand)
+            float hp = k2.getHealth();
+            k2.hurt(k2.damageSources().playerAttack(survival(h)), 10.0F);
+            h.assertTrue(k2.phase() == ThresholdKeeper.GUARD, "a player's blow did not wake it");
+            h.assertTrue(k2.getHealth() == hp, "the waking blow did damage");
+        });
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(k.phase() == ThresholdKeeper.GUARD, "a player 2 blocks away did not wake it");
+            h.assertTrue(k.bossBarViewers().isEmpty(), "the bar shows while it is still rising");
+        });
+        h.runAfterDelay(20 + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 12, () -> {
+            h.assertTrue(k.bossBarViewers().contains(near), "no bar once it has risen");
+            h.getLevel().getServer().getPlayerList().remove(near);
+            h.succeed();
+        });
+    }
+
+    /** A player that is not creative, to strike with. */
+    private static net.minecraft.world.entity.player.Player survival(GameTestHelper h) {
+        return net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(h.getLevel());
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 120)
+    public static void threePhasesByHealth(GameTestHelper h) {
+        ThresholdKeeper k = awake(h, new BlockPos(2, 1, 2));
+        k.setNoAi(true);
+        int wait = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 2;
+        h.runAfterDelay(wait, () -> {
+            bringTo(k, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase2());
+            h.assertTrue(k.phase() == ThresholdKeeper.UNBOUND, "not unbound at " + k.getHealth());
+        });
+        h.runAfterDelay(wait + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperShiftTicks() + 2, () -> {
+            double speed = k.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            bringTo(k, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase3());
+            h.assertTrue(k.phase() == ThresholdKeeper.BARED, "eye not bared at " + k.getHealth());
+            h.assertTrue(k.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > speed, "not faster");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 80)
+    public static void projectilesGlanceOffUnlessExposed(GameTestHelper h) {
+        ThresholdKeeper k = awake(h, new BlockPos(2, 1, 2));
+        k.setNoAi(true);
+        h.runAfterDelay(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 2, () -> {
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            float a = k.getHealth();
+            k.hurt(k.damageSources().arrow(arrow, null), 8.0F);
+            float byArrow = a - k.getHealth();
+            k.invulnerableTime = 0;
+            float b = k.getHealth();
+            k.hurt(k.damageSources().mobAttack(h.spawn(EntityType.PIG, new BlockPos(0, 1, 0))), 8.0F);
+            float byHand = b - k.getHealth();
+            h.assertTrue(byArrow > 0 && byArrow < byHand * 0.75F, "arrow did " + byArrow + ", melee " + byHand);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void unboundKeeperSlamsTheGround(GameTestHelper h) {
+        ThresholdKeeper k = awake(h, new BlockPos(2, 1, 2));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 1, 2));
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        pig.setHealth(1000);
+        pig.setNoAi(true);
+        int wait = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 2;
+        h.runAfterDelay(wait, () -> {
+            bringTo(k, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase2());
+            k.setCooldowns(10_000, 0, 10_000);
+            k.setTarget(pig);
+        });
+        h.runAfterDelay(wait + 1, () -> h.succeedWhen(() -> {
+            h.assertTrue(k.slamsLanded() > 0, "the slam never landed");
+            h.assertTrue(pig.getHealth() < 1000, "the slam missed the pig");
+        }));
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 240)
+    public static void baredEyeGlaresAtRange(GameTestHelper h) {
+        ThresholdKeeper k = awake(h, new BlockPos(0, 1, 0));
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 1, 4));
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        pig.setHealth(1000);
+        pig.setNoAi(true);
+        int wait = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 2;
+        int shift = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperShiftTicks() + 2;
+        h.runAfterDelay(wait, () -> bringTo(k, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase2()));
+        h.runAfterDelay(wait + shift, () -> {
+            bringTo(k, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase3());
+            k.setCooldowns(10_000, 10_000, 0);
+            k.restrictTo(k.blockPosition(), 2); // stay put: the pig is out of reach, only the Glare can touch it
+            k.setTarget(pig);
+        });
+        h.runAfterDelay(wait + shift + 1, () -> h.succeedWhen(() -> h.assertTrue(pig.getHealth() < 1000, "the Glare never landed: phase " + k.phase()
+                + " target " + k.getTarget() + " canAct " + k.canAct() + " dist " + k.distanceTo(pig) + " sight " + k.hasLineOfSight(pig)
+                + " winding " + k.isWindingUp())));
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 80)
+    public static void oneHugeBlowCannotSkipUnbound(GameTestHelper h) {
+        ThresholdKeeper k = awake(h, new BlockPos(2, 1, 2));
+        k.setNoAi(true);
+        h.runAfterDelay(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 2, () -> {
+            k.setHealth(k.getMaxHealth() * 0.7F);
+            k.hurt(k.damageSources().generic(), k.getMaxHealth() * 0.6F);
+            h.assertTrue(k.phase() == ThresholdKeeper.UNBOUND, "phase " + k.phase());
+            h.assertTrue(k.getHealth() > k.getMaxHealth() * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperPhase3(),
+                    "health " + k.getHealth() + " is already in the last phase");
             h.succeed();
         });
     }

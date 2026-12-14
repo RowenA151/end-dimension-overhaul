@@ -116,9 +116,9 @@ public class ThresholdRuinPiece extends BuildPiece {
         fill(10, 1, 15, 12, 3, 15, AIR); // from the stair
         fill(10, 1, 31, 12, 3, 31, AIR); // to the vault
         for (int[] c : new int[][] {{5, 19}, {17, 19}, {5, 27}, {17, 27}}) {
-            fill(c[0], 1, c[1], c[0], 8, c[1], PILLAR);
+            fill(c[0], 1, c[1], c[0] + 1, 8, c[1] + 1, PILLAR); // 2×2: cover from the Eye's Glare
             set(c[0], 6, c[1] - 1, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.NORTH));
-            set(c[0], 6, c[1] + 1, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.SOUTH));
+            set(c[0], 6, c[1] + 2, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.SOUTH));
         }
         // Chains hang from the ceiling: the Keeper's material, and a preview of grounding.
         for (int i = 0; i < 9; i++) {
