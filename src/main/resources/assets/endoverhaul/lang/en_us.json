@@ -193,5 +193,8 @@
   "tooltip.endoverhaul.chorus_fruit_on_a_stick": "Steers a ridden Void Drifter; use it to urge one on",
   "entity.endoverhaul.breath_grazer": "Breath Grazer",
   "item.endoverhaul.breath_grazer_spawn_egg": "Breath Grazer Spawn Egg",
-  "tooltip.endoverhaul.breath_grazer_spawn_egg": "Filter feeder of a living domain; a herd makes more breath than it takes"
+  "tooltip.endoverhaul.breath_grazer_spawn_egg": "Filter feeder of a living domain; a herd makes more breath than it takes",
+  "entity.endoverhaul.wyrm": "Wyrm",
+  "item.endoverhaul.wyrm_spawn_egg": "Wyrm Spawn Egg",
+  "tooltip.endoverhaul.wyrm_spawn_egg": "Lesser wingless draconic; sheds scales of Phantom Membrane"
 }

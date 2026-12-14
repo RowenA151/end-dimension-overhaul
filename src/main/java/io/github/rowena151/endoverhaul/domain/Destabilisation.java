@@ -149,8 +149,11 @@ public final class Destabilisation {
         if (e instanceof net.minecraft.world.entity.Mob m && m.isLeashed()) m.dropLeash(true, true);
         switch (kind) {
             case DIE -> e.kill();
-            // TODO with Wyrms: let it drop from the sky before it dies, scattering its last membranes.
-            case FALL -> e.kill();
+            // A Wyrm drops from the sky and dies where it lands, scattering its last scales.
+            case FALL -> {
+                if (e instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.fall();
+                else e.kill();
+            }
             case SHED -> {
                 // The Shellless stand-in: the shell falls away and the creature fades.
                 if (e instanceof Shulker) e.spawnAtLocation(new ItemStack(Items.SHULKER_SHELL));

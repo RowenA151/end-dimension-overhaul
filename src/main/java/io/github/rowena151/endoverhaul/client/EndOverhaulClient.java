@@ -49,6 +49,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), TheFirstRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), VoidDrifterRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), BreathGrazerRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), WyrmRenderer::new);
     }
 
     @SubscribeEvent
@@ -57,6 +58,11 @@ public final class EndOverhaulClient {
         // Vanilla's dragon model and textures until M3's art pass.
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(),
                 ctx -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.EnderDragonRenderer(ctx));
+    }
+
+    @SubscribeEvent
+    static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
+        e.registerLayerDefinition(WyrmModel.LAYER, WyrmModel::createLayer);
     }
 
     @SubscribeEvent

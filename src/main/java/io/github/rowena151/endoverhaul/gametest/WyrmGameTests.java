@@ -1,0 +1,147 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.entity.WyrmShadows;
+import io.github.rowena151.endoverhaul.registry.ModWyrms;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class WyrmGameTests {
+    private static BlockPos heart(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(2, 0, 2));
+        HeartRegistry.get(h.getLevel().getServer()).add(h.getLevel().dimension().location().toString(), at);
+        return at;
+    }
+
+    private static void unheart(GameTestHelper h, BlockPos at) {
+        HeartRegistry.get(h.getLevel().getServer()).remove(h.getLevel().dimension().location().toString(), at);
+    }
+
+    /** A wild Wyrm (created by hand: h.spawn marks mobs persistent). */
+    private static Wyrm wyrm(GameTestHelper h, double y) {
+        Wyrm w = ModWyrms.WYRM.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, y, 2.5));
+        w.moveTo(at.x, at.y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(w);
+        return w;
+    }
+
+    private static long membranes(GameTestHelper h, Wyrm w) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(w.blockPosition()).inflate(24), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).size();
+    }
+
+    private static void clearMembranes(GameTestHelper h, Vec3 near) {
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).forEach(ItemEntity::discard);
+    }
+
+    @GameTest(template = "empty5", batch = "wyrm_shed")
+    public static void aNourishedWyrmShedsPhantomMembrane(GameTestHelper h) {
+        BlockPos heart = heart(h);
+        Wyrm w = wyrm(h, 3);
+        w.setShedTicks(3);
+        h.succeedWhen(() -> {
+            h.assertTrue(membranes(h, w) > 0, "a nourished Wyrm shed no scale");
+            h.assertTrue(w.isAlive() && w.shedTicks() > 3, "the Wyrm died, or its next shed is not ahead");
+            unheart(h, heart);
+            clearMembranes(h, w.position());
+            w.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "wyrm_starved")
+    public static void aWyrmOutsideAnyDomainShedsNothing(GameTestHelper h) {
+        Wyrm w = wyrm(h, 3);
+        w.setShedTicks(2);
+        h.assertFalse(w.shouldBeSaved(), "a wild Wyrm would be saved");
+        h.runAfterDelay(20, () -> {
+            try {
+                h.assertTrue(membranes(h, w) == 0, "a starving Wyrm shed a scale");
+            } finally {
+                w.discard();
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "wyrm_burst")
+    public static void aPlayerTooCloseIsPushedOffUnharmed(GameTestHelper h) {
+        Wyrm w = wyrm(h, 2);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(w.getX() + 1.2, w.getY(), w.getZ(), 0, 0);
+        float health = p.getHealth();
+        h.succeedWhen(() -> {
+            h.assertTrue(w.burstCooldown() > 0, "the Wyrm did not burst at a player beside it");
+            h.assertTrue(p.getDeltaMovement().x > 0.3, "the burst did not push the player away");
+            h.assertTrue(p.getHealth() == health, "the burst hurt the player");
+            w.discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "wyrm_fall", timeoutTicks = 300)
+    public static void aFallingWyrmDropsAndScattersItsLastScales(GameTestHelper h) {
+        // NoAI too: the fall must not depend on its AI (and its kill drops nothing without a player, so the scales are the shed).
+        Wyrm w = wyrm(h, 4);
+        w.setNoAi(true);
+        w.fall();
+        h.assertTrue(w.isFalling() && !w.isNoGravity(), "a falling Wyrm still floats");
+        Vec3 at = w.position();
+        h.succeedWhen(() -> {
+            h.assertTrue(!w.isAlive(), "the fallen Wyrm lives");
+            h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(8), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).isEmpty(),
+                    "the fallen Wyrm left no scales");
+            clearMembranes(h, at);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "wyrm_shadow")
+    public static void wyrmsCastWeakerPhantomShadowsExceptNearATamedCat(GameTestHelper h) {
+        BlockPos heart = heart(h); // shadows come only from fed Wyrms
+        Wyrm w = wyrm(h, 3);
+        w.setNoAi(true);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(w.getX() + 6, w.getY(), w.getZ(), 0, 0);
+        Phantom ph = null;
+        try {
+            for (int i = 0; i < 8 && ph == null; i++) ph = WyrmShadows.trySpawnNear(h.getLevel(), p);
+            h.assertTrue(ph != null, "no shadow appeared by a Wyrm");
+            h.assertTrue(ph.getTags().contains(WyrmShadows.TAG), "the shadow is not tagged");
+            h.assertTrue(ph.getMaxHealth() == 10.0F && ph.getHealth() == 10.0F, "the shadow has " + ph.getMaxHealth() + " health, not half a phantom's");
+            h.assertTrue(ph.getScale() < 1.0F, "the shadow is not smaller than a phantom");
+            ph.discard();
+            ph = null;
+            Cat cat = h.spawn(EntityType.CAT, new BlockPos(1, 1, 1));
+            cat.setNoAi(true);
+            h.assertFalse(WyrmShadows.catWatched(h.getLevel(), w.position()), "a wild cat keeps shadows off");
+            cat.setTame(true, false);
+            cat.setOwnerUUID(p.getUUID());
+            h.assertTrue(WyrmShadows.catWatched(h.getLevel(), w.position()), "a tamed cat does not keep shadows off");
+            for (int i = 0; i < 8; i++) h.assertTrue(WyrmShadows.trySpawnNear(h.getLevel(), p) == null, "a shadow appeared beside a tamed cat");
+            cat.discard();
+        } finally {
+            if (ph != null) ph.discard();
+            w.discard();
+            unheart(h, heart);
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+}

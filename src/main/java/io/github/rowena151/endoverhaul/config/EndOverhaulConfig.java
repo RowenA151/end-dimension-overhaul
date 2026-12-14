@@ -78,6 +78,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
+    private static final ModConfigSpec.IntValue WYRM_SHED_MIN, WYRM_SHED_MAX, WYRM_BURST_COOLDOWN, WYRM_SEEK, WYRM_HEIGHT_MIN, WYRM_HEIGHT_MAX,
+            WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
+    private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -452,6 +455,27 @@ public final class EndOverhaulConfig {
         GRAZER_RANGE = b.comment("Blocks around a player where Grazers are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 48, 16, 128);
         GRAZER_HERD = b.comment("Most Grazers in one spawned herd.").defineInRange("herdSize", 3, 1, 8);
         b.pop();
+        b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
+        WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
+        WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
+        WYRM_BURST_RANGE = b.comment("Blocks from a Wyrm's side within which a player sets off its harmless breath burst.").defineInRange("burstRange", 2.5, 0.5, 16.0);
+        WYRM_BURST_PUSH = b.comment("How hard the burst pushes the player away.").defineInRange("burstPush", 1.2, 0.0, 8.0);
+        WYRM_BURST_COOLDOWN = b.comment("Ticks before a Wyrm can burst again.").defineInRange("burstCooldown", 100, 1, 72000);
+        WYRM_SEEK = b.comment("Blocks within which a Wyrm drifts to a breath cloud.").defineInRange("seekRange", 32, 4, 128);
+        WYRM_HEIGHT_MIN = b.comment("Fewest blocks above the ground a Wyrm drifts (mid-height).").defineInRange("heightMin", 10, 2, 128);
+        WYRM_HEIGHT_MAX = b.comment("Most blocks above the ground a Wyrm drifts.").defineInRange("heightMax", 24, 2, 128);
+        WYRM_INTERVAL = b.comment("Ticks between spawn attempts per player in an active domain.").defineInRange("spawnInterval", 400, 1, 72000);
+        WYRM_BASE_CAP = b.comment("Wyrms within spawnRange of a player in a freshly (re)summoned domain (0 turns spawning off).").defineInRange("baseCap", 1, 0, 64);
+        WYRM_PER_DAY = b.comment("Extra Wyrms allowed per Minecraft day the domain has stood.").defineInRange("capPerDay", 0.25, 0.0, 64.0);
+        WYRM_MAX_CAP = b.comment("Most Wyrms within spawnRange of a player in the oldest domains.").defineInRange("maxCap", 4, 0, 64);
+        WYRM_RANGE = b.comment("Blocks around a player where Wyrms are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 64, 16, 128);
+        SHADOW_INTERVAL = b.comment("Ticks between Wyrm-shadow phantom spawn attempts per player in the End.").defineInRange("shadowInterval", 600, 1, 72000);
+        SHADOW_CHANCE = b.comment("Chance per attempt that a shadow appears by a Wyrm near the player.").defineInRange("shadowChance", 0.25, 0.0, 1.0);
+        SHADOW_CAP = b.comment("Most Wyrm-shadow phantoms within shadowRange of a player (0 turns them off).").defineInRange("shadowCap", 2, 0, 32);
+        SHADOW_RANGE = b.comment("Blocks around a player where Wyrms cast shadows and shadows are counted.").defineInRange("shadowRange", 48, 8, 128);
+        SHADOW_CAT_RADIUS = b.comment("Blocks around a tamed cat where no shadow appears.").defineInRange("shadowCatRadius", 32, 0, 128);
+        SHADOW_MEMBRANE = b.comment("Chance each Phantom Membrane a slain shadow would drop is kept.").defineInRange("shadowMembraneChance", 0.5, 0.0, 1.0);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
@@ -796,4 +820,23 @@ public final class EndOverhaulConfig {
     public static int grazerMaxCap() { return safe(GRAZER_MAX_CAP, 8); }
     public static int grazerRange() { return safe(GRAZER_RANGE, 48); }
     public static int grazerHerd() { return safe(GRAZER_HERD, 3); }
+    public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
+    public static int wyrmShedMax() { return safe(WYRM_SHED_MAX, 12000); }
+    public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }
+    public static double wyrmBurstPush() { return safeD(WYRM_BURST_PUSH, 1.2); }
+    public static int wyrmBurstCooldown() { return safe(WYRM_BURST_COOLDOWN, 100); }
+    public static int wyrmSeekRange() { return safe(WYRM_SEEK, 32); }
+    public static int wyrmHeightMin() { return safe(WYRM_HEIGHT_MIN, 10); }
+    public static int wyrmHeightMax() { return safe(WYRM_HEIGHT_MAX, 24); }
+    public static int wyrmInterval() { return safe(WYRM_INTERVAL, 400); }
+    public static int wyrmBaseCap() { return safe(WYRM_BASE_CAP, 1); }
+    public static double wyrmCapPerDay() { return safeD(WYRM_PER_DAY, 0.25); }
+    public static int wyrmMaxCap() { return safe(WYRM_MAX_CAP, 4); }
+    public static int wyrmRange() { return safe(WYRM_RANGE, 64); }
+    public static int shadowInterval() { return safe(SHADOW_INTERVAL, 600); }
+    public static double shadowChance() { return safeD(SHADOW_CHANCE, 0.25); }
+    public static int shadowCap() { return safe(SHADOW_CAP, 2); }
+    public static int shadowRange() { return safe(SHADOW_RANGE, 48); }
+    public static int shadowCatRadius() { return safe(SHADOW_CAT_RADIUS, 32); }
+    public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
 }

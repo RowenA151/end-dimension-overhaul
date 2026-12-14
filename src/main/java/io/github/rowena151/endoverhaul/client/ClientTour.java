@@ -276,6 +276,10 @@ public final class ClientTour {
                 g + "~6 ~6 ~12 {PersistenceRequired:1b,NoAI:1b,Rotation:[120f,0f]}",
                 end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~5 ~ 0 10"), 100));
         STOPS.add(new Stop("biome-grove-grazer-close", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~6 ~6 ~2 facing ~3 ~5 ~6"), 60));
+        // A pair of Wyrms (stand-in model) drifting over the grove, one seen side-on up close.
+        String w = end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon endoverhaul:wyrm ";
+        STOPS.add(new Stop("biome-grove-wyrm", List.of(w + "~-10 ~12 ~8 {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}", w + "~-6 ~15 ~14 {PersistenceRequired:1b,NoAI:1b,Rotation:[140f,0f]}",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~-10 ~13 ~2 facing ~-10 ~12 ~8"), 100));
         var rnd = new java.util.Random(11);
         for (int i = 0; i < 20000; i++) {
             int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
