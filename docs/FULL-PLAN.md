@@ -205,7 +205,7 @@ One saved-data registry keyed by pair id holds each half's state (placed at dime
 
 ### Activation and travel
 
-Throw an ender pearl through the frame to travel. One pearl per player per trip. Animals and mobs pass; anything leashed to the player passes at one pearl each. Pearls are renewable through Endermen, and Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes form a closed economy.
+Throw an ender pearl through the frame to travel. One pearl per player per trip. Animals and other passive mobs pass (monsters stay out by default, config `rift.mobsPass`); anything leashed to the player passes at one pearl each. Pearls are renewable through Endermen, and Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes form a closed economy.
 
 ### Tuning
 
@@ -528,6 +528,7 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 24 | Potion of Ascent | 18 | Flight above the layer; safe landing on expiry |
 | 25 | Enderman stare threshold and dragon-head pacification | — | No dependencies |
 | 16 | Sky: graph sync, Overworld sky layer, colours, merging, spyglass (built last in M3) | 11 | A friend at home sees the new link |
+| 16a | M3 follow-ups (deferred while building M3; see history/decision-log.md) | 17–24 | The dragon's new AI: a moving centre, patrol route and perch cycle, replanting posts in person and thickening them along its routes (until then the domain replants posts on a timer and on resummon); the Dragonwing Elytra and its exemption from grounding; the Anchored upgrade and template; runtime decay of already generated cities and coral (step 21 timers); dome edge distortion; the amethyst-enhanced spyglass for the sky |
 | M4 | Cities and loot |  |  |
 | 26 | Domain and Decaying city variants via processors | 1 | Same city, two states, chosen by registry |
 | 27 | Loot overhaul, Void Enchantments on held item, one-time altars | 26 | Sharpness VI by right-click; Mending excluded |

@@ -332,9 +332,11 @@ public final class ClusterFights {
             end.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
         }
         int chained = rechainLinks(server, c);
+        // The resummoned domain's posts hold again: every loaded chunk that should have one gets it back.
+        int posts = io.github.rowena151.endoverhaul.domain.PostReplant.burst(end, c, pedestal);
         end.playSound(null, pedestal, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 8.0F, 0.9F);
-        EndOverhaul.LOGGER.info("Dragon of cluster {} resummoned ({} crystals on {} pillars, {} links re-chained)", c.cell(), placed.size(),
-                crowned, chained);
+        EndOverhaul.LOGGER.info("Dragon of cluster {} resummoned ({} crystals on {} pillars, {} links re-chained, {} posts replanted)", c.cell(),
+                placed.size(), crowned, chained, posts);
         return true;
     }
 

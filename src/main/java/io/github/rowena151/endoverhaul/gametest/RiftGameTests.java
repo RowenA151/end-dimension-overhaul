@@ -335,15 +335,33 @@ public final class RiftGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void phaseOnlyMovesTheDrinker(GameTestHelper h) {
+    public static void phaseOnlyMovesItsOwnUser(GameTestHelper h) {
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        Pig thrower = h.spawn(EntityType.PIG, new BlockPos(3, 1, 3));
         var phase = io.github.rowena151.endoverhaul.registry.ModPotions.PHASE.get();
-        var thrown = new net.minecraft.world.entity.projectile.ThrownPotion(h.getLevel(), pig);
-        phase.applyInstantenousEffect(thrown, pig, pig, 0, 1.0);
+        var thrown = new net.minecraft.world.entity.projectile.ThrownPotion(h.getLevel(), thrower);
+        phase.applyInstantenousEffect(thrown, thrower, pig, 0, 1.0); // another's splash
         phase.applyInstantenousEffect(null, null, pig, 0, 1.0);
         h.runAfterDelay(3, () -> {
-            h.assertTrue(pig.isAlive() && pig.level() == h.getLevel() && !pig.isRemoved(), "a splash or arrow moved the pig");
-            h.succeed();
+            h.assertTrue(pig.isAlive() && pig.level() == h.getLevel() && !pig.isRemoved(), "another's splash or an ownerless drink moved the pig");
+            // Its own splash moves the thrower.
+            phase.applyInstantenousEffect(thrown, thrower, thrower, 0, 1.0);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(thrower.isRemoved() || thrower.level() != h.getLevel(), "the thrower's own splash did not move it");
+                h.succeed();
+            });
         });
+    }
+
+    @GameTest(template = "empty5")
+    public static void aMonsterDoesNotWalkThroughByDefault(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        BlockPos half = h.absolutePos(new BlockPos(0, 1, 0));
+        var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(0, 2, 0));
+        h.assertFalse(io.github.rowena151.endoverhaul.rift.RiftGates.carryMob(h.getLevel(), half, zombie), "a zombie crossed the gate");
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(0, 2, 0));
+        h.assertTrue(io.github.rowena151.endoverhaul.rift.RiftGates.carryMob(h.getLevel(), half, pig), "a pig did not cross the gate");
+        h.succeed();
     }
 }

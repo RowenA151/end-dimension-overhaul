@@ -66,6 +66,8 @@ public final class EndOverhaulConfig {
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
             "endoverhaul:wyrm=24000:fall");
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
+    private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
+    private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
@@ -176,11 +178,14 @@ public final class EndOverhaulConfig {
         RIFT_PEARL_COOLDOWN = b.comment("Ticks before a pearl can be used on a gate again, like a thrown pearl's cooldown.")
                 .defineInRange("pearlUseCooldown", 20, 0, 200);
         RIFT_MOB_COOLDOWN = b.comment("Ticks before a mob that walked through a gate can pass again.").defineInRange("mobCooldown", 100, 1, 6000);
+        RIFT_MOBS_PASS = b.comment("Which mobs walk through a lit gate on their own: ALL, PASSIVE (not monsters) or NONE. Leashed mobs follow their player either way.")
+                .defineEnum("mobsPass", MobsPass.PASSIVE);
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         b.pop();
 
         b.comment("Each cluster's dragon and its fight.").push("dragon");
+        DRAGON_ROAR_RANGE = b.comment("Blocks a cluster dragon's death roar carries (vanilla's dragon is heard everywhere).").defineInRange("deathRoarRange", 512, 16, 4096);
         PERCH_OFFSET = b.comment("The perch sits this many End blocks south of the Eyrie center, clear of the arrival room.")
                 .defineInRange("perchOffset", 56, 32, 80);
         PILLAR_COUNT = b.comment("Obsidian pillars with End Crystals around the perch.").defineInRange("pillarCount", 10, 0, 20);
@@ -200,6 +205,8 @@ public final class EndOverhaulConfig {
         POST_RANGE = b.comment("Horizontal reach of a Chain Post, in blocks.").defineInRange("postRange", 48, 4, 128);
         POST_CHANCE_CENTER = b.comment("Chance per chunk of land of a Chain Post at the Eyrie.").defineInRange("postChanceCenter", 0.25, 0.0, 1.0);
         POST_CHANCE_EDGE = b.comment("Chance per chunk of land of a Chain Post at the domain's edge.").defineInRange("postChanceEdge", 0.06, 0.0, 1.0);
+        POST_REPLANT_INTERVAL = b.comment("Ticks between replanting attempts around each player in a living domain (0 = never).").defineInRange("postReplantInterval", 6000, 0, 1728000);
+        POST_REPLANT_CHUNKS = b.comment("How many chunks from the player a replanting attempt reaches.").defineInRange("postReplantChunks", 6, 0, 32);
         GROUNDING_DELAY = b.comment("Ticks a player may fall-fly within a post's reach under the cloud before it grounds them (short bursts are allowed).")
                 .defineInRange("groundingDelay", 40, 0, 400);
         DRAG_TICKS = b.comment("Longest a grounding drag lasts, in ticks.").defineInRange("dragTicks", 100, 10, 600);
@@ -396,6 +403,19 @@ public final class EndOverhaulConfig {
     public static int keeperBossBarVerticalRange() { return safe(KEEPER_BAR_VERTICAL, 8); }
     public static int riftPearlCooldown() { return safe(RIFT_PEARL_COOLDOWN, 20); }
     public static int riftMobCooldown() { return safe(RIFT_MOB_COOLDOWN, 100); }
+
+    public enum MobsPass { ALL, PASSIVE, NONE }
+
+    public static MobsPass riftMobsPass() {
+        try {
+            return RIFT_MOBS_PASS.get();
+        } catch (IllegalStateException ex) {
+            return MobsPass.PASSIVE;
+        }
+    }
+    public static int postReplantInterval() { return safe(POST_REPLANT_INTERVAL, 6000); }
+    public static int postReplantChunks() { return safe(POST_REPLANT_CHUNKS, 6); }
+    public static int dragonRoarRange() { return safe(DRAGON_ROAR_RANGE, 512); }
 
     public static int riftMoveLimit() { return safe(RIFT_MOVE_LIMIT, 6); }
     public static boolean riftRecallFromOthers() { return safeB(RIFT_RECALL_OTHERS, true); }

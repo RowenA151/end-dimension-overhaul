@@ -31,26 +31,43 @@ public class ChainPostFeature extends Feature<NoneFeatureConfiguration> {
         return edge + (center - edge) * (1.0 - t);
     }
 
+    /**
+     * Whether chunk (cx, cz) is one that holds a post: a fixed roll per chunk at {@link #chance}, measured from the
+     * chunk's centre. World gen and the domain's replanting use the same set, so replanting restores the domain and
+     * never thickens it. Pure apart from the config read.
+     */
+    public static boolean holdsPost(long seed, ClusterLattice l, int cx, int cz) {
+        int e = l.settings().endScale();
+        double x = (cx * 16 + 8.0) / e, z = (cz * 16 + 8.0) / e;
+        Cluster c = l.nearestCluster(x, z);
+        if (!c.inDomain(x, z)) return false;
+        double d = c.distance(x, z) / Math.max(1, c.domainRadius());
+        return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 7)
+                < chance(d, EndOverhaulConfig.postChanceCenter(), EndOverhaulConfig.postChanceEdge());
+    }
+
+    /** Tries this many spots in a chunk for bare ground. */
+    public static final int TRIES = 8;
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
-        int e = l.settings().endScale();
-        int x = (o.getX() & ~15) + r.nextInt(16), z = (o.getZ() & ~15) + r.nextInt(16);
-        Cluster c = l.nearestCluster((double) x / e, (double) z / e);
-        if (!c.inDomain((double) x / e, (double) z / e)) return false;
-        double d = c.distance((double) x / e, (double) z / e) / Math.max(1, c.domainRadius());
-        if (r.nextDouble() >= chance(d, EndOverhaulConfig.postChanceCenter(), EndOverhaulConfig.postChanceEdge())) return false;
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-        if (y <= level.getMinBuildHeight() + 1) return false;
-        BlockPos at = new BlockPos(x, y, z);
-        var below = level.getBlockState(at.below());
-        if (!below.is(Blocks.END_STONE) && !below.is(BlockTags.BASE_STONE_OVERWORLD)) return false;
-        if (!level.getBlockState(at).isAir()) return false;
-        level.setBlock(at, ModDomain.CHAIN_POST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        return true;
+        int cx = o.getX() >> 4, cz = o.getZ() >> 4;
+        if (!holdsPost(level.getSeed(), l, cx, cz)) return false;
+        for (int i = 0; i < TRIES; i++) {
+            int x = (cx << 4) + r.nextInt(16), z = (cz << 4) + r.nextInt(16);
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            if (y <= level.getMinBuildHeight() + 1) continue;
+            BlockPos at = new BlockPos(x, y, z);
+            var below = level.getBlockState(at.below());
+            if (!below.is(Blocks.END_STONE) && !below.is(BlockTags.BASE_STONE_OVERWORLD)) continue;
+            if (!level.getBlockState(at).isAir()) continue;
+            level.setBlock(at, ModDomain.CHAIN_POST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            return true;
+        }
+        return false;
     }
-
 }
