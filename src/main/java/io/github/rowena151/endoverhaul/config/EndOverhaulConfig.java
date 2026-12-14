@@ -93,6 +93,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
+    private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
     private static final ModConfigSpec.IntValue SHELF_RADIUS;
@@ -482,6 +484,18 @@ public final class EndOverhaulConfig {
         MOTE_RELEASE_RANGE = b.comment("Blocks from a Void Well within which a released mote makes its First receptive.").defineInRange("releaseRange", 16, 1, 64);
         MOTE_SHAKE_COOLDOWN = b.comment("Ticks between shakes of a Bottled Void Mote.").defineInRange("shakeCooldown", 20, 0, 1200);
         b.pop();
+        b.comment("The Hollow (bestiary sphere 1): a First that lost its well, fading").push("hollow");
+        HOLLOW_INTERVAL = b.comment("Ticks between Hollow spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
+        HOLLOW_CHANCE = b.comment("Chance per roll that a Hollow drifts in near a player in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.05, 0.0, 1.0);
+        HOLLOW_WELL_DISTANCE = b.comment("Hollows appear only this many blocks or more from any Void Well (wells in chunks not loaded are not seen).").defineInRange("wellDistance", 96, 0, 512);
+        HOLLOW_FADE = b.comment("Ticks a Hollow takes to fade from whole to gone.").defineInRange("fadeTicks", 12000, 200, 240000);
+        HOLLOW_WINDOW = b.comment("Ticks a released Bottled Void Mote steadies a Hollow (it fades back, slowly, meanwhile).").defineInRange("steadyTicks", 1200, 20, 72000);
+        HOLLOW_STEADY_RANGE = b.comment("Blocks from a released Bottled Void Mote within which a Hollow is steadied.").defineInRange("steadyRange", 16, 1, 64);
+        HOLLOW_RESTORE = b.comment("Blocks from a Void Well at which a steadied Hollow becomes a First again.").defineInRange("restoreRange", 4, 1, 16);
+        HOLLOW_WITNESS = b.comment("A player within this many blocks when a Hollow fades is left an Echo Shard.").defineInRange("witnessRange", 32, 1, 128);
+        HOLLOW_DRIFT = b.comment("Blocks per tick a Hollow drifts on its own.").defineInRange("driftSpeed", 0.04, 0.0, 1.0);
+        HOLLOW_FOLLOW = b.comment("Blocks per tick a steadied Hollow follows the player who freed the mote.").defineInRange("followSpeed", 0.12, 0.0, 1.0);
+        b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
         DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
@@ -784,6 +798,16 @@ public final class EndOverhaulConfig {
     public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
     public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
     public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
+    public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
+    public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
+    public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
+    public static int hollowFadeTicks() { return safe(HOLLOW_FADE, 12000); }
+    public static int hollowWindow() { return safe(HOLLOW_WINDOW, 1200); }
+    public static int hollowSteadyRange() { return safe(HOLLOW_STEADY_RANGE, 16); }
+    public static int hollowRestoreRange() { return safe(HOLLOW_RESTORE, 4); }
+    public static int hollowWitnessRange() { return safe(HOLLOW_WITNESS, 32); }
+    public static double hollowDriftSpeed() { return safeD(HOLLOW_DRIFT, 0.04); }
+    public static double hollowFollowSpeed() { return safeD(HOLLOW_FOLLOW, 0.12); }
     public static int bundleStacks() { return safe(BUNDLE_STACKS, 18); }
     public static int bundleCooldown() { return safe(BUNDLE_COOLDOWN, 10); }
     public static boolean relayCommunal() { return choice(RELAY_COMMUNAL); }

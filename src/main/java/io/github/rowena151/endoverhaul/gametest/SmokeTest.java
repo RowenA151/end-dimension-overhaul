@@ -974,6 +974,54 @@ public final class SmokeTest {
                 motes.forEach(net.minecraft.world.entity.Entity::discard);
             }
         }));
+        add.accept(new Check("A Hollow can drift into open Wastes far from any well, but not into a First village", () -> {
+            var hl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var hr = new java.util.Random(5);
+            io.github.rowena151.endoverhaul.hollow.Hollow made = null;
+            int tries = 0;
+            for (int i = 0; i < 4000 && made == null && tries < 40; i++) {
+                int x = hr.nextInt(400000) - 200000, z = hr.nextInt(400000) - 200000;
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(hl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
+                tries++;
+                end.getChunk(x >> 4, z >> 4);
+                made = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, new BlockPos(x, 90, z), false);
+            }
+            require(made != null, "no Hollow could appear at " + tries + " Wastes spots");
+            made.discard();
+            // By a village well: never.
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(found != null, "no First village within reach of the origin");
+            BlockPos f0 = found.getFirst();
+            end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
+            server.managedBlock(() -> server.getPendingTasksCount() == 0);
+            var well = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.nearestWell(end, f0.offset(8, 64, 8), 128);
+            require(well.isPresent(), "no well at the village at " + f0);
+            // A spot by the well that passes every other rule, so only the well can refuse it.
+            BlockPos spot = null;
+            for (BlockPos q : BlockPos.betweenClosed(well.get().offset(-12, 4, -12), well.get().offset(12, 12, 12))) {
+                if (!end.getBiome(q).is(io.github.rowena151.endoverhaul.hollow.HollowSpawner.END_WASTES)) continue;
+                var probe = io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get().create(end);
+                probe.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+                boolean clear = end.noCollision(probe);
+                probe.discard();
+                if (clear) {
+                    spot = q.immutable();
+                    break;
+                }
+            }
+            if (spot == null) {
+                EndOverhaul.LOGGER.info("SMOKE the village well at {} is not in the Wastes; its rule is checked by the game tests only", well.get());
+                return;
+            }
+            var near = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, spot, false);
+            if (near != null) near.discard();
+            require(near == null, "a Hollow appeared beside the well at " + well.get());
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);

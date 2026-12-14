@@ -62,7 +62,7 @@ _Creature · Passive · **Core**_ — Tiny drifting lights that mark First terri
 - Cheapest entity in the mod: a particle-like ambient with a bottle interaction.
 
 ## The Hollow
-_Creature · Passive · **Deferred**_ — A First that lost its well and has not yet finished fading.
+_Creature · Passive · **Core**_ — A First that lost its well and has not yet finished fading.
 
 **Habitat.** Alone, far from any Void Well, drifting in one direction through the Wastes.
 
