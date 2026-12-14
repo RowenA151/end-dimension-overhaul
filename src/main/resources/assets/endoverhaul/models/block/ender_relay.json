@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "endoverhaul:block/ender_relay_top",
+    "front": "endoverhaul:block/ender_relay_front",
+    "side": "endoverhaul:block/ender_relay_side",
+    "bottom": "minecraft:block/obsidian"
+  }
+}

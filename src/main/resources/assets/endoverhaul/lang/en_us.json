@@ -120,5 +120,19 @@
   "message.endoverhaul.altar.rune": "The rune reads: %s",
   "message.endoverhaul.altar.worn": "The rune is worn past reading",
   "message.endoverhaul.altar.spent": "The altar is spent",
-  "message.endoverhaul.altar.nothing": "Nothing the altar holds will take on that item"
+  "message.endoverhaul.altar.nothing": "Nothing the altar holds will take on that item",
+  "block.endoverhaul.ender_relay": "Ender Relay",
+  "tooltip.endoverhaul.ender_relay": "Crouch + use to put your stack in; use to take the latest out",
+  "message.endoverhaul.relay.in.own": "Into your Relay (%s of %s)",
+  "message.endoverhaul.relay.in.domain": "Into the domain's Relay, shared by all here (%s of %s)",
+  "message.endoverhaul.relay.partly.own": "Your Relay took part of the stack (%s of %s)",
+  "message.endoverhaul.relay.partly.domain": "The domain's Relay took part of the stack (%s of %s)",
+  "message.endoverhaul.relay.full.own": "Your Relay is full (%s of %s)",
+  "message.endoverhaul.relay.full.domain": "The domain's Relay is full (%s of %s)",
+  "message.endoverhaul.relay.out.own": "From your Relay (%s of %s left)",
+  "message.endoverhaul.relay.out.domain": "From the domain's Relay (%s of %s left)",
+  "message.endoverhaul.relay.out.fallen": "Left behind in the fallen domain's Relay (%s of %s left)",
+  "message.endoverhaul.relay.empty.own": "Your Relay is empty",
+  "message.endoverhaul.relay.empty.domain": "The domain's Relay is empty",
+  "message.endoverhaul.relay.hands": "Your hands and pack are full"
 }
