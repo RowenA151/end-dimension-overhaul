@@ -78,6 +78,14 @@ public final class RiftGates {
                 n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
                 return null;
             });
+            // A link lit while this half was unloaded (a dragon kill) shows its chains gone the first time it is touched.
+            BlockState st = level.getBlockState(pos);
+            if (st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED)
+                    && RiftRegistry.network(level.getServer()).pair(ref.pair()).map(p -> !p.chained()).orElse(false))
+            {
+                level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+                dropChains(level, pos);
+            }
         }
         return Optional.of(ref);
     }

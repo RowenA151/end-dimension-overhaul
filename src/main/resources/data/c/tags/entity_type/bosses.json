@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:threshold_keeper"
+    "endoverhaul:threshold_keeper",
+    "endoverhaul:cluster_dragon"
   ]
 }

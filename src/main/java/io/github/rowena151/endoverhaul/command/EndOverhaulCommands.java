@@ -66,7 +66,44 @@ public final class EndOverhaulCommands {
                                                 .then(Commands.argument("state", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                                 java.util.Arrays.stream(DomainState.values()).map(DomainState::id), b))
-                                                        .executes(EndOverhaulCommands::setState)))))));
+                                                        .executes(EndOverhaulCommands::setState))))))
+                .then(dragonCommands()));
+    }
+
+    /** {@code dragon <i> <j> spawn|kill|light}: wake, kill or light the links of a cluster's dragon. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> dragonCommands() {
+        return Commands.literal("dragon").then(Commands.argument("i", IntegerArgumentType.integer())
+                .then(Commands.argument("j", IntegerArgumentType.integer())
+                        .then(Commands.literal("spawn").executes(c -> dragon(c, "spawn")))
+                        .then(Commands.literal("kill").executes(c -> dragon(c, "kill")))
+                        .then(Commands.literal("light").executes(c -> dragon(c, "light")))));
+    }
+
+    private static int dragon(CommandContext<CommandSourceStack> c, String action) {
+        MinecraftServer server = c.getSource().getServer();
+        net.minecraft.server.level.ServerLevel end = server.getLevel(Level.END);
+        Cluster cl = EndLattice.get(server).cluster(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+        if (end == null) return 0;
+        switch (action) {
+            case "spawn" -> {
+                var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, cl, true);
+                String msg = d == null ? "No dragon (domain not active?)" : String.format("Dragon of %s at %s, %.0f blocks from its perch %s, %.0f/%.0f health, phase %s",
+                        cl.cell(), d.blockPosition().toShortString(), Math.sqrt(d.blockPosition().distSqr(d.getFightOrigin().atY(d.getBlockY()))),
+                        d.getFightOrigin().toShortString(), d.getHealth(), d.getMaxHealth(), d.getPhaseManager().getCurrentPhase().getPhase());
+                io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info(msg);
+                c.getSource().sendSuccess(() -> Component.literal(msg), true);
+            }
+            case "kill" -> {
+                var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, cl.cell());
+                if (d != null) d.kill();
+                c.getSource().sendSuccess(() -> Component.literal(d == null ? "That dragon is not loaded" : "Killed the dragon of " + cl.cell()), true);
+            }
+            default -> {
+                int n = io.github.rowena151.endoverhaul.dragon.ClusterFights.lightAllLinks(server, cl);
+                c.getSource().sendSuccess(() -> Component.literal("Lit " + n + " Eyrie links of " + cl.cell()), true);
+            }
+        }
+        return 1;
     }
 
     /** The source position converted to Overworld coordinates. */
