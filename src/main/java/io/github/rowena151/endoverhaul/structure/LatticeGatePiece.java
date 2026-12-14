@@ -26,7 +26,7 @@ public class LatticeGatePiece extends BuildPiece {
 
     public LatticeGatePiece(BlockPos portal, long seed, boolean spansX) {
         super(ModLattice.GATE_PIECE.get(), portal, seed,
-                new BoundingBox(portal.getX() - R, portal.getY() - 8, portal.getZ() - R, portal.getX() + R + 1, portal.getY() + 6, portal.getZ() + R + 1));
+                new BoundingBox(portal.getX() - R, portal.getY() - 10, portal.getZ() - R, portal.getX() + R + 1, portal.getY() + 6, portal.getZ() + R + 1));
         this.spansX = spansX;
     }
 
@@ -60,7 +60,7 @@ public class LatticeGatePiece extends BuildPiece {
             for (int dz = -R; dz <= R + 1; dz++) {
                 double r = Math.hypot(dx - 0.5, dz - 0.5);
                 if (r > R) continue;
-                int depth = 1 + (int) Math.round(6 * (1 - r / R) + rand(dx * 41 + dz) * 1.5);
+                int depth = Math.min(8, 1 + (int) Math.round(6 * (1 - r / R) + rand(dx * 41 + dz) * 1.5));
                 fill(dx, -1 - depth, dz, dx, -2, dz, Blocks.END_STONE.defaultBlockState());
                 set(dx, -1, dz, r <= 4.5 ? Blocks.END_STONE_BRICKS.defaultBlockState() : Blocks.END_STONE.defaultBlockState());
                 fill(dx, 0, dz, dx, 5, dz, Blocks.AIR.defaultBlockState());

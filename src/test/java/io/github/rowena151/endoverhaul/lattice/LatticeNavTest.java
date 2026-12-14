@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LatticeNavTest {
-    private static final LatticeNav.Params P = new LatticeNav.Params(51.2, 0.64, 1.28, 6, 64);
+    private static final LatticeNav.Params P = new LatticeNav.Params(51.2, 0.64, 1.28, 6, 64, 60);
 
     /** Minecraft yaw that looks from (x, z) toward (tx, tz). */
     private static float yawTo(double x, double z, double tx, double tz) {

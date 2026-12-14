@@ -5,8 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 
 /** A player's trip through the Lattice, saved with the player so a logout or restart resumes it. */
-public record LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ) {
-    public static final LatticeTrip NONE = new LatticeTrip(false, 0, 0, 0, 0, 0, false, 0, 0);
+public record LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot) {
+    public static final LatticeTrip NONE = new LatticeTrip(false, 0, 0, 0, 0, 0, false, 0, 0, 0);
 
     public static final Codec<LatticeTrip> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.BOOL.fieldOf("active").forGetter(LatticeTrip::active),
@@ -17,13 +17,15 @@ public record LatticeTrip(boolean active, double x, double z, double dirX, doubl
             Codec.DOUBLE.fieldOf("speed").forGetter(LatticeTrip::speed),
             Codec.BOOL.fieldOf("leftEntry").forGetter(LatticeTrip::leftEntry),
             Codec.INT.fieldOf("entryX").forGetter(LatticeTrip::entryX),
-            Codec.INT.fieldOf("entryZ").forGetter(LatticeTrip::entryZ)).apply(i, LatticeTrip::new));
+            Codec.INT.fieldOf("entryZ").forGetter(LatticeTrip::entryZ),
+            Codec.INT.optionalFieldOf("slot", 0).forGetter(LatticeTrip::slot)).apply(i, LatticeTrip::new));
 
     public LatticeNav.State nav() {
         return new LatticeNav.State(x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ);
     }
 
-    public static LatticeTrip of(LatticeNav.State s) {
-        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ());
+    /** The trip at nav state {@code s}, parked in cell {@code slot}. */
+    public static LatticeTrip of(LatticeNav.State s, int slot) {
+        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot);
     }
 }

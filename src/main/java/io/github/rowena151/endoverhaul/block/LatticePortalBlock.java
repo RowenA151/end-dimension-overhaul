@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The fixed portal in a Lattice Gate (docs/07). Players step through into the Lattice; nothing else does. It cannot be
  * widened or rebuilt: break its frame and the portal goes out, and the gate is sealed for good.
  */
-public class LatticePortalBlock extends Block implements Portal {
+public class LatticePortalBlock extends Block implements Portal, net.minecraft.world.level.block.LiquidBlockContainer {
     public static final MapCodec<LatticePortalBlock> CODEC = simpleCodec(LatticePortalBlock::new);
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     private static final VoxelShape X_AXIS = Block.box(0, 0, 6, 16, 16, 10), Z_AXIS = Block.box(6, 0, 0, 10, 16, 16);
@@ -71,7 +71,24 @@ public class LatticePortalBlock extends Block implements Portal {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (entity instanceof ServerPlayer && entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
+        // Players only (the client too, for the swirl); only the server's player is ever sent anywhere.
+        if (entity instanceof net.minecraft.world.entity.player.Player && entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
+    }
+
+    /** Water and lava never wash a gate out. */
+    @Override
+    public boolean canPlaceLiquid(net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return false;
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        return false;
+    }
+
+    @Override
+    protected boolean canBeReplaced(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return false;
     }
 
     @Override

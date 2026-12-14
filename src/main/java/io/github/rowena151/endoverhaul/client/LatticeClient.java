@@ -46,7 +46,7 @@ public final class LatticeClient {
             if (inLattice()) e.setMusic(null);
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
-            if (inLattice()) e.setSound(null);
+            if (inLattice() && e.getSound() != null && e.getSound().getSource() != net.minecraft.sounds.SoundSource.MASTER) e.setSound(null); // menus still click
         });
     }
 }

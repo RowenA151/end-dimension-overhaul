@@ -27,6 +27,7 @@ public class EnderRelayStructure extends Structure {
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
+        if (!EndLattice.gates(ctx.seed()).near(x, z, 96).isEmpty()) return Optional.empty(); // keep clear of Lattice Gates
         int floor = ctx.heightAccessor().getMinBuildHeight() + 2;
         int y = height(ctx, x, z);
         if (y <= floor) return Optional.empty(); // the void

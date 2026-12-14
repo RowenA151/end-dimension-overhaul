@@ -841,7 +841,13 @@ public final class SmokeTest {
                 int ticks = 0;
                 while (fp.level() == lattice && ticks < 20 * 60 * 8) {
                     var trip = fp.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
-                    float yaw = (float) Math.toDegrees(Math.atan2(-(target.x() + 0.5 - trip.x()), target.z() + 0.5 - trip.z()));
+                    // Aim at the target once it is in sight; until then at the visible gate most nearly on the way, as a player would.
+                    var seen = io.github.rowena151.endoverhaul.travel.LatticeTravel.visible(lattice, trip.nav());
+                    double tx = target.x() - trip.x(), tz = target.z() - trip.z(), tl = Math.hypot(tx, tz);
+                    var aim = seen.contains(target) ? target : seen.stream().filter(g -> g.distance(trip.x(), trip.z()) > 200)
+                            .max(java.util.Comparator.comparingDouble(g -> ((g.x() - trip.x()) * tx + (g.z() - trip.z()) * tz) / (tl * g.distance(trip.x(), trip.z()))))
+                            .orElse(target);
+                    float yaw = (float) Math.toDegrees(Math.atan2(-(aim.x() + 0.5 - trip.x()), aim.z() + 0.5 - trip.z()));
                     fp.setYRot(yaw);
                     fp.setYHeadRot(yaw);
                     fp.setXRot(0);
@@ -854,6 +860,15 @@ public final class SmokeTest {
                 require(Math.abs(fp.getX() - at[0]) < 1 && Math.abs(fp.getZ() - at[1]) < 1, "arrived at " + fp.position() + ", not at the gate looked at " + target);
                 require(!fp.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP).active(), "the trip did not end on arrival");
                 EndOverhaul.LOGGER.info("SMOKE crossed {} End blocks of Lattice in {} ticks ({} s)", (int) target.distance(home.x(), home.z()), ticks, ticks / 20);
+                // In again and straight back out: crouching a few seconds leaves by the gate you came in at.
+                fp.teleportTo(end, portal.getX() + 0.5, portal.getY(), portal.getZ() + 0.5, 0, 0);
+                fp.changeDimension(io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(end, fp, portal));
+                require(fp.level() == lattice, "could not re-enter the Lattice");
+                fp.setShiftKeyDown(true);
+                for (int t = 0; t < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeLeaveTicks() + 2 && fp.level() == lattice; t++)
+                    io.github.rowena151.endoverhaul.travel.LatticeTravel.tick(fp);
+                fp.setShiftKeyDown(false);
+                require(fp.level() == end && Math.abs(fp.getX() - ex[0]) < 1 && Math.abs(fp.getZ() - ex[1]) < 1, "crouching did not lead back out by the entry gate: " + fp.position());
                 // Break the home gate's frame: the portal goes out and the gate is sealed for good.
                 var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server);
                 require(!seals.sealed(home.x(), home.z()), "the home gate was sealed already");

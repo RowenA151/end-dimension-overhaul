@@ -322,3 +322,12 @@ Decided by Claude on Rowen's instruction (reason after each)
   - You arrive at the gate you are aimed at when you pass within 64 blocks of it. At speed you stream past other gates (they line up on the cluster grid). Once below a quarter of top speed, any gate takes you. The entry gate counts only after you have left it.
   - On arrival you stand three blocks out from the gate's portal, facing away. Only that gate's chunk and the chunk you stand in are loaded; the crossing loads none.
 - Smoke check: about 128,000 End blocks crossed in 126 seconds with no End chunk loaded on the way.
+- Review fixes for 29a:
+  - Water, lava and buckets can't wash a portal out.
+  - The wither and the dragon can't break a portal. The same goes for the unbreakable Relay, Void Altar and Cracked Vault (dragon_immune and wither_immune tags).
+  - Arrival never drops a traveller into the void: if the court is gone, a 3×3 end stone pad is placed, and the two blocks above are cleared.
+  - A way out: crouch for 3 seconds (`latticeGates.leaveTicks`), or find every gate in sight sealed, and the Lattice lets you out at the gate you came in by. If that gate is sealed, you go back to your spawn, without spending a respawn anchor charge.
+  - Each traveller gets a free parking cell, so two travellers never share one.
+  - Relay shrines keep 96 blocks clear of gates.
+  - The config section is `latticeGates`.
+- Not yet: End Cities in the Wastes don't avoid gates. That is rare, since a city needs land, and a city over a gate leaves the gate island intact under its own blocks.

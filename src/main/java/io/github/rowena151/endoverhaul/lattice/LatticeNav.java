@@ -12,7 +12,7 @@ public final class LatticeNav {
     private LatticeNav() {}
 
     /** Tuning, in End blocks and ticks. */
-    public record Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive) {}
+    public record Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive, double steerPitch) {}
 
     /** The traveller's virtual state. {@code entry} is the gate they came in by. */
     public record State(double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ) {
@@ -40,9 +40,9 @@ public final class LatticeNav {
         return best;
     }
 
-    /** One tick. {@code pitch} beyond 60° (looking up at the Eye or down) never steers. */
+    /** One tick. Pitch beyond {@code steerPitch} (looking up at what is above, or down) never steers. */
     public static Step step(State s, float yaw, float pitch, List<LatticeGates.Gate> visible, Params p) {
-        LatticeGates.Gate aimed = Math.abs(pitch) > 60 ? null : aim(s, yaw, visible, p);
+        LatticeGates.Gate aimed = Math.abs(pitch) > p.steerPitch() ? null : aim(s, yaw, visible, p);
         double dirX = s.dirX(), dirZ = s.dirZ(), speed;
         if (aimed != null) {
             double dx = aimed.x() + 0.5 - s.x(), dz = aimed.z() + 0.5 - s.z(), d = Math.sqrt(dx * dx + dz * dz);

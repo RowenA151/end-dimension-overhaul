@@ -57,10 +57,22 @@ public final class LatticeTravel {
         });
     }
 
-    public static Vec3 parking(ServerPlayer p) {
-        int slot = Math.floorMod(p.getUUID().getLeastSignificantBits() ^ p.getUUID().getMostSignificantBits(), PARK_SLOTS);
+    public static Vec3 parking(int slot) {
         return new Vec3(slot * PARK_SPACING + 0.5, PARK_Y, 0.5);
     }
+
+    /** A parking cell no traveller now in the Lattice holds, starting from one the player's id suggests. */
+    private static int freeSlot(ServerLevel lattice, ServerPlayer p) {
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
+        for (ServerPlayer other : lattice.players())
+            if (other != p && other.getData(ModLattice.TRIP).active()) taken.add(other.getData(ModLattice.TRIP).slot());
+        int start = Math.floorMod(p.getUUID().getLeastSignificantBits() ^ p.getUUID().getMostSignificantBits(), PARK_SLOTS);
+        for (int k = 0; k < PARK_SLOTS; k++) if (!taken.contains((start + k) % PARK_SLOTS)) return (start + k) % PARK_SLOTS;
+        return start;
+    }
+
+    /** Ticks each traveller has held crouch, to leave the way they came. */
+    private static final java.util.Map<java.util.UUID, Integer> CROUCHED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** A 1×2 cell of barrier around the parking spot, so the traveller cannot walk off. */
     private static void buildCell(ServerLevel lattice, Vec3 at) {
@@ -79,12 +91,13 @@ public final class LatticeTravel {
         Optional<LatticeGates.Gate> gate = gateAt(from, portal);
         if (lattice == null || gate.isEmpty()) return null;
         if (LatticeSeals.get(from.getServer()).sealed(gate.get().x(), gate.get().z())) return null;
-        Vec3 park = parking(p);
+        int slot = freeSlot(lattice, p);
+        Vec3 park = parking(slot);
         buildCell(lattice, park);
         LatticeGates.Gate g = gate.get();
         return new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
-                sp.setData(ModLattice.TRIP, LatticeTrip.of(LatticeNav.State.at(g)));
+                sp.setData(ModLattice.TRIP, LatticeTrip.of(LatticeNav.State.at(g), slot));
                 sp.setPortalCooldown();
             }
         });
@@ -100,7 +113,7 @@ public final class LatticeTravel {
         for (LatticeGates.Gate g : gates.near(s.x(), s.z(), fast ? far : sight)) {
             if (seals.sealed(g.x(), g.z())) continue;
             double dx = g.x() - s.x(), dz = g.z() - s.z(), d = Math.sqrt(dx * dx + dz * dz);
-            if (d > sight && (dx * s.dirX() + dz * s.dirZ()) / d < Math.cos(Math.toRadians(20))) continue;
+            if (d > sight && (dx * s.dirX() + dz * s.dirZ()) / d < Math.cos(Math.toRadians(EndOverhaulConfig.latticeFarCone()))) continue;
             out.add(g);
         }
         return out;
@@ -113,25 +126,43 @@ public final class LatticeTravel {
 
     /** One tick of a traveller in the Lattice: steer, move, and arrive (or go home if there is no trip). */
     public static void tick(ServerPlayer p) {
+        if (!p.isAlive()) return;
         ServerLevel lattice = p.serverLevel();
         LatticeTrip trip = p.getData(ModLattice.TRIP);
         if (!trip.active()) { // no trip (lost, or brought here by command): back to their spawn
-            p.changeDimension(p.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING));
+            home(p);
             return;
         }
-        Vec3 park = parking(p);
+        Vec3 park = parking(trip.slot());
         if (p.position().distanceToSqr(park) > 2.25) {
             buildCell(lattice, park);
             p.teleportTo(park.x, park.y, park.z);
         }
         p.resetFallDistance();
         LatticeNav.State s = trip.nav();
-        LatticeNav.Step step = LatticeNav.step(s, p.getYHeadRot(), p.getXRot(), visible(lattice, s), EndOverhaulConfig.latticeNav());
+        List<LatticeGates.Gate> visible = visible(lattice, s);
+        // Crouch a while (or find every gate in sight sealed) and the Lattice lets you out the way you came.
+        int crouched = p.isShiftKeyDown() ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
+        if (!p.isShiftKeyDown()) CROUCHED.remove(p.getUUID());
+        if (crouched >= EndOverhaulConfig.latticeLeaveTicks() || visible.isEmpty()) {
+            CROUCHED.remove(p.getUUID());
+            LatticeGates.Gate entry = new LatticeGates.Gate(0, 0, s.entryX(), s.entryZ());
+            if (!LatticeSeals.get(p.server).sealed(entry.x(), entry.z())) arrive(p, entry);
+            else home(p);
+            return;
+        }
+        LatticeNav.Step step = LatticeNav.step(s, p.getYHeadRot(), p.getXRot(), visible, EndOverhaulConfig.latticeNav());
         if (step.arrived() != null) {
             arrive(p, step.arrived());
             return;
         }
-        p.setData(ModLattice.TRIP, LatticeTrip.of(step.state()));
+        p.setData(ModLattice.TRIP, LatticeTrip.of(step.state(), trip.slot()));
+    }
+
+    /** Back to the player's spawn, without spending a respawn anchor's charge. */
+    private static void home(ServerPlayer p) {
+        p.setData(ModLattice.TRIP, LatticeTrip.NONE);
+        p.changeDimension(p.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING));
     }
 
     /** Out of the Lattice at {@code gate}: in the End, three blocks out from its portal, facing away from it. */
@@ -142,6 +173,14 @@ public final class LatticeTravel {
         int y = EndOverhaulConfig.latticeFloorY();
         end.getChunk(gate.x() >> 4, gate.z() >> 4); // the gate island exists before the traveller does
         end.getChunk((int) Math.floor(at[0]) >> 4, (int) Math.floor(at[1]) >> 4);
+        // The court may be mined away, or the gate older than its island: never arrive over the void.
+        BlockPos stand = BlockPos.containing(at[0], y, at[1]);
+        if (!end.getBlockState(stand.below()).isSolid()) {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) end.setBlockAndUpdate(stand.offset(dx, -1, dz), Blocks.END_STONE.defaultBlockState());
+        }
+        for (int dy = 0; dy <= 1; dy++)
+            if (!end.getBlockState(stand.above(dy)).getCollisionShape(end, stand.above(dy)).isEmpty()) end.destroyBlock(stand.above(dy), true);
         p.setData(ModLattice.TRIP, LatticeTrip.NONE);
         p.changeDimension(new DimensionTransition(end, new Vec3(at[0], y, at[1]), Vec3.ZERO, (float) at[2], 0, entity -> entity.setPortalCooldown()));
     }
