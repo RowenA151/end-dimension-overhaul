@@ -73,6 +73,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
+    private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
+    private static final ModConfigSpec.IntValue MITE_LURE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -429,6 +431,12 @@ public final class EndOverhaulConfig {
         DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
         b.pop();
+        b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
+        MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
+        MITE_CRACK = b.comment("Added chance per crack stage (0 to 3) of the half crossed from: degrading gates draw more.").defineInRange("crackChance", 0.06, 0.0, 1.0);
+        MITE_POTION = b.comment("Chance a Phase or Spatial Anchoring jump leaves an Endermite where the drinker left.").defineInRange("potionChance", 0.1, 0.0, 1.0);
+        MITE_LURE = b.comment("Blocks within which an Endermite goes after a thrown Ender Pearl.").defineInRange("lureRange", 16, 0, 64);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
@@ -759,4 +767,8 @@ public final class EndOverhaulConfig {
     public static int drifterRange() { return safe(DRIFTER_RANGE, 48); }
     public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
+    public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
+    public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
+    public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
+    public static int miteLureRange() { return safe(MITE_LURE, 16); }
 }

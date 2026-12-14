@@ -78,6 +78,9 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         if (transition.isEmpty()) return false;
         from.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         from.playSound(null, entity.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        // The jump's residue can leave an Endermite behind (bestiary sphere 2).
+        if (entity instanceof net.minecraft.world.entity.player.Player)
+            io.github.rowena151.endoverhaul.mite.Endermites.residue(from, entity.blockPosition(), EndOverhaulConfig.mitePotionChance());
         // Change dimension after the current tick so the potion/bottle bookkeeping finishes in the old level first.
         server.tell(new TickTask(server.getTickCount(), () -> {
             Entity moved = entity.changeDimension(transition.get());

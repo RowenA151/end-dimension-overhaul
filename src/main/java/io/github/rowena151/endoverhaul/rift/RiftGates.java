@@ -346,6 +346,9 @@ public final class RiftGates {
 
         level.playSound(null, pos, SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 1.0F, 0.6F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        // The crossing's residue can leave an Endermite at the half left behind, more often the more it is cracked.
+        io.github.rowena151.endoverhaul.mite.Endermites.residue(level, player.blockPosition(),
+                io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
         player.teleportTo(dest, arrive.x, arrive.y, arrive.z, player.getYRot(), player.getXRot());
         player.resetFallDistance();
         for (Mob m : leashed) {
