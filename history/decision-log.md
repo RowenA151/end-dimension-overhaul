@@ -457,3 +457,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - **Spawning** is a per-player spawner, not biome spawn lists: every 40 ticks, up to 6 within 48 blocks (12 in the Void Kelp Forest), 40% large, only in loaded chunks on open tears at least 2 deep. All of it is config (`drifters.*`).
 - **Deferred:** the frog eating a small Drifter for a Void Froglight (needs the block); natural lanes between islands (they wander for now). Stand-in art is the salmon model, translucent, ×3 for the large kind.
 - **Review fixes (36b):** small Drifters now get their small hitbox from the start, and again on load. The tears spare a rider only when the root mount is a grown large Drifter, so a pig riding one counts but a rider on a small one doesn't. Spawns go through NeoForge's spawn hooks, only into entity-ticking chunks, with the Kelp Forest cap taken from the spawn spot. A bucket keeps a baby's age, the tears make bucket sounds, and kept Drifters take the current speed config. Chorus Fruit on a large Drifter that can't breed now mounts it.
+
+## 2026-12-14: step 36d, Endermites (ahead of Grazers and Wyrms, which need models)
+
+- **Where they come from:** the residue of travel. A Rift Gate crossing leaves one at the half you left 4% of the time, plus 6% per crack stage of that half (up to 22% at stage 3), so a cluster of mites at a gate means it is degrading. A Phase or Spatial Anchoring jump leaves one where the drinker stood 10% of the time. They need doMobSpawning, and go through NeoForge's spawn hooks.
+- **Pearls draw them:** a mite goes after the nearest thrown Ender Pearl within 16 blocks and keeps on to where it came down for three seconds, even breaking off a chase for it, so mites can be herded. A player within 4 blocks that it's already targeting comes first.
+- **The drop:** an Eye of Ender at 2%, 4/5/6% with Looting I/II/III, from a player kill only (as vanilla rare drops are), so a mob grinder can't make Eyes without a player. It is set in the vanilla loot table `entities/endermite`, which a data pack can change.
+- **Residue mites are kept** past vanilla's two-minute lifespan, so they can gather at a gate that keeps degrading.
+- **Deferred:** spawning beside void-tear pools (the habitat line), and mites that walk to a degrading gate from elsewhere: crossings leave them at the gate itself, which gives the same warning.
