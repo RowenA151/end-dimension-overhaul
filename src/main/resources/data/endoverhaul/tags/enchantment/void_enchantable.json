@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:sharpness",
+    "minecraft:efficiency",
+    "minecraft:protection",
+    "minecraft:fire_protection",
+    "minecraft:blast_protection",
+    "minecraft:projectile_protection",
+    "minecraft:unbreaking",
+    "minecraft:power",
+    "minecraft:looting",
+    "minecraft:fortune",
+    "minecraft:piercing"
+  ]
+}

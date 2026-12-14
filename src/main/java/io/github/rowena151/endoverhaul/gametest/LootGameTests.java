@@ -1,0 +1,95 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.enchant.VoidEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class LootGameTests {
+    private static Holder<Enchantment> ench(GameTestHelper h, ResourceKey<Enchantment> key) {
+        return h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key);
+    }
+
+    private static ItemStack voidOf(Holder<Enchantment> e) {
+        ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
+        s.set(ModEnchanting.VOID_ENCHANTMENT.get(), e);
+        return s;
+    }
+
+    @GameTest(template = "empty5")
+    public static void aVoidEnchantmentRaisesOneAboveMaxOnTheOtherHand(GameTestHelper h) {
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var p = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        p.setItemInHand(InteractionHand.MAIN_HAND, voidOf(sharp));
+        p.setItemInHand(InteractionHand.OFF_HAND, sword);
+        p.getItemInHand(InteractionHand.MAIN_HAND).use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getItemInHand(InteractionHand.OFF_HAND).getEnchantments().getLevel(sharp) == 6, "the sword is not Sharpness VI");
+        h.assertTrue(p.getItemInHand(InteractionHand.MAIN_HAND).isEmpty(), "the Void Enchantment was not used up");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRefusedVoidEnchantmentKeepsTheClick(GameTestHelper h) {
+        var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "void_tester"));
+        p.setItemInHand(InteractionHand.MAIN_HAND, voidOf(ench(h, Enchantments.SHARPNESS)));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        var result = p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(result.consumesAction(), "a refused Void Enchantment let the click fall through: " + result);
+        h.assertTrue(p.getOffhandItem().is(Items.DIAMOND_CHESTPLATE) && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(),
+                "the chestplate was put on");
+        h.assertTrue(!p.getMainHandItem().isEmpty(), "a refused Void Enchantment was used up");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aVoidEnchantmentRefusesWhatPlusOneWouldNotMean(GameTestHelper h) {
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        h.assertTrue(VoidEnchanting.check(ench(h, Enchantments.MENDING), sword) == VoidEnchanting.Result.NOT_ALLOWED, "Mending allowed");
+        h.assertTrue(VoidEnchanting.check(ench(h, Enchantments.SILK_TOUCH), new ItemStack(Items.DIAMOND_PICKAXE)) == VoidEnchanting.Result.NOT_ALLOWED, "Silk Touch allowed");
+        h.assertTrue(VoidEnchanting.check(sharp, new ItemStack(Items.BOOK)) == VoidEnchanting.Result.BOOK, "a book took it");
+        h.assertTrue(VoidEnchanting.check(sharp, new ItemStack(Items.DIAMOND_PICKAXE)) == VoidEnchanting.Result.UNSUPPORTED, "a pickaxe took Sharpness");
+        sword.enchant(ench(h, Enchantments.SMITE), 5);
+        h.assertTrue(VoidEnchanting.check(sharp, sword) == VoidEnchanting.Result.CONFLICT, "Sharpness over Smite");
+        ItemStack done = new ItemStack(Items.DIAMOND_SWORD);
+        h.assertTrue(VoidEnchanting.apply(sharp, done) == VoidEnchanting.Result.APPLIED, "a clean sword refused");
+        h.assertTrue(VoidEnchanting.check(sharp, done) == VoidEnchanting.Result.ALREADY, "applied twice");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aCrackedVaultOpensOncePerPlayer(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEnchanting.CRACKED_VAULT.get());
+        var v = (CrackedVaultBlockEntity) h.getBlockEntity(at);
+        var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "vault_tester"));
+        var abs = h.absolutePos(at);
+        v.open(h.getLevel(), p, net.minecraft.core.Direction.NORTH);
+        int first = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(3)).size();
+        h.assertTrue(first > 0, "the vault gave nothing");
+        h.assertTrue(v.hasOpenedFor(p.getUUID()), "the vault forgot the player");
+        v.open(h.getLevel(), p, net.minecraft.core.Direction.NORTH);
+        int second = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(3)).size();
+        h.assertTrue(second == first, "the vault opened twice for one player");
+        h.succeed();
+    }
+}

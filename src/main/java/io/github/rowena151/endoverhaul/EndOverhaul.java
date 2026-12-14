@@ -31,6 +31,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDragon.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDomain.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();

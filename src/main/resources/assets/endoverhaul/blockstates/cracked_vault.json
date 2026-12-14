@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "endoverhaul:block/cracked_vault" },
+    "facing=east": { "model": "endoverhaul:block/cracked_vault", "y": 90 },
+    "facing=south": { "model": "endoverhaul:block/cracked_vault", "y": 180 },
+    "facing=west": { "model": "endoverhaul:block/cracked_vault", "y": 270 }
+  }
+}

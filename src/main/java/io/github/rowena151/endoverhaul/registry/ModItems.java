@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.item.VoidTearsBottleItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
@@ -59,6 +60,14 @@ public final class ModItems {
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(DRACONIC_COMPASS.get());
             if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) e.accept(CRUMBLED_PURPUR.get());
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS)
+                e.getParameters().holders().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
+                        .ifPresent(tag -> tag.forEach(h -> {
+                            ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
+                            s.set(ModEnchanting.VOID_ENCHANTMENT.get(), h);
+                            e.accept(s);
+                        }));
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(XP_ALTAR.get());
                 e.accept(CHAIN_POST.get());

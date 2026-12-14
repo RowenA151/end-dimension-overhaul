@@ -21,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Every End City piece carries its city's state (docs/10): stamped when the city is laid out, saved with the piece,
- * so a city whose chunks generate days apart is one state throughout. A Decaying piece's markers spawn no shulkers
- * and at best a damaged elytra.
+ * so a city whose chunks generate days apart is one state throughout. Its chests become vaults; a Decaying piece's
+ * markers spawn no shulkers and at best a damaged elytra.
  */
 @Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityPieceMixin implements CityPiece {
@@ -55,7 +55,13 @@ public abstract class EndCityPieceMixin implements CityPiece {
 
     @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true)
     private void endoverhaul$decayingMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box, CallbackInfo ci) {
-        if (EndCities.CURRENT.get() != CityState.DECAYING) return;
-        if (EndCities.decayingMarker(name, pos, level, random, box, ((TemplateStructurePiece) (Object) this).placeSettings())) ci.cancel();
+        CityState city = EndCities.CURRENT.get();
+        if (city == null) return;
+        if (name.startsWith("Chest")) { // No screens in the End: a city's chests are vaults
+            EndCities.vault(level, pos.below(), city, box);
+            ci.cancel();
+            return;
+        }
+        if (city == CityState.DECAYING && EndCities.decayingMarker(name, pos, level, random, box, ((TemplateStructurePiece) (Object) this).placeSettings())) ci.cancel();
     }
 }

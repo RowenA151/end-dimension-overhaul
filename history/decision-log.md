@@ -276,3 +276,17 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Phase follows Ascent's rule: your own potion moves you, whether drunk, thrown or left lingering by you. It never moves anyone else. Splash and lingering Phase are no longer duds. Tipped Phase arrows still do nothing: vanilla applies arrow effects as ticking effects, and Phase is instant only. Accepted, since shooting yourself is no way to travel.
 - Mobs and gates (`rift.mobsPass`): by default only non-monsters walk through a lit gate on their own (PASSIVE). ALL is docs/06 as written; NONE turns it off. Leashed mobs still follow their player. This narrows docs/06's "animals and mobs pass" so a base gate is not a door for zombies and Endermen. Flagged to Rowen; one config flip restores the original.
 - A cluster dragon's death roar carries 512 blocks (`dragon.deathRoarRange`) instead of to every player in every dimension. The vanilla dragon keeps vanilla behaviour.
+
+## Build decisions, 2026-12-14 (M4 step 27a, Void Enchantments and End City vaults; calls made by Claude)
+- Step 27 ships in two parts: 27a is Void Enchantments, the loot overhaul and End City chests becoming vaults; 27b is the one-time enchanting altars.
+- A Void Enchantment item names one enchantment. Used with the target held in the other hand, it sets that enchantment one level above the enchantment's own maximum (Sharpness VI), so a mod that raises a maximum raises the ceiling too. It is consumed.
+  - It refuses books, unsupported items, conflicting enchantments and items already at the ceiling, each with an action-bar line.
+  - The allow-list is the enchantment tag `#endoverhaul:void_enchantable`: Sharpness, Efficiency, the four Protections, Unbreaking, Power, Looting, Fortune, Piercing. Modpacks can edit it. Depth Strider is dropped from docs/10's list: its effect caps at level III, so IV would do nothing ("where +1 means something").
+  - Hold it in the main hand with the target in the off hand. A refused Void keeps the click, so armour or a bow in the other hand is not used by mistake.
+  - Afterwards, an anvil combining the item with the same enchantment clamps it back to the vanilla maximum, and a grindstone strips it. Accepted: the Void and the altars are the only way above max, and anvils stay vanilla.
+  - The creative tab lists one Void Enchantment per allowed enchantment.
+- No screens in the End: every End City chest becomes a vault.
+  - **Domain City:** a vanilla vault keyed with a Shulker Shell (the city's guardians carry its keys), using `vault/end_city`. That table drops Void Enchantments, the spire trim, XP bottles, glowstone, redstone, shulker shells, chorus, pearls, dragon's breath and rarely skulls. A nether star is a separate 3% roll per vault (4% in Decaying vaults). There is no diamond or iron gear.
+  - **Decaying City:** a Cracked Vault (new block, vanilla vault art, as hard to break as a vault, drops nothing). Its lock is broken, so it opens by hand once per player. Its `vault/decaying_city` table leans to energy-dense materials, with a rare Void Enchantment.
+- The Eyrie Vault's enchanted-book roll is now a Void Enchantment (docs/05).
+- Not yet: First Liquid, architectural fragments and ground fragment blocks in Decaying Cities (M5 materials); the Drifting Ender Eye in the Eyrie Vault (M5).
