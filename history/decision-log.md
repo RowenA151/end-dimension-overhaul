@@ -163,3 +163,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The Threshold Keeper counts as an enemy. On Peaceful it stands its post without fighting, and it never despawns, because it holds the ruin's only key.
 - A mob that steps onto a lit Rift Gate half walks through to the partner for free (docs/06: "animals and mobs pass"). It then waits 5 seconds before it can pass again. Players still pay a pearl, leashed mobs still go with their player, and bosses never pass.
 - Follow-up after review: a mob steps out beside the partner half rather than on top of it, so it doesn't walk straight back. The Keeper is tagged `c:bosses`, so it never walks through a gate with the ruin's key. Village golems now treat the Keeper as an enemy, which is fine: they never come down into the ruin.
+
+## Build decisions, 2026-12-14 (Threshold Keeper as a boss; Rowen asked for it, calls made by Claude)
+
+- Three phases by health on top of docs/03's moves. Guard has the melee, pull and sweep. Unbound (below 60%) has a double sweep and the Chain Slam. Bared Eye (below 25%) is faster, has longer openings and the Eye's Glare, a charged beam you dodge by breaking line of sight. Each new move teaches the next zone: the slam previews the domain's grounding, and the Glare previews reading the dragon's breath.
+- It is dormant until approached or struck, and the bar shows only once it wakes. The ruin then reads as a tomb, not an arena, and players can look around first.
+- Projectiles do half damage unless the Eye is exposed, which stops the fight being cheesed from the stair.
+- Reset: with no target in its hall for 10 seconds it walks home and heals to the top of its current phase. Phases never reset.
+- The hall's four pillars are now 2×2 so they give real cover from the Glare.
+- Art stays the recoloured golem until Rowen's Blockbench model is final. The sweep and slam play the golem's swing.

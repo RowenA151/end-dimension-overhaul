@@ -35,6 +35,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
     private static final ModConfigSpec.DoubleValue KEEPER_HEALTH, KEEPER_ATTACK, KEEPER_ARMOR, KEEPER_SPEED;
+    private static final ModConfigSpec.DoubleValue KEEPER_PHASE2, KEEPER_PHASE3, KEEPER_PROJECTILE_MULT, KEEPER_SLAM_RADIUS, KEEPER_SLAM_DAMAGE,
+            KEEPER_GLARE_DAMAGE, KEEPER_GLARE_RANGE, KEEPER_AWAKEN_RANGE, KEEPER_P3_SPEED;
+    private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
+            KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
     private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
@@ -111,6 +115,25 @@ public final class EndOverhaulConfig {
         KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
         KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
                 .defineInRange("bossBarRange", 24, 4, 128);
+        KEEPER_AWAKEN_RANGE = b.comment("The Keeper stands dormant at its post until a player comes this close or hurts it.")
+                .defineInRange("awakenRange", 8.0, 1.0, 64.0);
+        KEEPER_AWAKEN_TICKS = b.comment("It rises for this long (invulnerable) before it fights.").defineInRange("awakenTicks", 40, 0, 400);
+        KEEPER_PHASE2 = b.comment("Health fraction at which it sheds its chains: double sweep and the Chain Slam.").defineInRange("phase2Health", 0.6, 0.0, 1.0);
+        KEEPER_PHASE3 = b.comment("Health fraction at which its Eye is bared: faster, the Eye's Glare, longer openings.").defineInRange("phase3Health", 0.25, 0.0, 1.0);
+        KEEPER_SHIFT_TICKS = b.comment("Invulnerable pause when it changes phase.").defineInRange("phaseShiftTicks", 20, 0, 400);
+        KEEPER_PROJECTILE_MULT = b.comment("Projectiles do this share of their damage except while the Keeper is exposed.")
+                .defineInRange("projectileDamageMultiplier", 0.5, 0.0, 1.0);
+        KEEPER_SLAM_RADIUS = b.defineInRange("slamRadius", 5.0, 0.5, 32.0);
+        KEEPER_SLAM_DAMAGE = b.defineInRange("slamDamage", 9.0, 0.0, 256.0);
+        KEEPER_SLAM_WINDUP = b.defineInRange("slamWindup", 20, 0, 600);
+        KEEPER_SLAM_COOLDOWN = b.defineInRange("slamCooldown", 140, 0, 6000);
+        KEEPER_GLARE_RANGE = b.comment("The Eye's Glare: a charged beam that only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
+        KEEPER_GLARE_DAMAGE = b.defineInRange("glareDamage", 8.0, 0.0, 256.0);
+        KEEPER_GLARE_WINDUP = b.defineInRange("glareWindup", 30, 0, 600);
+        KEEPER_GLARE_COOLDOWN = b.defineInRange("glareCooldown", 120, 0, 6000);
+        KEEPER_P3_SPEED = b.comment("Movement speed multiplier once the Eye is bared.").defineInRange("phase3SpeedMultiplier", 1.25, 1.0, 4.0);
+        KEEPER_RESET_TICKS = b.comment("With no target in its hall for this long it walks home and heals to the top of its current phase.")
+                .defineInRange("resetTicks", 200, 20, 12000);
         KEEPER_BAR_VERTICAL = b.comment("...and within this many blocks above or below it.").defineInRange("bossBarVerticalRange", 8, 2, 64);
         b.pop();
 
@@ -203,6 +226,22 @@ public final class EndOverhaulConfig {
     public static int keeperVulnerableTicks() { return safe(KEEPER_VULNERABLE_TICKS, 60); }
     public static double keeperVulnerableMultiplier() { return safeD(KEEPER_VULNERABLE_MULT, 2.0); }
     public static int keeperBossBarRange() { return safe(KEEPER_BAR_RANGE, 24); }
+    public static double keeperAwakenRange() { return safeD(KEEPER_AWAKEN_RANGE, 8.0); }
+    public static int keeperAwakenTicks() { return safe(KEEPER_AWAKEN_TICKS, 40); }
+    public static double keeperPhase2() { return safeD(KEEPER_PHASE2, 0.6); }
+    public static double keeperPhase3() { return safeD(KEEPER_PHASE3, 0.25); }
+    public static int keeperShiftTicks() { return safe(KEEPER_SHIFT_TICKS, 20); }
+    public static double keeperProjectileMultiplier() { return safeD(KEEPER_PROJECTILE_MULT, 0.5); }
+    public static double keeperSlamRadius() { return safeD(KEEPER_SLAM_RADIUS, 5.0); }
+    public static double keeperSlamDamage() { return safeD(KEEPER_SLAM_DAMAGE, 9.0); }
+    public static int keeperSlamWindup() { return safe(KEEPER_SLAM_WINDUP, 20); }
+    public static int keeperSlamCooldown() { return safe(KEEPER_SLAM_COOLDOWN, 140); }
+    public static double keeperGlareRange() { return safeD(KEEPER_GLARE_RANGE, 20.0); }
+    public static double keeperGlareDamage() { return safeD(KEEPER_GLARE_DAMAGE, 8.0); }
+    public static int keeperGlareWindup() { return safe(KEEPER_GLARE_WINDUP, 30); }
+    public static int keeperGlareCooldown() { return safe(KEEPER_GLARE_COOLDOWN, 120); }
+    public static double keeperPhase3Speed() { return safeD(KEEPER_P3_SPEED, 1.25); }
+    public static int keeperResetTicks() { return safe(KEEPER_RESET_TICKS, 200); }
     public static int keeperBossBarVerticalRange() { return safe(KEEPER_BAR_VERTICAL, 8); }
     public static int riftPearlCooldown() { return safe(RIFT_PEARL_COOLDOWN, 20); }
     public static int riftMobCooldown() { return safe(RIFT_MOB_COOLDOWN, 100); }
