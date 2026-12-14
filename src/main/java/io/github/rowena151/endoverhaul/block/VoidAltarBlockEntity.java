@@ -62,6 +62,10 @@ public class VoidAltarBlockEntity extends BlockEntity {
             player.displayClientMessage(Component.translatable("message.endoverhaul.altar.spent"), true);
             return;
         }
+        if (stack.getCount() > 1) { // one use enchants one item, never a whole stack
+            player.displayClientMessage(Component.translatable("message.endoverhaul.altar.one"), true);
+            return;
+        }
         Holder<Enchantment> e = holder();
         if (e == null) {
             e = pick(level, stack, level.random);

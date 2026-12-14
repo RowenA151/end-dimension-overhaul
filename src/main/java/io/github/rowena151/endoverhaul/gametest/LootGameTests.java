@@ -137,6 +137,9 @@ public class LootGameTests {
         ItemStack stick = new ItemStack(Items.STICK);
         altar.use(level, p, stick);
         h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, false);
+        ItemStack two = new ItemStack(Items.DIAMOND_SWORD, 2);
+        altar.use(level, p, two);
+        h.assertTrue(two.getEnchantments().isEmpty(), "a stack of two was enchanted at once");
         ItemStack bow = new ItemStack(Items.BOW);
         altar.use(level, p, bow);
         h.assertTrue(!bow.getEnchantments().isEmpty(), "the worn altar gave the bow nothing");
