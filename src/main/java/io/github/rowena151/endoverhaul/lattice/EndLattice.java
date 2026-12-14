@@ -14,6 +14,14 @@ public final class EndLattice {
         return BY_SEED.computeIfAbsent(seed, s -> new ClusterLattice(s, EndOverhaulConfig.lattice()));
     }
 
+    private static final ConcurrentHashMap<Long, LatticeGates> GATES = new ConcurrentHashMap<>();
+
+    /** The Lattice Gates for a world seed (thread safe; world gen and travel share it). */
+    public static LatticeGates gates(long seed) {
+        return GATES.computeIfAbsent(seed, s -> new LatticeGates(forSeed(s), EndOverhaulConfig.latticeRegion(),
+                EndOverhaulConfig.latticeClearance(), EndOverhaulConfig.latticeJitter(), 29_000_000));
+    }
+
     public static ClusterLattice get(MinecraftServer server) {
         return forSeed(server.getWorldData().worldGenOptions().seed());
     }

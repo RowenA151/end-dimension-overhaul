@@ -61,6 +61,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
     private static final ModConfigSpec.BooleanValue RELAY_COMMUNAL;
+    private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
+            LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
+    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -326,6 +329,21 @@ public final class EndOverhaulConfig {
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
         RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
         b.pop();
+
+        b.comment("Lattice Gates and the Lattice (docs/07). Distances are End blocks.").push("lattice");
+        LATTICE_REGION = b.comment("At most one Lattice Gate per square region this wide (rounded down to a multiple of 16).").defineInRange("gateRegion", 48000, 4096, 1000000);
+        LATTICE_CLEARANCE = b.comment("A gate keeps this far from every domain's edge.").defineInRange("gateClearance", 10000, 0, 100000);
+        LATTICE_JITTER = b.comment("How far a gate may wander from the point where four clusters meet.").defineInRange("gateJitter", 3000, 0, 20000);
+        LATTICE_FLOOR = b.comment("Height of a gate island's floor.").defineInRange("gateFloorY", 64, 0, 200);
+        LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a gate before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
+        LATTICE_SPEED = b.comment("Top speed in the Lattice, End blocks a second.").defineInRange("maxSpeed", 1024, 16, 100000);
+        LATTICE_ACCEL = b.comment("Seconds of looking at a gate to reach top speed.").defineInRange("accelSeconds", 4.0, 0.1, 120.0);
+        LATTICE_DECEL = b.comment("Seconds of looking away to stop from top speed.").defineInRange("decelSeconds", 2.0, 0.1, 120.0);
+        LATTICE_AIM = b.comment("Degrees either side of the gaze within which a gate's constellation is aimed at.").defineInRange("aimDegrees", 6.0, 0.5, 45.0);
+        LATTICE_ARRIVE = b.comment("Passing within this many blocks of a gate arrives there.").defineInRange("arrive", 64, 4, 10000);
+        LATTICE_SIGHT = b.comment("Gates this close are visible on entry.").defineInRange("sight", 120000, 1000, 10000000);
+        LATTICE_FAR_SIGHT = b.comment("At speed, gates ahead resolve out to this far.").defineInRange("farSight", 400000, 1000, 10000000);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -499,6 +517,20 @@ public final class EndOverhaulConfig {
     public static int relayCommunalStacks() { return safe(RELAY_COMMUNAL_STACKS, 27); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
+    public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
+    public static int latticeClearance() { return safe(LATTICE_CLEARANCE, 10000); }
+    public static int latticeJitter() { return safe(LATTICE_JITTER, 3000); }
+    public static int latticeFloorY() { return safe(LATTICE_FLOOR, 64); }
+    public static int latticePortalTicks() { return safe(LATTICE_PORTAL_TICKS, 20); }
+    public static int latticeArrive() { return safe(LATTICE_ARRIVE, 64); }
+    public static int latticeSight() { return safe(LATTICE_SIGHT, 120000); }
+    public static int latticeFarSight() { return safe(LATTICE_FAR_SIGHT, 400000); }
+    /** Navigation tuning per tick: top speed 1,024 blocks a second is 51.2 a tick. */
+    public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {
+        double top = safe(LATTICE_SPEED, 1024) / 20.0;
+        return new io.github.rowena151.endoverhaul.lattice.LatticeNav.Params(top, top / (20 * safeD(LATTICE_ACCEL, 4.0)),
+                top / (20 * safeD(LATTICE_DECEL, 2.0)), safeD(LATTICE_AIM, 6.0), latticeArrive());
+    }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }

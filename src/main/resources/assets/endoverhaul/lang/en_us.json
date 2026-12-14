@@ -134,5 +134,6 @@
   "message.endoverhaul.relay.out.fallen": "Left behind in the fallen domain's Relay (%s of %s left)",
   "message.endoverhaul.relay.empty.own": "Your Relay is empty",
   "message.endoverhaul.relay.empty.domain": "The domain's Relay is empty",
-  "message.endoverhaul.relay.hands": "Your hands and pack are full"
+  "message.endoverhaul.relay.hands": "Your hands and pack are full",
+  "block.endoverhaul.lattice_portal": "Lattice Gate"
 }

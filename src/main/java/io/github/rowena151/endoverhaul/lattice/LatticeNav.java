@@ -1,0 +1,78 @@
+package io.github.rowena151.endoverhaul.lattice;
+
+import java.util.List;
+
+/**
+ * Gaze navigation in the Lattice (docs/07), pure: the traveller never moves, a virtual End position does. Looking
+ * toward a gate's constellation accelerates the position toward it; looking elsewhere coasts and slows. Passing within
+ * {@code arrive} blocks of the gate looked at (or of any gate, once slowed below a quarter of top speed) arrives there;
+ * the gate entered by only counts once the traveller has left it.
+ */
+public final class LatticeNav {
+    private LatticeNav() {}
+
+    /** Tuning, in End blocks and ticks. */
+    public record Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive) {}
+
+    /** The traveller's virtual state. {@code entry} is the gate they came in by. */
+    public record State(double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ) {
+        public static State at(LatticeGates.Gate entry) {
+            return new State(entry.x() + 0.5, entry.z() + 0.5, 0, 0, 0, false, entry.x(), entry.z());
+        }
+    }
+
+    public record Step(State state, LatticeGates.Gate arrived, LatticeGates.Gate aimed) {}
+
+    /** The gate the gaze (Minecraft yaw, degrees) points at within the aim cone, nearest bearing first; or null. */
+    public static LatticeGates.Gate aim(State s, float yaw, List<LatticeGates.Gate> visible, Params p) {
+        double lx = -Math.sin(Math.toRadians(yaw)), lz = Math.cos(Math.toRadians(yaw));
+        LatticeGates.Gate best = null;
+        double bestCos = Math.cos(Math.toRadians(p.aimDegrees()));
+        for (LatticeGates.Gate g : visible) {
+            double dx = g.x() + 0.5 - s.x(), dz = g.z() + 0.5 - s.z(), d = Math.sqrt(dx * dx + dz * dz);
+            if (d < 1e-6) continue;
+            double cos = (dx * lx + dz * lz) / d;
+            if (cos >= bestCos) {
+                bestCos = cos;
+                best = g;
+            }
+        }
+        return best;
+    }
+
+    /** One tick. {@code pitch} beyond 60° (looking up at the Eye or down) never steers. */
+    public static Step step(State s, float yaw, float pitch, List<LatticeGates.Gate> visible, Params p) {
+        LatticeGates.Gate aimed = Math.abs(pitch) > 60 ? null : aim(s, yaw, visible, p);
+        double dirX = s.dirX(), dirZ = s.dirZ(), speed;
+        if (aimed != null) {
+            double dx = aimed.x() + 0.5 - s.x(), dz = aimed.z() + 0.5 - s.z(), d = Math.sqrt(dx * dx + dz * dz);
+            dirX = dx / d;
+            dirZ = dz / d;
+            speed = Math.min(p.maxSpeed(), s.speed() + p.accel());
+        } else speed = Math.max(0, s.speed() - p.decel());
+        double nx = s.x() + dirX * speed, nz = s.z() + dirZ * speed;
+        boolean left = s.leftEntry() || Math.hypot(nx - s.entryX() - 0.5, nz - s.entryZ() - 0.5) > p.arrive() * 2;
+        LatticeGates.Gate arrived = null;
+        double bestD = Double.MAX_VALUE;
+        for (LatticeGates.Gate g : visible) {
+            boolean entry = g.x() == s.entryX() && g.z() == s.entryZ();
+            if (entry && !left) continue;
+            // At speed a traveller streams past gates they are not looking at; slowed down, any gate takes them.
+            if (g != aimed && !g.equals(aimed) && speed > p.maxSpeed() / 4) continue;
+            double d = segmentDistance(s.x(), s.z(), nx, nz, g.x() + 0.5, g.z() + 0.5);
+            if (d <= p.arrive() && d < bestD) {
+                bestD = d;
+                arrived = g;
+            }
+        }
+        return new Step(new State(nx, nz, dirX, dirZ, speed, left, s.entryX(), s.entryZ()), arrived, aimed);
+    }
+
+    /** Distance from (px, pz) to the segment (ax, az)–(bx, bz). */
+    public static double segmentDistance(double ax, double az, double bx, double bz, double px, double pz) {
+        double vx = bx - ax, vz = bz - az, len2 = vx * vx + vz * vz;
+        double t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / len2));
+        double cx = ax + vx * t - px, cz = az + vz * t - pz;
+        return Math.sqrt(cx * cx + cz * cz);
+    }
+}

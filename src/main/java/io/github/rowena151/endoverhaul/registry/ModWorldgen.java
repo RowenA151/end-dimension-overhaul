@@ -24,6 +24,9 @@ public final class ModWorldgen {
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
             PLACEMENTS.register("cluster", () -> () -> ClusterStructurePlacement.CODEC);
 
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement>> LATTICE_GATE_PLACEMENT =
+            PLACEMENTS.register("lattice_gate", () -> () -> io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement.CODEC);
+
     public static void register(IEventBus bus) {
         DENSITY_TYPES.register(bus);
         PLACEMENTS.register(bus);
