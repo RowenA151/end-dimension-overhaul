@@ -418,3 +418,20 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Each city's frame leads to that city's own cold room, one of three designs. A room has a single door back to the city, a mural on the far wall (the First leaving by the frame, a dragon over the island, or one kneeling at a well), columns and a chest. The chest has a 12% chance of a Potion of Dimensional Phase and a 30% chance of its parts (chorus fruit, a Void Tears bottle or nether wart), plus sculk, candles and bones, and rarely an Echo Shard.
 - A pocket is End-tier. Phase down measures from the End position above where you came in, so from a city room you land in the Overworld right above the city. Spatial Anchoring keeps the End-tier X and Z, so from a city room it lands eight times farther out. That follows from its rule, and is left as is.
 - Shots: research/m5-dead-lattice-2026-12-14/.
+
+## Build decisions, 2026-12-14 (M6 step 36a, the biome layer; calls made by Claude)
+- Step 36 ships in slices. 36a is the biome layer; the creatures (Drifter first, then Grazers, Wyrms and Endermites), Domain Coral and the Stabilised Chorus plant follow.
+- The End's biome source is now `endoverhaul:cluster_biomes`, which picks a biome by distance from the nearest domain edge (the least of distance minus radius over the neighbouring clusters, since domains differ in size):
+  - Chorus Grove: inside a domain.
+  - First Margin: within `biomes.marginWidth` (60 Overworld blocks, 480 in the End) either side of the edge.
+  - End Wastes: from there out.
+  - Void Kelp Forest: past `biomes.deepWastes` (600 Overworld blocks past the edge).
+- What each biome looks like:
+  - Grove: dense chorus, and the fog closes to `biomes.groveFogDistance` (48 blocks) for reduced visibility.
+  - Margin: vanilla's sparse chorus.
+  - Wastes: nothing grows.
+  - Kelp forest: strands of Void Tendril (a new hanging block; shears collect it) hang under the islands.
+  - Fog colour runs from warm purple in the Grove to cold grey-blue in the Wastes and deep teal in the Kelp Forest.
+- Existing structures keep spawning: all four biomes are in `#minecraft:is_end` and `#minecraft:has_structure/end_city`, and the three outer ones are in `#c:is_outer_end_island`, for other End mods. End cities can now appear in any of the four.
+- The biome layer is fixed per world: changing either distance after a world exists leaves seams.
+- Shots: research/m6-biomes-2026-12-14/.

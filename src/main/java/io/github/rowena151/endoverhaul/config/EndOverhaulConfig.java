@@ -69,7 +69,7 @@ public final class EndOverhaulConfig {
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
-            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING;
+            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
@@ -412,6 +412,13 @@ public final class EndOverhaulConfig {
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
         ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
         b.pop();
+        b.comment("The biome layer (docs/11): biomes by distance from the nearest domain's edge, in Overworld blocks (x8 in the End)")
+                .push("biomes");
+        BIOME_MARGIN = b.comment("Half-width of the First Margin band either side of a domain's edge.").defineInRange("marginWidth", 60, 0, 10000);
+        BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
+                .defineInRange("deepWastes", 600, 1, 100000);
+        GROVE_FOG = b.comment("How far you can see inside a Chorus Grove, blocks (reduced visibility).").defineInRange("groveFogDistance", 48, 8, 1024);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
@@ -628,6 +635,9 @@ public final class EndOverhaulConfig {
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
+    public static int biomeMargin() { return safe(BIOME_MARGIN, 60); }
+    public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
+    public static int groveFogDistance() { return safe(GROVE_FOG, 48); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
     public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
     public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }

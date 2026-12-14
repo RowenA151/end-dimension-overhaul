@@ -27,8 +27,31 @@ public final class ModWorldgen {
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement>> LATTICE_GATE_PLACEMENT =
             PLACEMENTS.register("lattice_gate", () -> () -> io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement.CODEC);
 
+    public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, EndOverhaul.MODID);
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>, MapCodec<io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource>> CLUSTER_BIOMES =
+            BIOME_SOURCES.register("cluster_biomes", () -> io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource.CODEC);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
+            FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.VoidTendrilBlock> VOID_TENDRIL = BLOCKS.register("void_tendril",
+            () -> new io.github.rowena151.endoverhaul.block.VoidTendrilBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_CYAN).noCollission().instabreak().noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.WEEPING_VINES).lightLevel(s -> 2)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> VOID_TENDRIL_ITEM = ITEMS.registerSimpleBlockItem(VOID_TENDRIL);
+
     public static void register(IEventBus bus) {
         DENSITY_TYPES.register(bus);
         PLACEMENTS.register(bus);
+        BIOME_SOURCES.register(bus);
+        FEATURES.register(bus);
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) e.accept(VOID_TENDRIL_ITEM.get());
+        });
     }
 }
