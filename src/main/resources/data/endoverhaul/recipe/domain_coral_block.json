@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "endoverhaul:domain_coral"
+    }
+  },
+  "result": {
+    "id": "endoverhaul:domain_coral_block",
+    "count": 1
+  }
+}

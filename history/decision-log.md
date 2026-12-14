@@ -490,3 +490,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Fate FALL: a Wyrm in a dead domain falls once its grace ends, with gravity on and its AI off. It dies where it lands, scattering 1 to 2 last scales. After 10 s of void it dies with nothing.
 - Wyrm-shadow phantoms: vanilla Phantoms, tagged, with half the health and bite, and 0.75 scale (the smaller hitbox). They appear only near fed Wyrms (a 25% chance every 30 s per player, at most 2 within 48 blocks), never within 32 blocks of a tamed cat, and never on Peaceful. Each membrane a shadow would drop is kept with 50% chance.
 - Deferred art: the Wyrm is a code stand-in (a horned head and six tapering segments in a serpentine wave, about 3 blocks long, research/m6-wyrm-2026-12-14/). The shadows keep the vanilla phantom texture until the art pass, which gives them a darker, translucent one.
+
+## 2026-12-14: step 36f, Domain Coral
+- Living Domain Coral (light 5) grows on End Stone only. In a fed spot (an active domain or a Heart's zone) it spreads by random tick (4%, four times as fast within 8 blocks of a breath cloud) and stops where 8 coral already grow within 3 blocks, so it forms patches, not carpets. Light stays low so the End's monster spawning isn't choked.
+- A bottle of dragon's breath cultivates one new coral (the bottle comes back). A Phantom Membrane makes three surge. Coral that isn't fed takes neither.
+- Bleaching: in a dead domain, coral bleaches 2 days after the clear at the Eyrie, and up to a further 5 minutes toward the edge (outward). Coral anywhere unfed (Wastes, another dimension) bleaches at once. Bleached coral in a fed spot slowly wakes (1% per random tick, four times as fast by breath): the regrowth after a resummon.
+- Drops: living coral gives 1 to 2 Coral Dust (Silk Touch gives the coral itself). Bleached coral drops itself (decorative). 4 coral craft a glowing Domain Coral Block (light 12).
+- Coral Dust: a triple-charged Ascent plus Dust gives the longest Ascent (4x, never below the triple charge). The spec's "breath linger on splash potions" is deferred.
+- World gen: one patch of up to 6 per chunk, with a 50% chance at the Eyrie falling to 4% at the domain edge (the same per-chunk roll as Chain Posts), every coral inside the domain.
+- Deferred art: generated stand-in textures.

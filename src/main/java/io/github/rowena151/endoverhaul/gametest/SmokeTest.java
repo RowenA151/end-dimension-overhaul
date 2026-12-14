@@ -1042,6 +1042,28 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("Domain Coral grows in patches on the End Stone around the Eyrie", () -> {
+            var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var gc = gl.cluster(0, 0);
+            int ge = gl.settings().endScale();
+            int x0 = gc.centerX() * ge, z0 = gc.centerZ() * ge;
+            int coral = 0, patches = 0;
+            var block = io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL.get();
+            for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) {
+                var ch = end.getChunk((x0 >> 4) + cx, (z0 >> 4) + cz);
+                int before = coral;
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                    int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                    var at = new BlockPos(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
+                    if (ch.getBlockState(at).is(block)) {
+                        coral++;
+                        require(end.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.END_STONE), "coral off End Stone at " + at);
+                    }
+                }
+                if (coral > before) patches++;
+            }
+            require(patches >= 3, "only " + patches + " coral patches (" + coral + " coral) in the 81 chunks around the Eyrie");
+        }));
         add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
             var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
