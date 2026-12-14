@@ -270,6 +270,12 @@ public final class ClientTour {
         String end = "execute in minecraft:the_end ";
         STOPS.add(new Stop("biome-grove-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 120 " + gz), 200));
         STOPS.add(new Stop("biome-grove", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~3 ~ 30 10"), 100));
+        // A herd of Breath Grazers over the grove (the final model), held still for the camera, one feeding in a cloud.
+        String g = end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon endoverhaul:breath_grazer ";
+        STOPS.add(new Stop("biome-grove-grazer", List.of(g + "~3 ~4 ~6 {PersistenceRequired:1b,NoAI:1b,Rotation:[200f,0f]}", g + "~-2 ~5 ~9 {PersistenceRequired:1b,NoAI:1b,Rotation:[160f,0f]}",
+                g + "~6 ~6 ~12 {PersistenceRequired:1b,NoAI:1b,Rotation:[120f,0f]}",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~5 ~ 0 10"), 100));
+        STOPS.add(new Stop("biome-grove-grazer-close", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~6 ~6 ~2 facing ~3 ~5 ~6"), 60));
         var rnd = new java.util.Random(11);
         for (int i = 0; i < 20000; i++) {
             int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;

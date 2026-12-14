@@ -75,6 +75,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE;
+    private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
+            GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD;
+    private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -437,6 +440,18 @@ public final class EndOverhaulConfig {
         MITE_POTION = b.comment("Chance a Phase or Spatial Anchoring jump leaves an Endermite where the drinker left.").defineInRange("potionChance", 0.1, 0.0, 1.0);
         MITE_LURE = b.comment("Blocks within which an Endermite goes after a thrown Ender Pearl.").defineInRange("lureRange", 16, 0, 64);
         b.pop();
+        b.comment("Breath Grazers (bestiary sphere 3): filter feeders of active domains. Their death outside a domain is in domain.fates").push("grazers");
+        GRAZER_EXHALE = b.comment("Ticks a Grazer feeds in a breath cloud before it breathes out a new one.").defineInRange("exhaleTicks", 1200, 20, 72000);
+        GRAZER_CAP_FACTOR = b.comment("Grazers may breathe clouds up to this many times the usual breath cap around them.").defineInRange("cloudCapFactor", 2, 1, 16);
+        GRAZER_BOTTLE = b.comment("Ticks before a Grazer drawn from with a glass bottle gives breath again.").defineInRange("bottleCooldown", 2400, 0, 72000);
+        GRAZER_SEEK = b.comment("Blocks within which a Grazer drifts to a breath cloud.").defineInRange("seekRange", 32, 4, 128);
+        GRAZER_INTERVAL = b.comment("Ticks between spawn attempts per player in an active domain.").defineInRange("spawnInterval", 200, 1, 72000);
+        GRAZER_BASE_CAP = b.comment("Grazers within spawnRange of a player in a freshly (re)summoned domain (0 turns spawning off).").defineInRange("baseCap", 2, 0, 64);
+        GRAZER_PER_DAY = b.comment("Extra Grazers allowed per Minecraft day the domain has stood: density reads its age.").defineInRange("capPerDay", 0.5, 0.0, 64.0);
+        GRAZER_MAX_CAP = b.comment("Most Grazers within spawnRange of a player in the oldest domains.").defineInRange("maxCap", 8, 0, 64);
+        GRAZER_RANGE = b.comment("Blocks around a player where Grazers are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 48, 16, 128);
+        GRAZER_HERD = b.comment("Most Grazers in one spawned herd.").defineInRange("herdSize", 3, 1, 8);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
@@ -771,4 +786,14 @@ public final class EndOverhaulConfig {
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
     public static int miteLureRange() { return safe(MITE_LURE, 16); }
+    public static int grazerExhaleTicks() { return safe(GRAZER_EXHALE, 1200); }
+    public static int grazerCloudCapFactor() { return safe(GRAZER_CAP_FACTOR, 2); }
+    public static int grazerBottleCooldown() { return safe(GRAZER_BOTTLE, 2400); }
+    public static int grazerSeekRange() { return safe(GRAZER_SEEK, 32); }
+    public static int grazerInterval() { return safe(GRAZER_INTERVAL, 200); }
+    public static int grazerBaseCap() { return safe(GRAZER_BASE_CAP, 2); }
+    public static double grazerCapPerDay() { return safeD(GRAZER_PER_DAY, 0.5); }
+    public static int grazerMaxCap() { return safe(GRAZER_MAX_CAP, 8); }
+    public static int grazerRange() { return safe(GRAZER_RANGE, 48); }
+    public static int grazerHerd() { return safe(GRAZER_HERD, 3); }
 }
