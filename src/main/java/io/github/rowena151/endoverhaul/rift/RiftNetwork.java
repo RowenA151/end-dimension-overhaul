@@ -62,6 +62,10 @@ public final class RiftNetwork {
         final boolean[] travelled = new boolean[2];
         /** For pre-placed satellite-to-Eyrie pairs: "i,j,k" of the satellite, else null. */
         String lattice;
+        /** A lattice pair one of whose halves was ever mined: a player has taken it up, so a resummon leaves it lit. */
+        boolean taken;
+        /** A lattice pair lit with a Trial Key: the key's reward, which a resummon leaves lit. */
+        boolean keyed;
 
         Pair(UUID id) {
             this.id = id;
@@ -98,6 +102,14 @@ public final class RiftNetwork {
         /** Travelled both ways: the link never shuts off again (docs/06, Permanence). */
         public boolean permanent() {
             return travelled[0] && travelled[1];
+        }
+
+        public boolean taken() {
+            return taken;
+        }
+
+        public boolean keyed() {
+            return keyed;
         }
     }
 
@@ -232,6 +244,7 @@ public final class RiftNetwork {
         if (h.placed == null) return Result.no(Refusal.NOT_PLACED);
         if (p.chained) return Result.no(Refusal.CHAINED);
         h.placed = null;
+        if (p.lattice != null) p.taken = true;
         if (h.moves >= moveLimit) h.broken = true;
         return Result.ok(looseOf(p, side));
     }
@@ -298,10 +311,28 @@ public final class RiftNetwork {
         to.everPlaced = true;
     }
 
+    /** A Trial Key lights the link: unchained, and kept lit through any resummon. */
+    public boolean unlockWithKey(UUID id) {
+        if (!unchain(id)) return false;
+        pairs.get(id).keyed = true;
+        return true;
+    }
+
     public boolean unchain(UUID id) {
         Pair p = pairs.get(id);
         if (p == null || !p.chained) return false;
         p.chained = false;
+        return true;
+    }
+
+    /**
+     * A resummon re-chains a lit lattice link (docs/06, Permanence): unless it was travelled both ways, lit with a
+     * Trial Key, or a player has taken one of its halves up. Returns whether it changed.
+     */
+    public boolean chain(UUID id) {
+        Pair p = pairs.get(id);
+        if (p == null || p.lattice == null || p.chained || p.permanent() || p.taken || p.keyed) return false;
+        p.chained = true;
         return true;
     }
 
@@ -342,7 +373,9 @@ public final class RiftNetwork {
         h.broken = broken;
     }
 
-    public static void restorePair(Pair p, int generation, String tuning, boolean chained, boolean t0, boolean t1, String lattice) {
+    public static void restorePair(Pair p, int generation, String tuning, boolean chained, boolean t0, boolean t1, String lattice, boolean taken, boolean keyed) {
+        p.taken = taken;
+        p.keyed = keyed;
         p.generation = generation;
         p.tuning = tuning;
         p.chained = chained;

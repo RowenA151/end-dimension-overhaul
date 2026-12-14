@@ -51,6 +51,8 @@ public final class RiftRegistry extends SavedData {
             t.putBoolean("chained", p.chained());
             t.putBoolean("travelled0", p.travelled(0));
             t.putBoolean("travelled1", p.travelled(1));
+            t.putBoolean("taken", p.taken());
+            t.putBoolean("keyed", p.keyed());
             if (p.lattice() != null) t.putString("lattice", p.lattice());
             for (int s = 0; s < 2; s++) {
                 RiftNetwork.Half h = p.half(s);
@@ -79,7 +81,8 @@ public final class RiftRegistry extends SavedData {
             UUID id = t.getUUID("id");
             RiftNetwork.Pair p = r.network.restore(id);
             RiftNetwork.restorePair(p, t.getInt("generation"), t.getString("tuning"), t.getBoolean("chained"),
-                    t.getBoolean("travelled0"), t.getBoolean("travelled1"), t.contains("lattice") ? t.getString("lattice") : null);
+                    t.getBoolean("travelled0"), t.getBoolean("travelled1"), t.contains("lattice") ? t.getString("lattice") : null,
+                    t.getBoolean("taken"), t.getBoolean("keyed"));
             for (int s = 0; s < 2; s++) {
                 CompoundTag ht = t.getCompound("half" + s);
                 RiftNetwork.Place at = ht.contains("dim")
