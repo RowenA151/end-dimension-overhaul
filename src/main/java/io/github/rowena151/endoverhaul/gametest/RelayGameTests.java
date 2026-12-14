@@ -30,18 +30,19 @@ public class RelayGameTests {
     @GameTest(template = "empty5")
     public static void aRelayPoolIsLastInFirstOutAndRefusesWhenFull(GameTestHelper h) {
         SimpleContainer c = new SimpleContainer(27);
-        RelayPool.deposit(c, new ItemStack(Items.DIAMOND, 3), 3);
-        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 2), 3);
-        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 5), 3);
+        java.util.List<Integer> o = new java.util.ArrayList<>();
+        RelayPool.deposit(c, new ItemStack(Items.DIAMOND, 3), 3, o);
+        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 2), 3, o);
+        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 5), 3, o);
         h.assertTrue(RelayPool.used(c, 3) == 2, "a matching stack did not merge onto the top");
         ItemStack big = new ItemStack(Items.STONE, 64);
-        RelayPool.deposit(c, big, 3);
+        RelayPool.deposit(c, big, 3, o);
         ItemStack more = new ItemStack(Items.DIRT, 8);
-        h.assertTrue(RelayPool.deposit(c, more, 3) == 0 && more.getCount() == 8, "a full pool took more");
-        h.assertTrue(RelayPool.take(c, 3).is(Items.STONE), "the most recent deposit did not come out first");
-        ItemStack em = RelayPool.take(c, 3);
+        h.assertTrue(RelayPool.deposit(c, more, 3, o) == 0 && more.getCount() == 8, "a full pool took more");
+        h.assertTrue(RelayPool.take(c, 3, o).is(Items.STONE), "the most recent deposit did not come out first");
+        ItemStack em = RelayPool.take(c, 3, o);
         h.assertTrue(em.is(Items.EMERALD) && em.getCount() == 7, "the emeralds came out wrong: " + em);
-        h.assertTrue(RelayPool.take(c, 3).is(Items.DIAMOND) && RelayPool.take(c, 3).isEmpty(), "the pool did not empty in order");
+        h.assertTrue(RelayPool.take(c, 3, o).is(Items.DIAMOND) && RelayPool.take(c, 3, o).isEmpty(), "the pool did not empty in order");
         h.succeed();
     }
 
@@ -73,6 +74,28 @@ public class RelayGameTests {
         bot.setShiftKeyDown(true);
         bot.gameMode.useItemOn(bot, h.getLevel(), bot.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(bot.getMainHandItem().is(Items.DIAMOND), "a machine fake player used a Relay");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aHandArrangedEnderChestStillGivesBackTheLatestDeposit(GameTestHelper h) {
+        SimpleContainer c = new SimpleContainer(27);
+        java.util.List<Integer> o = new java.util.ArrayList<>();
+        c.setItem(26, new ItemStack(Items.GOLD_BLOCK)); // put there by hand at an ender chest
+        c.setItem(3, new ItemStack(Items.IRON_BLOCK));
+        RelayPool.deposit(c, new ItemStack(Items.DIRT, 5), 27, o);
+        ItemStack out = RelayPool.take(c, 27, o);
+        h.assertTrue(out.is(Items.DIRT) && out.getCount() == 5, "got " + out + " back instead of the dirt just put in");
+        RelayPool.deposit(c, new ItemStack(Items.CLAY_BALL), 27, o);
+        RelayPool.deposit(c, new ItemStack(Items.FLINT), 27, o);
+        int flintSlot = o.get(o.size() - 1);
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.FLINT), "the flint did not come back first");
+        c.setItem(flintSlot, new ItemStack(Items.DIAMOND_SWORD)); // put by hand into the slot just emptied
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.CLAY_BALL), "a hand-placed item was taken for the latest deposit");
+        RelayPool.deposit(c, new ItemStack(Items.DIRT, 2), 27, o);
+        RelayPool.deposit(c, new ItemStack(Items.SAND, 2), 27, o);
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.SAND) && RelayPool.take(c, 27, o).is(Items.DIRT), "deposits did not come back newest first");
+        h.assertTrue(RelayPool.take(c, 27, o).is(Items.GOLD_BLOCK), "with no deposits left, the highest slot did not come next");
         h.succeed();
     }
 

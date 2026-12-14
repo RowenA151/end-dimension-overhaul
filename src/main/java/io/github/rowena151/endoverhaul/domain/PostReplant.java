@@ -113,7 +113,9 @@ public final class PostReplant {
     private static boolean natural(ServerLevel end, BlockPos ground) {
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) {
-                var s = end.getBlockState(ground.offset(dx, 0, dz));
+                BlockPos q = ground.offset(dx, 0, dz);
+                if (!end.hasChunk(q.getX() >> 4, q.getZ() >> 4)) return false; // never load a neighbour to look
+                var s = end.getBlockState(q);
                 if (dx == 0 && dz == 0 ? !s.is(Blocks.END_STONE) : !(s.is(Blocks.END_STONE) || s.isAir())) return false;
             }
         return true;

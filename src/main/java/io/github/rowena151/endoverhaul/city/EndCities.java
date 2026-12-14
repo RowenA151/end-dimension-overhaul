@@ -186,7 +186,7 @@ public final class EndCities {
         BlockPos at = templatePos.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(settings, ALTAR_LOCAL));
         var box = settings.getBoundingBox();
         if (box != null && !box.isInside(at)) return;
-        if (!EndOverhaulConfig.cityAltars()) return;
+        if (!EndOverhaulConfig.cityAltars() || !level.getBlockState(at).isAir()) return; // only ever into the floor's open middle
         level.setBlock(at, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get().defaultBlockState(), 2);
         if (state != CityState.DOMAIN || !(level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity altar)) return;
         var tag = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)

@@ -35,7 +35,7 @@ public final class ModEnchanting {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredBlock<CrackedVaultBlock> CRACKED_VAULT = BLOCKS.register("cracked_vault",
-            () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(50.0F)
+            () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0F, 3600000.0F)
                     .noLootTable().sound(SoundType.VAULT).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRACKED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_VAULT);
 

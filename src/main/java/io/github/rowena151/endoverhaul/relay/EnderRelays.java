@@ -73,6 +73,10 @@ public final class EnderRelays {
         return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).pool(t.cell()) : p.getEnderChestInventory();
     }
 
+    private static java.util.List<Integer> order(ServerLevel level, Player p, Target t) {
+        return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).order(t.cell()) : p.getData(ModRelay.PERSONAL_ORDER);
+    }
+
     private static String whose(Target t) {
         return t.scope() == Scope.COMMUNAL ? "domain" : "own";
     }
@@ -82,7 +86,7 @@ public final class EnderRelays {
         Target t = scopeAt(level, pos);
         if (t.scope() == Scope.FALLEN) t = Target.PERSONAL; // a fallen domain's Relays are personal
         Container c = pool(level, p, t);
-        int cap = cap(t), moved = RelayPool.deposit(c, stack, cap);
+        int cap = cap(t), moved = RelayPool.deposit(c, stack, cap, order(level, p, t));
         String key = moved == 0 ? "full" : stack.isEmpty() ? "in" : "partly";
         p.displayClientMessage(Component.translatable("message.endoverhaul.relay." + key + "." + whose(t), RelayPool.used(c, cap), cap), true);
         if (moved > 0) level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
@@ -93,20 +97,23 @@ public final class EnderRelays {
     public static int retrieve(ServerLevel level, BlockPos pos, Player p) {
         Target t = scopeAt(level, pos);
         Container c;
+        java.util.List<Integer> order;
         int cap;
         String from;
         Container left = t.scope() == Scope.FALLEN ? CommunalRelays.get(level.getServer()).peek(t.cell()) : null;
         if (left != null && RelayPool.top(left, CommunalRelays.SLOTS) >= 0) { // what the fallen domain left in common
             c = left;
+            order = CommunalRelays.get(level.getServer()).order(t.cell());
             cap = CommunalRelays.SLOTS;
             from = "fallen";
         } else {
             if (t.scope() == Scope.FALLEN) t = Target.PERSONAL;
             c = pool(level, p, t);
+            order = order(level, p, t);
             cap = cap(t);
             from = whose(t);
         }
-        int slot = RelayPool.top(c, c.getContainerSize()); // a lowered cap limits deposits, never takes
+        int slot = RelayPool.latest(c, c.getContainerSize(), order); // a lowered cap limits deposits, never takes
         if (slot < 0) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.empty." + from), true);
             return 0;
@@ -125,6 +132,7 @@ public final class EnderRelays {
         }
         if (given > 0) {
             c.setItem(slot, top.copyWithCount(top.getCount() - given));
+            if (c.getItem(slot).isEmpty()) RelayPool.forget(order, slot);
             c.setChanged();
         }
         if (given == 0) {
