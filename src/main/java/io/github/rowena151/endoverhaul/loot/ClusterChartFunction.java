@@ -14,7 +14,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import io.github.rowena151.endoverhaul.mixin.MapItemSavedDataInvoker;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
@@ -54,7 +57,12 @@ public class ClusterChartFunction extends LootItemConditionalFunction {
     public static ItemStack chart(ServerLevel level, double x, double z) {
         ClusterLattice l = EndLattice.get(level.getServer());
         Cluster c = l.nearestCluster(x, z);
-        ItemStack map = MapItem.create(level, c.centerX(), c.centerZ(), (byte) 4, true, true);
+        // Centered exactly on the stronghold (vanilla would snap to its 2,048-block grid and drop satellites off the
+        // edge). Scale 4 shows ±1,008 blocks of markers, more than a domain's radius.
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        MapId id = level.getFreeMapId();
+        level.setMapData(id, MapItemSavedDataInvoker.endoverhaul$create(c.centerX(), c.centerZ(), (byte) 4, true, true, false, Level.OVERWORLD));
+        map.set(DataComponents.MAP_ID, id);
         MapItem.renderBiomePreviewMap(level, map);
         MapItemSavedData.addTargetDecoration(map, new BlockPos(c.centerX(), 0, c.centerZ()), "eyrie", MapDecorationTypes.TARGET_X);
         for (Satellite s : c.satellites())

@@ -139,6 +139,38 @@ public final class SmokeTest {
             require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "frame landed at " + t.pos() + ", room at " + x + "," + z);
         }));
 
+        add.accept(new Check("every spawn-cluster satellite has its ruin frame and its arrival room", () -> {
+            List<String> missing = new ArrayList<>();
+            for (Satellite s : spawn.satellites()) {
+                if (frameY(ow, s.x(), s.z()) < 0) missing.add("ruin " + s.index() + " at " + s.x() + "," + s.z());
+                int n = returnPortals(end, s.x() * e, s.z() * e);
+                if (n != 4) missing.add("arrival room " + s.index() + " at " + s.x() * e + "," + s.z() * e + " (" + n + " portal blocks)");
+            }
+            require(missing.isEmpty(), "missing: " + missing);
+        }));
+        add.accept(new Check("the Eyrie has a lit return frame where the stronghold's portal lands", () -> {
+            int x = spawn.centerX() * e, z = spawn.centerZ() * e;
+            int n = returnPortals(end, x, z);
+            require(n == 4, n + " return portal blocks at the Eyrie " + x + "," + z);
+            var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(ow, end, net.minecraft.world.entity.EntityType.ARMOR_STAND.create(ow),
+                    new net.minecraft.world.phys.Vec3(spawn.centerX() + 3.5, 30, spawn.centerZ() - 2.5), 1.0, true).orElseThrow();
+            require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "stronghold portal landed at " + t.pos() + ", Eyrie room at " + x + "," + z);
+        }));
+        add.accept(new Check("Cluster Chart is centered on the stronghold and marks it and every satellite", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            Cluster c = l.nearestCluster(s.x(), s.z());
+            var chart = io.github.rowena151.endoverhaul.loot.ClusterChartFunction.chart(ow, s.x(), s.z());
+            var data = net.minecraft.world.item.MapItem.getSavedData(chart, ow);
+            require(data != null && data.centerX == c.centerX() && data.centerZ == c.centerZ(),
+                    "chart centered at " + (data == null ? "nothing" : data.centerX + "," + data.centerZ) + ", stronghold at " + c.centerX() + "," + c.centerZ());
+            var decorations = chart.getOrDefault(net.minecraft.core.component.DataComponents.MAP_DECORATIONS,
+                    net.minecraft.world.item.component.MapDecorations.EMPTY).decorations();
+            require(decorations.size() == c.satellites().size() + 1, decorations.size() + " markers for " + c.satellites().size() + " satellites + stronghold");
+            // Markers vanilla can draw: within 63 map pixels (×16 blocks at scale 4) of the center.
+            for (var d : decorations.values())
+                require(Math.abs(d.x() - c.centerX()) <= 63 * 16 && Math.abs(d.z() - c.centerZ()) <= 63 * 16, "marker off the chart at " + d.x() + "," + d.z());
+        }));
+
         add.accept(new Check("void tears ocean fills the End below y 0", () -> {
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
@@ -167,8 +199,28 @@ public final class SmokeTest {
                 EndOverhaul.LOGGER.error("SMOKE FAIL: {}: {}", c.name(), t.getMessage());
             }
         }
-        EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed", pass, checks.size());
+        EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
         server.halt(false);
+    }
+
+    /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */
+    private static int frameY(ServerLevel ow, int x, int z) {
+        ow.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
+            if (ow.getBlockState(new BlockPos(x - 1, y, z)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) return y;
+        return -1;
+    }
+
+    /** Lit return-frame portal blocks around End point (x, z), where an arrival room's frame sits. */
+    private static int returnPortals(ServerLevel end, int x, int z) {
+        end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        end.getChunk((x + 5) >> 4, (z - 3) >> 4, ChunkStatus.FULL, true);
+        int portals = 0;
+        for (int dx = 0; dx <= 5; dx++)
+            for (int dz = -3; dz <= 2; dz++)
+                for (int y = 0; y < 200; y++)
+                    if (end.getBlockState(new BlockPos(x + dx, y, z + dz)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())) portals++;
+        return portals;
     }
 
     /** Highest non-air block in the column after full generation, or -1 if the column is empty. */

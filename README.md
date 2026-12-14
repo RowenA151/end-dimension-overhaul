@@ -10,7 +10,7 @@ A planned Minecraft Java Edition mod that rebuilds the End as a dimension to liv
 
 - `./gradlew build` builds `build/libs/endoverhaul-<version>.jar` and runs the unit tests.
 - `./gradlew runGameTestServer` runs the in-game tests on a headless server.
-- `./gradlew runSmokeTest` generates a fresh normal world (seed 20261214) and checks the End, strongholds and ruins.
+- `./gradlew runSmokeTest [-PsmokeSeed=N]` generates a fresh normal world (default seed 20261214) and checks the End, strongholds and ruins; `scripts/smoke-seeds.sh` runs it on the seven seeds CI uses.
 - `./gradlew runClient` / `runServer` to play. Use a **new world**: the End is replaced at world creation.
 
 What M0 + M1 give you in game: the vanilla End, dragon fight and ring strongholds are gone. Strongholds sit at cluster

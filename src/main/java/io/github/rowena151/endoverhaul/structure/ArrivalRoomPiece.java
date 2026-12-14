@@ -29,13 +29,24 @@ public class ArrivalRoomPiece extends BuildPiece {
     private static final BlockState BRICKS = Blocks.END_STONE_BRICKS.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    public ArrivalRoomPiece(BlockPos center, long seed) {
+    /** The Eyrie's room: just the lit return frame, no broken frame or chained portal half. */
+    private final boolean eyrie;
+
+    public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
                 new BoundingBox(center.getX() - R, center.getY() - 3, center.getZ() - R, center.getX() + R, center.getY() + 6, center.getZ() + R));
+        this.eyrie = eyrie;
     }
 
     public ArrivalRoomPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), tag);
+        this.eyrie = tag.getBoolean("eyrie");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
+        super.addAdditionalSaveData(ctx, tag);
+        tag.putBoolean("eyrie", eyrie);
     }
 
     @Override
@@ -62,6 +73,9 @@ public class ArrivalRoomPiece extends BuildPiece {
             set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
         }
         for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
+        set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        if (eyrie) return;
         // Broken frame in the south-west corner.
         set(-4, 1, 3, frame);
         set(-3, 1, 4, frame.setValue(ThresholdFrameBlock.SOCKET, true));
@@ -69,7 +83,5 @@ public class ArrivalRoomPiece extends BuildPiece {
         // The island's chained portal half (lit by a Trial Key once Rift Gates exist).
         set(-4, 1, -4, Blocks.CRYING_OBSIDIAN.defaultBlockState());
         fill(-4, 2, -4, -4, 4, -4, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
-        set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
-        set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
     }
 }

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.effect;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.travel.PositionalTravel;
 import java.util.Optional;
+import java.util.function.DoubleSupplier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -21,27 +22,26 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Potion of Dimensional Phase: shifts the drinker one dimension up (×8) or, sneaking, down (÷8). No portal.
- * Amplifier encodes the charge: 0 standard, 1 double (×16), 2 triple (×24), 3 half (×4). Shifting up from the top
- * of the hierarchy or down from the bottom fizzles; the potion is spent either way.
+ * Each charge is its own effect (standard, half, double, triple) so the tooltip names the charge instead of showing a
+ * potency numeral; the multiplier comes from config. Shifting up from the top of the hierarchy or down from the
+ * bottom fizzles; the potion is spent either way.
  */
 public class DimensionalPhaseEffect extends InstantenousMobEffect {
-    public DimensionalPhaseEffect() {
+    private final DoubleSupplier charge;
+
+    public DimensionalPhaseEffect(DoubleSupplier charge) {
         super(MobEffectCategory.NEUTRAL, 0x3A1466);
+        this.charge = charge;
     }
 
-    public static double charge(int amplifier) {
-        return switch (amplifier) {
-            case 1 -> 2.0;
-            case 2 -> 3.0;
-            case 3 -> 0.5;
-            default -> 1.0;
-        };
+    public double charge() {
+        return charge.getAsDouble();
     }
 
     @Override
     public void applyInstantenousEffect(@Nullable Entity source, @Nullable Entity indirect, LivingEntity target, int amplifier, double health) {
         if (!(target.level() instanceof ServerLevel from)) return;
-        shift(from, target, target.isShiftKeyDown() ? -1 : 1, charge(amplifier));
+        shift(from, target, target.isShiftKeyDown() ? -1 : 1, charge());
     }
 
     @Override

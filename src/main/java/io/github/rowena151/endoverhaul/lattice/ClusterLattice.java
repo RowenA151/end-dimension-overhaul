@@ -95,6 +95,32 @@ public final class ClusterLattice {
         return best;
     }
 
+    /**
+     * Whether chunk (chunkX, chunkZ), in a dimension at {@code scale} lattice blocks per Overworld block, holds a
+     * lattice point: a cluster center ({@code satellite < 0}) or that cluster's satellite number {@code satellite}.
+     * Satellites can lie outside their own cell (the spawn cluster's reach across the axes), so the 3×3 cells around
+     * the chunk are asked.
+     */
+    public boolean isPointChunk(int satellite, int scale, int chunkX, int chunkZ) {
+        long cellChunks = (long) settings.clusterSpacing() * scale >> 4;
+        int ci = (int) Math.floorDiv(chunkX, cellChunks), cj = (int) Math.floorDiv(chunkZ, cellChunks);
+        for (int di = -1; di <= 1; di++) {
+            for (int dj = -1; dj <= 1; dj++) {
+                Cluster c = cluster(ci + di, cj + dj);
+                int x, z;
+                if (satellite < 0) {
+                    x = c.centerX();
+                    z = c.centerZ();
+                } else if (satellite < c.satellites().size()) {
+                    x = c.satellites().get(satellite).x();
+                    z = c.satellites().get(satellite).z();
+                } else continue;
+                if (Math.floorDiv((long) x * scale, 16) == chunkX && Math.floorDiv((long) z * scale, 16) == chunkZ) return true;
+            }
+        }
+        return false;
+    }
+
     /** Every cluster whose cell lies within {@code radiusCells} cells of the cell containing (x, z), nearest first. */
     public List<Cluster> clustersAround(double x, double z, int radiusCells) {
         CellPos c = cellAt(x, z);
@@ -110,15 +136,27 @@ public final class ClusterLattice {
         int s = settings.clusterSpacing();
         double cx, cz;
         if (cell.i() == 0 && cell.j() == 0) {
-            // Spawn cluster: a point at spawn distance, kept well inside the cell's first quadrant.
-            double angle = Math.toRadians(30 + 30 * unit(cell, SALT_CENTER, 0));
-            double r = settings.spawnMinDistance() + (settings.spawnMaxDistance() - settings.spawnMinDistance()) * unit(cell, SALT_CENTER, 1);
-            cx = Math.cos(angle) * r;
-            cz = Math.sin(angle) * r;
+            double[] sp = spawnCenter();
+            cx = sp[0];
+            cz = sp[1];
         } else {
             double j = settings.jitter() * s;
-            cx = (cell.i() + 0.5) * s + (unit(cell, SALT_CENTER, 0) * 2 - 1) * j;
-            cz = (cell.j() + 0.5) * s + (unit(cell, SALT_CENTER, 1) * 2 - 1) * j;
+            cx = (cell.i() + 0.5) * s;
+            cz = (cell.j() + 0.5) * s;
+            // The spawn cluster sits near the origin, off its grid point, so a neighbour's jitter could bring the two
+            // domains together. Retry the jitter a few times, then fall back to the grid point (always clear).
+            boolean nearSpawn = Math.abs(cell.i()) <= 1 && Math.abs(cell.j()) <= 1;
+            double[] sp = nearSpawn ? spawnCenter() : null;
+            double gap = 2.0 * (settings.satelliteMaxDistance() + settings.domainMargin());
+            for (int attempt = 0; attempt < 8; attempt++) {
+                double x = cx + (unit(cell, SALT_CENTER, attempt * 2) * 2 - 1) * j;
+                double z = cz + (unit(cell, SALT_CENTER, attempt * 2 + 1) * 2 - 1) * j;
+                if (!nearSpawn || Math.hypot(x - sp[0], z - sp[1]) > gap) {
+                    cx = x;
+                    cz = z;
+                    break;
+                }
+            }
         }
         int centerX = (int) Math.floor(cx), centerZ = (int) Math.floor(cz);
 
@@ -139,6 +177,14 @@ public final class ClusterLattice {
             farthest = Math.max(farthest, (int) Math.ceil(Math.hypot(sx - centerX, sz - centerZ)));
         }
         return new Cluster(cell, centerX, centerZ, sats, farthest + settings.domainMargin());
+    }
+
+    /** The spawn cluster's center: at spawn distance from the origin, kept inside the cell's first quadrant. */
+    private double[] spawnCenter() {
+        CellPos cell = new CellPos(0, 0);
+        double angle = Math.toRadians(30 + 30 * unit(cell, SALT_CENTER, 0));
+        double r = settings.spawnMinDistance() + (settings.spawnMaxDistance() - settings.spawnMinDistance()) * unit(cell, SALT_CENTER, 1);
+        return new double[] {Math.cos(angle) * r, Math.sin(angle) * r};
     }
 
     /** A uniform double in [0, 1) from (seed, cell, salt, n). */

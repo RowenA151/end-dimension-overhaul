@@ -229,11 +229,12 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 
 // The smoke-test server starts from a fresh world with a fixed seed and an accepted EULA.
 def smokeDir = file('run-smoke')
+def smokeSeed = providers.gradleProperty('smokeSeed').getOrElse('20261214')
 tasks.matching { it.name == 'runSmokeTest' }.configureEach {
     doFirst {
         new File(smokeDir, 'world').deleteDir()
         smokeDir.mkdirs()
         new File(smokeDir, 'eula.txt').text = 'eula=true\n'
-        new File(smokeDir, 'server.properties').text = 'level-seed=20261214\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\n'
+        new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\n"
     }
 }

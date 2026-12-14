@@ -12,7 +12,7 @@ Dimensional potions activate on drinking; no portal is involved. Splash and ling
 | 2 | Awkward Potion | Chorus Fruit | Potion of Shifting |
 | 3 | Potion of Shifting | Void Tears | Potion of Dimensional Phase |
 
-Not sneaking shifts up one dimension at ×8; sneaking shifts down at ÷8. Shifting up from the End or down from the Nether fizzles and consumes the potion. Charge scaling uses vanilla's unused modifiers so gunpowder stays splash: Sugar for half charge (×4 or ÷4), nothing for standard, Glowstone for double (×16 or ÷16), Amethyst Shard for triple (×24 or ÷24). Half charge going down from the End lands further out in the Overworld relative to your End position; triple lands closer to origin. Players who understand the scaling fine-tune where they arrive. Charge is a data component on the potion.
+Not sneaking shifts up one dimension at ×8; sneaking shifts down at ÷8. Shifting up from the End or down from the Nether fizzles and consumes the potion. Charge scaling uses vanilla's unused modifiers so gunpowder stays splash: Sugar for half charge (×4 or ÷4), nothing for standard, Glowstone for double (×16 or ÷16), Amethyst Shard for triple (×24 or ÷24). Half charge going down from the End lands further out in the Overworld relative to your End position; triple lands closer to origin. Players who understand the scaling fine-tune where they arrive. Each charge is its own potion and effect (Dimensional Phase, Half Charge, Double Charge, Triple Charge), so the tooltip names the charge instead of showing a potency numeral; the multipliers are config values.
 
 ## Potion of Spatial Anchoring
 

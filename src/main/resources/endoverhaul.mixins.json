@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EndPortalBlockMixin",
-    "PrimaryLevelDataMixin"
+    "PrimaryLevelDataMixin",
+    "MapItemSavedDataInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

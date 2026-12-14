@@ -8,7 +8,7 @@ The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FU
 - `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
-  and exits non-zero on failure. Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
+  and exits non-zero on failure (`-PsmokeSeed=N` for another seed; `scripts/smoke-seeds.sh` runs the seven CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 

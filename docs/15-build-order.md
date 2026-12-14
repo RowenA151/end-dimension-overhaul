@@ -24,6 +24,7 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 8 | End cluster worldgen at exactly 8×, dense domain terrain | 1 | Every Overworld entry lands on an island |
 | 9 | Arrival room | 5, 8 | Path B end to end with no dragon |
 | 10 | Cluster Chart | 1, 7 | Map matches terrain and sky |
+| 10a | M1 follow-ups (from the 2026-12-14 audit) | 3, 7, 10 | Ruin wall murals that teach the frame and the key; void-tear pools on island undersides, in crevices and on the surface; ruin layout variants and satellites in oceans or rivers handled; the Cluster Chart drawn as the End island cluster (dragon on the central island) instead of an Overworld map |
 | M2 | Portals |  |  |
 | 11 | Portal block + item + pair registry, recall, re-pair | 1 | Place, mine, carry, lose, recall; no dupes |
 | 12 | Pearl activation; mobs and leashed entities pass | 11 | One pearl per traveler; a leashed mob follows |
