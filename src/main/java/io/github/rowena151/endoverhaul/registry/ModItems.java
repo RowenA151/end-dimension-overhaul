@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.item.RiftItems;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.item.VoidTearsBottleItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -22,12 +23,29 @@ public final class ModItems {
     public static final DeferredItem<TooltipItem> TRIAL_KEY = ITEMS.register("trial_key",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
+    public static final DeferredItem<RiftItems.RiftGate> RIFT_GATE = ITEMS.register("rift_gate",
+            () -> new RiftItems.RiftGate(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<RiftItems.Tether> RIFT_TETHER = ITEMS.register("rift_tether",
+            () -> new RiftItems.Tether(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<RiftItems.Broken> BROKEN_RIFT_GATE = ITEMS.register("broken_rift_gate",
+            () -> new RiftItems.Broken(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<RiftItems.Severed> SEVERED_TETHER = ITEMS.register("severed_tether",
+            () -> new RiftItems.Severed(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<RiftItems.TuningFork> TUNING_FORK = ITEMS.register("tuning_fork",
+            () -> new RiftItems.TuningFork(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
+
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 e.accept(VOID_TEARS_BOTTLE.get());
                 e.accept(TRIAL_KEY.get());
+                e.accept(RIFT_GATE.get());
+                e.accept(TUNING_FORK.get());
+            }
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                e.accept(XP_ALTAR.get());
             }
         });
     }

@@ -1,0 +1,217 @@
+package io.github.rowena151.endoverhaul.item;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftGates;
+import io.github.rowena151.endoverhaul.rift.RiftHalfData;
+import io.github.rowena151.endoverhaul.rift.RiftNetwork;
+import io.github.rowena151.endoverhaul.rift.RiftNetwork.Refusal;
+import io.github.rowena151.endoverhaul.rift.RiftRegistry;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+/** The Rift Gate items: a fresh pair, a loose half (Tether), a broken half, a severed Tether and the Tuning Fork. */
+public final class RiftItems {
+    private RiftItems() {}
+
+    private static void say(Player p, String key) {
+        p.displayClientMessage(Component.translatable("message.endoverhaul.rift." + key), true);
+    }
+
+    @Nullable
+    private static BlockPos placeAt(UseOnContext ctx) {
+        BlockPlaceContext place = new BlockPlaceContext(ctx);
+        if (!place.canPlace()) return null;
+        BlockPos pos = place.getClickedPos();
+        Player p = ctx.getPlayer();
+        if (p != null && !p.mayUseItemAt(pos, ctx.getClickedFace(), ctx.getItemInHand())) return null;
+        return pos;
+    }
+
+    private static void wearLines(RiftHalfData d, List<Component> lines) {
+        if (d == null) return;
+        int stage = RiftNetwork.crackStage(d.moves(), EndOverhaulConfig.riftMoveLimit());
+        if (stage > 0) lines.add(Component.translatable("tooltip.endoverhaul.rift.cracks." + stage).withStyle(ChatFormatting.DARK_GRAY));
+        if (!RiftNetwork.END.equals(d.tuning()))
+            lines.add(Component.translatable("tooltip.endoverhaul.rift.tuned", RiftGates.tuningName(d.tuning())).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** A fresh pair, as found or crafted. Placing it puts the Anchor down and hands you its Tether. */
+    public static class RiftGate extends TooltipItem {
+        public RiftGate(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            BlockPos pos = placeAt(ctx);
+            if (pos == null) return InteractionResult.FAIL;
+            if (ctx.getLevel() instanceof ServerLevel level) {
+                UUID id = UUID.randomUUID();
+                RiftNetwork.Loose tether = RiftRegistry.edit(level.getServer(), n -> n.create(id, RiftRegistry.place(level, pos)));
+                RiftGates.setHalf(level, pos, id, 0, 0, false);
+                level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.2F);
+                Player p = ctx.getPlayer();
+                ItemStack t = RiftGates.looseStack(tether, RiftNetwork.END);
+                if (p != null) {
+                    if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
+                    if (!p.getInventory().add(t)) p.drop(t, false);
+                } else {
+                    ctx.getItemInHand().shrink(1);
+                    net.minecraft.world.level.block.Block.popResource(level, pos.above(), t);
+                }
+            }
+            return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
+        }
+    }
+
+    /** A loose half bound to its pair. Place it to complete the link; it goes inert (Severed) if its Anchor recalls. */
+    public static class Tether extends TooltipItem {
+        public Tether(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            RiftHalfData d = ctx.getItemInHand().get(ModRift.RIFT_HALF.get());
+            BlockPos pos = placeAt(ctx);
+            if (d == null || pos == null) return InteractionResult.FAIL;
+            if (ctx.getLevel() instanceof ServerLevel level) {
+                var r = RiftRegistry.edit(level.getServer(), n -> n.place(d.loose(), RiftRegistry.place(level, pos)));
+                if (!r.ok()) {
+                    if (ctx.getPlayer() != null) say(ctx.getPlayer(), "refused." + r.refusal().name().toLowerCase());
+                    return InteractionResult.FAIL;
+                }
+                RiftGates.setHalf(level, pos, d.pair(), d.side(), r.value().half(d.side()).moves(), r.value().chained());
+                level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
+                ctx.getItemInHand().shrink(1); // a Tether is unique, even in creative
+            }
+            return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+            if (!(level instanceof ServerLevel sl) || level.getGameTime() % 20 != slot % 20) return;
+            RiftHalfData d = stack.get(ModRift.RIFT_HALF.get());
+            if (d == null || !(holder instanceof Player p)) return;
+            Refusal r = RiftRegistry.network(sl.getServer()).check(d.loose());
+            if (r == Refusal.SEVERED || r == Refusal.NO_SUCH_PAIR || r == Refusal.ALREADY_PLACED) {
+                ItemStack severed = new ItemStack(ModItems.SEVERED_TETHER.get());
+                RiftNetwork.Pair pair = RiftRegistry.network(sl.getServer()).pair(d.pair()).orElse(null);
+                RiftNetwork.Place anchor = pair == null ? null : pair.half(1 - d.side()).placed();
+                severed.set(ModRift.SEVERED_BY.get(), anchor == null ? "" : anchor.x() + " " + anchor.y() + " " + anchor.z());
+                p.getInventory().setItem(slot, severed);
+            }
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+            super.appendHoverText(stack, ctx, lines, flag);
+            wearLines(stack.get(ModRift.RIFT_HALF.get()), lines);
+        }
+    }
+
+    /** A half that ran out of moves. It cannot be placed until the XP Altar repairs it; it is never destroyed. */
+    public static class Broken extends TooltipItem {
+        public Broken(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            if (ctx.getPlayer() != null && !ctx.getLevel().isClientSide) say(ctx.getPlayer(), "refused.broken");
+            return InteractionResult.FAIL;
+        }
+    }
+
+    /** An old Tether whose Anchor recalled a fresh one. Inert; the tooltip names the Anchor that reclaimed it. */
+    public static class Severed extends TooltipItem {
+        public Severed(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+            super.appendHoverText(stack, ctx, lines, flag);
+            String by = stack.get(ModRift.SEVERED_BY.get());
+            if (by != null && !by.isEmpty())
+                lines.add(Component.translatable("tooltip.endoverhaul.severed_tether.by", by).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    /**
+     * Tuning Fork. Strike a placed half with a tuning material in the other hand to tune its pair to that material's
+     * dimension (the material is spent; retuning overwrites). Strike a half with nothing in the other hand to fuse it
+     * with an orphaned half beside it into a new pair.
+     */
+    public static class TuningFork extends TooltipItem {
+        public TuningFork(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            Level level = ctx.getLevel();
+            BlockPos pos = ctx.getClickedPos();
+            Player p = ctx.getPlayer();
+            if (!level.getBlockState(pos).is(ModRift.RIFT_GATE.get()) || p == null) return InteractionResult.PASS;
+            if (!(level instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
+            var ref = RiftGates.resolve(sl, pos);
+            if (ref.isEmpty()) return InteractionResult.FAIL;
+            InteractionHand other = ctx.getHand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            ItemStack material = p.getItemInHand(other);
+            if (!material.isEmpty()) {
+                String dim = EndOverhaulConfig.riftTuning().get(BuiltInRegistries.ITEM.getKey(material.getItem()).toString());
+                if (dim == null) {
+                    say(p, "not_a_tuning_material");
+                    return InteractionResult.FAIL;
+                }
+                RiftRegistry.edit(sl.getServer(), n -> n.tune(ref.get().pair(), dim));
+                if (!p.getAbilities().instabuild) material.shrink(1);
+                sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.0F);
+                p.displayClientMessage(Component.translatable("message.endoverhaul.rift.tuned", RiftGates.tuningName(dim)), true);
+                return InteractionResult.SUCCESS;
+            }
+            for (var d : net.minecraft.core.Direction.values()) {
+                BlockPos o = pos.relative(d);
+                if (!sl.getBlockState(o).is(ModRift.RIFT_GATE.get())) continue;
+                var oref = RiftGates.resolve(sl, o);
+                if (oref.isEmpty()) continue;
+                UUID id = UUID.randomUUID();
+                var r = RiftRegistry.edit(sl.getServer(), n -> n.rePair(ref.get().pair(), ref.get().side(), oref.get().pair(), oref.get().side(), id));
+                if (!r.ok()) continue;
+                RiftGates.setHalf(sl, pos, id, 0, r.value().half(0).moves(), false);
+                RiftGates.setHalf(sl, o, id, 1, r.value().half(1).moves(), false);
+                sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.7F);
+                say(p, "repaired_pair");
+                return InteractionResult.SUCCESS;
+            }
+            say(p, "fork_nothing");
+            return InteractionResult.FAIL;
+        }
+    }
+
+    /** Give a loose half to a player or drop it. */
+    public static void give(ServerPlayer p, ItemStack s) {
+        if (!p.getInventory().add(s)) p.drop(s, false);
+    }
+}

@@ -1,0 +1,304 @@
+package io.github.rowena151.endoverhaul.rift;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.RiftGateBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftNetwork.Refusal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+
+/** The Rift Gate rules applied to the world: blocks, items and ender pearls call in here; the rules live in RiftNetwork. */
+public final class RiftGates {
+    private RiftGates() {}
+
+    public record Ref(UUID pair, int side) {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ProjectileImpactEvent e) -> {
+            if (!(e.getProjectile() instanceof ThrownEnderpearl pearl) || !(e.getRayTraceResult() instanceof BlockHitResult hit)) return;
+            if (!(pearl.level() instanceof ServerLevel level) || !(pearl.getOwner() instanceof ServerPlayer player)) return;
+            if (!level.getBlockState(hit.getBlockPos()).is(ModRift.RIFT_GATE.get())) return;
+            if (travel(level, hit.getBlockPos(), player)) {
+                e.setCanceled(true);
+                pearl.discard();
+            }
+        });
+    }
+
+    private static void say(Player p, String key, Object... args) {
+        p.displayClientMessage(Component.translatable("message.endoverhaul.rift." + key, args), true);
+    }
+
+    // ---- identity ----
+
+    /** The pair and side of the half at {@code pos}, registering a pre-placed lattice pair the first time it is seen. */
+    public static Optional<Ref> resolve(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof RiftGateBlockEntity be) || be.pair() == null) return Optional.empty();
+        Ref ref = new Ref(be.pair(), be.side());
+        if (be.lattice() != null) {
+            RiftRegistry.edit(level.getServer(), n -> {
+                n.ensureLattice(ref.pair(), be.lattice());
+                n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
+                return null;
+            });
+        }
+        return Optional.of(ref);
+    }
+
+    public static ServerLevel level(MinecraftServer server, String dimension) {
+        return server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension)));
+    }
+
+    /** Where the half on {@code side} of {@code pair} stands: from the registry, or found from the lattice. */
+    public static Optional<BlockPos> halfPos(MinecraftServer server, RiftNetwork.Pair pair, int side, ServerLevel[] levelOut) {
+        RiftNetwork.Place at = pair.half(side).placed();
+        if (at == null && pair.lattice() != null) {
+            ServerLevel end = server.getLevel(Level.END);
+            ClusterLattice l = EndLattice.get(server);
+            Satellite s = RiftLattice.fromRef(l, pair.lattice());
+            int e = l.settings().endScale();
+            int[] xz = side == 0 ? RiftLattice.satelliteHalf(s, e) : RiftLattice.eyrieHalf(l.cluster(s.cell()), s, e);
+            BlockPos found = scanColumn(end, xz[0], xz[1], pair.id());
+            if (found != null) {
+                RiftRegistry.edit(server, n -> {
+                    n.notePlaced(pair.id(), side, RiftRegistry.place(end, found));
+                    return null;
+                });
+                at = RiftRegistry.place(end, found);
+            }
+        }
+        if (at == null) return Optional.empty();
+        ServerLevel l = level(server, at.dimension());
+        if (l == null) return Optional.empty();
+        levelOut[0] = l;
+        return Optional.of(new BlockPos(at.x(), at.y(), at.z()));
+    }
+
+    private static BlockPos scanColumn(ServerLevel level, int x, int z, UUID pair) {
+        level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+            p.set(x, y, z);
+            if (level.getBlockEntity(p) instanceof RiftGateBlockEntity be && pair.equals(be.pair())) return p.immutable();
+        }
+        return null;
+    }
+
+    // ---- items ----
+
+    public static ItemStack looseStack(RiftNetwork.Loose l, String tuning) {
+        ItemStack s = new ItemStack(l.broken() ? ModItems.BROKEN_RIFT_GATE.get() : ModItems.RIFT_TETHER.get());
+        s.set(ModRift.RIFT_HALF.get(), RiftHalfData.of(l, tuning));
+        return s;
+    }
+
+    /** Put a half into the world at {@code pos} (already air or replaceable), writing block, block entity and registry. */
+    public static void setHalf(ServerLevel level, BlockPos pos, UUID pair, int side, int moves, boolean chained) {
+        BlockState state = ModRift.RIFT_GATE.get().defaultBlockState()
+                .setValue(RiftGateBlock.CRACKS, RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit()))
+                .setValue(RiftGateBlock.CHAINED, chained);
+        level.setBlock(pos, state, Block.UPDATE_ALL);
+        if (level.getBlockEntity(pos) instanceof RiftGateBlockEntity be) be.set(pair, side, null);
+    }
+
+    // ---- block events ----
+
+    public static void mined(ServerLevel level, BlockPos pos, Player player) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return;
+        var r = RiftRegistry.edit(level.getServer(), n -> n.mine(ref.get().pair(), ref.get().side()));
+        if (!r.ok()) return;
+        String tuning = RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
+        ItemStack drop = looseStack(r.value(), tuning);
+        if (!player.getInventory().add(drop)) Block.popResource(level, pos, drop);
+        if (r.value().broken()) {
+            level.playSound(null, pos, SoundEvents.ANVIL_DESTROY, SoundSource.BLOCKS, 1.0F, 0.6F);
+            say(player, "broke");
+        }
+    }
+
+    public static void removed(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof RiftGateBlockEntity be) || be.pair() == null) return;
+        RiftNetwork n = RiftRegistry.network(level.getServer());
+        n.pair(be.pair()).ifPresent(p -> {
+            RiftNetwork.Place at = p.half(be.side()).placed();
+            if (at != null && at.equals(RiftRegistry.place(level, pos))) RiftRegistry.edit(level.getServer(), net -> {
+                net.forget(be.pair(), be.side());
+                return null;
+            });
+        });
+    }
+
+    public static void recall(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return;
+        RiftNetwork n = RiftRegistry.network(level.getServer());
+        if (!EndOverhaulConfig.riftRecallFromOthers() && heldByAnother(level.getServer(), ref.get(), player)) {
+            say(player, "recall_refused");
+            return;
+        }
+        var r = RiftRegistry.edit(level.getServer(), net -> net.recall(ref.get().pair(), ref.get().side()));
+        if (!r.ok()) {
+            say(player, "refused." + r.refusal().name().toLowerCase());
+            return;
+        }
+        String tuning = n.pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
+        ItemStack t = looseStack(r.value(), tuning);
+        if (!player.getInventory().add(t)) Block.popResource(level, pos.above(), t);
+        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
+        say(player, "recalled");
+    }
+
+    private static boolean heldByAnother(MinecraftServer server, Ref ref, ServerPlayer self) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p == self) continue;
+            for (ItemStack s : p.getInventory().items) {
+                RiftHalfData d = s.get(ModRift.RIFT_HALF.get());
+                if (d != null && d.pair().equals(ref.pair())) return true;
+            }
+        }
+        return false;
+    }
+
+    public static void describe(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return;
+        Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
+        if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(p -> p.lattice() != null).orElse(false)) {
+            ServerLevel[] out = new ServerLevel[1];
+            halfPos(level.getServer(), RiftRegistry.network(level.getServer()).pair(ref.get().pair()).get(), 1 - ref.get().side(), out);
+            r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
+        }
+        say(player, r == Refusal.NONE ? "linked" : "refused." + r.name().toLowerCase());
+    }
+
+    public static void unlock(ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack key) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return;
+        MinecraftServer server = level.getServer();
+        if (!RiftRegistry.edit(server, n -> n.unchain(ref.get().pair()))) {
+            say(player, "not_chained");
+            return;
+        }
+        key.consume(1, player);
+        level.setBlock(pos, level.getBlockState(pos).setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+        level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.5F, 0.8F);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 1.0F);
+        ServerLevel[] out = new ServerLevel[1];
+        RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
+        halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> {
+            BlockState s = out[0].getBlockState(other);
+            if (s.is(ModRift.RIFT_GATE.get())) out[0].setBlock(other, s.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+        });
+        say(player, "unlocked");
+    }
+
+    // ---- travel ----
+
+    /** Carry {@code player} (and their leashed mobs, a pearl each) from the half at {@code pos} to its partner. */
+    public static boolean travel(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return false;
+        MinecraftServer server = level.getServer();
+        RiftNetwork n = RiftRegistry.network(server);
+        RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
+        if (pair == null) return false;
+        ServerLevel[] out = new ServerLevel[1];
+        Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
+        Refusal r = n.canTravel(ref.get().pair(), ref.get().side());
+        if (r != Refusal.NONE || other.isEmpty()) {
+            say(player, "refused." + (r == Refusal.NONE ? "partner_missing" : r.name().toLowerCase()));
+            return false;
+        }
+        ServerLevel dest = out[0];
+        Vec3 arrive = standNear(dest, other.get());
+        List<Mob> leashed = level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(EndOverhaulConfig.riftLeashRadius()),
+                m -> m.getLeashHolder() == player);
+
+        level.playSound(null, pos, SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 1.0F, 0.6F);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        player.teleportTo(dest, arrive.x, arrive.y, arrive.z, player.getYRot(), player.getXRot());
+        player.resetFallDistance();
+        for (Mob m : leashed) {
+            if (!player.getAbilities().instabuild) {
+                int slot = player.getInventory().findSlotMatchingItem(new ItemStack(Items.ENDER_PEARL));
+                if (slot < 0) {
+                    m.dropLeash(true, true);
+                    continue;
+                }
+                player.getInventory().removeItem(slot, 1);
+            }
+            Entity moved = m.level() == dest ? m : m.changeDimension(new DimensionTransition(dest, arrive, Vec3.ZERO, m.getYRot(), m.getXRot(),
+                    DimensionTransition.DO_NOTHING));
+            if (moved == null) continue;
+            if (moved == m) m.teleportTo(arrive.x, arrive.y, arrive.z);
+            if (moved instanceof Leashable lm) lm.setLeashedTo(player, true);
+        }
+        dest.playSound(null, other.get(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.6F);
+        dest.sendParticles(ParticleTypes.REVERSE_PORTAL, arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
+        RiftRegistry.edit(server, net -> {
+            net.noteTravel(ref.get().pair(), ref.get().side());
+            return null;
+        });
+        EndOverhaul.LOGGER.debug("Rift travel {} -> {} {}", pos, dest.dimension().location(), other.get());
+        return true;
+    }
+
+    /** A standing spot on or beside the half at {@code gate}. */
+    public static Vec3 standNear(ServerLevel level, BlockPos gate) {
+        level.getChunk(gate.getX() >> 4, gate.getZ() >> 4, ChunkStatus.FULL, true);
+        if (clear(level, gate.above())) return Vec3.atBottomCenterOf(gate.above());
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos p = gate.relative(d);
+            if (clear(level, p) && !level.getBlockState(p.below()).isAir()) return Vec3.atBottomCenterOf(p);
+        }
+        return Vec3.atBottomCenterOf(gate.above());
+    }
+
+    private static boolean clear(ServerLevel level, BlockPos feet) {
+        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+    }
+
+    public static Component tuningName(String dimension) {
+        return Component.translatable("tuning.endoverhaul." + dimension.replace(':', '.')).withStyle(ChatFormatting.DARK_PURPLE);
+    }
+}

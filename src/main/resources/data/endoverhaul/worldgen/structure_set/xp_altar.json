@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1873294,
+    "spacing": 64,
+    "separation": 24
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:xp_altar",
+      "weight": 1
+    }
+  ]
+}

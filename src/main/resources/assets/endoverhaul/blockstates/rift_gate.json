@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "chained=false,cracks=0": {
+      "model": "endoverhaul:block/rift_gate_0"
+    },
+    "chained=true,cracks=0": {
+      "model": "endoverhaul:block/rift_gate_0_chained"
+    },
+    "chained=false,cracks=1": {
+      "model": "endoverhaul:block/rift_gate_1"
+    },
+    "chained=true,cracks=1": {
+      "model": "endoverhaul:block/rift_gate_1_chained"
+    },
+    "chained=false,cracks=2": {
+      "model": "endoverhaul:block/rift_gate_2"
+    },
+    "chained=true,cracks=2": {
+      "model": "endoverhaul:block/rift_gate_2_chained"
+    },
+    "chained=false,cracks=3": {
+      "model": "endoverhaul:block/rift_gate_3"
+    },
+    "chained=true,cracks=3": {
+      "model": "endoverhaul:block/rift_gate_3_chained"
+    }
+  }
+}

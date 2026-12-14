@@ -36,6 +36,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
     private static final ModConfigSpec.DoubleValue KEEPER_HEALTH, KEEPER_ATTACK, KEEPER_ARMOR, KEEPER_SPEED;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
+    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
+    private static final ModConfigSpec.BooleanValue RIFT_RECALL_OTHERS, RIFT_RECIPE;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
+    private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
+            "minecraft:diamond=minecraft:overworld", "minecraft:ender_eye=minecraft:the_end", "minecraft:echo_shard=endoverhaul:dead_lattice");
     private static final ModConfigSpec.IntValue KEEPER_PULL_COOLDOWN, KEEPER_SWEEP_COOLDOWN, KEEPER_SWEEP_WINDUP, KEEPER_VULNERABLE_TICKS, KEEPER_LEASH;
 
     static {
@@ -104,6 +109,21 @@ public final class EndOverhaulConfig {
         KEEPER_SWEEP_COOLDOWN = b.defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
+        b.pop();
+
+        b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
+        RIFT_MOVE_LIMIT = b.comment("Moves (placements after the first) a half survives; mining it after that many breaks it.")
+                .defineInRange("moveLimit", 6, 1, 64);
+        RIFT_RECALL_OTHERS = b.comment("Allow recalling an Anchor while another player holds the Tether (public servers may refuse).")
+                .define("recallFromOtherPlayers", true);
+        RIFT_RECIPE = b.comment("Enable the crafting recipe (Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian).")
+                .define("recipeEnabled", true);
+        RIFT_LEASH_RADIUS = b.comment("Leashed mobs this close to a player travel with them, one ender pearl each.")
+                .defineInRange("leashRadius", 10, 0, 64);
+        RIFT_TUNING = b.comment("Tuning Fork materials: item=dimension. A pair works in the End and in the dimension it is tuned to.")
+                .defineListAllowEmpty("tuningMaterials", DEFAULT_TUNING, () -> "minecraft:item=minecraft:dimension", o -> o instanceof String s && s.contains("="));
+        ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
+        ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         b.pop();
         STARTUP_SPEC = b.build();
     }
@@ -176,6 +196,37 @@ public final class EndOverhaulConfig {
     public static int keeperSweepCooldown() { return safe(KEEPER_SWEEP_COOLDOWN, 160); }
     public static int keeperVulnerableTicks() { return safe(KEEPER_VULNERABLE_TICKS, 60); }
     public static double keeperVulnerableMultiplier() { return safeD(KEEPER_VULNERABLE_MULT, 2.0); }
+
+    public static int riftMoveLimit() { return safe(RIFT_MOVE_LIMIT, 6); }
+    public static boolean riftRecallFromOthers() { return safeB(RIFT_RECALL_OTHERS, true); }
+    public static boolean riftRecipeEnabled() { return safeB(RIFT_RECIPE, true); }
+    public static int riftLeashRadius() { return safe(RIFT_LEASH_RADIUS, 10); }
+    public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
+    public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
+
+    /** Tuning material item id to the dimension it tunes a pair to. */
+    public static java.util.Map<String, String> riftTuning() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        List<? extends String> raw;
+        try {
+            raw = RIFT_TUNING.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_TUNING;
+        }
+        for (String s : raw) {
+            int i = s.indexOf('=');
+            if (i > 0) m.put(s.substring(0, i).trim(), s.substring(i + 1).trim());
+        }
+        return m;
+    }
+
+    private static boolean safeB(ModConfigSpec.BooleanValue v, boolean fallback) {
+        try {
+            return v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
 
     private static int safe(ModConfigSpec.IntValue v, int fallback) {
         try {
