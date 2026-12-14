@@ -201,8 +201,37 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** Whether the well refuses Bottles o' Enchanting now (one gave First Liquid less than the cooldown ago). */
     public boolean bottleCooling(long now) {
+        if (supercharged(now)) return false;
         int cooldown = EndOverhaulConfig.firstBottleCooldown();
         return cooldown > 0 && bottleAnsweredAt >= 0 && now - bottleAnsweredAt < cooldown;
+    }
+
+    /** Until when a Peeled that stepped into the well keeps it supercharged (-1: never). */
+    private long superchargedUntil = -1;
+    /** Bottles the well still overflows with while supercharged. */
+    private int overflow;
+
+    /** A Peeled stepped in: the well fills at once and for a while overflows with First Liquid. */
+    public void supercharge(ServerLevel level) {
+        superchargedUntil = level.getGameTime() + EndOverhaulConfig.peeledSuperchargeTicks();
+        overflow = EndOverhaulConfig.peeledOverflowBottles();
+        if (!full) {
+            full = true;
+            VoidWellBlock.setFull(level, worldPosition, true);
+        }
+        setChanged();
+    }
+
+    /**
+     * Supercharged: until the window closes or its overflow is bottled, a bottle on the well neither empties it nor
+     * counts as a draining, and Bottle o' Enchanting offerings are always taken.
+     */
+    public boolean supercharged(long now) {
+        return superchargedUntil >= 0 && now < superchargedUntil && overflow > 0;
+    }
+
+    public int overflow() {
+        return overflow;
     }
 
     /** When a Bottled Void Mote was last released by the well (-1: never). */
@@ -221,6 +250,8 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** A Bottle o' Enchanting was answered with First Liquid: the well takes no more for a while. */
     public void bottleAnswered(long now) {
+        // A supercharged well's answer comes out of its overflow, so the window stays bounded.
+        if (supercharged(now)) overflow--;
         bottleAnsweredAt = now;
         setChanged();
     }
@@ -247,6 +278,11 @@ public class WellHeartBlockEntity extends BlockEntity {
     public boolean drain(ServerLevel level) {
         if (!full) return false;
         long now = level.getGameTime();
+        if (supercharged(now)) { // overflowing: the bottle fills and the well stays full
+            overflow--;
+            setChanged();
+            return true;
+        }
         full = false;
         drainedAt = now;
         drains++;
@@ -311,6 +347,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putBoolean("BrewersPlaced", brewersPlaced);
         tag.putLong("BottleAnsweredAt", bottleAnsweredAt);
         tag.putLong("MoteReleasedAt", moteReleasedAt);
+        tag.putLong("SuperchargedUntil", superchargedUntil);
+        tag.putInt("Overflow", overflow);
         tag.putInt("BrewersSet", brewersSet);
         tag.putInt("BrewerTries", brewerTries);
         tag.putLong("HiddenUntil", hiddenUntil);
@@ -332,6 +370,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         brewersPlaced = tag.getBoolean("BrewersPlaced");
         bottleAnsweredAt = tag.contains("BottleAnsweredAt") ? tag.getLong("BottleAnsweredAt") : -1;
         moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
+        superchargedUntil = tag.contains("SuperchargedUntil") ? tag.getLong("SuperchargedUntil") : -1;
+        overflow = tag.getInt("Overflow");
         brewersSet = tag.getInt("BrewersSet");
         brewerTries = tag.getInt("BrewerTries");
         hiddenUntil = tag.getLong("HiddenUntil");

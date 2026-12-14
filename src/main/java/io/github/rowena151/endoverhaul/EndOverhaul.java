@@ -44,6 +44,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModSounds.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMotes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHollow.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
         io.github.rowena151.endoverhaul.registry.ModChorus.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);

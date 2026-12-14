@@ -204,6 +204,11 @@ public final class ClientTour {
                 STOPS.add(new Stop("first-village-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run summon endoverhaul:hollow ~4 ~1 ~-10 {PersistenceRequired:1b,NoAI:1b,Fade:0.5f,Rotation:[90f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~3 ~-16 facing ~4 ~2.5 ~-10"), 80));
+                // A Peeled beside a vanilla Enderman for comparison, held still.
+                String pe = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon ";
+                STOPS.add(new Stop("first-village-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
+                        pe + "minecraft:enderman ~-10 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
+                        "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~-9 ~1.6 ~-17 facing ~-9 ~1.5 ~-12"), 80));
             }
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);

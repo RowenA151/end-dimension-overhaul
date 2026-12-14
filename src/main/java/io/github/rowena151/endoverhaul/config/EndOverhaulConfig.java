@@ -94,7 +94,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
-    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE;
+    private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
     private static final ModConfigSpec.IntValue SHELF_RADIUS;
@@ -496,6 +497,15 @@ public final class EndOverhaulConfig {
         HOLLOW_DRIFT = b.comment("Blocks per tick a Hollow drifts on its own.").defineInRange("driftSpeed", 0.04, 0.0, 1.0);
         HOLLOW_FOLLOW = b.comment("Blocks per tick a steadied Hollow follows the player who freed the mote.").defineInRange("followSpeed", 0.12, 0.0, 1.0);
         b.pop();
+        b.comment("The Peeled (bestiary sphere 2): Endermen unwinding toward the First, far out in the Wastes").push("peeled");
+        PEELED_INTERVAL = b.comment("Ticks between Peeled spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
+        PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.08, 0.0, 1.0);
+        PEELED_AWAY = b.comment("Peeled appear only this many blocks or more from any Void Well, and outside every domain.").defineInRange("wellDistance", 128, 0, 512);
+        PEELED_ALONE = b.comment("No Peeled appears within this many blocks of another.").defineInRange("aloneRadius", 96, 0, 512);
+        PEELED_WELL_RANGE = b.comment("Blocks from a village's Void Well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
+        PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
+        PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
+        b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
         DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
@@ -798,6 +808,13 @@ public final class EndOverhaulConfig {
     public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
     public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
     public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
+    public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
+    public static double peeledChance() { return safeD(PEELED_CHANCE, 0.08); }
+    public static int peeledWellDistance() { return safe(PEELED_AWAY, 128); }
+    public static int peeledAloneRadius() { return safe(PEELED_ALONE, 96); }
+    public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
+    public static int peeledSuperchargeTicks() { return safe(PEELED_SUPERCHARGE, 6000); }
+    public static int peeledOverflowBottles() { return safe(PEELED_OVERFLOW, 6); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
