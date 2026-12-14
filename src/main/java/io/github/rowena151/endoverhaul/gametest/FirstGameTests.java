@@ -122,4 +122,16 @@ public class FirstGameTests {
         h.assertTrue(vein || sculk, "twenty steps grew no sculk");
         h.succeed();
     }
+
+    @GameTest(template = "empty5")
+    public static void aRoofedEndStoneFloorKeepsItsStone(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 0, 2), Blocks.END_STONE);
+        h.setBlock(new BlockPos(2, 4, 2), Blocks.END_STONE); // a roof: a base, not open ground
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(2, 1, 2));
+        f.setNoAi(true);
+        for (int i = 0; i < 40; i++) f.trail();
+        h.assertTrue(h.getBlockState(new BlockPos(2, 0, 2)).is(Blocks.END_STONE), "a roofed End Stone floor turned to sculk");
+        f.discard();
+        h.succeed();
+    }
 }

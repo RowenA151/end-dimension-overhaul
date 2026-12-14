@@ -51,8 +51,8 @@ public class FirstVillageStructure extends Structure {
         return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed))));
     }
 
-    /** Height of solid ground at (x, z), or the world's floor if fluid lies over it. */
-    private static int ground(GenerationContext ctx, int x, int z) {
+    /** Solid ground height, or the minimum build height where the column ends in the void-tear ocean. Public for the Relay. */
+    public static int ground(GenerationContext ctx, int x, int z) {
         int solid = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
         int surface = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         return solid == surface ? solid : ctx.heightAccessor().getMinBuildHeight();

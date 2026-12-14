@@ -3,7 +3,7 @@
 # cluster's own lattice cell; the others are a spread. Usage: scripts/smoke-seeds.sh [seed ...]
 set -euo pipefail
 seeds=("$@")
-[ ${#seeds[@]} -eq 0 ] && seeds=(20261214 4 1 77 9001 -42 123456789)
+[ ${#seeds[@]} -eq 0 ] && seeds=(20261214 4 1 77 9001 -42 123456789 31337)
 for s in "${seeds[@]}"; do
   echo "=== smoke test, seed $s ==="
   ./gradlew runSmokeTest -PsmokeSeed="$s" --console=plain

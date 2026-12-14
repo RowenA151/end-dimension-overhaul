@@ -115,8 +115,10 @@ public class TheFirst extends PathfinderMob {
         if (!(level() instanceof ServerLevel sl) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) return;
         BlockPos feet = blockPosition(), below = feet.below();
         BlockState ground = sl.getBlockState(below);
-        // Only End Stone turns to sculk, so a First led into a base marks the floor with veins at most.
-        if (random.nextDouble() < EndOverhaulConfig.firstSculkGroundShare() && ground.is(Blocks.END_STONE)) {
+        // Only End Stone with nothing over it turns to sculk (a heightmap: the End has no sky light). A roofed floor,
+        // a base even of End Stone, gets veins at most.
+        if (random.nextDouble() < EndOverhaulConfig.firstSculkGroundShare() && ground.is(Blocks.END_STONE)
+                && sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, feet.getX(), feet.getZ()) <= feet.getY()) {
             sl.setBlockAndUpdate(below, Blocks.SCULK.defaultBlockState());
         } else if (sl.getBlockState(feet).isAir() && ground.isFaceSturdy(sl, below, Direction.UP)) {
             sl.setBlockAndUpdate(feet, Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true));
