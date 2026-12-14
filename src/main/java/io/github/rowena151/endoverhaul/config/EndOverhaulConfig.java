@@ -68,7 +68,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
@@ -437,6 +437,8 @@ public final class EndOverhaulConfig {
         CLOUD_PASSES = b.comment("Passes of a glass bottle through the cloud to fill it.").defineInRange("cloudPasses", 8, 1, 1000);
         CLOUD_COOLDOWN = b.comment("Ticks between passes of a bottle through the cloud.").defineInRange("cloudCooldown", 20, 0, 1200);
         FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
+        FIRST_CAUGHT = b.comment("Domain checks in a row a First can spend held inside an active domain (leashed, or with nowhere to go) before it becomes an Aberrant Enderman.").defineInRange("caughtChecks", 3, 1, 100);
+        FIRST_ABERRANT_MOURN = b.comment("Ticks the First stand in silence on first seeing an Aberrant, before they hunt it.").defineInRange("aberrantMournTicks", 100, 0, 1200);
         FIRST_WELL_RADIUS = b.comment("The First keep within this many blocks of their well.").defineInRange("wellRadius", 16, 2, 128);
         FIRST_REACH = b.comment("Ticks of the slow reach in each stretch-phase step.").defineInRange("reachTicks", 20, 1, 200);
         FIRST_FOLLOW = b.comment("Ticks of the body following fast in each step.").defineInRange("followTicks", 6, 1, 200);
@@ -859,6 +861,8 @@ public final class EndOverhaulConfig {
     public static double firstFollowSpeed() { return safeD(FIRST_FOLLOW_SPEED, 2.4); }
     public static int firstPhaseRange() { return safe(FIRST_PHASE_RANGE, 16); }
     public static int firstDomainCheckTicks() { return safe(FIRST_DOMAIN_CHECK, 100); }
+    public static int firstCaughtChecks() { return safe(FIRST_CAUGHT, 3); }
+    public static int firstAberrantMournTicks() { return safe(FIRST_ABERRANT_MOURN, 100); }
     public static int villageMin() { return safe(VILLAGE_MIN, 2); }
     public static int villageMax() { return Math.max(villageMin(), safe(VILLAGE_MAX, 5)); }
     public static int villageClearance() { return safe(VILLAGE_CLEARANCE, 256); }

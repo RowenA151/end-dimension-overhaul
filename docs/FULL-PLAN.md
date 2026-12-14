@@ -384,7 +384,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it | Core |
-| Aberrant Enderman | 2 | A converted First; hunted by its kin | Committed |
+| Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop | Core |
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Phantom Membrane | Core |

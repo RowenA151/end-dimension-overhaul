@@ -43,6 +43,11 @@ public class TheFirst extends PathfinderMob {
     private int mourning;
     @Nullable
     private Vec3 mournAt;
+    /** Domain checks in a row spent held inside an active domain. */
+    private int caught;
+    /** The last Aberrant this one mourned before hunting it. */
+    @Nullable
+    private java.util.UUID mourned;
     /** The well this one keeps to, if any. */
     @Nullable
     private BlockPos well;
@@ -60,13 +65,19 @@ public class TheFirst extends PathfinderMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40.0).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 32.0)
-                .add(Attributes.STEP_HEIGHT, 1.0);
+                .add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.ATTACK_DAMAGE, 8.0);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
+        // Their only hostility: an Aberrant, once mourned.
+        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
+        // Seen, not sensed through walls; never followed into an active domain.
+        targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
+                io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
+                a -> !(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())));
         goalSelector.addGoal(5, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -106,7 +117,17 @@ public class TheFirst extends PathfinderMob {
         boolean reaching = reachPhase(level().getGameTime() + getId());
         if (getNavigation().isInProgress())
             getNavigation().setSpeedModifier(reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed());
-        if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && Domains.isActive(sl, getX(), getZ())) leaveDomain(sl);
+        if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
+        if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {
+            if (Domains.isActive(sl, a.getX(), a.getZ())) setTarget(null); // it fled into a domain: let it go
+            else if (!a.getUUID().equals(mourned)) {
+                // On first seeing an Aberrant: silence, then the hunt, with every First nearby.
+                mourned = a.getUUID();
+                if (EndOverhaulConfig.firstAberrantMournTicks() > 0) mourn(EndOverhaulConfig.firstAberrantMournTicks(), a.position().add(0, 2, 0));
+                for (TheFirst kin : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && k.getTarget() == null))
+                    kin.setTarget(a);
+            }
+        }
         if (onGround() && getDeltaMovement().horizontalDistanceSqr() > 1.0E-4 && random.nextDouble() < EndOverhaulConfig.firstTrailChance()) trail();
     }
 
@@ -125,12 +146,31 @@ public class TheFirst extends PathfinderMob {
         }
     }
 
-    /** Never inside an active domain: phase out of it, away from the cluster. */
-    private void leaveDomain(ServerLevel sl) {
-        for (int i = 0; i < 16; i++) {
-            double x = getX() + (random.nextDouble() - 0.5) * 64, z = getZ() + (random.nextDouble() - 0.5) * 64;
-            if (!Domains.isActive(sl, x, z) && phaseTo(x, getY() + random.nextInt(16) - 8, z)) return;
+    /**
+     * Never inside an active domain: a First phases out of it. One held there (with nowhere to phase to) for
+     * {@code first.caughtChecks} checks in a row is closed over and becomes an Aberrant, which is returned.
+     */
+    @Nullable
+    public io.github.rowena151.endoverhaul.aberrant.Aberrant domainCheck(ServerLevel sl) {
+        if (!Domains.isActive(sl, getX(), getZ())) {
+            caught = 0;
+            return null;
         }
+        if (!isLeashed() && leaveDomain(sl)) {
+            caught = 0;
+            return null;
+        }
+        return ++caught >= EndOverhaulConfig.firstCaughtChecks() ? io.github.rowena151.endoverhaul.aberrant.Aberrant.convert(sl, this) : null;
+    }
+
+    private boolean leaveDomain(ServerLevel sl) {
+        // Near first, then further: only a First with truly nowhere to go is caught.
+        for (int reach : new int[] {64, 192})
+            for (int i = 0; i < 16; i++) {
+                double x = getX() + (random.nextDouble() - 0.5) * reach, z = getZ() + (random.nextDouble() - 0.5) * reach;
+                if (!Domains.isActive(sl, x, z) && phaseTo(x, getY() + random.nextInt(16) - 8, z)) return true;
+            }
+        return false;
     }
 
     /** A hop out of phase to (x, y, z) if there is ground; true if it went. */
@@ -161,7 +201,7 @@ public class TheFirst extends PathfinderMob {
     }
 
     @Nullable
-    private io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart() {
+    public io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart() {
         return well != null && level().isLoaded(well) && level().getBlockEntity(well) instanceof io.github.rowena151.endoverhaul.block.WellHeartBlockEntity be ? be : null;
     }
 

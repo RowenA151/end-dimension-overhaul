@@ -1050,6 +1050,27 @@ public final class SmokeTest {
             if (inDomain != null) inDomain.discard();
             require(inDomain == null, "a Peeled appeared inside the spawn cluster's domain");
         }));
+        add.accept(new Check("A First deep inside an active domain, with nowhere to phase to, becomes an Aberrant Enderman", () -> {
+            var al = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            var ac = al.cluster(0, 0);
+            int ae = al.settings().endScale();
+            int x = ac.centerX() * ae + 24, z = ac.centerZ() * ae;
+            end.getChunk(x >> 4, z >> 4);
+            require(io.github.rowena151.endoverhaul.domain.Domains.isActive(end, x, z), "the spot is not in an active domain");
+            int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            var deep = io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get().create(end);
+            deep.moveTo(x + 0.5, y, z + 0.5);
+            end.addFreshEntity(deep);
+            io.github.rowena151.endoverhaul.aberrant.Aberrant made = null;
+            try {
+                for (int i = 0; i < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.firstCaughtChecks() && made == null; i++) made = deep.domainCheck(end);
+                require(made != null && deep.isRemoved() && made.isPersistenceRequired(),
+                        "a First deep in the domain stayed a First (now at " + deep.blockPosition() + ")");
+            } finally {
+                deep.discard();
+                if (made != null) made.discard();
+            }
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);
