@@ -465,3 +465,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - **The drop:** an Eye of Ender at 2%, 4/5/6% with Looting I/II/III, from a player kill only (as vanilla rare drops are), so a mob grinder can't make Eyes without a player. It is set in the vanilla loot table `entities/endermite`, which a data pack can change.
 - **Residue mites are kept** past vanilla's two-minute lifespan, so they can gather at a gate that keeps degrading.
 - **Deferred:** spawning beside void-tear pools (the habitat line), and mites that walk to a degrading gate from elsewhere: crossings leave them at the gate itself, which gives the same warning.
+
+## 2026-12-14: the Threshold Keeper's final model (GeckoLib)
+
+- **GeckoLib 4.9.6** (NeoForge 1.21.1, from its Cloudsmith maven) is now a required dependency; the Grazer and later creatures use it too.
+- **Animation states:** a base controller holds the first frame of `emerge` while dormant (a one-frame `dormant` animation added to the file). That frame is the modeller's: the Keeper sunk into the hall floor. So a dormant Keeper is hidden until a player comes close or strikes where it waits, and then it rises. It then then loops `idle` or `walk`, and plays `death` (held) when it dies. The body stays 4 s for it rather than vanilla's 1 s, and the sideways tip is off. Triggered one-shots run on an action controller: `emerge` on waking, `chain_pull` on the pull, `sweep` at each sweep's wind-up (twice when Unbound), `vulnerable` when the Eye opens, and `hurt` on a hit (never over a telegraph or the opening). A kill stops any one-shot so the fall shows. Plain melee hits have no arm swing now (the golem renderer animated those), and the Slam and the Glare have no animation of their own yet and keep their particle telegraphs.
+- The phase is synced to clients (dormant pose). The old iron-golem stand-in renderer is gone.
+- Also fixed: the End Respawn Anchor's blockstate used `charge` (the property is `charges`), so it showed the missing model.

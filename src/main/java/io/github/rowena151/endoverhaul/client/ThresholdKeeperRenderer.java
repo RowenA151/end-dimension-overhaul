@@ -1,0 +1,43 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+
+/** The Threshold Keeper's final model (GeckoLib): end stone, chains and the Eye's keystone. */
+public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> {
+    public ThresholdKeeperRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new Model());
+        shadowRadius = 0.9F;
+    }
+
+    /** It falls by its own death animation, not vanilla's sideways tip. */
+    @Override
+    protected float getDeathMaxRotation(ThresholdKeeper keeper) {
+        return 0.0F;
+    }
+
+    public static class Model extends GeoModel<ThresholdKeeper> {
+        private static final ResourceLocation GEO = EndOverhaul.id("geo/threshold_keeper.geo.json"),
+                TEXTURE = EndOverhaul.id("textures/entity/threshold_keeper.png"),
+                ANIMATIONS = EndOverhaul.id("animations/threshold_keeper.animation.json");
+
+        @Override
+        public ResourceLocation getModelResource(ThresholdKeeper keeper) {
+            return GEO;
+        }
+
+        @Override
+        public ResourceLocation getTextureResource(ThresholdKeeper keeper) {
+            return TEXTURE;
+        }
+
+        @Override
+        public ResourceLocation getAnimationResource(ThresholdKeeper keeper) {
+            return ANIMATIONS;
+        }
+    }
+}

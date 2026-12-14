@@ -39,17 +39,9 @@ public final class EndOverhaulClient {
         }, ModFluids.VOID_TEARS_TYPE.get());
     }
 
-    private static final ResourceLocation KEEPER_TEXTURE = EndOverhaul.id("textures/entity/threshold_keeper.png");
-
     @SubscribeEvent
     static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
-        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(),
-                ctx -> new net.minecraft.client.renderer.entity.IronGolemRenderer(ctx) {
-                    @Override
-                    public ResourceLocation getTextureLocation(net.minecraft.world.entity.animal.IronGolem entity) {
-                        return KEEPER_TEXTURE;
-                    }
-                });
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), ThresholdKeeperRenderer::new);
     }
 
     @SubscribeEvent
