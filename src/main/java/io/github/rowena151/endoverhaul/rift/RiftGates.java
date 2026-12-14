@@ -78,21 +78,42 @@ public final class RiftGates {
                 n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
                 return null;
             });
-            // A link lit while this half was unloaded (a dragon kill) shows its chains gone the first time it is touched.
-            BlockState st = level.getBlockState(pos);
-            if (st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED)
-                    && RiftRegistry.network(level.getServer()).pair(ref.pair()).map(p -> !p.chained()).orElse(false))
-            {
-                level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
-                dropChains(level, pos);
-            }
+            // A link lit (a dragon kill) or re-chained (a resummon) while this half was unloaded shows it the first
+            // time it is touched.
+            syncChains(level, pos, ref.pair());
         }
         return Optional.of(ref);
     }
 
+    /** Makes the half at {@code pos} show its pair's chained state; returns whether it changed. */
+    public static boolean syncChains(ServerLevel level, BlockPos pos, UUID pair) {
+        BlockState st = level.getBlockState(pos);
+        if (!st.is(ModRift.RIFT_GATE.get())) return false;
+        Boolean chained = RiftRegistry.network(level.getServer()).pair(pair).map(RiftNetwork.Pair::chained).orElse(null);
+        if (chained == null || st.getValue(RiftGateBlock.CHAINED) == chained) return false;
+        level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained), Block.UPDATE_ALL);
+        if (chained) hangChains(level, pos);
+        else dropChains(level, pos);
+        return true;
+    }
+
+    /** Height of the chain column over a chained lattice half (as world generation hangs it). */
+    public static final int CHAIN_COLUMN = 3;
+
+    /** Re-hangs the chain column over a half a resummon re-chains, wherever the space above is still open. */
+    public static void hangChains(ServerLevel level, BlockPos pos) {
+        BlockState chain = net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChainBlock.AXIS, net.minecraft.core.Direction.Axis.Y);
+        for (int i = 1; i <= CHAIN_COLUMN; i++) {
+            BlockPos up = pos.above(i);
+            if (!level.getBlockState(up).isAir()) break;
+            level.setBlock(up, chain, Block.UPDATE_ALL);
+        }
+    }
+
     /** The chain column hung over a lattice half goes when it is lit, so it no longer looks bound or catches pearls. */
     public static void dropChains(ServerLevel level, BlockPos pos) {
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= CHAIN_COLUMN; i++) {
             BlockPos up = pos.above(i);
             if (!level.getBlockState(up).is(net.minecraft.world.level.block.Blocks.CHAIN)) break;
             level.setBlock(up, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -236,7 +257,7 @@ public final class RiftGates {
             say(player, "wrong_key");
             return;
         }
-        if (!RiftRegistry.edit(server, n -> n.unchain(ref.get().pair()))) {
+        if (!RiftRegistry.edit(server, n -> n.unlockWithKey(ref.get().pair()))) {
             say(player, "not_chained");
             return;
         }

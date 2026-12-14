@@ -498,6 +498,100 @@ public final class SmokeTest {
             }
         }));
 
+        add.accept(new Check("a Heart on the pedestal and crystals on the pillars resummon the dragon; untravelled links re-chain", () -> {
+            BlockPos floor = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
+            BlockPos pedestal = io.github.rowena151.endoverhaul.dragon.EyrieRewards.pedestal(floor);
+            // The fight's own crystals may still stand after a kill; they never pay for a resummon.
+            var fates = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
+            // One link travelled both ways stays lit for good.
+            var links = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+            Satellite kept = spawn.satellites().get(0);
+            var keptId = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), kept);
+            io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> {
+                n.noteTravel(keptId, 0);
+                n.noteTravel(keptId, 1);
+                return null;
+            });
+            var shulker = net.minecraft.world.entity.EntityType.SHULKER.create(end);
+            // Beyond the Heart's shelter, so only the resummon can save it.
+            int sx = floor.getX() + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartRadius() + 16, sz = floor.getZ();
+            end.getChunk(sx >> 4, sz >> 4);
+            shulker.moveTo(sx + 0.5, top(end, sx, sz) + 1, sz + 0.5);
+            end.addFreshEntity(shulker);
+            io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
+            require(shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "no destabilised shulker to recover");
+            require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned with nothing on the perch");
+            end.setBlock(pedestal, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
+            require(io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, perch[0], perch[1]).equals(floor), "the Heart on the pedestal fooled the floor lookup");
+            var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing());
+            int need = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.resummonCrystals();
+            require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "the fight's own crystals paid for a resummon");
+            java.util.function.BiFunction<Integer, Integer, net.minecraft.world.entity.boss.enderdragon.EndCrystal> place = (pi, off) -> {
+                // As a player sets one with the item: base hidden.
+                var p = pillars.get(pi);
+                BlockPos top = new BlockPos(perch[0] + p.dx(), floor.getY() + p.height(), perch[1] + p.dz());
+                require(end.getBlockState(top).is(net.minecraft.world.level.block.Blocks.BEDROCK), "no pillar top at " + top);
+                var c = net.minecraft.world.entity.EntityType.END_CRYSTAL.create(end);
+                c.setShowBottom(false);
+                c.moveTo(top.getX() + 0.5 + off, top.getY() + 1, top.getZ() + 0.5 + off);
+                end.addFreshEntity(c);
+                return c;
+            };
+            var crowded = new java.util.ArrayList<net.minecraft.world.entity.boss.enderdragon.EndCrystal>();
+            for (int i = 0; i < need; i++) crowded.add(place.apply(0, i % 2 == 0 ? 1 : -1));
+            require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), need + " crystals crowded on one pillar paid for a resummon");
+            for (var c : crowded) c.discard();
+            for (int i = 0; i < need; i++) {
+                place.apply(i, 0);
+                if (i == need - 2) require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned with too few crystals");
+            }
+            // The server has not ticked yet: let the pillars' entity sections finish loading, as they would in play.
+            var em = ((io.github.rowena151.endoverhaul.mixin.ServerLevelEntitiesAccessor) end).endoverhaul$entityManager();
+            long deadline = System.currentTimeMillis() + 10000;
+            server.managedBlock(() -> {
+                em.tick();
+                return System.currentTimeMillis() > deadline || pillars.stream().allMatch(p -> end.areEntitiesLoaded(
+                        net.minecraft.world.level.ChunkPos.asLong((perch[0] + p.dx()) >> 4, (perch[1] + p.dz()) >> 4)));
+            });
+            for (var p : pillars) { int px = perch[0] + p.dx(), pz = perch[1] + p.dz(); require(end.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(px >> 4, pz >> 4)), "pillar chunk entities not loaded at " + px + " " + pz); }
+            require(io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "no resummon with the Heart and " + need + " crystals");
+            io.github.rowena151.endoverhaul.dragon.ClusterFights.flushSnaps(end);
+            require(fates.touch(spawn.cell(), end.getGameTime()).state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "domain not active again");
+            var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
+            require(d != null, "no dragon rose");
+            require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the post at " + pedestal.getY());
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
+            d.getPhaseManager().getCurrentPhase().doServerTick();
+            var target = d.getPhaseManager().getCurrentPhase().getFlyTargetLocation();
+            require(target != null && (int) Math.floor(target.y) == pedestal.getY(), "the landing aims at " + target + ", not the post top at y " + pedestal.getY());
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            require(end.getBlockState(pedestal).is(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get()), "the Heart left the pedestal");
+            int crowned = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, new net.minecraft.world.phys.AABB(floor).inflate(96, 96, 96)).size();
+            int fresh = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
+                    new net.minecraft.world.phys.AABB(floor).inflate(96, 96, 96), x -> !x.showsBottom()).size();
+            require(fresh == 0, fresh + " player crystals left after paying for the resummon");
+            require(crowned == pillars.size(), crowned + " crystals after the resummon, not one per pillar (" + pillars.size() + ")");
+            int rechained = 0;
+            for (Satellite s : spawn.satellites()) {
+                var id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);
+                // Lit for good: travelled both ways (the kept one), lit with a Trial Key earlier in this run, or taken up.
+                boolean want = links.pair(id).map(p -> !p.permanent() && !p.keyed() && !p.taken()).orElse(true);
+                if (id.equals(keptId)) require(!want, "the link travelled both ways is not permanent");
+                if (want) rechained++;
+                require(links.pair(id).map(p -> p.chained() == want).orElse(false), "link of satellite " + s + (want ? " not re-chained" : " re-chained though travelled both ways"));
+                int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                require(half != null && end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED) == want,
+                        "Eyrie half of satellite " + s + " shows the wrong chains");
+                if (want) require(end.getBlockState(half.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "no chains hung again over " + half);
+            }
+            require(rechained > 0, "no link re-chained at all");
+            io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
+            require(!shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "the shulker did not recover");
+            require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
+            shulker.discard();
+        }));
         int pass = 0;
         for (Check c : checks) {
             try {

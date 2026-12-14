@@ -107,7 +107,7 @@ public class ArrivalRoomPiece extends BuildPiece {
                 fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
                 fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
                 latticeHalf(dx, 1, dz, s, 1);
-                fill(dx, 2, dz, dx, 4, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+                fill(dx, 2, dz, dx, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
             }
             return;
         }
@@ -121,7 +121,7 @@ public class ArrivalRoomPiece extends BuildPiece {
         Satellite s = l.nearestSatellite(origin.getX() / (double) e, origin.getZ() / (double) e);
         set(RiftLattice.SAT_DX, 0, RiftLattice.SAT_DZ, BRICKS);
         latticeHalf(RiftLattice.SAT_DX, 1, RiftLattice.SAT_DZ, s, 0);
-        fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 4, RiftLattice.SAT_DZ,
+        fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, RiftLattice.SAT_DZ,
                 Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
     }
 }

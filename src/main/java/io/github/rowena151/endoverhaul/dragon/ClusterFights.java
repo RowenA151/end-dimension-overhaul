@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModDomain;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
 import io.github.rowena151.endoverhaul.registry.ModRift;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
@@ -37,10 +38,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -79,7 +82,8 @@ public final class ClusterFights {
         }
     }
 
-    private record Snap(UUID pair, int side) {}
+    /** One half's chains to snap, or (for a resummon) to hang again. */
+    private record Snap(UUID pair, int side, boolean chain) {}
 
     private static final Map<Long, Fight> FIGHTS = new HashMap<>();
     private static final Deque<Snap> SNAPS = new ArrayDeque<>();
@@ -148,6 +152,9 @@ public final class ClusterFights {
             } else if (f.ticket) {
                 end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
                 f.ticket = false;
+            }
+            if (!active && nearPerch.contains(key) && arenaLoaded(end, f.perchChunk)) {
+                active = tryResummon(end, l.cluster(cell));
             }
             ClusterDragon d = active ? find(end, cell) : null;
             if (d != null && d.dragonDeathTime == 0 && inRoost.contains(key) && arenaLoaded(end, f.perchChunk)) {
@@ -219,6 +226,9 @@ public final class ClusterFights {
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
         int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
+        // The dragon lands on the post itself, never on a Heart standing on its pedestal.
+        BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
+        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(floor).getY();
         if (y <= end.getMinBuildHeight() + 10) {
             EndOverhaul.LOGGER.warn("Cluster {} has no perch at {} {} (void); no dragon", c.cell(), perch[0], perch[1]);
             return null;
@@ -258,6 +268,106 @@ public final class ClusterFights {
         lightAllLinks(server, EndLattice.get(server).cluster(cell));
     }
 
+    /**
+     * The resummon (docs/05): a slain cluster whose perch carries a Dragon Heart on its pedestal and at least
+     * {@code resummonCrystals} End Crystals on its pillar tops is reborn. The crystals placed are consumed and every
+     * pillar is crowned afresh; the domain is active again (its creatures recover, its posts hold, its storm returns);
+     * its links re-chain unless travelled both ways or taken up; and a new dragon rises. The Heart stays on the
+     * pedestal. Returns whether it happened. Only call it with the perch's chunk loaded.
+     */
+    public static boolean tryResummon(ServerLevel end, Cluster c) {
+        MinecraftServer server = end.getServer();
+        DomainRegistry domains = DomainRegistry.get(server);
+        if (domains.touch(c.cell(), end.getGameTime()).state() == DomainState.ACTIVE) return false;
+        int e = EndLattice.get(server).settings().endScale();
+        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        if (!end.hasChunk(perch[0] >> 4, perch[1] >> 4)) return false;
+        BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
+        if (!end.getBlockState(floor.above()).is(Blocks.BEDROCK)) return false;
+        BlockPos pedestal = EyrieRewards.pedestal(floor);
+        if (!end.getBlockState(pedestal).is(ModDomain.DRAGON_HEART.get())) return false;
+        List<DragonArena.Pillar> pillars = DragonArena.pillars(server.overworld().getSeed(), c.cell(), EndOverhaulConfig.pillarCount(),
+                EndOverhaulConfig.pillarRing());
+        List<EndCrystal> placed = new ArrayList<>();
+        List<BlockPos> tops = new ArrayList<>();
+        int crowned = 0;
+        for (DragonArena.Pillar p : pillars) {
+            int px = perch[0] + p.dx(), pz = perch[1] + p.dz();
+            // A pillar whose entities are not loaded yet can neither be counted nor crowned (it might already be).
+            if (!end.hasChunk(px >> 4, pz >> 4) || !end.areEntitiesLoaded(ChunkPos.asLong(px >> 4, pz >> 4))) {
+                EndOverhaul.LOGGER.debug("Pillar at {} {} of cluster {} not loaded; skipped", px, pz, c.cell());
+                continue;
+            }
+            BlockPos top = pillarTop(end, px, pz, floor.getY() + p.height());
+            if (top == null) continue;
+            tops.add(top);
+            // Only crystals a player set (vanilla's item hides the base); the fight's own, still standing, never pay.
+            List<EndCrystal> here = end.getEntitiesOfClass(EndCrystal.class, new AABB(top.above()).inflate(2.5, 1.0, 2.5),
+                    x -> !x.isRemoved() && !x.showsBottom());
+            if (!here.isEmpty()) crowned++;
+            placed.addAll(here);
+        }
+        // One crystal on each of that many pillars: four crowded onto one pillar's top are not the price.
+        if (crowned < EndOverhaulConfig.resummonCrystals()) return false;
+
+        DomainRegistry.Entry before = domains.touch(c.cell(), end.getGameTime());
+        domains.setState(c.cell(), DomainState.ACTIVE, end.getGameTime());
+        ClusterDragon d = ensureDragon(end, c, true);
+        if (d == null) {
+            // Nowhere for a dragon to rise: nothing is spent and the domain stays as it was.
+            domains.setState(c.cell(), before.state(), before.stateSince());
+            return false;
+        }
+        for (EndCrystal x : placed) x.discard();
+        for (BlockPos top : tops) {
+            BlockPos at = top.above();
+            if (!end.getBlockState(at).isAir() && !end.getBlockState(at).is(Blocks.FIRE)) continue;
+            if (!end.getEntitiesOfClass(EndCrystal.class, new AABB(at).inflate(0.5), x -> !x.isRemoved()).isEmpty()) continue; // still crowned
+            end.setBlock(at, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+            EndCrystal crystal = net.minecraft.world.entity.EntityType.END_CRYSTAL.create(end);
+            if (crystal == null) continue;
+            crystal.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+            crystal.setShowBottom(true);
+            end.addFreshEntity(crystal);
+            end.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
+        }
+        int chained = rechainLinks(server, c);
+        end.playSound(null, pedestal, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 8.0F, 0.9F);
+        EndOverhaul.LOGGER.info("Dragon of cluster {} resummoned ({} crystals on {} pillars, {} links re-chained)", c.cell(), placed.size(),
+                crowned, chained);
+        return true;
+    }
+
+    /** The bedrock cap of a pillar whose top should be at {@code y}, looked for a few blocks either side; null if gone. */
+    private static BlockPos pillarTop(ServerLevel end, int x, int z, int y) {
+        for (int dy = 0; dy <= 2; dy++) {
+            for (int s : dy == 0 ? new int[] {y} : new int[] {y + dy, y - dy}) {
+                BlockPos p = new BlockPos(x, s, z);
+                if (end.getBlockState(p).is(Blocks.BEDROCK)) return p;
+            }
+        }
+        return null;
+    }
+
+    /** Re-chains every lattice link of the cluster that the permanence rule allows; the blocks follow one by one. */
+    public static int rechainLinks(MinecraftServer server, Cluster c) {
+        long seed = server.overworld().getSeed();
+        int chained = 0;
+        for (Satellite s : c.satellites()) {
+            UUID id = RiftLattice.pairId(seed, s);
+            boolean changed = RiftRegistry.edit(server, n -> {
+                n.ensureLattice(id, RiftLattice.ref(s));
+                return n.chain(id);
+            });
+            if (changed) {
+                chained++;
+                SNAPS.add(new Snap(id, 1, true));
+                SNAPS.add(new Snap(id, 0, true));
+            }
+        }
+        return chained;
+    }
+
     /** Unchains every lattice pair of the cluster now; the blocks follow one by one. */
     public static int lightAllLinks(MinecraftServer server, Cluster c) {
         long seed = server.overworld().getSeed();
@@ -270,8 +380,8 @@ public final class ClusterFights {
             });
             if (changed) {
                 lit++;
-                SNAPS.add(new Snap(id, 1));
-                SNAPS.add(new Snap(id, 0));
+                SNAPS.add(new Snap(id, 1, false));
+                SNAPS.add(new Snap(id, 0, false));
             }
         }
         return lit;
@@ -283,7 +393,7 @@ public final class ClusterFights {
         Snap s = SNAPS.poll();
         MinecraftServer server = end.getServer();
         RiftNetwork.Pair pair = RiftRegistry.network(server).pair(s.pair()).orElse(null);
-        if (pair == null) return;
+        if (pair == null || pair.chained() != s.chain()) return; // a later kill or resummon overtook this one
         // Only halves in loaded chunks snap now, so a kill never loads or generates chunks far out at the satellites;
         // the rest drop their chains when their chunk next loads (see onChunkLoad).
         if (pair.half(s.side()).placed() == null) {
@@ -296,25 +406,28 @@ public final class ClusterFights {
         }
         ServerLevel[] out = new ServerLevel[1];
         RiftGates.halfPos(server, pair, s.side(), out).filter(pos -> out[0].isLoaded(pos)).ifPresent(pos -> {
-            BlockState st = out[0].getBlockState(pos);
-            if (st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED)) {
-                out[0].setBlock(pos, st.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
-                RiftGates.dropChains(out[0], pos);
-                out[0].playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 2.0F, 0.7F);
-            }
+            if (RiftGates.syncChains(out[0], pos, s.pair())) out[0].playSound(null, pos, s.chain() ? SoundEvents.CHAIN_PLACE : SoundEvents.CHAIN_BREAK,
+                    SoundSource.BLOCKS, 2.0F, 0.7F);
         });
     }
 
-    /** A still-chained lattice half loading after its link was lit by a kill drops its chains on the next tick. */
+    /**
+     * A lattice half loading after its link was lit by a kill (or re-chained by a resummon) while it was away shows
+     * its pair's state on the next tick.
+     */
     private static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
         // The event can come from a chunk worker thread: look at the chunk on the server thread.
         level.getServer().execute(() -> {
-            List<BlockPos> chained = new ArrayList<>();
+            RiftNetwork net = RiftRegistry.network(level.getServer());
+            List<BlockPos> stale = new ArrayList<>();
             for (var be : chunk.getBlockEntities().values()) {
-                if (be instanceof RiftGateBlockEntity gate && gate.lattice() != null && be.getBlockState().is(ModRift.RIFT_GATE.get())
-                        && be.getBlockState().getValue(RiftGateBlock.CHAINED)) chained.add(be.getBlockPos());
+                if (!(be instanceof RiftGateBlockEntity gate) || gate.lattice() == null || gate.pair() == null
+                        || !be.getBlockState().is(ModRift.RIFT_GATE.get())) continue;
+                boolean shown = be.getBlockState().getValue(RiftGateBlock.CHAINED);
+                // A pair never touched yet is chained, as generated; only a recorded pair can disagree with its block.
+                if (net.pair(gate.pair()).map(p -> p.chained() != shown).orElse(false)) stale.add(be.getBlockPos());
             }
-            for (BlockPos pos : chained) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
+            for (BlockPos pos : stale) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
         });
     }
 

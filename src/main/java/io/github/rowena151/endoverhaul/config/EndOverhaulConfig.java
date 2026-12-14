@@ -50,7 +50,8 @@ public final class EndOverhaulConfig {
             STORM_WILD, ROOST_BREATH_FACTOR, MAX_LOOSE_SCALES;
     private static final ModConfigSpec.DoubleValue ROOST_BREATH_CHANCE;
     private static final ModConfigSpec.IntValue KILL_SCALES_MIN, KILL_SCALES_MAX, FIRST_KILL_XP, REPEAT_KILL_XP, STORM_CLOUDS, STORM_CLOUDS_PER_DAY,
-            STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD, HEART_RADIUS, DESTABILISE_INTERVAL;
+            STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD, HEART_RADIUS, DESTABILISE_INTERVAL,
+            RESUMMON_CRYSTALS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> DESTABILISE_FATES;
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
@@ -230,6 +231,8 @@ public final class EndOverhaulConfig {
         KILL_MEMBRANES = b.comment("Wing Membranes dropped by a kill.").defineInRange("wingMembranes", 2, 0, 16);
         VAULT_REACH = b.comment("A vault this close to a perch is that cluster's Eyrie Vault, sealed while its dragon lives.")
                 .defineInRange("vaultReach", 16, 4, 64);
+        RESUMMON_CRYSTALS = b.comment("Pillars of a slain cluster that must each carry an End Crystal a player placed, with a Dragon Heart on the perch's post, to resummon its dragon.")
+                .defineInRange("resummonCrystals", 4, 1, 32);
         b.pop();
 
         b.comment("Destabilised: what a dead domain does to the creatures that need it, and the Heart's shelter.").push("destabilised");
@@ -378,6 +381,8 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    /** Never more than there are pillars, or no resummon could ever happen. */
+    public static int resummonCrystals() { return Math.max(1, Math.min(safe(RESUMMON_CRYSTALS, 4), Math.max(1, pillarCount()))); }
     public static int heartRadius() { return safe(HEART_RADIUS, 48); }
     public static double destabilisedSlow() { return safeD(DESTABILISED_SLOW, 0.3); }
     public static int destabiliseInterval() { return safe(DESTABILISE_INTERVAL, 100); }

@@ -110,6 +110,48 @@ class RiftNetworkTest {
     }
 
     @Test
+    void resummonRechainsOnlyUntravelledUntakenLatticeLinks() {
+        RiftNetwork n = new RiftNetwork(6);
+        // one way only: re-chains
+        n.ensureLattice(id(20), "0,0,1");
+        n.unchain(id(20));
+        n.noteTravel(id(20), 0);
+        assertTrue(n.chain(id(20)));
+        assertFalse(n.chain(id(20)), "already chained");
+        assertTrue(n.pair(id(20)).orElseThrow().chained());
+        // both ways: permanent
+        n.ensureLattice(id(21), "0,0,2");
+        n.unchain(id(21));
+        n.noteTravel(id(21), 0);
+        n.noteTravel(id(21), 1);
+        assertFalse(n.chain(id(21)));
+        // a half taken up by a player: theirs now
+        n.ensureLattice(id(22), "0,0,3");
+        n.notePlaced(id(22), 0, A);
+        n.unchain(id(22));
+        assertTrue(n.mine(id(22), 0).ok());
+        assertFalse(n.chain(id(22)));
+        // a player's own pair never chains
+        n.create(id(23), A);
+        assertFalse(n.chain(id(23)));
+        // a link lit with a Trial Key keeps the key's reward
+        n.ensureLattice(id(24), "0,0,4");
+        assertTrue(n.unlockWithKey(id(24)));
+        assertFalse(n.chain(id(24)));
+        // unknown, or still chained as generated
+        assertFalse(n.chain(id(99)));
+        n.ensureLattice(id(25), "0,0,5");
+        assertFalse(n.chain(id(25)));
+        // mined and put back: still the player's
+        n.ensureLattice(id(26), "0,0,6");
+        n.notePlaced(id(26), 1, B);
+        n.unchain(id(26));
+        Loose l = n.mine(id(26), 1).value();
+        assertTrue(n.place(l, B).ok());
+        assertFalse(n.chain(id(26)));
+    }
+
+    @Test
     void orphansStruckTogetherBecomeANewPair() {
         RiftNetwork n = new RiftNetwork(6);
         Loose lostA = n.create(id(7), A);

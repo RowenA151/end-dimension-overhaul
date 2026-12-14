@@ -12,12 +12,14 @@
     "VaultServerDataInvoker",
     "EnderDragonAccessor",
     "DragonPhaseOriginMixin",
+    "DragonPerchHeightMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
     "EndCrystalMixin",
     "DragonCrystalRingsMixin",
     "DragonCrystalTargetsMixin",
-    "ExperienceOrbAccessor"
+    "ExperienceOrbAccessor",
+    "ServerLevelEntitiesAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

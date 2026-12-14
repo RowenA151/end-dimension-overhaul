@@ -79,12 +79,26 @@ public final class EyrieRewards {
         return loot;
     }
 
-    /** The perch floor under the bedrock post at End (x, z): the first non-bedrock block below the top. Loads the chunk. */
+    /**
+     * The perch floor under the bedrock post at End (x, z): the first non-bedrock block below the post. Whatever stands
+     * on the post (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.
+     */
     public static BlockPos floor(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4);
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+        int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top, z);
+        for (int i = 0; i < POST_LOOK && p.getY() > end.getMinBuildHeight() && !end.getBlockState(p).is(Blocks.BEDROCK); i++) p.move(0, -1, 0);
+        if (!end.getBlockState(p).is(Blocks.BEDROCK)) return new BlockPos(x, top, z);
         while (p.getY() > end.getMinBuildHeight() && end.getBlockState(p).is(Blocks.BEDROCK)) p.move(0, -1, 0);
         return p.immutable();
+    }
+
+    /** How far down from the top the post is looked for, past whatever stands on it. */
+    private static final int POST_LOOK = 16;
+
+    /** The pedestal: the block on top of the perch's bedrock post (3 high) over {@code floor}. */
+    public static BlockPos pedestal(BlockPos floor) {
+        return floor.above(4);
     }
 
     /** Whether the vault at {@code pos} is a cluster's Eyrie Vault whose dragon still lives. */
