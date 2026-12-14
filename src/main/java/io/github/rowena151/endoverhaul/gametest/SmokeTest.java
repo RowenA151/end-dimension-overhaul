@@ -951,6 +951,29 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("Void Motes gather by a First village's well, and a shaken bottle feels the well from 100 blocks off", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(found != null, "no First village within reach of the origin");
+            BlockPos f0 = found.getFirst();
+            end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
+            server.managedBlock(() -> server.getPendingTasksCount() == 0);
+            var well = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.nearestWell(end, f0.offset(8, 64, 8), 128);
+            require(well.isPresent(), "the village at " + f0 + " has no Void Well point of interest");
+            BlockPos w = well.get();
+            var far = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.nearestWell(end, w.offset(100, 0, 0), 256);
+            require(far.isPresent() && far.get().distSqr(w) < 25, "100 blocks off, the nearest well felt is " + far + " not by " + w);
+            var motes = new java.util.ArrayList<io.github.rowena151.endoverhaul.mote.VoidMote>();
+            for (int i = 0; i < 20 && motes.size() < 3; i++) motes.addAll(io.github.rowena151.endoverhaul.mote.MoteSpawner.trySpawn(end, w, false));
+            try {
+                require(motes.size() >= 3, "only " + motes.size() + " motes gathered by the well at " + w + " in 20 tries");
+                for (var m : motes) require(m.distanceToSqr(w.getCenter()) < 100, "a mote spawned " + Math.sqrt(m.distanceToSqr(w.getCenter())) + " blocks from the well");
+            } finally {
+                motes.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);

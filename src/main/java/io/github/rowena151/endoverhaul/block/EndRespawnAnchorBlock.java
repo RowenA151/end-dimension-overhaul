@@ -73,7 +73,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     }
 
     public static boolean isFuel(ItemStack s) {
-        return s.is(Items.SCULK) || s.is(ModFirst.FIRST_LIQUID.get());
+        return s.is(Items.SCULK) || s.is(ModFirst.FIRST_LIQUID.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get());
     }
 
     /** A player's experience in points, from level and progress (totalExperience drifts: enchanting never lowers it). */
@@ -87,7 +87,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         boolean sculk = stack.is(Items.SCULK);
-        boolean mote = stack.is(ModFirst.FIRST_LIQUID.get());
+        boolean mote = stack.is(ModFirst.FIRST_LIQUID.get()) || stack.is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get());
         if (!sculk && !mote) {
             // Fuel in the off hand: let that hand's use charge it instead of this one setting the spawn.
             if (hand == InteractionHand.MAIN_HAND && isFuel(player.getOffhandItem()) && fuelled(state, false) != null)

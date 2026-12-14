@@ -1,0 +1,47 @@
+package io.github.rowena151.endoverhaul.mote;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModMotes;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/** Void Motes gather around Void Wells near players in the End, up to a few per well. */
+public final class MoteSpawner {
+    private MoteSpawner() {}
+
+    public static void onLevelTick(LevelTickEvent.Post e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+        if (level.getGameTime() % Math.max(1, EndOverhaulConfig.moteInterval()) != 0 || EndOverhaulConfig.moteCap() <= 0) return;
+        for (ServerPlayer p : level.players()) if (!p.isSpectator()) trySpawn(level, p.blockPosition(), true);
+    }
+
+    /** Tries one spawn by the nearest Void Well to {@code near}; returns the motes spawned. Public for tests. */
+    public static List<VoidMote> trySpawn(ServerLevel level, BlockPos near, boolean tickingOnly) {
+        List<VoidMote> out = new ArrayList<>();
+        var well = BottledVoidMoteItem.nearestWell(level, near, EndOverhaulConfig.moteRange());
+        if (well.isEmpty()) return out;
+        BlockPos w = well.get();
+        if (tickingOnly ? !level.isPositionEntityTicking(w) : !level.isLoaded(w)) return out;
+        int here = level.getEntitiesOfClass(VoidMote.class, new AABB(w).inflate(EndOverhaulConfig.moteCapRadius())).size();
+        if (here >= EndOverhaulConfig.moteCap()) return out;
+        var r = level.random;
+        double roam = EndOverhaulConfig.moteRoam();
+        VoidMote m = ModMotes.VOID_MOTE.get().create(level);
+        if (m == null) return out;
+        m.moveTo(w.getX() + 0.5 + (r.nextDouble() * 2 - 1) * roam, w.getY() + 1.5 + r.nextDouble() * 3, w.getZ() + 0.5 + (r.nextDouble() * 2 - 1) * roam, 0, 0);
+        m.setHome(m.blockPosition());
+        if (!VoidMote.openAt(level, m.blockPosition())) return out; // never inside terrain or a standing stone
+        if (!net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(m, level, MobSpawnType.NATURAL)) return out;
+        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(m, level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.NATURAL, null);
+        if (m.isSpawnCancelled()) return out;
+        if (level.addFreshEntity(m)) out.add(m);
+        return out;
+    }
+}

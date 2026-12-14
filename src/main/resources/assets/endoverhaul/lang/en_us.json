@@ -256,5 +256,9 @@
   "jade.endoverhaul.drift.lamp": "No field here",
   "config.jade.plugin_endoverhaul.brewer": "End Brewer",
   "config.jade.plugin_endoverhaul.grazer": "Breath Grazer",
-  "config.jade.plugin_endoverhaul.drift_crystal": "Drift Crystal"
+  "config.jade.plugin_endoverhaul.drift_crystal": "Drift Crystal",
+  "entity.endoverhaul.void_mote": "Void Mote",
+  "item.endoverhaul.bottled_void_mote": "Bottled Void Mote",
+  "tooltip.endoverhaul.bottled_void_mote": "Shake to feel for a well; let it go near one to please the First",
+  "message.endoverhaul.mote.still": "The mote lies still"
 }

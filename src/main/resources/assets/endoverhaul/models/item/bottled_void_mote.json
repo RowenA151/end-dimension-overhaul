@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "endoverhaul:item/bottled_void_mote" } }
