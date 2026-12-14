@@ -39,6 +39,14 @@ public final class ModPotions {
             io.github.rowena151.endoverhaul.effect.AscentEffect::new);
 
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
+    // The Anchoring branch (docs/09): a domain, the void, a dragon and the First, in that order.
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect> ANCHORING = EFFECTS.register("spatial_anchoring",
+            io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect::new);
+    public static final DeferredHolder<Potion, Potion> SHIFTING_ANCHORED = POTIONS.register("shifting_anchored", () -> new Potion("shifting_anchored"));
+    public static final DeferredHolder<Potion, Potion> PHASE_ANCHORED = POTIONS.register("dimensional_phase_anchored", () -> new Potion("dimensional_phase_anchored"));
+    public static final DeferredHolder<Potion, Potion> PHASE_CHARGED = POTIONS.register("phase_charged", () -> new Potion("phase_charged"));
+    public static final DeferredHolder<Potion, Potion> SPATIAL_ANCHORING = POTIONS.register("spatial_anchoring",
+            () -> new Potion("spatial_anchoring", new MobEffectInstance(ANCHORING, 1, 0)));
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", PHASE);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", PHASE_HALF);
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", PHASE_DOUBLE);
@@ -70,6 +78,11 @@ public final class ModPotions {
             b.addMix(DIMENSIONAL_PHASE, Items.SUGAR, DIMENSIONAL_PHASE_HALF);
             b.addMix(DIMENSIONAL_PHASE, Items.GLOWSTONE_DUST, DIMENSIONAL_PHASE_DOUBLE);
             b.addMix(DIMENSIONAL_PHASE, Items.AMETHYST_SHARD, DIMENSIONAL_PHASE_TRIPLE);
+            b.addMix(Potions.AWKWARD, ModItems.STABILISED_CHORUS_FRUIT.get(), SHIFTING_ANCHORED);
+            b.addMix(SHIFTING_ANCHORED, ModItems.VOID_TEARS_BOTTLE.get(), PHASE_ANCHORED);
+            b.addMix(PHASE_ANCHORED, Items.DRAGON_BREATH, PHASE_CHARGED);
+            b.addMix(PHASE_CHARGED, io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), SPATIAL_ANCHORING);
+            b.addMix(PHASE_CHARGED, io.github.rowena151.endoverhaul.registry.ModFirst.SEALED_FIRST_LIQUID.get(), SPATIAL_ANCHORING);
             // Awkward + Phantom Membrane stays vanilla's Slow Falling; a second membrane gives the wings.
             b.addMix(Potions.SLOW_FALLING, Items.PHANTOM_MEMBRANE, POTION_OF_ASCENT);
             b.addMix(Potions.LONG_SLOW_FALLING, Items.PHANTOM_MEMBRANE, POTION_OF_ASCENT);

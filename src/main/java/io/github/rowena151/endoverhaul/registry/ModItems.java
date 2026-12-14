@@ -44,12 +44,24 @@ public final class ModItems {
             () -> new io.github.rowena151.endoverhaul.item.DraconicCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.DriftingEyeItem> DRIFTING_ENDER_EYE = ITEMS.register("drifting_ender_eye",
             () -> new io.github.rowena151.endoverhaul.item.DriftingEyeItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.StabilisedChorusFruitItem> STABILISED_CHORUS_FRUIT = ITEMS.register("stabilised_chorus_fruit",
+            () -> new io.github.rowena151.endoverhaul.item.StabilisedChorusFruitItem(new Item.Properties().rarity(Rarity.UNCOMMON)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).alwaysEdible().build())));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR = ITEMS.registerSimpleBlockItem(ModCities.CRUMBLED_PURPUR);
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
+        // Chorus that grew in a living domain bears stabilised fruit (a stand-in source until its own plant, step 36).
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
+            if (!e.getState().is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) && !e.getState().is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) return;
+            var c = net.minecraft.world.phys.Vec3.atCenterOf(e.getPos());
+            if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(e.getLevel(), c.x, c.z)
+                    && !io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(e.getLevel(), c)) return; // a living domain, or a placed Heart's
+            for (var drop : e.getDrops())
+                if (drop.getItem().is(Items.CHORUS_FRUIT)) drop.setItem(new ItemStack(STABILISED_CHORUS_FRUIT.get(), drop.getItem().getCount()));
+        });
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 e.accept(VOID_TEARS_BOTTLE.get());
@@ -60,6 +72,7 @@ public final class ModItems {
                 e.accept(WING_MEMBRANE.get());
                 e.accept(DRAGON_HEART.get());
             }
+            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(STABILISED_CHORUS_FRUIT.get());
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(DRACONIC_COMPASS.get());
                 e.accept(DRIFTING_ENDER_EYE.get());

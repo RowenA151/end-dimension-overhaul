@@ -81,6 +81,8 @@ public final class PositionalTravel {
         String a = from.dimension().location().toString(), b = to.dimension().location().toString();
         Optional<Double> f = EndOverhaulConfig.scale().factor(a, b, charge);
         if (f.isEmpty()) return Optional.empty();
+        // An exact 1 (Spatial Anchoring) must stay exact: 1 - 1e-16 would floor a whole coordinate one block short.
+        if (Math.abs(f.get() - 1) < 1e-9) f = Optional.of(1.0);
         double border = to.getWorldBorder().getSize() / 2 - 16;
         int tx = (int) Math.floor(clamp(at.x * f.get(), border)), tz = (int) Math.floor(clamp(at.z * f.get(), border));
         if (snapToLattice && to.dimension() == Level.END) {
