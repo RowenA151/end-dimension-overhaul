@@ -90,6 +90,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
+    private static final ModConfigSpec.IntValue BUNDLE_STACKS;
+    private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
@@ -351,6 +353,9 @@ public final class EndOverhaulConfig {
         RELAY_COMMUNAL_STACKS = b.comment("Stacks a domain's communal pool holds.").defineInRange("communalStacks", 27, 1, 27);
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
         RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
+        BUNDLE_STACKS = b.comment("The Ender Bundle starts a new stack in its owner's personal pool (their ender chest) only while it holds fewer than this many stacks; it can always top up the latest and take out.")
+                .defineInRange("bundleStacks", 18, 1, 27);
+        BUNDLE_COOLDOWN = b.comment("Ticks between two uses of an Ender Bundle.").defineInRange("bundleCooldownTicks", 10, 0, 1200);
         b.pop();
 
         b.comment("Lattice Gates and the Lattice (docs/07). Distances are End blocks.").push("latticeGates");
@@ -681,6 +686,8 @@ public final class EndOverhaulConfig {
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
     public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
     public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
+    public static int bundleStacks() { return safe(BUNDLE_STACKS, 18); }
+    public static int bundleCooldown() { return safe(BUNDLE_COOLDOWN, 10); }
     public static boolean relayCommunal() { return safeB(RELAY_COMMUNAL, true); }
     public static int relayCommunalStacks() { return safe(RELAY_COMMUNAL_STACKS, 27); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }

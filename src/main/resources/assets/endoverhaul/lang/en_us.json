@@ -217,5 +217,13 @@
   "tooltip.endoverhaul.potion_clump": "Eat it as the potion, or bottle it to keep it longer",
   "item.endoverhaul.bottled_clump": "%s (Bottled Clump)",
   "item.endoverhaul.brewer_residue": "Brewer Residue",
-  "tooltip.endoverhaul.brewer_residue": "With a glass bottle, makes an Awkward Potion"
+  "tooltip.endoverhaul.brewer_residue": "With a glass bottle, makes an Awkward Potion",
+  "item.endoverhaul.ender_bundle": "Ender Bundle",
+  "tooltip.endoverhaul.ender_bundle": "Hold in main hand. Crouch + use: off-hand stack into your ender chest; use: take the latest out",
+  "message.endoverhaul.bundle.in": "Into your ender chest (%s, bundle fills to %s)",
+  "message.endoverhaul.bundle.partly": "The bundle took part of the stack (%s, fills to %s)",
+  "message.endoverhaul.bundle.full": "The bundle can't start another stack (%s, fills to %s)",
+  "message.endoverhaul.bundle.out": "From your ender chest (%s stacks left, bundle fills to %s)",
+  "message.endoverhaul.bundle.empty": "Your ender chest is empty",
+  "message.endoverhaul.bundle.nothing": "Hold something in your other hand to put in"
 }

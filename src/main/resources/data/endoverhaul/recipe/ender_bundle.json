@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["SFS", "HEH", "HHH"],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "F": { "item": "endoverhaul:architectural_fragment" },
+    "E": { "item": "minecraft:echo_shard" },
+    "H": { "item": "minecraft:rabbit_hide" }
+  },
+  "result": { "id": "endoverhaul:ender_bundle", "count": 1 }
+}
