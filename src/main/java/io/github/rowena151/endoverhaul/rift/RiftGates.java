@@ -251,6 +251,35 @@ public final class RiftGates {
 
     // ---- travel ----
 
+    /**
+     * A mob that steps onto a lit half walks through to its partner, free (docs/06: animals and mobs pass). Players
+     * still need a pearl; leashed mobs go with their player; bosses never pass. Returns whether it crossed.
+     */
+    public static boolean carryMob(ServerLevel level, BlockPos pos, Mob mob) {
+        if (mob.isOnPortalCooldown() || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
+                || mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return false;
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return false;
+        MinecraftServer server = level.getServer();
+        RiftNetwork n = RiftRegistry.network(server);
+        RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
+        if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE) return false;
+        ServerLevel[] out = new ServerLevel[1];
+        Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
+        if (other.isEmpty()) return false;
+        ServerLevel dest = out[0];
+        Vec3 arrive = standNear(dest, other.get());
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
+        mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
+        Entity moved = mob.level() == dest ? mob : mob.changeDimension(new DimensionTransition(dest, arrive, Vec3.ZERO, mob.getYRot(), mob.getXRot(),
+                DimensionTransition.DO_NOTHING));
+        if (moved == null) return false;
+        if (moved == mob) mob.teleportTo(arrive.x, arrive.y, arrive.z);
+        moved.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
+        dest.playSound(null, other.get(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.6F, 1.4F);
+        return true;
+    }
+
     /** Carry {@code player} (and their leashed mobs, a pearl each) from the half at {@code pos} to its partner. */
     public static boolean travel(ServerLevel level, BlockPos pos, ServerPlayer player) {
         Optional<Ref> ref = resolve(level, pos);

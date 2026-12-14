@@ -41,6 +41,9 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
     @Override
     public void applyInstantenousEffect(@Nullable Entity source, @Nullable Entity indirect, LivingEntity target, int amplifier, double health) {
         if (!(target.level() instanceof ServerLevel from)) return;
+        // Only the drinker phases. Splash, lingering and tipped-arrow variants (made by vanilla for every potion) are
+        // inert, so Phase can never be used to send another player or a mob across dimensions.
+        if (source != target || indirect != target) return;
         shift(from, target, target.isShiftKeyDown() ? -1 : 1, charge());
     }
 

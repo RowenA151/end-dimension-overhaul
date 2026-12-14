@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * is vulnerable (double damage) for a few seconds. Drops the Trial Key. Built on the golem body so it reads as a
  * construct; it never helps villages and can't be repaired.
  */
-public class ThresholdKeeper extends IronGolem {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
 
@@ -106,6 +106,8 @@ public class ThresholdKeeper extends IronGolem {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // On Peaceful the Keeper stands its post without fighting (it never despawns: it holds the ruin's only key).
+        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && getTarget() != null) setTarget(null);
         if (pullCooldown > 0) pullCooldown--;
         if (sweepCooldown > 0) sweepCooldown--;
         if (vulnerable > 0) {

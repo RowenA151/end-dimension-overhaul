@@ -23,7 +23,9 @@ public class VoidTearsBlock extends LiquidBlock {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
         if (level.isClientSide || level.dimension() != Level.END || !(entity instanceof ServerPlayer player)) return;
-        if (player.isSpectator() || player.isChangingDimension() || player.isPassenger()) return;
+        if (player.isSpectator() || player.isChangingDimension()) return;
+        // A rider is thrown clear and carried home like anyone else (only a ridden Void Drifter, later, will float).
+        if (player.isPassenger()) player.stopRiding();
         ServerLevel ow = player.server.overworld();
         PositionalTravel.to((ServerLevel) level, ow, player, player.position(), 1.0).ifPresent(player::changeDimension);
     }
