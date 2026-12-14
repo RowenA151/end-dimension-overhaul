@@ -98,6 +98,7 @@ public final class LatticeTravel {
         return new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
                 sp.setData(ModLattice.TRIP, LatticeTrip.of(LatticeNav.State.at(g), slot));
+                LatticeSeals.get(sp.server).know(g.x(), g.z());
                 sp.setPortalCooldown();
             }
         });
@@ -157,6 +158,28 @@ public final class LatticeTravel {
             return;
         }
         p.setData(ModLattice.TRIP, LatticeTrip.of(step.state(), trip.slot()));
+        send(p, step.state(), visible, step.aimed());
+    }
+
+    /** The last view each traveller was sent; a view goes out only when the sky changed. */
+    private static final java.util.Map<ServerPlayer, LatticeView> SENT = new java.util.WeakHashMap<>();
+
+    /** The traveller's sky for this tick, to a client that can draw it, if it differs from what they have. */
+    private static void send(ServerPlayer p, LatticeNav.State s, List<LatticeGates.Gate> visible, LatticeGates.Gate aimed) {
+        if (p.connection == null || !p.connection.hasChannel(LatticeView.TYPE)) return;
+        int n = Math.min(visible.size(), LatticeView.MAX_GATES);
+        int[] gates = new int[n * 2];
+        for (int i = 0; i < n; i++) {
+            gates[2 * i] = visible.get(i).x();
+            gates[2 * i + 1] = visible.get(i).z();
+        }
+        LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), aimed != null, aimed == null ? 0 : aimed.x(), aimed == null ? 0 : aimed.z(),
+                gates, EndOverhaulConfig.latticeSky());
+        LatticeView last = SENT.get(p);
+        // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
+        if (v.same(last) && p.tickCount % 40 != 0) return;
+        SENT.put(p, v);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, v);
     }
 
     /** Back to the player's spawn, without spending a respawn anchor's charge. */
@@ -182,6 +205,7 @@ public final class LatticeTravel {
         for (int dy = 0; dy <= 1; dy++)
             if (!end.getBlockState(stand.above(dy)).getCollisionShape(end, stand.above(dy)).isEmpty()) end.destroyBlock(stand.above(dy), true);
         p.setData(ModLattice.TRIP, LatticeTrip.NONE);
+        LatticeSeals.get(p.server).know(gate.x(), gate.z());
         p.changeDimension(new DimensionTransition(end, new Vec3(at[0], y, at[1]), Vec3.ZERO, (float) at[2], 0, entity -> entity.setPortalCooldown()));
     }
 

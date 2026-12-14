@@ -42,6 +42,7 @@ public final class LatticeClient {
     }
 
     static void register() {
+        LatticeSkyRenderer.register();
         NeoForge.EVENT_BUS.addListener((SelectMusicEvent e) -> {
             if (inLattice()) e.setMusic(null);
         });

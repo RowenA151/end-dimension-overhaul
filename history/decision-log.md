@@ -311,13 +311,13 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The Ender Bundle stays deferred (docs/10).
 
 ## Build decisions, 2026-12-14 (M5 step 29a, Lattice Gates and Lattice travel; calls made by Claude)
-- Step 29 ships in two parts. 29a is the gates, the Lattice dimension and travel. 29b is the constellation skybox, the Eye, and gates as amber lights in the night sky.
+- Step 29 ships in two parts. 29a is the gates, the Lattice dimension and travel. 29b is the constellation skybox, what is above, and gates as amber lights in the night sky.
 - Where gates stand: at most one gate in each 48,000 × 48,000 End-block region (`lattice.gateRegion`). The gate sits near a point where four clusters meet (the centroid of their centres), nudged up to 3,000 blocks by the seed. Every candidate within 10,000 blocks of any domain's edge is dropped (`lattice.gateClearance`). This is pure and seeded (`LatticeGates`), so world gen, travel and later the sky all agree. About nine regions in ten hold a gate.
 - A gate is a small end stone island at y 64 (`lattice.gateFloorY`) with an end stone brick court. A crying obsidian frame holds a fixed 2×3 portal, and ochre froglights crown it (gates are amber in the sky).
 - The portal block is unbreakable, but the frame is crying obsidian and can be mined. Break any of it and the portal goes out; the gate is then sealed for good (`LatticeSeals`): never an entry or an arrival again. Only players pass through. A survival player stands in the portal for 1 second (`lattice.portalTicks`); creative is instant.
 - In the Lattice the player is parked, alone, in a 1×2 barrier cell in a void dimension (`endoverhaul:lattice`). Each player has their own cell, 1,024 blocks apart and beyond tracking range, so travellers never see each other. Damage is cancelled there except /kill. There is no sound or music. The trip (a virtual End position) is saved with the player, so a logout or a restart resumes it.
 - Navigation (`LatticeNav`, pure):
-  - Look within 6° of a visible gate (`lattice.aimDegrees`) and the trip accelerates toward it, reaching 1,024 End blocks a second after 4 seconds. Look away and it coasts and slows to a stop in 2 seconds. Looking steeply up or down never steers, so you can look at the Eye.
+  - Look within 6° of a visible gate (`lattice.aimDegrees`) and the trip accelerates toward it, reaching 1,024 End blocks a second after 4 seconds. Look away and it coasts and slows to a stop in 2 seconds. Looking steeply up or down never steers, so you can look at what is above.
   - On entry, the gates within 120,000 blocks are visible. At half speed or more, gates ahead (within 20° of travel) resolve out to 400,000.
   - You arrive at the gate you are aimed at when you pass within 64 blocks of it. At speed you stream past other gates (they line up on the cluster grid). Once below a quarter of top speed, any gate takes you. The entry gate counts only after you have left it.
   - On arrival you stand three blocks out from the gate's portal, facing away. Only that gate's chunk and the chunk you stand in are loaded; the crossing loads none.
@@ -340,3 +340,14 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Relay shrines keep 2 chunks clear of End City placement spots (exclusion zone). That costs about 15% of End shrines, including some in the void where no city stands; 4 chunks would have cost about 42%.
 - An altar is only placed into open air.
 - Flagged to Rowen, not changed: village Relays give players who have never been to the End their ender chest's 27 slots early. Village Relays can be turned off with `relay.villageWeight` 0.
+
+## Build decisions, 2026-12-14 (M5 step 29b, the Lattice sky; calls made by Claude)
+- Inside the Lattice the black sky shows every visible gate as an amber constellation of 4 to 7 soft stars joined by faint threads, set at the gate's true bearing from the traveller's virtual position. Elevation is fixed per gate by its hash, within ±30°, so constellations don't all sit on the horizon and a gate keeps its place in the sky as you fly.
+- A constellation's size follows its apparent distance: radius = atan(1,500 / (distance / 8)), clamped to 1.2°–18°. Near gates swell as you close in.
+- The gate you came in by is teal. The gate you are aimed at gets a white-hot core, so it is clear what you are steering toward.
+- A faint field of 900 fixed white stars gives a sense of turning.
+- Every sky number is config (`latticeGates.sky*`) and travels to the client in the view. The elevation band is never more than half of `steerPitch`, so a constellation you can see is one you can steer at.
+- What is above the origin (docs/13) is drawn at its true direction from the traveller. In the source it goes by the codename "marker" (`LatticeSky.marker`, config `skyMarker*`), so it cannot leak through names.
+- The server sends the client a small view (position, entry, aim, visible gates, sky numbers) whenever it changes, and every 2 seconds regardless. The client glides between views, so constellations don't step at 20 Hz. It draws only what the server says is visible.
+- Gates in the night sky: once anyone has passed through a gate (entered or arrived), it joins the Overworld sky graph as an amber light, unless it has been sealed.
+- Tour screenshots: research/m5-lattice-2026-12-14/.

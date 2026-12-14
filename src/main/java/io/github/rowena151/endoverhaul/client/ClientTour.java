@@ -24,7 +24,11 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@code screenshots/}, then quits.
  */
 public final class ClientTour {
-    private record Stop(String name, List<String> commands, int waitTicks) {}
+    private record Stop(String name, List<String> commands, int waitTicks, Runnable action) {
+        Stop(String name, List<String> commands, int waitTicks) {
+            this(name, commands, waitTicks, null);
+        }
+    }
 
     private static final List<Stop> STOPS = new ArrayList<>();
     private static int index = -1, timer, startDelay = 200;
@@ -63,6 +67,7 @@ public final class ClientTour {
         var server = mc.getSingleplayerServer();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
         var src = player.createCommandSourceStack().withPermission(4);
+        if (s.action() != null) s.action().run();
         for (String c : s.commands()) server.getCommands().performPrefixedCommand(src, c);
         timer = s.waitTicks();
     }
@@ -163,6 +168,7 @@ public final class ClientTour {
         // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
         if (only == null || only.isBlank() || "city".startsWith(only) || only.startsWith("city")) cityStops(server, l, c, end);
+        if (only == null || only.isBlank() || only.startsWith("lattice")) latticeStops(mc, server, end);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
@@ -193,6 +199,36 @@ public final class ClientTour {
                     end + "tp @s " + (mid.getX() - r * 0.7) + " " + (box.maxY() + 10) + " " + (mid.getZ() - r * 0.7) + look), 400));
             STOPS.add(new Stop(name + "-close", List.of(end + "tp @s " + (mid.getX() - 14) + " " + (box.minY() + 18) + " " + (mid.getZ() - 14) + look), 200));
         }
+    }
+
+    /** The Lattice Gate nearest the origin, then inside the Lattice: ahead at a far gate, up at the marker, back home. */
+    private static void latticeStops(Minecraft mc, net.minecraft.server.MinecraftServer server, String end) {
+        ServerLevel the = server.getLevel(Level.END);
+        var gates = EndLattice.gates(the.getSeed());
+        var near = gates.near(0, 0, 200000);
+        if (near.isEmpty()) return;
+        var home = near.get(0);
+        int fy = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY();
+        double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
+        STOPS.add(new Stop("lattice-gate", List.of("gamemode spectator @s", "time set 6000",
+                end + "tp @s " + (ex[0] + (ex[0] - home.x()) * 2) + " " + (fy + 5) + " " + (ex[1] + (ex[1] - home.z()) * 2)
+                        + " facing " + (home.x() + 1) + " " + (fy + 1) + " " + (home.z() + 0.5)), 300));
+        var other = gates.near(home.x(), home.z(), 120000).stream().filter(g -> !g.equals(home)).findFirst().orElse(home);
+        float ahead = (float) Math.toDegrees(Math.atan2(-(other.x() - home.x()), other.z() - home.z()));
+        float toOrigin = (float) Math.toDegrees(Math.atan2(home.x(), -home.z()));
+        float markerPitch = (float) -Math.toDegrees(Math.atan2(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky().markerHeight(), Math.hypot(home.x(), home.z())));
+        String in = "execute in endoverhaul:lattice run tp @s ~ ~ ~ ";
+        STOPS.add(new Stop("lattice-ahead", List.of(in + ahead + " -8"), 120, () -> server.submit(() -> {
+            var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
+            var t = p == null ? null : io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(the, p, new BlockPos(home.x(), fy, home.z()));
+            if (t != null) p.changeDimension(t);
+            else {
+                EndOverhaul.LOGGER.warn("TOUR could not enter the Lattice at {} {}; skipping the Lattice stops", home.x(), home.z());
+                STOPS.removeIf(st -> st.name().startsWith("lattice-") && !st.name().equals("lattice-gate") && !st.name().equals("lattice-ahead"));
+            }
+        }).join()));
+        STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
+        STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
     }
 
     private static int gateY(ServerLevel level, int x, int z) {

@@ -50,6 +50,9 @@ public final class ModLattice {
         TYPES.register(bus);
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
+        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToClient(io.github.rowena151.endoverhaul.travel.LatticeView.TYPE, io.github.rowena151.endoverhaul.travel.LatticeView.STREAM_CODEC,
+                        (v, ctx) -> io.github.rowena151.endoverhaul.travel.LatticeView.receive(v, ctx.player().level().getGameTime())));
         LatticeTravel.register();
     }
 }
