@@ -192,6 +192,7 @@ public final class ClientTour {
                         + " positioned over motion_blocking run tp @s ~0.5 ~5 ~-9.5 0 25"), 200));
             }
         }
+        if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
@@ -252,6 +253,44 @@ public final class ClientTour {
         }).join()));
         STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
         STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
+    }
+
+    /** The First's small frame in the nearest Ancient City, then the city's cold room and its mural. */
+    private static void deadStops(Minecraft mc, net.minecraft.server.MinecraftServer server) {
+        ServerLevel ow = server.overworld();
+        var city = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.ANCIENT_CITY);
+        var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(city), BlockPos.ZERO, 100, false);
+        if (found == null) return;
+        BlockPos start = found.getFirst(), portal = null;
+        var dead = io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get();
+        for (int cx = -4; cx <= 4 && portal == null; cx++)
+            for (int cz = -4; cz <= 4 && portal == null; cz++) {
+                var ch = ow.getChunk((start.getX() >> 4) + cx, (start.getZ() >> 4) + cz);
+                for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), -60, ch.getPos().getMinBlockZ(), ch.getPos().getMaxBlockX(), -1, ch.getPos().getMaxBlockZ()))
+                    if (ch.getBlockState(q).is(dead) && !ch.getBlockState(q.below()).is(dead)) {
+                        portal = q.immutable();
+                        break;
+                    }
+            }
+        if (portal == null) {
+            EndOverhaul.LOGGER.warn("TOUR no First frame near the Ancient City at {}", start);
+            return;
+        }
+        BlockPos fr = portal;
+        var front = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.besidePortal(ow, fr);
+        double bx = front.x + (front.x - (fr.getX() + 0.5)) * 2, bz = front.z + (front.z - (fr.getZ() + 0.5)) * 2;
+        String ow1 = "execute in minecraft:overworld run ";
+        STOPS.add(new Stop("dead-frame", List.of("gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true",
+                ow1 + "tp @s " + bx + " " + (fr.getY() + 0.2) + " " + bz + " facing " + (fr.getX() + 0.5) + " " + (fr.getY() + 1) + " " + (fr.getZ() + 0.5)), 200));
+        STOPS.add(new Stop("dead-room", List.of(), 140, () -> server.submit(() -> {
+            var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
+            var t = p == null ? null : io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enterCity(ow, p, fr);
+            if (t != null) p.changeDimension(t);
+        }).join()));
+        String in = "execute in endoverhaul:dead_lattice run tp @s ~ ~ ~ ";
+        STOPS.add(new Stop("dead-room-door", List.of(in + "180 5"), 60));
+        STOPS.add(new Stop("dead-mural", List.of("execute in endoverhaul:dead_lattice run tp @s ~ ~1 ~10 0 -12"), 60));
     }
 
     private static int gateY(ServerLevel level, int x, int z) {

@@ -412,3 +412,9 @@ Decided by Claude on Rowen's instruction (reason after each)
 - No mob is carried into a pocket. A world-generated lattice link can't be tuned to one. A pair re-made with the Tuning Fork keeps the struck half's room (or else the other half's) and its tuning.
 - Phase and Spatial Anchoring in a pocket shift from where you came in: shifting down lands in the Overworld under that spot, and shifting up fizzles. That is the End-tier rule.
 - The sky is the Lattice's black void with no constellations and no Eye, and there's no music. A faint, low shrieker tone plays on arrival as the "single cold tone".
+
+## Build decisions, 2026-12-14 (M5 step 35b, Ancient City frames and city rooms; calls made by Claude)
+- Every Ancient City generated with the mod gets the First's small frame. It stands in the side bay of the lower hall, behind and below vanilla's great frame, against the bay's back wall: a one-by-two cold doorway in reinforced deepslate. It is placed only on cells that are empty in all three city-centre templates, so vanilla's frame and the bay's redstone lamp post are untouched. Cities generated before the mod was added have no frame.
+- Each city's frame leads to that city's own cold room, one of three designs. A room has a single door back to the city, a mural on the far wall (the First leaving by the frame, a dragon over the island, or one kneeling at a well), columns and a chest. The chest has a 12% chance of a Potion of Dimensional Phase and a 30% chance of its parts (chorus fruit, a Void Tears bottle or nether wart), plus sculk, candles and bones, and rarely an Echo Shard.
+- A pocket is End-tier. Phase down measures from the End position above where you came in, so from a city room you land in the Overworld right above the city. Spatial Anchoring keeps the End-tier X and Z, so from a city room it lands eight times farther out. That follows from its rule, and is left as is.
+- Shots: research/m5-dead-lattice-2026-12-14/.

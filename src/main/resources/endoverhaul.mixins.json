@@ -28,7 +28,9 @@
     "EndCityStructureMixin",
     "DragonDeathRoarMixin",
     "EyeOfEnderAccessor",
-    "EyeOfEnderLandingMixin"
+    "EyeOfEnderLandingMixin",
+    "SinglePoolElementAccessor",
+    "AncientCityFrameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

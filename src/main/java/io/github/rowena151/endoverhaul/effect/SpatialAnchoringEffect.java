@@ -25,9 +25,8 @@ public class SpatialAnchoringEffect extends DimensionalPhaseEffect {
     /** One step in {@code direction} keeping X and Z; false if it fizzled. */
     public static boolean anchor(ServerLevel from, Entity entity, int direction) {
         // In a pocket, the step is measured from the End-tier dimension it was entered from.
-        String a = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(from) && entity instanceof net.minecraft.server.level.ServerPlayer sp
-                ? io.github.rowena151.endoverhaul.deadlattice.DeadLattice.cameFrom(from.getServer(), sp).map(o -> o.level().dimension().location().toString())
-                        .orElse(from.dimension().location().toString())
+        String a = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(from)
+                ? net.minecraft.world.level.Level.END.location().toString() // a pocket is End-tier
                 : from.dimension().location().toString();
         Optional<String> b = EndOverhaulConfig.scale().neighbour(a, direction);
         // The charge that cancels the scale step exactly: the scale's factor and its inverse, whichever is below 1.

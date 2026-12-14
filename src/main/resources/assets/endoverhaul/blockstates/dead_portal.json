@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "endoverhaul:block/dead_portal"
+    "axis=x": {
+      "model": "endoverhaul:block/dead_portal_ns"
+    },
+    "axis=z": {
+      "model": "endoverhaul:block/dead_portal_ew"
     }
   }
 }

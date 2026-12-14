@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/nether_portal_ew",
+  "textures": {
+    "particle": "endoverhaul:block/dead_portal",
+    "portal": "endoverhaul:block/dead_portal"
+  }
+}
