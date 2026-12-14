@@ -1,0 +1,117 @@
+package io.github.rowena151.endoverhaul.block;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * One block of a 2×2 End frame: a ring of eight around a 2×2 opening. Socket blocks take an Eye of Ender; when every
+ * socket in a ring holds an Eye the opening fills with a {@link ThresholdPortalBlock}. A ring has 2–4 sockets,
+ * always vanilla Eyes. Frames can't be mined, crafted or moved: the lattice placed every one.
+ */
+public class ThresholdFrameBlock extends Block {
+    public static final MapCodec<ThresholdFrameBlock> CODEC = simpleCodec(ThresholdFrameBlock::new);
+    public static final BooleanProperty SOCKET = BooleanProperty.create("socket");
+    public static final BooleanProperty EYE = BlockStateProperties.EYE;
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 13, 16);
+
+    public ThresholdFrameBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(SOCKET, false).setValue(EYE, false));
+    }
+
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(SOCKET, EYE);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPE;
+    }
+
+    @Override
+    protected boolean useShapeForLightOcclusion(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(Items.ENDER_EYE) || !state.getValue(SOCKET) || state.getValue(EYE))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+        level.setBlock(pos, state.setValue(EYE, true), Block.UPDATE_ALL);
+        stack.consume(1, player);
+        level.levelEvent(1503, pos, 0); // vanilla "eye placed in frame" sound and particles
+        tryLight(level, pos);
+        return ItemInteractionResult.CONSUME;
+    }
+
+    /** If {@code framePos} belongs to a complete ring, fill its 2×2 opening with portal. Returns whether it lit. */
+    public static boolean tryLight(Level level, BlockPos framePos) {
+        for (BlockPos corner : candidateOpenings(framePos)) {
+            List<BlockPos> ring = ring(corner);
+            if (!ring.contains(framePos)) continue;
+            boolean complete = true;
+            int sockets = 0;
+            for (BlockPos r : ring) {
+                BlockState s = level.getBlockState(r);
+                if (!s.is(ModBlocks.THRESHOLD_FRAME.get())) {
+                    complete = false;
+                    break;
+                }
+                if (s.getValue(SOCKET)) {
+                    sockets++;
+                    if (!s.getValue(EYE)) complete = false;
+                }
+            }
+            if (!complete || sockets == 0) continue;
+            for (BlockPos o : opening(corner)) level.setBlock(o, ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.playSound(null, corner, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, 1.2F);
+            return true;
+        }
+        return false;
+    }
+
+    /** The north-west corners of every 2×2 opening whose ring could include {@code p}. */
+    private static List<BlockPos> candidateOpenings(BlockPos p) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int dx = -2; dx <= 1; dx++)
+            for (int dz = -2; dz <= 1; dz++) out.add(p.offset(dx, 0, dz));
+        return out;
+    }
+
+    public static List<BlockPos> opening(BlockPos corner) {
+        return List.of(corner, corner.east(), corner.south(), corner.south().east());
+    }
+
+    /** The eight frame positions around the 2×2 opening at {@code corner}. */
+    public static List<BlockPos> ring(BlockPos c) {
+        return List.of(c.offset(-1, 0, 0), c.offset(-1, 0, 1), c.offset(2, 0, 0), c.offset(2, 0, 1),
+                c.offset(0, 0, -1), c.offset(1, 0, -1), c.offset(0, 0, 2), c.offset(1, 0, 2));
+    }
+}

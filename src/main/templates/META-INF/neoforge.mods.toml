@@ -91,3 +91,6 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # stop your mod loading on the server for example.
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
+
+[[mixins]]
+config="${mod_id}.mixins.json"
