@@ -245,5 +245,16 @@
   "subtitles.endoverhaul.well.pulse": "Well Heart pulses",
   "subtitles.endoverhaul.ambient.margin": "Wingbeats far off",
   "message.endoverhaul.preset.gate": "On this server, Lattice Gates can't be broken",
-  "message.endoverhaul.preset.heart": "Only the one who slew this dragon may take its Heart"
+  "message.endoverhaul.preset.heart": "Only the one who slew this dragon may take its Heart",
+  "jade.endoverhaul.brewer.idle": "Feed it one ingredient to brew",
+  "jade.endoverhaul.brewer.brewing": "Brewing: %s%%",
+  "jade.endoverhaul.brewer.clumps": "Clumps: %s",
+  "jade.endoverhaul.grazer.unfed": "Hungry: no breath here",
+  "jade.endoverhaul.grazer.filling": "Breath ready in %s s",
+  "jade.endoverhaul.grazer.ready": "Breath ready to bottle",
+  "jade.endoverhaul.drift.field": "Holds a low-gravity field",
+  "jade.endoverhaul.drift.lamp": "No field here",
+  "config.jade.plugin_endoverhaul.brewer": "End Brewer",
+  "config.jade.plugin_endoverhaul.grazer": "Breath Grazer",
+  "config.jade.plugin_endoverhaul.drift_crystal": "Drift Crystal"
 }

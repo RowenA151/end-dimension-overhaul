@@ -1,0 +1,139 @@
+package io.github.rowena151.endoverhaul.compat;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.brewer.EndBrewer;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
+import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.alchemy.Potion;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.EntityAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IEntityComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Jade hover lines (docs/14): the End Brewer's potion and progress, a Breath Grazer's bottle, a Drift Crystal's field.
+ * Jade finds this class by its annotation and only when it is installed; nothing else in the mod refers to it.
+ */
+@WailaPlugin
+public class JadeCompat implements IWailaPlugin {
+    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal");
+
+    @Override
+    public void register(IWailaCommonRegistration r) {
+        r.registerEntityDataProvider(BrewerInfo.INSTANCE, EndBrewer.class);
+        r.registerEntityDataProvider(GrazerInfo.INSTANCE, BreathGrazer.class);
+        r.registerBlockDataProvider(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+    }
+
+    @Override
+    public void registerClient(IWailaClientRegistration r) {
+        r.registerEntityComponent(BrewerInfo.INSTANCE, EndBrewer.class);
+        r.registerEntityComponent(GrazerInfo.INSTANCE, BreathGrazer.class);
+        r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+    }
+
+    enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (!(a.getEntity() instanceof EndBrewer b) || b.potion() == null) return;
+            data.putString("Potion", Potion.getName(Optional.of(b.potion()), "item.minecraft.potion.effect."));
+            data.putInt("Clumps", b.clumps());
+            int total = Math.max(1, EndOverhaulConfig.brewerBrewTicks()); // the server's config: clients don't get STARTUP values
+            data.putInt("Pct", 100 - Math.max(0, Math.min(100, b.brewTicksLeft() * 100 / total)));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof EndBrewer b)) return;
+            CompoundTag d = a.getServerData();
+            if (b.state() == EndBrewer.IDLE) {
+                t.add(Component.translatable("jade.endoverhaul.brewer.idle").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (!d.contains("Potion")) return; // no answer from the server yet (or it has no Jade)
+            t.add(Component.translatable(d.getString("Potion")));
+            if (b.state() == EndBrewer.BREWING) {
+                t.add(Component.translatable("jade.endoverhaul.brewer.brewing", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
+            } else if (b.state() == EndBrewer.READY) {
+                t.add(Component.translatable("jade.endoverhaul.brewer.clumps", d.getInt("Clumps")).withStyle(ChatFormatting.GRAY));
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BREWER;
+        }
+    }
+
+    enum GrazerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (!(a.getEntity() instanceof BreathGrazer g) || !(g.level() instanceof ServerLevel sl)) return;
+            data.putInt("Cooldown", g.bottleCooldown());
+            data.putBoolean("Fed", BreathGrazer.nourishing(sl, g.position()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Cooldown")) return;
+            if (!d.getBoolean("Fed")) t.add(Component.translatable("jade.endoverhaul.grazer.unfed").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Cooldown") > 0) t.add(Component.translatable("jade.endoverhaul.grazer.filling", (d.getInt("Cooldown") + 19) / 20).withStyle(ChatFormatting.GRAY));
+            else t.add(Component.translatable("jade.endoverhaul.grazer.ready").withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return GRAZER;
+        }
+    }
+
+    enum DriftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putBoolean("Field", a.getBlockState().getValue(DriftCrystalBlock.NATURAL) && DriftFields.activeAt(a.getLevel(), a.getPosition()));
+        }
+
+        @Override
+        public boolean shouldRequestData(BlockAccessor a) {
+            return a.getBlockState().getValue(DriftCrystalBlock.NATURAL); // a placed crystal is a lamp: nothing to ask
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (!a.getBlockState().getValue(DriftCrystalBlock.NATURAL)) {
+                t.add(Component.translatable("jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (!a.getServerData().contains("Field")) return;
+            boolean field = a.getServerData().getBoolean("Field");
+            t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return DRIFT;
+        }
+    }
+}

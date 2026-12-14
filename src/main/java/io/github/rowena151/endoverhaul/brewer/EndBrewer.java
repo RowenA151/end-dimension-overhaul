@@ -103,6 +103,10 @@ public class EndBrewer extends PathfinderMob {
         return potion;
     }
 
+    public int brewTicksLeft() {
+        return brewTicks;
+    }
+
     public int clumps() {
         return clumps;
     }
