@@ -26,6 +26,9 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModFluids.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModPotions.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEntities.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->

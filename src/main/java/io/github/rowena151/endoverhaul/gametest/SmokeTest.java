@@ -83,11 +83,53 @@ public final class SmokeTest {
                 for (int dz = -2; dz <= 2; dz++) if (top(end, x + dx * 16, z + dz * 16) >= 0) land++;
             require(land < 13, land + " of 25 sampled columns are land");
         }));
-        add.accept(new Check("Eye of Ender target is the spawn cluster's stronghold", () -> {
+        add.accept(new Check("Eyes of Ender lead to the nearest satellite ruin", () -> {
             BlockPos found = ow.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, BlockPos.ZERO, 100, false);
+            Satellite want = l.nearestSatellite(0, 0);
             require(found != null, "nothing found");
-            require((found.getX() >> 4) == (spawn.centerX() >> 4) && (found.getZ() >> 4) == (spawn.centerZ() >> 4),
-                    "found " + found + ", cluster center " + spawn.centerX() + "," + spawn.centerZ());
+            require((found.getX() >> 4) == (want.x() >> 4) && (found.getZ() >> 4) == (want.z() >> 4),
+                    "found " + found + ", nearest satellite " + want.x() + "," + want.z());
+        }));
+        add.accept(new Check("/locate finds the main stronghold at the cluster center", () -> {
+            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var holder = reg.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
+            var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(holder), BlockPos.ZERO, 100, false);
+            require(found != null, "no stronghold");
+            BlockPos p = found.getFirst();
+            require((p.getX() >> 4) == (spawn.centerX() >> 4) && (p.getZ() >> 4) == (spawn.centerZ() >> 4), "stronghold at " + p);
+        }));
+        add.accept(new Check("satellite ruin: frame on the satellite point, vault keyed to the Trial Key", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.FULL, true);
+            int frames = 0, y = -1;
+            for (int yy = ow.getMinBuildHeight(); yy < ow.getMaxBuildHeight() && y < 0; yy++)
+                if (ow.getBlockState(new BlockPos(s.x() - 1, yy, s.z())).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) y = yy;
+            require(y >= 0, "no frame west of the satellite point " + s.x() + "," + s.z());
+            for (BlockPos r : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.ring(new BlockPos(s.x(), y, s.z())))
+                if (ow.getBlockState(r).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) frames++;
+            require(frames == 8, frames + " of 8 frame blocks");
+            BlockPos vault = new BlockPos(s.x(), y, s.z() - 7);
+            ow.getChunk(vault.getX() >> 4, vault.getZ() >> 4, ChunkStatus.FULL, true);
+            require(ow.getBlockState(vault).is(net.minecraft.world.level.block.Blocks.VAULT), "no vault at " + vault + ": " + ow.getBlockState(vault));
+            var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT)
+                    .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, vault.getCenter())
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
+            require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "vault loot has no Cluster Chart: " + loot);
+        }));
+        add.accept(new Check("arrival room with a lit return frame on the satellite island; frames land inside it", () -> {
+            Satellite s = l.nearestSatellite(0, 0);
+            int x = s.x() * e, z = s.z() * e;
+            end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+            int portals = 0;
+            for (int dx = 0; dx <= 5; dx++)
+                for (int dz = -3; dz <= 2; dz++)
+                    for (int y = 0; y < 200; y++)
+                        if (end.getBlockState(new BlockPos(x + dx, y, z + dz)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())) portals++;
+            require(portals == 4, portals + " return portal blocks near " + x + "," + z);
+            var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(ow, end, net.minecraft.world.entity.EntityType.ARMOR_STAND.create(ow),
+                    new net.minecraft.world.phys.Vec3(s.x() + 1.5, 40, s.z() + 1.5), 1.0, true).orElseThrow();
+            require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "frame landed at " + t.pos() + ", room at " + x + "," + z);
         }));
 
         add.accept(new Check("void tears ocean fills the End below y 0", () -> {

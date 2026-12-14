@@ -1,6 +1,10 @@
 package io.github.rowena151.endoverhaul.travel;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.scale.DimensionScale;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -26,7 +30,14 @@ public final class PositionalTravel {
     /** How far around the scaled point to look for an End island before building a platform. */
     public static final int END_SEARCH_RADIUS = 64;
 
+    /** End frames land on the lattice point they were placed for if it is this close (End blocks). */
+    public static final int FRAME_SNAP = 1024;
+
     private PositionalTravel() {}
+
+    private static long sq(long v) {
+        return v * v;
+    }
 
     public static ResourceKey<Level> frameTarget(ServerLevel from) {
         return from.dimension() == Level.END ? Level.OVERWORLD : Level.END;
@@ -36,7 +47,7 @@ public final class PositionalTravel {
     public static DimensionTransition frame(ServerLevel from, Entity entity, BlockPos pos) {
         ServerLevel to = from.getServer().getLevel(frameTarget(from));
         if (to == null) return null;
-        return to(from, to, entity, entity.position(), 1.0).orElse(null);
+        return to(from, to, entity, entity.position(), 1.0, true).orElse(null);
     }
 
     /**
@@ -44,11 +55,31 @@ public final class PositionalTravel {
      * scale step (1 for none). Empty if either dimension is not in the hierarchy.
      */
     public static Optional<DimensionTransition> to(ServerLevel from, ServerLevel to, Entity entity, Vec3 at, double charge) {
+        return to(from, to, entity, at, charge, false);
+    }
+
+    /**
+     * As {@link #to(ServerLevel, ServerLevel, Entity, Vec3, double)}; with {@code snapToLattice}, an End arrival within
+     * {@link #FRAME_SNAP} blocks of an Eyrie or satellite point lands exactly on it (in the Eyrie's middle or the
+     * satellite's arrival room). Frames use it: every frame was placed by the lattice for that island.
+     */
+    public static Optional<DimensionTransition> to(ServerLevel from, ServerLevel to, Entity entity, Vec3 at, double charge, boolean snapToLattice) {
         String a = from.dimension().location().toString(), b = to.dimension().location().toString();
         Optional<Double> f = EndOverhaulConfig.scale().factor(a, b, charge);
         if (f.isEmpty()) return Optional.empty();
         double border = to.getWorldBorder().getSize() / 2 - 16;
         int tx = (int) Math.floor(clamp(at.x * f.get(), border)), tz = (int) Math.floor(clamp(at.z * f.get(), border));
+        if (snapToLattice && to.dimension() == Level.END) {
+            ClusterLattice l = EndLattice.get(to.getServer());
+            int e = l.settings().endScale();
+            Cluster c = l.nearestCluster(tx / (double) e, tz / (double) e);
+            Satellite s = l.nearestSatellite(tx / (double) e, tz / (double) e);
+            long dC = sq(c.centerX() * e - tx) + sq(c.centerZ() * e - tz), dS = sq(s.x() * e - tx) + sq(s.z() * e - tz);
+            if (Math.min(dC, dS) <= (long) FRAME_SNAP * FRAME_SNAP) {
+                tx = dS <= dC ? s.x() * e : c.centerX() * e;
+                tz = dS <= dC ? s.z() * e : c.centerZ() * e;
+            }
+        }
         BlockPos land = landing(to, tx, tz);
         float yRot = entity.getYRot();
         if (to.dimension() == Level.END) yRot = Direction.WEST.toYRot();

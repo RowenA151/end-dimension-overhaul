@@ -5,7 +5,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
-import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import java.util.Optional;
@@ -17,49 +16,54 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
- * Places a structure at a lattice point: the cluster center ({@code satellite = -1}, the main stronghold) or the
- * cluster's satellite with that index. Extends random spread so vanilla's nearest-structure search (Eyes of Ender,
- * /locate) works: each spread region is exactly one lattice cell and its one potential chunk is the lattice point.
+ * Places a structure at a lattice point: the cluster center ({@code satellite = -1}) or the cluster's satellite with
+ * that index, multiplied by {@code scale} (1 in the Overworld, 8 for the End). Extends random spread so vanilla's
+ * nearest-structure search (Eyes of Ender, /locate) works: each spread region is exactly one lattice cell (scaled)
+ * and its one potential chunk is the lattice point.
  */
 public final class ClusterStructurePlacement extends RandomSpreadStructurePlacement {
     public static final MapCodec<ClusterStructurePlacement> CODEC = RecordCodecBuilder.mapCodec(inst -> placementCodec(inst)
-            .and(Codec.intRange(-1, 15).optionalFieldOf("satellite", -1).forGetter(ClusterStructurePlacement::satellite))
+            .and(inst.group(
+                    Codec.intRange(-1, 15).optionalFieldOf("satellite", -1).forGetter(ClusterStructurePlacement::satellite),
+                    Codec.intRange(1, 64).optionalFieldOf("scale", 1).forGetter(ClusterStructurePlacement::scale)))
             .apply(inst, ClusterStructurePlacement::new));
 
     private final int satellite;
+    private final int scale;
 
     public ClusterStructurePlacement(Vec3i locateOffset, FrequencyReductionMethod method, float frequency, int salt,
-            Optional<ExclusionZone> exclusionZone, int satellite) {
-        super(locateOffset, method, frequency, salt, exclusionZone, EndOverhaulConfig.lattice().spacingChunks(),
-                EndOverhaulConfig.lattice().spacingChunks() - 1, RandomSpreadType.LINEAR);
+            Optional<ExclusionZone> exclusionZone, int satellite, int scale) {
+        super(locateOffset, method, frequency, salt, exclusionZone, EndOverhaulConfig.lattice().spacingChunks() * scale,
+                EndOverhaulConfig.lattice().spacingChunks() * scale - 1, RandomSpreadType.LINEAR);
         this.satellite = satellite;
+        this.scale = scale;
     }
 
     public int satellite() {
         return satellite;
     }
 
+    public int scale() {
+        return scale;
+    }
+
+    private Cluster clusterFor(long seed, int chunkX, int chunkZ) {
+        int s = spacing();
+        return EndLattice.forSeed(seed).cluster(Math.floorDiv(chunkX, s), Math.floorDiv(chunkZ, s));
+    }
+
     @Override
     public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
-        ClusterLattice lattice = EndLattice.forSeed(seed);
-        int s = spacing();
-        Cluster c = lattice.cluster(Math.floorDiv(chunkX, s), Math.floorDiv(chunkZ, s));
-        if (satellite < 0) return new ChunkPos(c.centerX() >> 4, c.centerZ() >> 4);
-        if (satellite >= c.satellites().size()) {
-            // No such satellite here: point at the cluster center; isPlacementChunk refuses it for this set.
-            return new ChunkPos(c.centerX() >> 4, c.centerZ() >> 4);
-        }
+        Cluster c = clusterFor(seed, chunkX, chunkZ);
+        if (satellite < 0 || satellite >= c.satellites().size())
+            return new ChunkPos((c.centerX() * scale) >> 4, (c.centerZ() * scale) >> 4);
         var sat = c.satellites().get(satellite);
-        return new ChunkPos(sat.x() >> 4, sat.z() >> 4);
+        return new ChunkPos((sat.x() * scale) >> 4, (sat.z() * scale) >> 4);
     }
 
     @Override
     protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int x, int z) {
-        if (satellite >= 0) {
-            int s = spacing();
-            Cluster c = EndLattice.forSeed(state.getLevelSeed()).cluster(Math.floorDiv(x, s), Math.floorDiv(z, s));
-            if (satellite >= c.satellites().size()) return false;
-        }
+        if (satellite >= 0 && satellite >= clusterFor(state.getLevelSeed(), x, z).satellites().size()) return false;
         ChunkPos p = getPotentialStructureChunk(state.getLevelSeed(), x, z);
         return p.x == x && p.z == z;
     }

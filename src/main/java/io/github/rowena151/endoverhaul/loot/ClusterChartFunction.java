@@ -1,0 +1,67 @@
+package io.github.rowena151.endoverhaul.loot;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModLoot;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Turns the item into the Cluster Chart for the cluster at the loot origin: an Overworld map centered on the main
+ * stronghold, wide enough for the whole domain, marking the stronghold (where the Eyrie stands at 8×) and every
+ * satellite. A map, not a screen: no GUI, it is read in the hand.
+ */
+public class ClusterChartFunction extends LootItemConditionalFunction {
+    public static final MapCodec<ClusterChartFunction> CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i).apply(i, ClusterChartFunction::new));
+
+    public ClusterChartFunction(List<LootItemCondition> conditions) {
+        super(conditions);
+    }
+
+    @Override
+    public LootItemFunctionType<ClusterChartFunction> getType() {
+        return ModLoot.CLUSTER_CHART.get();
+    }
+
+    @Override
+    protected ItemStack run(ItemStack stack, LootContext ctx) {
+        Vec3 origin = ctx.getParamOrNull(LootContextParams.ORIGIN);
+        ServerLevel level = ctx.getLevel();
+        if (origin == null || level.dimension() != Level.OVERWORLD) return stack;
+        return chart(level, origin.x, origin.z);
+    }
+
+    public static ItemStack chart(ServerLevel level, double x, double z) {
+        ClusterLattice l = EndLattice.get(level.getServer());
+        Cluster c = l.nearestCluster(x, z);
+        ItemStack map = MapItem.create(level, c.centerX(), c.centerZ(), (byte) 4, true, true);
+        MapItem.renderBiomePreviewMap(level, map);
+        MapItemSavedData.addTargetDecoration(map, new BlockPos(c.centerX(), 0, c.centerZ()), "eyrie", MapDecorationTypes.TARGET_X);
+        for (Satellite s : c.satellites())
+            MapItemSavedData.addTargetDecoration(map, new BlockPos(s.x(), 0, s.z()), "satellite_" + s.index(), MapDecorationTypes.TARGET_POINT);
+        map.set(DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.cluster_chart"));
+        map.set(DataComponents.LORE, new ItemLore(List.of(
+                Component.translatable("tooltip.endoverhaul.cluster_chart").withStyle(ChatFormatting.GRAY))));
+        return map;
+    }
+}
