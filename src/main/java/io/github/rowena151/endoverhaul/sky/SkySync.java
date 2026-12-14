@@ -1,0 +1,138 @@
+package io.github.rowena151.endoverhaul.sky;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.rift.RiftRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/**
+ * Sends every player the raw sky graph (docs/06): the same for everyone, so a friend at home sees a link the moment
+ * it is lit. The server rebuilds it once a second and sends it only when it changed (an unlock, a move, a break), and
+ * to each player as they join.
+ */
+public final class SkySync {
+    private SkySync() {}
+
+    /** On the client: the latest graph and the server's sky settings. Plain data, no client classes. */
+    public static volatile Graph clientGraph = Graph.EMPTY;
+
+    private static List<SkyGraph.Node> lastSent;
+    private static boolean warnedCap;
+
+    /**
+     * The graph and the settings the client needs to draw it the way the server sees it: the Overworld-to-End scale,
+     * the halfway distance and the merge angle (so a client's own config cannot disagree with the server's).
+     */
+    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double mergeDegrees) implements CustomPacketPayload {
+        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 2.0);
+        public static final Type<Graph> TYPE = new Type<>(EndOverhaul.id("sky_graph"));
+        public static final StreamCodec<FriendlyByteBuf, Graph> STREAM_CODEC = StreamCodec.of((buf, g) -> {
+            buf.writeDouble(g.viewerScale());
+            buf.writeDouble(g.halfway());
+            buf.writeDouble(g.mergeDegrees());
+            buf.writeVarInt(g.nodes().size());
+            for (SkyGraph.Node n : g.nodes()) {
+                // Floats: a light millions of blocks out moves by a few blocks at most, far below a pixel of sky.
+                buf.writeFloat((float) n.x());
+                buf.writeFloat((float) n.z());
+                buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x10 : 0));
+            }
+        }, buf -> {
+            double scale = buf.readDouble(), halfway = buf.readDouble(), merge = buf.readDouble();
+            int size = Math.min(buf.readVarInt(), 65536);
+            List<SkyGraph.Node> nodes = new ArrayList<>(size);
+            SkyGraph.Kind[] kinds = SkyGraph.Kind.values();
+            SkyGraph.Tint[] tints = SkyGraph.Tint.values();
+            for (int i = 0; i < size; i++) {
+                double x = buf.readFloat(), z = buf.readFloat();
+                int b = buf.readByte();
+                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 3) % tints.length], (b & 0x10) != 0));
+            }
+            return new Graph(List.copyOf(nodes), scale, halfway, merge);
+        });
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void register(IEventBus modBus) {
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (e.getServer().getTickCount() % 20 == 0) tick(e.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && canReceive(p)) PacketDistributor.sendToPlayer(p, payload(graph(p.server)));
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            lastSent = null;
+            warnedCap = false;
+        });
+    }
+
+    /** The graph as it stands. */
+    public static List<SkyGraph.Node> graph(MinecraftServer server) {
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        DomainRegistry domains = DomainRegistry.get(server);
+        return SkyGraph.build(RiftRegistry.network(server), EndOverhaulConfig.scale(), (x, z) -> l.domainAt(x / e, z / e)
+                .map(c -> {
+                    DomainRegistry.Entry entry = domains.peek(c.cell());
+                    return entry == null || entry.state() == DomainState.ACTIVE;
+                }).orElse(false), (ref, side) -> {
+                    io.github.rowena151.endoverhaul.lattice.Satellite sat;
+                    try {
+                        sat = io.github.rowena151.endoverhaul.rift.RiftLattice.fromRef(l, ref);
+                    } catch (RuntimeException ex) {
+                        return null; // a ref from another lattice setting
+                    }
+                    int[] xz = side == 0 ? io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(sat, e)
+                            : io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(l.cluster(sat.cell()), sat, e);
+                    return new double[] {xz[0], xz[1]};
+                }, EndOverhaulConfig.skyMaxNodes());
+    }
+
+    /** A vanilla client, or a test's mock player, has no sky channel: it simply sees no lights. */
+    private static boolean canReceive(ServerPlayer p) {
+        return p.connection != null && p.connection.hasChannel(Graph.TYPE);
+    }
+
+    /** The graph with the server's sky settings. */
+    public static Graph payload(List<SkyGraph.Node> nodes) {
+        double scale = EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
+        return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyMergeDegrees());
+    }
+
+    /** Sends the graph to everyone if it changed since the last send; returns whether it sent. */
+    public static boolean tick(MinecraftServer server) {
+        List<SkyGraph.Node> now = graph(server);
+        if (now.equals(lastSent)) return false;
+        lastSent = now;
+        if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
+            warnedCap = true;
+            EndOverhaul.LOGGER.warn("The sky shows only the first {} lit Rift Gate halves (sky.maxNodes); the rest stay dark", now.size());
+        }
+        Graph g = payload(now);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (canReceive(p)) PacketDistributor.sendToPlayer(p, g);
+        return true;
+    }
+}

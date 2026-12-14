@@ -56,7 +56,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
-    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE;
+    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS;
+    private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -267,6 +268,15 @@ public final class EndOverhaulConfig {
                 .defineInRange("dragonHeadVisibility", 0.07, 0.0, 1.0);
         b.pop();
 
+        b.comment("The network in the Overworld night sky.").push("sky");
+        SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 4096, 0, 65536);
+        SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
+        SKY_MERGE = b.comment("Lights closer than this many degrees merge into one.").defineInRange("mergeDegrees", 2.0, 0.0, 20.0);
+        SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
+        SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
+        SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
+        b.pop();
+
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
         ASCENT_DURATION = b.comment("Ticks a standard Potion of Ascent lasts; charges scale it (half, double, triple).").defineInRange("duration", 1800, 100, 72000);
         ASCENT_ABOVE = b.comment("Blocks above the cloud layer the drinker is launched to.").defineInRange("above", 40, 0, 256);
@@ -416,6 +426,12 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
+    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
+    public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
+    public static double skyMergeDegrees() { return safeD(SKY_MERGE, 2.0); }
+    public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
+    public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
+    public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
     public static int stareGraceTicks() { return safe(STARE_GRACE, 4); }

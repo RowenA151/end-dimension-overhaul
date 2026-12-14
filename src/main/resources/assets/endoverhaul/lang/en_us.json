@@ -89,5 +89,14 @@
   "item.minecraft.potion.effect.ascent": "Potion of Ascent",
   "item.minecraft.splash_potion.effect.ascent": "Splash Potion of Ascent",
   "item.minecraft.lingering_potion.effect.ascent": "Lingering Potion of Ascent",
-  "item.minecraft.tipped_arrow.effect.ascent": "Arrow of Ascent"
+  "item.minecraft.tipped_arrow.effect.ascent": "Arrow of Ascent",
+  "sky.endoverhaul.satellite": "A satellite link",
+  "sky.endoverhaul.eyrie": "An Eyrie link",
+  "sky.endoverhaul.lattice": "A Lattice Gate",
+  "sky.endoverhaul.sift": "A link tuned to the Sift",
+  "sky.endoverhaul.tinted": "%s, %s",
+  "sky.endoverhaul.tint.overworld": "set in the Overworld",
+  "sky.endoverhaul.tint.domain": "inside a living domain",
+  "sky.endoverhaul.tint.orphan": "orphaned",
+  "sky.endoverhaul.many": "%s, among %s lights"
 }

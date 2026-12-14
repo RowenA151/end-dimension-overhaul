@@ -456,6 +456,30 @@ public final class SmokeTest {
             fake.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
             require(!io.github.rowena151.endoverhaul.domain.Breath.nearby(end, p, 48).isEmpty(), "no breath storm over the Eyrie");
         }));
+        add.accept(new Check("the lit links appear in the sky graph sent to every player", () -> {
+            var g = io.github.rowena151.endoverhaul.sky.SkySync.graph(server);
+            for (Satellite s : spawn.satellites()) {
+                int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
+                require(g.stream().anyMatch(n -> Math.abs(n.x() - xz[0] - 0.5) < 1 && Math.abs(n.z() - xz[1] - 0.5) < 1),
+                        "no light at satellite " + s + "'s half " + xz[0] + " " + xz[1]);
+                int[] ey = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                require(g.stream().anyMatch(n -> n.kind() == io.github.rowena151.endoverhaul.sky.SkyGraph.Kind.EYRIE
+                                && Math.abs(n.x() - ey[0] - 0.5) < 1 && Math.abs(n.z() - ey[1] - 0.5) < 1),
+                        "no Eyrie light at satellite " + s + "'s Eyrie half " + ey[0] + " " + ey[1]);
+            }
+            io.github.rowena151.endoverhaul.sky.SkySync.tick(server);
+            require(!io.github.rowena151.endoverhaul.sky.SkySync.tick(server), "an unchanged graph was sent again");
+            // A change is sent: a new pair placed, then taken away again.
+            java.util.UUID probe = new java.util.UUID(0x5ce1L, 0x5ce1L);
+            io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server,
+                    n -> n.create(probe, new io.github.rowena151.endoverhaul.rift.RiftNetwork.Place("minecraft:overworld", 123, 64, 456)));
+            require(io.github.rowena151.endoverhaul.sky.SkySync.tick(server), "a newly placed Anchor was not sent");
+            io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> {
+                n.forget(probe, 0);
+                return null;
+            });
+            require(io.github.rowena151.endoverhaul.sky.SkySync.tick(server), "a removed Anchor was not sent");
+        }));
         add.accept(new Check("a slain domain's Chain Posts hold no one", () -> {
             require(post[0] != null, "no post found earlier");
             double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);

@@ -66,6 +66,7 @@ public final class RiftRegistry extends SavedData {
                 ht.putInt("moves", h.moves());
                 ht.putBoolean("everPlaced", h.everPlaced());
                 ht.putBoolean("broken", h.broken());
+                ht.putBoolean("moved", h.moved());
                 t.put("half" + s, ht);
             }
             list.add(t);
@@ -87,7 +88,8 @@ public final class RiftRegistry extends SavedData {
                 CompoundTag ht = t.getCompound("half" + s);
                 RiftNetwork.Place at = ht.contains("dim")
                         ? new RiftNetwork.Place(ht.getString("dim"), ht.getInt("x"), ht.getInt("y"), ht.getInt("z")) : null;
-                RiftNetwork.restoreHalf(p.half(s), at, ht.getInt("moves"), ht.getBoolean("everPlaced"), ht.getBoolean("broken"));
+                RiftNetwork.restoreHalf(p.half(s), at, ht.getInt("moves"), ht.getBoolean("everPlaced"), ht.getBoolean("broken"),
+                        ht.getBoolean("moved"));
             }
         }
         return r;
