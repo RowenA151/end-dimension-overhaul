@@ -737,6 +737,70 @@ public final class SmokeTest {
                 reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
+        add.accept(new Check("Ender Relays: shrines stand on End land; two players in one domain share a pool, outside they don't; a fallen domain's Relays turn personal and give back what was left", () -> {
+            Cluster c = l.cluster(spawn.cell().i() + 1, spawn.cell().j() + 1);
+            var reg = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
+            long now = end.getGameTime();
+            reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
+            // A shrine near the living cluster, with its Relay on solid ground.
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var relay = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "ender_relay")));
+            BlockPos centre = new BlockPos(c.centerX() * e, 64, c.centerZ() * e);
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(relay), centre, 48, false);
+            require(found != null, "no Relay shrine near the domain at " + centre);
+            BlockPos shrine = null;
+            BlockPos f0 = found.getFirst();
+            end.getChunk(f0.getX() >> 4, f0.getZ() >> 4); // the locate position is the start chunk's corner; the shrine is at its middle
+            for (BlockPos q : BlockPos.betweenClosed(f0.getX() + 5, end.getMinBuildHeight(), f0.getZ() + 5, f0.getX() + 11, end.getMaxBuildHeight() - 1, f0.getZ() + 11))
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get())) shrine = q.immutable();
+            require(shrine != null, "the shrine at " + f0 + " has no Relay");
+            require(end.getBlockState(shrine.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN), "the Relay at " + shrine + " is not on its dais");
+            EndOverhaul.LOGGER.info("SMOKE Relay shrine at {} ({} blocks from the Eyrie)", shrine, (int) Math.sqrt(shrine.distSqr(centre.atY(shrine.getY()))));
+            // Two Relays in one living domain, far apart, share a pool.
+            int r = c.domainRadius() * e / 2;
+            BlockPos a = new BlockPos(c.centerX() * e + r, 80, c.centerZ() * e), b = new BlockPos(c.centerX() * e, 80, c.centerZ() * e - r);
+            var scope = io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, a);
+            require(scope.scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.COMMUNAL && scope.equals(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, b)),
+                    "Relays in one living domain do not share: " + scope);
+            var p1 = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "relay_one"));
+            var p2 = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "relay_two"));
+            var pool = io.github.rowena151.endoverhaul.relay.CommunalRelays.get(server).pool(c.cell());
+            pool.clearContent();
+            try {
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)) == 5, "the domain's Relay refused");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 5 && p2.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND),
+                        "a second player at another Relay in the domain did not get the diamonds");
+                p2.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                // The full pool refuses, visibly, and keeps the stack in hand.
+                for (int i = 0; i < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.relayCommunalStacks(); i++)
+                    io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA));
+                var extra = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, extra) == 0 && extra.getCount() == 1, "a full domain pool took more");
+                pool.clearContent();
+                // Out in the Wastes a Relay is personal.
+                Cluster beyond = l.cluster(spawn.cell().i() + 2, spawn.cell().j() + 1);
+                BlockPos w = new BlockPos((c.centerX() + beyond.centerX()) / 2 * e, 80, (c.centerZ() + beyond.centerZ()) / 2 * e);
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, w).scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.PERSONAL, "a Wastes Relay is not personal");
+                io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, w, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p2) == 0, "another player took from a personal Relay");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p1) == 3, "the owner could not take back their emeralds");
+                p1.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                // The dragon dies: the domain's Relays turn personal and hand out what was left in common first.
+                io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 7));
+                reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.SLAIN, now);
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, a).scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.FALLEN, "the slain domain's Relay is still communal");
+                io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, b, p2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 2));
+                require(pool.countItem(net.minecraft.world.item.Items.IRON_INGOT) == 0 && p2.getEnderChestInventory().countItem(net.minecraft.world.item.Items.IRON_INGOT) == 2,
+                        "a deposit in a fallen domain went to the common pool");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 7 && p2.getMainHandItem().is(net.minecraft.world.item.Items.GOLD_INGOT),
+                        "the fallen domain's Relay did not give back what was left in common");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 2, "after the common pool emptied, the player's own did not answer");
+            } finally {
+                pool.clearContent();
+                reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
+            }
+        }));
         int pass = 0;
         for (Check c : checks) {
             try {

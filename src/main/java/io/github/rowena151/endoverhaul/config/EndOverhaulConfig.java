@@ -60,6 +60,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
+    private static final ModConfigSpec.BooleanValue RELAY_COMMUNAL;
+    private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
+    private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
+    private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
@@ -314,6 +318,14 @@ public final class EndOverhaulConfig {
         ASCENT_GRACE = b.comment("Ticks a launch may wait for the player to start climbing (lag) before a stall counts.").defineInRange("graceTicks", 40, 0, 400);
         ASCENT_LANDING = b.comment("Most ticks of Slow Falling when Ascent ends in the air; it ends on touchdown.").defineInRange("landingTicks", 1200, 20, 12000);
         b.pop();
+
+        b.comment("Ender Relays: generated drop points, one in and one out, no screen.").push("relay");
+        RELAY_COMMUNAL = b.comment("Relays inside a living domain share one communal pool (off: every Relay is personal; docs/14 suggests off for large public servers).")
+                .define("communal", true);
+        RELAY_COMMUNAL_STACKS = b.comment("Stacks a domain's communal pool holds.").defineInRange("communalStacks", 27, 1, 27);
+        RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
+        RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -483,6 +495,10 @@ public final class EndOverhaulConfig {
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
     public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
     public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
+    public static boolean relayCommunal() { return safeB(RELAY_COMMUNAL, true); }
+    public static int relayCommunalStacks() { return safe(RELAY_COMMUNAL_STACKS, 27); }
+    public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
+    public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
