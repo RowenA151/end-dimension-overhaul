@@ -432,13 +432,14 @@ Rowen turned down Dragonscale gear (2026-12-15), then reopened the question: a c
 Where things stand: Void Enchantments (built) put one enchantment one level above max, permanently. Each city's Void Altar (built) does it once and then goes dark for good. Anchored (built) keeps an item from being lost to the void. Dragon Scales stay Anchored-only. Dragonscale gear is out.
 
 ### Chosen: Overcharge at the spent altars
-- **How:** a Void Altar that has been used, the dark one each city keeps "as a landmark", gets a second job. Hold a tool, weapon or armour piece and use the altar while you have 30 levels (config). The levels drain into the item and it becomes **Overcharged**.
+- **How:** a Void Altar that has been used, the dark one each city keeps "as a landmark", gets a second job. Hold a tool, weapon or armour piece and use the altar. **Any number of levels works** (Rowen, 2026-12-15): the altar drains up to a cap of 30 levels (config, up to 50), and the charge scales with what you put in, so 15 levels give half the uses of 30. The item becomes **Overcharged**.
 - **What Overcharged does:** for its next 500 uses (blocks mined, hits landed or hits taken; config), every stat goes past the max:
   - durability isn't spent;
   - each allow-listed enchantment counts `overchargeDepth` levels higher (default 1), Void-enchanted ones included, so a Void Efficiency VI works as VII;
   - mining speed or attack damage +20%.
 
   The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. By default nothing is permanent, so there's nothing to grind toward.
+- **Ideas Rowen likes, not decided:** a placed **Dragon Heart** powering things. Two readings: a Heart near a spent altar makes its charges stronger or lets them go past the level cap; or a Heart powers a placed Drift Crystal, giving a low-gravity field near the Heart (today only a natural crystal on the Shelf holds a field). Both stay open until Rowen picks.
 - **Limits:** one Overcharged item per player at a time (charging a second one drains the first), so it's a deliberate choice of which tool gets the push. Charge counts uses, not minutes, so an Overcharged pickaxe left in a chest loses nothing.
 - **Domains:** a Domain City's altar charges at full strength. A Decaying City's altar gives half the uses: the place is dying, and so is the charge.
 - **Why:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
