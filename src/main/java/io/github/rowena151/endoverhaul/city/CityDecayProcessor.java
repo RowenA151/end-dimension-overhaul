@@ -112,6 +112,10 @@ public class CityDecayProcessor extends StructureProcessor {
         if (current == null) return null;
         BlockState s = current.state();
         BlockPos at = current.pos();
+        // docs/10: the ender chest becomes the Ender Relay (no screens in the End), facing the same way
+        if (s.is(Blocks.ENDER_CHEST)) return new StructureTemplate.StructureBlockInfo(at,
+                io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, s.getValue(net.minecraft.world.level.block.EnderChestBlock.FACING)), null);
         double r = CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 0);
         if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR)) {
             if (r < holes) return air(current);

@@ -61,7 +61,72 @@ public final class PositionalTravel {
             return new DimensionTransition(to, Vec3.atBottomCenterOf(land), Vec3.ZERO, Direction.WEST.toYRot(), entity.getXRot(),
                     DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
         }
-        return to(from, to, entity, entity.position(), 1.0, true).orElse(null);
+        DimensionTransition t = to(from, to, entity, entity.position(), 1.0, true).orElse(null);
+        if (t != null && entity instanceof ServerPlayer && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
+            // Back through a frame: come out beside the Overworld frame it pairs with (a Threshold Ruin's, deep
+            // underground), not on the surface above it. Players only: the search loads chunks, and items or mobs
+            // dropping through would repeat it every time.
+            BlockPos at = BlockPos.containing(t.pos());
+            BlockPos beside = besideFrame(to, at.getX(), at.getZ(), EndOverhaulConfig.frameReturnSearch());
+            if (beside != null)
+                return new DimensionTransition(to, Vec3.atBottomCenterOf(beside), Vec3.ZERO, t.yRot(), t.xRot(),
+                        DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+        }
+        return t;
+    }
+
+    /**
+     * A place to stand beside the lit End frame (vanilla or Threshold) nearest (x, z) within {@code radius} blocks,
+     * at any height; null if there is none. Stands two blocks out from the opening, on the frame's own floor.
+     */
+    public static BlockPos besideFrame(ServerLevel level, int x, int z, int radius) {
+        if (radius <= 0) return null;
+        BlockPos best = null;
+        long bestD = Long.MAX_VALUE;
+        for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++)
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++) {
+                ChunkAccess c = level.getChunk(cx, cz, ChunkStatus.FULL, true);
+                net.minecraft.world.level.chunk.LevelChunkSection[] sections = c.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    var sec = sections[i];
+                    if (sec.hasOnlyAir() || !sec.maybeHas(st -> st.getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock)) continue;
+                    int baseY = c.getSectionYFromSectionIndex(i) << 4;
+                    for (int ly = 0; ly < 16; ly++)
+                        for (int lx = 0; lx < 16; lx++)
+                            for (int lz = 0; lz < 16; lz++) {
+                                if (!(sec.getBlockState(lx, ly, lz).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock)) continue;
+                                int px = (cx << 4) + lx, pz = (cz << 4) + lz;
+                                long d = sq(px - x) + sq(pz - z);
+                                if (d <= (long) radius * radius && d < bestD) {
+                                    bestD = d;
+                                    best = new BlockPos(px, baseY + ly, pz);
+                                }
+                            }
+                }
+            }
+        if (best == null) return null;
+        // Two or three blocks out on each side of the opening, at the portal's height or a step either way.
+        for (int dy : new int[] {0, 1, -1, 2})
+            for (int out = 2; out <= 3; out++)
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos p = walkOut(level, best, dir, out).above(dy);
+                    if (canStand(level, p)) return p;
+                }
+        return null;
+    }
+
+    /** From a portal block, past the rest of the opening in {@code dir}, then {@code out} more blocks. */
+    private static BlockPos walkOut(ServerLevel level, BlockPos portal, Direction dir, int out) {
+        BlockPos p = portal;
+        while (level.getBlockState(p.relative(dir)).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock) p = p.relative(dir);
+        return p.relative(dir, out);
+    }
+
+    private static boolean canStand(ServerLevel level, BlockPos p) {
+        BlockState below = level.getBlockState(p.below());
+        return below.isSolid() && below.getFluidState().isEmpty() && level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                && level.getBlockState(p).getFluidState().isEmpty() && !(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock);
     }
 
     /**

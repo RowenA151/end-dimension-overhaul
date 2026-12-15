@@ -121,6 +121,13 @@ public final class EndCities {
         return chance > 0 && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 1) < chance;
     }
 
+    /** The settings a Domain City's piece is placed with: no decay, only the block swaps (ender chest to Ender Relay). */
+    public static StructurePlaceSettings intact(StructurePlaceSettings vanilla, long seed) {
+        StructurePlaceSettings s = vanilla.copy();
+        s.addProcessor(new CityDecayProcessor(seed, 0f, 0f, 0f, 0f, 0f, 0f));
+        return s;
+    }
+
     /** The settings a decaying piece is placed with: the vanilla ones plus crumbling, harder on ships. */
     public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed) {
         boolean ship = "ship".equals(template);
