@@ -6,6 +6,8 @@ import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.shelf.CrystalShelfFeature;
 import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock;
+import io.github.rowena151.endoverhaul.shelf.SuspendedEndStoneBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -41,7 +43,31 @@ public final class ModShelf {
             () -> new DriftCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F, 6.0F)
                     .sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> 10).noOcclusion().requiresCorrectToolForDrops().pushReaction(PushReaction.DESTROY)));
 
+    private static BlockBehaviour.Properties bud(int light, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).forceSolidOn().noOcclusion().strength(1.5F)
+                .sound(sound).lightLevel(s -> light).pushReaction(PushReaction.DESTROY);
+    }
+
+    /** Shelf Crystal Buds: grow one stage at a time inside a natural Drift field, cluster last. */
+    public static final DeferredBlock<ShelfCrystalBudBlock> SHELF_CRYSTAL_CLUSTER = BLOCKS.register("shelf_crystal_cluster",
+            () -> new ShelfCrystalBudBlock(7.0F, 3.0F, null, bud(5, SoundType.AMETHYST_CLUSTER)));
+    public static final DeferredBlock<ShelfCrystalBudBlock> LARGE_SHELF_CRYSTAL_BUD = BLOCKS.register("large_shelf_crystal_bud",
+            () -> new ShelfCrystalBudBlock(5.0F, 3.0F, SHELF_CRYSTAL_CLUSTER, bud(4, SoundType.LARGE_AMETHYST_BUD)));
+    public static final DeferredBlock<ShelfCrystalBudBlock> MEDIUM_SHELF_CRYSTAL_BUD = BLOCKS.register("medium_shelf_crystal_bud",
+            () -> new ShelfCrystalBudBlock(4.0F, 3.0F, LARGE_SHELF_CRYSTAL_BUD, bud(2, SoundType.MEDIUM_AMETHYST_BUD)));
+    public static final DeferredBlock<ShelfCrystalBudBlock> SMALL_SHELF_CRYSTAL_BUD = BLOCKS.register("small_shelf_crystal_bud",
+            () -> new ShelfCrystalBudBlock(3.0F, 4.0F, MEDIUM_SHELF_CRYSTAL_BUD, bud(1, SoundType.SMALL_AMETHYST_BUD)));
+    /** Suspended End Stone: stays put inside a natural Drift field, falls like sand elsewhere. */
+    public static final DeferredBlock<SuspendedEndStoneBlock> SUSPENDED_END_STONE = BLOCKS.register("suspended_end_stone",
+            () -> new SuspendedEndStoneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(3.0F, 9.0F)
+                    .requiresCorrectToolForDrops().lightLevel(s -> 2)));
+
     public static final DeferredItem<BlockItem> SHELF_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(SHELF_CRYSTAL);
+    public static final DeferredItem<BlockItem> SMALL_SHELF_CRYSTAL_BUD_ITEM = ITEMS.registerSimpleBlockItem(SMALL_SHELF_CRYSTAL_BUD);
+    public static final DeferredItem<BlockItem> MEDIUM_SHELF_CRYSTAL_BUD_ITEM = ITEMS.registerSimpleBlockItem(MEDIUM_SHELF_CRYSTAL_BUD);
+    public static final DeferredItem<BlockItem> LARGE_SHELF_CRYSTAL_BUD_ITEM = ITEMS.registerSimpleBlockItem(LARGE_SHELF_CRYSTAL_BUD);
+    public static final DeferredItem<BlockItem> SHELF_CRYSTAL_CLUSTER_ITEM = ITEMS.registerSimpleBlockItem(SHELF_CRYSTAL_CLUSTER);
+    public static final DeferredItem<BlockItem> SUSPENDED_END_STONE_ITEM = ITEMS.registerSimpleBlockItem(SUSPENDED_END_STONE);
     public static final DeferredItem<BlockItem> DRIFT_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(DRIFT_CRYSTAL);
 
     public static final ResourceKey<PoiType> DRIFT_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("drift_crystal"));
@@ -60,6 +86,12 @@ public final class ModShelf {
             if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(SHELF_CRYSTAL_ITEM.get());
                 e.accept(DRIFT_CRYSTAL_ITEM.get());
+                e.accept(SMALL_SHELF_CRYSTAL_BUD_ITEM.get());
+                e.accept(MEDIUM_SHELF_CRYSTAL_BUD_ITEM.get());
+                e.accept(LARGE_SHELF_CRYSTAL_BUD_ITEM.get());
+                e.accept(SHELF_CRYSTAL_CLUSTER_ITEM.get());
+            } else if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+                e.accept(SUSPENDED_END_STONE_ITEM.get());
             }
         });
     }

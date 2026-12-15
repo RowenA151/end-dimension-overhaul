@@ -172,7 +172,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
-    private static final ModConfigSpec.IntValue SHELF_SPIRES;
+    private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS;
+    private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK;
@@ -695,6 +696,10 @@ public final class EndOverhaulConfig {
         SHELF_HEART_SCALE = b.comment("A Heart-powered crystal's field radius, as a fraction of fieldRadius.").defineInRange("heartFieldScale", 0.5, 0.1, 1.0);
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
+        SHELF_BUD_GROWTH = b.comment("Chance per random tick that a Shelf Crystal Bud inside a natural Drift field grows a stage (outside one it never grows).").defineInRange("budGrowthChance", 0.2, 0.0, 1.0);
+        SHELF_BUD_CHANCE = b.comment("Chance each open face of a crystal spire gets a Shelf Crystal Bud (world gen).").defineInRange("budChance", 0.04, 0.0, 1.0);
+        SHELF_CLUSTER_DROPS = b.comment("Shelf Crystal blocks a full Shelf Crystal Cluster drops when mined without Silk Touch.").defineInRange("clusterDrops", 1, 0, 64);
+        SHELF_SUSPENDED_CLUSTERS = b.comment("Loose clusters of Suspended End Stone hung in each natural Drift field (world gen).").defineInRange("suspendedClusters", 4, 0, 32);
         SHELF_PROJECTILE_GRAVITY = b.comment("Gravity of arrows and thrown items (snowballs, eggs, pearls, potions, bottles) inside a field, as a fraction of their normal (1 turns it off).")
                 .defineInRange("projectileGravityScale", 0.25, 0.0, 1.0);
         SHELF_PROJECTILE_CHECK = b.comment("Ticks between field checks for one arrow or thrown item in flight.").defineInRange("projectileCheckTicks", 4, 1, 40);
@@ -1482,6 +1487,10 @@ public final class EndOverhaulConfig {
     public static double heartFieldScale() { return safeD(SHELF_HEART_SCALE, 0.5); }
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
+    public static double shelfBudGrowth() { return safeD(SHELF_BUD_GROWTH, 0.2); }
+    public static double shelfBudChance() { return safeD(SHELF_BUD_CHANCE, 0.04); }
+    public static int shelfClusterDrops() { return safe(SHELF_CLUSTER_DROPS, 1); }
+    public static int shelfSuspendedClusters() { return safe(SHELF_SUSPENDED_CLUSTERS, 4); }
     public static double shelfProjectileGravity() { return safeD(SHELF_PROJECTILE_GRAVITY, 0.25); }
     public static int shelfProjectileCheck() { return safe(SHELF_PROJECTILE_CHECK, 4); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 600); }

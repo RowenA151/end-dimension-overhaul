@@ -103,6 +103,21 @@ public final class DriftFields {
                 .min(java.util.Comparator.comparingDouble(p -> p.distSqr(pos)));
     }
 
+    /**
+     * Whether a grown (natural) Drift Crystal's working field holds {@code pos}: what Shelf Crystal Buds need to grow and
+     * Suspended End Stone needs to stay up. A placed, Heart-powered crystal's field doesn't count.
+     */
+    public static boolean inNaturalField(ServerLevel level, BlockPos pos) {
+        if (!nearShelf(level, pos)) return false;
+        int r = EndOverhaulConfig.shelfRadius();
+        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
+                .map(p -> p.getPos()).anyMatch(p -> {
+                    if (!level.isLoaded(p) || p.distSqr(pos) > (double) r * r) return false;
+                    BlockState st = level.getBlockState(p);
+                    return st.is(ModShelf.DRIFT_CRYSTAL.get()) && st.getValue(DriftCrystalBlock.NATURAL) && holdsField(level, p, st);
+                });
+    }
+
     /** A field's radius: a grown crystal's {@code fieldRadius}, a Heart-powered one's share of it. */
     static double radius(BlockState s) {
         if (!s.is(ModShelf.DRIFT_CRYSTAL.get())) return 0;
