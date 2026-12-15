@@ -49,7 +49,7 @@ import net.minecraft.world.level.Level;
  * saved like a pet. Killing one leaves Brewer Residue. Sneaking with an empty hand empties it (the brew is lost, any
  * clumps drop); fed its own Residue it brews itself, and a baby Brewer buds off beside it, once a day.
  */
-public class EndBrewer extends PathfinderMob {
+public class EndBrewer extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
     public static final int IDLE = 0, BREWING = 1, READY = 2;
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
@@ -73,8 +73,66 @@ public class EndBrewer extends PathfinderMob {
     private boolean inDomain;
     private double speedCarry;
 
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
     public EndBrewer(EntityType<? extends EndBrewer> type, Level level) {
         super(type, level);
+    }
+
+    // ---- model (GeckoLib) ----
+
+    /** Its model's name under geo/ and animations/. */
+    protected String modelName() {
+        return "end_brewer";
+    }
+
+    /** The one-shot animations it can play over its base pose. */
+    protected String[] actionAnims() {
+        return new String[] {"feed", "take_clump", "demonstrate", "hurt"};
+    }
+
+    /** Ticks its death animation runs before it is removed. */
+    protected int deathTicks() {
+        return 40;
+    }
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        String model = modelName();
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, basePose(state.isMoving())))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
+    }
+
+    /** Dead, walking, brewing, holding clumps, or standing. */
+    protected String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        if (moving) return "walk";
+        return state() == BREWING ? "brewing" : state() == READY ? "ready" : "idle";
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    protected void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        super.actuallyHurt(source, amount);
+        if (getHealth() > 0.0F) playAction("hurt");
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= deathTicks() && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -250,6 +308,7 @@ public class EndBrewer extends PathfinderMob {
             ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get());
             clump.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
             player.setItemInHand(hand, clump);
+            playAction("take_clump");
             level().playSound(null, blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.NEUTRAL, 0.8F, 1.3F);
             if (--clumps <= 0) empty();
             return InteractionResult.SUCCESS;
@@ -273,6 +332,7 @@ public class EndBrewer extends PathfinderMob {
             ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
             if (!player.getInventory().add(bottle)) player.drop(bottle, false);
             entityData.set(DATA_SWELL, breathFed() + 1);
+            playAction("feed");
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.6, getZ(), 12, 0.3, 0.3, 0.3, 0.01);
             sl.playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 1.0F, 0.7F);
             if (breathFed() >= EndOverhaulConfig.ingestorBreath()) growUp(sl);
@@ -291,6 +351,7 @@ public class EndBrewer extends PathfinderMob {
             brewTicks = EndOverhaulConfig.brewerBrewTicks();
             entityData.set(DATA_STATE, BREWING);
             entityData.set(DATA_COLOR, BUD_COLOR);
+            playAction("feed");
             level().playSound(null, blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 1.0F, 0.6F);
             return InteractionResult.SUCCESS;
         }
@@ -302,12 +363,14 @@ public class EndBrewer extends PathfinderMob {
         brewTicks = EndOverhaulConfig.brewerBrewTicks();
         entityData.set(DATA_STATE, BREWING);
         entityData.set(DATA_COLOR, new PotionContents(potion).getColor());
+        playAction("feed");
         level().playSound(null, blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 1.0F, 0.8F);
         return InteractionResult.SUCCESS;
     }
 
     private void calm() {
         setFeral(false);
+        playAction("demonstrate"); // it shows off its bulb to whoever calmed it
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
         level().playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 0.7F, 1.4F);
     }
