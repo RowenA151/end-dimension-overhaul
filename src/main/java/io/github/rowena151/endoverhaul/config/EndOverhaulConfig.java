@@ -44,6 +44,7 @@ public final class EndOverhaulConfig {
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
+    private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
             DRAGON_SEEK_SECONDS;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
@@ -269,6 +270,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
         DRAGON_SPAWN_HEIGHT = b.comment("A new dragon rises this many blocks above its perch.").defineInRange("spawnHeight", 60, 10, 200);
+        DRAGON_REST_AFTER = b.comment("Ticks with no player near before the dragon lands on its perch and curls up to rest.").defineInRange("restAfter", 900, 20, 72000);
+        DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
         b.pop();
@@ -822,6 +825,9 @@ public final class EndOverhaulConfig {
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
     public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
+    public static int dragonRestAfter() { return safe(DRAGON_REST_AFTER, 900); }
+    /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
+    public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }

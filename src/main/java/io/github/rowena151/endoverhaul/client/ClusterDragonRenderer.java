@@ -46,6 +46,9 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         pose.mulPose(Axis.YP.rotationDegrees(-heading));
         // Eased with the flight pose (see ClusterDragon.renderDrop), so landing and takeoff never jump.
         float flight = dragon.renderDrop(partialTick) / ClusterDragon.DROP;
+        // Banks into its turns: rolled by how fast its heading is swinging (as vanilla's renderer does, by -1.5x the heading swing).
+        float turn = net.minecraft.util.Mth.wrapDegrees((float) (dragon.getLatencyPos(5, partialTick)[0] - dragon.getLatencyPos(10, partialTick)[0]));
+        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight));
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
         pose.translate(0.0F, -dragon.renderDrop(partialTick), 0.0F);
     }
