@@ -97,6 +97,8 @@ public final class EndOverhaulConfig {
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
     private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
+    private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
+    private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_BREATH, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
@@ -714,6 +716,10 @@ public final class EndOverhaulConfig {
         CORAL_CHANCE_EDGE = b.comment("Chance of a coral patch in a chunk at the domain's edge.").defineInRange("patchChanceEdge", 0.04, 0.0, 1.0);
         CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
         CORAL_CHARGE = b.comment("Duration multiplier of the Potion of Ascent brewed with Coral Dust (from a triple-charged one; never below the triple charge).").defineInRange("dustCharge", 4.0, 1.0, 16.0);
+        CORAL_FAN_LIGHT = b.comment("Light level of a living Domain Coral fan (floor or wall).").defineInRange("fanLight", 4, 0, 15);
+        CORAL_FAN_GEN = b.comment("Chance each coral placed in a world-gen patch also gets a fan beside it.").defineInRange("fanGenChance", 0.3, 0.0, 1.0);
+        CORAL_WALL_FAN_TRIES = b.comment("Tries per world-gen coral patch to hang a wall fan on a bare End Stone side nearby.").defineInRange("wallFanTries", 12, 0, 64);
+        CORAL_FAN_SPREAD = b.comment("Chance that living coral spreading by itself grows a fan instead of a coral plant.").defineInRange("fanSpreadChance", 0.25, 0.0, 1.0);
         b.pop();
         b.comment("End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities, caged in Domain Cities and feral in Decaying ones.").push("brewer");
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
@@ -1336,6 +1342,10 @@ public final class EndOverhaulConfig {
     public static int coralPatchSize() { return safe(CORAL_PATCH, 6); }
     public static double coralDustCharge() { return Math.max(tripleCharge(), safeD(CORAL_CHARGE, 4.0)); }
     public static int coralCrowd() { return safe(CORAL_CROWD, 8); }
+    public static int coralFanLight() { return safe(CORAL_FAN_LIGHT, 4); }
+    public static double coralFanGenChance() { return safeD(CORAL_FAN_GEN, 0.3); }
+    public static int coralWallFanTries() { return safe(CORAL_WALL_FAN_TRIES, 12); }
+    public static double coralFanSpreadChance() { return safeD(CORAL_FAN_SPREAD, 0.25); }
     public static int brewerBrewTicks() { return safe(BREWER_TICKS, 400); }
     public static int brewerClumps() { return safe(BREWER_CLUMPS, 3); }
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }

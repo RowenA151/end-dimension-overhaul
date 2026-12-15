@@ -429,5 +429,13 @@
   "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel.",
   "tag.item.endoverhaul.enchantable.homing": "Homing Enchantable",
   "tag.item.endoverhaul.enchantable.pinning": "Pinning Enchantable",
-  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds"
+  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds",
+  "block.endoverhaul.domain_coral_fan": "Domain Coral Fan",
+  "tooltip.endoverhaul.domain_coral_fan": "Glows while its domain lives; shears take it, and it grinds to Coral Dust",
+  "block.endoverhaul.domain_coral_wall_fan": "Domain Coral Wall Fan",
+  "block.endoverhaul.bleached_domain_coral_fan": "Bleached Domain Coral Fan",
+  "tooltip.endoverhaul.bleached_domain_coral_fan": "Coral is skeleton: grinds into three Bone Meal",
+  "block.endoverhaul.bleached_domain_coral_wall_fan": "Bleached Domain Coral Wall Fan",
+  "info.endoverhaul.domain_coral_fan": "Grows beside Domain Coral on floors and End Stone walls, and glows faintly while its domain lives. Shears take it; it crafts into Coral Dust. Moved out of a domain, or when the domain dies, it bleaches like the coral.",
+  "info.endoverhaul.bleached_domain_coral_fan": "Coral and fans bleach when their domain dies or when they are carried out of one. A bleached coral or fan crafts into three Bone Meal: the End's only bone meal. Grow living coral by a Grazer pen, carry it out, and grind what bleaches."
 }
