@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 
 /**
  * Vanilla End Cities in two states (docs/10): one structure, the domain registry picking the state when a piece is
- * placed. A Domain City is left exactly as vanilla builds it. A Decaying City loses tower tops and bridge spans, its
+ * placed. A Domain City is built as vanilla builds it, dressed in amethyst (purple glass, amethyst pillars). A Decaying City loses tower tops and bridge spans, its
  * purpur crumbles and holes open, its shulkers are gone and its ships keep a damaged elytra at best. Every roll is
  * seeded from the world seed and the position, so a city decays the same way however its chunks are generated.
  * Reads only the seed's lattice and the registry's thread-safe view: safe on any world-gen thread.
@@ -57,6 +57,23 @@ public final class EndCities {
         Integer forced = GATE_CLEARANCE_OVERRIDE.get();
         int r = forced != null ? forced : EndOverhaulConfig.cityGateClearance();
         return r > 0 && !EndLattice.gates(seed).near(x, z, r).isEmpty();
+    }
+
+    /**
+     * Whether an End City may start at End (x, z): never inside {@code cities.innerLimit} of its domain's radius (so
+     * never on an Eyrie or among its satellites; cities ring a domain's outer edge or stand in the Wastes beyond), and
+     * never within {@code cities.satelliteClearance} End blocks of a satellite island's edge.
+     */
+    public static boolean allowedAt(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        double lx = x / e, lz = z / e;
+        Cluster c = l.nearestCluster(lx, lz);
+        if (c.distance(lx, lz) < c.domainRadius() * EndOverhaulConfig.cityInnerLimit()) return false;
+        double clear = (EndOverhaulConfig.satelliteIslandRadius() + EndOverhaulConfig.citySatelliteClearance()) / e;
+        for (var s : c.satellites())
+            if (Math.hypot(s.x() - lx, s.z() - lz) < clear) return false;
+        return true;
     }
 
     /** For tests: a clearance for this thread only, leaving world-gen threads on the config value. */
@@ -124,7 +141,7 @@ public final class EndCities {
     /** The settings a Domain City's piece is placed with: no decay, only the block swaps (ender chest to Ender Relay). */
     public static StructurePlaceSettings intact(StructurePlaceSettings vanilla, long seed) {
         StructurePlaceSettings s = vanilla.copy();
-        s.addProcessor(new CityDecayProcessor(seed, 0f, 0f, 0f, 0f, 0f, 0f));
+        s.addProcessor(new CityDecayProcessor(seed, 0f, 0f, 0f, 0f, 0f, 0f, true));
         return s;
     }
 

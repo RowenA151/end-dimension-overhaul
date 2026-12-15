@@ -809,6 +809,8 @@ public final class SmokeTest {
                             end.getChunk(at.getX() >> 4, at.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
                     require(start != null && start.isValid(), "no city start at " + at);
                     var box = start.getBoundingBox();
+                    require(io.github.rowena151.endoverhaul.city.EndCities.allowedAt(end.getSeed(), at.getX(), at.getZ()),
+                            "an End City started at " + at + ", inside its domain's inner ring or by a satellite");
                     var want = alive ? io.github.rowena151.endoverhaul.city.CityState.DOMAIN : io.github.rowena151.endoverhaul.city.CityState.DECAYING;
                     for (var piece : start.getPieces())
                         require(piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp && cp.endoverhaul$cityState() == want,
@@ -824,6 +826,7 @@ public final class SmokeTest {
                     int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0, pools = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
+                        require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) {

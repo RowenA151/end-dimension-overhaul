@@ -127,9 +127,11 @@ public final class CityRuntimeDecay {
             if (s.isAir() || held.contains(q)) continue;
             double r = CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 0);
             BlockState to = null;
-            if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR)) to = r < holes ? air : r < holes + crumble ? crumbled : null;
+            // A Domain City's amethyst pillars crumble like the purpur they stand in for.
+            if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK)) to = r < holes ? air : r < holes + crumble ? crumbled : null;
             else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) to = r < holes * trim ? air : null;
-            else if (s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)) to = r < lights ? air : null;
+            else if (s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
+                    || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE)) to = r < lights ? air : null;
             if (to != null) {
                 end.setBlock(q, to, Block.UPDATE_CLIENTS);
                 changed++;
