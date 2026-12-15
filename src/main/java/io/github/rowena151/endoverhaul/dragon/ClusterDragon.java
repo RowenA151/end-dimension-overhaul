@@ -16,16 +16,136 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.AABB;
 
 /**
- * One cluster's dragon: vanilla's model, sounds and attacks, flying around its own perch instead of the End's origin.
- * It belongs to a lattice cell and reports its death to {@link ClusterFights}, which owns the fight around it.
+ * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
+ * instead of the End's origin. It belongs to a lattice cell and reports its death to {@link ClusterFights}, which owns
+ * the fight around it. Its animations follow the synced fight phase; one-shots (hurt, a shed scale, the resummon) are
+ * triggered from the server.
  */
-public class ClusterDragon extends EnderDragon {
+public class ClusterDragon extends EnderDragon implements software.bernie.geckolib.animatable.GeoEntity {
+    private static final String ACTION = "action";
+    private static final software.bernie.geckolib.animation.RawAnimation GLIDE = loop("glide"), FLY = loop("fly"), HOVER = loop("hover"),
+            CHARGE = loop("charge"), PERCH = loop("perch_idle"), HEAL = loop("crystal_heal"),
+            STRAFE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name("fly")),
+            LAND = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle")),
+            TAKEOFF = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name("fly")),
+            BREATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle")),
+            ROAR = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle")),
+            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death"));
+    /** Game time the dragon was reborn on the Heart, or -1 (synced once): it rises from the Heart before it flies. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Long> REBORN_AT =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.LONG);
+    private static final int REBORN_TICKS = 80;
+    private static final software.bernie.geckolib.animation.RawAnimation RESUMMON =
+            software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.cluster_dragon.resummon").thenLoop("animation.cluster_dragon.fly");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    private static String name(String anim) {
+        return "animation.cluster_dragon." + anim;
+    }
+
+    private static software.bernie.geckolib.animation.RawAnimation loop(String anim) {
+        return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(anim));
+    }
+
+    /** The base animation for a fight phase (synced to clients by vanilla). */
+    private software.bernie.geckolib.animation.RawAnimation forPhase() {
+        if (isDeadOrDying()) return DEATH;
+        if (rebornTicks() < REBORN_TICKS) return RESUMMON;
+        var phase = getPhaseManager().getCurrentPhase().getPhase();
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return GLIDE;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFE;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
+                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return HOVER;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return LAND;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFF;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return PERCH;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return BREATH;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return ROAR;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return CHARGE;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return DEATH;
+        return FLY;
+    }
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
+        // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
+                state -> nearestCrystal != null && !isDeadOrDying() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
+        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
+                state -> software.bernie.geckolib.animation.PlayState.STOP);
+        for (String a : new String[] {"hurt", "shed_scale"})
+            action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
+        controllers.add(action);
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(REBORN_AT, -1L);
+    }
+
+    /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
+     *  sees the right part of it and nothing is sent each tick). */
+    public void markReborn() {
+        entityData.set(REBORN_AT, level().getGameTime());
+    }
+
+    /** Ticks since the dragon was reborn on the Heart (a large number if it never was). */
+    private long rebornTicks() {
+        long at = entityData.get(REBORN_AT);
+        return at < 0 ? Long.MAX_VALUE : level().getGameTime() - at;
+    }
+
+    /** Plays a one-shot (hurt, shed_scale) on every watching client. */
+    public void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, anim);
+    }
+
+    @Override
+    protected boolean reallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hurt = super.reallyHurt(source, amount);
+        if (hurt) playAction("hurt");
+        return hurt;
+    }
     private CellPos cell = new CellPos(0, 0);
     private int crystals;
     private long crystalsCountedAt = Long.MIN_VALUE;
 
     public ClusterDragon(EntityType<? extends EnderDragon> type, Level level) {
         super(type, level);
+        // EnderDragon's constructor hands EntityType.ENDER_DRAGON to Entity whatever type it is given: put ours back,
+        // or the dragon saves as minecraft:ender_dragon and every client builds (and renders) a vanilla dragon.
+        // Size and attributes were built from ENDER_DRAGON: the cluster type is registered with the same (16 x 8,
+        // vanilla dragon attributes), and must stay so while this swap is how the type is set.
+        ((io.github.rowena151.endoverhaul.mixin.EntityTypeFieldAccessor) this).endoverhaul$setType(type);
+        refreshDimensions();
+    }
+
+    /** Client: how far the model is lowered (blocks), eased between flight (the flight animations lift the body) and
+     *  standing poses so a phase change never jumps. */
+    private float drop, dropO;
+    /** Blocks the standing model is lowered in flight, so its body (lifted by the flight animations) meets the hitbox. */
+    public static final float DROP = 4.5F;
+
+    public float renderDrop(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, dropO, drop);
+    }
+
+    /** True while the base animation flies (the body lifted above the root): hovering counts, landing does not. */
+    private boolean flyingPose() {
+        if (isDeadOrDying()) return true;
+        var phase = getPhaseManager().getCurrentPhase().getPhase();
+        return phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING
+                && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING
+                && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING
+                && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING
+                && rebornTicks() >= REBORN_TICKS; // the resummon rises from the Heart in a standing pose
     }
 
     public CellPos cell() {
@@ -93,9 +213,24 @@ public class ClusterDragon extends EnderDragon {
         if (slayer == null && !isRemoved()) {
             net.minecraft.world.entity.Entity by = src.getEntity() != null ? src.getEntity() : getKillCredit();
             // A machine's fake player never counts: no real player could then ever lift the Heart.
-            if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) slayer = pl.getUUID();
+            if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+                slayer = pl.getUUID();
+                if (pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+            }
         }
         super.die(src);
+    }
+
+    /** The vanilla dragon is cut, so nothing in the world is a minecraft:ender_dragon: a cluster dragon's slayer earns
+     *  the advancements vanilla gives for one (Free the End, which opens its branch, and its line in Monsters Hunted). */
+    public static void awardVanillaKill(net.minecraft.server.level.ServerPlayer p) {
+        award(p, "end/kill_dragon", "killed_dragon");
+        award(p, "adventure/kill_all_mobs", "minecraft:ender_dragon");
+    }
+
+    private static void award(net.minecraft.server.level.ServerPlayer p, String advancement, String criterion) {
+        var holder = p.server.getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(advancement));
+        if (holder != null) p.getAdvancements().award(holder, criterion);
     }
 
     @Override
@@ -110,6 +245,11 @@ public class ClusterDragon extends EnderDragon {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            dropO = drop;
+            float target = flyingPose() ? DROP : 0.0F;
+            drop += (target - drop) * 0.12F; // about a second and a half from standing to flight, as land and takeoff run
+        }
         // A dragon that is not its cluster's recorded dragon (a stale copy reloaded with an old chunk, or a leftover
         // in a slain domain) leaves, so a cluster never has two.
         if (level() instanceof ServerLevel server && tickCount % 100 == 0 && dragonDeathTime == 0 && !ClusterFights.isCurrent(server, this)) {

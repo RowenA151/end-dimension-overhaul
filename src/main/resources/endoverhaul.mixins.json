@@ -20,6 +20,7 @@
     "DragonCrystalRingsMixin",
     "DragonCrystalTargetsMixin",
     "ExperienceOrbAccessor",
+    "EntityTypeFieldAccessor",
     "ShulkerBulletAccessor",
     "TemplateStructurePieceAccessor",
     "ServerLevelEntitiesAccessor",

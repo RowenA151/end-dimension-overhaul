@@ -68,9 +68,8 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void dragonRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
-        // Vanilla's dragon model and textures until M3's art pass.
-        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(),
-                ctx -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.EnderDragonRenderer(ctx));
+        // The Cluster Dragon's final model (GeckoLib).
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), ClusterDragonRenderer::new);
     }
 
     /** The Dragonwing Elytra on players (both skins) and armour stands. */
