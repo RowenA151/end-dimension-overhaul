@@ -29,17 +29,20 @@ public class EyrieArenaStructure extends Structure {
         Cluster c = l.nearestCluster(ctx.chunkPos().getMiddleBlockX() / (double) e, ctx.chunkPos().getMiddleBlockZ() / (double) e);
         if ((c.centerX() * e >> 4) != ctx.chunkPos().x || (c.centerZ() * e >> 4) != ctx.chunkPos().z) return Optional.empty();
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        int y = height(ctx, perch[0], perch[1]);
-        if (y < 10) return Optional.empty();
+        int ground = height(ctx, perch[0], perch[1]);
+        if (ground < 10) return Optional.empty();
+        // The perch stands up high on its hill (Rowen: "the dragons roost should maybe be up high on some sort of generated hill").
+        int rise = EndOverhaulConfig.perchRise();
+        int y = ground + rise;
         List<DragonArena.Pillar> pillars = DragonArena.pillars(ctx.seed(), c.cell(), EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing());
         int[] bases = new int[pillars.size()];
         for (int i = 0; i < bases.length; i++) {
             int g = height(ctx, perch[0] + pillars.get(i).dx(), perch[1] + pillars.get(i).dz());
-            bases[i] = g < 10 ? -30 : Math.max(-30, g - y - 4);
+            bases[i] = g < 10 ? -30 - rise : Math.max(-30 - rise, g - y - 4);
         }
         BlockPos origin = new BlockPos(perch[0], y - 1, perch[1]);
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieArenaPiece(origin, seed, c.cell(), bases))));
+        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieArenaPiece(origin, seed, c.cell(), bases, rise))));
     }
 
     private static int height(GenerationContext ctx, int x, int z) {
