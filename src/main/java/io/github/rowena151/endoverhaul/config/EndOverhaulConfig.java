@@ -100,7 +100,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
-    private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE;
+    private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
+    private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE;
@@ -531,6 +532,11 @@ public final class EndOverhaulConfig {
         DRAGONWING_MEMBRANE = b.comment("Share of its durability one Wing Membrane mends on an anvil.").defineInRange("membraneRepair", 0.5, 0.0, 1.0);
         DRAGONWING_SCALE = b.comment("Share of its durability one Dragon Scale mends on an anvil.").defineInRange("scaleRepair", 0.25, 0.0, 1.0);
         b.pop();
+        b.comment("The Anchored upgrade (docs/10): items the End can't take").push("anchored");
+        ANCHORED_LIFE = b.comment("Ticks of life an Anchored item in the End is given each time its life runs out (so it never despawns there).").defineInRange("extraLife", 6000, 20, 30000);
+        ANCHORED_RISE = b.comment("Blocks per tick an Anchored item rises through void tears.").defineInRange("riseSpeed", 0.06, 0.0, 1.0);
+        ANCHORED_DRAG = b.comment("Horizontal speed kept each tick while it rises through the tears.").defineInRange("drag", 0.9, 0.0, 1.0);
+        b.pop();
         b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
         SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
         SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
@@ -860,6 +866,9 @@ public final class EndOverhaulConfig {
     public static int dragonwingDomainBurn() { return safe(DRAGONWING_BURN, 4); }
     public static double dragonwingMembraneRepair() { return safeD(DRAGONWING_MEMBRANE, 0.5); }
     public static double dragonwingScaleRepair() { return safeD(DRAGONWING_SCALE, 0.25); }
+    public static int anchoredExtraLife() { return safe(ANCHORED_LIFE, 6000); }
+    public static double anchoredRise() { return safeD(ANCHORED_RISE, 0.06); }
+    public static double anchoredDrag() { return safeD(ANCHORED_DRAG, 0.9); }
     public static int colonyDays() { return safe(COLONY_DAYS, 3); }
     public static int colonyInterval() { return safe(COLONY_INTERVAL, 2400); }
     public static double colonyChance() { return safeD(COLONY_CHANCE, 0.5); }
