@@ -1079,7 +1079,7 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
-        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, and the feature stands one over a Wastes island", () -> {
+        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framed it opens a pocket room", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
             var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));
             for (String b : new String[] {"end_wastes", "void_kelp_forest"}) {
@@ -1103,13 +1103,54 @@ public final class SmokeTest {
             require(placed != null, "no Wastes island would take a tear");
             // The tear has no body, so look up from the solid ground for it.
             int base = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, placed.getX(), placed.getZ());
-            int count = 0;
+            java.util.List<BlockPos> tear = new java.util.ArrayList<>();
             for (int y = base; y < base + 6; y++)
-                if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get())) {
-                    count++;
-                    end.setBlock(new BlockPos(placed.getX(), y, placed.getZ()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                }
-            require(count == 3, "the tear at " + placed + " is " + count + " blocks tall, not 3");
+                if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()))
+                    tear.add(new BlockPos(placed.getX(), y, placed.getZ()));
+            require(tear.size() == 3, "the tear at " + placed + " is " + tear.size() + " blocks tall, not 3");
+            // Framed in Crying Obsidian and given a Rift Gate, it opens into a pocket room with a door back beside it.
+            BlockPos low = tear.get(0);
+            var side = io.github.rowena151.endoverhaul.tear.TearFraming.column(end, low).isEmpty() ? null
+                    : (end.getBlockState(low).getValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS) == net.minecraft.core.Direction.Axis.X
+                            ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.SOUTH);
+            require(side != null, "the tear at " + low + " is not one column");
+            java.util.List<BlockPos> frame = new java.util.ArrayList<>();
+            for (BlockPos t : tear) {
+                frame.add(t.relative(side));
+                frame.add(t.relative(side.getOpposite()));
+            }
+            for (int d = -1; d <= 1; d++) {
+                frame.add(low.below().relative(side, d));
+                frame.add(tear.get(2).above().relative(side, d));
+            }
+            require(!io.github.rowena151.endoverhaul.tear.TearFraming.open(end, low), "an unframed tear opened");
+            for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+            require(io.github.rowena151.endoverhaul.tear.TearFraming.open(end, tear.get(1)), "the framed tear did not open");
+            for (BlockPos t : tear)
+                require(end.getBlockState(t).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()), "the opened tear at " + t + " is " + end.getBlockState(t));
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tear_framer"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            try {
+                fp.teleportTo(end, low.getX() + 0.5, low.getY(), low.getZ() + 0.5, 0, 0);
+                var in = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enterCity(end, fp, tear.get(2));
+                require(in != null, "the opened tear leads nowhere");
+                fp.changeDimension(in);
+                require(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(fp.level()), "the framer is in " + fp.level().dimension().location());
+                var dl = (net.minecraft.server.level.ServerLevel) fp.level();
+                int sp = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(server).spacing();
+                BlockPos c = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.centre(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp), sp);
+                BlockPos door = c.offset(0, 1, -(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1));
+                var out = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.leave(dl, fp, door);
+                require(out.newLevel() == end && out.pos().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(low)) < 3,
+                        "the room's door leads to " + out.pos() + " in " + out.newLevel().dimension().location() + ", not back by the tear at " + low);
+            } finally {
+                server.getPlayerList().remove(fp);
+            }
+            for (BlockPos t : tear) end.setBlock(t, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;

@@ -43,6 +43,8 @@ _Placed feature · Inert · **Committed**_ — A vertical slash in reality that 
 | --- | --- |
 | Portal frame built around a Tear | Becomes a fixed portal to a Dead Lattice pocket (consumes one half of a pair) |
 
+_Built:_ the frame is Crying Obsidian (block tag `endoverhaul:tear_frame`) tight around the tear, corners included; the half of a pair is paid with a fresh Rift Gate used on the tear (a Tether or Broken gate belongs to a live pair and is refused).
+
 **Drops.** None.
 
 **Design notes**

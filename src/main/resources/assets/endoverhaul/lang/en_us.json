@@ -44,6 +44,7 @@
   "block.endoverhaul.xp_altar": "XP Altar",
   "item.endoverhaul.rift_gate": "Rift Gate",
   "tooltip.endoverhaul.rift_gate": "A portal pair: place the Anchor, carry the Tether, throw a pearl to cross",
+  "message.endoverhaul.tear.unframed": "The tear needs a frame tight around it, corners and all",
   "item.endoverhaul.rift_tether": "Rift Tether",
   "tooltip.endoverhaul.rift_tether": "The loose half of a Rift Gate: place it to open the link",
   "item.endoverhaul.broken_rift_gate": "Broken Rift Gate",
