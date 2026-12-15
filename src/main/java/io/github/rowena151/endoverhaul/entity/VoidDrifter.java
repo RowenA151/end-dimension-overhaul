@@ -46,7 +46,22 @@ import net.minecraft.world.phys.Vec3;
  * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. No drops. Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable {
+public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, software.bernie.geckolib.animatable.GeoEntity {
+    private static final String MODEL = "void_drifter";
+    private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
+            RIDDEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "ridden"),
+            BOOST = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "boost"),
+            TURN_LEFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "turn_left"),
+            TURN_RIGHT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "turn_right"),
+            STRANDED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stranded"),
+            LOVE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "love"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    /** Client: out of the tears (checked once a tick, not every frame). */
+    private boolean stranded;
+    /** Client: ticks of the love pose left (the heart particles' entity event starts it; love is server-only state). */
+    private int loveTicks;
     private static final EntityDataAccessor<Boolean> DATA_LARGE = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_BOOST_TIME = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_STEERABLE = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
@@ -65,6 +80,49 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable {
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.drifterSpeed());
         refreshDimensions(); // the type is sized large; a small one (the default) must shrink now, not on a data change
+    }
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(basePose())));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    /** Dead, stranded out of the tears, boosted, ridden, in love, turning, or drifting. */
+    private software.bernie.geckolib.animation.RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (stranded) return STRANDED;
+        if (isVehicle()) return steering.boostFactor() > 1.0F ? BOOST : RIDDEN;
+        if (loveTicks > 0) return LOVE;
+        float turn = net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO);
+        if (turn > 1.5F) return TURN_RIGHT;
+        if (turn < -1.5F) return TURN_LEFT;
+        return DRIFT;
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == net.minecraft.world.entity.EntityEvent.IN_LOVE_HEARTS) loveTicks = 60;
+        super.handleEntityEvent(id);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (loveTicks > 0) loveTicks--;
+        if (level().isClientSide) stranded = Double.isNaN(tearsSurface());
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive() && !level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        return hit;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -383,5 +441,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable {
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
+    }
+
+    /** Ticks it lies dying: long enough for its death animation (2.2 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 44;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 }

@@ -704,3 +704,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-15: The First's final model
 - The First renders with its final GeckoLib model (from `assets/the-first`), replacing the stretched Enderman stand-in. Base pose: the long reaching walk while it moves, mourning while it mourns, listening when a player stands within 5 blocks, and at rest an idle that now and then turns to "considering". One-shots: hurt, phase in after each hop out of phase, an offering when the well takes a gift, and a rare flicker at rest (replacing the stand-in's sideways jitter). Its attack and convert animations are not used: it never attacks, and a converted First is replaced by a new entity. Shared helpers: `anim/Anims` (common) and `client/NamedGeoModel`.
+
+## 2026-12-15: Void Drifter final model
+- The Void Drifter renders with its final GeckoLib model (from `assets/void-drifter`), translucent, the large kind at three times the size; it replaces the salmon stand-in. Base pose: stranded out of the tears, boost or ridden while carrying a rider, love for three seconds after the breeding hearts, turn left or right while turning, otherwise drift. A hit plays hurt.
