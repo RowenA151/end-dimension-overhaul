@@ -964,3 +964,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: EMI support (Rowen: JEI, REI, EMI and Jade)
 - compat/emi/EndEmiPlugin, found by EMI's `@EmiEntrypoint`, mirrors the JEI and REI plugins: an info page per End item from compat/EndInfo, Void Enchantments and Potion Clumps listed per kind (component comparison), and the ingredient panel kept off the ender chest's Relay panel. Compile-only API dependency (`dev.emi:emi-neoforge:1.1.24+1.21.1:api`); `-PwithEmi` puts EMI in the dev client.
 - Checked in a dev client with EMI: the plugin loads with no errors. EMI flagged three item tags without names; they now have lang entries.
+
+## 2026-12-15: The dome at a domain's edge (docs/04)
+- client/DomeEdge draws a faint shimmering wall of pale violet at the living domain's radius, from the low islands (fading in from y 0) up to the breath layer, curving inward 48 blocks over it. Only the arc within view is built each frame. It reads the layer the server already sends (DomainSync), so it is gone the moment the dragon dies.
+- No refraction shader: a translucent shimmer with two drifting noises reads as distortion at a distance without a new shader or render target. Stronger from outside (that is what docs/04 asks for), 40% from inside. Toggle, opacity, inside share, bottom and curve are config (domain.dome*).

@@ -135,6 +135,7 @@ public final class EndOverhaulClient {
         GroveAmbience.register();
         SkyRenderer.register();
         BreathSky.register();
+        DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
