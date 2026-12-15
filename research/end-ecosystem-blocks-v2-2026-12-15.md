@@ -157,6 +157,7 @@ Small additions that make the new blocks part of what the mobs already do:
 - **Wyrms:** prefer to drift around the crowns of large chorus trees. The membrane they shed collects under the trees, so a grove with big trees is where you look for renewable membrane.
 - **The First:** two new well offerings. Bleached coral is welcome, since it means a domain died and their space came back: it improves receptivity. A Breathbloom or living coral makes them recoil: no gift, and the village is cooler for a while. Both follow the existing "no exchange rate" rule.
 - **Void Drifters:** lured and bred with Tendril Pods.
+- **End Brewer (Rowen, 2026-12-15):** End City ships lose their vanilla brewing stand. In its place stands a caged or held-in-place Brewer, either a block form of the Brewer or the creature fixed where it stands. Queued with the mod build thread.
 - **Cluster dragon:** opens Breathblooms as it passes, and can't break Worn End Stone.
 
 ## No new gear tier
