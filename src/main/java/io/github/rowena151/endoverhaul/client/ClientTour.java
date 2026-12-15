@@ -363,6 +363,25 @@ public final class ClientTour {
         }));
         STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
         STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
+        // Rowen: "not allow you to properly target a exit constellation". Look at the edge star of the nearest other gate's
+        // constellation, a little above the horizon, as a player would: it should lock (flare, ring, chime) and pull.
+        STOPS.add(new Stop("lattice-lock", List.of(), 40, () -> {
+            var v = io.github.rowena151.endoverhaul.travel.LatticeView.client;
+            var gs = new ArrayList<int[]>();
+            for (int i = 0; i + 1 < v.gates().length; i += 2) gs.add(new int[] {v.gates()[i], v.gates()[i + 1]});
+            io.github.rowena151.endoverhaul.lattice.LatticeSky.Constellation pick = null;
+            for (var c : io.github.rowena151.endoverhaul.lattice.LatticeSky.constellations(v.x(), v.z(), gs, v.entryX(), v.entryZ(), 0, 0, false, v.sky()))
+                if (!c.entry() && (pick == null || c.radiusDegrees() > pick.radiusDegrees())) pick = c;
+            var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
+            if (pick == null || p == null) return;
+            var star = pick.stars().get(pick.stars().size() - 1).dir();
+            float yaw = (float) Math.toDegrees(Math.atan2(-star.x(), star.z())), pitch = (float) -Math.toDegrees(Math.asin(star.y()));
+            EndOverhaul.LOGGER.info("TOUR looking at a star of the gate at {} {} (radius {} deg): yaw {} pitch {}", pick.gateX(), pick.gateZ(), pick.radiusDegrees(), yaw, pitch);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, pitch);
+        }));
+        STOPS.add(new Stop("lattice-locked", List.of(), 30, () -> EndOverhaul.LOGGER.info("TOUR lock: aimed {} at {} {}",
+                io.github.rowena151.endoverhaul.travel.LatticeView.client.hasAim(), io.github.rowena151.endoverhaul.travel.LatticeView.client.aimX(),
+                io.github.rowena151.endoverhaul.travel.LatticeView.client.aimZ())));
         // Gaze travel: look at the other gate and hold it; with cruise the trip takes seconds and ends at that gate.
         STOPS.add(new Stop("lattice-travel", List.of(in + ahead + " 0"), 400, () -> EndOverhaul.LOGGER.info("TOUR travelling {} blocks to the gate at {} {}",
                 Math.round(Math.hypot(other.x() - home.x(), other.z() - home.z())), other.x(), other.z())));
