@@ -766,5 +766,5 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Custodian: no longer a boss (Rowen doesn't love boss fights). An indoor elite guard of the top vault: shells closed while walking, open to fire; no boss bar, phases or re-forming.
 - Homing and Pinning approved. An End ore or armour is "not today", not never.
 - Vaulter cut: Rowen disliked its look and there are enough mounts; the Lith takes the island-to-island job.
-- XP Altar fuel: a bottle of First Liquid used on a block grows up to 8 sculk (Rowen's idea; sculk is First residue).
+- XP Altar fuel: a bottle of First Liquid used within an XP Altar's radius grows up to 8 Seeped Sculk (Rowen's idea; sculk is First residue). Seeped Sculk fuels the altar only, drops nothing and isn't anchor fuel. Note: the built altar charges sculk only, no levels, though line 145 above says it spends levels.
 - First villages need buildings (queued with the build thread).
