@@ -43,6 +43,23 @@ class SkyTest {
         assertTrue(merged.dir().x() > 0);
     }
 
+    /** Rowen: a route of Lattice Gates crowded one spot of horizon. They use their own halfway, and far ones set. */
+    @Test
+    void latticeGatesUseTheirOwnHalfwayAndFarLightsSetBelowTheHorizon() {
+        var g = List.of(
+                node(48_000, 0, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false),
+                node(48_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false), // same spot, rift halfway: lower
+                node(0, 500_000, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false), // past 8 × 48,000: set
+                node(-70_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false)); // past 8 × 8,000: set
+        var lights = SkyMath.lights(g, 0, 0, 8_000, 48_000, 8.0, Math.toRadians(2));
+        assertEquals(2, lights.size());
+        var gate = lights.stream().filter(l -> l.kind() == SkyGraph.Kind.LATTICE).findFirst().orElseThrow();
+        var link = lights.stream().filter(l -> l.kind() == SkyGraph.Kind.SATELLITE).findFirst().orElseThrow();
+        assertEquals(Math.PI / 4, Math.asin(gate.dir().y()), 1e-6, "a gate at its halfway sits 45 degrees up");
+        assertTrue(link.dir().y() < gate.dir().y(), "a rift link the same distance away is lower");
+        assertTrue(Math.asin(link.dir().y()) > Math.toRadians(7), "nothing drawn sits below 7 degrees");
+    }
+
     @Test
     void bucketedMergeMatchesBruteForce() {
         java.util.Random r = new java.util.Random(7);
