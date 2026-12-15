@@ -43,7 +43,45 @@ import net.minecraft.world.phys.Vec3;
  * shadows bleeding into the world are the End's phantoms ({@link WyrmShadows}). In a dead domain its fate (config) is
  * to fall from the sky. Ethereal: a wild one is not saved; a named or leashed one is.
  */
-public class Wyrm extends PathfinderMob implements FlyingAnimal {
+public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie.geckolib.animatable.GeoEntity {
+    private static final String MODEL = "wyrm";
+    private static final software.bernie.geckolib.animation.RawAnimation HOVER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hover"),
+            DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
+            SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
+            FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "fall"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose())));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt"));
+    }
+
+    /** Dead, falling from a cleared sky, swimming through the air at speed, drifting slowly, or hovering still. */
+    private software.bernie.geckolib.animation.RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (isFalling()) return FALL;
+        double speed = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)); // steadier than the client's motion
+        return speed > 0.12 ? SWIM : speed > 0.02 ? DRIFT : HOVER;
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    private void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive()) playAction("hurt");
+        return hit;
+    }
     private static final EntityDataAccessor<Boolean> DATA_FALLING = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.BOOLEAN);
 
     private int shedTicks = -1, burstCooldown, fallTicks;
@@ -114,6 +152,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal {
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
         level.playSound(null, blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.NEUTRAL, 0.6F, 0.6F);
+        playAction("shed");
     }
 
     public int shedTicks() {
@@ -138,6 +177,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal {
     /** A harmless burst of breath that pushes {@code from} away, then the Wyrm moves off. Public for tests. */
     public void burst(ServerLevel level, Player from) {
         burstCooldown = EndOverhaulConfig.wyrmBurstCooldown();
+        playAction("burst");
         level.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() / 2, getZ(), 60, 0.8, 0.6, 0.8, 0.04);
         level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_SHOOT, SoundSource.NEUTRAL, 0.6F, 1.5F);
         Vec3 away = from.position().subtract(position()).multiply(1, 0, 1);
@@ -331,5 +371,16 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal {
     @Override
     public int getAmbientSoundInterval() {
         return 400;
+    }
+
+    /** Ticks it lies dying: long enough for its death animation (2.4 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 48;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 }

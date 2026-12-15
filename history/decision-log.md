@@ -707,3 +707,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-15: Void Drifter final model
 - The Void Drifter renders with its final GeckoLib model (from `assets/void-drifter`), translucent, the large kind at three times the size; it replaces the salmon stand-in. Base pose: stranded out of the tears, boost or ridden while carrying a rider, love for three seconds after the breeding hearts, turn left or right while turning, otherwise drift. A hit plays hurt.
+
+## 2026-12-15: Wyrm final model
+- The Wyrm renders with its final GeckoLib model (from `assets/wyrm`); the code stand-in `client/WyrmModel` is gone. Base pose: fall when the sky clears under it, swim through the air at speed, drift when slow, hover when still. One-shots: the defensive burst, shedding a scale, hurt.
