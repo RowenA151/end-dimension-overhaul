@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * dies (put ashore with the riders) or when hurt {@code lodgedLeaveDamage} in all, hopping out, over the void or not,
  * and then waits {@code relodgeCooldown} before making for a Lith again.
  */
-public class ShelllessShulker extends Monster {
+public class ShelllessShulker extends Monster implements software.bernie.geckolib.animatable.GeoEntity {
     /** Sunk this far into the Lith's back. */
     private static final double SINK = 0.25;
     /** Ticks it keeps its pit while its Lith isn't there (taken away with the chunk, put back by LithManager). */
@@ -52,6 +52,9 @@ public class ShelllessShulker extends Monster {
     /** Ticks before it makes for a Lith again: set on leaving a pit (relodgeCooldown) and on giving up a seek. */
     private int relodgeCooldown;
     private float pitHurt;
+    /** Ticks until it plays "emerge" (a few after it is shed, so the players who can see it are tracking it), or -1. */
+    private int emergeIn = -1;
+
     public ShelllessShulker(EntityType<? extends ShelllessShulker> type, Level level) {
         super(type, level);
         this.xpReward = 5;
@@ -70,7 +73,13 @@ public class ShelllessShulker extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LodgedBiteGoal());
         goalSelector.addGoal(1, new SeekLithGoal());
-        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F));
+        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public void start() {
+                super.start();
+                leapAnim();
+            }
+        });
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25, false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -150,6 +159,7 @@ public class ShelllessShulker extends Monster {
             out = out.normalize().scale(0.3);
             setDeltaMovement(out.x, 0.4, out.z);
             hasImpulse = true;
+            leapAnim();
         }
         playSound(net.minecraft.sounds.SoundEvents.SHULKER_OPEN, 1.0F, 1.2F);
     }
@@ -183,6 +193,7 @@ public class ShelllessShulker extends Monster {
         super.tick();
         if (!(level() instanceof ServerLevel)) return;
         if (relodgeCooldown > 0) relodgeCooldown--;
+        if (emergeIn >= 0 && emergeIn-- == 0) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "emerge");
         if (!lodged()) return;
         Lith lith = lodgedIn();
         // A limping Lith carries it on to shore (holding on beats the void); a dying one puts it ashore (setAshore),
@@ -198,6 +209,58 @@ public class ShelllessShulker extends Monster {
         }
         lithMissing = 0;
         holdTo(lith);
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "shellless_shulker";
+    /** The length of the death animation: it plays out before the body goes. */
+    private static final int DEATH_TICKS = 32;
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL,
+                        isDeadOrDying() ? "death" : state.isMoving() ? "walk" : "idle"))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "bite", "emerge", "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    /** A leap at prey, a hop at a Lith or out of its pit. */
+    private void leapAnim() {
+        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
+    }
+
+    /** Just shed: it squeezes out of the shell it left. */
+    public void emerge() {
+        emergeIn = 3;
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (!level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "bite");
+        return super.doHurtTarget(target);
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override
@@ -385,6 +448,7 @@ public class ShelllessShulker extends Monster {
                 if (safeHop(lith, v)) {
                     setDeltaMovement(v);
                     hasImpulse = true;
+                    leapAnim();
                     return;
                 }
             }

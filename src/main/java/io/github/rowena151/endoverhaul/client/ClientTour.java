@@ -442,6 +442,24 @@ public final class ClientTour {
                         tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }
         }
+        if (only == null || only.isBlank() || only.startsWith("roles")) {
+            // Every First role side by side, held in the air over the Overworld ruin, then a Shellless Shulker and Void Motes up close.
+            int rx = ox - 40, ry = oy + 80, rz = oz;
+            String[] roles = {"wellkeeper", "mender", "gatherer", "wayfinder", "mourner", "elder"};
+            List<String> build = new ArrayList<>(List.of("time set noon"));
+            for (int i = 0; i < roles.length; i++)
+                build.add(ow1 + "summon endoverhaul:the_first " + (rx - 6.25 + i * 2.5) + " " + (ry + 1) + " " + (rz + 2.5)
+                        + " {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Role:\"" + roles[i] + "\"}");
+            build.add(ow1 + "summon endoverhaul:shellless_shulker " + (rx - 1.0) + " " + (ry + 1) + " " + (rz - 3.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[200f,0f]}");
+            build.add(ow1 + "summon endoverhaul:void_mote " + (rx + 1.0) + " " + (ry + 1.6) + " " + (rz - 3.5) + " {NoAI:1b,PersistenceRequired:1b}");
+            build.add(ow1 + "summon endoverhaul:void_mote " + (rx + 1.8) + " " + (ry + 2.1) + " " + (rz - 3.0) + " {NoAI:1b,PersistenceRequired:1b}");
+            build.add(ow1 + "tp @s " + (rx + 0.5) + " " + (ry + 3) + " " + (rz - 7.5) + " 0 5");
+            STOPS.add(new Stop("roles-line", build, 100));
+            STOPS.add(new Stop("roles-left", List.of(ow1 + "tp @s " + (rx - 3.5) + " " + (ry + 2.6) + " " + (rz - 2.0) + " 0 0"), 60));
+            STOPS.add(new Stop("roles-right", List.of(ow1 + "tp @s " + (rx + 4.0) + " " + (ry + 2.6) + " " + (rz - 2.0) + " 0 0"), 60));
+            STOPS.add(new Stop("roles-back", List.of(ow1 + "tp @s " + (rx + 0.5) + " " + (ry + 3) + " " + (rz + 9.5) + " 180 5"), 60));
+            STOPS.add(new Stop("roles-small", List.of(ow1 + "tp @s " + (rx + 0.3) + " " + (ry + 1.5) + " " + (rz - 6.0) + " 0 10"), 60));
+        }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
