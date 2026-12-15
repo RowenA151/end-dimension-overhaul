@@ -185,7 +185,7 @@ public final class EndOverhaulConfig {
         END_SEARCH_RADIUS = b.comment("Arriving in the End, look this far (End blocks) for island ground before building a platform.")
                 .defineInRange("endLandingSearchRadius", 64, 0, 512);
         FRAME_RETURN_SEARCH = b.comment("Leaving the End by a frame, come out beside a lit Overworld frame within this many blocks of the mapped point, at any depth (0 = always the surface).")
-                .defineInRange("frameReturnSearch", 24, 0, 64);
+                .defineInRange("frameReturnSearch", 24, 0, 32);
         FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
                 .defineInRange("frameSnapDistance", 1024, 0, 16_384);
         END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")

@@ -62,9 +62,10 @@ public final class PositionalTravel {
                     DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
         }
         DimensionTransition t = to(from, to, entity, entity.position(), 1.0, true).orElse(null);
-        if (t != null && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
+        if (t != null && entity instanceof ServerPlayer && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
             // Back through a frame: come out beside the Overworld frame it pairs with (a Threshold Ruin's, deep
-            // underground), not on the surface above it.
+            // underground), not on the surface above it. Players only: the search loads chunks, and items or mobs
+            // dropping through would repeat it every time.
             BlockPos at = BlockPos.containing(t.pos());
             BlockPos beside = besideFrame(to, at.getX(), at.getZ(), EndOverhaulConfig.frameReturnSearch());
             if (beside != null)

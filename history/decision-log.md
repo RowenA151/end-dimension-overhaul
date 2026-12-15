@@ -731,7 +731,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - `IslandPreviewTest` writes a top-down map of the field when ISLAND_PREVIEW is set (land 13.5% before, 16% after, around the default seed's spawn cluster). Existing worlds keep their old chunks.
 
 ## 2026-12-15: End frames return you beside the Overworld frame (Rowen playtest: "threshold frames going back to the overworld dont use the right height")
-- Leaving the End by a frame used to put you on the Overworld surface above the mapped point, so a Threshold Ruin's frame, buried deep, was never where you came out. Now the trip back looks for a lit frame (Threshold or vanilla) within `travel.frameReturnSearch` (24) blocks of the mapped point at any depth, and you stand two or three blocks out from its opening on its floor. No frame there (or 0): the surface, as before. Smoke checks the satellite's End frame comes back within 2 blocks of the ruin frame's height.
+- Leaving the End by a frame used to put you on the Overworld surface above the mapped point, so a Threshold Ruin's frame, buried deep, was never where you came out. Now the trip back looks for a lit frame (Threshold or vanilla) within `travel.frameReturnSearch` (24) blocks of the mapped point at any depth, and you stand two or three blocks out from its opening on its floor. No frame there (or 0): the surface, as before. Only players get the search (it loads up to 9 chunks); items and mobs dropping through come out on the surface. Smoke checks the satellite's End frame comes back within 2 blocks of the ruin frame's height.
 
 ## 2026-12-15: Potion Clumps stack to 64, Ender Relays in End Cities (Rowen playtest)
 - Potion Clumps of the same potion stack to 64 (were 16). Bottled Clumps are potions and stack like them (1).

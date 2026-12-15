@@ -182,8 +182,22 @@ public final class SmokeTest {
             require(t2 != null && Math.abs(t2.pos().x - s.x() * e) < 6 && Math.abs(t2.pos().z - s.z() * e) < 6,
                     "Threshold frame landed at " + (t2 == null ? null : t2.pos()) + ", satellite " + s.x() * e + "," + s.z() * e);
             // and back: the satellite's End frame comes out beside this frame, down in the ruin, not on the surface
-            stand.moveTo(s.x() * e + 0.5, 60, s.z() * e + 0.5);
-            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, stand, new BlockPos(s.x() * e, 60, s.z() * e));
+            // (a player: only players are brought down to the frame); light the whole 2x2 opening for it
+            java.util.List<BlockPos> lit = new java.util.ArrayList<>();
+            if (portal == null)
+                for (BlockPos o : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.opening(at))
+                    if (ow.getBlockState(o).isAir()) {
+                        ow.setBlock(o, io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), 3);
+                        lit.add(o);
+                    }
+            var traveller = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow);
+            traveller.moveTo(s.x() * e + 0.5, 60, s.z() * e + 0.5);
+            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, traveller, new BlockPos(s.x() * e, 60, s.z() * e));
+            for (BlockPos o : lit) ow.setBlock(o, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            BlockPos landed = back == null ? null : BlockPos.containing(back.pos());
+            require(landed == null || (!(ow.getBlockState(landed).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock)
+                    && ow.getBlockState(landed.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)),
+                    "End frame back landed in a portal or off the frame room's floor at " + landed);
             require(back != null && back.newLevel() == ow && Math.abs(back.pos().y - at.getY()) <= 2
                             && Math.abs(back.pos().x - at.getX()) < 6 && Math.abs(back.pos().z - at.getZ()) < 6,
                     "End frame back landed at " + (back == null ? null : back.pos()) + ", Overworld frame " + at);
