@@ -110,6 +110,9 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # Optional: saw, millstone and crushing-wheel recipes for the chorus wood set, Domain Coral and Chorus Bales.
 [[dependencies.${mod_id}]]
     modId="create"
+# Optional: Quark's purpur chests in End Cities still become vaults (smoke-tested with Quark loaded).
+[[dependencies.${mod_id}]]
+    modId="quark"
     type="optional"
     versionRange="[0,)"
     ordering="NONE"
