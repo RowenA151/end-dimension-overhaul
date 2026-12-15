@@ -125,6 +125,7 @@ public final class Roost {
         ItemEntity item = new ItemEntity(end, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, new ItemStack(ModItems.DRAGON_SCALE.get()));
         item.setExtendedLifetime();
         end.addFreshEntity(item);
+        d.playAction("shed_scale");
         return item;
     }
 }

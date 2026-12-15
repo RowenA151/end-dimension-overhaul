@@ -27,6 +27,35 @@ public final class DragonGameTests {
         return d;
     }
 
+    /** Nothing is a vanilla dragon any more: a cluster dragon's slayer earns Free the End and its Monsters Hunted line. */
+    @GameTest(template = "empty5")
+    public static void slayingAClusterDragonFreesTheEnd(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        ClusterDragon.awardVanillaKill(p);
+        var adv = h.getLevel().getServer().getAdvancements();
+        var free = adv.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("end/kill_dragon"));
+        var hunted = adv.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("adventure/kill_all_mobs"));
+        h.assertTrue(p.getAdvancements().getOrStartProgress(free).isDone(), "Free the End not earned");
+        h.assertTrue(p.getAdvancements().getOrStartProgress(hunted).getCriterion("minecraft:ender_dragon").isDone(),
+                "Monsters Hunted has no dragon");
+        h.succeed();
+    }
+
+    /** Vanilla's EnderDragon constructor forces its own type: the cluster dragon must keep ours, or it saves, syncs
+     *  and renders as a vanilla dragon. */
+    @GameTest(template = "empty5")
+    public static void aClusterDragonKeepsItsOwnType(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        h.assertTrue(d.getType() == ModDragon.CLUSTER_DRAGON.get(), "type is " + d.getType());
+        var tag = new net.minecraft.nbt.CompoundTag();
+        h.assertTrue(d.save(tag), "dragon did not save");
+        h.assertTrue(tag.getString("id").equals("endoverhaul:cluster_dragon"), "saved as " + tag.getString("id"));
+        var back = net.minecraft.world.entity.EntityType.create(tag, h.getLevel()).orElse(null);
+        h.assertTrue(back instanceof ClusterDragon, "reloaded as " + back);
+        d.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void flightNodesCircleThePerch(GameTestHelper h) {
         ClusterDragon d = still(h, new BlockPos(2, 20, 2));

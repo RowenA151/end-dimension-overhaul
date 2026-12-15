@@ -1,0 +1,73 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EndCrystalRenderer;
+import net.minecraft.client.renderer.entity.EnderDragonRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+
+/**
+ * The Cluster Dragon's final model (GeckoLib) in place of vanilla's. It turns and pitches the way vanilla's dragon
+ * renderer does (the dragon's own lagged heading, so the body follows the head round a turn), and keeps vanilla's
+ * healing beam from the nearest End Crystal. The model is built standing on its feet; in flight it is lowered so the
+ * body sits on the dragon's body hitbox.
+ */
+public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
+    public ClusterDragonRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new Model());
+        shadowRadius = 0.0F;
+    }
+
+    @Override
+    public void render(ClusterDragon dragon, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (dragon.nearestCrystal != null) {
+            pose.pushPose();
+            float dx = (float) (dragon.nearestCrystal.getX() - Mth.lerp(partialTick, dragon.xo, dragon.getX()));
+            float dy = (float) (dragon.nearestCrystal.getY() - Mth.lerp(partialTick, dragon.yo, dragon.getY()));
+            float dz = (float) (dragon.nearestCrystal.getZ() - Mth.lerp(partialTick, dragon.zo, dragon.getZ()));
+            EnderDragonRenderer.renderCrystalBeams(dx, dy + EndCrystalRenderer.getY(dragon.nearestCrystal, partialTick), dz, partialTick,
+                    dragon.tickCount, pose, buffers, light);
+            pose.popPose();
+        }
+        super.render(dragon, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
+    protected void applyRotations(ClusterDragon dragon, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
+        float heading = (float) dragon.getLatencyPos(7, partialTick)[0];
+        float climb = (float) (dragon.getLatencyPos(5, partialTick)[1] - dragon.getLatencyPos(10, partialTick)[1]);
+        pose.mulPose(Axis.YP.rotationDegrees(-heading));
+        // Eased with the flight pose (see ClusterDragon.renderDrop), so landing and takeoff never jump.
+        float flight = dragon.renderDrop(partialTick) / ClusterDragon.DROP;
+        pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
+        pose.translate(0.0F, -dragon.renderDrop(partialTick), 0.0F);
+    }
+
+    public static class Model extends GeoModel<ClusterDragon> {
+        private static final ResourceLocation GEO = EndOverhaul.id("geo/cluster_dragon.geo.json"),
+                TEXTURE = EndOverhaul.id("textures/entity/cluster_dragon.png"),
+                ANIMATIONS = EndOverhaul.id("animations/cluster_dragon.animation.json");
+
+        @Override
+        public ResourceLocation getModelResource(ClusterDragon dragon) {
+            return GEO;
+        }
+
+        @Override
+        public ResourceLocation getTextureResource(ClusterDragon dragon) {
+            return TEXTURE;
+        }
+
+        @Override
+        public ResourceLocation getAnimationResource(ClusterDragon dragon) {
+            return ANIMATIONS;
+        }
+    }
+}

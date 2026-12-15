@@ -43,7 +43,7 @@ public final class ClientTour {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
-        if (startDelay-- > 0) return;
+        if (startDelay-- > 0 || index >= STOPS.size()) return; // done: the client takes a few ticks to stop
         if (index < 0) {
             plan(mc);
             index = 0;
@@ -62,13 +62,51 @@ public final class ClientTour {
         run(mc, STOPS.get(index));
     }
 
+    /** Dev: holds the cluster dragon in place (hovering, or perched if asked) and stands the viewer at an offset from
+     *  it, facing it. Not NoAI: a NoAI dragon's client copy never takes position updates. */
+    private static void dragonView(int[] perch, double dx, double dy, double dz, boolean perched) {
+        var end = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
+        var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
+        end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
+        if (dragons.isEmpty()) return;
+        var d = dragons.get(0);
+        d.setNoAi(false); // an older run may have saved it NoAI
+        var phases = d.getPhaseManager();
+        if (perched) {
+            int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0], perch[1]);
+            d.moveTo(perch[0] + 0.5, y, perch[1] + 0.5, d.getYRot(), 0);
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+        } else {
+            d.moveTo(perch[0] + 0.5, 175, perch[1] + 0.5, 0, 0); // clear air, facing north
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        }
+        var player = player0();
+        player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        double x = d.getX() + dx, y = d.getY() + dy, z = d.getZ() + dz;
+        double lx = d.getX() - x, ly = d.getY() + 3 - y, lz = d.getZ() - z;
+        float yaw = (float) (Math.toDegrees(Math.atan2(lz, lx)) - 90), pitch = (float) -Math.toDegrees(Math.atan2(ly, Math.sqrt(lx * lx + lz * lz)));
+        player.teleportTo(end, x, y, z, yaw, pitch);
+    }
+
+    /** The touring player, captured on the render thread (stops run on the server thread). */
+    private static java.util.UUID tourist;
+
+    private static net.minecraft.server.level.ServerPlayer player0() {
+        return Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayer(tourist);
+    }
+
     private static void run(Minecraft mc, Stop s) {
         EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
         var server = mc.getSingleplayerServer();
-        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        var src = player.createCommandSourceStack().withPermission(4);
-        if (s.action() != null) s.action().run();
-        for (String c : s.commands()) server.getCommands().performPrefixedCommand(src, c);
+        var uuid = tourist = mc.player.getUUID();
+        // On the server thread: entities added from the render thread race the server's entity tracker and can
+        // never reach the client (the Cluster Dragon didn't).
+        server.executeBlocking(() -> {
+            var player = server.getPlayerList().getPlayer(uuid);
+            var src = player.createCommandSourceStack().withPermission(4);
+            if (s.action() != null) s.action().run();
+            for (String c : s.commands()) server.getCommands().performPrefixedCommand(src, c);
+        });
         timer = s.waitTicks();
     }
 
@@ -158,6 +196,20 @@ public final class ClientTour {
                 end + "tp @s " + (perch[0] - 45.5) + " " + 120 + " " + (perch[1] - 45.5) + " -45 30", wake), 400));
         STOPS.add(new Stop("dragon-near", List.of(wake, face), 60));
         STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
+        // The dragon's model, held still: in flight from the side and from below, then perched.
+        String dragonSel = "@e[type=endoverhaul:cluster_dragon,limit=1]";
+        STOPS.add(new Stop("dragon-model-wake", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s",
+                "gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true",
+                end + "tp @s " + (perch[0] - 45.5) + " 120 " + (perch[1] - 45.5) + " -45 30"), 60));
+        // Clear the stage: Endermen crowd the camera, and an older world copy can hold a stray dragon.
+        STOPS.add(new Stop("dragon-model-clear", List.of(end + "kill @e[type=minecraft:enderman,distance=..200]",
+                end + "kill @e[type=minecraft:ender_dragon]"), 20));
+        // Spawned a stop after the player arrives: an add-entity packet sent in the same tick as the dimension change
+        // can reach the client's old level.
+        STOPS.add(new Stop("dragon-model-spawn", List.of(wake), 60));
+        STOPS.add(new Stop("dragon-model-side", List.of(), 80, () -> dragonView(perch, -28, 2, 0, false)));
+        STOPS.add(new Stop("dragon-model-face", List.of(), 60, () -> dragonView(perch, 0, 4, 30, false)));
+        STOPS.add(new Stop("dragon-model-perched", List.of(), 100, () -> dragonView(perch, -9, 5, -9, true)));
         STOPS.add(new Stop("perch", List.of(end + "tp @s " + (perch[0] - 12.5) + " " + 80 + " " + (perch[1] - 12.5) + " -45 35"), 100));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
                 "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
