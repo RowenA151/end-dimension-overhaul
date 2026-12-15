@@ -166,6 +166,8 @@ dependencies {
     // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"
+    // -PwithAileron: Aileron in the dev runs, to check the Dragonwing Elytra with its flight, enchantments and campfire launch.
+    if (project.hasProperty('withAileron')) localRuntime "maven.modrinth:aileron:1.21.1-neoforge-1.1.4"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
