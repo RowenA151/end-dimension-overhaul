@@ -110,6 +110,7 @@ Rowen (2026-12-15): the low-gravity zones are "really fricking cool", and more g
 
 #### Places: fields you can make
 - **Heart-powered Drift Crystals** (Rowen's idea): a placed Dragon Heart powers placed Drift Crystals within its zone, so they hold a field there too. A player's own Heart-kept base gets a low-gravity pocket for floating builds (with Suspended End Stone), Vaulter launches and easy climbing. **Rule clash to settle:** docs/11 keeps gravity out of domains, and a Heart's zone is a small domain. The way through: the rule protects natural domains from surprises; a field a player built on purpose, at home, isn't a surprise. Open questions: how many crystals one Heart powers (suggest 3, config), and a smaller field than a natural one (suggest half the radius).
+- **Any orientation** (Rowen, 2026-12-15): Drift Crystals and Shelf Crystal Buds place on floors, walls and ceilings, facing out from the block they're on, like amethyst buds and end rods. A crystal's field is a sphere either way, so orientation is about building, not behaviour.
 - **Redstone control:** a powered Drift Crystal, natural or Heart-powered, switches its field off while it gets a redstone signal. Lifts, drop shafts and traps built from one crystal and a lever.
 - **Inverted fields** (the deferred Inverted Shelf biome): its crystals reverse gravity instead of reducing it. Natural only, deep Wastes only, so reversed gravity stays a thing you find, not a thing you build.
 
@@ -136,6 +137,13 @@ Two potions, brewed from things that already exist, so no new material:
 - **Projectiles:** arrows and thrown items arc flatter inside a field. Long shots across a Shelf pocket work. This needs its own code (projectiles don't use the gravity attribute).
 
 **Recommendation:** build in this order: Heart-powered crystals with the redstone switch (small, uses what's built), then the Potion of Drifting and the Potion of Weight, then the Inverted Shelf when that biome is built. Projectile gravity last, if a playtest shows it's missed.
+
+### A violet colour grade (Rowen likes it, undecided)
+A mod clash on Rowen's test install turned the End's sky deep violet and its end stone a dark olive, with the chorus and crystals reading cold teal against it. It was a bug, but it looked good. Two ways to use it on purpose:
+- **A rare deep-Wastes biome**, the far edge of the tonal gradient: violet sky and fog, and a darker, olive-tinted end stone variant as the ground. The strangest-looking place in the End, where the Onlooker and the Lith are most common. Needs the mod's sky renderer to take a per-biome tint, plus one retextured end stone block.
+- **A domain-state grade:** the sky shifts toward that violet when a domain has just died, before the First come back, then fades over days. It reads the domain's state at a glance with no UI, like the coral does.
+
+Either is cheap next to new creatures. Rowen's call; nothing's decided.
 
 ## Void Kelp Forest (deep Wastes)
 
