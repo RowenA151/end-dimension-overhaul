@@ -78,7 +78,8 @@ public final class ClusterFights {
             this.bar = new ServerBossEvent(ModDragon.CLUSTER_DRAGON.get().getDescription(), BossEvent.BossBarColor.PINK,
                     BossEvent.BossBarOverlay.PROGRESS);
             bar.setPlayBossMusic(true);
-            bar.setCreateWorldFog(true);
+            // no setCreateWorldFog: vanilla's fight fog pulls visibility in to a few dozen blocks, and at Eyrie scale
+            // the dragon, its pillars and the breath clouds vanish in it
         }
     }
 
