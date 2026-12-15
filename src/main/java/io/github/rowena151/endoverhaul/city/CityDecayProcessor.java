@@ -25,18 +25,45 @@ public class CityDecayProcessor extends StructureProcessor {
             Codec.floatRange(0, 1).fieldOf("holes").forGetter(p -> p.holes),
             Codec.floatRange(0, 10).fieldOf("trim_holes").forGetter(p -> p.trimHoles),
             Codec.floatRange(0, 1).fieldOf("lights_lost").forGetter(p -> p.lightsLost),
-            Codec.floatRange(0, 1).optionalFieldOf("rubble", 0f).forGetter(p -> p.rubble)).apply(i, CityDecayProcessor::new));
+            Codec.floatRange(0, 1).optionalFieldOf("rubble", 0f).forGetter(p -> p.rubble),
+            Codec.floatRange(0, 1).optionalFieldOf("tear_pools", 0f).forGetter(p -> p.tearPools)).apply(i, CityDecayProcessor::new));
 
     private final long seed;
-    private final float crumble, holes, trimHoles, lightsLost, rubble;
+    private final float crumble, holes, trimHoles, lightsLost, rubble, tearPools;
 
-    public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble) {
+    public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools) {
+        this.tearPools = tearPools;
         this.seed = seed;
         this.crumble = crumble;
         this.holes = holes;
         this.trimHoles = trimHoles;
         this.lightsLost = lightsLost;
         this.rubble = rubble;
+    }
+
+    /**
+     * Void tears seeping up through a floor (docs/10): a floor block becomes a tears source when its 2x2 cell of the
+     * floor rolls a pool, it has open space above, and floor on all four sides and floor or solid ground below, so the
+     * pool holds and never spills. Every roll is seeded from the position, so overlapping chunks agree.
+     */
+    private boolean pool(net.minecraft.world.level.ServerLevelAccessor level, BlockPos at, java.util.Set<BlockPos> floors, java.util.Set<BlockPos> open) {
+        if (CityState.roll(seed, at.getX() >> 1, at.getY(), at.getZ() >> 1, 5) >= tearPools) return false;
+        if (!open.contains(at.above())) return false;
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (!floors.contains(at.relative(d))) return false;
+        BlockPos below = at.below();
+        if (floors.contains(below)) return true;
+        if (open.contains(below)) return false;
+        // The bottom layer of a piece: the tears come up from the ground under it, so only over solid ground. The
+        // column is the pool's own chunk, the one being placed whenever the pool block itself is.
+        if (!level.hasChunk(below.getX() >> 4, below.getZ() >> 4)) return false;
+        BlockState ground = level.getBlockState(below);
+        return ground.getFluidState().isEmpty() && ground.isCollisionShapeFullBlock(level, below);
+    }
+
+    /** Whether a floor block is under or beside the base floor's altar (EndCities.ALTAR_LOCAL), which stays on dry floor. */
+    private static boolean besideAltar(BlockPos at, BlockPos origin, StructurePlaceSettings settings) {
+        BlockPos altar = origin.offset(StructureTemplate.calculateRelativePosition(settings, EndCities.ALTAR_LOCAL));
+        return at.getY() == altar.getY() - 1 && Math.abs(at.getX() - altar.getX()) <= 1 && Math.abs(at.getZ() - altar.getZ()) <= 1;
     }
 
     /** What rubble can lie on: a city floor still standing. */
@@ -53,18 +80,29 @@ public class CityDecayProcessor extends StructureProcessor {
     public java.util.List<StructureTemplate.StructureBlockInfo> finalizeProcessing(net.minecraft.world.level.ServerLevelAccessor level, BlockPos offset,
             BlockPos pos, java.util.List<StructureTemplate.StructureBlockInfo> original, java.util.List<StructureTemplate.StructureBlockInfo> processed,
             StructurePlaceSettings settings) {
-        if (rubble <= 0) return processed;
-        java.util.Set<BlockPos> floors = new java.util.HashSet<>();
-        for (var b : processed) if (floor(b.state())) floors.add(b.pos());
+        if (rubble <= 0 && tearPools <= 0) return processed;
+        java.util.Set<BlockPos> floors = new java.util.HashSet<>(), open = new java.util.HashSet<>();
+        for (var b : processed) {
+            if (floor(b.state())) floors.add(b.pos());
+            else if (b.state().isAir()) open.add(b.pos());
+        }
         if (floors.isEmpty()) return processed;
         java.util.List<StructureTemplate.StructureBlockInfo> out = new java.util.ArrayList<>(processed.size());
         BlockState heap = ModCities.FRAGMENT_RUBBLE.get().defaultBlockState();
+        BlockState tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
+        java.util.Set<BlockPos> pooled = new java.util.HashSet<>();
         for (var b : processed) {
             BlockPos at = b.pos();
-            if (b.state().isAir() && floors.contains(at.below()) && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 4) < rubble)
+            if (tearPools > 0 && floors.contains(at) && !besideAltar(at, offset, settings) && pool(level, at, floors, open)) {
+                out.add(new StructureTemplate.StructureBlockInfo(at, tears, null));
+                pooled.add(at);
+            } else if (rubble > 0 && b.state().isAir() && floors.contains(at.below()) && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 4) < rubble)
                 out.add(new StructureTemplate.StructureBlockInfo(at, heap, null));
             else out.add(b);
         }
+        // Rubble never sits on a pool.
+        if (!pooled.isEmpty()) out.replaceAll(b -> b.state() == heap && pooled.contains(b.pos().below())
+                ? new StructureTemplate.StructureBlockInfo(b.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), null) : b);
         return out;
     }
 

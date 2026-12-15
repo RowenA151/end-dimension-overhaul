@@ -128,7 +128,8 @@ public final class EndCities {
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
-                (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble()));
+                (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
+                "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f));
         return s;
     }
 
@@ -189,7 +190,7 @@ public final class EndCities {
     }
 
     /** The base floor's middle, where each city's one-time altar stands (local to the base_floor template). */
-    private static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
+    static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
 
     /**
      * Each city's one-time enchanting altar, in the middle of its base floor. A Domain City's names one enchantment
