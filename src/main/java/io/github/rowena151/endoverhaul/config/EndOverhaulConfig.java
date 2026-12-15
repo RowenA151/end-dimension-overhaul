@@ -79,7 +79,7 @@ public final class EndOverhaulConfig {
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
-    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING, DRIFTER_SHADOW;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
             POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
@@ -629,6 +629,7 @@ public final class EndOverhaulConfig {
         DRIFTER_RANGE = b.comment("Blocks around a player where Drifters are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 48, 16, 128);
         DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
+        DRIFTER_SHADOW = b.comment("Horizontal reach within which a wild Drifter steers to stay under a passing Lith (0 turns it off).").defineInRange("lithShadowRange", 48.0, 0.0, 256.0);
         DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
         DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); 1.0 clears about 6 blocks.").defineInRange("leapPower", 1.0, 0.0, 3.0);
         DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap.").defineInRange("leapForward", 0.9, 0.0, 3.0);
@@ -1239,6 +1240,7 @@ public final class EndOverhaulConfig {
     public static int drifterRange() { return safe(DRIFTER_RANGE, 48); }
     public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
+    public static double drifterLithShadowRange() { return safeD(DRIFTER_SHADOW, 48.0); }
     public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }

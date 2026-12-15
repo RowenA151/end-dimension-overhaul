@@ -316,6 +316,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                 double reach = getBbWidth() + 1.0; // big ones push each other apart at about their width
                 if (distanceToSqr(mate) < reach * reach) spawnChildFromBreeding(sl, mate);
             }
+        } else if (followLithShadow()) {
+            driftTurn = 20; // under the Lith; wander again soon after it has gone
         } else if (--driftTurn <= 0) {
             driftTurn = 60 + random.nextInt(140);
             driftYaw = getYRot() + (random.nextFloat() - 0.5F) * 180.0F;
@@ -329,6 +331,30 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         float yaw = Mth.approachDegrees(getYRot(), driftYaw, 3.0F);
         setYRot(yaw);
         yBodyRot = yHeadRot = yaw;
+    }
+
+    /**
+     * Drifters gather under a Lith's shadow and follow it along its lane (Lith lanes are Drifter lanes). Steers toward
+     * the point under the nearest Lith above within {@code drifters.lithShadowRange}; true while one is there.
+     */
+    public boolean followLithShadow() {
+        double range = EndOverhaulConfig.drifterLithShadowRange();
+        if (range <= 0) return false;
+        io.github.rowena151.endoverhaul.lith.Lith best = null;
+        double bestD = range * range;
+        for (var l : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.lith.Lith.class,
+                new net.minecraft.world.phys.AABB(getX() - range, getY(), getZ() - range, getX() + range, getY() + 384, getZ() + range))) {
+            double dx = l.getX() - getX(), dz = l.getZ() - getZ(), d = dx * dx + dz * dz;
+            if (l.isAlive() && d < bestD) { best = l; bestD = d; }
+        }
+        if (best == null) return false;
+        if (bestD > 4.0) driftYaw = (float) (Mth.atan2(best.getZ() - getZ(), best.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        return true;
+    }
+
+    /** The heading it is turning toward (for tests). */
+    public float driftYaw() {
+        return driftYaw;
     }
 
     // ---- riding and steering (Strider logic) ----
