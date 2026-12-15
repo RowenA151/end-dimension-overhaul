@@ -30,8 +30,8 @@ public final class Mender {
         ItemStack stack = player.getItemInHand(hand);
         RiftHalfData d = stack.get(ModRift.RIFT_HALF.get());
         if (d == null) return InteractionResult.PASS;
-        if (!(mender.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         if (mender.mourning()) return InteractionResult.FAIL; // it isn't listening
+        if (!(mender.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         if (!d.broken() && d.moves() == 0) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.altar.unworn"), true);
             return InteractionResult.FAIL;
