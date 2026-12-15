@@ -36,6 +36,26 @@ public final class Domains {
         return entry == null || entry.state() == DomainState.ACTIVE;
     }
 
+    /**
+     * The living domain whose breath layer can be seen from End block (x, z) outside it: the domain with the nearest
+     * edge, if that edge is within {@code domains.layerViewDistance} blocks. Read-only, like {@link #isActive}.
+     */
+    public static Cluster layerNear(ServerLevel level, double x, double z) {
+        if (level.dimension() != Level.END) return null;
+        ClusterLattice l = EndLattice.get(level.getServer());
+        int e = l.settings().endScale();
+        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / e, z / e);
+        if ((c.distance(x / e, z / e) - c.domainRadius()) * e > EndOverhaulConfig.layerViewDistance()) return null;
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        return entry == null || entry.state() == DomainState.ACTIVE ? c : null;
+    }
+
+    /** {x, z, radius} of a domain's breath layer, in End blocks. */
+    public static int[] layerOf(ServerLevel level, Cluster c) {
+        int e = EndLattice.get(level.getServer()).settings().endScale();
+        return new int[] {c.centerX() * e, c.centerZ() * e, c.domainRadius() * e};
+    }
+
     /** Height of the breath cloud layer now, following the moon. */
     public static double cloudHeight(Level level) {
         return BreathTide.height(level.getDayTime(), EndOverhaulConfig.cloudMean(), EndOverhaulConfig.tideAmplitude());

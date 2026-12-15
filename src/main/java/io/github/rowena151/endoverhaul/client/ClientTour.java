@@ -213,6 +213,29 @@ public final class ClientTour {
                 + " positioned over motion_blocking run tp @s ~ ~1.6 ~ -45 5"), 80));
         STOPS.add(new Stop("fog-above", List.of(end + "execute positioned " + (perch[0] - 60) + " 0 " + (perch[1] - 60)
                 + " positioned over motion_blocking run tp @s ~ ~40 ~ -45 5"), 60));
+        // Rowen: the breath layer over a domain was never seen. From the ground looking up, from above, and from outside.
+        int dr = c.domainRadius() * e;
+        STOPS.add(new Stop("breath-below", List.of("gamemode spectator @s", "effect clear @s", "time set 18000",
+                end + "tp @s " + (perch[0] - 90) + " 120 " + (perch[1] - 90)), 120,
+                () -> {}));
+        STOPS.add(new Stop("breath-below-up", List.of(end + "execute positioned " + (perch[0] - 90) + " 0 " + (perch[1] - 90)
+                + " positioned over motion_blocking run tp @s ~ ~2 ~ -45 -35"), 60));
+        STOPS.add(new Stop("breath-above", List.of(end + "tp @s " + (perch[0] - 90) + " 230 " + (perch[1] - 90) + " -45 30"), 60));
+        STOPS.add(new Stop("breath-outside", List.of(end + "tp @s " + (c.centerX() * e - dr - 200) + " 140 " + (c.centerZ() * e) + " -90 -5"), 160));
+        // Rowen: Grazers rise to graze the breath layer for long stretches, then come down to rest packed at a nest.
+        int[] nestAt = {perch[0] - 70, perch[1] - 70};
+        List<String> herd = new ArrayList<>(List.of("kill @e[type=endoverhaul:breath_grazer]"));
+        for (int i = 0; i < 3; i++) herd.add(end + "execute positioned " + (nestAt[0] + i * 3) + " 0 " + nestAt[1]
+                + " positioned over motion_blocking run summon endoverhaul:breath_grazer ~ ~2 ~ {PersistenceRequired:1b}");
+        herd.add(end + "execute positioned " + (nestAt[0] - 14) + " 0 " + (nestAt[1] - 14) + " positioned over motion_blocking run tp @s ~ ~4 ~ facing "
+                + nestAt[0] + " 150 " + nestAt[1]);
+        STOPS.add(new Stop("grazers-go", List.of("gamemode spectator @s", "effect clear @s", "time set 18000",
+                end + "tp @s " + nestAt[0] + " 120 " + nestAt[1]), 200));
+        STOPS.add(new Stop("grazers-rise", herd, 100, () -> holdGrazers(true)));
+        STOPS.add(new Stop("grazers-rising", List.of(), 400));
+        STOPS.add(new Stop("grazers-layer", List.of(end + "tp @s " + (nestAt[0] - 25) + " 150 " + (nestAt[1] - 25) + " facing " + nestAt[0] + " 158 " + nestAt[1]), 600, () -> holdGrazers(true)));
+        STOPS.add(new Stop("grazers-home", List.of(end + "execute positioned " + (nestAt[0] - 14) + " 0 " + (nestAt[1] - 14)
+                + " positioned over motion_blocking run tp @s ~ ~4 ~ facing " + nestAt[0] + " 70 " + nestAt[1]), 900, () -> holdGrazers(false)));
         // The dragon's model, held still: in flight from the side and from below, then perched.
         String dragonSel = "@e[type=endoverhaul:cluster_dragon,limit=1]";
         STOPS.add(new Stop("dragon-model-wake", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s",
@@ -503,5 +526,16 @@ public final class ClientTour {
 
     static boolean inEnd(Minecraft mc) {
         return mc.level != null && mc.level.dimension() == Level.END;
+    }
+
+    /** Holds every Breath Grazer in the End in the layer (true) or at its nest (false), logging where they are. */
+    private static void holdGrazers(boolean layer) {
+        var theEnd = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
+        var all = new ArrayList<io.github.rowena151.endoverhaul.entity.BreathGrazer>();
+        theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.entity.BreathGrazer.class), g -> true, all);
+        for (var g : all) {
+            g.holdPhase(layer, g.nest() != null ? g.nest() : g.blockPosition());
+            EndOverhaul.LOGGER.info("TOUR grazer {} at {}, nest {}, layer {}", g.getId(), g.blockPosition(), g.nest(), layer);
+        }
     }
 }

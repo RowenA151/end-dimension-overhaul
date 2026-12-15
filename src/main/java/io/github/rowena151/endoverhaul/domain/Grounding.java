@@ -46,6 +46,8 @@ public final class Grounding {
         /** The domain the player was last seen in, or null; null "synced" until the first check after joining. */
         CellPos domain;
         boolean synced;
+        /** The living domain whose breath layer the client was last told to draw, or null. */
+        CellPos layer;
     }
 
     private static final String DRAGGED_TAG = "endoverhaul_dragged";
@@ -74,7 +76,7 @@ public final class Grounding {
         State s = STATES.get(p.getUUID());
         if (level.dimension() != Level.END) {
             if (s != null) {
-                if (s.domain != null) DomainSync.send(p, false);
+                if (s.domain != null || s.layer != null) DomainSync.send(p, false, null);
                 STATES.remove(p.getUUID());
             }
             return;
@@ -108,8 +110,12 @@ public final class Grounding {
                     && DomainRegistry.get(level.getServer()).touch(s.domain, level.getGameTime()).state() == DomainState.ACTIVE) {
                 award(p, "the_air_clears");
             }
-            if (!s.synced || (s.domain == null) != (now == null)) DomainSync.send(p, now != null);
+            Cluster near = c != null ? c : Domains.layerNear(level, p.getX(), p.getZ());
+            CellPos layer = near == null ? null : near.cell();
+            if (!s.synced || (s.domain == null) != (now == null) || !java.util.Objects.equals(layer, s.layer))
+                DomainSync.send(p, now != null, near == null ? null : Domains.layerOf(level, near));
             s.domain = now;
+            s.layer = layer;
             s.synced = true;
         }
 

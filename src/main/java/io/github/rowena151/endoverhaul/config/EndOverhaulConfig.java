@@ -47,7 +47,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
             DRAGON_SEEK_SECONDS;
-    private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
+    private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
     private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
     private static final ModConfigSpec.IntValue ROOST_RADIUS, XP_TRAIL_INTERVAL, XP_TRAIL_VALUE, SCALE_SHED_MIN, SCALE_SHED_MAX, STORM_CALM,
@@ -82,7 +82,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
-            GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD;
+            GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD, GRAZER_LAYER_TICKS, GRAZER_NEST_TICKS;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
     private static final ModConfigSpec.IntValue WYRM_SHED_MIN, WYRM_SHED_MAX, WYRM_BURST_COOLDOWN, WYRM_SEEK, WYRM_HEIGHT_MIN, WYRM_HEIGHT_MAX,
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
@@ -280,6 +280,8 @@ public final class EndOverhaulConfig {
         CLOUD_MEAN = b.comment("Mean height of the breath cloud layer.").defineInRange("cloudMean", 160, 64, 300);
         TIDE_AMPLITUDE = b.comment("The cloud rises this far above the mean at full moon and sinks as far below it at new moon.")
                 .defineInRange("tideAmplitude", 16, 0, 64);
+        LAYER_VIEW = b.comment("The breath cloud layer over a living domain is drawn for players within this many blocks of its edge, outside it too.")
+                .defineInRange("layerViewDistance", 512, 0, 4096);
         POST_RANGE = b.comment("Horizontal reach of a Chain Post, in blocks.").defineInRange("postRange", 48, 4, 128);
         POST_CHANCE_CENTER = b.comment("Chance per chunk of land of a Chain Post at the Eyrie.").defineInRange("postChanceCenter", 0.25, 0.0, 1.0);
         POST_CHANCE_EDGE = b.comment("Chance per chunk of land of a Chain Post at the domain's edge.").defineInRange("postChanceEdge", 0.06, 0.0, 1.0);
@@ -604,6 +606,9 @@ public final class EndOverhaulConfig {
         GRAZER_MAX_CAP = b.comment("Most Grazers within spawnRange of a player in the oldest domains.").defineInRange("maxCap", 8, 0, 64);
         GRAZER_RANGE = b.comment("Blocks around a player where Grazers are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 48, 16, 128);
         GRAZER_HERD = b.comment("Most Grazers in one spawned herd.").defineInRange("herdSize", 3, 1, 8);
+        GRAZER_LAYER_TICKS = b.comment("In a living domain a herd rises to graze the breath layer overhead for this many ticks (0: never rises)...")
+                .defineInRange("layerTicks", 6000, 0, 72000);
+        GRAZER_NEST_TICKS = b.comment("...then drifts back down and rests packed together at its nest for this many ticks.").defineInRange("nestTicks", 3600, 20, 72000);
         GRAZER_BREED_CAP = b.comment("Grazers refuse to breed with this many already within 48 blocks (a herd by a placed Heart would otherwise grow without end).")
                 .defineInRange("breedCap", 16, 2, 256);
         b.pop();
@@ -832,6 +837,7 @@ public final class EndOverhaulConfig {
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
+    public static int layerViewDistance() { return safe(LAYER_VIEW, 512); }
     public static int postRange() { return safe(POST_RANGE, 48); }
     public static double postChanceCenter() { return safeD(POST_CHANCE_CENTER, 0.25); }
     public static double postChanceEdge() { return safeD(POST_CHANCE_EDGE, 0.06); }
@@ -1115,6 +1121,8 @@ public final class EndOverhaulConfig {
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
     public static int miteLureRange() { return safe(MITE_LURE, 16); }
     public static int grazerExhaleTicks() { return safe(GRAZER_EXHALE, 1200); }
+    public static int grazerLayerTicks() { return safe(GRAZER_LAYER_TICKS, 6000); }
+    public static int grazerNestTicks() { return safe(GRAZER_NEST_TICKS, 3600); }
     public static int grazerCloudCapFactor() { return safe(GRAZER_CAP_FACTOR, 2); }
     public static int grazerBottleCooldown() { return safe(GRAZER_BOTTLE, 2400); }
     public static int grazerSeekRange() { return safe(GRAZER_SEEK, 32); }

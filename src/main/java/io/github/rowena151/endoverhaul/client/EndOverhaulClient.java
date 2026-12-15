@@ -125,6 +125,7 @@ public final class EndOverhaulClient {
         GroveFog.register();
         GroveAmbience.register();
         SkyRenderer.register();
+        BreathSky.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get(), RenderType.translucent());
