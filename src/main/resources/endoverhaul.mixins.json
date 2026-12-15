@@ -38,6 +38,7 @@
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
     "MobEffectInstanceAccessor",
+    "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",
     "ChorusFlowerSupportMixin",
     "FrogCanEatMixin",

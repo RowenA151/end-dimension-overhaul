@@ -14,6 +14,9 @@ public final class EndOverhaulConfig {
     private EndOverhaulConfig() {}
 
     public static final ModConfigSpec STARTUP_SPEC;
+    private static final ModConfigSpec.BooleanValue DOME_EDGE;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
+    private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -34,6 +37,11 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
+    private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN;
+    private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_SPIRE_CHANCE,
+            ROUGH_HANGING_CHANCE, ROUGH_CRATER_CHANCE;
+    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP,
+            ROUGH_SPIRE_MIN, ROUGH_SPIRE_MAX, ROUGH_CRATER_DEPTH;
 
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
@@ -113,6 +121,8 @@ public final class EndOverhaulConfig {
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
     private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
+    private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
+    private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_BREATH, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
@@ -122,6 +132,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
+    private static final ModConfigSpec.IntValue BLOOM_RANGE, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
+    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
@@ -132,6 +144,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
+    private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
@@ -230,6 +243,26 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
+        b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
+                "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
+        ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
+        ROUGH_MARGIN = b.comment("Roughness in the First Margin (0 = smooth, 1 = as rough as the deep Wastes).").defineInRange("marginRoughness", 0.25, 0.0, 1.0);
+        ROUGH_WASTES = b.comment("Roughness in the End Wastes and the Crystal Shelf.").defineInRange("wastesRoughness", 0.6, 0.0, 1.0);
+        ROUGH_DEEP = b.comment("Roughness in the deep Wastes (Void Kelp Forest). Only here do craters appear.").defineInRange("deepRoughness", 1.0, 0.0, 1.0);
+        ROUGH_SHEAR_CELL = b.comment("Grid cell, in End blocks, that may hold one shear.").defineInRange("shearCell", 96, 32, 512);
+        ROUGH_SHEAR_CHANCE = b.comment("Chance per cell of a shear at full roughness.").defineInRange("shearChance", 0.45, 0.0, 1.0);
+        ROUGH_SHEAR_RADIUS = b.comment("Reach of a shear from its centre, End blocks (at most the cell size).").defineInRange("shearRadius", 72, 8, 512);
+        ROUGH_SHEAR_MIN = b.comment("Least rise of the slipped side, blocks.").defineInRange("shearMinRise", 2, 1, 16);
+        ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
+        ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
+        ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
+        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a jagged spire at full roughness.").defineInRange("spireChance", 0.25, 0.0, 1.0);
+        ROUGH_SPIRE_MIN = b.comment("Shortest spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
+        ROUGH_SPIRE_MAX = b.comment("Tallest spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
+        ROUGH_HANGING_CHANCE = b.comment("Chance a spire's island also grows a hanging spire underneath.").defineInRange("hangingSpireChance", 0.6, 0.0, 1.0);
+        ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
+        ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
+        b.pop();
         b.pop();
 
         b.comment("Positional travel.").push("travel");
@@ -382,6 +415,12 @@ public final class EndOverhaulConfig {
                 .defineInRange("breathChance", 0.4, 0.0, 1.0);
         BREATH_MAX_NEARBY = b.comment("No new breath cloud settles where this many already hang within 32 blocks.").defineInRange("breathMaxNearby", 4, 0, 32);
         BREATH_DURATION = b.comment("Ticks a breath cloud hangs before it thins away.").defineInRange("breathDuration", 1200, 100, 24000);
+        DOME_EDGE = b.comment("Draw the dome: a faint shimmering wall at a living domain's edge, rising to the breath layer and curving in over it (client side).")
+                .define("domeEdge", true);
+        DOME_STRENGTH = b.comment("Opacity of the dome at its strongest, seen from outside (0 hides it).").defineInRange("domeStrength", 0.22, 0.0, 1.0);
+        DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
+        DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
+        DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -570,6 +609,7 @@ public final class EndOverhaulConfig {
         b.comment("The First and their wells (docs/07).").push("first");
         OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
         FIRST_SCULK_GROUND = b.comment("Of the sculk a First leaves, the share that turns End Stone to Sculk rather than a vein.").defineInRange("sculkGroundShare", 0.3, 0.0, 1.0);
+        SCULK_RECEDE = b.comment("Chance per random tick that a sculk vein inside a resummoned domain loses one face (the First Margin recedes; 1 = every tick).").defineInRange("sculkRecedeChance", 1.0, 0.0, 1.0);
         FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
         FIRST_FOLLOW_SPEED = b.comment("Speed multiplier as the body follows.").defineInRange("followSpeed", 2.4, 0.01, 10.0);
         FIRST_PHASE_RANGE = b.comment("A First hurt by a player phases up to this many blocks away.").defineInRange("phaseRange", 16, 2, 64);
@@ -861,6 +901,10 @@ public final class EndOverhaulConfig {
         CORAL_CHANCE_EDGE = b.comment("Chance of a coral patch in a chunk at the domain's edge.").defineInRange("patchChanceEdge", 0.04, 0.0, 1.0);
         CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
         CORAL_CHARGE = b.comment("Duration multiplier of the Potion of Ascent brewed with Coral Dust (from a triple-charged one; never below the triple charge).").defineInRange("dustCharge", 4.0, 1.0, 16.0);
+        CORAL_FAN_LIGHT = b.comment("Light level of a living Domain Coral fan (floor or wall).").defineInRange("fanLight", 4, 0, 15);
+        CORAL_FAN_GEN = b.comment("Chance each coral placed in a world-gen patch also gets a fan beside it.").defineInRange("fanGenChance", 0.3, 0.0, 1.0);
+        CORAL_WALL_FAN_TRIES = b.comment("Tries per world-gen coral patch to hang a wall fan on a bare End Stone side nearby.").defineInRange("wallFanTries", 12, 0, 64);
+        CORAL_FAN_SPREAD = b.comment("Chance that living coral spreading by itself grows a fan instead of a coral plant.").defineInRange("fanSpreadChance", 0.25, 0.0, 1.0);
         b.pop();
         b.comment("End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities, caged in Domain Cities and feral in Decaying ones.").push("brewer");
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
@@ -900,6 +944,17 @@ public final class EndOverhaulConfig {
         LITTER_GEN_GROVE = b.comment("Chance each bare End Stone column next to a chorus plant in a Chorus Grove gets Chorus Litter (world gen).").defineInRange("litterGenChanceGrove", 0.35, 0.0, 1.0);
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
+        b.pop();
+        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that open and glow while the cluster dragon is near.").push("breathbloom");
+        BLOOM_RANGE = b.comment("Blocks from a cluster dragon within which Breathblooms open; a comparator reads 15 beside the dragon down to 1 at this range.").defineInRange("range", 48, 4, 128);
+        BLOOM_LIGHT = b.comment("Light level of an open Breathbloom.").defineInRange("light", 6, 0, 15);
+        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks for its dragon (it closes on the first check with the dragon gone).").defineInRange("recheckTicks", 20, 1, 1200);
+        BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
+        BLOOM_GRAZER_REACH = b.comment("Blocks sideways within which a Breath Grazer eats an open bloom (it may hover two higher).").defineInRange("grazerReach", 1.5, 0.5, 8.0);
+        BLOOM_PLANT_RADIUS = b.comment("Blocks sideways within which a bottle of dragon's breath used on a bloom plants a new bud.").defineInRange("plantRadius", 3, 1, 8);
+        BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
+        BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
+        BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
         b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
@@ -1047,6 +1102,24 @@ public final class EndOverhaulConfig {
         return safeD(WASTES_DEBRIS_THRESHOLD, 0.0015);
     }
 
+    public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
+    public static double roughMargin() { return safeD(ROUGH_MARGIN, 0.25); }
+    public static double roughWastes() { return safeD(ROUGH_WASTES, 0.6); }
+    public static double roughDeep() { return safeD(ROUGH_DEEP, 1.0); }
+    public static int roughShearCell() { return safe(ROUGH_SHEAR_CELL, 96); }
+    public static double roughShearChance() { return safeD(ROUGH_SHEAR_CHANCE, 0.45); }
+    public static int roughShearRadius() { return Math.min(safe(ROUGH_SHEAR_RADIUS, 72), roughShearCell()); }
+    public static int roughShearMin() { return safe(ROUGH_SHEAR_MIN, 2); }
+    public static int roughShearMax() { return Math.max(roughShearMin(), safe(ROUGH_SHEAR_MAX, 6)); }
+    public static int roughTerraceStep() { return safe(ROUGH_TERRACE_STEP, 3); }
+    public static double roughTerraceShare() { return safeD(ROUGH_TERRACE_SHARE, 0.5); }
+    public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.25); }
+    public static int roughSpireMin() { return safe(ROUGH_SPIRE_MIN, 7); }
+    public static int roughSpireMax() { return Math.max(roughSpireMin(), safe(ROUGH_SPIRE_MAX, 20)); }
+    public static double roughHangingChance() { return safeD(ROUGH_HANGING_CHANCE, 0.6); }
+    public static double roughCraterChance() { return safeD(ROUGH_CRATER_CHANCE, 0.2); }
+    public static int roughCraterDepth() { return safe(ROUGH_CRATER_DEPTH, 4); }
+
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
 
     public static int endLandingSearchRadius() { return safe(END_SEARCH_RADIUS, 64); }
@@ -1181,6 +1254,11 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
+    public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
+    public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
+    public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
+    public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
+    public static int domeCurve() { return safe(DOME_CURVE, 48); }
     public static int dragonChargeWindup() { return safe(DRAGON_CHARGE_WINDUP, 28); }
     public static int dragonStrafeAim() { return safe(DRAGON_STRAFE_AIM, 20); }
     public static int dragonPerchMin() { return safe(DRAGON_PERCH_MIN, 6000); }
@@ -1370,6 +1448,7 @@ public final class EndOverhaulConfig {
     public static double firstTrailChance() { return safeD(FIRST_TRAIL, 0.04); }
     public static int firstOfferRadius() { return safe(FIRST_OFFER_RADIUS, 24); }
     public static double firstSculkGroundShare() { return safeD(FIRST_SCULK_GROUND, 0.3); }
+    public static double sculkRecedeChance() { return safeD(SCULK_RECEDE, 1.0); }
     public static double firstReachSpeed() { return safeD(FIRST_REACH_SPEED, 0.3); }
     public static double firstFollowSpeed() { return safeD(FIRST_FOLLOW_SPEED, 2.4); }
     public static int firstPhaseRange() { return safe(FIRST_PHASE_RANGE, 16); }
@@ -1636,6 +1715,10 @@ public final class EndOverhaulConfig {
     public static int coralPatchSize() { return safe(CORAL_PATCH, 6); }
     public static double coralDustCharge() { return Math.max(tripleCharge(), safeD(CORAL_CHARGE, 4.0)); }
     public static int coralCrowd() { return safe(CORAL_CROWD, 8); }
+    public static int coralFanLight() { return safe(CORAL_FAN_LIGHT, 4); }
+    public static double coralFanGenChance() { return safeD(CORAL_FAN_GEN, 0.3); }
+    public static int coralWallFanTries() { return safe(CORAL_WALL_FAN_TRIES, 12); }
+    public static double coralFanSpreadChance() { return safeD(CORAL_FAN_SPREAD, 0.25); }
     public static int brewerBrewTicks() { return safe(BREWER_TICKS, 400); }
     public static int brewerClumps() { return safe(BREWER_CLUMPS, 3); }
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
@@ -1669,6 +1752,15 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static int bloomRange() { return safe(BLOOM_RANGE, 48); }
+    public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
+    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 20); }
+    public static int bloomSpentTicks() { return safe(BLOOM_SPENT, 24000); }
+    public static double bloomGrazerReach() { return safeD(BLOOM_GRAZER_REACH, 1.5); }
+    public static int bloomPlantRadius() { return safe(BLOOM_PLANT_RADIUS, 3); }
+    public static double bloomPatchChanceCenter() { return safeD(BLOOM_PATCH_CENTER, 0.5); }
+    public static double bloomPatchChanceEdge() { return safeD(BLOOM_PATCH_EDGE, 0.12); }
+    public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }
