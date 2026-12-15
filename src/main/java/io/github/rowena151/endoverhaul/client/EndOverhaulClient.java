@@ -97,6 +97,21 @@ public final class EndOverhaulClient {
         // A potion clump takes its potion's colour on its overlay layer.
         e.register((stack, layer) -> layer != 1 ? -1 : 0xFF000000 | stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
                 net.minecraft.world.item.alchemy.PotionContents.EMPTY).getColor(), io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get());
+        // A Void Altar in hand has no rune yet: its crystal is a worn one's.
+        e.register((stack, layer) -> layer == 0 ? 0xFF000000 | io.github.rowena151.endoverhaul.enchant.AltarColours.WORN : -1,
+                io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR_ITEM.get());
+    }
+
+    @SubscribeEvent
+    static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block e) {
+        // A Void Altar's crystal shows the colour of the enchantment its rune names.
+        e.register((state, level, pos, tint) -> {
+            if (tint != 0) return -1;
+            if (level != null && pos != null && level.getBlockEntity(pos) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity altar)
+                return 0xFF000000 | altar.crystalColour();
+            return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
+                    ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
+        }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
     }
 
     @SubscribeEvent

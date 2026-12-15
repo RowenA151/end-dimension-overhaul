@@ -146,4 +146,25 @@ public class LootGameTests {
         h.assertBlockProperty(at, io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, true);
         h.succeed();
     }
+
+    @GameTest(template = "empty5")
+    public static void anAltarCrystalShowsItsRunesColourToClients(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEnchanting.VOID_ALTAR.get());
+        var altar = (io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity) h.getBlockEntity(at);
+        h.assertTrue(altar.crystalColour() == io.github.rowena151.endoverhaul.enchant.AltarColours.WORN, "a runeless altar isn't worn grey");
+        altar.setRune(Enchantments.SHARPNESS);
+        int sharp = io.github.rowena151.endoverhaul.enchant.AltarColours.colour("minecraft:sharpness");
+        h.assertTrue(altar.crystalColour() == sharp, "the Sharpness altar's crystal isn't Sharpness red");
+        var tag = altar.getUpdateTag(h.getLevel().registryAccess());
+        h.assertTrue("minecraft:sharpness".equals(tag.getString("rune")), "the rune doesn't go to clients: " + tag);
+        h.assertTrue(altar.getUpdatePacket() != null, "no update packet for the altar");
+        // A client copy reads the colour from the update tag alone.
+        var copy = new io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity(h.absolutePos(at), h.getBlockState(at));
+        copy.loadWithComponents(tag, h.getLevel().registryAccess());
+        h.assertTrue(copy.crystalColour() == sharp, "a client copy lost the colour");
+        h.setBlock(at, h.getBlockState(at).setValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT, true));
+        h.assertTrue(altar.crystalColour() == io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT, "a spent altar's crystal still glows");
+        h.succeed();
+    }
 }

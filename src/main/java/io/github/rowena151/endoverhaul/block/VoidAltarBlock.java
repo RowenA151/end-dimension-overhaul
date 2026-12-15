@@ -37,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class VoidAltarBlock extends BaseEntityBlock {
     public static final MapCodec<VoidAltarBlock> CODEC = simpleCodec(VoidAltarBlock::new);
     public static final BooleanProperty SPENT = BooleanProperty.create("spent");
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
+    private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(6, 12, 6, 10, 17, 10));
 
     public VoidAltarBlock(Properties properties) {
         super(properties);
@@ -92,6 +92,13 @@ public class VoidAltarBlock extends BaseEntityBlock {
         if (state.getValue(SPENT) || random.nextInt(3) != 0) return;
         level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.8,
                 pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.03, 0);
+        // A mote in the crystal's colour rises from it now and then.
+        if (random.nextInt(2) == 0 && level.getBlockEntity(pos) instanceof VoidAltarBlockEntity altar) {
+            int c = altar.crystalColour();
+            level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f,
+                    (c & 255) / 255f), 0.8F), pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.3, pos.getY() + 1.15, pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.3,
+                    0, 0, 0);
+        }
     }
 
     @Override

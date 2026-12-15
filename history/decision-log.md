@@ -666,3 +666,8 @@ Decided by Claude on Rowen's instruction (reason after each)
 - An End City doesn't start in a chunk whose middle lies within `cities.gateClearance` (160) End blocks of a Lattice Gate, so no tower walls in, buries or roofs over a gate. Checked as the city looks for its start point, before any terrain is sampled; the gates are pure lattice maths, so it is safe on any world-gen thread. 0 turns it off.
 - Only the End's own generator (the cluster biome source) applies it; a city a data pack puts in another dimension is left alone.
 - Most land near a gate is open Wastes, so this rarely bites (on the smoke seed only 1 of 1,222 chunks by the nearest four gates has land a city could start on at all). It is a guarantee, not a reshuffle: cities elsewhere are unchanged.
+
+## 2026-12-15: step 37u, altar crystal colours (docs/10; build-order 28a)
+- A Void Altar now carries a small crystal on top, tinted by the enchantment its rune names, so a Domain City altar says what it gives before anyone reads the rune. Each allow-listed enchantment has a fixed colour (Sharpness red, Efficiency gold, Protection blue, Fire Protection orange, Blast Protection grey, Projectile Protection teal, Unbreaking brown, Power violet, Looting green, Fortune sky blue, Piercing white); an enchantment from another mod gets a steady colour from its id (`enchant/AltarColours`, pure, unit-tested). A worn rune (a Decaying City's random altar) is a dull grey-violet; a spent altar's crystal goes dark.
+- The rune is sent to clients with the block entity's update tag; a coloured dust mote rises from an unspent crystal now and then. The crystal texture is vanilla calcite, tinted, until final art.
+- Colours are art, not balance numbers, so they are not config values.

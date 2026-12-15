@@ -36,6 +36,34 @@ public class VoidAltarBlockEntity extends BlockEntity {
     public void setRune(ResourceKey<Enchantment> rune) {
         this.rune = rune;
         setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** The crystal's colour (RGB): the rune's enchantment, a worn rune's grey-violet, or a spent altar's dark. */
+    public int crystalColour() {
+        if (getBlockState().getValue(VoidAltarBlock.SPENT)) return io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT;
+        return io.github.rowena151.endoverhaul.enchant.AltarColours.colour(rune == null ? null : rune.location().toString());
+    }
+
+    // The rune goes to clients so the crystal can show its colour.
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
+        super.onDataPacket(net, pkt, registries);
+        redraw();
+    }
+
+    private void redraw() {
+        if (level != null && level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 0);
     }
 
     public Optional<ResourceKey<Enchantment>> rune() {
