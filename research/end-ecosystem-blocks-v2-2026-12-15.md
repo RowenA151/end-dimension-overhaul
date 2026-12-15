@@ -1,4 +1,4 @@
-# End ecosystem: flora, blocks, a mount and a top-tier gear path (v2)
+# End ecosystem: flora, blocks and a mount (v2)
 
 _Design writeup, 2026-12-15. Replaces research/flora-and-blocks-2026-12-15.md (v1). Proposal only: nothing here is built or in the plan yet. A separate agent reviewed it against the plan, the decision log and the code, and its findings are folded in._
 
@@ -7,7 +7,7 @@ v1 proposed blocks biome by biome, and several were decoration. Rowen's notes on
 1. **Almost nothing is just flair.** Nearly every block has a use.
 2. **New materials are fine, new crafting materials generally aren't.** A chorus wood is fine. Avoid a new ore.
 3. **Blocks say what they are, look good and are useful.**
-4. **Design from the ecosystem.** Tie blocks to the mobs that are built or planned, give them real interactions, and add mobs where a niche is empty. A leaping mount is wanted. A netherite alternative is welcome.
+4. **Design from the ecosystem.** Tie blocks to the mobs that are built or planned, give them real interactions, and add mobs where a niche is empty. A leaping mount is wanted.
 
 The earlier rules still hold: the vanilla End palette (end stone, purpur, chorus, obsidian, black void), the tonal gradient (domains lively, Wastes cold and sparse, deep Wastes strange), nothing cute (the Sift owns that), behaviour shows state with no GUI, one-line tooltips, world gen thread-safe, every number in config.
 
@@ -24,8 +24,7 @@ Each line links something that exists to something this writeup adds. **Bold** m
 | Large chorus trees | Trunk of **Chorus Pith**, amethyst core | The End's only log; **Wyrms coil in their crowns**, so shed membrane collects under them |
 | Void tears | The Drifters' medium | Void Tendrils hang into it and **become climbable**; **Tendril Pods** lure Drifters and breed them |
 | Drift Crystal field | Low gravity | **Shelf Crystal Buds** grow only here; **Suspended End Stone** floats only here; **Vaulters** leap twice as far |
-| Shelf Crystal | **Grown from buds** | Duplicates the **Dragonscale** template; crafts Suspended End Stone |
-| Dragon Scales | Shed on perch, dropped on kill | Anchored (built) and the **Dragonscale** gear tier |
+| Shelf Crystal | **Grown from buds** | Crafts Suspended End Stone |
 | Cluster dragon and End mobs | The dragon breaks blocks it flies through; Endermen spawn on any End surface | **Worn End Stone** is dragon-proof and nothing spawns on it |
 | The First | Judge offerings at the well | **New offering responses** for coral and blooms |
 
@@ -96,7 +95,7 @@ No new blocks. The Wastes stay the vanilla End, cold and sparse. Tear Glass from
 - **Where:** on the faces of the big Shelf formations.
 - **Behaviour:** grow one stage at a time, but only inside a natural Drift Crystal's field. Anywhere else they stop. The field does the job of a budding block, so none is needed.
 - **Drops:** a full cluster drops one Shelf Crystal block (config). Smaller buds drop nothing unless mined with Silk Touch.
-- **Why:** Shelf Crystal exists today with no use. This makes it renewable, and the next block and the Dragonscale tier give it uses.
+- **Why:** Shelf Crystal exists today with no use. This makes it renewable, and the next block gives it a use.
 
 ### Suspended End Stone
 - **Look:** end stone with a faint cyan rim, as if lit from beneath.
@@ -160,19 +159,9 @@ Small additions that make the new blocks part of what the mobs already do:
 - **Void Drifters:** lured and bred with Tendril Pods.
 - **Cluster dragon:** opens Breathblooms as it passes, and can't break Worn End Stone.
 
-## A netherite alternative: Dragonscale gear
+## No new gear tier
 
-Rowen is open to an End counterpart to netherite. **This reverses a decision from 2026-12-14:** the decision log says the Dragon Scale upgrade is Anchored, "with no combat stats", to keep the kill's reward an object rather than a power spike. Anchored stays as it is. Dragonscale is a second, separate use of scales, and it only goes ahead if Rowen wants it.
-
-- **Making it:** smithing table: **Dragonscale Upgrade Smithing Template** + a diamond tool, weapon or armour piece + **four Dragon Scales** = the Dragonscale version. It's a sidegrade from diamond, not a step after netherite: an item is diamond, netherite or Dragonscale, never two at once. Anchored can still go on top.
-- **Cost:** four scales a piece is in line with netherite's four scrap. A full armour set is 16 scales: about two kills' drops, or roughly two hours of collecting shed scales from a living dragon.
-- **The template:** one in every Eyrie Vault (after a kill), rare in Domain End City vaults. It duplicates like vanilla templates: template + seven diamonds + **one Shelf Crystal** gives two. Gear needs a dragon's scales; copying the template needs a trip to the outer Wastes.
-- **What it does differently** (all numbers config):
-  - **Armour:** netherite's armour and toughness. In place of netherite's knockback resistance, each piece cuts fall damage by 10% (40% for a full set). The cut doesn't stack with Feather Falling; the bigger of the two applies. Each piece also cuts dragon's breath damage by 10%, at most 40% with a full set, never immunity, so the dragon and the Roost stay dangerous.
-  - **Tools and weapons:** netherite's speed and damage, and they mine end stone, purpur and obsidian half again as fast.
-  - **Durability:** netherite's, repaired with Dragon Scales on an anvil. It doesn't survive lava.
-- **Why it fits:** netherite is the Nether's reward for digging into it. Dragonscale is the End's reward for living with a dragon. It's built for falling and breath, the End's two ways to die, where netherite is built for fire and knockback. Collecting shed scales from a living dragon is a slow, steady route to it, which strengthens the case for leaving the dragon alive.
-- **Not recommended:** a tier above netherite (netherite + scale). It adds power creep and makes the End a mandatory grind.
+Rowen decided on 2026-12-15: no Dragonscale gear. It felt wrong, and the Dragonwing Elytra is enough of a dragon reward. Dragon Scales stay what the decision log says: the Anchored upgrade, with no combat stats. If the End ever gets a gear tier, it will be made from an ingot, the way netherite is, and that is a separate design.
 
 ## What changed from v1
 
@@ -187,9 +176,9 @@ Rowen is open to an End counterpart to netherite. **This reverses a decision fro
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Vaulter, climbable tendrils, Dragonscale gear, sculk vein recession, First offering responses |
+| (new) | Vaulter, climbable tendrils, sculk vein recession, First offering responses |
 
-That leaves 10 new blocks plus the chorus wood set, one mob and one gear tier.
+That leaves 10 new blocks plus the chorus wood set, and one mob. Dragonscale gear was proposed and turned down (above).
 
 ## Suggested build order
 
@@ -197,15 +186,14 @@ That leaves 10 new blocks plus the chorus wood set, one mob and one gear tier.
 2. **Worn End Stone**, then Breathbloom, then Domain Coral fans with the bone meal recipe.
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
-5. **Dragonscale gear and template**, if Rowen confirms it over the 2026-12-14 decision.
-6. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+5. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone, the Dragonscale upgrade and template duplication. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed) and the Vaulter (taming and leaping).
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed) and the Vaulter (taming and leaping).
 - **Jade:** Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
-- **Creative tab:** everything goes in the mod's tab, grouped by biome, with gear last.
+- **Creative tab:** everything goes in the mod's tab, grouped by biome.
 - **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
 - **Models:** the Vaulter needs a proper GeckoLib model and animations (fold, charge, leap, land, graze), per Rowen's rule that every creature gets a real model.
