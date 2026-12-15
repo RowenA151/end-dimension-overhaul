@@ -2,7 +2,9 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
-import io.github.rowena151.endoverhaul.relay.RelayPool;
+import io.github.rowena151.endoverhaul.relay.EnderRelays;
+import io.github.rowena151.endoverhaul.relay.RelayStore;
+import io.github.rowena151.endoverhaul.relay.RelayView;
 import io.github.rowena151.endoverhaul.relay.VillageRelays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,21 +30,81 @@ public class RelayGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void aRelayPoolIsLastInFirstOutAndRefusesWhenFull(GameTestHelper h) {
-        SimpleContainer c = new SimpleContainer(27);
-        java.util.List<Integer> o = new java.util.ArrayList<>();
-        RelayPool.deposit(c, new ItemStack(Items.DIAMOND, 3), 3, o);
-        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 2), 3, o);
-        RelayPool.deposit(c, new ItemStack(Items.EMERALD, 5), 3, o);
-        h.assertTrue(RelayPool.used(c, 3) == 2, "a matching stack did not merge onto the top");
-        ItemStack big = new ItemStack(Items.STONE, 64);
-        RelayPool.deposit(c, big, 3, o);
-        ItemStack more = new ItemStack(Items.DIRT, 8);
-        h.assertTrue(RelayPool.deposit(c, more, 3, o) == 0 && more.getCount() == 8, "a full pool took more");
-        h.assertTrue(RelayPool.take(c, 3, o).is(Items.STONE), "the most recent deposit did not come out first");
-        ItemStack em = RelayPool.take(c, 3, o);
-        h.assertTrue(em.is(Items.EMERALD) && em.getCount() == 7, "the emeralds came out wrong: " + em);
-        h.assertTrue(RelayPool.take(c, 3, o).is(Items.DIAMOND) && RelayPool.take(c, 3, o).isEmpty(), "the pool did not empty in order");
+    public static void aRelayStoreKeepsItemsByKindNewestFirstAndRefusesPastItsCap(GameTestHelper h) {
+        RelayStore s = new RelayStore();
+        s.deposit(new ItemStack(Items.DIAMOND, 3), 200);
+        s.deposit(new ItemStack(Items.EMERALD, 2), 200);
+        s.deposit(new ItemStack(Items.DIAMOND, 5), 200); // onto its kind, which moves to the top
+        h.assertTrue(s.entries().size() == 2 && s.total() == 10, "kinds did not merge: " + s.entries());
+        h.assertTrue(s.entries().get(1).item().is(Items.DIAMOND) && s.entries().get(1).count() == 8, "the topped-up kind is not on top");
+        ItemStack stone = new ItemStack(Items.STONE, 64);
+        s.deposit(stone, 200);
+        s.deposit(new ItemStack(Items.STONE, 64), 200);
+        ItemStack more = new ItemStack(Items.STONE, 64);
+        h.assertTrue(s.deposit(more, 200) == 62 && more.getCount() == 2 && s.total() == 200, "the cap counts items, not stacks: " + s.total());
+        h.assertTrue(s.entries().get(s.entries().size() - 1).count() == 190, "the store did not hold past a stack: " + s.entries());
+        ItemStack out = s.takeLatest();
+        h.assertTrue(out.is(Items.STONE) && out.getCount() == 64, "a take is one stack: " + out);
+        h.assertTrue(s.take(0).is(Items.EMERALD), "taking by kind failed");
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        s.deposit(sword, 1000);
+        h.assertTrue(s.takeLatest().getCount() == 1, "an unstackable item came out more than one at a time");
+        // A box with things in it is refused (it would carry a whole inventory through every sync); an empty one is fine.
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(new ItemStack(Items.DIRT))));
+        h.assertTrue(s.deposit(box, 1000) == 0 && box.getCount() == 1, "a filled shulker box went in");
+        h.assertTrue(s.deposit(new ItemStack(Items.SHULKER_BOX), 1000) == 1, "an empty shulker box was refused");
+        // Saved and read back with components; an entry that no longer reads is dropped, not the whole store.
+        ItemStack named = new ItemStack(Items.DIAMOND_SWORD);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keepsake"));
+        s.deposit(named.copy(), 1000);
+        var ops = h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var tag = (net.minecraft.nbt.ListTag) RelayStore.CODEC.encodeStart(ops, s).getOrThrow();
+        var bad = new net.minecraft.nbt.CompoundTag();
+        var badItem = new net.minecraft.nbt.CompoundTag();
+        badItem.putString("id", "gone_mod:thing");
+        bad.put("item", badItem);
+        bad.putInt("count", 5);
+        tag.add(0, bad);
+        RelayStore back = RelayStore.CODEC.parse(ops, tag).getOrThrow();
+        h.assertTrue(back.total() == s.total() && back.indexOf(named) >= 0, "the store did not read back whole: " + back.entries());
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void theEnderChestPanelTakesAndStoresThroughTheOpenMenu(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        RelayStore s = EnderRelays.personal(p);
+        s.clear();
+        s.deposit(new ItemStack(Items.GOLD_INGOT, 100), 1000);
+        // Not at an ender chest: a click does nothing.
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, new ItemStack(Items.GOLD_INGOT), false));
+        h.assertTrue(s.total() == 100 && p.containerMenu.getCarried().isEmpty(), "a panel click worked with no ender chest open");
+        p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> net.minecraft.world.inventory.ChestMenu.threeRows(id, inv, pl.getEnderChestInventory()),
+                net.minecraft.network.chat.Component.translatable("container.enderchest")));
+        h.assertTrue(RelayView.enderChestOpen(p), "the ender chest menu is not recognised");
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, new ItemStack(Items.GOLD_INGOT), false));
+        h.assertTrue(p.containerMenu.getCarried().is(Items.GOLD_INGOT) && p.containerMenu.getCarried().getCount() == 64 && s.total() == 36,
+                "a click did not put a stack on the cursor: " + p.containerMenu.getCarried());
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, ItemStack.EMPTY, false));
+        h.assertTrue(p.containerMenu.getCarried().isEmpty() && s.total() == 100, "a click with a stack on the cursor did not store it");
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, new ItemStack(Items.GOLD_INGOT), true));
+        h.assertTrue(p.getInventory().countItem(Items.GOLD_INGOT) == 64 && s.total() == 36, "a shift-click did not send a stack to the pack");
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId + 1, new ItemStack(Items.GOLD_INGOT), false));
+        h.assertTrue(s.total() == 36, "a click for another menu went through");
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, new ItemStack(Items.EMERALD), false));
+        h.assertTrue(p.containerMenu.getCarried().isEmpty() && s.total() == 36, "a click on a kind the store lacks handed something out");
+        // Creative: a shift-click hands over only what the pack has room for, and the rest stays stored.
+        p.getAbilities().instabuild = true;
+        p.getInventory().clearContent();
+        for (int i = 1; i < p.getInventory().items.size(); i++) p.getInventory().items.set(i, new ItemStack(Items.DIRT, 64));
+        p.getInventory().items.set(0, new ItemStack(Items.GOLD_INGOT, 54));
+        RelayView.click(p, new RelayView.Click(p.containerMenu.containerId, new ItemStack(Items.GOLD_INGOT), true));
+        h.assertTrue(p.getInventory().countItem(Items.GOLD_INGOT) == 64 && s.total() == 26, "creative shift-click lost items: store " + s.total());
+        p.getAbilities().instabuild = false;
+        p.closeContainer();
+        h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 
@@ -54,48 +116,26 @@ public class RelayGameTests {
         var hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
         var a = h.makeMockServerPlayerInLevel(); // machine fake players are refused
         var b = h.makeMockServerPlayerInLevel();
-        a.getEnderChestInventory().clearContent();
-        b.getEnderChestInventory().clearContent();
+        EnderRelays.personal(a).clear();
+        EnderRelays.personal(b).clear();
         a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 4));
         a.setShiftKeyDown(true);
         var r = a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(r.consumesAction(), "the crouched click fell through: " + r);
         h.assertTrue(a.getMainHandItem().isEmpty(), "the stack stayed in hand");
-        h.assertTrue(RelayPool.used(a.getEnderChestInventory(), 27) == 1, "the stack did not reach the player's own pool");
+        h.assertTrue(EnderRelays.personal(a).total() == 4 && a.getEnderChestInventory().isEmpty(), "the stack did not reach the player's own Relay store");
         b.setShiftKeyDown(false);
         b.gameMode.useItemOn(b, h.getLevel(), b.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(b.getMainHandItem().isEmpty(), "outside a domain another player took from someone else's Relay");
         a.setShiftKeyDown(false);
         a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(a.getMainHandItem().is(Items.DIAMOND) && a.getMainHandItem().getCount() == 4, "the owner did not get the diamonds back");
-        h.assertTrue(a.getEnderChestInventory().isEmpty(), "the pool kept a copy");
+        h.assertTrue(EnderRelays.personal(a).isEmpty(), "the store kept a copy");
         var bot = tester(h, "relay_bot");
         bot.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
         bot.setShiftKeyDown(true);
         bot.gameMode.useItemOn(bot, h.getLevel(), bot.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(bot.getMainHandItem().is(Items.DIAMOND), "a machine fake player used a Relay");
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5")
-    public static void aHandArrangedEnderChestStillGivesBackTheLatestDeposit(GameTestHelper h) {
-        SimpleContainer c = new SimpleContainer(27);
-        java.util.List<Integer> o = new java.util.ArrayList<>();
-        c.setItem(26, new ItemStack(Items.GOLD_BLOCK)); // put there by hand at an ender chest
-        c.setItem(3, new ItemStack(Items.IRON_BLOCK));
-        RelayPool.deposit(c, new ItemStack(Items.DIRT, 5), 27, o);
-        ItemStack out = RelayPool.take(c, 27, o);
-        h.assertTrue(out.is(Items.DIRT) && out.getCount() == 5, "got " + out + " back instead of the dirt just put in");
-        RelayPool.deposit(c, new ItemStack(Items.CLAY_BALL), 27, o);
-        RelayPool.deposit(c, new ItemStack(Items.FLINT), 27, o);
-        int flintSlot = o.get(o.size() - 1);
-        h.assertTrue(RelayPool.take(c, 27, o).is(Items.FLINT), "the flint did not come back first");
-        c.setItem(flintSlot, new ItemStack(Items.DIAMOND_SWORD)); // put by hand into the slot just emptied
-        h.assertTrue(RelayPool.take(c, 27, o).is(Items.CLAY_BALL), "a hand-placed item was taken for the latest deposit");
-        RelayPool.deposit(c, new ItemStack(Items.DIRT, 2), 27, o);
-        RelayPool.deposit(c, new ItemStack(Items.SAND, 2), 27, o);
-        h.assertTrue(RelayPool.take(c, 27, o).is(Items.SAND) && RelayPool.take(c, 27, o).is(Items.DIRT), "deposits did not come back newest first");
-        h.assertTrue(RelayPool.take(c, 27, o).is(Items.GOLD_BLOCK), "with no deposits left, the highest slot did not come next");
         h.succeed();
     }
 
