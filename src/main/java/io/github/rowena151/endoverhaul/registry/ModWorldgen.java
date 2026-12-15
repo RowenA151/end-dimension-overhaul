@@ -41,9 +41,19 @@ public final class ModWorldgen {
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.VoidTendrilBlock> VOID_TENDRIL = BLOCKS.register("void_tendril",
             () -> new io.github.rowena151.endoverhaul.block.VoidTendrilBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_CYAN).noCollission().instabreak().noOcclusion()
-                    .sound(net.minecraft.world.level.block.SoundType.WEEPING_VINES).lightLevel(s -> 2)
+                    .sound(net.minecraft.world.level.block.SoundType.WEEPING_VINES)
+                    .lightLevel(s -> s.getValue(io.github.rowena151.endoverhaul.block.VoidTendrilBlock.PODS) ? 4 : 2)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> VOID_TENDRIL_ITEM = ITEMS.registerSimpleBlockItem(VOID_TENDRIL);
+    /** Tendril Pods: glow-berry-like food, Drifter lure and bait; places a podded Void Tendril. */
+    public static final net.neoforged.neoforge.registries.DeferredItem<io.github.rowena151.endoverhaul.item.TendrilPodsItem> TENDRIL_PODS = ITEMS.register("tendril_pods",
+            () -> new io.github.rowena151.endoverhaul.item.TendrilPodsItem(VOID_TENDRIL.get(), new net.minecraft.world.item.Item.Properties()
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).build())));
+    /** Tendril Mat: the Forest's soft landing. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.TendrilMatBlock> TENDRIL_MAT = BLOCKS.register("tendril_mat",
+            () -> new io.github.rowena151.endoverhaul.block.TendrilMatBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_CYAN).strength(0.5F).sound(net.minecraft.world.level.block.SoundType.MOSS)));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> TENDRIL_MAT_ITEM = ITEMS.registerSimpleBlockItem(TENDRIL_MAT);
 
     public static void register(IEventBus bus) {
         DENSITY_TYPES.register(bus);
@@ -53,7 +63,12 @@ public final class ModWorldgen {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) e.accept(VOID_TENDRIL_ITEM.get());
+            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
+                e.accept(VOID_TENDRIL_ITEM.get());
+                e.accept(TENDRIL_MAT_ITEM.get());
+            } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.FOOD_AND_DRINKS) {
+                e.accept(TENDRIL_PODS.get());
+            }
         });
     }
 }

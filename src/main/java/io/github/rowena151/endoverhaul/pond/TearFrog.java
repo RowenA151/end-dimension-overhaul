@@ -165,7 +165,7 @@ public class TearFrog extends Frog {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(Items.CHORUS_FRUIT);
+        return stack.is(Items.CHORUS_FRUIT) || stack.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_PODS.get());
     }
 
     @Nullable
