@@ -277,17 +277,17 @@ function legJ(parent, x, y, z, up, low, col, w=.16){
   return [t,k];
 }
 function vaulterModel(){
-  const g = new TH.Group(), K='#2a1838', K2='#3d2650', E='#c58cff', body = new TH.Group(); g.add(body);
-  bx(body,0,0,.1,.8,.62,2,K); bx(body,0,.12,-.85,.95,.8,.75,K2); bx(body,0,.36,.2,.5,.12,1.6,'#4b2f63');
-  const neck = bx(body,0,.55,1.15,.3,.95,.3,K2); neck.rotation.x = .55;
-  const head = new TH.Group(); head.position.set(0,1,1.5); body.add(head);
-  bx(head,0,0,.2,.42,.4,.75,K); for (const sx of [-1,1]) bx(head,sx*.15,.1,.58,.1,.08,.02,E,{glow:1});
-  for (const sx of [-1,1]){ const a = bx(head,sx*.12,.32,-.05,.06,.4,.06,'#4b2f63'); a.rotation.z = sx*.35; }
+  // 2026-12-15 redesign: three Enderman legs, a chorus-husk body, no head, an end-rod crest that lights with the charge
+  const g = new TH.Group(), K='#120a1c', H='#8a5f96', H2='#75507f', body = new TH.Group(); g.add(body);
+  bx(body,0,.55,0,.8,1.1,.8,H); bx(body,0,1.3,0,.6,.5,.6,H2); bx(body,0,-.15,0,.6,.35,.6,H2); bx(body,0,-.42,0,.34,.2,.34,H2);
+  bx(body,0,.55,0,.84,.06,.84,'#5c3d66'); bx(body,0,1.05,0,.64,.05,.64,'#5c3d66');
+  const crest = [];
+  for (let i=0;i<5;i++){ bx(body,0,1.68+i*.24,0,.13,.22,.13,'#3a3340'); const l = bx(body,0,1.68+i*.24,0,.15,.22,.15,'#f5f0ff',{glow:1}); l.visible = false; crest.push(l); }
   const legs = [];
-  for (const [sx,z,up,low] of [[-1,.75,1.05,1.25],[1,.75,1.05,1.25],[-1,-.9,1.2,1.15],[1,-.9,1.2,1.15]]) legs.push(legJ(body, sx*.42, -.1, z, up, low, z<0?K2:K, z<0?.2:.15));
-  const pose = (f, sw=0) => { body.position.y = 2.25 - f*1.25; legs.forEach(([t,k],i) => { const s = (i<2?1:-1); t.rotation.x = -f*.95*s + Math.sin(sw + i*Math.PI)*.15; k.rotation.x = f*1.9*s; }); };
+  for (let i=0;i<3;i++){ const y = new TH.Group(); y.rotation.y = i*Math.PI*2/3; y.position.y = .1; body.add(y); const hip = new TH.Group(); hip.position.set(0,0,.38); y.add(hip); legs.push(legJ(hip,0,0,0,1.5,1.7,K,.14)); }
+  const pose = (f, sw=0) => { body.position.y = 2.75 - f*1.9; legs.forEach(([t,k],i) => { t.rotation.x = -(.45 + f) + Math.sin(sw + i*2.1)*.06*(1-f); k.rotation.x = .75 + f*1.9; }); const lit = Math.round(f*5.4); crest.forEach((c,i) => c.visible = i < lit); };
   g.userData.pose = pose;
-  g.userData.anim = t => { const f = Math.pow(Math.max(0, Math.sin(t*.7)), 6)*.75; pose(f, t*1.2); head.rotation.x = Math.sin(t*.5)*.15 + (f>.4 ? .3 : 0); };
+  g.userData.anim = t => { const f = Math.pow(Math.max(0, Math.sin(t*.7)), 3)*.95; pose(f, t*1.2); };
   pose(0);
   return g;
 }
@@ -335,13 +335,19 @@ function shulkerModel(o={}){
   return g;
 }
 function custodianModel(){
-  const g = new TH.Group(), P='#a77ba7', P2='#8f638f', shells = [];
-  for (const sx of [-1,1]){ bx(g,sx*.35,1.1,0,.38,2.2,.38,P2); bx(g,sx*.35,.1,.1,.5,.2,.6,P); }
-  for (let i=0;i<4;i++){ const s = new TH.Group(); s.position.y = 2.4 + i*.78; g.add(s); bx(s,0,.18,0,1.2-i*.08,.36,1.1-i*.06,'#7a4f7a'); const lid = new TH.Group(); lid.position.y = .36; s.add(lid); bx(lid,0,.17,0,1.22-i*.08,.34,1.12-i*.06,'#9a6a9a'); shells.push(lid); }
-  bx(g,0,5.2,0,.42,.42,.42,'#e8e0a8',{glow:1}); const eye = bx(g,0,5.2,.22,.18,.18,.02,'#2a1634');
-  const arms = [];
-  for (const sx of [-1,1]){ const a = new TH.Group(); a.position.set(sx*.8,4.2,0); bx(a,0,-1,0,.3,2,.3,P); for (let f=0;f<3;f++) bx(a,(f-1)*.1,-2.25,.05,.05,.5,.05,'#f5f0ff',{glow:1}); g.add(a); arms.push(a); }
-  g.userData.anim = t => { shells.forEach((l,i) => l.position.y = .36 + Math.max(0, Math.sin(t*1.3 - i*.7))*.3); arms[0].rotation.x = Math.sin(t*.8)*.35; arms[1].rotation.x = -Math.sin(t*.8)*.35; eye.position.x = Math.sin(t*.4)*.1; };
+  // 2026-12-15 rework: a First set rigid by stable space, purpur plates grown over it; plates open when it lands from a blink
+  const g = new TH.Group(), F='#1a1024', P='#a77ba7', P2='#8f638f', Mo='#dcd8b0', V='#c58cff';
+  for (const sx of [-1,1]){ bx(g,sx*.28,1.3,0,.26,2.6,.26,F); bx(g,sx*.28,.9,.02,.36,.9,.36,P2); bx(g,sx*.28,1.75,0,.3,.12,.3,Mo); }
+  const torso = new TH.Group(); torso.position.y = 2.6; g.add(torso);
+  bx(torso,0,.8,0,.6,1.6,.4,F);
+  const plates = [];
+  for (const [x,y,pw,ph] of [[-.2,1.15,.5,.6],[.22,.95,.45,.7],[-.15,.4,.55,.6],[.2,.25,.4,.45]]){ plates.push([bx(torso,x,y,.24,pw,ph,.14,P), x]); bx(torso,x,y,-.24,pw,ph,.14,P2); }
+  const glow = bx(torso,0,.8,.2,.34,1.3,.06,V,{glow:1});
+  const head = new TH.Group(); head.position.set(0,1.85,0); head.rotation.z = .35; torso.add(head);
+  bx(head,0,.25,0,.44,.5,.44,F); bx(head,.05,.42,0,.5,.2,.5,P); bx(head,0,.2,.23,.3,.06,.02,V,{glow:1});
+  const armL = new TH.Group(); armL.position.set(-.45,1.5,0); torso.add(armL); bx(armL,0,-1.3,0,.2,2.6,.2,F); bx(armL,0,-.6,0,.28,.5,.28,P2); bx(armL,0,-1.2,0,.24,.1,.24,Mo);
+  const armR = new TH.Group(); armR.position.set(.45,1.5,0); torso.add(armR); bx(armR,0,-.6,0,.2,1.2,.2,F); bx(armR,0,-1.9,0,.5,1.5,.5,P); bx(armR,0,-1.9,0,.54,.12,.54,P2);
+  g.userData.anim = t => { const s = Math.sin(t*.9), o = s > .6 ? 1 : 0; plates.forEach(([p,x]) => p.position.x = x + Math.sign(x)*o*.18); glow.visible = s > .45; armR.rotation.x = -o*.9; armL.rotation.x = Math.sin(t*.6)*.1; };
   return g;
 }
 function cagedBrewer(){
@@ -375,7 +381,7 @@ const BEASTS = {
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
   shellless:['Shellless Shulker', shelllessModel], dragon:['Ender Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter (cut)', vaulterModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
@@ -1752,7 +1758,7 @@ SC.vaults = () => {
       vb.build(g); this.c = custodianModel(); this.c.position.set(-.5,12.5,.5); this.c.scale.setScalar(.8); g.add(this.c); this.v = vaultObj(g,2,13.1,-2); this.v.userData.glow.visible = false;
       this.bul = [0,1,2,3].map(() => bx(g,0,0,0,.3,.3,.3,'#f5f0ff',{glow:1})); },
       upd(T,L){ this.c.userData.anim(T); this.bul.forEach((b,i) => { const u = (T*.5 + i/4) % 1, a = i*1.6 + T*.2; b.position.set(-.5 + Math.cos(a)*u*12, 16 + Math.sin(u*3)*1.5 - u*2, .5 + Math.sin(a)*u*12); b.visible = Math.sin(T*1.3) > -.2; });
-        lab(L,0,'The Custodian: an elite guard, not a boss; hit it when its shells open',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'In the top room of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
+        lab(L,0,'The Custodian: a First the city set rigid; slow while watched, open when it lands from a blink',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'In the top room of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
     decaying:{name:'Decaying city vaults', cam:{t:V3(0,1.5,-1), d:30, el:.75}, build(g){ room(g, true); this.v = vaultObj(g,0,1.1,-4,{cracked:true}); this.v.userData.glow.visible = false;
       this.a = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); this.a.position.set(-3,.5,-1); g.add(this.a); this.b = shelllessModel(); this.b.position.set(3,.5,1); g.add(this.b);
       for (let i=0;i<6;i++) bx(g,3 + (i%3-1)*.5,.52,1 + (i>>1)*.3 - .4,.4,.02,.06,'#5a4a5a').rotation.y = i; },

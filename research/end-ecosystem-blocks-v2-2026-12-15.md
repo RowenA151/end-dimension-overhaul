@@ -138,6 +138,8 @@ Two potions, brewed from things that already exist, so no new material:
 **Recommendation:** build in this order: Heart-powered crystals with the redstone switch (small, uses what's built), then the Potion of Drifting and the Potion of Weight, then the Inverted Shelf when that biome is built. Projectile gravity last, if a playtest shows it's missed.
 
 ### A violet colour grade (Rowen likes it, undecided)
+_Rowen, 2026-12-15 (later): First-sight needs more design to be useful. It and the violet grade are parked under "Ideas to expand on" in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
+
 A mod clash on Rowen's test install turned the End's sky deep violet and its end stone a dark olive, with the chorus and crystals reading cold teal against it. It was a bug, but it looked good. Two ways to use it on purpose:
 - **A rare deep-Wastes biome**, the far edge of the tonal gradient: violet sky and fog, and a darker, olive-tinted end stone variant as the ground. The strangest-looking place in the End, where the Onlooker and the Lith are most common. Needs the mod's sky renderer to take a per-biome tint, plus one retextured end stone block.
 - **A domain-state grade:** the sky shifts toward that violet when a domain has just died, before the First come back, then fades over days. It reads the domain's state at a glance with no UI, like the coral does.
@@ -180,6 +182,8 @@ The tendrils hang from island undersides down toward the void-tear ocean. Making
 The Drifter Roe from earlier drafts is cut. Small Drifters already spawn and can be caught in a bucket, and wild ones fade away (the ethereal rule), so roe added nothing.
 
 ## Cut: the Vaulter (leaping mount)
+_Rowen, 2026-12-15 (later): the idea is wanted back with a body that belongs to the End. The new Vaulter (three legs, no head) is in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
+
 Rowen (2026-12-15): "The vaulter is a solid idea but I don't like its visuals at all rewor[k] it entirely or remove it we have a lot of ridable things." It's removed. The mounts that are left each have a job no other mount has. The Drifter crosses the void ocean, the Lith carries you on set routes between islands (and now runs to a timetable), and the Elder Wyrm, if it's built, flies you up inside a domain. The island-to-island gap the Vaulter filled is the Lith's now. If a leaping mount comes back later, it should be a new design rather than a reskin of this one.
 
 ## Reinstated mob: the Chorus Crawler (the chorus hive)
@@ -284,6 +288,7 @@ Rowen (2026-12-15) asked for End caves with amethyst and other ores, and spider-
   - **Amethyst geodes** with end stone shells instead of smooth basalt: the vanilla geode, reshelled. The End's amethyst source, alongside the core of the large chorus trees.
   - **Obsidian and Crying Obsidian veins.** Crying Obsidian frames Dimensional Tears and goes into the Rift Gate recipe. It stays gettable without the End (ruined portals), and the caves add a source inside it.
   - **Old First carvings** on the walls of the deepest chambers: a lore beat only, no sculk. Natural sculk would undercut two rules, that sculk comes only from the First (their trails, and First Liquid poured near an XP Altar) and that the XP Altar runs dry unless players feed it sculk.
+- _2026-12-15 (later): Pinstone, a rock mined and used as it is, is designed for these caves; see [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
 - **No new ore, on purpose.** Rowen's rule is no new ore unless it's needed, and End-stone versions of iron or gold would make the End feel like the Overworld. If the End ever gets an ingot gear tier, these caves are where its ore would go, and nowhere else.
 - **Engine note:** noise caves rather than carvers, because carvers come from biome lists and can't see island thickness. The island generator work (PR 82) owns that density function, so this lands after it.
 
@@ -321,6 +326,8 @@ So the real gap is the Domain End City. docs/10 already allows a vault to be "op
 - **Code-ready:** this one is small and sits on the vault and Cracked Vault code already built. It's queued with the build thread.
 
 ### The Custodian (city elite, not a boss)
+_Superseded 2026-12-15: Rowen wanted a creature, not a construct. The Custodian is now a First the city finished corrupting; see [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md). The vault rules below still hold._
+
 Rowen (2026-12-15) doesn't love boss fights. So the Custodian isn't one: no boss bar, no phases, no arena, no cutscene. It's a high-level guard, a tough version of what the city already has, and the top vault's only guard.
 
 - **What:** a construct of purpur and shulker shell, built by the First as part of their last work, like the city itself. Not a dragon and not a shulker.
@@ -410,6 +417,8 @@ _Sphere 3 · Passive · Proposed (Rowen's request)_ — A Brewer grown huge on d
 These are for the First's lands: cold, sparse and strange. Each is rare, alone, and does something no other mob does.
 
 #### The Onlooker (the gazing eye)
+_Superseded 2026-12-15: Rowen found it rare and not very useful. The fleshed-out Onlooker (common, one shared ledger, an XP bank) is in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
+
 _Sphere 1 · Passive · Proposed_ — A great drifting eye that watches, and keeps what it sees.
 
 - **Look:** a single eye about two blocks across, with a violet iris and a pupil that's a hole into the void. No body. A thin trail of fading lines behind it, like a nerve that leads nowhere. Its lid never closes.
@@ -502,6 +511,8 @@ Rowen (2026-12-15): the first- and second-tier ecosystems will need baby mobs ev
 | Endermite | 2 | No | Spawned by travel residue and pearls | |
 | The First | 1 | **Option** (below) | | |
 | Void Mote, Hollow, Onlooker | 1 | No | They don't reproduce: they're remnants, not populations | |
+
+_Rowen, 2026-12-15 (later): not a young First. A Peeled led into a well comes out a full First, every time; see [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
 
 **The First, an option for Rowen:** the First are ancient and don't breed, and that's part of their tone. One way to give Sphere 1 young without breaking it: a Peeled led into a Void Well could, some of the time, come out as a **young First**, small and unsteady, finishing the unwinding from Enderman back to First. Today the well turns a Peeled into a supercharge (built), so this would be a second outcome, about 1 in 4 (config). It's the only way the First's numbers ever grow, and the player causes it. Not recommended for the first pass, since it changes a built mechanic, but it's the one baby that would mean something.
 
@@ -607,6 +618,8 @@ Both are data-driven enchantments (1.21 enchantment JSON plus a small hook each:
 - **Cons:** permanent power creep on top of vanilla's caps, and Void Enchantments come from loot, so it rewards vault luck more than play. Covered by `overchargeMode = PERMANENT` for servers that want it.
 
 #### Option C: an End ingot (not now, not never)
+_Rowen, 2026-12-15 (later): a hard no on an ore that upgrades diamond or netherite. Something minable and useful is wanted instead: Pinstone, in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md)._
+
 An ore in the new End caves, smelted to an ingot, upgrading diamond like netherite does. It's the familiar shape, but Rowen already feels it's off-theme, it adds the new crafting material and ore the tenets avoid, and it makes the End a mining trip rather than a place with its own rules. Rowen (2026-12-15): an End ore or armour isn't ruled out for good, just not today. If it comes back, the caves section says where its ore would go.
 
 ## What changed from v1

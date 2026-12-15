@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Every open question was closed on 2026-12-14; reasons are in the [decision log](../history/decision-log.md)._
 
-Nothing in the design is open. Each former question and its answer:
+Nothing in the design is open. Two ideas (First-sight and the violet grade) are parked as needing more design, in [The maybes, reworked](19-maybes-reworked.md). Each former question and its answer:
 
 | Question | Decision |
 | --- | --- |
@@ -25,7 +25,9 @@ Nothing in the design is open. Each former question and its answer:
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
 | Sound design | See [Sound and music](16-sound.md) |
 | Naming | Rift Gate (Anchor and Tether halves), Lattice Gate, the Dead Lattice; Still Reaches cut |
-| Proposed mechanics (crystal tempering, heal-spill XP, breath storm, post replanting, Threshold Keeper) | All accepted |
+| Proposed mechanics (heal-spill XP, breath storm, post replanting, Threshold Keeper) | All accepted |
+| Crystal tempering | Cut on 2026-12-15: bad to play; Void Enchantments and Overcharge cover it |
+| The maybes (First-sight, a young First, the Vaulter, an End ore, the Custodian, the Onlooker) | Settled on 2026-12-15; see [The maybes, reworked](19-maybes-reworked.md) |
 | Dragon entity | The vanilla dragon is cut; each cluster has a new dragon entity on the vanilla model |
 | Items and text | Mod items may carry a one-line tooltip saying what they do; nothing the mod adds ever opens a screen |
 | Existing worlds | Out of scope; new worlds only |
