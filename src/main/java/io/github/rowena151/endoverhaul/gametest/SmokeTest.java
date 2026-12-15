@@ -1181,6 +1181,46 @@ public final class SmokeTest {
             for (BlockPos t : tear) end.setBlock(t, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
+        add.accept(new Check("an Anchored item dropped in the End never despawns, rises through void tears, and comes back from the void", () -> {
+            int x = 8000, z = 8000; // out over the void-tear sea, far from any island
+            end.getChunk(x >> 4, z >> 4);
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+            stack.set(io.github.rowena151.endoverhaul.registry.ModAnchored.ANCHORED.get(), net.minecraft.util.Unit.INSTANCE);
+            var item = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, -20, z + 0.5, stack);
+            end.addFreshEntity(item);
+            var expire = new net.neoforged.neoforge.event.entity.item.ItemExpireEvent(item);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(expire);
+            require(expire.getExtraLife() > 0, "an Anchored item in the End would despawn");
+            require(end.getFluidState(item.blockPosition()).getFluidType() == io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_TYPE.get(),
+                    "no void tears at " + item.blockPosition() + " to test floating");
+            io.github.rowena151.endoverhaul.anchored.AnchoredItems.keep(item);
+            require(item.getDeltaMovement().y > 0, "an Anchored item is not rising through the tears");
+            item.teleportTo(x + 0.5, end.getMinBuildHeight() - 10, z + 0.5);
+            io.github.rowena151.endoverhaul.anchored.AnchoredItems.keep(item);
+            int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+            require(Math.abs(item.getY() - (top + 0.5)) < 0.01, "an Anchored item in the void came back to " + item.getY() + ", not the surface at " + top);
+            item.discard();
+            var plain = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, 70, z + 0.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            end.addFreshEntity(plain);
+            var plainExpire = new net.neoforged.neoforge.event.entity.item.ItemExpireEvent(plain);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(plainExpire);
+            require(plainExpire.getExtraLife() == 0, "a plain item never despawns");
+            plain.discard();
+            // Every recipe must cross the wire: a recipe codec that can't encode keeps players off a dedicated server.
+            for (var holder : server.getRecipeManager().getRecipes()) {
+                if (!holder.id().getNamespace().equals(EndOverhaul.MODID)) continue;
+                var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+                try {
+                    net.minecraft.world.item.crafting.RecipeHolder.STREAM_CODEC.encode(buf, holder);
+                    var back = net.minecraft.world.item.crafting.RecipeHolder.STREAM_CODEC.decode(buf);
+                    require(back.id().equals(holder.id()), "recipe " + holder.id() + " came back as " + back.id());
+                } catch (RuntimeException ex) {
+                    throw new IllegalStateException("recipe " + holder.id() + " can't be sent to a client: " + ex, ex);
+                } finally {
+                    buf.release();
+                }
+            }
+        }));
         add.accept(new Check("A Potion of Spatial Anchoring drunk 200,000 blocks out in the End arrives 200,000 out in the Overworld", () -> {
             int far = 200000;
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "anchored_traveller"), false);

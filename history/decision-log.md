@@ -649,3 +649,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Mended only by Wing Membrane (half its durability each) or Dragon Scales (a quarter each), both config; a share of 0 turns that item off. Repair cost, renaming and "Too Expensive" follow vanilla's anvil. Unbreaking, Mending and Curse of Binding go on it as on an elytra.
 - Drawn as the elytra's shape in the dragon's dark membrane (recoloured vanilla art, final art later), always, even over a player's cape texture; the cape itself still hangs beneath, as for any non-vanilla wings.
 - `dragonwing.durability` is a STARTUP value read when the item registers: server and client must use the same number.
+
+## 2026-12-15: step 37r, the Anchored upgrade (docs/10; build-order 16a)
+- The Anchored Upgrade template, a Dragon Scale and any item with durability (tools, weapons, armour, elytra, shields) at a smithing table: the same item, marked Anchored, with everything it had. No stats. An item is anchored once.
+- Anchored, in the End: a dropped item never despawns (its life is renewed each time it runs out, only while in the End, so one carried out through a portal despawns as usual), rises through void tears instead of sinking, and one that falls into the void comes back up on the surface above where it fell (the sea's top, or land). Over open void with nothing below, it goes back where it last lay; failing that it hangs at the world's floor rather than being lost. Elsewhere it behaves as any item.
+- Review fix: the smoke test now sends every mod recipe through the network codec, as a dedicated server does when a player joins (the first version of this recipe would have refused every join).
+- The template is in End City vault loot (weight 2 of the pool). Like vanilla's, it copies: seven diamonds and End Stone make two from one.
+- A tooltip line marks an Anchored item. Template art is a recoloured netherite template for now.
