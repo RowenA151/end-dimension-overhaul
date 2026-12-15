@@ -1,6 +1,10 @@
 package io.github.rowena151.endoverhaul.dragon;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.domain.PostReplant;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.CellPos;
 import io.github.rowena151.endoverhaul.mixin.EnderDragonAccessor;
 import net.minecraft.core.BlockPos;
@@ -14,6 +18,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
 /**
  * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
@@ -34,7 +40,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
             BREATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle")),
             ROAR = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle")),
-            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death"));
+            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death")),
+            BANK_LEFT = loop("bank_left"), BANK_RIGHT = loop("bank_right");
     /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
     private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
     private static final software.bernie.geckolib.animation.RawAnimation[] STRAFES = new software.bernie.geckolib.animation.RawAnimation[3],
@@ -50,6 +57,22 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private static final net.minecraft.network.syncher.EntityDataAccessor<Long> REBORN_AT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.LONG);
     private static final int REBORN_TICKS = 80;
+    /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WINDUP =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Server: ticks of wind-up left, and where the charge will fly (where its target stood when the wind-up began). */
+    private int windupLeft;
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.phys.Vec3 windupTarget;
+    /** Server: the current charge has already wound up (so it is not held a second time). */
+    private boolean chargeWound;
+    /** Server: its height when the wind-up began; it rises {@link #WINDUP_RISE} above it. */
+    private double windupFloor;
+    private static final double WINDUP_RISE = 8.0;
+    /** Server: game time its perch cycle next brings it down (0 = not yet scheduled). */
+    private long nextPerchAt;
+    /** Client: the bank it is playing (-1 left, 0 level, 1 right). */
+    private int bank;
     /** Curled up on its perch while no one is near (synced; the client plays lie_down then rest_curled). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> RESTING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
@@ -75,7 +98,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private software.bernie.geckolib.animation.RawAnimation forPhase() {
         if (isDeadOrDying()) return DEATH;
         if (rebornTicks() < REBORN_TICKS) return RESUMMON;
+        if (entityData.get(WINDUP)) return CHARGE;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
+        int pose = bankPose();
+        if (pose != 0) return pose < 0 ? BANK_LEFT : BANK_RIGHT;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return SOAR; // its circle over the Eyrie: a slow soar that rolls by itself
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFES[wingbeat()];
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
@@ -113,7 +139,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"hurt", "shed_scale"})
+        for (String a : new String[] {"hurt", "shed_scale", "spit"})
             action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
         controllers.add(action);
     }
@@ -128,6 +154,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         super.defineSynchedData(builder);
         builder.define(REBORN_AT, -1L);
         builder.define(RESTING, false);
+        builder.define(WINDUP, false);
     }
 
     /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
@@ -289,6 +316,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             dropO = drop;
             float target = flyingPose() ? DROP : 0.0F;
             drop += (target - drop) * 0.12F; // about a second and a half from standing to flight, as land and takeoff run
+            bank = flyingPose() && !isDeadOrDying() ? DragonFlight.bank(bank, net.minecraft.util.Mth.wrapDegrees(
+                    (float) (getLatencyPos(5, 1.0F)[0] - getLatencyPos(10, 1.0F)[0]))) : 0;
+            rollScaleO = rollScale;
+            rollScale += ((bankPose() != 0 ? 0.4F : 1.0F) - rollScale) * 0.2F;
         }
         // A dragon that is not its cluster's recorded dragon (a stale copy reloaded with an old chunk, or a leftover
         // in a slain domain) leaves, so a cluster never has two.
@@ -301,7 +332,126 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
             else if (wakeTicks > 0) wakeTicks--;
             resting = entityData.get(RESTING);
-        } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS && tickCount % 20 == 0) restCycle();
+        } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS) {
+            if (tickCount % 20 == 0) restCycle();
+            if (!isNoAi()) flightTick();
+        }
+    }
+
+    /** Client: the bank pose playing now (-1 left, 0 none, 1 right): only soaring or strafing bank. */
+    public int bankPose() {
+        if (bank == 0 || entityData.get(WINDUP) || isDeadOrDying() || rebornTicks() < REBORN_TICKS) return 0;
+        var phase = getPhaseManager().getCurrentPhase().getPhase();
+        return phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN
+                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER ? bank : 0;
+    }
+
+    /** Client: how much of the renderer's own roll to keep, eased (the bank pose blends in over a few ticks and
+     *  rolls the body itself). */
+    private float rollScale = 1.0F, rollScaleO = 1.0F;
+
+    public float rollScale(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, rollScaleO, rollScale);
+    }
+
+    /** True while it hangs in the air winding up a charge. */
+    public boolean isWindingUp() {
+        return entityData.get(WINDUP);
+    }
+
+    /**
+     * Server, each tick: telegraphs its charges and keeps its perch cycle. Vanilla's dragon charges straight off its
+     * perch the moment its scan picks a player out beyond 20 blocks; a cluster dragon first rears up off the perch for
+     * {@code dragon.chargeWindup} ticks, turns on its target and growls (charge_windup on the client), then charges
+     * at where the target stood (as vanilla, the charge never re-aims, so the wind-up is the warning to move). Its perch cycle brings it down to its perch every {@code dragon.perchEveryMin..Max} ticks it
+     * flies awake (vanilla lands only by chance, which with standing crystals can take a long time).
+     */
+    public void flightTick() {
+        var phases = getPhaseManager();
+        var phase = phases.getCurrentPhase().getPhase();
+        int windup = EndOverhaulConfig.dragonChargeWindup();
+        if (windupLeft > 0) {
+            if (phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING || windupTarget == null) {
+                endWindup(); // knocked out of it (landed, died, a crystal reset the fight)
+            } else {
+                faceToward(windupTarget);
+                // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
+                    hover.endoverhaul$setTargetLocation(new net.minecraft.world.phys.Vec3(getX(), windupFloor + WINDUP_RISE, getZ()));
+                if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
+                if (--windupLeft == 0) {
+                    net.minecraft.world.phys.Vec3 at = windupTarget;
+                    endWindup();
+                    chargeWound = true;
+                    phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER);
+                    phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER).setTarget(at);
+                }
+            }
+        } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER && !chargeWound && windup > 0) {
+            net.minecraft.world.phys.Vec3 at = phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER).getFlyTargetLocation();
+            if (at != null) {
+                windupTarget = at;
+                windupLeft = windup;
+                windupFloor = getY();
+                phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+                entityData.set(WINDUP, true);
+                if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 1.25F);
+            }
+        }
+        // a charge that has ended (or never wound up) lets the next one wind up again
+        if (windupLeft == 0 && phases.getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER)
+            chargeWound = false;
+        patrolTick();
+        if (level() instanceof ServerLevel server) {
+            if (tickCount % 20 == 0 && !replantedWithin(EndOverhaulConfig.dragonReplantInterval())
+                    && server.getGameTime() - replantTriedAt >= EndOverhaulConfig.dragonReplantRetry() && replantBelow(server) == null)
+                replantTriedAt = server.getGameTime(); // nothing to replant here: it looks again a while later
+            if (tickCount % EndOverhaulConfig.breathTrailInterval() == 0 && getRandom().nextDouble() < EndOverhaulConfig.breathTrailChance()) trailBreath(server);
+        }
+        perchCycle();
+    }
+
+    private void endWindup() {
+        windupLeft = 0;
+        windupTarget = null;
+        entityData.set(WINDUP, false);
+    }
+
+    /** Turns toward a point a little each tick (vanilla's heading: 180 - atan2(dx, dz)). */
+    private void faceToward(net.minecraft.world.phys.Vec3 at) {
+        double dx = at.x - getX(), dz = at.z - getZ();
+        if (Math.abs(dx) < 1.0E-5 && Math.abs(dz) < 1.0E-5) return;
+        float want = 180.0F - (float) Math.toDegrees(Math.atan2(dx, dz));
+        float step = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(want - getYRot()), -8.0F, 8.0F);
+        setYRot(net.minecraft.util.Mth.wrapDegrees(getYRot() + step));
+        yRotA = 0.0F;
+    }
+
+    private void perchCycle() {
+        var phases = getPhaseManager();
+        var phase = phases.getCurrentPhase().getPhase();
+        long now = level().getGameTime();
+        if (nextPerchAt == 0 || phases.getCurrentPhase().isSitting() && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) {
+            nextPerchAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonPerchMin(), EndOverhaulConfig.dragonPerchMax(), getRandom().nextDouble());
+            return;
+        }
+        if (now >= nextPerchAt && phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN && !isPatrolling())
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
+    }
+
+    /** Tests: brings its perch cycle due now. */
+    public void perchDueNow() {
+        nextPerchAt = Math.max(1, level().getGameTime());
+    }
+
+    /** Fired by the strafe each tick it holds its line on a player before spitting: breath gathers at its jaws, and
+     *  the first tick of a new line growls, so the fireball is never a surprise. */
+    public void aimingFireball(int charge, boolean newLine) {
+        if (!(level() instanceof ServerLevel server)) return;
+        if (newLine && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 1.6F);
+        if (charge % 3 == 0)
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 6, 0.4, 0.3, 0.4, 0.005);
     }
 
     /** Sits and curls up now, where it is (tests and the client tour); it stays down while no player is near. */
@@ -350,11 +500,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
      * off. Vanilla would circle the empty Eyrie forever.
      */
     private void restCycle() {
+        scanDomain();
         BlockPos o = getFightOrigin();
         double r = EndOverhaulConfig.dragonWakeRadius();
         boolean near = !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(r, 128, r),
                 p -> p.isAlive() && !p.isSpectator()).isEmpty();
         aloneTicks = near ? 0 : aloneTicks + 20;
+        perchWatched = near;
         var phases = getPhaseManager();
         var phase = phases.getCurrentPhase().getPhase();
         if (waking > 0) {
@@ -371,8 +523,401 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             return;
         }
         if (near || aloneTicks < EndOverhaulConfig.dragonRestAfter()) return;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
-        else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) entityData.set(RESTING, true);
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
+            // a patrol flying, or due with someone in the domain to fly it over, comes first; it rests after
+            if (!isPatrolling() && !patrolWanted() && plannedPatrol.isEmpty()) phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
+        } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) entityData.set(RESTING, true);
+    }
+
+    /** Server: the patrol loop it is flying (empty when not), the waypoint it heads for, and when it gives up on it. */
+    private List<Vec3> patrol = List.of();
+    private int patrolIndex;
+    private long patrolGivesUpAt;
+    /** Server: game time its next patrol is due (0 = not yet scheduled). */
+    private long nextPatrolAt;
+    /** Server: a patrol just ended, so the holding pattern drops the far waypoint it was steering for. */
+    private boolean patrolReset;
+    /** Server: game time it last replanted a Chain Post. */
+    private long replantedAt = Long.MIN_VALUE / 2;
+    /** Server: game time its last look for a post to replant found none it could. */
+    private long replantTriedAt = Long.MIN_VALUE / 2;
+    /** Server, refreshed each second by the rest cycle: a player stands in its domain; a player stands in its Roost. */
+    private boolean domainWatched, roostOccupied;
+    /** Server, refreshed each second by the rest cycle: a player within {@code dragon.wakeRadius} of its perch. */
+    private boolean perchWatched;
+    /** Horizontal distance at which a patrol waypoint counts as reached. */
+    private static final double WAYPOINT_REACHED = 24.0;
+
+    private void scanDomain() {
+        domainWatched = false;
+        roostOccupied = false;
+        if (!(level() instanceof ServerLevel server) || server.dimension() != Level.END) return;
+        BlockPos o = getFightOrigin();
+        int roost = EndOverhaulConfig.roostRadius();
+        for (net.minecraft.server.level.ServerPlayer p : server.players()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            if (DragonArena.inRoost(p.getX(), p.getZ(), o.getX(), o.getZ(), roost)) roostOccupied = true;
+            Cluster c = Domains.activeAt(server, p.getX(), p.getZ());
+            if (c != null && c.cell().equals(cell)) domainWatched = true;
+        }
+    }
+
+    /** Tests: who the last scan saw (the game-test world is not the End, so nothing is ever seen there). */
+    public void setWatched(boolean domain, boolean roost) {
+        domainWatched = domain;
+        roostOccupied = roost;
+    }
+
+    public boolean isPatrolling() {
+        return !patrol.isEmpty();
+    }
+
+    /** Where its patrol flies now, or null: the holding pattern steers here instead of its circle (DragonHoldingPatternMixin). */
+    @org.jetbrains.annotations.Nullable
+    public Vec3 patrolTarget() {
+        return patrol.isEmpty() ? null : patrol.get(patrolIndex);
+    }
+
+    /** True once after a patrol ends: the holding pattern forgets its target and finds its circle again. */
+    public boolean takePatrolReset() {
+        boolean r = patrolReset;
+        patrolReset = false;
+        return r;
+    }
+
+    /** Tests: makes its last replant {@code ticks} older (as if it had happened that much earlier). */
+    public void ageReplant(int ticks) {
+        replantedAt -= ticks;
+    }
+
+    /** Whether it replanted a Chain Post within the last {@code ticks}. */
+    public boolean replantedWithin(int ticks) {
+        long now = level().getGameTime();
+        return now >= replantedAt && now - replantedAt < ticks;
+    }
+
+    private boolean patrolDue() {
+        return EndOverhaulConfig.dragonPatrol() && nextPatrolAt != 0 && level().getGameTime() >= nextPatrolAt;
+    }
+
+    /** A patrol is due and there is someone in its domain to fly it over, and no one in its Roost or within {@code dragon.wakeRadius} of its perch. */
+    private boolean patrolWanted() {
+        return patrolDue() && domainWatched && !roostOccupied && !perchWatched;
+    }
+
+    /** Tests: brings its next patrol due now. */
+    public void patrolDueNow() {
+        nextPatrolAt = Math.max(1, level().getGameTime());
+    }
+
+    private void schedulePatrol() {
+        nextPatrolAt = level().getGameTime() + DragonFlight.perchDelay(EndOverhaulConfig.dragonPatrolMin(), EndOverhaulConfig.dragonPatrolMax(), getRandom().nextDouble());
+    }
+
+    /** Whether it may fly, or keep flying, a patrol: awake, circling, not winding up, unhurt lately, the Roost empty. */
+    private boolean mayPatrol() {
+        return EndOverhaulConfig.dragonPatrol() && !entityData.get(RESTING) && windupLeft == 0 && waking == 0 && lastHurtByPlayerTime == 0
+                && !roostOccupied && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN;
+    }
+
+    /**
+     * Sets off round {@code waypoints}; false (and nothing changes) if it may not patrol now or there is nowhere to go.
+     * A loop that ends far out gets a last leg home to the nearest node of its outer ring, so it finds its circle there.
+     */
+    public boolean startPatrol(List<Vec3> waypoints) {
+        if (waypoints.isEmpty() || !mayPatrol()) return false;
+        List<Vec3> route = new java.util.ArrayList<>(waypoints);
+        Vec3 last = route.get(route.size() - 1);
+        BlockPos o = getFightOrigin();
+        if (Math.hypot(last.x - o.getX(), last.z - o.getZ()) > HOME_RING) {
+            Vec3 home = homeNode(last.x, last.z);
+            route.add(new Vec3(home.x, Math.max(last.y, home.y), home.z));
+        }
+        patrol = List.copyOf(route);
+        patrolIndex = 0;
+        patrolGivesUpAt = level().getGameTime() + EndOverhaulConfig.dragonPatrolMaxTicks();
+        return true;
+    }
+
+    /** Ends a patrol (come round, cut short, or given up): it returns to its circle and the next one is scheduled. */
+    public void endPatrol() {
+        if (patrol.isEmpty()) return;
+        patrol = List.of();
+        patrolIndex = 0;
+        patrolReset = true;
+        schedulePatrol();
+    }
+
+    /** Whether it is on its patrol's last leg, the flight home to its circle. */
+    public boolean flyingHome() {
+        return !patrol.isEmpty() && patrolIndex >= patrol.size() - 1;
+    }
+
+    /** A patrol that ends farther than this from the perch gets a leg home to its outer ring (vanilla's 60-block ring, with slack). */
+    private static final double HOME_RING = 80.0;
+
+    /**
+     * The outer-ring flight node (vanilla's ring of 60) nearest End (x, z), {@code dragon.patrolHeight} above it:
+     * where a patrol hands back to the holding pattern, close enough that vanilla's next target is never out of reach
+     * (beyond 150 blocks it would pick a new one, and roll a landing or a strafe, every tick).
+     */
+    public Vec3 homeNode(double x, double z) {
+        findClosestNode(); // builds the nodes
+        Node[] nodes = ((EnderDragonAccessor) this).endoverhaul$nodes();
+        Node best = nodes[0];
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < 12; i++) {
+            double d = Math.pow(nodes[i].x - x, 2) + Math.pow(nodes[i].z - z, 2);
+            if (d < bestD) {
+                bestD = d;
+                best = nodes[i];
+            }
+        }
+        return new Vec3(best.x, best.y + EndOverhaulConfig.dragonPatrolHeight(), best.z);
+    }
+
+    /** Server: the patrol planned while it rested, flown once it has taken off and circles (empty when none). */
+    private List<Vec3> plannedPatrol = List.of();
+    /** Tests: plans in place of {@link #planPatrol(ServerLevel)} (the game-test world has no domain to plan over). */
+    @org.jetbrains.annotations.Nullable
+    private java.util.function.Function<ServerLevel, List<Vec3>> planner;
+
+    public void setPatrolPlanner(@org.jetbrains.annotations.Nullable java.util.function.Function<ServerLevel, List<Vec3>> planner) {
+        this.planner = planner;
+    }
+
+    private List<Vec3> plan(ServerLevel server) {
+        return planner != null ? planner.apply(server) : planPatrol(server);
+    }
+
+    /** Whether chunks at End (x, z) tick: it never flies on into land that does not (it would hang there until fetched). */
+    private static boolean ticks(ServerLevel server, double x, double y, double z) {
+        return server.isPositionEntityTicking(BlockPos.containing(x, y, z));
+    }
+
+    /**
+     * Its patrol (docs/05, "it patrols and perches on a cycle"): every {@code dragon.patrolEveryMin..Max} ticks, with a
+     * player in its domain and none in its Roost or near its perch, it flies a loop of {@code dragon.patrolWaypoints}
+     * points {@code dragon.patrolRadiusMin..Max} out from its perch (inside the domain, above the ground), then a leg
+     * home to its outer ring, where it finds its circle again (and goes back to rest if no one is near). A resting
+     * dragon plans the loop first and rises for it only if there is somewhere to fly. Anything that draws it into the
+     * fight cuts the loop short: a player in the Roost or hitting it, a strafe, a charge, a landing. Land that does not
+     * tick ahead of it, or running out of time, sends it home early; on the way home either ends the patrol.
+     */
+    private void patrolTick() {
+        if (!(level() instanceof ServerLevel server)) return;
+        long now = server.getGameTime();
+        if (nextPatrolAt == 0) schedulePatrol();
+        if (isPatrolling()) {
+            if (!mayPatrol()) {
+                endPatrol();
+                return;
+            }
+            Vec3 t = patrol.get(patrolIndex);
+            double dx = t.x - getX(), dz = t.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+            if (d < WAYPOINT_REACHED) {
+                if (++patrolIndex >= patrol.size()) endPatrol();
+                return;
+            }
+            boolean cut = now >= patrolGivesUpAt;
+            if (!cut && tickCount % 10 == 0) {
+                Vec3 v = getDeltaMovement();
+                cut = !ticks(server, getX(), getY(), getZ()) || !ticks(server, getX() + v.x * 20, getY(), getZ() + v.z * 20)
+                        || !ticks(server, getX() + dx / d * 32, getY(), getZ() + dz / d * 32);
+            }
+            if (!cut) return;
+            if (flyingHome()) {
+                endPatrol();
+            } else {
+                // straight home from here, no lower than it flies now (the planned home leg started elsewhere)
+                Vec3 home = patrol.get(patrol.size() - 1);
+                patrol = List.of(new Vec3(home.x, Math.max(home.y, getY()), home.z));
+                patrolIndex = 0;
+                patrolGivesUpAt = now + EndOverhaulConfig.dragonPatrolMaxTicks();
+            }
+            return;
+        }
+        if (tickCount % 20 != 0) return;
+        if (!patrolWanted()) {
+            plannedPatrol = List.of();
+            return;
+        }
+        var phase = getPhaseManager().getCurrentPhase().getPhase();
+        if (entityData.get(RESTING) && phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            // it plans its rounds before it rises: with nowhere to fly it sleeps on until the next is due
+            List<Vec3> planned = plan(server);
+            if (planned.isEmpty()) {
+                schedulePatrol();
+                return;
+            }
+            plannedPatrol = planned;
+            // it rises from its rest to fly its rounds, quietly: no roar, that greets an intruder
+            entityData.set(RESTING, false);
+            getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF);
+            return;
+        }
+        if (!mayPatrol()) return;
+        List<Vec3> route = plannedPatrol.isEmpty() ? plan(server) : plannedPatrol;
+        plannedPatrol = List.of();
+        if (!startPatrol(route)) schedulePatrol(); // nowhere to fly now: try again next cycle
+    }
+
+    /**
+     * A patrol loop round its perch: {@code dragon.patrolWaypoints} points on a ring {@code dragon.patrolRadiusMin..Max}
+     * out, starting on its own side of the perch and turning either way, kept {@code dragon.patrolMargin} inside its
+     * domain, then a leg home to the nearest node of its outer ring. Only points in its own living domain, in chunks
+     * that tick, are kept, and only as one unbroken run round the ring; the ground is sampled every
+     * {@link #LEG_SAMPLE} blocks along each leg (in loaded chunks only: a leg over land that is not is cut, with the
+     * rest of the loop after it), and each waypoint flies {@code dragon.patrolHeight} above the highest ground on the
+     * legs into and out of it. Empty when there is nowhere to fly.
+     */
+    public List<Vec3> planPatrol(ServerLevel end) {
+        return planPatrol(end, end::isPositionEntityTicking);
+    }
+
+    /** Blocks between ground samples along a patrol leg. */
+    private static final double LEG_SAMPLE = 12.0;
+
+    /** As {@link #planPatrol(ServerLevel)}, keeping only waypoints where {@code live} holds (tests: loaded rather than ticking). */
+    public List<Vec3> planPatrol(ServerLevel end, java.util.function.Predicate<BlockPos> live) {
+        return planPatrol(end, live,
+                DragonFlight.patrolRadius(EndOverhaulConfig.dragonPatrolRadiusMin(), EndOverhaulConfig.dragonPatrolRadiusMax(), getRandom().nextDouble()));
+    }
+
+    /** As {@link #planPatrol(ServerLevel, java.util.function.Predicate)}, on a loop {@code radius} out (tests). */
+    public List<Vec3> planPatrol(ServerLevel end, java.util.function.Predicate<BlockPos> live, double radius) {
+        var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(end.getServer());
+        Cluster c = lattice.cluster(cell);
+        int[] domain = Domains.layerOf(end, c);
+        BlockPos o = getFightOrigin();
+        double start = Math.atan2(getZ() - o.getZ(), getX() - o.getX());
+        double[][] ring = DragonFlight.patrolRing(o.getX(), o.getZ(), radius, EndOverhaulConfig.dragonPatrolWaypoints(), start, getRandom().nextBoolean(),
+                domain[0], domain[1], domain[2], EndOverhaulConfig.dragonPatrolMargin());
+        boolean[] kept = new boolean[ring.length];
+        for (int i = 0; i < ring.length; i++) {
+            BlockPos at = BlockPos.containing(ring[i][0], o.getY(), ring[i][1]);
+            if (!end.hasChunk(at.getX() >> 4, at.getZ() >> 4) || !live.test(at)) continue;
+            Cluster here = Domains.activeAt(end, ring[i][0], ring[i][1]);
+            kept[i] = here != null && here.cell().equals(cell); // where domains meet, the edge is not a circle
+        }
+        int[] run = DragonFlight.contiguousRun(kept);
+        if (run == null) return List.of(); // kept points in pieces: the legs between would cross land it may not fly over
+        // the run's waypoints, up to the first whose leg in crosses land not loaded
+        List<double[]> pts = new java.util.ArrayList<>();
+        List<Integer> legIn = new java.util.ArrayList<>();
+        double fx = getX(), fz = getZ();
+        for (int k = 0; k < run[1]; k++) {
+            double[] p = ring[(run[0] + k) % ring.length];
+            int g = legGround(end, live, fx, fz, p[0], p[1]);
+            if (g == Integer.MIN_VALUE) break;
+            pts.add(p);
+            legIn.add(g);
+            fx = p[0];
+            fz = p[1];
+        }
+        // the leg home from the last waypoint; if it cannot be flown, the loop ends a waypoint sooner
+        while (!pts.isEmpty()) {
+            double[] last = pts.get(pts.size() - 1);
+            Vec3 home = homeNode(last[0], last[1]);
+            int g = legGround(end, live, last[0], last[1], home.x, home.z);
+            if (g != Integer.MIN_VALUE) {
+                int height = EndOverhaulConfig.dragonPatrolHeight();
+                List<Vec3> out = new java.util.ArrayList<>();
+                for (int i = 0; i < pts.size(); i++) {
+                    int ground = Math.max(legIn.get(i), i + 1 < pts.size() ? legIn.get(i + 1) : g);
+                    out.add(new Vec3(pts.get(i)[0], Math.max(ground, o.getY()) + height, pts.get(i)[1]));
+                }
+                out.add(new Vec3(home.x, Math.max(Math.max(g, o.getY()) + height, home.y), home.z));
+                return out;
+            }
+            pts.remove(pts.size() - 1);
+            legIn.remove(legIn.size() - 1);
+        }
+        return List.of();
+    }
+
+    /**
+     * The highest ground (MOTION_BLOCKING_NO_LEAVES) under the leg from (x0, z0) to (x1, z1), sampled every
+     * {@link #LEG_SAMPLE} blocks; {@link Integer#MIN_VALUE} if any sample lies in a chunk that is not loaded (never loads one) or
+     * where {@code live} fails.
+     */
+    private int legGround(ServerLevel end, java.util.function.Predicate<BlockPos> live, double x0, double z0, double x1, double z1) {
+        int top = end.getMinBuildHeight();
+        int y = getFightOrigin().getY();
+        for (double[] s : DragonFlight.legSamples(x0, z0, x1, z1, LEG_SAMPLE)) {
+            int x = Mth.floor(s[0]), z = Mth.floor(s[1]);
+            if (!end.hasChunk(x >> 4, z >> 4) || !live.test(new BlockPos(x, y, z))) return Integer.MIN_VALUE;
+            top = Math.max(top, end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+        }
+        return top;
+    }
+
+    /**
+     * Replanting in person (docs/04, "free to fly in, until the dragon replants them"): flying over its own living
+     * domain, it gives the nearest chunk within {@code dragon.replantReach} that lost its Chain Post a new one, breath
+     * streaming down from its jaws to the post with a ring of iron. At most one every {@code dragon.replantInterval}
+     * ticks, and a look that finds nothing to replant waits {@code dragon.replantRetry} ticks for the next (both
+     * checked by the caller). None at all while {@code domain.postReplantInterval} is 0. Returns the post, or null.
+     */
+    @org.jetbrains.annotations.Nullable
+    public BlockPos replantBelow(ServerLevel end) {
+        if (getPhaseManager().getCurrentPhase().isSitting()) return null;
+        int reach = EndOverhaulConfig.dragonReplantReach();
+        if (reach <= 0 || EndOverhaulConfig.postReplantInterval() <= 0) return null; // replanting is off, for the dragon too
+        Cluster c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || !c.cell().equals(cell)) return null;
+        List<net.minecraft.world.level.ChunkPos> lost = new java.util.ArrayList<>();
+        int bx = getBlockX(), bz = getBlockZ();
+        for (int cx = (bx - reach) >> 4; cx <= (bx + reach) >> 4; cx++)
+            for (int cz = (bz - reach) >> 4; cz <= (bz + reach) >> 4; cz++) {
+                // the chunk's nearest column within reach
+                int nx = Mth.clamp(bx, cx << 4, (cx << 4) + 15) - bx, nz = Mth.clamp(bz, cz << 4, (cz << 4) + 15) - bz;
+                if (nx * nx + nz * nz <= reach * reach && PostReplant.lostPost(end, c, cx, cz)) lost.add(new net.minecraft.world.level.ChunkPos(cx, cz));
+            }
+        lost.sort(java.util.Comparator.comparingDouble(ch -> Math.pow(ch.getMiddleBlockX() - getX(), 2) + Math.pow(ch.getMiddleBlockZ() - getZ(), 2)));
+        for (var chunk : lost) {
+            BlockPos post = PostReplant.plant(end, chunk);
+            if (post == null) continue;
+            replantedAt = end.getGameTime();
+            replantCue(end, post);
+            return post;
+        }
+        return null;
+    }
+
+    /** Breath streams from its jaws down to the new post, and the post rings as it is driven in. */
+    private void replantCue(ServerLevel end, BlockPos post) {
+        Vec3 from = new Vec3(head.getX(), head.getY(0.5), head.getZ()), to = Vec3.atCenterOf(post);
+        int steps = Mth.clamp((int) (from.distanceTo(to) / 1.5), 8, 64);
+        for (net.minecraft.server.level.ServerPlayer p : end.players()) {
+            if (p.distanceToSqr(to) > 160 * 160) continue;
+            for (int i = 0; i <= steps; i++) {
+                Vec3 at = from.lerp(to, i / (double) steps);
+                end.sendParticles(p, net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, true, at.x, at.y, at.z, 2, 0.15, 0.15, 0.15, 0.0);
+            }
+            end.sendParticles(p, net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, true, to.x, to.y, to.z, 24, 0.5, 0.8, 0.5, 0.02);
+        }
+        end.playSound(null, post, net.minecraft.sounds.SoundEvents.ANVIL_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 0.6F, 0.5F);
+        end.playSound(null, post, net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.5F);
+    }
+
+    /**
+     * Its routes thicken with breath (docs/05): flying over its own living domain it leaves a breath cloud on the
+     * ground behind it, unless {@code dragon.breathTrailMaxNearby} already hang within {@code dragon.breathTrailRadius}.
+     */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.entity.AreaEffectCloud trailBreath(ServerLevel end) {
+        if (getPhaseManager().getCurrentPhase().isSitting() || windupLeft > 0) return null;
+        Cluster c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || !c.cell().equals(cell)) return null;
+        Vec3 v = getDeltaMovement();
+        double h = Math.sqrt(v.x * v.x + v.z * v.z);
+        double x = getX(), z = getZ();
+        if (h > 1.0E-3) {
+            x -= v.x / h * 10.0;
+            z -= v.z / h * 10.0;
+        }
+        return Breath.trail(end, Mth.floor(x), Mth.floor(z), EndOverhaulConfig.breathTrailRadius(), EndOverhaulConfig.breathTrailMaxNearby());
     }
 
     /** Flying over the Roost, the dragon trails XP: standing in the most dangerous part of the domain is paid for. */
@@ -402,6 +947,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
+        if (windupLeft > 0 && windupTarget != null) {
+            tag.putInt("WindupLeft", windupLeft);
+            tag.putDouble("WindupFloor", windupFloor);
+            tag.putDouble("WindupX", windupTarget.x);
+            tag.putDouble("WindupY", windupTarget.y);
+            tag.putDouble("WindupZ", windupTarget.z);
+        }
     }
 
     @Override
@@ -414,6 +966,16 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);
             aloneTicks = EndOverhaulConfig.dragonRestAfter();
+        }
+        // Saved mid wind-up (vanilla saves the HOVERING phase): pick the wind-up up where it was, or vanilla's hover
+        // would hold it in the air for good.
+        if (tag.getInt("WindupLeft") > 0) {
+            windupLeft = tag.getInt("WindupLeft");
+            windupFloor = tag.getDouble("WindupFloor");
+            windupTarget = new net.minecraft.world.phys.Vec3(tag.getDouble("WindupX"), tag.getDouble("WindupY"), tag.getDouble("WindupZ"));
+            entityData.set(WINDUP, true);
+        } else if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) {
+            getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
         }
     }
 }

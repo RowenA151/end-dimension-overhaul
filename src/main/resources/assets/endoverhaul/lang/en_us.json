@@ -579,5 +579,8 @@
   "subtitles.endoverhaul.entity.seam_crawler.ambient": "Seam Crawler clicks",
   "subtitles.endoverhaul.entity.seam_crawler.hurt": "Seam Crawler hurts",
   "subtitles.endoverhaul.entity.seam_crawler.death": "Seam Crawler dies",
-  "subtitles.endoverhaul.entity.seam_crawler.drop": "Seam Crawler drops"
+  "subtitles.endoverhaul.entity.seam_crawler.drop": "Seam Crawler drops",
+  "block.endoverhaul.wyrm_egg": "Wyrm Egg",
+  "tooltip.endoverhaul.wyrm_egg": "Hatches into Wyrms only in the End, inside a living domain or a Heart's zone",
+  "info.endoverhaul.wyrm_egg": "Wyrms are never bred by hand. When two adult Wyrms share a large chorus tree in an old living domain (one that has stood for days), they lay an egg in its crown. The egg cracks over about a day while it lies in the End inside a living domain or a Heart's zone, and hatches one or two small hatchlings, which coil round the tree for a day before they grow up and join the adults. A tree with hatchlings marks a healthy, old domain. Breaking an egg gives nothing; Silk Touch moves it, but it hatches only in the End, inside a living domain or a Heart's zone."
 }
