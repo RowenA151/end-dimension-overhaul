@@ -2112,6 +2112,9 @@ public final class SmokeTest {
                             hi = y;
                         }
                     if (hi < 40) continue;
+                    // A structure built on the island (an obsidian pillar's foot, a ruin floor) replaces its top end
+                    // stone: the roof is measured to the highest solid block sitting on the island, not to end stone.
+                    while (chunk.getBlockState(m.setY(hi + 1)).isSolidRender(chunk, m)) hi++;
                     cols++;
                     boolean any = false;
                     for (int y = lo + 1; y < hi; y++) {
