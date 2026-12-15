@@ -45,17 +45,18 @@ ${tb(['Change','Status'],[
 ['<b>Grove haze lifts.</b> The Chorus Grove haze that covered every Eyrie stays near the ground and fades out 24 blocks up.',st('Built')],
 ['<b>Fuller islands.</b> Small and ragged debris, stepping-stone islands from the Eyrie to each satellite, floating islets over the void.',st('Built')],
 ['<b>The Lattice in seconds.</b> Trips take seconds, not a minute (about 13 s to a typical gate), with hum, chime and crouch sound cues and no HUD. Hold crouch for 3 s to leave by the gate you came in.',st('Built')],
-['<b>Clearer Lattice exit.</b> Making it easier to read which light is your way out and when the crouch exit is filling.',st('In progress')],
+['<b>Aim at any star of a gate.</b> Look anywhere on a gate’s constellation, pitch included, to lock it. Gates are ringed so they read apart from plain stars, and a locked gate flares and chimes.',st('Built')],
 ['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('Built')],
-['<b>Cities stay off the Eyrie.</b> Domain End Cities generate only near the domain’s outer edge, in an amethyst style.',st('In progress')],
+['<b>Cities stay off the Eyrie.</b> End Cities start only on a satellite island at a domain’s outer edge, never on the Eyrie. Living Domain Cities are dressed in amethyst, which crumbles when the city decays.',st('Built')],
 ['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
 ['<b>A full-size End portal</b> in the Eyrie arena.',st('Planned')],
 ['<b>Relays and the ender chest.</b> The Relay becomes its own store of single items, read from a new panel on the ender chest screen.',st('Planned')],
 ['<b>Void Drifter rework</b>, ridden like a large mount, and a stranger void-tear floor.',st('Planned')],
 ['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
-['<b>Feeding sculk.</b> A bottle of First Liquid grows a patch of sculk, fuel for the XP Altar.',st('Planned')],
+['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, fuel for that altar only.',st('Planned')],
+['<b>A breath layer you can see.</b> Two soft violet cloud sheets at the tide height over every living domain, seen from below and above. Grazers rise to graze it for long stretches, then rest packed at a nest.',st('Built')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
-['<b>The sky through a spyglass.</b> Constellations no longer bunch; the plain spyglass reads the sky too; works with Spyglass Improvements.',st('In progress')]])}`},
+['<b>The sky through a spyglass.</b> Lattice Gates spread up the sky by distance instead of bunching on the horizon, lights stay points through any spyglass, and Spyglass Improvements’ hotkey raises the Amethyst Spyglass.',st('Built')]])}`},
 {ch:'new', title:'What’s new', html:`
 ${pfig('changes','The playtest changes in 3D. Pick one: the reworked Eyrie, where cities may stand, the Drifter rework, and leaving the Lattice.')}`},
 {ch:'new', title:'The Relay and the ender chest', html:`
@@ -561,7 +562,7 @@ ${tb(['Farm','Output','Needs'],[
 <p class="lede">Rowen (Dec 15): the First don’t have potions or the things to use them. Their lands run on XP. The Wastes need more creatures, stranger ones, and rougher ground.</p>
 <ul>
 <li><b>No potions in First villages.</b> The Tender role becomes the Gatherer ${st('Planned')}.</li>
-<li><b>XP is their economy.</b> The well already takes Bottles o’ Enchanting for First Liquid. The Mender charges levels; the Gatherer and the Onlooker make XP something you see moving through the Wastes.</li>
+<li><b>XP is their economy.</b> The well already takes Bottles o’ Enchanting for First Liquid. The Mender takes First Liquid; the Gatherer and the Onlooker make XP something you see moving through the Wastes.</li>
 <li>First Liquid stays: it is their own substance, not a potion.</li>
 </ul>
 <h3>Where the End Brewer goes ${st('Planned')}</h3>
@@ -592,16 +593,16 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end st
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
 {ch:'wastes', title:'The Lith', html:`
 <h3>The Lith: a ferry you can schedule ${st('Planned')}</h3>
-${blk('worn-end-stone','Lith Mooring','Planned','A post of Worn End Stone around a Lodestone, on an island within 128 blocks of a lane. Use a Lodestone Compass linked to a Mooring on a Lith and its far end moves there (lanes up to 256 blocks). Ring a bell at a Mooring to call it.')}
+${blk('worn-end-stone','Lith Mooring','Planned','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
 ${blk('portal','Timetable by redstone','Planned','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
 ${blk('dragon-scale','Killable','Planned','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
 ['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with Drift Crystal shards'],['Pooled','A void-tear pool on top where Drifters surface'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
-<p class="small">Eight drafted; Rowen asked for 5 to 10, count to settle. One GeckoLib body with each variant’s top and underside as bone groups. Anyone can retarget a wild Lith; the public preset locks it to the first Mooring pair.</p>`},
+<p class="small">Eight drafted; Rowen asked for 5 to 10, count to settle. One GeckoLib body with each variant’s top and underside as bone groups. Nobody owns a Lith. On a public server a Mooring belongs to whoever placed it: only they can point a Lith at it or hold it with redstone.</p>`},
 {ch:'wastes', title:'Sculk and village buildings', html:`
 <h3>First Liquid makes sculk ${st('Planned')}</h3>
-<p>The XP Altar repairs a Broken Rift Gate with levels and eight sculk blocks, and today runs dry. Rowen’s idea: sculk is First residue, so use a bottle of First Liquid on stone, deepslate, dirt or end stone and it grows a patch of up to 8 sculk with veins at the edges. One bottle, one repair’s fuel, in any dimension. The loop is all XP: Bottles o’ Enchanting to the well, First Liquid back, sculk at the altar, a repair paid in levels.</p>
+<p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
 <h3>First villages get buildings ${st('Planned')}</h3>
 <p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone pointing to the nearest Lattice Gate or tear, and Lattice Gates inside villages and camps. No beds, farms or doors, since the First phase. Sculk veins run along their paths.</p>`},
@@ -629,7 +630,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 <ul>
 <li><b>Shape:</b> tall narrow fissures and a few rounded chambers. No lava, no water. Small void-tear pools in the deepest chambers.</li>
 <li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No new ore, on purpose.</li>
-<li><b>Old First carvings</b> on the deepest walls: lore only, no sculk, so the First stay the only sculk growers.</li>
+<li><b>Old First carvings</b> on the deepest walls: lore only, no sculk, so sculk comes only from the First (their trails, and First Liquid poured at an altar).</li>
 <li><b>Seam Crawlers</b> on the walls, hatched from Crawler Sacs in the dark. Light a cave with froglights and it is safe.</li>
 </ul>
 <p class="small">Built as noise caves in the island density function, after the island generator work, so they stay thread-safe and can see how thick an island is.</p>`},
@@ -646,7 +647,7 @@ ${tb(['Vault','Where','How it opens','Status'],[
 <h3>The Guarded Vault</h3>
 <p>Vanilla vault art with chains across its face. At world gen it records the hostile mobs placed near it. While any lives, a click only rattles the chains. When the last dies, the chains fall and it opens once per player, by hand, and stays open for later players. A guard that sheds into a Shellless still counts; one that leaves any other way stops counting, so no vault stays sealed for good. Shulker Shells go back to boxes and Rift Gates.</p>
 <h3>The Custodian ${st('Proposed')}</h3>
-<p>Not a boss (Rowen isn’t keen on boss fights): a high-level guard in the top room of the tallest tower, beside the top vault. Its shells stay closed and tough while it walks and open when it fires, which is when to hit it. Killed once per city; then the top vault opens once for each player. When the domain dies it crumbles and its vault becomes a Cracked Vault.</p>`},
+<p>Not a boss (Rowen isn’t keen on boss fights): a high-level guard in the top room of the tallest tower, beside the top vault. Its shells stay closed and tough while it walks and open when it fires, which is when to hit it. Killed once per city; then the top vault opens once for each player. When the domain dies it crumbles, and the city’s Guarded Vaults, the top one included, turn into Cracked Vaults that open by hand (new work: today’s runtime decay leaves vaults as they are), so no vault is left sealed in a dead city.</p>`},
 {ch:'vaults', title:'Vaults in 3D', html:`
 ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custodian on its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
 {ch:'gear', title:'End gear: Overcharge', html:`
@@ -695,7 +696,7 @@ ${ent('endermite','Endermite','Vanilla, changed · Hostile','Built','Feeds on tr
 
 {ch:'bestiary', title:'Sphere 3 · The Dragon Domain', html:`
 <h3>Sphere 3 · The Dragon Domain</h3>
-${ent('grazer','Breath Grazer','Creature · Passive','Built','Slow, mouth always open, filtering breath. A herd exhales more than it takes in: the clearest argument for leaving a dragon alive. Breed with breath, leash it, bottle concentrated breath from it.','Concentrated breath, worth several bottles.')}
+${ent('grazer','Breath Grazer','Creature · Passive','Built','Slow, mouth always open, filtering breath. A herd exhales more than it takes in: the clearest argument for leaving a dragon alive. Herds rise to graze the breath layer for long stretches, then rest packed at a nest. Breed with breath, leash it, bottle concentrated breath from it.','Concentrated breath, worth several bottles.')}
 ${ent('wyrm','Wyrm','Creature · Conditional','Built','Wingless lesser draconics drifting at mid-height. Too close and they puff breath and reposition. They shed scales that become Phantom Membrane.','Phantom Membrane on kill, which ends the renewable source.')}
 ${ent('shadow','Wyrm-shadow Phantom','Phantom variant · Hostile','Built','Shadows cast by Wyrms; no insomnia needed. Weaker swoops. Tamed cats keep them away.','Phantom Membrane, reduced.')}
 ${ent('shellless','Shellless Shulker','Shulker variant · Hostile','Built','What a shulker becomes when space stops being reliable. Faster, no levitation bullet. Decaying Cities will place them, beside shelled shulkers with cracked shells (in progress).','Cracked Shulker Shell; two make a whole one.')}
@@ -723,7 +724,7 @@ ${ent('custodian','The Custodian','Construct · City elite, not a boss','Propose
 <p>One model, one entity; the role shows in markings, posture and what the First carries, and Jade names it. ${st('Planned')}</p>
 ${tb(['Role','Look','What changes for you'],[
 ['<b>Wellkeeper</b>','Tallest, carries a bowl of First Liquid','Offerings only count while it stands at the well. If it dies or turns Aberrant, the well is quiet for a day'],
-['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs a Broken Rift Gate for the altar’s level cost, paid with one bottle of First Liquid instead of eight sculk'],
+['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs a Broken Rift Gate for one bottle of First Liquid instead of the altar’s eight sculk: the same price as seeping sculk at an altar, paid at the village'],
 ['<b>Gatherer</b>','Stooped, a green shimmer of XP orbs at its hands','Carries stray XP orbs about to expire (never near a player, never death drops) to the well; halves the well’s Bottle o’ Enchanting cooldown'],
 ['<b>Wayfinder</b>','Thin, restless, faces outward','Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate'],
 ['<b>Mourner</b>','Dark-marked, stands apart','Leads the hunt when an Aberrant appears'],
@@ -823,7 +824,7 @@ ${tb(['Mod','What it gets','Status'],[
 ['<b>Jade</b>','Portal pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill level, Overcharge uses',st('Built')+' '+st('Planned')],
 ['<b>JEI</b> and <b>REI</b>','Every recipe (wood set, bale, charcoal, bone meal, Worn End Stone, Suspended stone) and info pages for drops, creatures, Guarded Vaults and both enchantments',st('Planned')],
 ['<b>Creative tab</b>','Everything the mod adds, grouped by biome',st('Planned')],
-['<b>Spyglass Improvements</b>','Its zoom levels and spyglass hotkey still show the sky network, with the Amethyst Spyglass and the plain one',st('In progress')],
+['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass, and its zoom levels still show the sky network, with the Amethyst Spyglass and the plain one',st('Built')],
 ['<b>Aileron</b>','The Dragonwing Elytra works with its flight physics, Cloudskipper and Smokestack, and campfire launches',st('Later')],
 ['<b>Quark</b>','Check its End content, chorus, shulker and endermite tweaks and End generation against ours',st('Later')],
 ['<b>Create</b>','Processing recipes for our materials (crushing, milling, mixing) and mob-drop automation',st('Later')],
@@ -845,7 +846,8 @@ ${tb(['Mod','What it gets','Status'],[
 {ch:'build', title:'What comes next', html:`
 <h2>Next: the playtest, then the living End</h2>
 ${tb(['Step','Status'],[
-['Playtest batch: fog, Eyrie Dragon, cities at the edge, sky lights, Roost hill, full portal, Relay redesign, Drifter rework',st('In progress')],
+['Playtest batch, done: fog, Eyrie Dragon, cities at the edge in amethyst, sky lights, Lattice aim, visible breath layer, Grazer nests',st('Built')],
+['Playtest batch, still to come: Roost hill, full portal, Relay redesign, Drifter rework',st('In progress')],
 ['Decaying cities keep shulkers, cracked or Shellless; caged Brewer on ships',st('In progress')],
 ['Guarded Vaults in Domain Cities',st('In progress')],
 ['Overcharge, Homing and Pinning',st('In progress')],
