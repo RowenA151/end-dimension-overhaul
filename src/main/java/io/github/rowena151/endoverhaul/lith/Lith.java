@@ -36,10 +36,15 @@ import net.minecraft.world.phys.Vec3;
  * where the lane's clock says it is every tick, and never saved in a chunk. It doesn't fight back; only a pickaxe
  * hurts it properly. Brought down mid-gap with riders aboard, it limps to the nearer end and crumbles there.
  */
-public class Lith extends Mob {
+public class Lith extends Mob implements software.bernie.geckolib.animatable.GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LANE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_GROWTH = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.FLOAT);
+    /** What its model shows: drifting its lane, docked at an end, or limping to an end to crumble. */
+    private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
+    public static final int DRIFTING = 0, DOCKED = 1, DYING = 2;
+    /** Ticks its crumble animation runs after it dies, before it is removed. */
+    private static final int DEATH_TICKS = 64;
     /** Ticks a full-grown regrown Lith takes to reach full size. */
     public static final long GROW_TICKS = 24000;
 
@@ -66,6 +71,47 @@ public class Lith extends Mob {
         b.define(DATA_VARIANT, 0);
         b.define(DATA_LANE, 0);
         b.define(DATA_GROWTH, 1.0F);
+        b.define(DATA_MODE, DRIFTING);
+    }
+
+    public int mode() {
+        return entityData.get(DATA_MODE);
+    }
+
+    private void setMode(int mode) {
+        if (mode() != mode) entityData.set(DATA_MODE, mode);
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "lith";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        // Its seams breathe whatever else it does; over that it drifts, settles against a shore, or crumbles.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"))));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
+            if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"));
+            if (mode() == DOCKED) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"));
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"));
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     public LithVariant variant() {
@@ -135,7 +181,7 @@ public class Lith extends Mob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel sl)) return;
+        if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling where it fell
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {
@@ -172,9 +218,11 @@ public class Lith extends Mob {
             }
             next = position().add(to.normalize().scale(step));
             lane.held = 0; // the lane's clock no longer matters to a dying Lith
+            setMode(DYING);
         } else {
             LithPath.At st = state(lane, now);
             next = lane.point(st.along());
+            setMode(st.dock() == LithPath.Dock.NONE ? DRIFTING : DOCKED);
             // Something built across the lane: it stops in front of it and waits. Not near the ends, where its box
             // always takes in a little of the shore it docks beside.
             boolean nearEnd = next.distanceTo(lane.a) < 4.5 || next.distanceTo(lane.b) < 4.5;
@@ -305,6 +353,7 @@ public class Lith extends Mob {
         boolean hit = super.hurt(source, amount);
         if (hit) {
             playSound(SoundEvents.STONE_HIT, 1.0F, 0.6F);
+            if (!isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
             if (lane != null) {
                 lane.health = getHealth();
                 LithLanes.get(sl).changed();
@@ -415,12 +464,6 @@ public class Lith extends Mob {
     @Override
     protected SoundEvent getDeathSound() {
         return SoundEvents.DEEPSLATE_BREAK;
-    }
-
-    @Override
-    protected void tickDeath() {
-        // Crumbles at once rather than tipping over.
-        if (!level().isClientSide && !isRemoved()) remove(RemovalReason.KILLED);
     }
 
     @Override
