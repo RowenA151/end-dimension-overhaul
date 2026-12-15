@@ -888,3 +888,12 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Lattice Gates get a First camp: two standing stones either side of the way through, and sculk on the island. (Villages themselves stay clear of gates, so the gate network is unchanged.)
 - The First's roles (Wellkeeper, Mender, Gatherer, Wayfinder) are still only places; the First don't yet take roles. Smoke checks each planned site is built with its role's mark and each shelter has a way in; the client tour has village stops.
 - Review: sites are measured from the ground's first air (they were a block too low, burying the doorways); a step of end stone brick leads up to each doorway where the ground falls away; Ender Relays keep 2 chunks clear of any chunk a village may start in, since villages now reach 16 blocks out.
+
+
+## 2026-12-15: a creative tab, JEI and REI (Rowen: "this NEEDS to support JEI + REI + Jade + Have a createive menu")
+- The mod has its own creative tab, "End Dimension Overhaul": every item in registration order, each Void Enchantment, and the End's potions as potion, splash, lingering, tipped arrow and Potion Clump. Items also stay in the vanilla tabs they fit. A game test checks every mod item is in it.
+- JEI and REI (both optional, compile-only): each End item with a mechanic gets an information page saying what it is for and where it comes from (`info.endoverhaul.<item>` in the lang file, 37 pages; compat/EndInfo is the shared list). Both keep their overlays off the ender chest's Relay panel. Checked in the client with JEI loaded (`-PwithJei` adds it to dev runs).
+- Crafting, smithing and brewing recipes already show in both viewers on their own (they are data recipes and vanilla brewing mixes). The End Brewer's one-ingredient brewing and the Ingestor's cultivation are explained on their pages, not as recipe categories; a category can come later if wanted.
+- Fixed on the way: the Ingestor spawn egg had no item model; the Tuning Fork tooltip said the gate holds the material (it goes in your other hand). The tab leaves out lone gate halves (Tether, Severed Tether, Broken Rift Gate) and the Well Heart; JEI lists each Void Enchantment and Potion Clump kind separately.
+- The Ingestor now accepts a Shelf Crystal as a seed, as the plan says (it was missing from the seed tag); its liquid turns pale teal.
+- Jade was already supported (compat/JadeCompat). EMI later.

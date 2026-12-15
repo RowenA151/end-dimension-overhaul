@@ -61,4 +61,25 @@ public final class FoundationGameTests {
         h.assertTrue(DomainRegistry.get(server).peek(new CellPos(1, 2)).state() == DomainState.SLAIN, "domain set failed");
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void theCreativeTabHoldsEveryEndItemAndEveryInfoPageNamesOne(GameTestHelper h) {
+        var tab = io.github.rowena151.endoverhaul.registry.ModCreativeTab.TAB.get();
+        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess()));
+        var items = tab.getDisplayItems();
+        h.assertTrue(items.stream().anyMatch(s -> s.is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get())), "no Dragon Heart in the tab");
+        h.assertTrue(items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.POTION)
+                && s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).potion().map(p -> p.unwrapKey().get().location().getNamespace().equals(EndOverhaul.MODID)).orElse(false)),
+                "no End potion in the tab");
+        h.assertTrue(items.stream().anyMatch(s -> s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get())), "no Void Enchantment in the tab");
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (key.getNamespace().equals(EndOverhaul.MODID) && !io.github.rowena151.endoverhaul.registry.ModCreativeTab.HIDDEN.contains(key.getPath()))
+                h.assertTrue(items.stream().anyMatch(s -> s.is(item)), key + " is missing from the creative tab");
+        }
+        for (String id : io.github.rowena151.endoverhaul.compat.EndInfo.ids())
+            h.assertTrue(id.equals("guarded_vault") || net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(EndOverhaul.id(id)), "an info page names no item: " + id);
+        h.succeed();
+    }
 }
