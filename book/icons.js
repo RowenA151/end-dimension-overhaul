@@ -599,6 +599,7 @@ const D = {
  'book-homing':['book',{B:'#6a3fd0',b:'#b9a8ff',R:'#3fd0b0',r:'#c6fff4'}],
  'book-pinning':['book',{B:'#6a3fd0',b:'#b9a8ff',R:'#e07fc2',r:'#ffd6f1'}],
  'spyglass':['tether',{C:'#c9a27a',G:'#b48ee8',h:'#f2e6ff'}],
+ 'chorus-hive':['block',{O:'#a596b0',o:'#c4b8cc',G:'#6a4e7a',g:'#d0c0dc'}],
  'ender-chest':['block',{O:'#1f3a3a',o:'#2a5a55',G:'#0f2222',g:'#3fd0b0'}]
 };
 const cache = {};

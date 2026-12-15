@@ -370,12 +370,12 @@ function lithModel(){
 }
 const BEASTS = {
   first:['The First', firstModel], hollow:['The Hollow', hollowModel], mote:['Void Mote', moteModel], brewer:['End Brewer', brewerModel],
-  drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler (cut)', crawlerModel],
+  drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler', crawlerModel],
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
   shellless:['Shellless Shulker', shelllessModel], dragon:['Ender Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  vaulter:['Vaulter', vaulterModel], tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter (cut)', vaulterModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
@@ -1670,10 +1670,10 @@ SC.blocks = () => {
       for (let i=0;i<9;i++) bx(g,(-4 + i*1.6|0),3 + Math.round(Math.sin(i*.7))-.5,1,1.02,.05,1.02,'#8ff0ff',{glow:1,op:.6});
       this.buds = [0,1,2,3,4,5].map(i => { const b = new TH.Group(); b.position.set(-9 + (i%2?1.6:-1.6), 1 + i*1.2, (i%3)-1); bx(b,0,.4,0,.35,.8,.35,'#cfeff5',{glow:1}); bx(b,0,.9,0,.2,.4,.2,'#ffffff',{glow:1}); g.add(b); return b; });
       this.field = new TH.Mesh(new TH.SphereGeometry(10,24,16), new TH.MeshBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.06, depthWrite:false})); this.field.position.set(-6,4,0); g.add(this.field);
-      this.v = vaulterModel(); this.v.scale.setScalar(.6); g.add(this.v); },
+      this.v = person(); g.add(this.v); },
       upd(T,L){ this.buds.forEach((b,i) => b.scale.setScalar(.35 + ((T*.15 + i*.17) % 1)*.9)); const u = (T*.25) % 2, k = Math.min(1,u);
-        const a = V3(-9,.6,-2), b = V3(10,.6,0); this.v.position.lerpVectors(a,b,k); this.v.position.y += Math.sin(k*Math.PI)*9; this.v.rotation.y = Math.PI/2; this.v.userData.pose(u < .05 || u > 1 ? .7 : .25);
-        lab(L,0,'Buds grow only inside a natural Drift field',-9,11,0); lab(L,1,'Suspended End Stone: stays put in a field, falls outside',2,5,1); lab(L,2,'A Vaulter leaps twice as far in a field',this.v.position.clone().add(V3(0,3,0))); }},
+        const a = V3(-9,.6,-2), b = V3(10,.6,0); this.v.position.lerpVectors(a,b,k); this.v.position.y += Math.sin(k*Math.PI)*9; this.v.rotation.y = Math.PI/2; this.v.userData.walk(T, k < 1);
+        lab(L,0,'Buds grow only inside a natural Drift field',-9,11,0); lab(L,1,'Suspended End Stone: stays put in a field, falls outside',2,5,1); lab(L,2,'Inside a field you jump higher and land soft',this.v.position.clone().add(V3(0,2.6,0))); }},
     kelp:{name:'Tendrils, pods and mat', cam:{t:V3(0,-3,0), d:32}, build(g){ const vb = new VB(), r = rng(23);
       island(vb,0,4,0,8,'#1f4a48',61);
       this.pods = []; for (let k=0;k<16;k++){ const dx = Math.round((r()-.5)*11), dz = Math.round((r()-.5)*11); if (Math.hypot(dx,dz) > 6) continue; const len = 6 + (r()*9|0); for (let q=1;q<=len;q++) vb.add(dx, 4-3-q, dz, q%4 ? '#2a8f7f' : '#3fd0b0', q%4 ? undefined : {glow:1}); if (r() > .4) this.pods.push(bx(g,dx+.4,4-3-len*.6,dz,.3,.3,.3,'#3fd0b0',{glow:1})); }
@@ -1752,7 +1752,7 @@ SC.vaults = () => {
       vb.build(g); this.c = custodianModel(); this.c.position.set(-.5,12.5,.5); this.c.scale.setScalar(.8); g.add(this.c); this.v = vaultObj(g,2,13.1,-2); this.v.userData.glow.visible = false;
       this.bul = [0,1,2,3].map(() => bx(g,0,0,0,.3,.3,.3,'#f5f0ff',{glow:1})); },
       upd(T,L){ this.c.userData.anim(T); this.bul.forEach((b,i) => { const u = (T*.5 + i/4) % 1, a = i*1.6 + T*.2; b.position.set(-.5 + Math.cos(a)*u*12, 16 + Math.sin(u*3)*1.5 - u*2, .5 + Math.sin(a)*u*12); b.visible = Math.sin(T*1.3) > -.2; });
-        lab(L,0,'The Custodian: shells open to fire levitation bullets',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'On the roof of each Domain City’s tallest tower',0,6,3.5); lab(L,3,'Re-forms once for each new player',-.5,12.8,4); }},
+        lab(L,0,'The Custodian: an elite guard, not a boss; hit it when its shells open',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'In the top room of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
     decaying:{name:'Decaying city vaults', cam:{t:V3(0,1.5,-1), d:30, el:.75}, build(g){ room(g, true); this.v = vaultObj(g,0,1.1,-4,{cracked:true}); this.v.userData.glow.visible = false;
       this.a = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); this.a.position.set(-3,.5,-1); g.add(this.a); this.b = shelllessModel(); this.b.position.set(3,.5,1); g.add(this.b);
       for (let i=0;i<6;i++) bx(g,3 + (i%3-1)*.5,.52,1 + (i>>1)*.3 - .4,.4,.02,.06,'#5a4a5a').rotation.y = i; },

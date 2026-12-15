@@ -53,7 +53,7 @@ ${tb(['Change','Status'],[
 ['<b>Relays and the ender chest.</b> The Relay becomes its own store of single items, read from a new panel on the ender chest screen.',st('Planned')],
 ['<b>Void Drifter rework</b>, ridden like a large mount, and a stranger void-tear floor.',st('Planned')],
 ['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
-['<b>Feeding sculk.</b> XP Altars need a better sculk supply; one idea is that a First well’s liquid makes sculk.',st('Proposed')],
+['<b>Feeding sculk.</b> A bottle of First Liquid grows a patch of sculk, fuel for the XP Altar.',st('Planned')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
 ['<b>The sky through a spyglass.</b> Constellations no longer bunch; the plain spyglass reads the sky too; works with Spyglass Improvements.',st('In progress')]])}`},
 {ch:'new', title:'What’s new', html:`
@@ -71,13 +71,15 @@ ${pfig('changes','The playtest changes in 3D. Pick one: the reworked Eyrie, wher
 <p>${st('Planned')} Capacity and personal versus communal pools are settled when it is built.</p>`},
 {ch:'new', title:'Dropped and replaced', html:`
 <h2>What was dropped or put off</h2>
-<div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (not now)')}${I('chorus','Chorus Crawler')}</div>
+<div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (not now)')}${I('chorus','The Vaulter')}</div>
 ${tb(['Item','Why','Status'],[
 ['Dragonscale armour and tools','Not now: the Dragonwing Elytra is enough and scales stay the Anchored upgrade. Rowen (Dec 15): not never, just not today.',st('Later')],
 ['An End ingot, ore or gear tier','Not now: Overcharge is the End’s power path. If it ever comes, the caves are where the ore goes.',st('Later')],
 ['Tear Glass, Tear Seep, Drifter Roe','Plain glass already blocks the stare; bottling tears is End-only; small Drifters already spawn.',st('Dropped')],
 ['Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass, Cracked End Stone Bricks','Flair with no use.',st('Dropped')],
-['Chorus Crawler, Still Reaches, Void Shard','Closed in the resolved questions: chorus trees are worldgen, the biome name is cut, the shard had no job.',st('Dropped')]])}
+['The Vaulter (leaping mount)','Rowen (Dec 15) didn’t like its look, and the End has enough to ride. The Lith covers island hops now. A leaping mount could return later as a new design.',st('Dropped')],
+['Still Reaches, Void Shard','Closed in the resolved questions: the biome name is cut, the shard had no job.',st('Dropped')],
+['Chorus Crawler','Cut on Dec 14, then brought back by Rowen on Dec 15 as a chorus-hive creature (see the bestiary).',st('Proposed')]])}
 <h3>What replaced vanilla</h3>
 ${tb(['Vanilla','Now','Status'],[
 ['Brewing stand on End ships','A caged End Brewer stands in its place','In progress'],
@@ -480,7 +482,8 @@ ${web([
 [I('breath','Grazer breath'),'grows',I('coral-fan','Coral and fans'),1],
 [I('bleached-fan','Bleached coral'),'grinds to',I('bone-meal','Bone Meal'),1],
 [I('chorus','Chorus plants'),'drop',I('chorus-litter','Chorus Litter'),1],
-[I('chorus-litter','Litter'),'feeds',I('chorus-bale','Vaulters, wood, charcoal'),1],
+[I('chorus-litter','Litter'),'makes',I('chorus-bale','Wood, charcoal, fuel'),1],
+[I('chorus-hive','Chorus Crawlers'),'tend and stabilise',I('stabilised-chorus','Stabilised Chorus, no dragon'),1],
 [I('tendril-pod','Tendril Pods'),'lure and breed',I('void-tears','Drifters, Tear Frogs'),1],
 [I('tear-cube','Small Tear Cube'),'eaten by a frog',I('froglight-violet','Void Froglight'),1],
 [I('crawler-sac','Crawler Sac'),'hatches',I('string','Seam Crawlers: string'),1],
@@ -490,7 +493,8 @@ ${web([
 ${pfig('blocks','The new blocks and flora where they live. Pick one: the chorus wood, Breathblooms waking as the dragon passes, coral fans and bone meal, dragon-proof Worn End Stone, the Shelf, the Kelp Forest’s tendrils, and the frog-and-cube pools.')}`},
 {ch:'ecosystem', title:'Chorus Grove', html:`
 <h3>${BI('grove')} Chorus Grove, inside domains</h3>
-${blk('chorus-litter','Chorus Litter','Planned','Carpet of half-popped fruit under chorus. Breaking any chorus plant drops it, so a chorus farm is a litter farm. Burns like a stick, composts, feeds and breeds Vaulters.')}
+${blk('chorus-litter','Chorus Litter','Planned','Carpet of half-popped fruit under chorus. Breaking any chorus plant drops it, so a chorus farm is a litter farm. Burns like a stick and composts. Chorus Crawlers drop it as they feed.')}
+${blk('chorus-hive','Chorus Nest and Chorus Hive','Proposed','Nests grow on chorus in Groves with 2 or 3 Chorus Crawlers inside. A hive is six Chorus Planks around three Popped Chorus Fruit. Its Crawlers grow chorus faster, turn it into Stabilised Chorus even outside a domain, and fill the hive (levels 0 to 5). Shear a full hive for 2 to 4 fruit, Stabilised if they fed on Stabilised Chorus. A campfire under it keeps them calm.')}
 ${blk('chorus-bale','Chorus Bale and Planks','Planned','Nine litter press into a bale; a bale makes four Chorus Planks, or smelts to charcoal. The End’s renewable wood and torch fuel.')}
 ${blk('chorus-pith','Chorus Pith','Planned','The trunk of the large amethyst-cored chorus trees, seeded in Groves. A full wood set: log, stripped, planks, stairs, slab, fence, gate, door, trapdoor, button, plate. No signs (they open a screen).')}
 ${blk('breathbloom','Breathbloom','Planned','A scaly bud that opens and glows (light 6) when its dragon comes within 48 blocks, also over a placed Heart. A comparator reads it as a dragon alarm. An open bloom breeds a Grazer. A bottle of breath plants a new bud.')}
@@ -513,12 +517,12 @@ ${blk('froglight-teal','Void Froglights','Planned','Violet, teal and pale grey, 
 {ch:'ecosystem', title:'Gravity', html:`
 <h3>More gravity play ${st('Planned')}</h3>
 <p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide. Approved to build.</p>
-${blk('amethyst','Heart-powered Drift Crystals','Planned','A placed Dragon Heart powers placed Drift Crystals in its zone (about 3, half-size fields): a low-gravity pocket at home for floating builds and Vaulter launches.')}
+${blk('amethyst','Heart-powered Drift Crystals','Planned','A placed Dragon Heart powers placed Drift Crystals in its zone (about 3, half-size fields): a low-gravity pocket at home for floating builds and easy climbing.')}
 ${blk('shelf-bud','Any orientation, redstone switch','Planned','Crystals and buds go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Planned','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
 ${blk('potion-phase','Potion of Weight','Planned','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
 ${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf reverse gravity. Natural only, deep Wastes only.')}
-<p class="small">Vaulters leap further under Drifting; Tear Cubes bounce higher in a field; arrows may arc flatter (last, if missed).</p>`},
+<p class="small">Tear Cubes bounce higher in a field; arrows may arc flatter (last, if missed).</p>`},
 {ch:'ecosystem', title:'A violet grade and First-sight', html:`
 <h3>The violet grade ${st('Proposed')}</h3>
 <p>A mod clash on Rowen’s test install turned the End’s sky deep violet and its stone dark olive, and it looked good. Two ways to use it on purpose: a rare deep-Wastes biome with that grade, or a sky that shifts violet when a domain has just died and fades back over days.</p>
@@ -538,6 +542,7 @@ ${tb(['Farm','Output','Needs'],[
 ['Wyrm grove '+st('Built'),'Phantom Membrane','A live domain; Wyrms will coil around big chorus crowns'],
 ['Coral by a Grazer pen','Coral Dust; Bone Meal when bleached','A domain, then carry out'],
 ['Chorus farm','Fruit, Litter, wood, charcoal','Anywhere in the End'],
+['Chorus hive','Chorus Fruit, Stabilised Chorus Fruit, Litter','Chorus within 16 blocks; no dragon needed'],
 ['Breathbloom bed','Grazer breeding without breath','A live domain'],
 ['Tear Cube and Frog pond','Three Void Froglights','Void tears'],
 ['Crawler sac room','String','A dark End cave'],
@@ -575,7 +580,7 @@ ${tb(['Option','What it means'],[
 ${ent('ingestor','The Ingestor','Sphere 3 · Passive','Planned','A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. Wild ones live near the Roost; a Brewer in a domain fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
-${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, drifting on a lane between deep-Wastes islands. Two riders sit on its back like a boat. Its place on the lane comes from the game time, so it is always where it should be. Drifters gather under its shadow, so its lanes are Drifter lanes. Rowen (Dec 15): “a fantastic idea”, with three changes being worked out: it must be <b>killable</b>; players need a way to <b>tune or target</b> it, maybe even set a schedule; and it needs about <b>5 to 10 visual variants</b> so no two look alike (count TBD).','To be set with the rework.')}
+${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
 <h3>Strange interactions</h3>
 <ul>
 <li>Endermen turn away from an Onlooker’s gaze; the ground under one is empty of them.</li>
@@ -585,6 +590,21 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end st
 <li>Gatherers work only near villages, Onlookers keep away from them: they never compete for an orb.</li>
 </ul>
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
+{ch:'wastes', title:'The Lith', html:`
+<h3>The Lith: a ferry you can schedule ${st('Planned')}</h3>
+${blk('worn-end-stone','Lith Mooring','Planned','A post of Worn End Stone around a Lodestone, on an island within 128 blocks of a lane. Use a Lodestone Compass linked to a Mooring on a Lith and its far end moves there (lanes up to 256 blocks). Ring a bell at a Mooring to call it.')}
+${blk('portal','Timetable by redstone','Planned','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
+${blk('dragon-scale','Killable','Planned','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
+<h3>Variants, from the biomes at its lane’s ends</h3>
+${tb(['Variant','Look'],[
+['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with Drift Crystal shards'],['Pooled','A void-tear pool on top where Drifters surface'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
+<p class="small">Eight drafted; Rowen asked for 5 to 10, count to settle. One GeckoLib body with each variant’s top and underside as bone groups. Anyone can retarget a wild Lith; the public preset locks it to the first Mooring pair.</p>`},
+{ch:'wastes', title:'Sculk and village buildings', html:`
+<h3>First Liquid makes sculk ${st('Planned')}</h3>
+<p>The XP Altar repairs a Broken Rift Gate with levels and eight sculk blocks, and today runs dry. Rowen’s idea: sculk is First residue, so use a bottle of First Liquid on stone, deepslate, dirt or end stone and it grows a patch of up to 8 sculk with veins at the edges. One bottle, one repair’s fuel, in any dimension. The loop is all XP: Bottles o’ Enchanting to the well, First Liquid back, sculk at the altar, a repair paid in levels.</p>
+<div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
+<h3>First villages get buildings ${st('Planned')}</h3>
+<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone pointing to the nearest Lattice Gate or tear, and Lattice Gates inside villages and camps. No beds, farms or doors, since the First phase. Sculk veins run along their paths.</p>`},
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Proposed')}</h3>
 <p>Domains stay smooth. The Margin gets rougher edges. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. A feature pass after the islands are shaped, skipping ground under structures.</p>
@@ -595,7 +615,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['Breath Grazer',st('Built'),'Herd size reads domain age'],
 ['Void Drifter',st('Built'),'Babies of both fixed sizes; Tendril Pods also breed them'],
 ['Wyrm',st('Proposed'),'Eggs in a large chorus crown in an old domain; hatchlings show a healthy domain'],
-['Vaulter',st('Proposed'),'Foals follow the herd over low gaps; can’t be ridden'],
+['Chorus Crawler',st('Proposed'),'Two fed a Chorus Flower make a nymph; Tear Frogs eat nymphs'],
 ['Tear Frog',st('Proposed'),'Tadpoles in a Bucket of Void Tears'],
 ['Seam Crawler',st('Proposed'),'Hatchlings from sacs are Tear Frog food'],
 ['End Brewer',st('Planned'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
@@ -621,12 +641,12 @@ ${tb(['Vault','Where','How it opens','Status'],[
 ['Threshold Ruin vault','Overworld satellite','Trial Key from the Threshold Keeper',st('Built')],
 ['Eyrie Vault','Under each perch','Dragon Scale from the kill',st('Built')],
 [I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: the shulkers in its room',st('In progress')],
-['Top vault','Roof of the tallest tower','Beat the Custodian (being reworked)',st('Proposed')],
+['Top vault','Top room of the tallest tower','Beat the Custodian',st('Proposed')],
 [I('cracked-vault')+' Cracked Vault','Decaying cities, Dead Lattice rooms','By hand; the front panel hangs open so nobody hunts a key',st('Built')]])}
 <h3>The Guarded Vault</h3>
 <p>Vanilla vault art with chains across its face. At world gen it records the hostile mobs placed near it. While any lives, a click only rattles the chains. When the last dies, the chains fall and it opens once per player, by hand, and stays open for later players. A guard that sheds into a Shellless still counts; one that leaves any other way stops counting, so no vault stays sealed for good. Shulker Shells go back to boxes and Rift Gates.</p>
 <h3>The Custodian ${st('Proposed')}</h3>
-<p>Rowen isn’t keen on boss fights, so this is being reworked: maybe a strong guardian that isn’t a boss, or an arena with a better boss. The first draft: The First’s construct, the End’s answer to the Threshold Keeper. Two phases: shells open for levitation bullet bursts, then close while it walks and slams; at half health two shells become guard shulkers. Like a trial spawner it answers each player once. When the domain dies it crumbles and its vault becomes a Cracked Vault.</p>`},
+<p>Not a boss (Rowen isn’t keen on boss fights): a high-level guard in the top room of the tallest tower, beside the top vault. Its shells stay closed and tough while it walks and open when it fires, which is when to hit it. Killed once per city; then the top vault opens once for each player. When the domain dies it crumbles and its vault becomes a Cracked Vault.</p>`},
 {ch:'vaults', title:'Vaults in 3D', html:`
 ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custodian on its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
 {ch:'gear', title:'End gear: Overcharge', html:`
@@ -668,7 +688,7 @@ ${ent('brewer','End Brewer','First-domesticated · Passive','Built','A living br
 {ch:'bestiary', title:'Sphere 2 · The Corruption', html:`
 <h3>Sphere 2 · The Corruption</h3>
 ${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, steered with Chorus Fruit on a Stick. Catch small ones in a bucket. Rework planned: bigger, ridden like a horse, lured and bred with Tendril Pods.','A frog that eats a small one gives a Void Froglight.')}
-${ent('crawler','Chorus Crawler','Creature · Passive','Dropped','Colonies that phase between chorus stalks. Cut: large chorus trees are seeded by world gen instead, and the Vaulter took its niche as the chorus browser.','Chorus Fruit, Flower, a pearl.')}
+${ent('crawler','Chorus Crawler','Creature · Passive','Proposed','Brought back by Rowen (Dec 15) as a colony animal that works chorus like bees work flowers. Hand-sized, many-legged, it hops stalk to stalk. It lives in a Chorus Nest or a crafted Hive, grows chorus faster, turns tended chorus into Stabilised Chorus without a dragon, and fills the hive. Not tameable and fetches nothing.','Killed full: 1 or 2 fruit of what it fed on, plus Chorus Litter.')}
 ${ent('peeled','The Peeled','Enderman variant · Conditional','Built','An Enderman alone in the deep Wastes, unwinding toward First. Leashed to a well, it steps in and supercharges it.','High XP, Echo Shard chance, Sculk Sensor.')}
 ${ent('aberrant','Aberrant Enderman','Enderman variant · Hostile','Built','A First caught in a resummoned domain. Other First mourn it, then hunt it.','Standard Enderman drops.')}
 ${ent('endermite','Endermite','Vanilla, changed · Hostile','Built','Feeds on travel residue. Crowds at degrading portals, chases thrown pearls.','Eye of Ender at 2–5%, scaling with Looting.')}`},
@@ -692,12 +712,12 @@ ${ent('coral','Domain Coral and Stabilised Chorus','Flora','Built','Coral glows 
 
 {ch:'bestiary', title:'New creatures', html:`
 <h3>New in the ecosystem plan</h3>
-<p class="small">Rowen liked all five (Dec 15); they wait for their build step, and each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
-${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','A gaunt, deer-sized chorus browser on long jointed legs that crosses the void between islands one leap at a time. Tame it with Chorus Litter and saddle it: hold jump to charge, up to 32 blocks forward and 6 up, no fall damage, twice as far in a Drift field. It balks when no landing is in range. The middle rung between the Drifter and flight. Rowen (Dec 15): a solid idea but the look doesn’t work; rework it entirely or cut it, since the End already has a lot to ride.','XP only. Breeds on Chorus Litter.')}
+<p class="small">Four go ahead; the Vaulter is cut. They wait for their build step, and each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
+${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Dropped','A gaunt, deer-sized chorus browser on long jointed legs that crosses the void between islands one leap at a time. Tame it with Chorus Litter and saddle it: hold jump to charge, up to 32 blocks forward and 6 up, no fall damage, twice as far in a Drift field. It balks when no landing is in range. The middle rung between the Drifter and flight. Cut (Dec 15): Rowen didn’t like its look, and the End has enough to ride. The Lith takes over island hops.','XP only. Breeds on Chorus Litter.')}
 ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Planned','Frogs that came through a portal long ago: glass skin with the void inside, violet eyes. Violet, teal and pale grey by where they hatch. They sit at void-tear pools and eat small Tear Cubes, leaving a Void Froglight. They leave Endermites alone.','XP only. Breeds on Tendril Pods; tadpoles go in a Bucket of Void Tears.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Planned','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
 ${ent('crawlerseam','Seam Crawler','Sphere 2 · Hostile','Planned','A pale six-legged crawler on the walls of End caves. It moves in jerky bursts, waits at the top of fissures and drops on players. It will not enter light 10 or brighter. Crawler Sacs on cave walls hatch it in the dark.','String, 0 to 2: the End’s string farm.')}
-${ent('custodian','The Custodian','Construct · City miniboss','Proposed','Purpur limbs, end-rod fingers and a torso of four shulker shells that open to fire levitation bullets. One per Domain City, on its tallest tower beside the top vault. At half health two shells break off as guard shulkers. Re-forms once for each new player. Rowen (Dec 15) doesn’t love boss fights: it may become a high-level guardian variant rather than a boss, or a boss arena with a less silly boss. Being reworked.','The top vault, and a Void Enchantment on each player’s first win.')}`},
+${ent('custodian','The Custodian','Construct · City elite, not a boss','Proposed','Rowen doesn’t love boss fights, so it isn’t one: no boss bar, no phases, no arena. A tall purpur figure with a torso of four shulker shells, in the top room of each Domain City’s tallest tower, indoors so levitation is never a death sentence. One rule to read: closed shells shrug off hits from the front while it walks; when it stops to fire, the shells open. Hit it then, or flank it. Slow, 80 health. Killed once per city.','The top vault: the city’s best table and a Void Enchantment.')}`},
 {ch:'bestiary', title:'The First: roles', html:`
 <h3>The First get roles</h3>
 <p>One model, one entity; the role shows in markings, posture and what the First carries, and Jade names it. ${st('Planned')}</p>
@@ -738,7 +758,7 @@ ${pfilm('beh','Eight creature behaviours, each a short film. Pick one; drag to t
 <li><b>Sphere 3 · Dragon Domain:</b> Breath Grazer, Wyrm, Wyrm-shadow, Shellless Shulker, the Cluster Dragon.</li>
 <li><b>Overworld:</b> the Threshold Keeper.</li>
 </ul>
-<p class="small">The Aberrant Enderman stays an Enderman with a new skin, and Endermites keep their vanilla model. In the mod on Dec 15: the Threshold Keeper, Breath Grazer, Eyrie Dragon, the First, Void Drifter, Wyrm, Wyrm-shadow, the Peeled and the Hollow. Being wired in: Shellless Shulker, End Brewer, Void Mote. Still to model: the Vaulter, Tear Frog, Tear Cube, Seam Crawler and Custodian.</p>`},
+<p class="small">The Aberrant Enderman stays an Enderman with a new skin, and Endermites keep their vanilla model. In the mod on Dec 15: the Threshold Keeper, Breath Grazer, Eyrie Dragon, the First, Void Drifter, Wyrm, Wyrm-shadow, the Peeled and the Hollow. Being wired in: Shellless Shulker, End Brewer, Void Mote. Still to model: the Tear Frog, Tear Cube, Seam Crawler, Custodian, Chorus Crawler, Onlooker, Lith (with its variants) and Ingestor.</p>`},
 mobPage('the-first', 'The First', 'Sphere 1 · Origin', 'Limbs reach toward where it is going before the body follows. Watch <i>stretch walk</i>, <i>mourn</i>, the <i>offering</i> at a well, and <i>phase out</i> and back.', 'https://claude.ai/artifact/A2djQbxrTYnoGmPQ3CkMQH'),
 mobPage('void-mote', 'Void Mote', 'Sphere 1 · Origin', 'A bright core in a small turning lattice, with three sparks circling it. It goes into a bottle, comes back out, and fades if left alone.', 'https://claude.ai/artifact/RQYvwU3jh6SgWMMLR9be7m'),
 mobPage('hollow', 'The Hollow', 'Sphere 1 · Origin', 'A First that lost its well, coming apart as it drifts. Motes <i>steady</i> it, a well can <i>restore</i> it, or it will <i>fade away</i>.', 'https://claude.ai/artifact/QPD2fWgd1PwMC4AoDypPWQ'),
@@ -800,7 +820,7 @@ ${tb(['Thing','Working','Recommended'],[
 <h2>Compatibility</h2>
 <p>Rowen’s calls (Dec 15): the mod must support JEI, REI and Jade, and have a creative tab. Other integrations follow the mods Rowen plays with.</p>
 ${tb(['Mod','What it gets','Status'],[
-['<b>Jade</b>','Portal pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Vaulter taming and charge, Overcharge uses',st('Built')+' '+st('Planned')],
+['<b>Jade</b>','Portal pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill level, Overcharge uses',st('Built')+' '+st('Planned')],
 ['<b>JEI</b> and <b>REI</b>','Every recipe (wood set, bale, charcoal, bone meal, Worn End Stone, Suspended stone) and info pages for drops, creatures, Guarded Vaults and both enchantments',st('Planned')],
 ['<b>Creative tab</b>','Everything the mod adds, grouped by biome',st('Planned')],
 ['<b>Spyglass Improvements</b>','Its zoom levels and spyglass hotkey still show the sky network, with the Amethyst Spyglass and the plain one',st('In progress')],
@@ -829,13 +849,16 @@ ${tb(['Step','Status'],[
 ['Decaying cities keep shulkers, cracked or Shellless; caged Brewer on ships',st('In progress')],
 ['Guarded Vaults in Domain Cities',st('In progress')],
 ['Overcharge, Homing and Pinning',st('In progress')],
-['Large chorus trees, Chorus Litter, the chorus wood set, the Vaulter',st('Planned')],
+['Large chorus trees, Chorus Litter, the chorus wood set',st('Planned')],
+['Chorus Crawler hives',st('Proposed')],
+['The Lith with Moorings and timetables',st('Planned')],
+['First Liquid makes sculk; First village buildings',st('Planned')],
 ['Worn End Stone, Breathbloom, coral fans and bone meal',st('Planned')],
 ['Kelp Forest: climbable tendrils, Tendril Pods, Tendril Mat',st('Planned')],
 ['Shelf: Crystal Buds, Suspended End Stone',st('Planned')],
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
 ['Brewers move to the cities, then the Ingestor',st('Planned')],
-['Wastes: the Onlooker, rougher terrain, the Lith',st('Proposed')],
+['Wastes: the Onlooker, rougher terrain',st('Proposed')],
 ['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Planned')],
 ['The Custodian and the top vault',st('Planned')],
 ['First roles',st('Planned')],
@@ -856,7 +879,7 @@ ${tb(['Question','Decision'],[
 ['Dragon Scale upgrade','Anchored: never lost to the void'],
 ['Eyrie Vault loot','A Rift Gate pair and a Drifting Eye, plus two rolls'],
 ['End Respawn Anchor','Creaking Heart, four Echo Shards, four Crying Obsidian'],
-['Large chorus trees','World gen in Groves; the Chorus Crawler is cut'],
+['Large chorus trees','World gen in Groves (the Chorus Crawler later came back as a hive creature)'],
 ['Names','Rift Gate, Lattice Gate, the Dead Lattice; Still Reaches cut'],
 ['The vanilla dragon','Cut; each cluster has its own Eyrie Dragon'],
 ['Screens','None. One exception came later, from the Dec 15 playtest: the Relay panel on the ender chest'],
