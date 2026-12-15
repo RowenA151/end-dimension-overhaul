@@ -38,7 +38,10 @@
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
     "MobEffectInstanceAccessor",
-    "SculkVeinRecedeMixin"
+    "SculkVeinRecedeMixin",
+    "ChorusPlantSupportMixin",
+    "ChorusFlowerSupportMixin",
+    "FrogCanEatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

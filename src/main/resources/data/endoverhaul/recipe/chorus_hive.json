@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "endoverhaul:chorus_planks"
+    },
+    "F": {
+      "item": "minecraft:popped_chorus_fruit"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "FFF",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:chorus_hive"
+  }
+}
