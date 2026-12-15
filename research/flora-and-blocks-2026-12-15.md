@@ -8,11 +8,11 @@ Rowen's brief: "I still want it to look like the End but it can definitely have 
 
 | Biome | Zone | Built features | How it reads in game |
 | --- | --- | --- | --- |
-| Chorus Grove | Inside domains | Dense chorus, Stabilised Chorus, Domain Coral | Purple and alive, but the floor is bare end stone |
+| Chorus Grove | Inside domains | Dense chorus, Stabilised Chorus, Domain Coral, Chain Posts | Purple and alive, but the floor is bare end stone |
 | First Margin | Domain edges | Vanilla chorus only | Indistinguishable from the Wastes |
 | End Wastes | Between clusters | Dimensional Tears | Vanilla End, as intended, but every island underside is blank |
 | Crystal Shelf | Outer Wastes | Shelf Crystal formations, Drift Crystal field | Strong silhouette, nothing small around the crystals |
-| Void Kelp Forest | Deep Wastes | Void Tendrils hanging from islands | Strong teal look (see research/m6-biomes-2026-12-14/), tendrils are the only thing there |
+| Void Kelp Forest | Deep Wastes | Void Tendrils hanging from islands, Dimensional Tears | Strong teal look (see research/m6-biomes-2026-12-14/), tendrils are the only thing there |
 
 The big structures carry each biome. What is missing is the small layer: ground cover, undersides, things that grow, react and tell you where you are. That layer is what this writeup adds.
 
@@ -20,7 +20,7 @@ The big structures carry each biome. What is missing is the small layer: ground 
 
 1. **End stone, purpur, chorus, obsidian and black void stay the palette.** New blocks are retints or close cousins of vanilla End textures. No grass, no leaves, no planks, no flowers with petals in the overworld sense. Domains may glow; the Wastes stay dark.
 2. **The tonal gradient holds.** Domains get the most new life (warm zone), the Wastes get the least (cold and sparse), the deep Wastes get the strangest (Kelp Forest, Shelf). If a block would make the Wastes feel busier, it goes in a domain instead or gets cut.
-3. **Not cute.** The Sift owns the whimsical, pastel, alive dimension. Nothing pink, nothing with a face, nothing that bounces. Red or pink flora is off the table so the Sift's red sculk keeps its identity.
+3. **Not cute.** The Sift owns the whimsical, pastel, alive dimension. Nothing pastel pink, nothing with a face, nothing that bounces. Red flora is off the table so the Sift's red sculk keeps its identity. The deep violet of dragon's breath is the only warm glow allowed, and only in domains.
 4. **No new loose materials.** The plan already cut the Void Shard on this principle. Every proposal is a block you place, or it drops something that already exists (chorus fruit, void tears, phantom membrane, vanilla chain, shelf crystal). Two exceptions are flagged where they occur.
 5. **Every block says what it is.** Behaviour shows the state (a closed bud, a bleached colour, a drip), never a GUI. One-line tooltips on the item, per the project rule.
 6. **Engine-friendly.** Growth is random-tick or world-gen only. World-gen placement never touches `ServerLevel` (C2ME). Every rate and range is a config value.
@@ -37,15 +37,15 @@ The grove is where the End is most alive under a dragon. It already has height (
 - **Fit:** makes the grove floor read as "something has been growing here for a long time", which is the whole point of a domain ecology.
 
 ### Breathbloom
-- **Look:** a small, closed, scaly bud on a short stem, dark purple. When open, it splays into four pointed leaves with a magenta glow at the centre, the colour of dragon's breath. Light level 0 closed, 7 open.
-- **Where:** Chorus Grove floors, densest along the dragon's routes and below Breath Tide clouds.
-- **Behaviour:** opens while a Breath cloud or the Breath Tide moon cloud is overhead, closes when it passes. Never opens outside an active domain; placed outside one, it stays shut and slowly greys. Bone meal does nothing; a bottle of dragon's breath used on it spawns a new bud nearby.
-- **Drops:** itself. Crafts into magenta dye.
-- **Fit:** a living breath-tide gauge with no UI, in line with Domain Coral as a domain health gauge. A player learns to read a field of open blooms as "the dragon has been here".
+- **Look:** a small, closed, scaly bud on a short stem, dark purple. When open, it splays into four pointed leaves with a deep violet glow at the centre, the colour of dragon's breath particles. Light level 0 closed, 6 open.
+- **Where:** Chorus Grove floors, denser toward the Eyrie (world gen knows the distance from the lattice, so no route data is needed).
+- **Behaviour:** on a random tick it checks for a server-side dragon's breath cloud within 8 blocks or its cluster dragon within 48 blocks (both config); if either is there it opens, otherwise it closes. Never opens outside an active domain; placed outside one, it stays shut and slowly greys. Bone meal does nothing; a bottle of dragon's breath used on it spawns a new bud nearby.
+- **Drops:** itself. Crafts into purple dye.
+- **Fit:** a living "the dragon was just here" gauge with no UI, in line with Domain Coral as a domain health gauge. A field of open blooms means breath is lying nearby or the dragon is overhead.
 
 ### Perch-worn End Stone
 - **Look:** end stone polished smooth in patches, with long parallel claw scores. A slightly paler, glossier retint of end stone.
-- **Where:** natural on the Eyrie pillars, the Roost, and on outcrops along the dragon's patrol routes where it perches.
+- **Where:** world gen replaces end stone with it in patches within the Roost (the 80-block circle around the perch), thickest near the perch. The Eyrie pillars are obsidian and stay that way. When the deferred patrol AI lands, its perch outcrops can get patches too.
 - **Behaviour:** inert. Drops plain end stone unless mined with Silk Touch.
 - **Drops:** end stone; itself with Silk Touch.
 - **Fit:** environmental storytelling of the dragon's habits. Following a line of scored outcrops leads you to its usual perches.
@@ -58,34 +58,30 @@ The grove is where the End is most alive under a dragon. It already has height (
 - **Fit:** gives the End one natural building set that isn't purpur, without inventing End wood or planks. Exception to rule 4: it is a new block set, not a loose material.
 
 ### Domain Coral additions
-Domain Coral is committed already. Two small additions round it out:
-- **Coral Fans** (floor and wall variants), same bleach and regrow states as the coral block.
-- **Bleached Coral Drift**: when a domain clears, bleached fans break into a grey carpet that blows into piles against walls over a few days. Decorative; dropped as itself with shears.
+Domain Coral is built. Two small additions round it out:
+- **Coral Fans** (floor and wall variants), with the same living, bleached and regrowing states as the `domain_coral` plant (not the crafted Domain Coral Block lamp).
+- **Bleached Coral Drift**: when a fan bleaches, it has a chance on each random tick to drop to a grey carpet layer in place. Decorative; dropped as itself with shears.
 
 ## First Margin (domain edges, the transition)
 
 The Margin is where the plan's ecology is most visible: when a domain clears, Sphere 3 collapses and Sphere 1 creeps back over days. Right now the biome only places vanilla chorus. It should show that push and pull.
 
-### Sculk Veins (First residue)
-- **Look:** thin, dark teal-black veins crawling across end stone, with the vanilla sculk pulse texture at very low opacity. Not sculk blocks, and not plants. A face-attached overlay, like glow lichen.
-- **Where:** First Margin only, on the Wastes side of the domain boundary.
-- **Behaviour:** where the First have walked after a clearance, veins appear (spawned by a First entity standing on end stone, rate in config). While the domain is cleared, they spread slowly toward the old boundary. After a resummon they recede one face per random tick until gone. This is the "Sphere 1 approaches the former boundary" rule made visible.
-- **Drops:** nothing, not even with Silk Touch. Only the First grow sculk, and only the First can keep it.
-- **Fit:** lore reads as "sculk is First residue" without a word of text. Deliberately not a sculk plant, so it doesn't collide with the Sift's flora-from-red-sculk.
+### Sculk veins: already built, one small change
+The First already lay vanilla sculk veins as they walk (step 31), and colonists green the stone in a dead domain (37o), so the Margin already shows Sphere 1 creeping back. No new block. The one proposal: after a resummon, veins inside the domain recede one face per random tick (config), so the boundary visibly pushes back the other way too. Deliberately vanilla sculk veins and never a sculk plant, so nothing collides with the Sift's flora-from-red-sculk.
 
 ### Brittle Chorus
 - **Look:** chorus plant and flower in grey and faded violet, visibly thinner than grove chorus.
-- **Where:** the Margin replaces vanilla chorus with this. A Stabilised Chorus that ends up in the Margin after a domain shrinks turns brittle over time.
-- **Behaviour:** the stability is fading. Touching it (walking through, or any entity collision) can snap a branch off, popping it into Chorus Fruit. Its fruit teleports like wild chorus but twice the range: unreliable, the opposite of Stabilised Chorus.
-- **Drops:** Chorus Fruit; the flower drops a vanilla Chorus Flower (it grows normal chorus elsewhere).
-- **Fit:** the three chorus kinds now read as the three spheres. Stabilised (dragon), Brittle (decaying), wild (void).
+- **Where:** world gen places it in the Margin in place of the vanilla chorus there now. (Stabilised Chorus outside a domain already reverts to ordinary chorus, step 36g, and that stays.)
+- **Behaviour:** reality is thin at the edge. Any entity walking into it can snap a branch off, popping it into Chorus Fruit. Its fruit teleports like wild chorus but at twice the range: unreliable, the opposite of Stabilised Chorus.
+- **Drops:** Chorus Fruit; the flower drops a vanilla Chorus Flower, which grows normal chorus anywhere.
+- **Fit:** three chorus kinds that read by place: ordered in a domain, brittle at its edge, wild in the void.
 
 ### Tear Seep
 - **Look:** cracked end stone with a dark, wet crack down the middle and a slow drip of void-tear particles from its underside.
-- **Where:** the Margin, at the sites of decayed First wells; also rarely in the Wastes near void-tear pools.
-- **Behaviour:** like pointed dripstone over a cauldron: a cauldron placed under a Tear Seep fills with Void Tears over time (rate in config). The seep itself never runs dry and can't be moved: mining it leaves plain end stone.
+- **Where:** the Margin, on island undersides near void-tear pools. When decayed First wells are built (deferred from step 32) they get seeps too.
+- **Behaviour:** like pointed dripstone over a cauldron: a cauldron placed under a Tear Seep fills with Void Tears over time (rate in config). Needs a new Void Tears cauldron block, which bottles and buckets like a water cauldron. Mining the seep leaves plain end stone.
 - **Drops:** end stone; nothing else, even with Silk Touch.
-- **Fit:** a slow, renewable Void Tears source for a base that can't sit next to a pool. Uses a vanilla mechanic players already know. It is the visible remains of a dead well, per the lore that wells decay to void tears.
+- **Fit:** mostly a storytelling block: the visible remains of a dying well, per the lore that wells decay to void tears. The bucket already moves tears anywhere, so its practical value is small. Lowest priority in this biome.
 
 ### Bleached Coral at the edge
 No new block: the Margin is where bleached Domain Coral and Bleached Coral Drift (above) collect after a clearance. Placement only.
@@ -105,7 +101,7 @@ The Wastes should stay the vanilla End: sparse islands, the default biome. Three
 - **Look:** a dark, smoky violet translucent crust, like tinted glass with tiny bubbles. A retint of tinted glass.
 - **Where:** around the rims of void-tear pools, where tears dried and crusted.
 - **Behaviour:** blocks light like tinted glass. Breaks like glass.
-- **Drops:** nothing without Silk Touch; itself with Silk Touch. Also crafted by smelting a Void Tears bucket in a furnace (returns the bucket).
+- **Drops:** nothing without Silk Touch; itself with Silk Touch. Also crafted: eight Glass around a Bucket of Void Tears make eight Tear Glass (the bucket comes back empty as a crafting remainder, as with cake and milk).
 - **Fit:** a building glass that tells you where it came from. The Wastes' only decorative block.
 
 ### Weathered End Stone
@@ -136,8 +132,8 @@ The Shelf already has a strong look: big crystal formations and a Drift Crystal 
 ### Shelf Glass building set
 - **Look:** clear glass with a faint prism edge in the Shelf crystal's colour.
 - **Where:** crafted only: four Shelf Crystal make four Shelf Glass; panes as usual.
-- **Behaviour:** like glass, but light passing through casts no shade (light level not reduced), so it suits Shelf builds.
-- **Drops:** itself without Silk Touch (unlike glass), because the crystal is finite.
+- **Behaviour:** decorative glass, plus one twist: inside a natural Drift Crystal's field it glows faintly (light 3), so a Shelf base lights up softly where the field is.
+- **Drops:** itself without Silk Touch (unlike glass), because buds grow slowly and only inside a field.
 - **Fit:** the payoff for farming buds. Exception to rule 4: a new block set.
 
 ## Void Kelp Forest (deep Wastes, the strange zone)
@@ -147,30 +143,23 @@ The Forest already reads well: teal tendrils hanging from the undersides of isla
 ### Drifter Roe
 - **Look:** a cluster of dark, glassy teal spheres with a faint pale point of light in each, clinging to a tendril.
 - **Where:** on the lower ends of Void Tendrils, wherever they dip into void tears.
-- **Behaviour:** if the roe is in or touching void tears, it hatches into one to three small Void Drifters over a few in-game days. Out of void tears, it slowly dries and then pops into nothing. Small Drifters fed to frogs make Void Froglights, which closes the loop the plan already describes.
+- **Behaviour:** if the roe is in or touching void tears, it hatches into one to three small Void Drifters over a few in-game days. Out of void tears, it slowly dries and then pops into nothing.
 - **Drops:** itself with Silk Touch; nothing otherwise.
-- **Fit:** gives the End's "fish" a life cycle a player can farm, without a new breeding item.
+- **Fit:** Drifters already breed on Chorus Fruit (36b), so this isn't a new loop. It is the wild nursery: it shows where Drifters come from, and gives a player small Drifters without catching adults first, which matters once Void Froglights (frog eats a small Drifter, still deferred) are built. Low priority until then.
 
 ### Tendril Pods
 - **Look:** small, glowing teal pods hanging in a short chain from a tendril. The cave-vines glow berry layout, in the tendril palette.
 - **Where:** on Void Tendrils in the Forest, sparse.
-- **Behaviour:** light level 10. Shears take the whole chain as a block that can be hung from any ceiling. Not edible.
+- **Behaviour:** light level 4, a faint glow rather than a lamp, so the deep Wastes stay dark. Shears take the whole chain as a block that can be hung from any ceiling. Not edible.
 - **Drops:** itself with shears.
-- **Fit:** the only natural light source in the deep Wastes, so the Forest glows teal in the black from far off, matching its biome fog.
+- **Fit:** with the Dimensional Tears already there, a few dim teal points under the islands, matching the biome fog. Keep them sparse; if a tour shows the Forest looking busy, halve the count.
 
 ### Tendril Mat
 - **Look:** a dense, root-like matted block in the tendrils' dark teal.
-- **Where:** where tendrils root on the underside of islands in the Forest.
+- **Where:** on the top surfaces of Forest islands, in patches above where the tendrils hang below, as if the roots pushed through.
 - **Behaviour:** like a hay bale for falls: landing on it cuts fall damage by 80%. Axe-mined, flammable.
 - **Drops:** itself.
 - **Fit:** the deep Wastes are where a player is most likely to fall. A soft block there is a small mercy that reads as part of the ecology, and it lets builders make safe landings for their own island bases.
-
-## Domain features that already exist
-
-Two loose ends from the bestiary are resolved here so they don't need their own decision later.
-
-- **Chain Post drops** (bestiary: "Nothing, or a chain-link decorative block (open)"): a broken post drops one to three vanilla Chains. No new block. A domain clearing crumbles posts into nothing, so this only happens when a player breaks one.
-- **Well Heart**: unchanged. No new blocks around the well; Tear Seep covers a well that has died.
 
 ## Inverted Shelf (deferred biome)
 
@@ -181,13 +170,12 @@ No new blocks until the biome is built. When it is, it reuses Void Lichen on its
 | Biome | New blocks | Drops something new? |
 | --- | --- | --- |
 | Chorus Grove | Chorus Litter, Breathbloom, Perch-worn End Stone, Chorus Pith set, Coral Fans, Bleached Coral Drift | No (Pith set is blocks) |
-| First Margin | Sculk Veins, Brittle Chorus, Tear Seep | No |
+| First Margin | Brittle Chorus, Tear Seep (+ Void Tears cauldron); sculk veins recede on resummon | No |
 | End Wastes | Void Lichen, Tear Glass, Weathered End Stone | No |
 | Crystal Shelf | Shelf Crystal Buds, Suspended End Stone, Shelf Glass set | No (Glass set is blocks) |
 | Void Kelp Forest | Drifter Roe, Tendril Pods, Tendril Mat | No |
-| Domain features | Chain Post drops vanilla chains | No |
 
-18 new blocks, two of which are small building sets (Chorus Pith and Shelf Glass, each with stairs, slabs, walls or panes). No new items beyond the blocks themselves.
+17 new blocks plus a Void Tears cauldron, two of which are small building sets (Chorus Pith and Shelf Glass, each with stairs, slabs, walls or panes). No new items beyond the blocks themselves.
 
 ## Suggested build order
 
@@ -195,16 +183,15 @@ Cheapest and most visible first, so each step changes how the world reads:
 
 1. **Undersides and edges:** Void Lichen, Weathered End Stone, Tendril Pods. Retints and world-gen only; every biome looks better from below.
 2. **Grove floor:** Chorus Litter, Perch-worn End Stone, Coral Fans.
-3. **Behaviour blocks:** Breathbloom (reads breath clouds), Brittle Chorus, Tear Seep (cauldron fill).
-4. **Ecology loops:** Sculk Veins (First movement), Drifter Roe (Drifter hatching), Shelf Crystal Buds and Suspended End Stone (Drift fields).
+3. **Behaviour blocks:** Breathbloom (reads breath and the dragon), Brittle Chorus, Tear Seep last (cauldron fill).
+4. **Ecology loops:** sculk vein recession, Shelf Crystal Buds and Suspended End Stone (Drift fields), then Drifter Roe once Void Froglights are built.
 5. **Building sets:** Chorus Pith, Tear Glass, Shelf Glass, Tendril Mat.
-6. **Chain Post drops:** a loot table change.
 
 Each step is a self-contained PR with a game test per behaviour block and a client screenshot tour of the biome, like the M6 tours.
 
 ## Compatibility notes
 
-- **JEI / REI:** Tear Glass smelting, Shelf Glass, the Chorus Pith set and the cauldron fill under a Tear Seep need recipe or info entries. Breathbloom's bottle-of-breath spread and Drifter Roe hatching get an info page each.
-- **Jade:** Breathbloom (open or closed and why), Drifter Roe (hatch progress or drying), Shelf Crystal Buds (growing or stopped: outside a field) and Sculk Veins (spreading or receding) each get a one-line Jade tip. That is the only place any state is shown as text.
+- **JEI / REI:** Tear Glass crafting, Shelf Glass, the Chorus Pith set and the cauldron fill under a Tear Seep need recipe or info entries. Breathbloom's bottle-of-breath spread and Drifter Roe hatching get an info page each.
+- **Jade:** Breathbloom (open or closed and why), Drifter Roe (hatch progress or drying), Shelf Crystal Buds (growing or stopped: outside a field) each get a one-line Jade tip. That is the only place any state is shown as text.
 - **Creative tab:** all of it goes in the mod's existing tab, grouped by biome.
 - **Sound:** docs/16-sound.md applies. Breathbloom opening and Drifter Roe hatching each need a short cue; everything else uses vanilla stone, glass, lichen and vine sounds.
