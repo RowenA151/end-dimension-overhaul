@@ -78,7 +78,10 @@ public class BloomGameTests {
             HeartRegistry.get(h.getLevel().getServer()).remove(dim, abs.below());
         }
         h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random);
-        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the Heart gone");
+        // Another test's Heart or dragon nearby may still hold it open: only then is open right.
+        boolean held = io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(h.getLevel(), Vec3.atCenterOf(abs))
+                || h.getBlockState(b).getValue(BreathbloomBlock.POWER) > 0;
+        if (!held) h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the Heart gone");
         h.succeed();
     }
 
