@@ -90,7 +90,7 @@ public class LatticeGatePiece extends BuildPiece {
                     if (r > RV) continue;
                     int[] p = xz(a, c);
                     if (Math.hypot(p[0] - 0.5, p[1] - 0.5) <= R) continue; // the gate's own disc
-                    int depth = Math.min(10, 1 + (int) Math.round(8 * (1 - r / RV) + rand(a * 43 + c * 7 + 5000) * 1.5));
+                    int depth = Math.min(9, 1 + (int) Math.round(8 * (1 - r / RV) + rand(a * 43 + c * 7 + 5000) * 1.5));
                     fill(p[0], -1 - depth, p[1], p[0], -1, p[1], Blocks.END_STONE.defaultBlockState());
                     fill(p[0], 0, p[1], p[0], 5, p[1], Blocks.AIR.defaultBlockState());
                 }
