@@ -32,7 +32,7 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin
 public class JadeCompat implements IWailaPlugin {
     private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
-            BUD = EndOverhaul.id("shelf_crystal_bud");
+            BUD = EndOverhaul.id("shelf_crystal_bud"),
             BLOOM = EndOverhaul.id("breathbloom");
 
     @Override
@@ -189,6 +189,14 @@ public class JadeCompat implements IWailaPlugin {
             if (!a.getServerData().contains("Field")) return;
             t.add(Component.translatable(a.getServerData().getBoolean("Field") ? "jade.endoverhaul.bud.growing" : "jade.endoverhaul.bud.stopped")
                     .withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BUD;
+        }
+    }
+
     /** A Breathbloom: open for the dragon (or a Heart), shut, or spent after a Grazer ate it. All from its block state. */
     enum BloomInfo implements IBlockComponentProvider {
         INSTANCE;
@@ -205,7 +213,6 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public ResourceLocation getUid() {
-            return BUD;
             return BLOOM;
         }
     }

@@ -174,7 +174,6 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS;
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
-    private static final ModConfigSpec.IntValue SHELF_SPIRES;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK;
