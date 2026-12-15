@@ -547,7 +547,9 @@ public final class ClientTour {
             // Void Drifters on the tears there: two large, three small, held still for the camera.
             String nbt = "{PersistenceRequired:1b,NoAI:1b,Large:%db}";
             STOPS.add(new Stop("drifter", List.of(
-                    end + "run summon endoverhaul:void_drifter " + (x + 26) + " -0.45 " + (z - 2) + " " + String.format(nbt, 1),
+                    // The first large one carries a rider-sized stand, to check the seat against the model.
+                    end + "run summon endoverhaul:void_drifter " + (x + 26) + " -0.45 " + (z - 2)
+                            + " {PersistenceRequired:1b,NoAI:1b,Large:1b,Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b}]}",
                     end + "run summon endoverhaul:void_drifter " + (x + 31) + " -0.45 " + (z + 3) + " " + String.format(nbt, 1),
                     end + "run summon endoverhaul:void_drifter " + (x + 24) + " -1.3 " + (z + 2) + " " + String.format(nbt, 0),
                     end + "run summon endoverhaul:void_drifter " + (x + 25) + " -1.3 " + (z + 4) + " " + String.format(nbt, 0),

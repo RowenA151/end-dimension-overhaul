@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
  * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. No drops. Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, software.bernie.geckolib.animatable.GeoEntity {
+public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
             RIDDEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "ridden"),
@@ -72,6 +72,15 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
     private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME, DATA_STEERABLE);
     private float driftYaw;
     private int driftTurn, dryTicks;
+    /** Controlling side: the charged leap waiting for the next travel tick (0..1), and whether it is in the air from one. */
+    private float pendingLeap;
+    private boolean leaping;
+    /** Server: ticks left in which a leap that comes down over land flings the rider ashore; where the leap took off. */
+    private int flingTicks;
+    private double takeoffX, takeoffZ, lastServerY;
+    /** Server: the rider thrown off last tick, whose throw is sent now (after the dismount teleport has gone out). */
+    @Nullable
+    private Player thrown;
 
     public VoidDrifter(EntityType<? extends VoidDrifter> type, Level level) {
         super(type, level);
@@ -227,13 +236,37 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance()) {
+            pendingLeap = 0; // a leap charged by a rider who is gone does not carry over to the next one
+            if (level().isClientSide) leaping = false;
             calculateEntityAnimation(false);
             return;
         }
         boolean ridden = getControllingPassenger() instanceof Player;
         double surface = tearsSurface();
         Vec3 v = getDeltaMovement();
-        if (!Double.isNaN(surface)) {
+        if (pendingLeap > 0 && ridden && !Double.isNaN(surface)) {
+            // The leap: up out of the tears and on along the heading, like a horse's jump.
+            float power = pendingLeap;
+            pendingLeap = 0;
+            leaping = true;
+            float rad = getYRot() * Mth.DEG_TO_RAD;
+            double fwd = EndOverhaulConfig.drifterLeapForward() * power;
+            setDeltaMovement(v.x - Mth.sin(rad) * fwd, EndOverhaulConfig.drifterLeapPower() * power, v.z + Mth.cos(rad) * fwd);
+            playSound(SoundEvents.DOLPHIN_JUMP, 1.0F, 0.6F);
+            v = getDeltaMovement();
+        }
+        if (leaping && (v.y > 0 || Double.isNaN(surface) || getY() > surface - (isLarge() ? LARGE_DRAFT : SMALL_DRAFT) + 0.2)) {
+            // In the air from a leap: carried along by its own momentum, steered a little, falling back to the tears.
+            if (ridden) moveRelative(getSpeed() * 0.05F, input);
+            v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.98, v.y - 0.08, v.z * 0.98);
+            move(MoverType.SELF, getDeltaMovement());
+            resetFallDistance();
+            double s2 = tearsSurface();
+            if (onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - (isLarge() ? LARGE_DRAFT : SMALL_DRAFT) + 0.2))
+                leaping = false;
+        } else if (!Double.isNaN(surface)) {
+            leaping = false;
             dryTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
@@ -265,6 +298,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
         if (Double.isNaN(tearsSurface())) {
             if (++dryTicks > 300 && tickCount % 20 == 0) hurt(damageSources().dryOut(), 1.0F);
         } else dryTicks = 0;
+        if (thrown != null) throwRider();
+        if (flingTicks > 0) {
+            flingTicks--;
+            boolean falling = getY() <= lastServerY; // the server sees a ridden Drifter's moves, not its motion
+            lastServerY = getY();
+            if (getFirstPassenger() instanceof Player && falling && overLand()) flingRider();
+        }
         if (getControllingPassenger() instanceof Player) return;
         // Find a partner in love, or drift: a new heading now and then, and away from shores and walls.
         if (isInLove()) {
@@ -273,7 +313,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
                 if (mate == null || d.distanceToSqr(this) < mate.distanceToSqr(this)) mate = d;
             if (mate != null) {
                 driftYaw = (float) (Mth.atan2(mate.getZ() - getZ(), mate.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
-                if (distanceToSqr(mate) < 9.0) spawnChildFromBreeding(sl, mate);
+                double reach = getBbWidth() + 1.0; // big ones push each other apart at about their width
+                if (distanceToSqr(mate) < reach * reach) spawnChildFromBreeding(sl, mate);
             }
         } else if (--driftTurn <= 0) {
             driftTurn = 60 + random.nextInt(140);
@@ -321,18 +362,20 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
         return super.mobInteract(player, hand);
     }
 
+    /** Ridden like a horse: whoever sits on a large Drifter steers it (a Chorus Fruit on a Stick still gives a burst). */
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        if (getFirstPassenger() instanceof Player p && (p.getMainHandItem().is(ModDrifters.CHORUS_FRUIT_ON_A_STICK.get())
-                || p.getOffhandItem().is(ModDrifters.CHORUS_FRUIT_ON_A_STICK.get()))) return p;
+        if (carries(this) && getFirstPassenger() instanceof Player p) return p;
         return super.getControllingPassenger();
     }
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
-        setRot(player.getYRot(), player.getXRot() * 0.5F);
-        yRotO = yBodyRot = yHeadRot = getYRot();
+        // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing.
+        setYRot(Mth.approachDegrees(getYRot(), player.getYRot(), 12.0F));
+        setXRot(player.getXRot() * 0.5F);
+        yBodyRot = yHeadRot = getYRot();
         driftYaw = getYRot();
         steering.tickBoost();
         super.tickRidden(player, input);
@@ -340,12 +383,102 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, so
 
     @Override
     protected Vec3 getRiddenInput(Player player, Vec3 input) {
-        return new Vec3(0.0, 0.0, 1.0);
+        float forward = player.zza <= 0 ? player.zza * 0.35F : player.zza;
+        return new Vec3(player.xxa * 0.5F, 0.0, forward);
     }
 
     @Override
     protected float getRiddenSpeed(Player player) {
-        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * steering.boostFactor());
+        double sprint = player.isSprinting() ? EndOverhaulConfig.drifterSprintFactor() : 1.0;
+        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * sprint * steering.boostFactor());
+    }
+
+    /** The rider may sprint on it (vanilla only lets that happen for a vehicle that says so). */
+    @Override
+    public boolean canSprint() {
+        return carries(this);
+    }
+
+    // ---- the leap (horse-style charged jump) ----
+
+    @Override
+    public void onPlayerJump(int jumpPower) {
+        if (jumpPower <= 0) return;
+        pendingLeap = 0.4F + 0.6F * Math.min(jumpPower, 100) / 100.0F; // even a short press leaves the tears
+    }
+
+    @Override
+    public boolean canJump() {
+        return carries(this) && !leaping && !Double.isNaN(tearsSurface());
+    }
+
+    @Override
+    public void handleStartJump(int jumpPower) {
+        // Long enough for the whole arc of a full leap at the configured power, plus a little.
+        flingTicks = (int) Math.ceil(2 * EndOverhaulConfig.drifterLeapPower() / 0.08) + 10;
+        takeoffX = getX();
+        takeoffZ = getZ();
+        lastServerY = getY();
+    }
+
+    @Override
+    public void handleStopJump() {
+    }
+
+    @Override
+    public int getJumpCooldown() {
+        return leaping ? 1 : 0;
+    }
+
+    /**
+     * Server, during a leap: true once it is low over dry ground, no tears under it and sturdy ground within 2 blocks
+     * under its centre and on both sides, so a lone pillar or a bridge over the sea does not count.
+     */
+    public boolean overLand() {
+        if (!Double.isNaN(tearsSurface())) return false;
+        float rad = getYRot() * Mth.DEG_TO_RAD;
+        double sx = Mth.cos(rad) * getBbWidth() * 0.4, sz = Mth.sin(rad) * getBbWidth() * 0.4;
+        return groundBelow(getX(), getZ()) && groundBelow(getX() + sx, getZ() + sz) && groundBelow(getX() - sx, getZ() - sz);
+    }
+
+    private boolean groundBelow(double x, double z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dy = 0; dy <= 2; dy++) {
+            p.set(Mth.floor(x), getBlockY() - dy, Mth.floor(z));
+            if (isTears(level().getFluidState(p))) return false;
+            if (level().getBlockState(p).isFaceSturdy(level(), p, net.minecraft.core.Direction.UP)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Puts the rider off and arcs back to where the leap took off. The throw itself goes out next tick: dismounting
+     * sends the rider an absolute teleport that would wipe a throw sent in the same tick.
+     */
+    public void flingRider() {
+        if (!(getFirstPassenger() instanceof Player rider)) return;
+        rider.stopRiding();
+        thrown = rider;
+        flingTicks = 0;
+        playSound(SoundEvents.DOLPHIN_SPLASH, 1.0F, 0.6F);
+        // Back to the sea in a 20-tick arc (air friction 0.98 a tick keeps about 83% of the distance).
+        double dx = takeoffX - getX(), dz = takeoffZ - getZ();
+        int t = 20;
+        setDeltaMovement(dx / (t * 0.83), 0.08 * t / 2, dz / (t * 0.83));
+        leaping = true;
+    }
+
+    private void throwRider() {
+        Player rider = thrown;
+        thrown = null;
+        if (rider == null || !rider.isAlive() || rider.isPassenger()) return;
+        float rad = getYRot() * Mth.DEG_TO_RAD;
+        double speed = EndOverhaulConfig.drifterFlingSpeed();
+        rider.setDeltaMovement(-Mth.sin(rad) * speed, 0.45, Mth.cos(rad) * speed);
+        rider.hurtMarked = true; // send the throw to the rider's client
+        rider.resetFallDistance();
+        // Thrown from a Drifter's back a few blocks up: a moment of slow falling so the landing doesn't hurt.
+        rider.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 30, 0, false, false, true));
     }
 
     @Override

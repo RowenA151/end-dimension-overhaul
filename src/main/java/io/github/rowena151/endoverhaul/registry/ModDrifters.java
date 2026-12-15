@@ -35,7 +35,7 @@ public final class ModDrifters {
 
     /** Sized as the large kind; the small kind scales to 0.35 of it. */
     public static final DeferredHolder<EntityType<?>, EntityType<VoidDrifter>> VOID_DRIFTER = ENTITIES.register("void_drifter",
-            () -> EntityType.Builder.of(VoidDrifter::new, MobCategory.WATER_AMBIENT).sized(2.0F, 0.8F).clientTrackingRange(10)
+            () -> EntityType.Builder.of(VoidDrifter::new, MobCategory.WATER_AMBIENT).sized(4.0F, 1.4F).clientTrackingRange(10)
                     .build("void_drifter"));
 
     public static final DeferredItem<BucketItem> VOID_TEARS_BUCKET = ITEMS.register("void_tears_bucket",
