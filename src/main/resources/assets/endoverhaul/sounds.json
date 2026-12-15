@@ -179,7 +179,8 @@
         "pitch": 0.6
       }
     ],
-    "subtitle": "subtitles.endoverhaul.breathbloom.open",
+    "subtitle": "subtitles.endoverhaul.breathbloom.open"
+  },
   "entity.tear_frog.ambient": {
     "sounds": [
       {
