@@ -104,15 +104,6 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # Optional: Aileron's elytra physics, Cloudskipper, Smokestack and campfire launch take the Dragonwing Elytra.
 [[dependencies.${mod_id}]]
     modId="aileron"
-# Optional: cutting-board recipes for the chorus wood set, Chorus Bales and Domain Coral.
-[[dependencies.${mod_id}]]
-    modId="farmersdelight"
-# Optional: saw, millstone and crushing-wheel recipes for the chorus wood set, Domain Coral and Chorus Bales.
-[[dependencies.${mod_id}]]
-    modId="create"
-# Optional: Quark's purpur chests in End Cities still become vaults (smoke-tested with Quark loaded).
-[[dependencies.${mod_id}]]
-    modId="quark"
     type="optional"
     versionRange="[0,)"
     ordering="NONE"
@@ -126,6 +117,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="NONE"
     side="BOTH"
 
+# Optional: charm slots for the Draconic Compass and Amethyst Spyglass.
 [[dependencies.${mod_id}]]
     modId="accessories"
     type="optional"
@@ -140,6 +132,31 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     versionRange="[9,)"
     ordering="AFTER"
     side="BOTH"
+
+# Optional: cutting-board recipes for the chorus wood set, Chorus Bales and Domain Coral.
+[[dependencies.${mod_id}]]
+    modId="farmersdelight"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: saw, millstone and crushing-wheel recipes for the chorus wood set, Domain Coral and Chorus Bales.
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: Quark's purpur chests in End Cities still become vaults (smoke-tested with Quark loaded).
+[[dependencies.${mod_id}]]
+    modId="quark"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Optional, client: a bundled pack of mob variants and glow layers, on by default with Entity Texture Features.
 [[dependencies.${mod_id}]]
     modId="entity_texture_features"
