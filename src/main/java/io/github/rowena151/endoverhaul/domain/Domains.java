@@ -16,7 +16,8 @@ public final class Domains {
         if (level.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
-        Cluster c = l.nearestCluster(x / e, z / e);
+        // The same rule the biomes use: domains differ in size, so the nearest edge, not the nearest centre.
+        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / e, z / e);
         if (!c.inDomain(x / e, z / e)) return null;
         return DomainRegistry.get(level.getServer()).touch(c.cell(), level.getGameTime()).state() == DomainState.ACTIVE ? c : null;
     }
@@ -29,7 +30,7 @@ public final class Domains {
         if (level.dimension() != Level.END) return false;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
-        Cluster c = l.nearestCluster(x / e, z / e);
+        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / e, z / e);
         if (!c.inDomain(x / e, z / e)) return false;
         DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
         return entry == null || entry.state() == DomainState.ACTIVE;

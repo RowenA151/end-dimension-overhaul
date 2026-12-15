@@ -15,14 +15,25 @@ public final class EndZones {
      * so this is the least of distance minus radius over the 3×3 cells around, not the nearest centre's.
      */
     public static double pastEdge(ClusterLattice lattice, double x, double z) {
+        Cluster d = domainCluster(lattice, x, z);
+        return d.distance(x, z) - d.domainRadius();
+    }
+
+    /** The cluster whose domain edge is nearest Overworld (x, z) (least distance minus radius over the 3×3 cells around). */
+    public static Cluster domainCluster(ClusterLattice lattice, double x, double z) {
         CellPos c = lattice.cellAt(x, z);
         double best = Double.MAX_VALUE;
+        Cluster found = null;
         for (int di = -1; di <= 1; di++)
             for (int dj = -1; dj <= 1; dj++) {
                 Cluster cl = lattice.cluster(c.i() + di, c.j() + dj);
-                best = Math.min(best, cl.distance(x, z) - cl.domainRadius());
+                double d = cl.distance(x, z) - cl.domainRadius();
+                if (d < best) {
+                    best = d;
+                    found = cl;
+                }
             }
-        return best;
+        return found;
     }
 
     /**
