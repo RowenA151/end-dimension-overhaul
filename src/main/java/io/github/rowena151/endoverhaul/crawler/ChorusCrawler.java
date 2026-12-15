@@ -57,7 +57,7 @@ import net.minecraft.world.phys.Vec3;
  * deposits. It can't be tamed and ignores players. Two fed a Chorus Flower each make a nymph.
  * Ethereal: only those living in a crafted hive (or bred, or named) are saved.
  */
-public class ChorusCrawler extends Animal {
+public class ChorusCrawler extends Animal implements software.bernie.geckolib.animatable.GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FULL = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
@@ -203,12 +203,13 @@ public class ChorusCrawler extends Animal {
         }
         if (best == null) return false;
         Vec3 from = position();
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 0.3F, 1.5F);
+        playAction("hop");
+        level.playSound(null, from.x, from.y, from.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         teleportTo(best.x, best.y, best.z);
         setDeltaMovement(Vec3.ZERO);
         getNavigation().stop();
         level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(this));
-        level.playSound(null, best.x, best.y, best.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 0.3F, 1.5F);
+        level.playSound(null, best.x, best.y, best.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         hopCooldown = 10;
         return true;
     }
@@ -437,6 +438,44 @@ public class ChorusCrawler extends Animal {
     public void tick() {
         super.tick();
         if (!level().isClientSide) entityData.set(DATA_CLIMBING, horizontalCollision);
+        // A fresh nymph: once its spawn has reached watching clients, it unfolds.
+        if (hatchPending && !level().isClientSide && tickCount >= 3) {
+            hatchPending = false;
+            playAction("hatch");
+        }
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "chorus_crawler";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    private boolean hatchPending;
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
+            String a = isDeadOrDying() ? "death" : isFeeding() ? "tend" : onClimbable() && !onGround() ? "climb" : state.isMoving() ? "walk" : "idle";
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 25 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override
@@ -499,7 +538,10 @@ public class ChorusCrawler extends Animal {
     public void finalizeSpawnChildFromBreeding(ServerLevel level, Animal mate, @Nullable AgeableMob baby) {
         super.finalizeSpawnChildFromBreeding(level, mate, baby);
         // A nymph: it stays by the hive for crawler.nymphTicks before it works.
-        if (baby instanceof ChorusCrawler nymph) nymph.setAge(-EndOverhaulConfig.crawlerNymphTicks());
+        if (baby instanceof ChorusCrawler nymph) {
+            nymph.setAge(-EndOverhaulConfig.crawlerNymphTicks());
+            nymph.hatchPending = true;
+        }
     }
 
     // ---- killing: a full one drops its load ----
@@ -515,9 +557,9 @@ public class ChorusCrawler extends Animal {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        // Startled, it phases a short hop away.
-        if (hit && isAlive() && level() instanceof ServerLevel sl && random.nextInt(3) == 0)
-            hopTo(sl, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4));
+        // Startled, it phases a short hop away (the hop is its flinch), or flinches where it is.
+        if (hit && isAlive() && !(level() instanceof ServerLevel sl && random.nextInt(3) == 0
+                && hopTo(sl, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4)))) playAction("hurt");
         return hit;
     }
 
@@ -578,17 +620,17 @@ public class ChorusCrawler extends Animal {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SILVERFISH_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SILVERFISH_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SILVERFISH_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_DEATH.get();
     }
 
     @Override

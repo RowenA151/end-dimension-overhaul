@@ -855,6 +855,66 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.domain.PostReplant.burst(end, spawn, pedestal) == 0, "the resummon left plantable posts unplanted");
             require(owed > 0 && held * 2 >= owed, "only " + held + " of " + owed + " post chunks near the perch hold a post after the resummon");
             EndOverhaul.LOGGER.info("SMOKE {} of {} post chunks near the perch hold a post after the resummon", held, owed);
+            // The dragon replants in person: flying over a chunk that lost its post, it drives a new one in, and the
+            // domain's timer then leaves the domain to it.
+            if (broken != null) {
+                var poi = end.getPoiManager();
+                var chunk = new net.minecraft.world.level.ChunkPos(broken);
+                poi.getInChunk(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), chunk,
+                        net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                        .toList().forEach(q -> end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                server.managedBlock(() -> server.getPendingTasksCount() == 0);
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, chunk.x, chunk.z), "the post at " + broken + " did not break again");
+                var home = d.position();
+                d.moveTo(broken.getX() + 0.5, broken.getY() + 30, broken.getZ() + 0.5);
+                BlockPos replanted = d.replantBelow(end);
+                require(replanted != null && !io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, chunk.x, chunk.z),
+                        "the dragon flying over " + broken + " did not replant its post");
+                require(d.replantedWithin(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonReplantInterval()), "the replant was not recorded");
+                // The timer stands aside only while the dragon keeps at it: with a second post lost in its reach, it
+                // skips while the dragon's replant is recent and replants once that replant has aged past its interval.
+                int reachChunks = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantChunks();
+                BlockPos second = poi.getInSquare(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), broken, reachChunks * 16 - 16,
+                        net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                        .filter(q -> !new net.minecraft.world.level.ChunkPos(q).equals(chunk))
+                        .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4))
+                        .findFirst().orElse(null);
+                require(second != null, "no second Chain Post within " + reachChunks + " chunks of " + broken + " to break");
+                end.setBlock(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0);
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, second.getX() >> 4, second.getZ() >> 4),
+                        "the second post at " + second + " did not count as lost");
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) == null, "the timer replanted beside a dragon that just did");
+                d.ageReplant(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval());
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) != null,
+                        "the timer did not replant once the dragon's replant was " + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval() + " ticks old");
+                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1000) != null, "no trail cloud over " + broken);
+                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1) == null, "the trail ignored its cap");
+                // Its patrol loop stays inside its own living domain, above the ground.
+                // the smallest loop, planned from the perch over land loaded all round it (the smoke run's own loaded
+                // land is in pieces out there, and a patrol never crosses a gap)
+                d.moveTo(home.x, home.y, home.z);
+                BlockPos fo = d.getFightOrigin();
+                int rmin = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonPatrolRadiusMin();
+                for (int cx = (fo.getX() - rmin - 16) >> 4; cx <= (fo.getX() + rmin + 16) >> 4; cx++)
+                    for (int cz = (fo.getZ() - rmin - 16) >> 4; cz <= (fo.getZ() + rmin + 16) >> 4; cz++) {
+                        double cd = Math.hypot((cx << 4) + 8 - fo.getX(), (cz << 4) + 8 - fo.getZ());
+                        if (cd >= 40 && cd <= rmin + 16) end.getChunk(cx, cz);
+                    }
+                var plan = d.planPatrol(end, q -> end.hasChunk(q.getX() >> 4, q.getZ() >> 4),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonPatrolRadiusMin());
+                require(!plan.isEmpty(), "no patrol waypoint in the loaded land around the perch");
+                var last = plan.get(plan.size() - 1);
+                require(Math.hypot(last.x - d.getFightOrigin().getX(), last.z - d.getFightOrigin().getZ()) < 66, "the patrol does not end on its outer ring: " + last);
+                for (var wp : plan) {
+                    var at = io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, wp.x, wp.z);
+                    require(at != null && at.cell().equals(spawn.cell()), "patrol waypoint " + wp + " outside its domain");
+                    require(wp.y > end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(wp.x), (int) Math.floor(wp.z)),
+                            "patrol waypoint " + wp + " under the ground");
+                }
+                EndOverhaul.LOGGER.info("SMOKE the dragon replanted a post at {}; its patrol plan has {} waypoints in loaded land", replanted, plan.size());
+                d.moveTo(home.x, home.y, home.z);
+            }
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
             require(!shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "the shulker did not recover");
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
@@ -1105,6 +1165,13 @@ public final class SmokeTest {
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) portals++;
             require(portals == 6, "the gate at " + portal + " has " + portals + " portal blocks, not 6");
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gateVillages()) {
+                // The gate stands inside a First village: its well and Heart along the portal's plane, on the same floor.
+                BlockPos well = io.github.rowena151.endoverhaul.structure.LatticeGatePiece.villageCentre(portal, io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(home));
+                end.getChunk(well.getX() >> 4, well.getZ() >> 4);
+                require(end.getBlockState(well).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get()), "no First village's Heart at " + well + " by the gate");
+                require(end.getBlockState(well.east()).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get()), "no Void Well round the gate village's Heart");
+            }
             double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
             BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
             end.getChunk(stand.getX() >> 4, stand.getZ() >> 4);

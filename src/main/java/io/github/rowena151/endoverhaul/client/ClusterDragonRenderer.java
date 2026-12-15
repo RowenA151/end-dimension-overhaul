@@ -48,7 +48,10 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         float flight = dragon.renderDrop(partialTick) / ClusterDragon.DROP;
         // Banks into its turns: rolled by how fast its heading is swinging (as vanilla's renderer does, by -1.5x the heading swing).
         float turn = net.minecraft.util.Mth.wrapDegrees((float) (dragon.getLatencyPos(5, partialTick)[0] - dragon.getLatencyPos(10, partialTick)[0]));
-        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight));
+        // In a hard turn the bank_left/bank_right pose rolls the body itself (22 degrees): the hitbox roll then only
+        // adds a little, or the two together tip it past the vertical.
+        float rollScale = dragon.rollScale(partialTick);
+        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight * rollScale));
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
         pose.translate(0.0F, -dragon.renderDrop(partialTick), 0.0F);
     }

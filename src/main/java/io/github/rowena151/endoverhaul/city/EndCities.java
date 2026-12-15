@@ -185,7 +185,9 @@ public final class EndCities {
     public static void vault(ServerLevelAccessor level, BlockPos chest, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox box, boolean top) {
         if (!box.isInside(chest)) return;
         var old = level.getBlockState(chest);
-        if (!old.is(net.minecraft.world.level.block.Blocks.CHEST)) return; // another mod already changed it
+        // Any chest block: Quark's variant chests swap a city's chests for purpur ones before this runs. A replacement
+        // that is not a chest at all (another mod's own) is left alone.
+        if (!(old.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return;
         Direction facing = old.hasProperty(net.minecraft.world.level.block.ChestBlock.FACING)
                 ? old.getValue(net.minecraft.world.level.block.ChestBlock.FACING) : Direction.NORTH;
         // Clear the chest's block entity first: a chunk still generating keeps it otherwise, under the new block.

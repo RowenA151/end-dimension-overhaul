@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:domain_coral",
+    "endoverhaul:domain_coral_block",
+    {"id": "endoverhaul:domain_coral_fan", "required": false},
+    {"id": "endoverhaul:breathbloom", "required": false}
+  ]
+}

@@ -1,0 +1,30 @@
+package io.github.rowena151.endoverhaul.compat;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+
+/**
+ * Entity Texture Features (optional, client): a bundled resource pack, on by default when ETF is installed, gives the
+ * End's mobs two colour variants each (some preferring a biome) and a glow layer on their brightest pixels. Made by
+ * scripts/etf-pack.py from the mob textures; without ETF it isn't offered at all. EMF needs nothing: these mobs don't
+ * use vanilla models for it to replace.
+ */
+public final class EtfPack {
+    private EtfPack() {}
+
+    public static final String MODID = "entity_texture_features";
+
+    public static void register(IEventBus modBus) {
+        modBus.addListener((AddPackFindersEvent e) -> {
+            if (e.getPackType() != PackType.CLIENT_RESOURCES || !ModList.get().isLoaded(MODID)) return;
+            e.addPackFinders(EndOverhaul.id("resourcepacks/etf_variants"), PackType.CLIENT_RESOURCES,
+                    Component.literal("End Overhaul: mob variants"), PackSource.BUILT_IN, true, Pack.Position.TOP);
+        });
+    }
+}
