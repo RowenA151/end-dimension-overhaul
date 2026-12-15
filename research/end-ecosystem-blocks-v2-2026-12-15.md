@@ -1,4 +1,4 @@
-# End ecosystem: flora, blocks and a mount (v2)
+# End ecosystem: flora, blocks and creatures (v2)
 
 _Design writeup, 2026-12-15. Replaces research/flora-and-blocks-2026-12-15.md (v1). Proposal only: nothing here is built or in the plan yet. A separate agent reviewed it against the plan, the decision log and the code, and its findings are folded in._
 
@@ -116,7 +116,7 @@ The tendrils hang from island undersides down toward the void-tear ocean. Making
 - **Where:** sparse, on tendrils in the Forest.
 - **Uses:**
   - **Lure:** Drifters follow a player holding a pod, the way cows follow wheat. That's how you lead a large Drifter to a dock or a pen.
-  - **Breeding:** pods breed Drifters, as Chorus Fruit already does. It's the food found in their own habitat.
+  - **Breeding:** pods breed Drifters, as Chorus Fruit already does, and Tear Frogs. It's the food found in their own habitat.
   - **Light:** light 4, a faint glow, so the deep Wastes stay dark. Shears take the chain as a hangable block.
 - **Note:** small and large Drifters are fixed kinds in the code, so pods don't grow a small one into a large one.
 
@@ -145,10 +145,46 @@ _Sphere 2 · Passive, tameable · Proposed_ — A long-legged chorus browser tha
 - **Drops:** nothing but XP. It's a mount, not a resource.
 - **Where it fits:** the accessibility ladder is Drifter (cross the void ocean), then Vaulter (cross island gaps), then Potion of Ascent and Dragonwing Elytra (fly). The Vaulter is the middle rung and gives Chorus Litter its living purpose.
 
+## New mobs: the Tear Frog and the Tear Cube
+
+Rowen asked for something frog-like and something like a magma cube. The two are one pair, the way vanilla's frog and magma cube are: the frog eats the small cube and leaves a light. Both live at the void-tear pools and in the Kelp Forest, so they fill the space between the Drifters below and the islands above.
+
+### Tear Frog
+_Sphere 2 · Passive · Proposed_ — Frogs that came through a portal long ago and adapted to void tears.
+
+- **Look:** the vanilla frog's build, stretched: longer hind legs, a narrow head, skin like dark glass with the void visible inside (the same trick as the Drifter), and two small Enderman-violet eyes. Three variants by where they hatch: violet (Chorus Grove), teal (Kelp Forest), pale grey (Wastes and Shelf). Not cute: still, watchful, wrong-proportioned.
+- **Habitat:** rims of void-tear pools (Wastes pools and the pools in decaying cities) and the Kelp Forest. Small groups of two or three.
+- **Behaviour:** sits at pool edges, swims in void tears, and leaps between pool rims. Its tongue takes **Endermites** and **small Tear Cubes**.
+- **Uses:**
+  - **Void Froglight:** a Tear Frog that eats a small Tear Cube leaves a Void Froglight in its variant's colour, giving three froglights. They're the End's best natural light: no torches, no fuel. (The plan's vanilla-frog route, an Overworld frog eating a small Drifter, stays as a second way.)
+  - **Mite control:** Endermites gather at portals and void-tear pools. A frog pond beside a Rift Gate or relay keeps them down.
+  - **Breeding:** Tendril Pods. Frogspawn is laid in void tears, and tadpoles go in a Bucket of Void Tears like vanilla tadpoles in water.
+- **Drops:** nothing but XP.
+- **Persistence:** wild frogs follow the ethereal rule and fade. Bred frogs and bucketed tadpoles persist, the same as tamed Drifters.
+
+### Tear Cube
+_Sphere 2 · Hostile · Proposed_ — A hopping cube of void tears that pulled itself out of a pool.
+
+- **Look:** a translucent, dark violet cube with a slowly turning black core, dripping. It stretches when it hops, like a magma cube. Big, medium and small sizes.
+- **Habitat:** surfaces of void-tear pools and island edges in the Kelp Forest and the Wastes. Rare and alone, so the Wastes stay quiet.
+- **Behaviour:** hops at players and bites on contact. Splits into smaller cubes when killed, like a magma cube. **Its hit can shift you:** a contact hit has a chance (config) to teleport the player to the nearest safe surface within 4 blocks, using the same safe-surface rule as Stabilised Chorus Fruit, so it never drops you into the void. It's a disorienting fight on a narrow island without ever being a cheap death.
+- **Drops:** the smallest size drops a Bottle of Void Tears now and then (the existing item), so the cube is a second, small tears source in the End. Larger sizes drop nothing; they split.
+- **Ecosystem:** small cubes are Tear Frog food, and that's how Void Froglights are made. Like a magma cube farm, a cube-and-frog setup gives lights.
+- **Why it isn't a slime reskin:** the teleporting hit and the void-tear core tie it to the End's rules (dimensional permeability, void tears). Splitting and hopping borrow vanilla's mechanics so players read it at a glance.
+
+## Decaying End Cities keep shulkers, cracked or shellless
+
+Rowen (2026-12-15): decaying cities should still have shulkers, with cracked shells or none. Today they generate with **no** shulkers (decision log, step 26: "shellless shulkers come with the creature pass"), and Shellless Shulkers are never placed by world gen. They only appear when a shulker sheds. The proposal:
+
+- **Placement:** a decaying city's shulker markers keep their shulkers instead of dropping them. Each rolls (config): about half stay shelled (with the existing poor aim outside domains, 37w), and about half spawn as Shellless Shulkers. The cracked shell lies on the floor beside a Shellless one, showing what happened to it.
+- **Cracked-shell look:** a shelled shulker in a decaying city wears a cracked shell texture. It's the same entity and behaviour, and the texture shows how close it is to shedding. When it sheds (as built), it drops a Cracked Shulker Shell as it does today.
+- **Why:** the decaying city stops being empty, its loot stays guarded, and the shell states tell its age without any text. It's a world-gen change plus one texture, sent to the mod build thread.
+
 ### Other gaps checked
+- **Void-tear pools:** filled by the Tear Frog and the Tear Cube (above).
 - **Crystal Shelf:** no creature lives there. Void Motes already rise around Drift Crystals, and the Vaulter's doubled leap gives the Shelf a reason to visit. No new mob, so the outer Wastes stay empty.
 - **End Wastes:** deliberately sparse (the First, Peeled, Hollow, Drifters below). No new mob.
-- **Kelp Forest:** the Drifter is the niche. A predator would make the Drifter loop fiddlier for no gain.
+- **Kelp Forest:** the Drifter is the niche. The Tear Frog and Tear Cube live at its edges, and neither hunts Drifters.
 
 ## Interactions with existing mobs
 
@@ -177,24 +213,26 @@ Rowen decided on 2026-12-15: no Dragonscale gear. It felt wrong, and the Dragonw
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Vaulter, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Vaulter, Tear Frog, Tear Cube, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
-That leaves 10 new blocks plus the chorus wood set, and one mob. Dragonscale gear was proposed and turned down (above).
+That leaves 10 new blocks plus the chorus wood set and three Void Froglights, and three new mobs. Dragonscale gear was proposed and turned down (above).
 
 ## Suggested build order
 
+0. **Decaying city shulkers** (shelled with cracked shells, and Shellless): small, and with the build thread now.
 1. **Large chorus trees** (already committed, not built), then Chorus Litter, Chorus Pith and the wood set, and the Vaulter. These change how the End plays the most: wood, fuel and a mount.
 2. **Worn End Stone**, then Breathbloom, then Domain Coral fans with the bone meal recipe.
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
-5. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+5. **Pools:** Tear Cube, then Tear Frog with the three Void Froglights.
+6. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed) and the Vaulter (taming and leaping).
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites) and the Tear Cube (split, shift hit).
 - **Jade:** Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
 - **Creative tab:** everything goes in the mod's tab, grouped by biome.
 - **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
-- **Models:** the Vaulter needs a proper GeckoLib model and animations (fold, charge, leap, land, graze), per Rowen's rule that every creature gets a real model.
+- **Models:** the Vaulter, Tear Frog and Tear Cube need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split), per Rowen's rule that every creature gets a real model.
