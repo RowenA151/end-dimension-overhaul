@@ -181,7 +181,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling where it fell
+        if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {
@@ -193,7 +193,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             // Another Lith holds this lane (one brought back with a rider who logged out on it, say): the one with
             // riders stays, the other goes; a lane nobody holds is claimed.
             Entity other = lane.entity == null ? null : sl.getEntity(lane.entity);
-            if (other instanceof Lith o && o.isAlive()) {
+            if (other instanceof Lith o && !o.isRemoved()) {
                 if (isVehicle() && !o.isVehicle()) o.discard();
                 else {
                     setAshore();
@@ -430,7 +430,9 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             LithLanes.Lane lane = lane();
             if (lane != null && getUUID().equals(lane.entity)) {
                 lane.entity = null;
-                if (reason == RemovalReason.KILLED) {
+                // Dead counts as killed even if it goes before its crumble ends (unloaded, server stopped): no second Lith
+                // with its lane's last health comes back to crumble and drop again.
+                if (reason == RemovalReason.KILLED || isDeadOrDying()) {
                     // The lane stays; a new Lith grows on it after some days.
                     lane.regrowAt = sl.getGameTime() + Math.max(1, (long) (EndOverhaulConfig.lithRegrowDays() * 24000));
                     lane.health = (float) EndOverhaulConfig.lithHealth();
