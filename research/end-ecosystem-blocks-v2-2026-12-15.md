@@ -104,8 +104,38 @@ No new blocks. The Wastes stay the vanilla End, cold and sparse. Tear Glass from
 - **Use:** building in mid-air inside a field: bridges, stepping stones and floating platforms with no scaffolding. Vaulters use them as launch pads (below).
 - **Drops:** itself.
 
-### Heart-powered Drift Crystals (Rowen likes it, not decided)
-Today only a natural Drift Crystal on the Shelf holds a low-gravity field; a placed one is a lamp and says "No field here". Rowen's idea: a placed **Dragon Heart** powers placed Drift Crystals within its zone, so they hold a field there too. That gives a player's own Heart-kept base a low-gravity pocket for floating builds (with Suspended End Stone) and Vaulter launches, and gives the Heart a second job beyond keeping Sphere 3 creatures alive. Open questions for when it's picked: how many crystals one Heart can power, and whether the field should be smaller than a natural one.
+### Gravity
+
+Rowen (2026-12-15): the low-gravity zones are "really fricking cool", and more gravity play could be great: things that change it, and maybe a potion, possibly tied into Jump Boost. Today gravity is one mechanic: a natural Drift Crystal on the Shelf holds a sphere where living things get reduced `generic.gravity` and take no fall damage. A placed crystal is only a lamp. docs/11's rule is that gravity comes in bounded volumes, never biome-wide, and stays out of domains.
+
+#### Places: fields you can make
+- **Heart-powered Drift Crystals** (Rowen's idea): a placed Dragon Heart powers placed Drift Crystals within its zone, so they hold a field there too. A player's own Heart-kept base gets a low-gravity pocket for floating builds (with Suspended End Stone), Vaulter launches and easy climbing. **Rule clash to settle:** docs/11 keeps gravity out of domains, and a Heart's zone is a small domain. The way through: the rule protects natural domains from surprises; a field a player built on purpose, at home, isn't a surprise. Open questions: how many crystals one Heart powers (suggest 3, config), and a smaller field than a natural one (suggest half the radius).
+- **Redstone control:** a powered Drift Crystal, natural or Heart-powered, switches its field off while it gets a redstone signal. Lifts, drop shafts and traps built from one crystal and a lever.
+- **Inverted fields** (the deferred Inverted Shelf biome): its crystals reverse gravity instead of reducing it. Natural only, deep Wastes only, so reversed gravity stays a thing you find, not a thing you build.
+
+#### Potions: gravity you carry
+Two potions, brewed from things that already exist, so no new material:
+
+| Potion | Brew | Effect | Why it's useful |
+| --- | --- | --- | --- |
+| **Potion of Drifting** | Potion of Leaping + Shelf Crystal | Gravity reduced (about a third at level I, more at II), no fall damage while it lasts, higher and longer jumps. Works in every dimension | A portable Drift field: crossing gaps, climbing, building at height, escaping a fall |
+| **Potion of Weight** | Potion of Drifting + Fermented Spider Eye | Gravity increased, knockback resisted, levitation shortened. You fall faster and can't jump as high | The End's knockback and levitation are what throw you off islands: shulkers, the Custodian, Endermen near edges. Weight keeps you on the ground |
+
+- **Tied into Jump Boost, not replacing it:** Drifting is brewed from Leaping, so it's Jump Boost's End upgrade. Replacing Jump Boost outright would change vanilla brewing for everyone and break other mods' recipes, so that's not recommended.
+- **The Brewer and the Ingestor:** a Brewer fed a Shelf Crystal brews Drifting directly (its usual one-ingredient rule). An Ingestor can be seeded with Shelf Crystal to cultivate it.
+- **Overlap with existing potions:**
+  - *Slow Falling* (vanilla, Phantom Membrane) only slows falls. Drifting also lightens jumps and movement.
+  - *Potion of Ascent* (built) is travel: one launch to the cloud layer, then glide. Drifting is moving and building around where you are. They stack: Ascent up, Drifting to land soft.
+  - *Dimensional Phase* moves you between dimensions; no overlap.
+  - *Levitation* (shulkers) forces you up. Weight shortens it; Drifting doesn't.
+
+#### Mobs and gravity
+- **Vaulter:** leaps twice as far in a field (already proposed). Under Drifting the rider's Vaulter leaps further too.
+- **Tear Cube:** bounces higher in a field and lands softly, so cube fights there are wilder.
+- **Lith:** rides through fields unchanged; it's how you reach an island too far to drift to.
+- **Projectiles:** arrows and thrown items arc flatter inside a field. Long shots across a Shelf pocket work. This needs its own code (projectiles don't use the gravity attribute).
+
+**Recommendation:** build in this order: Heart-powered crystals with the redstone switch (small, uses what's built), then the Potion of Drifting and the Potion of Weight, then the Inverted Shelf when that biome is built. Projectile gravity last, if a playtest shows it's missed.
 
 ## Void Kelp Forest (deep Wastes)
 
@@ -498,7 +528,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Gravity (Heart-powered crystals, redstone switch, Potions of Drifting and Weight), Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -516,7 +546,8 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 9. **Brewers:** move to cities (chosen), then the Ingestor.
 10. **Wastes:** the Onlooker, the rough-terrain request, then the Lith.
 11. **Overcharge** at spent Void Altars with its depth config, then **Homing** and **Pinning** (code-ready, with the build thread).
-12. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+12. **Gravity:** Heart-powered crystals and the redstone switch, then Potions of Drifting and Weight.
+13. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
