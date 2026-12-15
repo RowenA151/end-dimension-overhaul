@@ -920,9 +920,11 @@ public final class SmokeTest {
                     var want = alive ? io.github.rowena151.endoverhaul.city.CityState.DOMAIN : io.github.rowena151.endoverhaul.city.CityState.DECAYING;
                     // Vanilla's loot chests (now vaults) sit only in fat tower tops and ships; a small city has neither.
                     var ctx = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end);
+                    int fatTops = 0;
                     for (var piece : start.getPieces()) {
                         String t = piece.createTag(ctx).getString("Template");
                         if (t.contains("fat_tower_top") || t.contains("ship")) lootRooms++;
+                        if (t.contains("fat_tower_top")) fatTops++;
                     }
                     for (var piece : start.getPieces())
                         require(piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp && cp.endoverhaul$cityState() == want,
@@ -980,6 +982,8 @@ public final class SmokeTest {
                     }
                     require(altars == (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityAltars() ? 1 : 0), "the city at " + at + " has " + altars + " altars, not one");
                     require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
+                    int wantTops = alive && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityTopVault() ? fatTops : 0;
+                    require(tops == wantTops, "the city at " + at + " has " + tops + " top vaults for " + fatTops + " fat tower tops (" + wantTops + " expected)");
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
                     var shulkerList = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
@@ -988,7 +992,7 @@ public final class SmokeTest {
                     long crackedShells = shulkerList.stream().filter(io.github.rowena151.endoverhaul.shellless.CrackedShells::cracked).count();
                     require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
                             "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults, {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, cracked, altars, rubble, pools, cages);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, rubble, pools, cages);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;
