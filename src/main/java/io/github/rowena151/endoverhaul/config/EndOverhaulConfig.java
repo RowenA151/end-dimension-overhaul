@@ -231,11 +231,11 @@ public final class EndOverhaulConfig {
         ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
         ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
         ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
-        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a jagged spire at full roughness.").defineInRange("spireChance", 0.12, 0.0, 1.0);
+        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a jagged spire at full roughness.").defineInRange("spireChance", 0.25, 0.0, 1.0);
         ROUGH_SPIRE_MIN = b.comment("Shortest spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
         ROUGH_SPIRE_MAX = b.comment("Tallest spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
         ROUGH_HANGING_CHANCE = b.comment("Chance a spire's island also grows a hanging spire underneath.").defineInRange("hangingSpireChance", 0.6, 0.0, 1.0);
-        ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.1, 0.0, 1.0);
+        ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
         b.pop();
         b.pop();
@@ -974,11 +974,11 @@ public final class EndOverhaulConfig {
     public static int roughShearMax() { return Math.max(roughShearMin(), safe(ROUGH_SHEAR_MAX, 6)); }
     public static int roughTerraceStep() { return safe(ROUGH_TERRACE_STEP, 3); }
     public static double roughTerraceShare() { return safeD(ROUGH_TERRACE_SHARE, 0.5); }
-    public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.12); }
+    public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.25); }
     public static int roughSpireMin() { return safe(ROUGH_SPIRE_MIN, 7); }
     public static int roughSpireMax() { return Math.max(roughSpireMin(), safe(ROUGH_SPIRE_MAX, 20)); }
     public static double roughHangingChance() { return safeD(ROUGH_HANGING_CHANCE, 0.6); }
-    public static double roughCraterChance() { return safeD(ROUGH_CRATER_CHANCE, 0.1); }
+    public static double roughCraterChance() { return safeD(ROUGH_CRATER_CHANCE, 0.2); }
     public static int roughCraterDepth() { return safe(ROUGH_CRATER_DEPTH, 4); }
 
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
