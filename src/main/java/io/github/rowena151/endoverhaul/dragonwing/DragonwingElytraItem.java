@@ -5,6 +5,8 @@ import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
@@ -43,6 +46,27 @@ public class DragonwingElytraItem extends ElytraItem {
             if (next % 10 == 0) entity.gameEvent(GameEvent.ELYTRA_GLIDE);
         }
         return true;
+    }
+
+    /**
+     * Aileron (optional): its Cloudskipper and Smokestack name only vanilla's elytra as supported and primary items, so
+     * they are allowed here by id. Without Aileron no enchantment has these ids and nothing changes.
+     */
+    public static boolean isAileronElytraEnchantment(Holder<Enchantment> ench) {
+        return ench.unwrapKey().map(k -> AILERON_ENCHANTS.contains(k.location())).orElse(false);
+    }
+
+    private static final List<ResourceLocation> AILERON_ENCHANTS = List.of(
+            ResourceLocation.fromNamespaceAndPath("aileron", "cloudskipper"), ResourceLocation.fromNamespaceAndPath("aileron", "smokestack"));
+
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> ench) {
+        return isAileronElytraEnchantment(ench) || super.supportsEnchantment(stack, ench);
+    }
+
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> ench) {
+        return isAileronElytraEnchantment(ench) || super.isPrimaryItemFor(stack, ench);
     }
 
     @Override
