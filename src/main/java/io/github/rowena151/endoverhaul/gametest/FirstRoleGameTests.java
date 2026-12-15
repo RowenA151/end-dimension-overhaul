@@ -88,4 +88,31 @@ public class FirstRoleGameTests {
             aberrant.discard();
         });
     }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "wayfinder", timeoutTicks = 600)
+    public static void aWayfinderWalksItsPlayerToTheGateThenGoesHome(GameTestHelper h) {
+        for (int x = 0; x <= 9; x++)
+            for (int z = 0; z <= 4; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        net.minecraft.world.phys.Vec3 at = h.absoluteVec(new net.minecraft.world.phys.Vec3(8.5, 1, 2.5));
+        p.moveTo(at.x, at.y, at.z);
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 2));
+        f.setPersistenceRequired();
+        f.setRole(FirstRole.WAYFINDER);
+        // Outside the End (no Lattice Gates here) the mote is kept.
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()));
+        f.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getMainHandItem().is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()) && !f.escorting(),
+                "a Wayfinder took a mote with no gate to lead to");
+        f.escort(p, h.absolutePos(new BlockPos(9, 1, 2)));
+        h.assertTrue(f.escorting() && !f.hasRestriction(), "the escort did not let it leave its well");
+        h.succeedWhen(() -> {
+            h.assertFalse(f.escorting(), "still leading: at " + f.blockPosition());
+            h.assertTrue(f.getX() > h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO).x + 3, "it never walked toward the gate");
+            f.discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
 }

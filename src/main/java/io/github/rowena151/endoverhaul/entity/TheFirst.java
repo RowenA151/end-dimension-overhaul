@@ -111,6 +111,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
+        goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         // Their only hostility: an Aberrant, once mourned.
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
         // Seen, not sensed through walls; never followed into an active domain.
@@ -319,11 +320,57 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         getLookControl().setLookAt(p);
     }
 
+    /** A Wayfinder's walk: who it leads and to where (null when it leads no one), and for how long so far. */
+    @Nullable
+    private java.util.UUID escortPlayer;
+    @Nullable
+    private BlockPos escortTarget;
+    private int escortTicks;
+
+    /** Leads {@code p} to {@code gate}: the well lets it go for the walk. */
+    public void escort(Player p, BlockPos gate) {
+        escortPlayer = p.getUUID();
+        escortTarget = gate;
+        escortTicks = 0;
+        clearRestriction();
+    }
+
+    public boolean escorting() {
+        return escortTarget != null;
+    }
+
+    @Nullable
+    public BlockPos escortTarget() {
+        return escortTarget;
+    }
+
+    @Nullable
+    public Player escortPlayer() {
+        return escortPlayer == null ? null : level().getPlayerByUUID(escortPlayer);
+    }
+
+    public int tickEscort() {
+        return ++escortTicks;
+    }
+
+    /** The walk is over: it belongs to its well again. */
+    public void endEscort() {
+        escortPlayer = null;
+        escortTarget = null;
+        escortTicks = 0;
+        if (well != null) setWell(well);
+        else if (hasRestriction()) restrictTo(getRestrictCenter(), EndOverhaulConfig.firstWellRadius());
+    }
+
     /** A Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER) {
             var r = io.github.rowena151.endoverhaul.first.Mender.mend(this, player, hand);
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
+        if (role() == io.github.rowena151.endoverhaul.first.FirstRole.WAYFINDER) {
+            var r = io.github.rowena151.endoverhaul.first.Wayfinder.offer(this, player, hand);
             if (r != net.minecraft.world.InteractionResult.PASS) return r;
         }
         return super.mobInteract(player, hand);
