@@ -36,7 +36,7 @@ public final class ModBrewer {
     public static final DeferredHolder<EntityType<?>, EntityType<EndBrewer>> END_BREWER = ENTITIES.register("end_brewer",
             () -> EntityType.Builder.of(EndBrewer::new, MobCategory.CREATURE).sized(0.8F, 1.1F).eyeHeight(0.8F).clientTrackingRange(8).build("end_brewer"));
 
-    public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
     public static final DeferredItem<Item> BREWER_RESIDUE = ITEMS.register("brewer_residue", () -> new TooltipItem(new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> END_BREWER_SPAWN_EGG = ITEMS.register("end_brewer_spawn_egg",
             () -> new DeferredSpawnEggItem(END_BREWER, 0x9FD8FF, 0x4B2A5E, new Item.Properties()) {

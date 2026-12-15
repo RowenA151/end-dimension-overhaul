@@ -732,3 +732,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-15: End frames return you beside the Overworld frame (Rowen playtest: "threshold frames going back to the overworld dont use the right height")
 - Leaving the End by a frame used to put you on the Overworld surface above the mapped point, so a Threshold Ruin's frame, buried deep, was never where you came out. Now the trip back looks for a lit frame (Threshold or vanilla) within `travel.frameReturnSearch` (24) blocks of the mapped point at any depth, and you stand two or three blocks out from its opening on its floor. No frame there (or 0): the surface, as before. Smoke checks the satellite's End frame comes back within 2 blocks of the ruin frame's height.
+
+## 2026-12-15: Potion Clumps stack to 64, Ender Relays in End Cities (Rowen playtest)
+- Potion Clumps of the same potion stack to 64 (were 16). Bottled Clumps are potions and stack like them (1).
+- The ender chest in an End City (vanilla's third_floor_2 room) is laid out as an Ender Relay facing the same way, in Domain and Decaying cities alike (docs/10: the ender chest becomes the Ender Relay). Domain Cities now place through the same processor as Decaying ones, with every decay rate at 0, so the swap is the only change there. Smoke checks no ender chest is left in either city.

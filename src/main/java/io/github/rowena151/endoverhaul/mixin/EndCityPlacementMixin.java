@@ -53,7 +53,7 @@ public abstract class EndCityPlacementMixin {
         if (city == CityState.DECAYING) {
             if (EndCities.dropsPiece(templateName, w.getSeed(), at)) return false;
             placed = original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed()), random, flags);
-        } else placed = original.call(template, level, at, pivot, settings, random, flags);
+        } else placed = original.call(template, level, at, pivot, EndCities.intact(settings, w.getSeed()), random, flags);
         if (placed && (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece && piece.endoverhaul$holdsAltar()) EndCities.altar(w, at, settings, city);
         return placed;
     }

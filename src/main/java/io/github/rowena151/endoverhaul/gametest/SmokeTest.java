@@ -819,6 +819,7 @@ public final class SmokeTest {
                             pools++;
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
+                        else if (st.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) require(false, "an ender chest survived in the city at " + q);
                         else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) {
                             vaults++;
                             require(end.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
