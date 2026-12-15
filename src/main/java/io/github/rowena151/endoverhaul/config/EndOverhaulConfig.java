@@ -131,6 +131,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.IntValue SHELF_SPIRES;
+    private static final ModConfigSpec.DoubleValue CITY_FIRST_GROWTH, CITY_FIRST_OBSIDIAN, CITY_FIRST_CRYING, CITY_FIRST_VEINS;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
@@ -418,6 +419,10 @@ public final class EndOverhaulConfig {
         CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
         CITY_RUNTIME_RADIUS = b.comment("Chunks around each player in the End looked at per check.").defineInRange("runtimeRadius", 4, 0, 16);
         CITY_TEAR_POOLS = b.comment("Chance each 2x2 patch of a Decaying City's base floor has void tears seeping up through it (only where the floor holds them in).").defineInRange("tearPools", 0.12, 0.0, 1.0);
+        CITY_FIRST_GROWTH = b.comment("Share of a Decaying City's purpur, in 4-block patches, that First architecture has grown over (docs/10).").defineInRange("firstGrowth", 0.15, 0.0, 1.0);
+        CITY_FIRST_OBSIDIAN = b.comment("Share of First architecture that is obsidian; the rest is End Stone Bricks, less crying obsidian.").defineInRange("firstObsidian", 0.3, 0.0, 1.0);
+        CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.05, 0.0, 1.0);
+        CITY_FIRST_VEINS = b.comment("Chance each open floor spot inside a First patch has sculk veins along it, where the First walked.").defineInRange("firstVeins", 0.3, 0.0, 1.0);
         b.pop();
 
         b.comment("Overcharge (End gear progression): a spent Void Altar pushes a tool, weapon or armour piece past its max for a while, paid in XP levels.").push("voidAltars");
@@ -1020,6 +1025,10 @@ public final class EndOverhaulConfig {
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }
+    public static double cityFirstGrowth() { return safeD(CITY_FIRST_GROWTH, 0.15); }
+    public static double cityFirstObsidian() { return safeD(CITY_FIRST_OBSIDIAN, 0.3); }
+    public static double cityFirstCrying() { return safeD(CITY_FIRST_CRYING, 0.05); }
+    public static double cityFirstVeins() { return safeD(CITY_FIRST_VEINS, 0.3); }
     public static double cityTopsLost() { return safeD(CITY_TOPS, 0.6); }
     public static double cityBridgeGaps() { return safeD(CITY_BRIDGES, 0.3); }
     public static double cityCrumble() { return safeD(CITY_CRUMBLE, 0.35); }

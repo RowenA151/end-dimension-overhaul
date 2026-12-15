@@ -153,7 +153,8 @@ public final class EndCities {
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
-                "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f));
+                "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f, false,
+                ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth())); // a crashed ship is wreck, not a place the First build
         return s;
     }
 

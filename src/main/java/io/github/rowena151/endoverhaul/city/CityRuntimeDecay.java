@@ -141,6 +141,15 @@ public final class CityRuntimeDecay {
             if (s.isAir() || held.contains(q)) continue;
             double r = CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 0);
             BlockState to = null;
+            // First architecture grows over the same patches it would have at generation (not on a ship).
+            if (!ship && FirstGrowth.patch(seed, q.getX(), q.getY(), q.getZ(), EndOverhaulConfig.cityFirstGrowth())) {
+                BlockState grown = FirstGrowth.over(s, seed, q.getX(), q.getY(), q.getZ(), EndOverhaulConfig.cityFirstObsidian(), EndOverhaulConfig.cityFirstCrying());
+                if (grown != null) {
+                    end.setBlock(q, grown, Block.UPDATE_CLIENTS);
+                    changed++;
+                    continue;
+                }
+            }
             // A Domain City's amethyst pillars crumble like the purpur they stand in for.
             if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK)) to = r < holes ? air : r < holes + crumble ? crumbled : null;
             else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) to = r < holes * trim ? air : null;
