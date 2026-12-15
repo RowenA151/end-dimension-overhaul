@@ -323,6 +323,55 @@ public final class SmokeTest {
             require(fuel >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.altarSculkCost(), "only " + fuel + " sculk around the altar at " + block);
         }));
 
+        add.accept(new Check("a Lith lane is found between two islands in the Wastes, and its Lith rides it", () -> {
+            Cluster other = l.cluster(1, 0);
+            int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
+            for (int cx = -6; cx <= 6; cx++)
+                for (int cz = -6; cz <= 6; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
+            var lanes = io.github.rowena151.endoverhaul.lith.LithLanes.get(end);
+            io.github.rowena151.endoverhaul.lith.LithLanes.Lane lane = null;
+            var r = net.minecraft.util.RandomSource.create(7);
+            for (int i = 0; i < 600 && lane == null; i++)
+                lane = io.github.rowena151.endoverhaul.lith.LithManager.findLane(end, new BlockPos(x, 64, z), r, false);
+            require(lane != null, "no Lith lane near " + x + " " + z);
+            EndOverhaul.LOGGER.info("SMOKE Lith lane {} {}: {} to {}, {} blocks", lane.id, lane.variant.id(), lane.a, lane.b, (int) lane.length());
+            // Its ends sit off two shores with open sea under them, and the way between is clear for its body.
+            for (boolean atB : new boolean[] {false, true}) {
+                var end2 = atB ? lane.b : lane.a;
+                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(end2.x), net.minecraft.util.Mth.floor(end2.z));
+                require(top < end2.y, "a lane end at " + end2 + " sits in the ground (surface " + top + ")");
+                // Its back is flush with the shore beside it, where a rider steps off.
+                var shore = lane.shore(atB, 2.0);
+                int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(shore.x), net.minecraft.util.Mth.floor(shore.z));
+                require(Math.abs(ground - shore.y) <= 2, "the shore beside " + end2 + " is at y " + ground + ", the Lith's back at " + shore.y);
+            }
+            var lith = io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, lane, end.getGameTime(), false);
+            require(lith != null && lith.laneId() == lane.id, "no Lith was put on lane " + lane.id);
+            var at = io.github.rowena151.endoverhaul.lith.Lith.where(lane, end.getGameTime());
+            require(lith.position().distanceTo(at) < 0.01, "the Lith is at " + lith.position() + ", its lane puts it at " + at);
+            require(!lith.shouldBeSaved(), "a Lith would be saved in its chunk");
+            lith.discard();
+            require(lane.entity == null, "a removed Lith still holds its lane");
+            // A Mooring built on the shore at end A: its frame's comparator output reads 15 while the Lith waits there.
+            var shoreA = lane.shore(false, 2.0);
+            BlockPos m = BlockPos.containing(shoreA.x, shoreA.y - 1, shoreA.z);
+            end.setBlockAndUpdate(m, net.minecraft.world.level.block.Blocks.LODESTONE.defaultBlockState());
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                end.setBlockAndUpdate(m.relative(d), io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState());
+            require(io.github.rowena151.endoverhaul.lith.LithMoorings.isMooring(end, m), "no Mooring at " + m.toShortString());
+            lane.mooringA = m.asLong();
+            long savedHeld = lane.held;
+            lane.held = end.getGameTime(); // waiting at A
+            var frame = m.relative(net.minecraft.core.Direction.EAST);
+            int signal = end.getBlockState(frame).getAnalogOutputSignal(end, frame);
+            require(signal == 15, "the Mooring frame reads " + signal + " with its Lith docked");
+            lane.held = end.getGameTime() - io.github.rowena151.endoverhaul.lith.LithPath.clockFor(lane.length(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lithSpeed(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lithPause(), 0.5, true);
+            signal = end.getBlockState(frame).getAnalogOutputSignal(end, frame);
+            require(signal == 0, "the Mooring frame reads " + signal + " with its Lith away");
+            lane.mooringA = 0;
+            lane.held = savedHeld;
+        }));
         add.accept(new Check("void tears ocean fills the End below y 0, over an alien sea floor", () -> {
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;

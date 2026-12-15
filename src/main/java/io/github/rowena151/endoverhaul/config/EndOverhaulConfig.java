@@ -80,6 +80,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING;
+    private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
+    private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
@@ -625,6 +627,21 @@ public final class EndOverhaulConfig {
         DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); 1.0 clears about 6 blocks.").defineInRange("leapPower", 1.0, 0.0, 3.0);
         DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap.").defineInRange("leapForward", 0.9, 0.0, 3.0);
         DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
+        b.pop();
+        b.comment("The Lith (bestiary sphere 2): living islands that ferry riders along lanes between Wastes islands").push("lith");
+        LITH_FIND = b.comment("Chance each second, per player in the End, of looking for a new lane nearby (0 turns new lanes off).").defineInRange("findChance", 0.05, 0.0, 1.0);
+        LITH_REGION = b.comment("Size in blocks of the square regions that lanes are counted in.").defineInRange("regionSize", 512, 64, 8192);
+        LITH_PER_REGION = b.comment("Most lanes per region.").defineInRange("perRegion", 3, 0, 64);
+        LITH_MIN_GAP = b.comment("Narrowest gap between two shores that gets a lane.").defineInRange("minGap", 24, 8, 256);
+        LITH_MAX_GAP = b.comment("Widest gap between two shores that gets a lane.").defineInRange("maxGap", 160, 16, 512);
+        LITH_CLIMB = b.comment("Most difference in height between a lane's two ends.").defineInRange("maxClimb", 24, 0, 128);
+        LITH_HOME = b.comment("A lane's home (its middle) stays within this many blocks of where it was found; both ends of a redrawn lane must stay this close to home.").defineInRange("homeRange", 256, 32, 4096);
+        LITH_SPEED = b.comment("Blocks a tick a Lith crosses at (0.1 = 2 blocks a second).").defineInRange("speed", 0.1, 0.01, 1.0);
+        LITH_PAUSE = b.comment("Ticks a Lith waits at each end.").defineInRange("pauseTicks", 400, 0, 24000);
+        LITH_HEALTH = b.comment("A Lith's health.").defineInRange("health", 100.0, 1.0, 1024.0);
+        LITH_OTHER_DAMAGE = b.comment("Share of damage a Lith takes from anything but a pickaxe.").defineInRange("otherDamage", 0.2, 0.0, 1.0);
+        LITH_REGROW = b.comment("In-game days before a lane whose Lith died grows a new one (it starts small and reaches full size over a day).").defineInRange("regrowDays", 5.0, 0.0, 100.0);
+        LITH_VIEW = b.comment("Blocks from a player within which a lane's Lith is put down.").defineInRange("viewRange", 112, 32, 512);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -1198,6 +1215,19 @@ public final class EndOverhaulConfig {
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
+    public static double lithFindChance() { return safeD(LITH_FIND, 0.05); }
+    public static int lithRegion() { return safe(LITH_REGION, 512); }
+    public static int lithPerRegion() { return safe(LITH_PER_REGION, 3); }
+    public static int lithMinGap() { return safe(LITH_MIN_GAP, 24); }
+    public static int lithMaxGap() { return safe(LITH_MAX_GAP, 160); }
+    public static int lithMaxClimb() { return safe(LITH_CLIMB, 24); }
+    public static int lithHomeRange() { return safe(LITH_HOME, 256); }
+    public static double lithSpeed() { return safeD(LITH_SPEED, 0.1); }
+    public static int lithPause() { return safe(LITH_PAUSE, 400); }
+    public static double lithHealth() { return safeD(LITH_HEALTH, 100.0); }
+    public static double lithOtherDamage() { return safeD(LITH_OTHER_DAMAGE, 0.2); }
+    public static double lithRegrowDays() { return safeD(LITH_REGROW, 5.0); }
+    public static int lithViewRange() { return safe(LITH_VIEW, 112); }
     public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
