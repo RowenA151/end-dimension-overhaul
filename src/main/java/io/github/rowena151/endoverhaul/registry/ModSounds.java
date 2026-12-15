@@ -97,6 +97,16 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_SEVER = reg("rift.sever");
     public static final DeferredHolder<SoundEvent, SoundEvent> GOAT_HORN_VOID_ECHO = reg("item.goat_horn.void_echo");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_AMBIENT = reg("entity.chorus_crawler.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_HURT = reg("entity.chorus_crawler.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_DEATH = reg("entity.chorus_crawler.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_HOP = reg("entity.chorus_crawler.hop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_AMBIENT = reg("entity.seam_crawler.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_HURT = reg("entity.seam_crawler.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DEATH = reg("entity.seam_crawler.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_STEP = reg("entity.seam_crawler.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DROP = reg("entity.seam_crawler.drop");
+
     // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_WASTES = reg("music.end.wastes");

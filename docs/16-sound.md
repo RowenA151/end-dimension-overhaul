@@ -44,7 +44,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 ## Built (2026-12-15 polish pass)
 
-- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), each a re-pitched vanilla sound (one sound per event, so a pack can replace it; mobs with their own voice pitch keep it unchanged): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash).
+- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), each a re-pitched vanilla sound (one sound per event, so a pack can replace it; mobs with their own voice pitch keep it unchanged): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.

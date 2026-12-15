@@ -782,5 +782,91 @@
   },
   "music.end.silence": {
     "sounds": []
+  },
+  "entity.chorus_crawler.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.ambient"
+  },
+  "entity.chorus_crawler.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.hurt"
+  },
+  "entity.chorus_crawler.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.death"
+  },
+  "entity.chorus_crawler.hop": {
+    "sounds": [
+      {
+        "name": "minecraft:item.chorus_fruit.teleport",
+        "type": "event",
+        "pitch": 1.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.hop"
+  },
+  "entity.seam_crawler.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.ambient",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.ambient"
+  },
+  "entity.seam_crawler.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.hurt"
+  },
+  "entity.seam_crawler.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.death",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.death"
+  },
+  "entity.seam_crawler.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.step",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.seam_crawler.drop": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.drop"
   }
 }

@@ -96,7 +96,12 @@ public final class EndInfo {
             "void_tendril",
             "well_heart",
             "worn_end_stone",
-            "wyrm_spawn_egg"
+            "wyrm_spawn_egg",
+            "chorus_nest",
+            "chorus_hive",
+            "chorus_crawler_spawn_egg",
+            "seam_crawler_spawn_egg",
+            "crawler_sac"
     };
 
     /** Every item id with a page (for tests). */
