@@ -10,10 +10,21 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Decides a city's state once, as its pieces are laid out (structure starts, a world-gen thread). */
+/**
+ * Decides a city's state once, as its pieces are laid out (structure starts, a world-gen thread), and keeps cities
+ * from starting beside a Lattice Gate.
+ */
 @Mixin(EndCityStructure.class)
 public abstract class EndCityStructureMixin {
+    @Inject(method = "findGenerationPoint", at = @At("HEAD"), cancellable = true)
+    private void endoverhaul$clearOfGates(Structure.GenerationContext context, CallbackInfoReturnable<java.util.Optional<Structure.GenerationStub>> cir) {
+        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return;
+        if (EndCities.nearGate(context.seed(), context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ()))
+            cir.setReturnValue(java.util.Optional.empty());
+    }
+
     @Inject(method = "generatePieces", at = @At("HEAD"))
     private void endoverhaul$decide(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
         EndCities.LAYING_OUT.set(EndCities.stateAt(context.seed(), start.getX(), start.getZ(), EndCities.gameTime()));
