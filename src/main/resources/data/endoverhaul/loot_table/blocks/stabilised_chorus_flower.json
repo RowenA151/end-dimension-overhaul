@@ -5,8 +5,26 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "endoverhaul:stabilised_chorus_flower"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:chorus_flower",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:stabilised_chorus_flower",
+                  "properties": {
+                    "tended": "true"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:stabilised_chorus_flower"
+            }
+          ]
         }
       ],
       "conditions": [

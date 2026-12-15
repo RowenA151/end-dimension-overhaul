@@ -1,0 +1,8 @@
+{
+  "feature": "endoverhaul:end_cave_decor",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
