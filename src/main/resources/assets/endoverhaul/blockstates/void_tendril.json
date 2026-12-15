@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "pods=false": {
       "model": "endoverhaul:block/void_tendril"
+    },
+    "pods=true": {
+      "model": "endoverhaul:block/void_tendril_pods"
     }
   }
 }

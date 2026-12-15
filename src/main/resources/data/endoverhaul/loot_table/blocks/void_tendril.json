@@ -17,6 +17,24 @@
           "name": "endoverhaul:void_tendril"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "endoverhaul:void_tendril",
+          "properties": {
+            "pods": "true"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:tendril_pods"
+        }
+      ]
     }
   ]
 }

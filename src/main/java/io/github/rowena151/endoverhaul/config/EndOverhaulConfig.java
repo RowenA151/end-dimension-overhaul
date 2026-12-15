@@ -173,6 +173,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.IntValue SHELF_SPIRES;
+    private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK;
     private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
@@ -776,6 +777,12 @@ public final class EndOverhaulConfig {
         DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); 1.0 clears about 6 blocks.").defineInRange("leapPower", 1.0, 0.0, 3.0);
         DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap.").defineInRange("leapForward", 0.9, 0.0, 3.0);
         DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
+        b.pop();
+        b.comment("Void Kelp Forest (deep Wastes): climbable Void Tendrils, Tendril Pods and the Tendril Mat").push("kelpForest");
+        KELP_LURE_RANGE = b.comment("Blocks within which a Void Drifter turns to follow a player holding Tendril Pods (0 turns the lure off).").defineInRange("podLureRange", 10.0, 0.0, 64.0);
+        KELP_POD_CHANCE = b.comment("Chance each Void Tendril block placed by world gen carries Tendril Pods.").defineInRange("podChance", 0.06, 0.0, 1.0);
+        KELP_MAT_CHANCE = b.comment("Chance the island top above a hanging tendril strand is Tendril Mat (world gen).").defineInRange("matChance", 0.5, 0.0, 1.0);
+        KELP_MAT_FALL = b.comment("Share of fall damage still taken landing on Tendril Mat (0.2: cut by 80%, like a hay bale).").defineInRange("matFallDamage", 0.2, 0.0, 1.0);
         b.pop();
         b.comment("The Lith (bestiary sphere 2): living islands that ferry riders along lanes between Wastes islands").push("lith");
         LITH_FIND = b.comment("Chance each second, per player in the End, of looking for a new lane nearby (0 turns new lanes off).").defineInRange("findChance", 0.05, 0.0, 1.0);
@@ -1605,6 +1612,10 @@ public final class EndOverhaulConfig {
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
+    public static double kelpPodLureRange() { return safeD(KELP_LURE_RANGE, 10.0); }
+    public static double kelpPodChance() { return safeD(KELP_POD_CHANCE, 0.06); }
+    public static double kelpMatChance() { return safeD(KELP_MAT_CHANCE, 0.5); }
+    public static double kelpMatFallDamage() { return safeD(KELP_MAT_FALL, 0.2); }
     public static boolean cavesEnabled() { return safeB(CAVES_ENABLED, true); }
     public static double cavesMinIslandHeight() { return safeD(CAVES_MIN_HEIGHT, 24.0); }
     public static int cavesEdgeMargin() { return safe(CAVES_EDGE, 24); }
