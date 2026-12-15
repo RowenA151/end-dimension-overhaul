@@ -869,3 +869,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Use: a spire is renewable End amethyst (budding blocks), and the spires are landmarks and footholds over a sea that carries you home on touch.
 - Side effects: mobs and items that sink (players are carried home first) now rest on the floor near y -36 until they despawn, instead of falling out of the world. Chunks generated before this change keep their bottomless sea (old worlds are out of scope; the seams are hidden under the opaque tears).
 - Shallow rules unchanged: a single block of tears on solid ground still does not carry anyone home; the deep sea does.
+
+## 2026-12-15: The Eyrie's exit portal (Rowen: "the eerie arena needs a full sized end portal")
+- The perch now has an exit portal about vanilla's size around the bedrock post: a bowl of 24 cells (squared radius 8) with a bedrock floor, rimmed in bedrock out to radius 4, the post standing on its obsidian foot in the middle. It is empty while the cluster's dragon lives and fills with End Portal blocks when it dies. Like every End frame it is positional, so it lands you in the Overworld under the Eyrie (x/8, z/8), near the main stronghold.
+- A resummon empties the bowl again; the next kill relights it.
+- The kill's rewards now drop on the bedrock rim south of the post (4 blocks out, not 2), so nothing falls into the portal and leaves for the Overworld.
+- Review: the kill's XP orbs are set down still (vanilla scatters them, and some rolled into the bowl); a Heart broken off the pedestal goes straight into the breaker's inventory instead of popping into the portal; arrivals in the End never land on a lit portal cell. Things standing in the bowl when it lights go through, as in vanilla.
+- Still queued from the same playtest: the Roost up high on a generated hill or spire on the Eyrie.

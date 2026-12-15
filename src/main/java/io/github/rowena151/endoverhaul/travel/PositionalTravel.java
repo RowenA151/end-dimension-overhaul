@@ -212,6 +212,8 @@ public final class PositionalTravel {
         if (top <= Math.max(level.getMinBuildHeight(), 0)) return null;
         BlockState ground = c.getBlockState(new BlockPos(x, top, z));
         if (!ground.isSolid() || !ground.getFluidState().isEmpty()) return null;
+        // Never into a lit exit portal (an Eyrie's bowl): the arrival would bounce straight back out.
+        if (c.getBlockState(new BlockPos(x, top + 1, z)).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock) return null;
         return new BlockPos(x, top + 1, z);
     }
 

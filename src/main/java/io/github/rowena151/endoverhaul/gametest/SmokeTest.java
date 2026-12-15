@@ -483,6 +483,8 @@ public final class SmokeTest {
                     io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()}) {
                 require(items.stream().anyMatch(i -> i.getItem().is(item)), "no " + item + " on the perch at " + p);
             }
+            BlockPos fl = io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, p.getX(), p.getZ());
+            require(portalCells(end, fl) == 24, "the exit portal around the post has " + portalCells(end, fl) + " of 24 portal blocks after the kill");
             BlockPos v = eyrieVault(end, spawn, e);
             require(v != null && !io.github.rowena151.endoverhaul.dragon.EyrieRewards.sealed(end, v), "vault still sealed after the kill");
             // Vanilla rules: a scale opens it once per player.
@@ -712,6 +714,7 @@ public final class SmokeTest {
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) == null, "a post was replanted in a slain domain");
             } else EndOverhaul.LOGGER.warn("SMOKE no Chain Post within 72 blocks of the perch; the replant-on-resummon case is skipped on this seed");
             require(io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "no resummon with the Heart and " + need + " crystals");
+            require(portalCells(end, io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, perch[0], perch[1])) == 0, "the exit portal stayed open for the new dragon");
             server.managedBlock(() -> server.getPendingTasksCount() == 0);
             require(broken == null || !io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4),
                     "the post broken at " + broken + " was not replanted by the resummon");
@@ -1934,6 +1937,14 @@ public final class SmokeTest {
     }
 
     /** The vault under cluster {@code c}'s perch, or null. */
+    private static int portalCells(ServerLevel end, BlockPos floor) {
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(floor.offset(-3, 0, -3), floor.offset(3, 0, 3)))
+            if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_PORTAL)) n++;
+        return n;
+    }
+
+    /** The vault under cluster c's perch, or null. */
     private static BlockPos eyrieVault(ServerLevel end, Cluster c, int e) {
         int[] p = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
         int top = top(end, p[0], p[1]);
