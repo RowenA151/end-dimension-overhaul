@@ -104,10 +104,16 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         return !s.isAir() && s.getFluidState().isEmpty();
     }
 
-    /** The highest solid block of the column, or minY - 1. */
+    /**
+     * The highest solid block of the column's island, or minY - 1 when there is none: scanning down, reaching a fluid
+     * first means open sea, and the sea floor under the void tears is never roughened.
+     */
     private static int top(WorldGenLevel level, BlockPos.MutableBlockPos p, int x, int z, int minY, int maxY) {
-        for (int y = maxY; y >= minY; y--)
-            if (solid(level.getBlockState(p.set(x, y, z)))) return y;
+        for (int y = maxY; y >= minY; y--) {
+            BlockState s = level.getBlockState(p.set(x, y, z));
+            if (!s.getFluidState().isEmpty()) return minY - 1;
+            if (!s.isAir()) return y;
+        }
         return minY - 1;
     }
 
