@@ -1,0 +1,35 @@
+name: Smoke
+
+# Real world generation on the eight CI seeds of scripts/smoke-seeds.sh. Too slow for every commit, so it runs on
+# main every four hours and on demand (Actions > Smoke > Run workflow, any branch). A failure here is fixed
+# after the fact in a follow-up PR. Locally: scripts/smoke-seeds.sh.
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.seeds }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # Paired so each shard takes about three minutes.
+      matrix:
+        seeds: ['1 9001', '20261214 -42', '4 31337', '77 123456789']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Smoke test (real world generation)
+        run: scripts/smoke-seeds.sh ${{ matrix.seeds }}
