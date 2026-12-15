@@ -184,15 +184,35 @@ public final class EndCities {
     }
 
     /**
-     * A decaying city's data markers: no shulkers; a ship's elytra survives only sometimes, and damaged. Returns
+     * A decaying city's data markers: its shulkers have cracked shells, and about half have already shed into Shellless
+     * Shulkers (Rowen: decaying cities should still have shulkers, with cracked shells or none); a ship's elytra
+     * survives only sometimes, and damaged. Returns
      * true when it handled the marker (vanilla's handling is skipped). Chests are handled by {@link #vault}.
      */
     public static boolean decayingMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random,
             net.minecraft.world.level.levelgen.structure.BoundingBox box, StructurePlaceSettings settings) {
-        if (name.startsWith("Sentry")) return true;
+        long seed = level instanceof WorldGenLevel w ? w.getSeed() : 0;
+        if (name.startsWith("Sentry")) {
+            if (!box.isInside(pos)) return true;
+            // A Shellless one walks, so only where the floor under it held (decay opens holes); a shelled one clings anywhere.
+            boolean floor = level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+            boolean shed = floor && CityState.roll(seed, pos.getX(), pos.getY(), pos.getZ(), 11) < EndOverhaulConfig.decayingCityShellless();
+            net.minecraft.world.entity.Mob mob;
+            if (shed) {
+                mob = io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get().create(level.getLevel());
+            } else {
+                var shulker = net.minecraft.world.entity.EntityType.SHULKER.create(level.getLevel());
+                if (shulker != null) io.github.rowena151.endoverhaul.shellless.CrackedShells.crack(shulker);
+                mob = shulker;
+            }
+            if (mob == null) return true;
+            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            mob.setPersistenceRequired(); // a city's creature, like vanilla's shulkers
+            level.addFreshEntity(mob);
+            return true;
+        }
         if (!name.startsWith("Elytra")) return false;
         if (!box.isInside(pos) || !net.minecraft.world.level.Level.isInSpawnableBounds(pos)) return true;
-        long seed = level instanceof WorldGenLevel w ? w.getSeed() : 0;
         if (CityState.roll(seed, pos.getX(), pos.getY(), pos.getZ(), 2) >= EndOverhaulConfig.cityElytraChance()) return true;
         ItemStack elytra = new ItemStack(Items.ELYTRA);
         int max = elytra.getMaxDamage();

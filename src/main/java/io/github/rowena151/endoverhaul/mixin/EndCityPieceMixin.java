@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Every End City piece carries its city's state (docs/10): stamped when the city is laid out, saved with the piece,
  * so a city whose chunks generate days apart is one state throughout. Its chests become vaults; a Decaying piece's
- * markers spawn no shulkers and at best a damaged elytra.
+ * markers spawn cracked-shelled or Shellless Shulkers and at best a damaged elytra.
  */
 @Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityPieceMixin implements CityPiece {

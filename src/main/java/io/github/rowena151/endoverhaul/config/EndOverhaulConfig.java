@@ -112,7 +112,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
-    private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
@@ -605,6 +605,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("wastesShedChance", 0.0005, 0.0, 1.0);
         SHULKER_MISS = b.comment("Chance a bullet from an unnamed shulker in the End, outside every living domain and every Heart's zone, loses its lock and falls away (0 turns it off).")
                 .defineInRange("missChance", 0.35, 0.0, 1.0);
+        DECAYING_SHELLLESS = b.comment("Chance each shulker a Decaying City generates with has already shed: a Shellless Shulker in its place. The rest keep a cracked shell.")
+                .defineInRange("decayingCityShellless", 0.5, 0.0, 1.0);
         b.pop();
         b.comment("Dimensional Tears (placed features): slashes in reality in the Wastes and over void-tear pools").push("tears");
         TEAR_CHANCE = b.comment("Chance per Wastes or Void Kelp Forest chunk of a Dimensional Tear (world gen).").defineInRange("chunkChance", 0.004, 0.0, 1.0);
@@ -996,6 +998,7 @@ public final class EndOverhaulConfig {
     public static int tearFrameMaxHeight() { return safe(TEAR_FRAME_MAX, 8); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
+    public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }
     public static double shulkerMissChance() { return safeD(SHULKER_MISS, 0.35); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }

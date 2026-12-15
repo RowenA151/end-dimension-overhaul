@@ -926,13 +926,20 @@ public final class SmokeTest {
                     require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
-                    int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
+                    var shulkerList = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    int shulkers = shulkerList.size();
+                    int shellless = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
+                    long crackedShells = shulkerList.stream().filter(io.github.rowena151.endoverhaul.shellless.CrackedShells::cracked).count();
+                    require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
+                            "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
                     EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars, rubble, pools, cages);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;
                     } else {
-                        require(crumbled > 20 && shulkers == 0, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled, " + shulkers + " shulkers");
+                        require(crumbled > 20, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled");
+                        require(shulkers + shellless > 0, "the Decaying City has no shulkers, cracked or shellless");
+                        EndOverhaul.LOGGER.info("SMOKE Decaying City guards: {} cracked-shell shulkers, {} Shellless", shulkers, shellless);
                         require(rubble > 0, "the Decaying City has no Fragment Rubble");
                         if (pools == 0) EndOverhaul.LOGGER.warn("SMOKE no void tears seep through this Decaying City's base floor (a chance roll; game tests cover the rule)");
                     }

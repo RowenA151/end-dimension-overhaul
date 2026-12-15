@@ -82,6 +82,9 @@ public final class EndOverhaulClient {
             var r = e.getSkin(skin);
             if (r instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
         }
+        // A Decaying City shulker's cracked shell.
+        var shulker = e.getRenderer(net.minecraft.world.entity.EntityType.SHULKER);
+        if (shulker instanceof net.minecraft.client.renderer.entity.ShulkerRenderer sr) sr.addLayer(new CrackedShellLayer(sr));
         var stand = e.getRenderer(net.minecraft.world.entity.EntityType.ARMOR_STAND);
         if (stand instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
     }

@@ -147,6 +147,19 @@ public final class ClientTour {
         STOPS.add(new Stop("frame-room", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 4) + " " + (oz + 39) + " 0 40"), 120));
         int ax = s.x() * e, az = s.z() * e;
         STOPS.add(new Stop("arrival-room", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (ax - 5.5) + " 90 " + (az - 7.5) + " -35 30"), 260));
+        // A Decaying City's cracked shell beside a whole one, on a platform up in the sky over the arrival island.
+        STOPS.add(new Stop("cracked-shulker", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
+                end + "fill " + (ax - 3) + " 199 " + (az + 20) + " " + (ax + 3) + " 199 " + (az + 24) + " minecraft:purpur_block",
+                end + "tp @s " + (ax + 0.5) + " 200.6 " + (az + 18.5) + " 0 15"), 120, () -> {
+            var theEnd = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
+            for (int side = -1; side <= 1; side += 2) {
+                var sh = net.minecraft.world.entity.EntityType.SHULKER.create(theEnd);
+                sh.moveTo(ax + side * 1.5 + 0.5, 200, az + 22 + 0.5);
+                sh.setNoAi(true);
+                if (side < 0) io.github.rowena151.endoverhaul.shellless.CrackedShells.crack(sh);
+                theEnd.addFreshEntity(sh);
+            }
+        }));
         STOPS.add(new Stop("satellite-island", List.of(end + "tp @s " + (ax - 60.5) + " 110 " + (az - 60.5) + " -45 25"), 260));
         int ex = c.centerX() * e, ez = c.centerZ() * e;
         STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));

@@ -31,8 +31,17 @@ public final class ModShellless {
             () -> new DeferredSpawnEggItem(SHELLLESS, 0xE8DCA8, 0x946794, new Item.Properties()));
     public static final DeferredItem<Item> CRACKED_SHELL = ITEMS.register("cracked_shulker_shell", () -> new TooltipItem(new Item.Properties()));
 
+    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
+    /** A shulker whose shell has cracked (a Decaying City's): it shows the cracks, and is otherwise the same shulker. */
+    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> CRACKED =
+            ATTACHMENTS.register("cracked_shell", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false)
+                    .serialize(com.mojang.serialization.Codec.BOOL).build());
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
+        ATTACHMENTS.register(bus);
+        io.github.rowena151.endoverhaul.shellless.CrackedShells.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(SHELLLESS.get(), ShelllessShulker.createAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
