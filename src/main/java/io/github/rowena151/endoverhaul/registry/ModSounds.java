@@ -101,6 +101,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_WASTES = reg("music.end.wastes");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIGHT = reg("music.end.fight");
+    /** No sounds at all: chosen as the music of a silent zone, so the music timer keeps counting there. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SILENCE = reg("music.end.silence");
 
     public static void register(IEventBus bus) {
         SOUNDS.register(bus);

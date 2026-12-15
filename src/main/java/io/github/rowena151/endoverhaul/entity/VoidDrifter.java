@@ -632,6 +632,6 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public int getAmbientSoundInterval() {
-        return 400; // a rare, distant call
+        return io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterCallInterval(); // a rare, distant call
     }
 }

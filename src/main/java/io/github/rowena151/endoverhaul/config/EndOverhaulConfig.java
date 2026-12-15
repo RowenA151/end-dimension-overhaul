@@ -784,6 +784,7 @@ public final class EndOverhaulConfig {
         DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
         WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
         WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
+        DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
@@ -793,7 +794,7 @@ public final class EndOverhaulConfig {
     }
 
     private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC;
-    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
+    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
 
     private static volatile LatticeSettings latticeCache;
     private static volatile DimensionScale scaleCache;
@@ -1404,6 +1405,7 @@ public final class EndOverhaulConfig {
 
     public static boolean hornEcho() { return safeB(HORN_ECHO, true); }
     public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
+    public static int drifterCallInterval() { return safe(DRIFTER_CALL, 400); }
     public static boolean endMusic() { return safeB(END_MUSIC, true); }
     public static int domainMusicMinDelay() { return safe(DOMAIN_MUSIC_MIN, 12000); }
     public static int domainMusicMaxDelay() { return Math.max(domainMusicMinDelay(), safe(DOMAIN_MUSIC_MAX, 36000)); }

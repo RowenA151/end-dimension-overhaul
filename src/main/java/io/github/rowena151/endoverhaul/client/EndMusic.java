@@ -38,13 +38,35 @@ public final class EndMusic {
             return;
         }
         if (original != Musics.END) return; // a menu or screen's own music
-        e.setMusic(pick(mc));
+        Music pick = pick(mc);
+        // Leaving a zone lets one of our rare tracks play out rather than cutting it for vanilla's (which replaces).
+        if (pick == Musics.END && ours(e.getPlayingMusic())) pick = END_GENTLE;
+        e.setMusic(pick);
+    }
+
+    /** Vanilla's End music that never cuts a playing track. */
+    private static final Music END_GENTLE = new Music(net.minecraft.sounds.SoundEvents.MUSIC_END, 6000, 24000, false);
+    private static Music silence;
+
+    private static boolean ours(@javax.annotation.Nullable net.minecraft.client.resources.sounds.SoundInstance playing) {
+        if (playing == null) return false;
+        var id = playing.getLocation();
+        return id.equals(ModSounds.MUSIC_DOMAIN.getId()) || id.equals(ModSounds.MUSIC_WASTES.getId());
+    }
+
+    /**
+     * Silence that still counts: an event with no sounds. Null music would zero vanilla's delay, so music would start
+     * the moment the player stepped out; this one stops what plays and lets the usual End delay run on.
+     */
+    private static Music silence() {
+        if (silence == null) silence = new Music(ModSounds.MUSIC_SILENCE, 6000, 24000, true);
+        return silence;
     }
 
     private static Music pick(Minecraft mc) {
         if (DomainSync.clientInDomain) return domainMusic();
         var biome = mc.level.getBiome(mc.player.blockPosition());
-        if (biome.is(EndOverhaul.id("chorus_grove")) || biome.is(EndOverhaul.id("first_margin"))) return null; // cleared domain, First village
+        if (biome.is(EndOverhaul.id("chorus_grove")) || biome.is(EndOverhaul.id("first_margin"))) return silence(); // cleared domain, First village
         if (biome.is(EndOverhaul.id("end_wastes"))) return wastesMusic();
         return Musics.END;
     }
