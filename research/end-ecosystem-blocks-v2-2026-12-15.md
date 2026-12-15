@@ -5,7 +5,7 @@ _Design writeup, 2026-12-15. Replaces research/flora-and-blocks-2026-12-15.md (v
 v1 proposed blocks biome by biome, and several were decoration. Rowen's notes on it set the rules for this version:
 
 1. **Almost nothing is just flair.** Nearly every block has a use.
-2. **New materials are fine, new crafting materials generally aren't.** A chorus wood is fine. Avoid a new ore.
+2. **New materials are fine, new crafting materials generally aren't.** A chorus wood is fine. Avoid a new ore for now (Rowen, 2026-12-15: don't rule out an End ore or armour forever, just not today).
 3. **Blocks say what they are, look good and are useful.**
 4. **Design from the ecosystem.** Tie blocks to the mobs that are built or planned, give them real interactions, and add mobs where a niche is empty. A leaping mount is wanted.
 
@@ -20,11 +20,11 @@ Each line links something that exists to something this writeup adds. **Bold** m
 | Cluster dragon | Flies and perches over its domain | **Breathblooms** open and glow when it's near, and feed Grazers |
 | Breath Grazers | Puff breath clouds as they feed (built) | Domain Coral already grows toward those clouds, so a Grazer pen is already a coral farm |
 | Domain Coral | **Fans** glow and give Coral Dust; coral bleaches when moved out of a domain | Potion of Ascent (dust); **bleached coral grinds to bone meal** |
-| Chorus plants | **Drop Chorus Litter when broken** | **Vaulters** eat it and breed on it; players press it into **Chorus Planks** and charcoal |
-| **Chorus Crawler hives** | Crawlers grow chorus, turn it into Stabilised Chorus outside domains, fill the hive and drop litter | Players shear Stabilised Chorus Fruit; **Vaulters** graze the litter; **Tear Frogs** eat nymphs |
+| Chorus plants | **Drop Chorus Litter when broken** | Players press it into **Chorus Planks** and charcoal |
+| **Chorus Crawler hives** | Crawlers grow chorus, turn it into Stabilised Chorus outside domains, fill the hive and drop litter | Players shear Stabilised Chorus Fruit and collect the litter; **Tear Frogs** eat nymphs |
 | Large chorus trees | Trunk of **Chorus Pith**, amethyst core | The End's only log; **Wyrms coil in their crowns**, so shed membrane collects under them |
 | Void tears | The Drifters' medium | Void Tendrils hang into it and **become climbable**; **Tendril Pods** lure Drifters and breed them |
-| Drift Crystal field | Low gravity | **Shelf Crystal Buds** grow only here; **Suspended End Stone** floats only here; **Vaulters** leap twice as far |
+| Drift Crystal field | Low gravity | **Shelf Crystal Buds** grow only here; **Suspended End Stone** floats only here |
 | Shelf Crystal | **Grown from buds** | Crafts Suspended End Stone |
 | Cluster dragon and End mobs | The dragon breaks blocks it flies through; Endermen spawn on any End surface | **Worn End Stone** is dragon-proof and nothing spawns on it |
 | The First | Judge offerings at the well | **New offering responses** for coral and blooms |
@@ -38,7 +38,6 @@ Each line links something that exists to something this writeup adds. **Bold** m
   - **Fuel:** burns like a stick in a furnace.
   - **Wood:** nine litter press into one **Chorus Bale** (a hay-like block, axe-mined). A bale crafts into four Chorus Planks, so the End has a renewable wood source.
   - **Charcoal:** a bale smelts into charcoal (it goes in `logs_that_burn`), the End's renewable torch fuel.
-  - **Breeding:** Vaulters eat it and breed on it (see Vaulter).
   - **Compost:** 30%, like grass.
 - **Drops:** itself.
 - **Why:** a base in the End today has no wood, no fuel and no torches without trips home. Litter fixes that from the plant the End already has.
@@ -102,7 +101,7 @@ No new blocks. The Wastes stay the vanilla End, cold and sparse. Tear Glass from
 - **Look:** end stone with a faint cyan rim, as if lit from beneath.
 - **Where:** hanging in loose clusters inside every Drift field. Also crafted: eight end stone around one Shelf Crystal make eight.
 - **Behaviour:** inside a natural Drift Crystal's field it stays where it's placed. Anywhere else it falls like sand.
-- **Use:** building in mid-air inside a field: bridges, stepping stones and floating platforms with no scaffolding. Vaulters use them as launch pads (below).
+- **Use:** building in mid-air inside a field: bridges, stepping stones and floating platforms with no scaffolding.
 - **Drops:** itself.
 
 ### Gravity
@@ -110,7 +109,7 @@ No new blocks. The Wastes stay the vanilla End, cold and sparse. Tear Glass from
 Rowen (2026-12-15): the low-gravity zones are "really fricking cool", and more gravity play could be great: things that change it, and maybe a potion, possibly tied into Jump Boost. Today gravity is one mechanic: a natural Drift Crystal on the Shelf holds a sphere where living things get reduced `generic.gravity` and take no fall damage. A placed crystal is only a lamp. docs/11's rule is that gravity comes in bounded volumes, never biome-wide, and stays out of domains.
 
 #### Places: fields you can make
-- **Heart-powered Drift Crystals** (Rowen's idea): a placed Dragon Heart powers placed Drift Crystals within its zone, so they hold a field there too. A player's own Heart-kept base gets a low-gravity pocket for floating builds (with Suspended End Stone), Vaulter launches and easy climbing. **Rule clash to settle:** docs/11 keeps gravity out of domains, and a Heart's zone is a small domain. The way through: the rule protects natural domains from surprises; a field a player built on purpose, at home, isn't a surprise. Open questions: how many crystals one Heart powers (suggest 3, config), and a smaller field than a natural one (suggest half the radius).
+- **Heart-powered Drift Crystals** (Rowen's idea): a placed Dragon Heart powers placed Drift Crystals within its zone, so they hold a field there too. A player's own Heart-kept base gets a low-gravity pocket for floating builds (with Suspended End Stone) and easy climbing. **Rule clash to settle:** docs/11 keeps gravity out of domains, and a Heart's zone is a small domain. The way through: the rule protects natural domains from surprises; a field a player built on purpose, at home, isn't a surprise. Open questions: how many crystals one Heart powers (suggest 3, config), and a smaller field than a natural one (suggest half the radius).
 - **Any orientation** (Rowen, 2026-12-15): Drift Crystals and Shelf Crystal Buds place on floors, walls and ceilings, facing out from the block they're on, like amethyst buds and end rods. A crystal's field is a sphere either way, so orientation is about building, not behaviour.
 - **Redstone control:** a powered Drift Crystal, natural or Heart-powered, switches its field off while it gets a redstone signal. Lifts, drop shafts and traps built from one crystal and a lever.
 - **Inverted fields** (the deferred Inverted Shelf biome): its crystals reverse gravity instead of reducing it. Natural only, deep Wastes only, so reversed gravity stays a thing you find, not a thing you build.
@@ -132,7 +131,6 @@ Two potions, brewed from things that already exist, so no new material:
   - *Levitation* (shulkers) forces you up. Weight shortens it; Drifting doesn't.
 
 #### Mobs and gravity
-- **Vaulter:** leaps twice as far in a field (already proposed). Under Drifting the rider's Vaulter leaps further too.
 - **Tear Cube:** bounces higher in a field and lands softly, so cube fights there are wilder.
 - **Lith:** rides through fields unchanged; it's how you reach an island too far to drift to.
 - **Projectiles:** arrows and thrown items arc flatter inside a field. Long shots across a Shelf pocket work. This needs its own code (projectiles don't use the gravity attribute).
@@ -181,22 +179,8 @@ The tendrils hang from island undersides down toward the void-tear ocean. Making
 
 The Drifter Roe from earlier drafts is cut. Small Drifters already spawn and can be caught in a bucket, and wild ones fade away (the ethereal rule), so roe added nothing.
 
-## New mob: the Vaulter (the leaping mount)
-
-Rowen asked for a leaping mount, something like the Booflo in Endergetic Expansion. This is an original take that fits the End's tone. It doesn't inflate, bounce or float. It is a gaunt leaper built for the gaps between islands.
-
-_Sphere 2 · Passive, tameable · Proposed_ — A long-legged chorus browser that crosses the void between islands one leap at a time.
-
-- **Look:** a narrow, deer-sized body of purple-black chitin on four long, jointed legs that fold under it like chorus stalks, the hind pair heavier. A small head with two pale Enderman-violet eyes. Wrong-looking, not cute. It folds low before a leap and unfolds mid-air.
-- **Habitat:** Chorus Groves and the bigger islands around clusters, in small herds of two to four. Being Sphere 2, it lives inside and outside domains, like the Drifter.
-- **Wild behaviour:** grazes Chorus Litter and leaps between nearby islands and debris. It never leaps unless it can see a landing in range.
-- **Taming:** feed it Chorus Litter until it accepts you, like a horse with wheat. Saddle it. A tamed or saddled Vaulter persists; it joins the exceptions to the ethereal rule, with leashed Grazers and tamed Drifters.
-- **Riding:** hold jump to charge, as with a horse. A full charge throws it in a long, flat arc of up to 32 blocks forward and 6 up (config). It lands without fall damage to itself or the rider. Inside a Drift field the leap is twice as long, and Suspended End Stone gives a further boost (config), so players can build launch pads. If no landing lies within range, a tamed Vaulter balks. Sneak+jump overrides the balk, at the rider's risk.
-- **Gaps it can cross:** the stepping-stone islands from PR 82 sit 64 blocks apart by default, too far for one leap. Two options, to settle when building it: bring `steppingStoneSpacing` down to about 40 so a full leap clears most gaps, or leave the stones as they are and let Vaulters cross the debris field around them. Either way the Vaulter's range and the island spacing are tuned together.
-- **Domains:** a Vaulter is ground travel, so Chain Posts don't drag it. In a domain, where elytras are grounded, it's a renewable way between satellites. The Potion of Ascent also gets you up and over, but costs two Phantom Membranes a trip.
-- **Breeding:** Chorus Litter.
-- **Drops:** nothing but XP. It's a mount, not a resource.
-- **Where it fits:** the accessibility ladder is Drifter (cross the void ocean), then Vaulter (cross island gaps), then Potion of Ascent and Dragonwing Elytra (fly). The Vaulter is the middle rung and gives Chorus Litter its living purpose.
+## Cut: the Vaulter (leaping mount)
+Rowen (2026-12-15): "The vaulter is a solid idea but I don't like its visuals at all rewor[k] it entirely or remove it we have a lot of ridable things." It's removed. The mounts that are left each have a job no other mount has. The Drifter crosses the void ocean, the Lith carries you on set routes between islands (and now runs to a timetable), and the Elder Wyrm, if it's built, flies you up inside a domain. The island-to-island gap the Vaulter filled is the Lith's now. If a leaping mount comes back later, it should be a new design rather than a reskin of this one.
 
 ## Reinstated mob: the Chorus Crawler (the chorus hive)
 _Sphere 2 · Passive · Proposed (reinstated 2026-12-15)_. Rowen brought it back: "it could do a lot of interesting things".
@@ -218,7 +202,7 @@ Rowen offered four ideas, and they fit together as one cycle:
 1. **It fertilises chorus.** A Crawler leaves the hive, hops to a chorus plant in range, and feeds. Each feed counts as a growth step for a chorus flower on that plant, the way a bee grows crops. A hive makes chorus grow much faster.
 2. **It stabilises chorus.** Every few feeds (4, config) on the same plant, one block of it turns into Stabilised Chorus, working up from the base. Converted flowers come out ripe, since the built Stabilised flower grows a fixed candelabra from End Stone and can't continue a wild shape. New stable growth comes only from a chorus flower planted on End Stone within a hive's range: while the hive tends it, it grows as Stabilised Chorus with no domain. Untended for 3 days (config), it stops growing; it doesn't revert. This is new: today Stabilised Chorus only grows inside an active domain or a Heart's zone. Converted stems carry a `tended` state and drop plain Chorus Fruit when broken, so the only way to get Stabilised Chorus Fruit outside a domain is to shear the hive. Otherwise a converted wild plant could be chopped down for a pile of fruit.
 3. **It fills up.** Each feed fills the Crawler a little. Full, it swells and glows, hops home and deposits its load, which raises the hive's fill level (0 to 5, shown by the hive's texture, like a beehive's honey level).
-4. **It drops what it chews.** It drops Chorus Litter under the plants it feeds on now and then, so a hive keeps a carpet of litter around it for Vaulters to graze.
+4. **It drops what it chews.** It drops Chorus Litter under the plants it feeds on now and then, so a hive keeps a carpet of litter around it to collect for fuel and planks.
 
 ### Harvesting
 - **Full hive, shears:** 2 to 4 chorus fruit. They come out as **Stabilised Chorus Fruit** if the Crawlers filled up on Stabilised Chorus blocks, otherwise as plain Chorus Fruit. What counts is the block they fed on, not where the hive stands. The hive drops to level 0. Reliable teleport fruit is the real reward, and it no longer needs a dragon alive.
@@ -231,7 +215,6 @@ Rowen offered four ideas, and they fit together as one cycle:
 
 ### Ties to the rest of the ecosystem
 - **Chorus Litter and wood:** a hive is a litter source that doesn't need anyone to break chorus. Hives are crafted from Chorus Planks, and the campfire that calms them burns litter charcoal.
-- **Vaulters:** wild Vaulter herds graze under Crawler colonies, where the litter is. A player-made hive with a Vaulter pen beside it feeds and breeds them for free.
 - **Gravity:** inside a Drift field a Crawler's hop doubles (16 blocks), so one hive covers the scattered chorus on Shelf islands. (Chorus can't root on Suspended End Stone, so there are no floating gardens without an extra End Stone tag; not proposed.)
 - **Breath Grazers:** Crawlers fill up twice as fast for a minute after a Grazer's breath cloud drifts over the hive. A Grazer pen beside the hive speeds it up, and that's one more reason to keep a herd.
 - **The First:** Crawlers are Sphere 2, corruption. They never settle within a First village's range, and they leave if a First comes within 8 blocks of the hive. The First's own chorus stays wild, which fits their bare lands.
@@ -239,7 +222,7 @@ Rowen offered four ideas, and they fit together as one cycle:
 - **The dragon:** inside a domain, flowers planted on End Stone already grow stabilised, so a hive there mostly speeds growth (old wild chorus in a domain is still plain chorus until the hive converts it). Hives are worth most in the Wastes, which keeps them from being a domain-only farm.
 
 ### Why this isn't a repeat of other mobs
-Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain. The Brewer makes potions. The Ingestor can also cultivate Stabilised Chorus Fruit, but only inside a domain and from a seed; the hive is the slow route out in the Wastes, so both stay. The Vaulter eats litter but doesn't make it. The Seam Crawler is a cave spider and makes string. The names are close, so the Seam Crawler could be renamed (for example, Seam Stalker) if that bothers Rowen.
+Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain. The Brewer makes potions. The Ingestor can also cultivate Stabilised Chorus Fruit, but only inside a domain and from a seed; the hive is the slow route out in the Wastes, so both stay. The Seam Crawler is a cave spider and makes string. The names are close, so the Seam Crawler could be renamed (for example, Seam Stalker) if that bothers Rowen.
 
 ### Config
 `crawler.hiveCapacity` 3, `crawler.hopRange` 8 (doubled in Drift fields), `crawler.feedsToStabilise` 4, `crawler.untendedDays` 3, `crawler.fillLevels` 5, `crawler.scatterTicks` 24000, `crawler.villageRange` (the village's own range), `crawler.nestChanceGrove` / `nestChanceWastes`.
@@ -286,7 +269,7 @@ Rowen (2026-12-15): decaying cities should still have shulkers, with cracked she
 
 ### Other gaps checked
 - **Void-tear pools:** filled by the Tear Frog and the Tear Cube (above).
-- **Crystal Shelf:** no creature lives there. Void Motes already rise around Drift Crystals, and the Vaulter's doubled leap gives the Shelf a reason to visit. No new mob, so the outer Wastes stay empty.
+- **Crystal Shelf:** no creature lives there. Void Motes already rise around Drift Crystals,, and Shelf Crystal Buds give the Shelf a reason to visit. No new mob, so the outer Wastes stay empty.
 - **End Wastes:** deliberately sparse (the First, Peeled, Hollow, Drifters below). No new mob.
 - **Kelp Forest:** the Drifter is the niche. The Tear Frog and Tear Cube live at its edges, and neither hunts Drifters.
 
@@ -328,7 +311,7 @@ Rowen noted that structures have vaults but no keys. The code (2026-12-15) shows
 | Domain End City vaults (every city chest) | Live domains | **Shulker Shell** | Nothing says a shell is the key. Shulkers drop a shell half the time (plus Looting), and the vaults give some shells back, but a big city has more vaults than its shulkers give keys, and every shell used is one not spent on a shulker box or a Rift Gate |
 | Cracked Vault | Decaying cities, Dead Lattice rooms | None: opens by hand | Looks like a locked vault, so players assume it needs a key |
 
-So the real gap is the Domain End City. docs/10 already allows a vault to be "opened by structure completion", but nothing in the code does that yet. Rowen asked for it (2026-12-15): a vault that opens once you've killed the mobs around it. That becomes the fix, with a miniboss on top for the city's best vault.
+So the real gap is the Domain End City. docs/10 already allows a vault to be "opened by structure completion", but nothing in the code does that yet. Rowen asked for it (2026-12-15): a vault that opens once you've killed the mobs around it. That becomes the fix, with a tough elite guard (the Custodian, not a boss) on the city's best vault.
 
 ### Guarded Vault (clear the guards, the vault opens)
 - **What:** a new vault block on vanilla vault art, with chains across its face while sealed. When it generates, it records the hostile mobs placed near it (in a city, the shulkers in its room). While any of them lives, it stays sealed and a right-click only rattles the chains.
@@ -337,17 +320,20 @@ So the real gap is the Domain End City. docs/10 already allows a vault to be "op
 - **Where:** every Domain End City vault, in place of the Shulker Shell lock, so shells go back to shulker boxes and Rift Gates. The same block suits any later structure with guards: Dead Lattice rooms, End caves, ruins.
 - **Code-ready:** this one is small and sits on the vault and Cracked Vault code already built. It's queued with the build thread.
 
-### The Custodian (city miniboss)
-- **What:** a construct of purpur and shulker shell, built by the First as part of their last work, like the city itself. The End's counterpart to the Overworld's Threshold Keeper. Not a dragon and not a shulker.
-- **Where:** one per Domain City, on the roof of the city's tallest tower (every city has one; ships don't come with every city), beside the city's **top vault**: a Guarded Vault whose only guard is the Custodian.
-- **Look:** a tall, narrow figure whose torso is a stack of four shulker shells that open and close. Purpur limbs, end rods for fingers, no head; a slow-turning shulker eye in the top shell.
-- **Fight:** two phases. Shells open to fire levitation bullets in bursts, then close while it walks and slams. At half health two shells break off and become shulkers that guard it; the rest open wide. A levitation hit on a tower roof high over the void is the danger.
-- **Trial-chamber rules:** like a trial spawner, it answers each player once. A player who hasn't beaten this city's Custodian finds it re-formed on their arrival, after a cooldown of a few in-game days (config), so everyone gets their own fight. It never re-forms for someone who already beat it.
-- **Reward:** the top vault, with the city's best table, and a guaranteed Void Enchantment on each player's first win.
+### The Custodian (city elite, not a boss)
+Rowen (2026-12-15) doesn't love boss fights. So the Custodian isn't one: no boss bar, no phases, no arena, no cutscene. It's a high-level guard, a tough version of what the city already has, and the top vault's only guard.
+
+- **What:** a construct of purpur and shulker shell, built by the First as part of their last work, like the city itself. Not a dragon and not a shulker.
+- **Where:** one per Domain City, in the room at the top of the city's tallest tower, standing beside the city's **top vault** (a Guarded Vault whose guard is the Custodian). Indoors, so a fight never happens on an open roof over the void.
+- **Look:** a tall, narrow figure whose torso is a stack of four shulker shells. Purpur limbs, end rods for fingers, no head; a slow-turning shulker eye in the top shell.
+- **How it fights:** one clear rule a player can read. Its shells are closed while it walks toward you, and closed shells take almost no damage from the front. When it stops to fire, its shells open, and it fires a short burst of shulker bullets (levitation, but indoors with a ceiling, so it's never a death sentence). Hit it while it's open, or flank it. It's slow, has a lot of health (80, config), and drops its guard at close range, so a shield and patience win. Pinning does nothing special to it: it doesn't teleport.
+- **Once per city:** killed, it stays dead; the top vault then opens once for each player, like every Guarded Vault. The trial-chamber re-forming from the earlier draft is gone with the boss framing.
+- **Reward:** the top vault, with the city's best table and a guaranteed Void Enchantment.
 - **When a domain dies:** runtime city decay (built) turns a decayed city's vaults into Cracked Vaults that open by hand, and the Custodian crumbles. No vault is ever left sealed with no way in.
 - **Decaying cities:** no Custodian. Cracked Vaults get a visible broken lock (the front panel hanging open) so nobody hunts for a key.
 - **No new key item.** An earlier draft had Spire Keys; the Guarded Vault does the job with less.
 - **Not recommended:** a separate trial-chamber structure for keys. A key from one structure that opens another is a fetch chore, and the city already has a story to tell.
+- **If Rowen wants an arena later:** the same Custodian could anchor one, but the recommendation is to keep it an elite.
 
 ## The First: roles
 
@@ -372,6 +358,16 @@ Rowen (2026-12-15): the First's lands are desolate. They don't have potions or t
 - **No potions in First villages.** The End Brewer leaves the First's ecosystem (next section), and the First get a **Gatherer** role instead of a Brewer-keeper (roles table above).
 - **XP is their economy.** It already shows: the well takes Bottles o' Enchanting as offerings and answers with First Liquid (with a per-well cooldown). The proposed Mender charges levels, and the Gatherer and the Onlooker (below) make XP something you see moving through the Wastes, not only a number on the hotbar.
 - First Liquid stays. It's the First's own substance, not a potion, and it's needed for Spatial Anchoring and the End Respawn Anchor.
+
+### Feeding the XP Altar: First Liquid makes sculk
+The XP Altar (built, step 14) repairs a Broken Rift Gate for levels plus eight sculk blocks around it, which it turns to deepslate. Today the only ways to feed it are to dig sculk out of the deep dark or run a vanilla sculk catalyst farm, so an altar runs dry. Rowen's idea (2026-12-15) fits the lore exactly: sculk is First residue, so **First Liquid makes sculk**.
+- **How:** use a bottle of First Liquid on stone, deepslate, dirt or end stone. It soaks in and grows a patch of sculk: up to 8 blocks, spreading over connected solid blocks within 3 of where it landed, with sculk veins along the edges. That's one repair's worth of fuel per bottle. It works in any dimension, because the altars are in the Overworld.
+- **Where it comes from:** First Liquid comes from the Void Well, paid for in XP (Bottles o' Enchanting). So the loop is XP to the First, First Liquid back, sculk at the altar, and a repair paid in levels. It's all XP, which is what the First's lands run on.
+- **What doesn't change:** the First still leave sculk veins as they walk (built). Natural End caves still have no sculk (the caves section). The Mender's repair for one bottle of First Liquid stays, as the shortcut for players already at a village.
+- **Building it:** First Liquid's use-on-block hook places the patch, picking the blocks with a small flood fill limited to the target's own chunk and its neighbours. No new block.
+
+### First villages need structures
+Rowen (2026-12-15): First villages still need buildings. Today they're a Void Well, a Well Heart and the First themselves. The build work is queued with the build thread; this writeup only sets the direction. The buildings should fit a people with no potions, who live on XP and are fading. Low carved end stone and obsidian, half sunk into the island. Places for the roles: the Wellkeeper's well court, a Mender's alcove with a crying-obsidian bench, a Gatherer's niche where the gathered orbs glow. A Wayfinder's marker stone pointing to the nearest Lattice Gate or tear. No beds, no farms and no doors, since the First phase. Sculk veins run along the paths they walk.
 
 ### Where the End Brewer goes
 
@@ -428,14 +424,37 @@ _Sphere 1 · Passive · Proposed_ — A great drifting eye that watches, and kee
 - **Name:** "Onlooker", not "Watcher" (Quark's Ender Watcher, docs/14) or "Witness" (the Hollow's built witness mechanic).
 
 #### The Lith (the living island)
-_Sphere 2 · Passive · Proposed_ — A slab of end stone that's alive, drifting between islands on old routes.
+_Sphere 2 · Passive · Proposed_ — A slab of end stone that's alive, drifting between islands on old routes. Rowen (2026-12-15): "a fantastic idea", but it must be killable, and players need a way to aim it and set its timetable.
 
 - **Look:** a rough, pitted slab of end stone 5 blocks across, with a jagged underside trailing grit and a slow grinding sound. Faint violet seams open and close along its edges, like breathing.
-- **Habitat:** the deep Wastes, on fixed lanes between islands. A few per region.
-- **Behaviour:** it drifts slowly from one island to the next and back, pausing at each end. Its position on the lane is worked out from the game time, so it's always where it should be even after its chunks were unloaded. It carries up to two riders on seats on its back, like a boat. Standing on a moving entity is unreliable in Minecraft, so riding is the safe way. It never leaves its lane.
-- **Uses:** a slow, free ferry across gaps too wide for a Vaulter. Its lanes are the "natural lanes between islands" the Drifter design left deferred: **Drifters follow under a Lith's shadow**, so Lith lanes are Drifter lanes too.
-- **Harm:** players can't kill it. Hitting it makes it shudder and stop at the next island end for a while, never mid-gap, so nobody can use it to drop riders into the void.
-- **Drops:** nothing.
+- **Variants (count to settle, 5 to 10):** a Lith takes on what lives along its lane, so no two lanes look alike. Each is the same body with a different back and underside:
+  - **Bare:** plain pitted end stone, the common one.
+  - **Grove:** a crown of small chorus on its back (Chorus Groves and Margins).
+  - **Shelf:** studded with Drift Crystal shards that catch the light (Crystal Shelf).
+  - **Pooled:** a shallow void-tear pool in a hollow on top; Drifters surface in it (Kelp Forest edges).
+  - **Kelp-trailing:** Void Tendrils hanging from its underside (Void Kelp Forest).
+  - **Carved:** worn First carvings on its flanks (near First villages).
+  - **Ruin-bearing:** a broken purpur fragment stuck in it, half a city wall (near Decaying cities).
+  - **Pocked:** craters and stepped, sheared edges (deep Wastes, matching the rough terrain).
+  The variant is picked from the biome at both ends of its lane, so it says where it goes.
+- **Habitat:** the deep Wastes, on lanes between islands. A few per region.
+- **Behaviour:** it drifts slowly from one end of its lane to the other and back, pausing at each end. Its position is worked out from the game time plus any hold time (below), so it's always where it should be even after its chunks were unloaded. It carries up to two riders on seats on its back, like a boat. Standing on a moving entity is unreliable in Minecraft, so riding is the safe way.
+
+**Aiming it and setting a schedule (no screen):**
+- **Lith Mooring** (new block): a post of Worn End Stone around a Lodestone. A Mooring on an island within 128 blocks (config) of a Lith's lane can become one of its ends.
+- **Retargeting:** use a Lodestone Compass that's linked to a Mooring on a Lith. Its near end stays where it is, and its far end moves to that Mooring. It travels the new lane from then on. It won't take a lane longer than 256 blocks (config), so a Lith can be steered around the region one hop at a time, but never dragged across the map.
+- **Calling it:** a bell rung at a Mooring calls its Lith to that end, if it's already on the way or waiting.
+- **Timetable:** while a Mooring has a redstone signal, the Lith waits there. A daylight sensor, a clock circuit or a button then sets its schedule: "leave at dusk", "wait until someone presses the button", "shuttle every two minutes". A comparator on a Mooring reads 15 while its Lith is docked and 0 while it's away, so stations can light up or open gates when it arrives.
+- **Ownership:** none. Anyone can retarget a wild Lith. On a public server, `presets.serverPreset PUBLIC` locks a Lith to the first Mooring pair a player gives it (like the preset's other guards against one player taking over shared things).
+
+**Killing it (Rowen: it needs to be killable):**
+- High health (100, config) and armoured: only pickaxes deal full damage, like breaking rock. It doesn't fight back; it grinds and sheds grit.
+- **Dying mid-gap:** a Lith that hits 0 health over the void doesn't drop its riders. It limps on to the nearer end and crumbles there, so killing one can't be used to drop someone into the void.
+- **Drops:** a pile of end stone (24 to 40) and the blocks of its variant (chorus fruit, Drift Crystal shards that don't hold a field, tendrils, a few purpur blocks), plus a lot of XP. No new material.
+- **Coming back:** a lane with no Lith grows a new one after 5 in-game days (config), starting small and reaching full size over a day. A Mooring keeps the lane, so a player-made lane comes back too.
+
+- **Uses:** a slow, free ferry across gaps, and now a timetabled one: a player can build a small transit line out of Moorings and redstone. Its lanes are the "natural lanes between islands" the Drifter design left deferred: **Drifters follow under a Lith's shadow**, so Lith lanes are Drifter lanes too.
+- **Building it:** one entity whose state is the two lane ends, the hold offset and the variant. Its position is a pure function of game time (unit-testable). Moorings are a POI so the Lith finds its stations without scanning. Model: one GeckoLib body with each variant's top and underside as bone groups, toggled per variant, plus a breathing animation on the seams.
 
 #### Considered and cut: the Hush
 A drifting column that silenced all sound around it. Cut: muting is client-side work (sounds, music, subtitles), an unkillable entity could be dragged onto other players' bases, and it had no use beyond being a hazard.
@@ -471,7 +490,6 @@ Rowen (2026-12-15): the first- and second-tier ecosystems will need baby mobs ev
 | Wyrm | 3 | **Yes** | Lays an egg in the crown of a large chorus tree when two Wyrms share a grove in an old domain; no player breeding | Hatchlings coil around the tree for a day, then join the adults. A tree with hatchlings shows a healthy, old domain |
 | Void Drifter | 2 | Built | Chorus Fruit or Tendril Pods | Small and large stay fixed kinds; babies of either |
 | End Brewer | 2 | **Yes** (buds) | Fed its own Brewer Residue, once a day | A budded baby grows up in a day; how a player builds a brewing setup |
-| Vaulter | 2 | **Yes** | Chorus Litter | Foals can't be ridden and don't leap gaps; they follow the herd across low ones |
 | Tear Frog | 2 | **Yes** (tadpoles) | Tendril Pods; frogspawn in void tears | Tadpoles carried in a Bucket of Void Tears, as in vanilla |
 | Tear Cube | 2 | Sizes, not babies | Splits when killed, merges when two touch | Small cubes are frog food |
 | Seam Crawler | 2 | Hatchlings | Crawler Sacs | Hatchlings are what Tear Frogs eat |
@@ -490,8 +508,7 @@ Rowen left this open, with a firm rule: no mobs that do nearly the same thing. T
 | Mount or method | Where | Speed and range | Built? |
 | --- | --- | --- | --- |
 | Void Drifter (large) | The void-tear ocean, everywhere | Fast, long range, low down | Built |
-| Vaulter | Island to island | Short hops, medium range | Proposed |
-| Lith | Fixed lanes in the deep Wastes | Slow ferry | Proposed |
+| Lith | Island to island, on routes players can set | Slow, timetabled | Proposed |
 | Potion of Ascent | Anywhere | Up to the cloud layer, then glide | Built |
 | Dragonwing Elytra | Anywhere, ignores Chain Posts | Full flight; burns durability 4× in a domain | Built (needs a kill) |
 | Elytra | Outside domains, or with posts broken | Full flight | Vanilla |
@@ -563,13 +580,13 @@ The defaults keep the End's power temporary. A server that wants a long-term goa
 ### Two End enchantments
 Both are End-only: they come from Void Altar runes and End vault loot, never from an enchanting table or a villager. Each solves a problem only the End has.
 
-**Homing** (tools and melee weapons, level I)
+**Homing** (tools and melee weapons, level I). **Approved by Rowen (2026-12-15)**: "basically an item magnet".
 - **What it does:** drops from blocks you break and mobs you kill go straight into your inventory, or drop at your feet if it's full. They never fall into the void.
 - **Why the End:** mining an island's edge or killing a mob over the void loses the drops today. Homing makes edge mining and void-side fights pay.
 - **Rules:** not on the allow-list (it's binary), works with Fortune, Looting and Silk Touch. Experience orbs still drop as normal.
 - **Tooltip:** "Drops come straight to you."
 
-**Pinning** (swords, axes, bows, crossbows and tridents, levels I to III)
+**Pinning** (approved by Rowen, 2026-12-15) (swords, axes, bows, crossbows and tridents, levels I to III)
 - **What it does:** a hit stops the target from teleporting for 2 seconds per level. That covers Endermen, the Peeled, Aberrants and shulkers, and also players using Ender Pearls or Chorus Fruit, and the Tear Cube's shove.
 - **Why the End:** End mobs dodge by teleporting. Pinning lets a fighter finish an Enderman or a Peeled instead of chasing it. It also makes a bow useful against Endermen (they still dodge arrows: Pinning applies only once an arrow lands).
 - **Rules:** on the allow-list, so a Void Enchantment or an altar can take it to IV. Doesn't stop vanilla's dragon or the Cluster Dragon from flying; flight isn't teleporting.
@@ -585,14 +602,14 @@ Both are data-driven enchantments (1.21 enchantment JSON plus a small hook each:
 - **Pros:** permanent, extends a system players already know, and ties the top step to the dragon kill.
 - **Cons:** permanent power creep on top of vanilla's caps, and Void Enchantments come from loot, so it rewards vault luck more than play. Covered by `overchargeMode = PERMANENT` for servers that want it.
 
-#### Option C: an End ingot
-An ore in the new End caves, smelted to an ingot, upgrading diamond like netherite does. It's the familiar shape, but Rowen already feels it's off-theme, it adds the new crafting material and ore the tenets avoid, and it makes the End a mining trip rather than a place with its own rules. If it ever comes back, the caves section says where its ore would go.
+#### Option C: an End ingot (not now, not never)
+An ore in the new End caves, smelted to an ingot, upgrading diamond like netherite does. It's the familiar shape, but Rowen already feels it's off-theme, it adds the new crafting material and ore the tenets avoid, and it makes the End a mining trip rather than a place with its own rules. Rowen (2026-12-15): an End ore or armour isn't ruled out for good, just not today. If it comes back, the caves section says where its ore would go.
 
 ## What changed from v1
 
 | v1 block | v2 |
 | --- | --- |
-| Chorus Litter | Kept. Now fuel, wood, charcoal, compost and Vaulter food; drops from broken chorus |
+| Chorus Litter | Kept. Now fuel, wood, charcoal and compost; drops from broken chorus |
 | Breathbloom | Kept. Now light and a redstone alarm when the dragon is near, and Grazer feed |
 | Perch-worn End Stone | Now Worn End Stone: stonecutter-made, dragon-proof and spawn-proof |
 | Chorus Pith | Kept, now a full chorus wood set |
@@ -601,14 +618,14 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Chorus Crawler and Chorus Hive (reinstated), Gravity (Heart-powered crystals, redstone switch, Potions of Drifting and Weight), Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Chorus Crawler and Chorus Hive (reinstated), Gravity (Heart-powered crystals, redstone switch, Potions of Drifting and Weight), Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith (killable, with Moorings and a redstone timetable, 5 to 10 variants), First Liquid makes sculk for the XP Altar, First village buildings (direction only), rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Tear Frog, Tear Cube, Seam Crawler, Custodian (elite, not a boss), Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
-That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, the Chorus Nest and Hive, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian) plus the reinstated Chorus Crawler, plus First roles. Dragonscale gear was proposed and turned down (above).
+That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, the Chorus Nest and Hive, and five new mobs (Tear Frog, Tear Cube, Seam Crawler, Custodian, Lith) plus the reinstated Chorus Crawler, with the Lith Mooring, plus First roles. The Vaulter was cut. Dragonscale gear was proposed and turned down (above).
 
 ## Suggested build order
 
 0. **Decaying city shulkers** (shelled with cracked shells, and Shellless): small, and with the build thread now.
-1. **Large chorus trees** (already committed, not built), then Chorus Litter, Chorus Pith and the wood set, the Vaulter, then the Chorus Crawler and its hive. These change how the End plays the most: wood, fuel and a mount.
+1. **Large chorus trees** (already committed, not built), then Chorus Litter, Chorus Pith and the wood set, then the Chorus Crawler and its hive. These change how the End plays the most: wood, fuel and farmed chorus.
 2. **Worn End Stone**, then Breathbloom, then Domain Coral fans with the bone meal recipe.
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
@@ -626,8 +643,8 @@ Each step is its own PR with game tests for each behaviour, a client screenshot 
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Chorus Crawler and Chorus Hive (fill level, calming, Stabilised Chorus), the Custodian, and the Guarded Vault (what it's waiting on). Jade also shows a First's role.
-- **Jade:** Chorus Hive (Crawlers inside, fill level), Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Lith and Lith Mooring (retargeting, redstone hold, comparator), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Chorus Crawler and Chorus Hive (fill level, calming, Stabilised Chorus), the Custodian, and the Guarded Vault (what it's waiting on). Jade also shows a First's role.
+- **Jade:** Chorus Hive (Crawlers inside, fill level), Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Lith (variant, lane ends, docked or moving), Lith Mooring (Lith docked or away).
 - **Creative tab:** everything goes in the mod's tab, grouped by biome.
-- **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
-- **Models:** the Vaulter, Tear Frog, Tear Cube, Seam Crawler, Chorus Crawler and Custodian need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split; Seam Crawler: crawl, freeze, phase, drop; Chorus Crawler: cling, feed, phase, swollen, nymph; Custodian: shells open and close, slam, break), and the First roles need texture variants, per Rowen's rule that every creature gets a real model.
+- **Sound (docs/16):** Breathbloom opening, and the Lith's grinding drift, docking and crumbling, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
+- **Models:** the Lith (with its variant bone groups), Tear Frog, Tear Cube, Seam Crawler, Chorus Crawler and Custodian need a proper GeckoLib model and animations (Lith: drift, breathe, dock, crumble; frog: sit, leap, swim, tongue; cube: hop, stretch, split; Seam Crawler: crawl, freeze, phase, drop; Chorus Crawler: cling, feed, phase, swollen, nymph; Custodian: walk shelled, open and fire, close, crumble), and the First roles need texture variants, per Rowen's rule that every creature gets a real model.

@@ -760,3 +760,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: Chorus Crawler reinstated (Rowen: "Add the chorus crawler back in. It could do a lot of interesting things")
 - Back as a proposal, reworked around the tone cut of 2026-12-14: no taming, no fruit-on-a-stick, no item fetching, no Ender Pearl self-planting. Large chorus trees stay worldgen-only.
 - It's a bee-style hive colony, from Rowen's ideas: Crawlers grow chorus, stabilise the chorus they tend into Stabilised Chorus even outside a domain, fill up and fill the hive (shear for Stabilised Chorus Fruit), and a full one killed drops its load. Design in research/end-ecosystem-blocks-v2-2026-12-15.md.
+
+## 2026-12-15: Rowen's notes on the ecosystem writeup (research/end-ecosystem-blocks-v2-2026-12-15.md)
+- Lith: kept, now killable (pickaxe-weighted health; dying over the void it limps to the nearer end first; lanes regrow one in 5 days). Players aim it with a Lodestone Compass linked to a new Lith Mooring, and set a timetable with redstone (a powered Mooring holds it; comparator reads docked). 5 to 10 visual variants picked from its lane's biomes; count still open.
+- Custodian: no longer a boss (Rowen doesn't love boss fights). An indoor elite guard of the top vault: shells closed while walking, open to fire; no boss bar, phases or re-forming.
+- Homing and Pinning approved. An End ore or armour is "not today", not never.
+- Vaulter cut: Rowen disliked its look and there are enough mounts; the Lith takes the island-to-island job.
+- XP Altar fuel: a bottle of First Liquid used on a block grows up to 8 sculk (Rowen's idea; sculk is First residue).
+- First villages need buildings (queued with the build thread).
