@@ -49,11 +49,12 @@ ${tb(['Change','Status'],[
 ['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('Built')],
 ['<b>Cities stay off the Eyrie.</b> End Cities start only on a satellite island at a domain’s outer edge, never on the Eyrie. Living Domain Cities are dressed in amethyst, which crumbles when the city decays.',st('Built')],
 ['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
-['<b>A full-size End portal</b> in the Eyrie arena.',st('Planned')],
-['<b>Relays and the ender chest.</b> The Relay becomes its own store of single items, read from a new panel on the ender chest screen.',st('Planned')],
-['<b>Void Drifter rework</b>, ridden like a large mount, and a stranger void-tear floor.',st('Planned')],
+['<b>A full-size End portal</b> in the Eyrie arena: a vanilla-sized bowl around the perch post, empty while the dragon lives and lit when it dies. Kill rewards land on the rim.',st('Built')],
+['<b>Relays and the ender chest.</b> The Relay is its own store of items with counts (personal, kept through death; communal per living domain), read from a panel beside the vanilla ender chest grid.',st('Built')],
+['<b>Void Drifter rework</b>, ridden like a large mount.',st('Planned')],
+['<b>An alien void-tear sea.</b> The sea now has a floor of obsidian, amethyst and crying obsidian, and squat tear spires rise 5 to 20 blocks out of it, topped with amethyst and budding blocks: renewable End amethyst.',st('Built')],
 ['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
-['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, one repair’s worth of fuel for the altar.',st('Planned')],
+['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, one repair’s worth of fuel for the altar.',st('Built')],
 ['<b>A breath layer you can see.</b> Two soft violet cloud sheets at the tide height over every living domain, seen from below and above. Grazers rise to graze it for long stretches, then rest packed at a nest.',st('Built')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
 ['<b>The sky through a spyglass.</b> Lattice Gates spread up the sky by distance instead of bunching on the horizon, lights stay points through any spyglass, and Spyglass Improvements’ hotkey raises the Amethyst Spyglass.',st('Built')]])}`},
@@ -83,7 +84,7 @@ ${tb(['Item','Why','Status'],[
 ['Chorus Crawler','Cut on Dec 14, then brought back by Rowen on Dec 15 as a chorus-hive creature (see the bestiary).',st('Proposed')]])}
 <h3>What replaced vanilla</h3>
 ${tb(['Vanilla','Now','Status'],[
-['Brewing stand on End ships','A caged End Brewer stands in its place','In progress'],
+['Brewing stand on End ships','A caged End Brewer stands in its place','Built'],
 ['End City chests','Vaults; Guarded Vaults in Domain Cities','Built · In progress'],
 ['End City ender chest','Ender Relay','Built'],
 ['Ender dragon','Eyrie Dragon, one per cluster','Built']].map(r=>[r[0],r[1],r[2].split(' · ').map(st).join(' ')]))}`},
@@ -516,14 +517,14 @@ ${blk('tendril-mat','Tendril Mat','Planned','Root-matted block on Forest islands
 <h3>Void-tear pools</h3>
 ${blk('froglight-teal','Void Froglights','Planned','Violet, teal and pale grey, from Tear Frogs eating small Tear Cubes. The End’s best natural light, no fuel.')}`},
 {ch:'ecosystem', title:'Gravity', html:`
-<h3>More gravity play ${st('Planned')}</h3>
+<h3>More gravity play ${st('Built')}</h3>
 <p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide. Approved to build.</p>
-${blk('amethyst','Heart-powered Drift Crystals','Planned','A placed Dragon Heart powers placed Drift Crystals in its zone (about 3, half-size fields): a low-gravity pocket at home for floating builds and easy climbing.')}
-${blk('shelf-bud','Any orientation, redstone switch','Planned','Crystals and buds go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
-${blk('potion-ascent','Potion of Drifting','Planned','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
-${blk('potion-phase','Potion of Weight','Planned','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
+${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing.')}
+${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
+${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
+${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
 ${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf reverse gravity. Natural only, deep Wastes only.')}
-<p class="small">Tear Cubes bounce higher in a field; arrows may arc flatter (last, if missed).</p>`},
+<p class="small">Tear Cubes bounce higher in a field; arrows may arc flatter (later).</p>`},
 {ch:'ecosystem', title:'A violet grade and First-sight', html:`
 <h3>The violet grade ${st('Proposed')}</h3>
 <p>A mod clash on Rowen’s test install turned the End’s sky deep violet and its stone dark olive, and it looked good. Two ways to use it on purpose: a rare deep-Wastes biome with that grade, or a sky that shifts violet when a domain has just died and fades back over days.</p>
@@ -565,20 +566,20 @@ ${tb(['Farm','Output','Needs'],[
 <li><b>XP is their economy.</b> The well already takes Bottles o’ Enchanting for First Liquid. The proposed Mender takes First Liquid, itself bought with XP at the well; the Gatherer and the Onlooker make XP something you see moving through the Wastes.</li>
 <li>First Liquid stays: it is their own substance, not a potion.</li>
 </ul>
-<h3>Where the End Brewer goes ${st('Planned')}</h3>
+<h3>Where the End Brewer goes ${st('Built')}</h3>
 <p>Rowen chose (Dec 15): mostly option A, plus a huge Sphere 3 form, the Ingestor.</p>
 ${tb(['Option','What it means'],[
 ['<b>A. A city creature (chosen)</b>','Sphere 2: Brewers grew in the cities’ brewing rooms from spilled potions and void tears. Caged in Domain Cities (the ship’s brewing stand becomes a caged Brewer), feral in Decaying Cities. Twice as fast inside a living domain. A lead or Chorus Fruit calms a feral one'],
 ['B. Dragon-domain tier','Needs a live domain; dies with it'],
 ['C. Neutral End mob','Anywhere at low density; no home, no story']])}`},
 {ch:'wastes', title:'Brewers and the Ingestor', html:`
-<h3>Brewer handling ${st('Planned')}</h3>
+<h3>Brewer handling ${st('Built')}</h3>
 <ul>
 <li><b>Emptying:</b> sneak and use an empty hand. A brew in progress is lost; clumps drop.</li>
 <li><b>Budding:</b> feed a Brewer its own Brewer Residue and it brews itself: a small Brewer splits off, once a day. One city Brewer becomes a brewing setup at home.</li>
 <li><b>In a living domain</b> a Brewer brews twice as fast. Feral ones flee; a lead or Chorus Fruit calms one.</li>
 </ul>
-${ent('ingestor','The Ingestor','Sphere 3 · Passive','Planned','A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. Wild ones live near the Roost; a Brewer in a domain fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
+${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts; a Brewer in a domain fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
 ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
@@ -601,7 +602,7 @@ ${tb(['Variant','Look'],[
 ['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with Drift Crystal shards'],['Pooled','A void-tear pool on top where Drifters surface'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
 <p class="small">Eight drafted; Rowen asked for 5 to 10, count to settle. One GeckoLib body with each variant’s top and underside as bone groups. Nobody owns a Lith. On a public server a Mooring belongs to whoever placed it: only they can point a Lith at it or hold it with redstone.</p>`},
 {ch:'wastes', title:'Sculk and village buildings', html:`
-<h3>First Liquid makes sculk ${st('Planned')}</h3>
+<h3>First Liquid makes sculk ${st('Built')}</h3>
 <p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
 <h3>First villages get buildings ${st('Planned')}</h3>
@@ -619,7 +620,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['Chorus Crawler',st('Proposed'),'Two fed a Chorus Flower make a nymph; Tear Frogs eat nymphs'],
 ['Tear Frog',st('Proposed'),'Tadpoles in a Bucket of Void Tears'],
 ['Seam Crawler',st('Proposed'),'Hatchlings from sacs are Tear Frog food'],
-['End Brewer',st('Planned'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
+['End Brewer',st('Built'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
 ['The First','Option','A Peeled led into a well sometimes comes out a young First (about 1 in 4); not for the first pass']])}
 <p class="small">Tear Cubes have sizes, not babies. Shellless, Endermites, Motes, the Hollow and the Onlooker don’t reproduce.</p>
 <h3>The Elder Wyrm ${st('Proposed')}</h3>
@@ -641,7 +642,7 @@ ${fig('cave','An island cut in half: fissures from the side, a geode, obsidian v
 ${tb(['Vault','Where','How it opens','Status'],[
 ['Threshold Ruin vault','Overworld satellite','Trial Key from the Threshold Keeper',st('Built')],
 ['Eyrie Vault','Under each perch','Dragon Scale from the kill',st('Built')],
-[I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: the shulkers in its room',st('In progress')],
+[I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: every shulker, shelled or Shellless, within 12 blocks',st('Built')],
 ['Top vault','Top room of the tallest tower','Beat the Custodian',st('Proposed')],
 [I('cracked-vault')+' Cracked Vault','Decaying cities, Dead Lattice rooms','By hand; the front panel hangs open so nobody hunts a key',st('Built')]])}
 <h3>The Guarded Vault</h3>
@@ -652,11 +653,11 @@ ${tb(['Vault','Where','How it opens','Status'],[
 ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custodian on its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
 {ch:'gear', title:'End gear: Overcharge', html:`
 <h2>XP is the End’s currency for power</h2>
-<p>Rowen turned down Dragonscale gear and an End ingot, and chose <b>Overcharge</b> at the spent Void Altars (Dec 15). No new material, ore or tier. ${st('In progress')}</p>
+<p>Rowen turned down Dragonscale gear and an End ingot, and chose <b>Overcharge</b> at the spent Void Altars (Dec 15). No new material, ore or tier. ${st('Built')}</p>
 <div class="strip">${I('xp-altar','Spent Void Altar')}${I('overcharged','Overcharged tool')}${I('void-enchantment','Void Enchantment')}</div>
-<p>A city’s Void Altar does its one Void Enchantment and goes dark. Now the dark altar has a second job: hold a tool, weapon or armour piece and use the altar. Any number of levels works: it drains up to 30 (config, up to 50), and the charge scales with what you put in, so 15 levels give half of the full 500 uses (blocks mined, hits landed or taken). While charged:</p>
+<p>A city’s Void Altar does its one Void Enchantment and goes dark. Now the dark altar has a second job: hold a tool, weapon or armour piece and sneak-use the altar. Any number of levels works: it drains up to 30 (config, up to 50), and the charge scales with what you put in, so 15 levels give half of the full 500 uses (blocks mined, hits landed or taken). While charged:</p>
 <ul>
-<li>durability isn’t spent;</li>
+<li>it spends uses instead of durability (after Unbreaking);</li>
 <li>each allow-listed enchantment counts one level higher, Void ones included;</li>
 <li>mining speed or attack damage +20%.</li>
 </ul>
@@ -664,11 +665,11 @@ ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custo
 <p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses.</p>
 ${tb(['Config (voidAltars)','Default','What it does'],[
 ['overchargeDepth','1 (0–3)','Levels every enchantment counts above its own while charged'],
-['overchargeMode','TEMPORARY','PERMANENT: a fully spent charge leaves +1 on one enchantment'],
+['overchargeMode','TEMPORARY','PERMANENT: a charge taken at the cap and used up leaves +1 on one enchantment'],
 ['permanentCap','2 (1–5)','In PERMANENT, the most levels above vanilla’s max']])}`},
 {ch:'gear', title:'Homing and Pinning', html:`
 <h2>Two End enchantments</h2>
-<p>End-only: from Void Altar runes and End vault loot, never a table or a villager. Each solves a problem only the End has. Rowen likes both (Dec 15). ${st('In progress')}</p>
+<p>End-only: both come from End City vault books, and Pinning from Void Altar runes too, never a table or a villager. Each solves a problem only the End has. Rowen likes both (Dec 15). ${st('Built')}</p>
 <div class="blk">${I('book-homing')}<div><h4>Homing I</h4><p>An item magnet for tools and melee weapons. Drops from blocks you break and mobs you kill go straight to your inventory, or your feet if it is full. Nothing falls into the void. Works with Fortune, Looting and Silk Touch; XP drops as normal.</p><p>${tip('Homing',['eDrops come straight to you.'])}</p></div></div>
 <div class="blk">${I('book-pinning')}<div><h4>Pinning I–III</h4><p>Swords, axes, bows, crossbows, tridents. A hit stops the target teleporting for 2 s a level: Endermen, the Peeled, Aberrants, shulkers, pearls, chorus, a Tear Cube’s shove. Flight isn’t teleporting, so dragons fly on. On the allow-list, so it can go to IV.</p><p>${tip('Pinning',['eHits stop teleporting for a moment.'])}</p></div></div>
 <h3>Considered, not chosen</h3>
@@ -847,21 +848,24 @@ ${tb(['Mod','What it gets','Status'],[
 <h2>Next: the playtest, then the living End</h2>
 ${tb(['Step','Status'],[
 ['Playtest batch, done: fog, Eyrie Dragon, cities at the edge in amethyst, sky lights, Lattice aim, visible breath layer, Grazer nests',st('Built')],
-['Playtest batch, still to come: Roost hill, full portal, Relay redesign, Drifter rework',st('Planned')],
-['Decaying cities keep shulkers, cracked or Shellless; caged Brewer on ships',st('In progress')],
-['Guarded Vaults in Domain Cities',st('In progress')],
-['Overcharge, Homing and Pinning',st('In progress')],
+['Playtest batch, second round, done: full-size Eyrie portal, Relay panel and item store, alien void-tear sea',st('Built')],
+['Playtest batch, still to come: Roost hill, Drifter rework',st('Planned')],
+['Caged Brewers in city brewing rooms and ships, feral in Decaying Cities',st('Built')],
+['Decaying cities keep shulkers, cracked or Shellless',st('In progress')],
+['Guarded Vaults in Domain Cities',st('Built')],
+['Overcharge, Homing and Pinning',st('Built')],
 ['Large chorus trees, Chorus Litter, the chorus wood set',st('Planned')],
 ['Chorus Crawler hives',st('Proposed')],
 ['The Lith with Moorings and timetables',st('Planned')],
-['First Liquid makes sculk; First village buildings',st('Planned')],
+['First Liquid makes sculk (Seeped Sculk)',st('Built')],
+['First village buildings',st('Planned')],
 ['Worn End Stone, Breathbloom, coral fans and bone meal',st('Planned')],
 ['Kelp Forest: climbable tendrils, Tendril Pods, Tendril Mat',st('Planned')],
 ['Shelf: Crystal Buds, Suspended End Stone',st('Planned')],
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
-['Brewers move to the cities, then the Ingestor',st('Planned')],
+['Brewers move to the cities, then the Ingestor',st('Built')],
 ['Wastes: the Onlooker, rougher terrain',st('Proposed')],
-['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Planned')],
+['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Built')],
 ['The Custodian and the top vault',st('Planned')],
 ['First roles',st('Planned')],
 ['End caves and the Seam Crawler',st('Planned')],
