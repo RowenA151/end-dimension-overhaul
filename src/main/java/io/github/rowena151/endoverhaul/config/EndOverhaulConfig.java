@@ -172,7 +172,6 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
-    private static final ModConfigSpec.IntValue SHELF_SPIRES;
     private static final ModConfigSpec.DoubleValue CITY_FIRST_GROWTH, CITY_FIRST_OBSIDIAN, CITY_FIRST_CRYING, CITY_FIRST_VEINS;
     private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS;
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
