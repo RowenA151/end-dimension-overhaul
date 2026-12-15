@@ -380,6 +380,8 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
                 setAshore();
                 Vec3 shore = nearerShore(lane);
                 setPos(shore.x, shore.y + 0.2, shore.z);
+                // The lane counts it gone now, while its crumble plays: it waits to grow a new one.
+                if (getUUID().equals(lane.entity)) laneKilled((ServerLevel) level(), lane);
             }
             playSound(SoundEvents.DEEPSLATE_BREAK, 2.0F, 0.4F);
         }
@@ -432,17 +434,19 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
                 lane.entity = null;
                 // Dead counts as killed even if it goes before its crumble ends (unloaded, server stopped): no second Lith
                 // with its lane's last health comes back to crumble and drop again.
-                if (reason == RemovalReason.KILLED || isDeadOrDying()) {
-                    // The lane stays; a new Lith grows on it after some days.
-                    lane.regrowAt = sl.getGameTime() + Math.max(1, (long) (EndOverhaulConfig.lithRegrowDays() * 24000));
-                    lane.health = (float) EndOverhaulConfig.lithHealth();
-                    lane.dying = false;
-                    lane.held = 0;
-                    LithLanes.get(sl).changed();
-                }
+                if ((reason == RemovalReason.KILLED || isDeadOrDying()) && lane.alive()) laneKilled(sl, lane);
             }
         }
         super.remove(reason);
+    }
+
+    /** The lane stays; a new Lith grows on it after some days. */
+    private static void laneKilled(ServerLevel sl, LithLanes.Lane lane) {
+        lane.regrowAt = sl.getGameTime() + Math.max(1, (long) (EndOverhaulConfig.lithRegrowDays() * 24000));
+        lane.health = (float) EndOverhaulConfig.lithHealth();
+        lane.dying = false;
+        lane.held = 0;
+        LithLanes.get(sl).changed();
     }
 
     @Override
