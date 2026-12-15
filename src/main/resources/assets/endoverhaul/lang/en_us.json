@@ -121,7 +121,7 @@
   "jade.endoverhaul.first.wellkeeper": "Wellkeeper: judges the well's offerings",
   "jade.endoverhaul.first.mender": "Mender: mends a Rift Gate for a bottle of First Liquid",
   "message.endoverhaul.mender.liquid": "The Mender needs a bottle of First Liquid",
-  "jade.endoverhaul.first.gatherer": "Gatherer",
+  "jade.endoverhaul.first.gatherer": "Gatherer: carries stray XP to the well",
   "jade.endoverhaul.first.wayfinder": "Wayfinder: a Bottled Void Mote and it walks you to a Lattice Gate",
   "message.endoverhaul.wayfinder.none": "The Wayfinder knows no Lattice Gate within reach",
   "message.endoverhaul.wayfinder.here": "The Wayfinder has brought you to a Lattice Gate",

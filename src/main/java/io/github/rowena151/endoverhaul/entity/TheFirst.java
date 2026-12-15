@@ -51,6 +51,11 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     /** Its role in its village (markings, size and particles on the client; Jade names it). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> ROLE =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    /** A Gatherer's hands are full of orbs (a brighter shimmer). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> CARRYING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** XP a Gatherer carries to its well. */
+    private int carried;
     private static final net.minecraft.resources.ResourceLocation ELDER_PACE = io.github.rowena151.endoverhaul.EndOverhaul.id("elder_pace");
     /** Ticks still mourning (an Echo Shard in the well), and what it faces. */
     private int mourning;
@@ -100,6 +105,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         super.defineSynchedData(b);
         b.define(MOURNING, false);
         b.define(ROLE, (byte) 0);
+        b.define(CARRYING, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -112,6 +118,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
+        goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
         // Seen, not sensed through walls; never followed into an active domain.
@@ -166,7 +173,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (!level().isClientSide || isDeadOrDying()) return;
         switch (role()) {
             case GATHERER -> {
-                if (random.nextInt(6) == 0) {
+                if (random.nextInt(entityData.get(CARRYING) ? 1 : 6) == 0) {
                     double side = random.nextBoolean() ? 1 : -1, yaw = Math.toRadians(yBodyRot);
                     double hx = getX() + Math.cos(yaw) * 0.5 * side, hz = getZ() + Math.sin(yaw) * 0.5 * side;
                     level().addParticle(net.minecraft.core.particles.ParticleTypes.COMPOSTER, hx + (random.nextDouble() - 0.5) * 0.3,
@@ -320,6 +327,24 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         getLookControl().setLookAt(p);
     }
 
+    public int carried() {
+        return carried;
+    }
+
+    /** What a Gatherer holds now: orbs' worth of XP, shown as a brighter shimmer at its hands. */
+    public void carry(int xp) {
+        carried = Math.max(0, xp);
+        entityData.set(CARRYING, carried > 0);
+    }
+
+    /** A Gatherer that dies lets its orbs go where it fell. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (carried > 0) net.minecraft.world.entity.ExperienceOrb.award(level, position(), carried);
+        carry(0);
+    }
+
     /** A Wayfinder's walk: who it leads and to where (null when it leads no one), and for how long so far. */
     @Nullable
     private java.util.UUID escortPlayer;
@@ -441,6 +466,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (well != null) tag.putLong("Well", well.asLong());
         tag.putInt("Mourning", mourning);
         tag.putString("Role", role().id());
+        if (carried > 0) tag.putInt("Carried", carried);
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
@@ -457,6 +483,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Role")) setRole(io.github.rowena151.endoverhaul.first.FirstRole.byName(tag.getString("Role")));
+        carry(tag.getInt("Carried"));
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
