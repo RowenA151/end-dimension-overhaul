@@ -1628,6 +1628,48 @@ public final class SmokeTest {
                     "a Drift Crystal at the Eyrie would make a field");
             EndOverhaul.LOGGER.info("SMOKE Crystal Shelf: {} crystal blocks, Drift Crystal at {} after {} island chunks", crystals, d, tried);
         }));
+        add.accept(new Check("No End City starts within the clearance of a Lattice Gate; with the clearance off, one could", () -> {
+            var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
+            var near = gates.near(0, 0, 200000);
+            require(!near.isEmpty(), "no Lattice Gate within 200,000 of the origin");
+            int clear = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityGateClearance();
+            require(clear > 0, "cities.gateClearance is off");
+            var gen = end.getChunkSource().getGenerator();
+            var city = (net.minecraft.world.level.levelgen.structure.structures.EndCityStructure) server.registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+            var placements = end.getChunkSource().getGeneratorState().getPlacementsForStructure(
+                    server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY));
+            int blocked = 0, inRange = 0, gridded = 0;
+            // Most land by a gate is open Wastes: walk out gate by gate until one has land a city could start on.
+            for (var gate : near.subList(0, Math.min(12, near.size()))) {
+                if (blocked > 0) break;
+                require(io.github.rowena151.endoverhaul.city.EndCities.nearGate(end.getSeed(), gate.x() + clear / 2, gate.z()), "a spot beside the gate at " + gate + " doesn't count as near it");
+                int r = Math.max(1, clear / 16 - 1);
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++) {
+                        var cp = new net.minecraft.world.level.ChunkPos((gate.x() >> 4) + dx, (gate.z() >> 4) + dz);
+                        if (cp.getMiddleBlockPosition(0).distSqr(new BlockPos(gate.x(), 0, gate.z())) > (double) clear * clear) continue;
+                        java.util.function.Supplier<net.minecraft.world.level.levelgen.structure.Structure.GenerationContext> ctx = () ->
+                                new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(server.registryAccess(), gen, gen.getBiomeSource(),
+                                        end.getChunkSource().randomState(), server.getStructureManager(), end.getSeed(), cp, end, b -> true);
+                        inRange++;
+                        require(city.findGenerationPoint(ctx.get()).isEmpty(), "an End City could start at " + cp + ", within " + clear + " of the gate at " + gate);
+                        io.github.rowena151.endoverhaul.city.EndCities.GATE_CLEARANCE_OVERRIDE.set(0);
+                        try {
+                            if (city.findGenerationPoint(ctx.get()).isPresent()) {
+                                blocked++;
+                                final var at = cp;
+                                if (placements.stream().anyMatch(pl -> pl.isStructureChunk(end.getChunkSource().getGeneratorState(), at.x, at.z))) gridded++;
+                            }
+                        } finally {
+                            io.github.rowena151.endoverhaul.city.EndCities.GATE_CLEARANCE_OVERRIDE.remove();
+                        }
+                    }
+            }
+            require(inRange > 0, "no chunk tested");
+            if (blocked == 0) EndOverhaul.LOGGER.warn("SMOKE no chunk by the nearest twelve gates has land a city could start on; only the empty side was tested");
+            EndOverhaul.LOGGER.info("SMOKE {} of {} chunks by gates have land for a city start; {} of those are on the city placement grid", blocked, inRange, gridded);
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());

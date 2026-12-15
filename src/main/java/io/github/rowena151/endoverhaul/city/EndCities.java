@@ -49,6 +49,19 @@ public final class EndCities {
         });
     }
 
+    /**
+     * Whether an End City starting in the chunk centred on (x, z) would stand within {@code cities.gateClearance} End
+     * blocks of a Lattice Gate. Such a city doesn't start, so no tower walls in or buries a gate. Pure lattice maths.
+     */
+    public static boolean nearGate(long seed, int x, int z) {
+        Integer forced = GATE_CLEARANCE_OVERRIDE.get();
+        int r = forced != null ? forced : EndOverhaulConfig.cityGateClearance();
+        return r > 0 && !EndLattice.gates(seed).near(x, z, r).isEmpty();
+    }
+
+    /** For tests: a clearance for this thread only, leaving world-gen threads on the config value. */
+    public static final ThreadLocal<Integer> GATE_CLEARANCE_OVERRIDE = new ThreadLocal<>();
+
     private static final String TAG = "endoverhaul_city";
 
     public static CityState read(net.minecraft.nbt.CompoundTag tag) {
