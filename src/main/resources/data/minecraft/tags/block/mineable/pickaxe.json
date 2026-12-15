@@ -12,6 +12,11 @@
     "endoverhaul:drift_crystal",
     "endoverhaul:fragment_rubble",
     "endoverhaul:brewer_cage",
-    "endoverhaul:worn_end_stone"
+    "endoverhaul:worn_end_stone",
+    "endoverhaul:small_shelf_crystal_bud",
+    "endoverhaul:medium_shelf_crystal_bud",
+    "endoverhaul:large_shelf_crystal_bud",
+    "endoverhaul:shelf_crystal_cluster",
+    "endoverhaul:suspended_end_stone"
   ]
 }

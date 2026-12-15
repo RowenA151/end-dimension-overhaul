@@ -49,6 +49,8 @@ public final class EndInfo {
             "brewer_residue",
             "shelf_crystal",
             "drift_crystal",
+            "small_shelf_crystal_bud",
+            "suspended_end_stone",
             "bottled_void_mote",
             "anchored_upgrade_smithing_template",
             "dragonwing_elytra",

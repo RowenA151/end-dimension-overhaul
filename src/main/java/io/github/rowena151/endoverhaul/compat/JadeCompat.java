@@ -31,13 +31,15 @@ import snownee.jade.api.config.IPluginConfig;
  */
 @WailaPlugin
 public class JadeCompat implements IWailaPlugin {
-    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal");
+    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
+            BUD = EndOverhaul.id("shelf_crystal_bud");
 
     @Override
     public void register(IWailaCommonRegistration r) {
         r.registerEntityDataProvider(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityDataProvider(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockDataProvider(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockDataProvider(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
     }
 
     @Override
@@ -45,6 +47,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityComponent(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockComponent(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
@@ -153,6 +156,33 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return DRIFT;
+        }
+    }
+
+    /** A Shelf Crystal Bud: growing inside a natural Drift field, stopped outside one, or fully grown. */
+    enum BudInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.inNaturalField(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (!(a.getBlock() instanceof io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock bud)) return;
+            if (!bud.grows()) {
+                t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (!a.getServerData().contains("Field")) return;
+            t.add(Component.translatable(a.getServerData().getBoolean("Field") ? "jade.endoverhaul.bud.growing" : "jade.endoverhaul.bud.stopped")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BUD;
         }
     }
 }
