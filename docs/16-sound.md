@@ -41,3 +41,11 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Ambient creatures fade in with their sounds and fade out the same way, in keeping with the ethereal rule.
 - The Eye above the Lattice has no sound.
 - Until M3 every sound is a layered, re-pitched vanilla sound; original recordings and the music tracks come with each later milestone.
+
+## Built (2026-12-15 polish pass)
+
+- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), each a re-pitched or layered vanilla sound: Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash).
+- Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
+- Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
+- Chorus wood uses bamboo's hollow knock.
+- Music: the domain theme (low strings), the Wastes piano and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and First villages are silent; `sound.endMusic` off gives vanilla's End music. Replace the three files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.

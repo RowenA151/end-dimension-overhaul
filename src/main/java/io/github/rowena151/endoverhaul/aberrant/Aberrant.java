@@ -31,8 +31,23 @@ public class Aberrant extends EnderMan {
         var heart = f.heart();
         if (heart != null) heart.lost(f.getUUID());
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, a.getX(), a.getY() + 1.5, a.getZ(), 40, 0.3, 1.0, 0.3, 0.05);
-        level.playSound(null, a.blockPosition(), SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, 1.0F, 0.6F);
+        level.playSound(null, a.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         net.neoforged.neoforge.event.EventHooks.onLivingConvert(f, a);
         return a;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return isCreepy() ? io.github.rowena151.endoverhaul.registry.ModSounds.ABERRANT_SCREAM.get() : io.github.rowena151.endoverhaul.registry.ModSounds.ABERRANT_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.ABERRANT_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.ABERRANT_DEATH.get();
     }
 }

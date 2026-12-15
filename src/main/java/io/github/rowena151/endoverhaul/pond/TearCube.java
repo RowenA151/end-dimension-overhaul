@@ -107,7 +107,7 @@ public class TearCube extends Slime {
         setHealth(Math.min(getMaxHealth(), health));
         setPos(mid.x, y, mid.z);
         mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
-        playSound(SoundEvents.SLIME_SQUISH, getSoundVolume(), 0.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_MERGE.get(), getSoundVolume(), 1.0F);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + getBbHeight() / 2, getZ(), 16 * getSize(),
                 getBbWidth() / 2, getBbHeight() / 2, getBbWidth() / 2, 0.2);
         return true;
@@ -142,5 +142,25 @@ public class TearCube extends Slime {
         if (source.getEntity() instanceof TearFrog frog) spawnAtLocation(frog.colour().froglight());
         else if (source.getEntity() instanceof Frog) spawnAtLocation(TearFrog.Colour.PALE.froglight());
         else if (random.nextDouble() < EndOverhaulConfig.pondBottleChance()) spawnAtLocation(ModItems.VOID_TEARS_BOTTLE.get());
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get();
     }
 }

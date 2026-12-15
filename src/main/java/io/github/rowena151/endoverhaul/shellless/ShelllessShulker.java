@@ -57,17 +57,17 @@ public class ShelllessShulker extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SHULKER_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SHULKER_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SHULKER_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_DEATH.get();
     }
 
     @Override

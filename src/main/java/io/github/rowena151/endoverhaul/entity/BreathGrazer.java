@@ -518,17 +518,17 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.PHANTOM_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PHANTOM_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PHANTOM_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_DEATH.get();
     }
 
     @Override

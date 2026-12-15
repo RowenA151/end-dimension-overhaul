@@ -44,6 +44,9 @@ public class Lith extends Mob {
     public static final long GROW_TICKS = 24000;
 
     private int laneId;
+    /** Server: the dock state last tick, to hear it dock and cast off (not saved). */
+    @Nullable
+    private LithPath.Dock lastDock;
     /** Server: who brought it down, for the XP and drops when it crumbles at the end of its limp. */
     @Nullable
     private Player killer;
@@ -174,6 +177,11 @@ public class Lith extends Mob {
             lane.held = 0; // the lane's clock no longer matters to a dying Lith
         } else {
             LithPath.At st = state(lane, now);
+            // Docking and casting off are heard from the shore; the first tick after a load only notes where it is.
+            if (lastDock != null && st.dock() != lastDock)
+                playSound((st.dock() == LithPath.Dock.NONE ? io.github.rowena151.endoverhaul.registry.ModSounds.LITH_UNDOCK
+                        : io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DOCK).get(), 1.2F, 1.0F);
+            lastDock = st.dock();
             next = lane.point(st.along());
             // Something built across the lane: it stops in front of it and waits. Not near the ends, where its box
             // always takes in a little of the shore it docks beside.
@@ -190,7 +198,7 @@ public class Lith extends Mob {
         yBodyRot = yHeadRot = yaw;
         setDeltaMovement(Vec3.ZERO);
         if (tickCount % 80 == 0 && !position().equals(new Vec3(xo, yo, zo)))
-            playSound(SoundEvents.GRINDSTONE_USE, 0.35F, 0.5F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DRIFT.get(), 0.45F, 1.0F);
     }
 
     // ---- riders: two seats, like a boat ----
@@ -299,12 +307,12 @@ public class Lith extends Mob {
             lane.health = 1.0F;
             if (source.getEntity() instanceof Player p) killer = p;
             LithLanes.get(sl).changed();
-            playSound(SoundEvents.DEEPSLATE_BREAK, 1.5F, 0.5F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get(), 1.5F, 0.9F);
             return true;
         }
         boolean hit = super.hurt(source, amount);
         if (hit) {
-            playSound(SoundEvents.STONE_HIT, 1.0F, 0.6F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get(), 1.0F, 1.0F);
             if (lane != null) {
                 lane.health = getHealth();
                 LithLanes.get(sl).changed();
@@ -332,7 +340,7 @@ public class Lith extends Mob {
                 Vec3 shore = nearerShore(lane);
                 setPos(shore.x, shore.y + 0.2, shore.z);
             }
-            playSound(SoundEvents.DEEPSLATE_BREAK, 2.0F, 0.4F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get(), 2.0F, 1.0F);
         }
         super.die(source);
     }
@@ -409,12 +417,12 @@ public class Lith extends Mob {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.STONE_HIT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.DEEPSLATE_BREAK;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get();
     }
 
     @Override

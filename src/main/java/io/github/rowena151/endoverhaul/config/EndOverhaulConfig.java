@@ -775,12 +775,25 @@ public final class EndOverhaulConfig {
         SHADOW_CAT_RADIUS = b.comment("Blocks around a tamed cat where no shadow appears.").defineInRange("shadowCatRadius", 32, 0, 128);
         SHADOW_MEMBRANE = b.comment("Chance each Phantom Membrane a slain shadow would drop is kept.").defineInRange("shadowMembraneChance", 0.5, 0.0, 1.0);
         b.pop();
+        b.comment("Sound and music (docs/16).").push("sound");
+        HORN_ECHO = b.comment("A goat horn blown in the End echoes back through the void, lower and longer.").define("hornEcho", true);
+        HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
+        END_MUSIC = b.comment("Play the mod's End music: the domain theme in a living domain, sparse piano in the Wastes, its own track for a dragon",
+                "fight, and silence in a cleared domain and by a First village. Off: vanilla's End music everywhere.").define("endMusic", true);
+        DOMAIN_MUSIC_MIN = b.comment("Fewest ticks between plays of the domain theme (it is meant to be rare).").defineInRange("domainMusicMinDelay", 12000, 0, 720000);
+        DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
+        WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
+        WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
+        b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
         STARTUP_SPEC = b.build();
     }
+
+    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC;
+    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
 
     private static volatile LatticeSettings latticeCache;
     private static volatile DimensionScale scaleCache;
@@ -1388,4 +1401,12 @@ public final class EndOverhaulConfig {
     public static int shadowRange() { return safe(SHADOW_RANGE, 48); }
     public static int shadowCatRadius() { return safe(SHADOW_CAT_RADIUS, 32); }
     public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
+
+    public static boolean hornEcho() { return safeB(HORN_ECHO, true); }
+    public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
+    public static boolean endMusic() { return safeB(END_MUSIC, true); }
+    public static int domainMusicMinDelay() { return safe(DOMAIN_MUSIC_MIN, 12000); }
+    public static int domainMusicMaxDelay() { return Math.max(domainMusicMinDelay(), safe(DOMAIN_MUSIC_MAX, 36000)); }
+    public static int wastesMusicMinDelay() { return safe(WASTES_MUSIC_MIN, 24000); }
+    public static int wastesMusicMaxDelay() { return Math.max(wastesMusicMinDelay(), safe(WASTES_MUSIC_MAX, 48000)); }
 }

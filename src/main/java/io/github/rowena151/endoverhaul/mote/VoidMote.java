@@ -151,6 +151,16 @@ public class VoidMote extends AmbientCreature {
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return null;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_AMBIENT.get(); // a faint chime: it fades in with its sound, out the same way
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_DEATH.get();
     }
 }

@@ -133,6 +133,7 @@ public final class EndOverhaulClient {
         LatticeClient.register();
         GroveFog.register();
         GroveAmbience.register();
+        EndMusic.register();
         SkyRenderer.register();
         BreathSky.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();

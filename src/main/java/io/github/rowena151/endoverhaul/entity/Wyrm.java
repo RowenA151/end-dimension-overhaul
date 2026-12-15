@@ -151,7 +151,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         item.setDeltaMovement((random.nextDouble() - 0.5) * 0.1, -0.02, (random.nextDouble() - 0.5) * 0.1);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
-        level.playSound(null, blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.NEUTRAL, 0.6F, 0.6F);
+        level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHED.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
         playAction("shed");
     }
 
@@ -179,7 +179,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         burstCooldown = EndOverhaulConfig.wyrmBurstCooldown();
         playAction("burst");
         level.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() / 2, getZ(), 60, 0.8, 0.6, 0.8, 0.04);
-        level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_SHOOT, SoundSource.NEUTRAL, 0.6F, 1.5F);
+        level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SPIT.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
         Vec3 away = from.position().subtract(position()).multiply(1, 0, 1);
         if (away.lengthSqr() < 1.0E-4) away = new Vec3(1, 0, 0);
         away = away.normalize();
@@ -345,17 +345,17 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENDER_DRAGON_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PHANTOM_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_DEATH.get();
     }
 
     @Override
