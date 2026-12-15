@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "full=false": {
+      "model": "endoverhaul:block/chorus_nest"
+    },
+    "full=true": {
+      "model": "endoverhaul:block/chorus_nest_full"
+    }
+  }
+}

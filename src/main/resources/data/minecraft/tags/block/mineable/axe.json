@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "endoverhaul:stabilised_chorus_plant",
-    "endoverhaul:stabilised_chorus_flower"
+    "endoverhaul:stabilised_chorus_flower",
+    "endoverhaul:chorus_nest",
+    "endoverhaul:chorus_hive"
   ]
 }
