@@ -84,7 +84,8 @@ public final class FirstWell {
                     f.playAction("flicker");
                     Vec3 away = f.position().subtract(c).multiply(1, 0, 1);
                     away = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
-                    f.phaseTo(f.getX() + away.x * 4, f.getY(), f.getZ() + away.z * 4);
+                    double x = f.getX() + away.x * 4, z = f.getZ() + away.z * 4;
+                    if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
                 }
                 if (heart != null) heart.recoiled(level.getGameTime());
                 level.playSound(null, pos, SoundEvents.ENDERMAN_HURT, SoundSource.NEUTRAL, 0.8F, 0.4F);
