@@ -28,6 +28,11 @@ public final class Anims {
         return RawAnimation.begin().thenPlayAndHold(name(model, anim));
     }
 
+    /** A base pose by name: "death" plays once and holds its last frame, anything else loops. */
+    public static RawAnimation loopOrHold(String model, String anim) {
+        return "death".equals(anim) ? hold(model, anim) : loop(model, anim);
+    }
+
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */
     public static <T extends GeoAnimatable> AnimationController<T> actions(T owner, String model, String... anims) {
         AnimationController<T> c = new AnimationController<>(owner, ACTION, 3, state -> PlayState.STOP);

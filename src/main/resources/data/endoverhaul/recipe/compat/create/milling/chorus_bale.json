@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:milling",
+  "ingredients": [
+    {
+      "item": "endoverhaul:chorus_bale"
+    }
+  ],
+  "processing_time": 150,
+  "results": [
+    {
+      "count": 9,
+      "id": "endoverhaul:chorus_litter"
+    }
+  ]
+}
