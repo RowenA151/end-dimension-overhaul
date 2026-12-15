@@ -960,3 +960,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Tests: game tests for the trunk and geode, axe stripping and chorus on Pith, litter from broken chorus and litter needing ground, litter fuel, compost, bale, planks and charcoal, and planks in vanilla recipes and tags. Smoke: a tree with its geode in a tree chunk near the spawn cluster's Eyrie (only chunks the seed's roll picks are loaded).
 - Not done: the Chorus Crawler and its hive (next in step 1), Wyrms in the crowns (step 13), and a client screenshot tour of the tree.
 - Review fixes: the trunk's ground layer replaces only End Stone (never a structure or a neighbour's chorus), and trunk cells never cut a neighbour's chorus; litter only rolls columns whose look-around lies in their own chunk, so it never depends on which neighbour decorated first; Stabilised Chorus counts as chorus for litter.
+
+## 2026-12-15: EMI support (Rowen: JEI, REI, EMI and Jade)
+- compat/emi/EndEmiPlugin, found by EMI's `@EmiEntrypoint`, mirrors the JEI and REI plugins: an info page per End item from compat/EndInfo, Void Enchantments and Potion Clumps listed per kind (component comparison), and the ingredient panel kept off the ender chest's Relay panel. Compile-only API dependency (`dev.emi:emi-neoforge:1.1.24+1.21.1:api`); `-PwithEmi` puts EMI in the dev client.
+- Checked in a dev client with EMI: the plugin loads with no errors. EMI flagged three item tags without names; they now have lang entries.

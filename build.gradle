@@ -31,6 +31,7 @@ repositories {
     maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } } // JEI
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
+    maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
     maven {
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content { includeGroup 'software.bernie.geckolib' }
@@ -159,7 +160,9 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}"
     compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${rei_version}"
+    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     if (project.hasProperty('withJei')) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    if (project.hasProperty('withEmi')) localRuntime "dev.emi:emi-neoforge:${emi_version}"
     // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"

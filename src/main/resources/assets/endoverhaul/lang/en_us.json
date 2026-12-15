@@ -426,5 +426,8 @@
   "tooltip.endoverhaul.chorus_bale": "Pressed Chorus Litter: crafts into four Chorus Planks or smelts into charcoal",
   "info.endoverhaul.chorus_pith": "The trunk of the large amethyst-cored chorus trees that grow only in the Chorus Groves of living domains. Trees never regrow, so each one is a big, finite haul of wood. Cut into the base of the trunk to find a hollow lined with amethyst and Budding Amethyst, like a geode. Chorus grows on Chorus Pith as it does on End Stone.",
   "info.endoverhaul.chorus_litter": "Lies under chorus everywhere in the End, thickest in the Chorus Groves. Breaking any chorus plant block may drop one, more often inside a living domain, so a chorus farm is also a litter farm. Burns like a stick, composts like grass, and nine press into a Chorus Bale.",
-  "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel."
+  "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel.",
+  "tag.item.endoverhaul.enchantable.homing": "Homing Enchantable",
+  "tag.item.endoverhaul.enchantable.pinning": "Pinning Enchantable",
+  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds"
 }
