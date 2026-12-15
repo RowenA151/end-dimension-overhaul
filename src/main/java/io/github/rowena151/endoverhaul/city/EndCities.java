@@ -166,6 +166,23 @@ public final class EndCities {
      * it opens by hand, once per player, with leaner loot.
      */
     public static void vault(ServerLevelAccessor level, BlockPos chest, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        vault(level, chest, state, box, false);
+    }
+
+    /** The chest marker in the fat tower's top room (local to the fat_tower_top template) whose chest is the city's top vault. */
+    public static final BlockPos TOP_VAULT_MARKER = new BlockPos(3, 2, 11);
+
+    /**
+     * Whether the chest under the data marker at {@code marker} is the city's top vault: the first chest of the top room
+     * of the fat tower, the tallest tower a city has (a city has at most one).
+     */
+    public static boolean topVault(String template, BlockPos marker, BlockPos templatePos, StructurePlaceSettings settings) {
+        return EndOverhaulConfig.cityTopVault() && "fat_tower_top".equals(template)
+                && marker.equals(templatePos.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(settings, TOP_VAULT_MARKER)));
+    }
+
+    /** As {@link #vault(ServerLevelAccessor, BlockPos, CityState, net.minecraft.world.level.levelgen.structure.BoundingBox)}; {@code top} makes a Domain City's the top vault. */
+    public static void vault(ServerLevelAccessor level, BlockPos chest, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox box, boolean top) {
         if (!box.isInside(chest)) return;
         var old = level.getBlockState(chest);
         if (!old.is(net.minecraft.world.level.block.Blocks.CHEST)) return; // another mod already changed it
@@ -175,7 +192,8 @@ public final class EndCities {
         level.getChunk(chest).removeBlockEntity(chest);
         level.setBlock(chest, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         if (state == CityState.DOMAIN) {
-            level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get().defaultBlockState()
+            var vault = top ? io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get() : io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get();
+            level.setBlock(chest, vault.defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
         } else {
             level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()

@@ -429,5 +429,8 @@
   "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel.",
   "tag.item.endoverhaul.enchantable.homing": "Homing Enchantable",
   "tag.item.endoverhaul.enchantable.pinning": "Pinning Enchantable",
-  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds"
+  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds",
+  "block.endoverhaul.top_vault": "Top Vault",
+  "tooltip.endoverhaul.top_vault": "The city's best vault, top of its tallest tower: a Void Enchantment for each who opens it",
+  "info.endoverhaul.top_vault": "One per fat tower, in the top room of a Domain City's tallest tower. It holds the city's best table and always a Void Enchantment. It stays chained while its guards live (for now the city's shulkers around it); then it opens by hand, once for each player. When the city decays it cracks open like every Guarded Vault."
 }
