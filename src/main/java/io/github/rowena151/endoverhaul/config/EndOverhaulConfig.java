@@ -14,6 +14,9 @@ public final class EndOverhaulConfig {
     private EndOverhaulConfig() {}
 
     public static final ModConfigSpec STARTUP_SPEC;
+    private static final ModConfigSpec.BooleanValue DOME_EDGE;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
+    private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -407,6 +410,12 @@ public final class EndOverhaulConfig {
                 .defineInRange("breathChance", 0.4, 0.0, 1.0);
         BREATH_MAX_NEARBY = b.comment("No new breath cloud settles where this many already hang within 32 blocks.").defineInRange("breathMaxNearby", 4, 0, 32);
         BREATH_DURATION = b.comment("Ticks a breath cloud hangs before it thins away.").defineInRange("breathDuration", 1200, 100, 24000);
+        DOME_EDGE = b.comment("Draw the dome: a faint shimmering wall at a living domain's edge, rising to the breath layer and curving in over it (client side).")
+                .define("domeEdge", true);
+        DOME_STRENGTH = b.comment("Opacity of the dome at its strongest, seen from outside (0 hides it).").defineInRange("domeStrength", 0.22, 0.0, 1.0);
+        DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
+        DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
+        DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -1223,6 +1232,11 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
+    public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
+    public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
+    public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
+    public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
+    public static int domeCurve() { return safe(DOME_CURVE, 48); }
     public static int dragonChargeWindup() { return safe(DRAGON_CHARGE_WINDUP, 28); }
     public static int dragonStrafeAim() { return safe(DRAGON_STRAFE_AIM, 20); }
     public static int dragonPerchMin() { return safe(DRAGON_PERCH_MIN, 6000); }
