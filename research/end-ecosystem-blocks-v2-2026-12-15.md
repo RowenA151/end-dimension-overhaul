@@ -277,11 +277,27 @@ Rowen (2026-12-15): the First's lands are desolate. They don't have potions or t
 | B. Dragon-domain tier | Brewers are Sphere 3 and need a live domain, brewing with breath in the air | Ties brewing to keeping a dragon alive | Destabilised rules would kill them when a domain clears, and a player's leashed Brewer would die outside one |
 | C. Neutral End mob | Wanders anywhere in the End at low density | Easy to find | No home and no story; dilutes the Wastes' emptiness |
 
-**Recommendation: A, with one hook from B.** Brewers live in cities, caged in Domain Cities and feral in Decaying ones. A Brewer inside a living domain brews twice as fast (breath in the air). Feral Brewers are skittish: they flee, and a lead or a Chorus Fruit calms one so it can be led home. The caged ones in Domain City ships and brewing rooms stay where they are, with the cage as a block (iron bars and purpur) that a player can break to free one.
+**Rowen chose (2026-12-15): mostly A, plus a massive Sphere 3 variant that produces an ingredient instead of potions** (the Ingestor, below). The recommendation as written up:
 
-**A recorded decision this touches:** the decision log (step 37a) let the Brewer outclass a brewing stand because it "lives only in villages far out". Cities are just as far out and harder to reach (a domain to cross, or a decaying city to find), so that reasoning still holds; the decision's wording needs updating if A is picked.
+**A, with one hook from B.** Brewers live in cities, caged in Domain Cities and feral in Decaying ones. A Brewer inside a living domain brews twice as fast (breath in the air). Feral Brewers are skittish: they flee, and a lead or a Chorus Fruit calms one so it can be led home. The caged ones in Domain City ships and brewing rooms stay where they are, with the cage as a block (iron bars and purpur) that a player can break to free one.
 
-**Build-thread changes if A is picked:** stop the Well Heart placing a Brewer at each village (`WellHeartBlockEntity`, `brewer.villageBrewers`). Place caged Brewers in Domain City ships (replacing the brewing stand) and brewing rooms, and feral ones in Decaying Cities. Move the Brewer's bestiary entry from Sphere 1 to Sphere 2.
+**A recorded decision this touches:** the decision log (step 37a) let the Brewer outclass a brewing stand because it "lives only in villages far out". Cities are just as far out and harder to reach (a domain to cross, or a decaying city to find), so that reasoning still holds; the decision's wording needs updating.
+
+**Build-thread changes (A is picked):** stop the Well Heart placing a Brewer at each village (`WellHeartBlockEntity`, `brewer.villageBrewers`). Place caged Brewers in Domain City ships (replacing the brewing stand) and brewing rooms, and feral ones in Decaying Cities. Move the Brewer's bestiary entry from Sphere 1 to Sphere 2.
+
+### The Ingestor (the Brewer's Sphere 3 form)
+_Sphere 3 · Passive · Proposed (Rowen's request)_ — A Brewer grown huge on dragon's breath. It no longer brews potions; it cultivates an ingredient, endlessly.
+
+- **Look:** the Brewer's body scaled up to about three blocks tall and wide: a heavy, translucent sac on short, thick legs, its liquid dark violet and slowly churning with breath. A wide mouth on top that opens to take things in. It moves rarely and slowly.
+- **Where it comes from:**
+  - **Wild:** a few in old domains, near the Roost, where breath is thickest.
+  - **Grown:** a Brewer kept in a living domain (or a Heart's zone) and fed eight bottles of Dragon's Breath over time grows into an Ingestor. This is the link between the two forms, and a reason to bring a city Brewer home to a domain.
+- **What it produces:** it **cultivates one ingredient**. Feed it one of an End brewing ingredient, the seed, and it keeps that ingredient growing inside it: one new copy every in-game day (config), up to 8, visible as shapes floating in its sac. An empty hand takes them out, leaving the seed. Feed it something else and the old culture is lost. Seeds it accepts: Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit and Bottles of Void Tears. Not Dragon's Breath (that's the Grazers' job) and not First Liquid (the First's own, never farmed).
+- **Why that design:** the Brewer already brews from one ingredient with no base (step 37a), so what End brewing runs short of is the ingredients themselves. The Ingestor is a slow, steady source of whichever one a player needs most, and it lives where the ingredients come from: under a dragon.
+- **Not a Grazer:** Grazers turn breath into more breath. The Ingestor turns one ingredient into a slow supply of it, and needs breath only to grow up and stay alive.
+- **Domain fate:** when the domain clears it's Destabilised like the other Sphere 3 creatures. Its fate (config): after 2 in-game days it shrinks back into an ordinary Brewer rather than dying, so a player's investment isn't lost, just reduced.
+- **Leash:** too big for a lead. A grown Ingestor stays where it grew, so grow it where you want it.
+- **Drops:** whatever it holds, and Brewer Residue like a Brewer.
 
 ### New creatures for the Wastes
 
@@ -473,7 +489,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -488,9 +504,10 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 6. **Vaults:** the Guarded Vault in Domain Cities (code-ready, with the build thread), then the Custodian and the top vault.
 7. **First roles.**
 8. **Caves and the Seam Crawler**, after the island generator work.
-9. **Wastes:** Brewer move (if A), then the Onlooker, the rough-terrain request, then the Lith.
-10. **Overcharge** at spent Void Altars with its depth config, then **Homing** and **Pinning** (code-ready, with the build thread).
-11. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+9. **Brewers:** move to cities (chosen), then the Ingestor.
+10. **Wastes:** the Onlooker, the rough-terrain request, then the Lith.
+11. **Overcharge** at spent Void Altars with its depth config, then **Homing** and **Pinning** (code-ready, with the build thread).
+12. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
