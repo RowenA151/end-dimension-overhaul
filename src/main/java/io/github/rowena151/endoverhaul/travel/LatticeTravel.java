@@ -145,6 +145,10 @@ public final class LatticeTravel {
         // Crouch a while (or find every gate in sight sealed) and the Lattice lets you out the way you came.
         int crouched = p.isShiftKeyDown() ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
         if (!p.isShiftKeyDown()) CROUCHED.remove(p.getUUID());
+        // Holding crouch builds a rising chime, so a traveller learns that crouching is the way home.
+        if (crouched > 0 && crouched % 10 == 1)
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
+                    0.5F + 1.5F * Math.min(1F, crouched / (float) EndOverhaulConfig.latticeLeaveTicks()));
         if (crouched >= EndOverhaulConfig.latticeLeaveTicks() || visible.isEmpty()) {
             CROUCHED.remove(p.getUUID());
             LatticeGates.Gate entry = new LatticeGates.Gate(0, 0, s.entryX(), s.entryZ());
@@ -157,6 +161,14 @@ public final class LatticeTravel {
             arrive(p, step.arrived());
             return;
         }
+        // Moving is heard: a hum that rises with speed (the sky alone shows little motion while a gate is far).
+        if (step.state().speed() > 0 && p.tickCount % 30 == 0) {
+            // log scale: from a crawl to a hundred times top speed (cruise)
+            float f = (float) Math.max(0, Math.min(1, Math.log1p(step.state().speed()) / Math.log1p(EndOverhaulConfig.latticeNav().maxSpeed() * 100)));
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
+        }
+        if (step.aimed() != null && trip.nav().speed() == 0) // locked on from a standstill
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.4F);
         p.setData(ModLattice.TRIP, LatticeTrip.of(step.state(), trip.slot()));
         send(p, step.state(), visible, step.aimed());
     }

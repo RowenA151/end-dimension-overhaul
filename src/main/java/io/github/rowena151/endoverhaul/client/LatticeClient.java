@@ -47,13 +47,32 @@ public final class LatticeClient {
         return level != null && level.dimension() == ModLattice.LATTICE;
     }
 
+    /** The travel cues the server plays in the Lattice (LatticeTravel): the only sounds there. */
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> TRAVEL_SOUNDS = java.util.Set.of(
+            net.minecraft.sounds.SoundEvents.BEACON_AMBIENT.getLocation(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE.getLocation(),
+            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME.getLocation());
+
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> KEEP_LAYERS = java.util.Set.of(
+            net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT,
+            net.neoforged.neoforge.client.gui.VanillaGuiLayers.DEBUG_OVERLAY, net.neoforged.neoforge.client.gui.VanillaGuiLayers.TAB_LIST,
+            net.neoforged.neoforge.client.gui.VanillaGuiLayers.SUBTITLE_OVERLAY,
+            net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE, net.neoforged.neoforge.client.gui.VanillaGuiLayers.TITLE);
+
     static void register() {
         LatticeSkyRenderer.register();
         NeoForge.EVENT_BUS.addListener((SelectMusicEvent e) -> {
             if (inLattice() || inDeadLattice()) e.setMusic(null);
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
-            if (inLattice() && e.getSound() != null && e.getSound().getSource() != net.minecraft.sounds.SoundSource.MASTER) e.setSound(null); // menus still click
+            if (inLattice() && e.getSound() != null && e.getSound().getSource() != net.minecraft.sounds.SoundSource.MASTER
+                    && !TRAVEL_SOUNDS.contains(e.getSound().getLocation())) e.setSound(null); // menus still click
+        });
+        // Nothing of the world comes with a traveller: no hotbar, bars or hand, only the sky (and chat, crosshair to aim).
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) -> {
+            if (inLattice() && !KEEP_LAYERS.contains(e.getName())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> {
+            if (inLattice()) e.setCanceled(true);
         });
     }
 }

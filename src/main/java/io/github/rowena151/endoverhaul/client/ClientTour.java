@@ -332,7 +332,8 @@ public final class ClientTour {
         float toOrigin = (float) Math.toDegrees(Math.atan2(home.x(), -home.z()));
         float markerPitch = (float) -Math.toDegrees(Math.atan2(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky().markerHeight(), Math.hypot(home.x(), home.z())));
         String in = "execute in endoverhaul:lattice run tp @s ~ ~ ~ ";
-        STOPS.add(new Stop("lattice-ahead", List.of(in + ahead + " -8"), 120, () -> server.submit(() -> {
+        // Stop actions already run on the server thread: no submit/join here (it deadlocks).
+        STOPS.add(new Stop("lattice-ahead", List.of(in + ahead + " -8"), 120, () -> {
             var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
             var t = p == null ? null : io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(the, p, new BlockPos(home.x(), fy, home.z()));
             if (t != null) p.changeDimension(t);
@@ -340,9 +341,12 @@ public final class ClientTour {
                 EndOverhaul.LOGGER.warn("TOUR could not enter the Lattice at {} {}; skipping the Lattice stops", home.x(), home.z());
                 STOPS.removeIf(st -> st.name().startsWith("lattice-") && !st.name().equals("lattice-gate") && !st.name().equals("lattice-ahead"));
             }
-        }).join()));
+        }));
         STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
         STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
+        // Gaze travel: look at the other gate and hold it; with cruise the trip takes seconds and ends at that gate.
+        STOPS.add(new Stop("lattice-travel", List.of(in + ahead + " 0"), 400, () -> EndOverhaul.LOGGER.info("TOUR travelling {} blocks to the gate at {} {}",
+                Math.round(Math.hypot(other.x() - home.x(), other.z() - home.z())), other.x(), other.z())));
     }
 
     /** A Chorus Grove inside the spawn cluster's domain, and the tendrils under a deep-Wastes island. */

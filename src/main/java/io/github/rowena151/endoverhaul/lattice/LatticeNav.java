@@ -11,8 +11,20 @@ import java.util.List;
 public final class LatticeNav {
     private LatticeNav() {}
 
-    /** Tuning, in End blocks and ticks. */
-    public record Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive, double steerPitch) {}
+    /**
+     * Tuning, in End blocks and ticks. {@code cruise}: when above 0, a gate far away is approached faster than
+     * {@code maxSpeed}, at up to its distance / {@code cruise} a tick, so any trip takes seconds, not minutes.
+     */
+    public record Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive, double steerPitch, double cruise) {
+        public Params(double maxSpeed, double accel, double decel, double aimDegrees, double arrive, double steerPitch) {
+            this(maxSpeed, accel, decel, aimDegrees, arrive, steerPitch, 0);
+        }
+
+        /** Top speed toward a gate {@code d} blocks away. */
+        public double top(double d) {
+            return cruise > 0 ? Math.max(maxSpeed, d / cruise) : maxSpeed;
+        }
+    }
 
     /** The traveller's virtual state. {@code entry} is the gate they came in by. */
     public record State(double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ) {
@@ -48,8 +60,10 @@ public final class LatticeNav {
             double dx = aimed.x() + 0.5 - s.x(), dz = aimed.z() + 0.5 - s.z(), d = Math.sqrt(dx * dx + dz * dz);
             dirX = dx / d;
             dirZ = dz / d;
-            speed = Math.min(p.maxSpeed(), s.speed() + p.accel());
-        } else speed = Math.max(0, s.speed() - p.decel());
+            double top = p.top(d), k = top / p.maxSpeed(); // accelerate in the same time whatever the top speed
+            speed = Math.min(top, s.speed() + p.accel() * k);
+        } else // losing the gaze drops cruise at once, so a glance away never flings a traveller past their gate
+            speed = Math.max(0, Math.min(s.speed(), p.maxSpeed()) - p.decel());
         double nx = s.x() + dirX * speed, nz = s.z() + dirZ * speed;
         boolean left = s.leftEntry() || Math.hypot(nx - s.entryX() - 0.5, nz - s.entryZ() - 0.5) > p.arrive() * 2;
         LatticeGates.Gate arrived = null;

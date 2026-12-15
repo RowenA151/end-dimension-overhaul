@@ -68,7 +68,7 @@ public final class EndOverhaulConfig {
 
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
-    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE;
+    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE, LATTICE_CRUISE;
     private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
@@ -419,6 +419,8 @@ public final class EndOverhaulConfig {
         LATTICE_FLOOR = b.comment("Height of a gate island's floor.").defineInRange("gateFloorY", 64, 0, 200);
         LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a gate before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
         LATTICE_SPEED = b.comment("Top speed in the Lattice, End blocks a second.").defineInRange("maxSpeed", 1024, 16, 100000);
+        LATTICE_CRUISE = b.comment("A far gate is approached faster than maxSpeed, at up to its distance / this many seconds per second (easing in as it nears; a 48,000-block trip takes about 13 s). 0 = maxSpeed only.")
+                .defineInRange("cruiseSeconds", 3.0, 0.0, 600.0);
         LATTICE_ACCEL = b.comment("Seconds of looking at a gate to reach top speed.").defineInRange("accelSeconds", 4.0, 0.1, 120.0);
         LATTICE_DECEL = b.comment("Seconds of looking away to stop from top speed.").defineInRange("decelSeconds", 2.0, 0.1, 120.0);
         LATTICE_AIM = b.comment("Degrees either side of the gaze within which a gate's constellation is aimed at.").defineInRange("aimDegrees", 6.0, 0.5, 45.0);
@@ -1004,7 +1006,8 @@ public final class EndOverhaulConfig {
     public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {
         double top = safe(LATTICE_SPEED, 1024) / 20.0;
         return new io.github.rowena151.endoverhaul.lattice.LatticeNav.Params(top, top / (20 * safeD(LATTICE_ACCEL, 4.0)),
-                top / (20 * safeD(LATTICE_DECEL, 2.0)), safeD(LATTICE_AIM, 6.0), latticeArrive(), safeD(LATTICE_PITCH, 60.0));
+                top / (20 * safeD(LATTICE_DECEL, 2.0)), safeD(LATTICE_AIM, 6.0), latticeArrive(), safeD(LATTICE_PITCH, 60.0),
+                20 * safeD(LATTICE_CRUISE, 3.0));
     }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int cityGateClearance() { return safe(CITY_GATE_CLEARANCE, 160); }

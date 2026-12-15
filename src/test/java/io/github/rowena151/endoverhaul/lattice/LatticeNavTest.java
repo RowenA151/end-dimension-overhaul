@@ -32,6 +32,24 @@ class LatticeNavTest {
     }
 
     @Test
+    void cruiseMakesAFarGateASecondsTrip() {
+        var cruise = new LatticeNav.Params(51.2, 0.64, 1.28, 6, 64, 60, 60);
+        var home = new LatticeGates.Gate(0, 0, 0, 0);
+        var far = new LatticeGates.Gate(4, 0, 48_000, 3_000);
+        var s = LatticeNav.State.at(home);
+        int ticks = 0;
+        LatticeGates.Gate arrived = null;
+        while (arrived == null && ticks < 20 * 60) {
+            var st = LatticeNav.step(s, yawTo(s.x(), s.z(), far.x(), far.z()), 0, List.of(home, far), cruise);
+            s = st.state();
+            arrived = st.arrived();
+            ticks++;
+        }
+        assertEquals(far, arrived);
+        assertTrue(ticks < 20 * 15, "took " + ticks + " ticks");
+    }
+
+    @Test
     void lookingAwaySlowsAndNeverArrivesAtTheEntryOnTheWayOut() {
         var home = new LatticeGates.Gate(0, 0, 0, 0);
         var far = new LatticeGates.Gate(4, 0, 100_000, 0);
