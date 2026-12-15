@@ -18,7 +18,7 @@ const ent = (t, name, kind, s, body, drops) => `<div class="ent">${th(t)}<div><h
 const bars = rows => { const m = Math.max(...rows.map(r=>r[1])); return `<div class="bars">${rows.map(r=>`<div class="br"><span class="bl">${r[0]}</span><span class="bt"><i style="width:${Math.max(1.2,r[1]/m*100)}%"></i></span><span class="bv">${r[2]}</span></div>`).join('')}</div>`; };
 const blk = (icon, name, s, body) => `<div class="blk">${I(icon)}<div><h4>${name} ${st(s)}</h4><p>${body}</p></div></div>`;
 const web = rows => `<div class="web">${rows.map(([a,v,b,n]) => `<span>${a}</span><i>${v} →</i><span class="${n?'new':''}">${b}</span>`).join('')}</div>`;
-const legend = `<div class="legend">${['Built','In progress','Planned','Proposed','Later','Dropped'].map(x=>st(x)).join('')}<span>Built: in the mod on main. In progress: being built or queued with the build thread. Planned: approved, not started. Proposed: recommended, waiting on Rowen. Later: backlog.</span></div>`;
+const legend = `<div class="legend">${['Built','In progress','Planned','Proposed','Later','Dropped'].map(x=>st(x)).join('')}<span>Built: in the mod on main. In progress: being built or queued with the build thread. Planned: approved, not started. Proposed: recommended, waiting on Rowen. Later: committed, comes after the current content.</span></div>`;
 const tip = (name, lines) => `<span class="tip"><span class="n">${name}</span>${lines.map(l=>`<br><span class="${l[0]}">${l.slice(1)}</span>`).join('')}</span>`;
 const steps = rows => `<ol class="brew">${rows.map(r=>`<li>${I(r[0])}<span><b>${r[1]}</b><small>${r[2]}</small></span></li>`).join('')}</ol>`;
 
@@ -48,12 +48,12 @@ ${tb(['Change','Status'],[
 ['<b>Aim at any star of a gate.</b> Look anywhere on a gate’s constellation, pitch included, to lock it. Gates are ringed so they read apart from plain stars, and a locked gate flares and chimes.',st('Built')],
 ['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('Built')],
 ['<b>Cities stay off the Eyrie.</b> End Cities start only on a satellite island at a domain’s outer edge, never on the Eyrie. Living Domain Cities are dressed in amethyst, which crumbles when the city decays.',st('Built')],
-['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
+['<b>The Roost on a hill.</b> The dragon’s perch stands on a generated hill on the Eyrie’s main island.',st('Built')],
 ['<b>A full-size End portal</b> in the Eyrie arena: a vanilla-sized bowl around the perch post, empty while the dragon lives and lit when it dies. Kill rewards land on the rim.',st('Built')],
 ['<b>Relays and the ender chest.</b> The Relay is its own store of items with counts (personal, kept through death; communal per living domain), read from a panel beside the vanilla ender chest grid.',st('Built')],
-['<b>Void Drifter rework</b>, ridden like a large mount.',st('Planned')],
+['<b>Void Drifter rework.</b> Ridden like a horse on a full-grown Drifter: steer with the keys, sprint, and hold jump for a charged leap. A leap that comes down over land throws you ashore with a moment of Slow Falling. Its hitbox now matches the model.',st('Built')],
 ['<b>An alien void-tear sea.</b> The sea now has a floor of obsidian, amethyst and crying obsidian, and squat tear spires rise 5 to 20 blocks out of it, topped with amethyst and budding blocks: renewable End amethyst.',st('Built')],
-['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
+['<b>First villages get structures.</b> A paved well court, up to four role places (Wayfinder stone, Mender’s alcove, Gatherer’s niche, a half-sunk shelter) joined by sculk paths, and a First camp at every Lattice Gate. The First don’t take the roles yet.',st('Built')],
 ['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, one repair’s worth of fuel for the altar.',st('Built')],
 ['<b>A breath layer you can see.</b> Two soft violet cloud sheets at the tide height over every living domain, seen from below and above. Grazers rise to graze it for long stretches, then rest packed at a nest.',st('Built')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
@@ -212,7 +212,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <ul>
 <li><b>Pearl-hopping</b>: domain terrain is dense enough to pearl between islands.</li>
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
-<li><b>Void Drifter</b>: ride it through the void tears; steer with Chorus Fruit on a Stick.</li>
+<li><b>Void Drifter</b>: ride it through the void tears like a horse, and leap ashore.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
 <li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First Hub.</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
@@ -464,7 +464,7 @@ ${pfig('biome','Seven End biomes as dioramas. Pick one to look at it.')}`},
 <h3>The ethereal rule</h3>
 <p>No ambient End creature persists. Density is computed from the registry at spawn time (domain age, state, distance to the dragon’s routes); creatures fade in when observed and out when not, and nothing is saved. That sidesteps the loaded-chunk problem and suits the tone. Leashed Grazers, tamed Drifters, Brewers and the First are the exceptions.</p>
 <h3>Vanilla synergies</h3>
-<p>Frogs eat small Drifters for a Void Froglight; Chorus Fruit on a Stick steers a ridden Drifter; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment’s hesitation.</p>`},
+<p>Frogs eat small Drifters for a Void Froglight; a Chorus Fruit on a Stick gives a ridden Drifter a burst; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment’s hesitation.</p>`},
 
 {ch:'ecology', title:'Three biospheres', html:`
 ${fig('spheres','The three biospheres side by side: the First at their well; Endermen, Crawlers, Endermites and a Drifter in the void below; and the domain’s Grazers, Wyrm, coral and breath.','', 'tall')}`},
@@ -502,7 +502,7 @@ ${blk('chorus-pith','Chorus Pith','Planned','The trunk of the large amethyst-cor
 ${blk('breathbloom','Breathbloom','Planned','A scaly bud that opens and glows (light 6) when its dragon comes within 48 blocks, also over a placed Heart. A comparator reads it as a dragon alarm. An open bloom breeds a Grazer. A bottle of breath plants a new bud.')}
 ${blk('coral-fan','Domain Coral fans','Planned','Floor and wall fans on the built coral. Living fans glow (light 4) and craft into Coral Dust.')}
 ${blk('bone-meal','Bleached coral → Bone Meal','Planned','Coral bleaches out of a domain or when it clears (built). A bleached fan or block crafts into three Bone Meal: the End’s only bone meal.')}
-${blk('worn-end-stone','Worn End Stone','Planned','Stonecutter, 1:1 from end stone; also around the Roost perch. Dragon-proof, and no End mob spawns on it: the block for living inside a domain.')}`},
+${blk('worn-end-stone','Worn End Stone','In progress','Stonecutter, 1:1 from end stone; also around the Roost perch. Dragon-proof, and no End mob spawns on it: the block for living inside a domain.')}`},
 {ch:'ecosystem', title:'Margin, Shelf and Forest', html:`
 <h3>${BI('margin')} First Margin</h3>
 ${blk('first-liquid','Sculk vein recession','Planned','After a resummon, the First’s sculk veins recede one face at a time. The edge visibly moves both ways. No new block.')}
@@ -582,7 +582,7 @@ ${tb(['Option','What it means'],[
 ${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','For now it wears a scaled-up Brewer model. A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts; a Brewer in a living domain or a Heart’s zone fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
-${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
+${ent('lith','The Lith','Sphere 2 · Passive','In progress','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
 <h3>Strange interactions</h3>
 <ul>
 <li>Endermen turn away from an Onlooker’s gaze; the ground under one is empty of them.</li>
@@ -593,10 +593,10 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end st
 </ul>
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
 {ch:'wastes', title:'The Lith', html:`
-<h3>The Lith: a ferry you can schedule ${st('Planned')}</h3>
-${blk('worn-end-stone','Lith Mooring','Planned','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at, or last left, stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear or it is retargeted.')}
-${blk('portal','Timetable by redstone','Planned','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
-${blk('dragon-scale','Killable','Planned','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
+<h3>The Lith: a ferry you can schedule ${st('In progress')}</h3>
+${blk('worn-end-stone','Lith Mooring','In progress','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at, or last left, stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear or it is retargeted.')}
+${blk('portal','Timetable by redstone','In progress','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
+${blk('dragon-scale','Killable','In progress','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
 ['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with Drift Crystal shards'],['Pooled','A void-tear pool on top where Drifters surface'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
@@ -605,8 +605,8 @@ ${tb(['Variant','Look'],[
 <h3>First Liquid makes sculk ${st('Built')}</h3>
 <p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
-<h3>First villages get buildings ${st('Planned')}</h3>
-<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone pointing to the nearest Lattice Gate or tear, and Lattice Gates inside villages and camps. No beds, farms or doors, since the First phase. Sculk veins run along their paths.</p>`},
+<h3>First villages get buildings ${st('Built')}</h3>
+<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone whose End Rod points to the nearest Lattice Gate within 4,096 blocks, and low half-sunk shelters of end stone brick with open slab roofs. Every Lattice Gate gets a First camp: two standing stones and sculk. No beds, farms or doors, since the First phase. Sculk veins run along their paths. The places are built; the First taking up their roles is the next step.</p>`},
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Proposed')}</h3>
 <p>Domains stay smooth. The Margin gets rougher edges. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. A feature pass after the islands are shaped, skipping ground under structures.</p>
@@ -689,7 +689,7 @@ ${ent('hollow','The Hollow','Creature · Passive','Built','A First that lost its
 
 {ch:'bestiary', title:'Sphere 2 · The Corruption', html:`
 <h3>Sphere 2 · The Corruption</h3>
-${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, steered with Chorus Fruit on a Stick. Catch small ones in a bucket. Rework planned: bigger, ridden like a horse, lured and bred with Tendril Pods.','A frog that eats a small one gives a Void Froglight.')}
+${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, ridden like a horse: steer with the keys, sprint, hold jump for a charged leap that throws you ashore. No saddle; a Chorus Fruit on a Stick still gives a burst. Catch small ones in a bucket. Planned: lured and bred with Tendril Pods.','A frog that eats a small one gives a Void Froglight.')}
 ${ent('crawler','Chorus Crawler','Creature · Passive','Proposed','Brought back by Rowen (Dec 15) as a colony animal that works chorus like bees work flowers. Hand-sized, many-legged, it hops stalk to stalk. It lives in a Chorus Nest or a crafted Hive, grows chorus faster, turns tended chorus into Stabilised Chorus without a dragon, and fills the hive. Not tameable and fetches nothing.','Killed full: 1 or 2 fruit of what it fed on, plus Chorus Litter.')}
 ${ent('peeled','The Peeled','Enderman variant · Conditional','Built','An Enderman alone in the deep Wastes, unwinding toward First. Leashed to a well, it steps in and supercharges it.','High XP, Echo Shard chance, Sculk Sensor.')}
 ${ent('aberrant','Aberrant Enderman','Enderman variant · Hostile','Built','A First caught in a resummoned domain. Other First mourn it, then hunt it.','Standard Enderman drops.')}
@@ -821,16 +821,19 @@ ${tb(['Thing','Working','Recommended'],[
 
 {ch:'naming', title:'Compatibility', html:`
 <h2>Compatibility</h2>
-<p>Rowen’s calls (Dec 15): the mod must support JEI, REI and Jade, and have a creative tab. Other integrations follow the mods Rowen plays with.</p>
+<p>Rowen’s calls (Dec 15): the mod must support JEI, REI and Jade, and have a creative tab. Every integration below is committed, not a maybe; “Later” only means it comes after the content is done.</p>
 ${tb(['Mod','What it gets','Status'],[
 ['<b>Jade</b>','Portal pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill level, Overcharge uses',st('Built')+' '+st('Planned')],
-['<b>JEI</b> and <b>REI</b>','Every recipe (wood set, bale, charcoal, bone meal, Worn End Stone, Suspended stone) and info pages for drops, creatures, Guarded Vaults and both enchantments',st('Planned')],
-['<b>Creative tab</b>','Everything the mod adds, grouped by biome',st('Planned')],
+['<b>JEI</b> and <b>REI</b>','Information pages for the mod’s items, blocks and mobs, subtypes for Void Enchantments and Potion Clumps, the Relay panel kept clear of their overlays',st('Built')+' Recipes for new blocks as they land '+st('Planned')],
+['<b>Creative tab</b>','Every End Overhaul item and block',st('Built')],
 ['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass (from either hand or the inventory; sneaking still takes the vanilla one). Sky lights stay points through any zoom, and the plain spyglass names them too',st('Built')],
 ['<b>Aileron</b>','The Dragonwing Elytra works with its flight physics, Cloudskipper and Smokestack, and campfire launches',st('Later')],
 ['<b>Quark</b>','Check its End content, chorus, shulker and endermite tweaks and End generation against ours',st('Later')],
 ['<b>Create</b>','Processing recipes for our materials (crushing, milling, mixing) and mob-drop automation',st('Later')],
 ['<b>ETF / EMF</b>','Mob variants and “aliveness”, maybe as a resource pack',st('Later')],
+['<b>EMI</b>','The same information pages as JEI and REI',st('Later')],
+['<b>Curios / Accessories</b>','Slots for the Dragonwing Elytra (back), compasses, the spyglass and charms',st('Later')],
+['<b>Farmer’s Delight</b>','Cutting board and cooking recipes for End foods',st('Later')],
 ['End Remastered','Not supported; frames take vanilla Eyes only',st('Dropped')]])}`},
 
 {ch:'build', title:'Build order', html:`
@@ -850,17 +853,17 @@ ${tb(['Mod','What it gets','Status'],[
 ${tb(['Step','Status'],[
 ['Playtest batch, done: fog, Eyrie Dragon, cities at the edge in amethyst, sky lights, Lattice aim, visible breath layer, Grazer nests',st('Built')],
 ['Playtest batch, second round, done: full-size Eyrie portal, Relay panel and item store, alien void-tear sea',st('Built')],
-['Playtest batch, still to come: Roost hill, Drifter rework',st('Planned')],
+['Playtest batch, third round, done: Roost hill, Drifter riding',st('Built')],
 ['Caged Brewers in city brewing rooms and ships, feral in Decaying Cities',st('Built')],
-['Generated Decaying Cities keep shulkers, cracked or Shellless (cities that decay at runtime already shed theirs)',st('Planned')],
+['Decaying Cities keep their shulkers: half cracked (drop Cracked Shells), half Shellless',st('Built')],
 ['Guarded Vaults in Domain Cities',st('Built')],
 ['Overcharge, Homing and Pinning',st('Built')],
 ['Large chorus trees, Chorus Litter, the chorus wood set',st('Planned')],
 ['Chorus Crawler hives',st('Proposed')],
-['The Lith with Moorings and timetables',st('Planned')],
+['The Lith with Moorings, timetables, Worn End Stone and 8 variants',st('In progress')],
 ['First Liquid makes sculk (Seeped Sculk)',st('Built')],
-['First village buildings',st('Planned')],
-['Worn End Stone, Breathbloom, coral fans and bone meal',st('Planned')],
+['First village buildings and Lattice Gate camps',st('Built')],
+['Breathbloom, coral fans and bone meal (Worn End Stone comes with the Lith)',st('Planned')],
 ['Kelp Forest: climbable tendrils, Tendril Pods, Tendril Mat',st('Planned')],
 ['Shelf: Crystal Buds, Suspended End Stone',st('Planned')],
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
@@ -868,11 +871,16 @@ ${tb(['Step','Status'],[
 ['Wastes: the Onlooker, rougher terrain',st('Proposed')],
 ['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Built')],
 ['The Custodian and the top vault',st('Planned')],
-['First roles',st('Planned')],
+['First roles: the First take up the village places',st('Planned')],
 ['End caves and the Seam Crawler',st('Planned')],
 ['Small hooks: sculk recession, offering responses, Wyrms in chorus crowns',st('Planned')],
-['Models for every new creature; JEI, REI and the creative tab',st('Planned')],
-['Aileron, Quark, Create, ETF/EMF',st('Later')]])}
+['JEI and REI information pages; creative tab',st('Built')],
+['Eyrie Dragon flight AI: a patrol route and perch cycle, replanting Chain Posts in person',st('Planned')],
+['Dome edge distortion at the domain edge',st('Planned')],
+['Final models: Shellless Shulker, End Brewer and Ingestor, Void Mote, and every new creature',st('Planned')],
+['A violet grade, First-sight, the Elder Wyrm, baby mobs',st('Proposed')],
+['Inverted Shelf; an End ore or Dragonscale gear',st('Later')],
+['Compat after the content: Aileron, Quark, EMI, Curios/Accessories, Farmer’s Delight, Create, ETF/EMF (committed)',st('Later')]])}
 <p class="small">Each step is its own pull request with game tests, a client screenshot tour and a review by a separate agent.</p>`},
 
 {ch:'open', title:'Resolved questions', html:`
