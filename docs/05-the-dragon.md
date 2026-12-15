@@ -23,7 +23,7 @@ The design goal is that a server argues about whether to kill it. The living dra
 | --- | --- | --- |
 | Dragon Heart | One per kill. Required to resummon and not consumed by it. A spare heart placed anywhere projects a \~48-block mini-domain: breath, Grazer survival, coral, stabilised chorus, and it restores Destabilised creatures that reach it | Accepted |
 | Dragon Head | Guaranteed drop; the Enderman pacification item becomes a boss reward rather than a lucky ship find | Accepted |
-| Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each) | Accepted |
+| Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each) | Built (37q) |
 | The Eyrie Vault | Under the perch; the dragon sits on its hoard. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair and one Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and Dragon Scales | Accepted |
 | Dragon Scales | 4–8 per kill | Accepted |
 | The breath storm | The Roost's storm and atmosphere collapse inward. For minutes the Eyrie is thick with bottleable clouds; older domains collapse harder | Accepted |

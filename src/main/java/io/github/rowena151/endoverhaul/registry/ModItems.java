@@ -40,6 +40,9 @@ public final class ModItems {
             () -> new net.minecraft.world.item.BlockItem(ModDomain.DRAGON_HEART.get(), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredItem<TooltipItem> WING_MEMBRANE = ITEMS.register("wing_membrane",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem> DRAGONWING_ELYTRA = ITEMS.register("dragonwing_elytra",
+            () -> new io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem(new Item.Properties()
+                    .durability(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonwingDurability()).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.DraconicCompassItem> DRACONIC_COMPASS = ITEMS.register("draconic_compass",
             () -> new io.github.rowena151.endoverhaul.item.DraconicCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.DriftingEyeItem> DRIFTING_ENDER_EYE = ITEMS.register("drifting_ender_eye",
@@ -62,6 +65,7 @@ public final class ModItems {
                 e.accept(TUNING_FORK.get());
                 e.accept(DRAGON_SCALE.get());
                 e.accept(WING_MEMBRANE.get());
+                e.accept(DRAGONWING_ELYTRA.get());
                 e.accept(DRAGON_HEART.get());
             }
             if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(STABILISED_CHORUS_FRUIT.get());

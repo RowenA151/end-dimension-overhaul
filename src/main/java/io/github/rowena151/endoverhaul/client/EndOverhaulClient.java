@@ -16,6 +16,13 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
+    /** A worn-out Dragonwing Elytra shows torn, as an elytra does. */
+    @SubscribeEvent
+    static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
+        e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRAGONWING_ELYTRA.get(),
+                ResourceLocation.withDefaultNamespace("broken"), (stack, level, entity, seed) -> net.minecraft.world.item.ElytraItem.isFlyEnabled(stack) ? 0.0F : 1.0F));
+    }
+
     @SubscribeEvent
     static void clientExtensions(RegisterClientExtensionsEvent e) {
         e.registerFluidType(new IClientFluidTypeExtensions() {
@@ -64,6 +71,18 @@ public final class EndOverhaulClient {
         // Vanilla's dragon model and textures until M3's art pass.
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(),
                 ctx -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.EnderDragonRenderer(ctx));
+    }
+
+    /** The Dragonwing Elytra on players (both skins) and armour stands. */
+    @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void addLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) {
+        for (var skin : e.getSkins()) {
+            var r = e.getSkin(skin);
+            if (r instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
+        }
+        var stand = e.getRenderer(net.minecraft.world.entity.EntityType.ARMOR_STAND);
+        if (stand instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
     }
 
     @SubscribeEvent

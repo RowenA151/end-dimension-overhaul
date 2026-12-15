@@ -642,3 +642,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-14: step 37p, the First are drawn to Dimensional Tears
 - When a First picks somewhere to wander, there's a `first.tearPull` (0.3) chance it heads for a spot two blocks off the face of the nearest loaded tear within `first.tearRange` (32), if there is ground to stand on there, it is within the First's bounds (a village First keeps to its well; a colonist to where it settled) and outside an active domain. So the First gather at tears without leaving home. Only loaded chunks are searched, and like any wander it only happens with a player near (vanilla stroll rule).
+
+## 2026-12-15: step 37q, the Dragonwing Elytra (docs/05 kill rewards; build-order 16a)
+- An elytra and two Wing Membranes (one kill's worth) craft it, keeping the elytra's enchantments, name and wear. Durability `dragonwing.durability` 864, twice an elytra's. Fire resistant, as the dragon's drops are.
+- Chain Posts don't hold a player gliding on a working one (the Grounding check skips them). The cost: inside a living domain it wears `dragonwing.domainBurn` (4) times as fast, so riding the storm on it is a choice, not a default.
+- Mended only by Wing Membrane (half its durability each) or Dragon Scales (a quarter each), both config; a share of 0 turns that item off. Repair cost, renaming and "Too Expensive" follow vanilla's anvil. Unbreaking, Mending and Curse of Binding go on it as on an elytra.
+- Drawn as the elytra's shape in the dragon's dark membrane (recoloured vanilla art, final art later), always, even over a player's cape texture; the cape itself still hangs beneath, as for any non-vanilla wings.
+- `dragonwing.durability` is a STARTUP value read when the item registers: server and client must use the same number.

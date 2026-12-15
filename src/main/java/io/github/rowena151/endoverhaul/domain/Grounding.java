@@ -117,6 +117,11 @@ public final class Grounding {
             s.flying = 0;
             return;
         }
+        // The Dragonwing Elytra is the dragon's own wing: its chains don't hold it.
+        if (io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem.glidingOn(p)) {
+            s.flying = 0;
+            return;
+        }
         if (++s.flying < EndOverhaulConfig.groundingDelay() || p.tickCount % 4 != 0) return;
         Optional<BlockPos> post = holdingPost(level, p.position());
         if (post.isEmpty()) return;
