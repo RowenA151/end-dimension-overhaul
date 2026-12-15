@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 
@@ -33,14 +35,23 @@ import net.neoforged.neoforge.event.level.block.CropGrowEvent;
  */
 public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
     public static final int TRUNK = 0, ELBOW = 1, RISE = 2, LAST_RISE = 3, RIPE = 5;
+    /** Settled or grown by Chorus Crawlers outside stable space: drops a plain Chorus Flower, not a Stabilised one. */
+    public static final BooleanProperty TENDED = BooleanProperty.create("tended");
 
     public StabilisedChorusFlowerBlock(Block plant, Properties p) {
         super(plant, p);
+        registerDefaultState(defaultBlockState().setValue(TENDED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        super.createBlockStateDefinition(b);
+        b.add(TENDED);
     }
 
     /** Fed: an active domain or a placed Heart's zone (the same rule as Domain Coral and the Grazers). */
     public static boolean fed(ServerLevel level, BlockPos pos) {
-        return BreathGrazer.nourishing(level, Vec3.atCenterOf(pos));
+        return BreathGrazer.nourishing(level, Vec3.atCenterOf(pos)) || io.github.rowena151.endoverhaul.crawler.Tending.tended(level, pos);
     }
 
     @Override
@@ -57,12 +68,18 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         grow(level, pos, age);
     }
 
-    private static BlockState stem(LevelAccessor level, BlockPos pos) {
-        return StabilisedChorusPlantBlock.connections(level, pos, ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState());
+    /** Grown outside stable space (a Crawler's tending), so it drops plain chorus. World gen is never tended. */
+    private static boolean tendedAt(LevelAccessor level, BlockPos pos) {
+        return level instanceof ServerLevel sl && !io.github.rowena151.endoverhaul.crawler.Tending.stableSpace(sl, pos);
     }
 
-    private static BlockState flower(int age) {
-        return ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState().setValue(AGE, age);
+    private static BlockState stem(LevelAccessor level, BlockPos pos) {
+        return StabilisedChorusPlantBlock.connections(level, pos, ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState()
+                .setValue(StabilisedChorusPlantBlock.TENDED, tendedAt(level, pos)));
+    }
+
+    private static BlockState flower(LevelAccessor level, BlockPos pos, int age) {
+        return ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState().setValue(AGE, age).setValue(TENDED, tendedAt(level, pos));
     }
 
     /** Trunk stems straight below {@code pos} down to End Stone (or -1 if the column doesn't reach End Stone). */
@@ -87,7 +104,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
                 if (t < 0 || t > EndOverhaulConfig.stabilisedTrunk()) return ripen(level, pos);
                 if (t < EndOverhaulConfig.stabilisedTrunk()) {
                     if (!room) return ripen(level, pos);
-                    level.setBlock(up, flower(TRUNK), Block.UPDATE_ALL);
+                    level.setBlock(up, flower(level, up, TRUNK), Block.UPDATE_ALL);
                     level.setBlock(pos, stem(level, pos), Block.UPDATE_ALL);
                     return true;
                 }
@@ -100,13 +117,13 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
                         if (side != d.getOpposite() && !level.isEmptyBlock(elbow.relative(side))) return ripen(level, pos);
                 }
                 level.setBlock(pos, ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-                for (Direction d : Direction.Plane.HORIZONTAL) level.setBlock(pos.relative(d), flower(ELBOW), Block.UPDATE_ALL);
+                for (Direction d : Direction.Plane.HORIZONTAL) level.setBlock(pos.relative(d), flower(level, pos.relative(d), ELBOW), Block.UPDATE_ALL);
                 level.setBlock(pos, stem(level, pos), Block.UPDATE_ALL);
                 return true;
             }
             case ELBOW, RISE -> {
                 if (!room) return ripen(level, pos);
-                level.setBlock(up, flower(age == ELBOW ? RISE : LAST_RISE), Block.UPDATE_ALL);
+                level.setBlock(up, flower(level, up, age == ELBOW ? RISE : LAST_RISE), Block.UPDATE_ALL);
                 level.setBlock(pos, stem(level, pos), Block.UPDATE_ALL);
                 return true;
             }
@@ -117,7 +134,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
     }
 
     private static boolean ripen(LevelAccessor level, BlockPos pos) {
-        level.setBlock(pos, flower(RIPE), Block.UPDATE_ALL);
+        level.setBlock(pos, flower(level, pos, RIPE), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_DEATH, SoundSource.BLOCKS, 1.0F, 1.2F);
         return true;
     }
@@ -134,7 +151,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
                 if (y >= h - 1 || (Math.abs(dx) <= 1 && Math.abs(dz) <= 1))
                     if (!level.isEmptyBlock(base.offset(dx, y, dz))) return false;
         BlockPos p = base;
-        level.setBlock(p, flower(TRUNK), Block.UPDATE_CLIENTS);
+        level.setBlock(p, flower(level, p, TRUNK), Block.UPDATE_CLIENTS);
         // The trunk, tip by tip, until it crowns (or ripens).
         for (int guard = 0; guard < 64; guard++) {
             grow(level, p, TRUNK);
@@ -166,7 +183,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER)) pos = pos.below();
         // Only one rooted in End Stone: a vanilla stem below would not carry the new kind.
         if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !level.getBlockState(pos.below()).is(Blocks.END_STONE) || !fed(level, pos)) return;
-        level.setBlock(pos, flower(TRUNK), Block.UPDATE_ALL);
+        level.setBlock(pos, flower(level, pos, TRUNK), Block.UPDATE_ALL);
         e.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }
 

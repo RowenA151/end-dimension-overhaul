@@ -426,6 +426,18 @@ public final class SmokeTest {
             int ring = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() + 6;
             for (int cx = (perch[0] - ring) >> 4; cx <= (perch[0] + ring) >> 4; cx++)
                 for (int cz = (perch[1] - ring) >> 4; cz <= (perch[1] + ring) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            // The server has not ticked yet: let the pillars' chunks finish loading their entities (the crystals) before
+            // counting, so the count doesn't depend on which checks ran first.
+            var pillarChunks = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing())
+                    .stream().map(p -> net.minecraft.world.level.ChunkPos.asLong((perch[0] + p.dx()) >> 4, (perch[1] + p.dz()) >> 4)).distinct().toList();
+            var em = ((io.github.rowena151.endoverhaul.mixin.ServerLevelEntitiesAccessor) end).endoverhaul$entityManager();
+            long deadline = System.currentTimeMillis() + 10000;
+            server.managedBlock(() -> {
+                em.tick();
+                return System.currentTimeMillis() > deadline || pillarChunks.stream().allMatch(end::areEntitiesLoaded);
+            });
+            require(pillarChunks.stream().allMatch(end::areEntitiesLoaded), "the perch pillars' chunk entities did not load");
             int y = top(end, perch[0], perch[1]);
             require(end.getBlockState(new BlockPos(perch[0], y, perch[1])).is(net.minecraft.world.level.block.Blocks.BEDROCK),
                     "no bedrock post on the perch at " + perch[0] + "," + y + "," + perch[1]);
@@ -1658,6 +1670,36 @@ public final class SmokeTest {
             require(found != null, "no large chorus tree in the first " + looked + " tree chunks round the Eyrie");
             EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
         }));
+        add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
+            var gc = l.cluster(0, 0);
+            int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
+            int looked = 0;
+            BlockPos found = null;
+            search:
+            for (int ring = 0; ring <= 10; ring++)
+                for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
+                    int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
+                    if (!io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.rollsNest(l.seed(), l, ccx, ccz)) continue;
+                    if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                            io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                            != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) continue;
+                    if (looked++ >= 24) break search;
+                    var ch = end.getChunk(ccx, ccz);
+                    for (var be : ch.getBlockEntities().values())
+                        if (be instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity nest && nest.natural()) {
+                            require(nest.occupants() >= 1, "a Chorus Nest at " + be.getBlockPos() + " has no Crawlers");
+                            boolean onChorus = false;
+                            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                                onChorus |= end.getBlockState(be.getBlockPos().relative(d)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock;
+                            require(onChorus, "a Chorus Nest at " + be.getBlockPos() + " hangs on no chorus stem");
+                            found = be.getBlockPos();
+                            break search;
+                        }
+                }
+            require(found != null, "no Chorus Nest in the first " + looked + " nest chunks of the Grove round the Eyrie");
+            EndOverhaul.LOGGER.info("SMOKE Chorus Nest at {} ({} nest chunks looked at)", found, looked);
+        }));
         add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
             var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
@@ -2034,6 +2076,79 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
             require(loot.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get())), "the Eyrie Vault gives no Drifting Ender Eye: " + loot);
+        }));
+        // Last, so the chunks it generates can't change what the earlier checks see (the perch check waits for its own
+        // chunks' entities, so this one could run anywhere).
+        add.accept(new Check("the Eyrie has End caves: air under a solid roof, never near the surface", () -> {
+            // Measured in the generated world: columns on a grid around the Eyrie, clear of the arrival room at its
+            // center. In each, the island runs from its lowest end stone (at or above Y 0, so not the void floor far
+            // below) to its highest; air between them is enclosed, and it is cave air when at least roofThickness under
+            // that top. Enclosed air nearer the top must be the island's own shape (an overhang, a structure), never a
+            // cave: the room function, which every cave needs, is shut there. Geode hollows are left out.
+            int roof = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cavesRoof();
+            io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Room[] room = {null};
+            end.getChunkSource().randomState().router().finalDensity().mapAll(f -> {
+                if (f instanceof io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Room r) room[0] = r;
+                return f;
+            });
+            require(room[0] != null, "the End's noise router has no cave room function");
+            java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> geodeBlock = st -> st.is(net.minecraft.tags.BlockTags.CRYSTAL_SOUND_BLOCKS)
+                    || st.is(net.minecraft.world.level.block.Blocks.CALCITE) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER)
+                    || st.is(net.minecraft.world.level.block.Blocks.LARGE_AMETHYST_BUD) || st.is(net.minecraft.world.level.block.Blocks.MEDIUM_AMETHYST_BUD)
+                    || st.is(net.minecraft.world.level.block.Blocks.SMALL_AMETHYST_BUD);
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, cols = 0, caveCols = 0, caveAir = 0, enclosed = 0, shallow = 0, geodeAir = 0, minRoof = Integer.MAX_VALUE;
+            String[] nearTop = {null};
+            for (int dx = -120; dx <= 120; dx += 12)
+                for (int dz = -120; dz <= 120; dz += 12) {
+                    if (dx * dx + dz * dz < 32 * 32) continue;
+                    int x = cx + dx + 3, z = cz + dz + 5;
+                    if (top(end, x, z) < 40) continue;
+                    var chunk = end.getChunk(x >> 4, z >> 4);
+                    BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, 0, z);
+                    int hi = Integer.MIN_VALUE, lo = Integer.MAX_VALUE;
+                    for (int y = 0; y < end.getMaxBuildHeight(); y++)
+                        if (chunk.getBlockState(m.setY(y)).is(net.minecraft.world.level.block.Blocks.END_STONE)) {
+                            lo = Math.min(lo, y);
+                            hi = y;
+                        }
+                    if (hi < 40) continue;
+                    // A structure built on the island (an obsidian pillar's foot, a ruin floor) replaces its top end
+                    // stone: the roof is measured to the highest solid block sitting on the island, not to end stone.
+                    while (chunk.getBlockState(m.setY(hi + 1)).isSolidRender(chunk, m)) hi++;
+                    cols++;
+                    boolean any = false;
+                    for (int y = lo + 1; y < hi; y++) {
+                        if (!chunk.getBlockState(m.setY(y)).isAir()) continue;
+                        // a geode's hollow (amethyst and calcite round it) is the geode feature's, not a cave
+                        int up = y, down = y;
+                        while (chunk.getBlockState(m.setY(up)).isAir()) up++;
+                        boolean geode = geodeBlock.test(chunk.getBlockState(m));
+                        while (chunk.getBlockState(m.setY(down)).isAir()) down--;
+                        geode |= geodeBlock.test(chunk.getBlockState(m));
+                        if (geode) {
+                            geodeAir++;
+                            continue;
+                        }
+                        enclosed++;
+                        if (hi - y >= roof) {
+                            caveAir++;
+                            any = true;
+                        }
+                        double r = room[0].compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z));
+                        if (r > 0) minRoof = Math.min(minRoof, hi - y);
+                        else if (hi - y < roof) shallow++;
+                        if (r > 0 && hi - y < roof && nearTop[0] == null) {
+                            StringBuilder col = new StringBuilder();
+                            for (int q = y - 2; q <= hi + 1; q++) col.append(q).append('=').append(chunk.getBlockState(m.setY(q)).getBlock().getDescriptionId().replace("block.minecraft.", "")).append(' ');
+                            nearTop[0] = "enclosed air at " + x + " " + y + " " + z + ", " + (hi - y) + " under the top, where caves may be (room " + r + "): " + col;
+                        }
+                    }
+                    if (any) caveCols++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE End caves under the Eyrie: {} of {} island columns hold cave air, {} cave air blocks at least {} under the top (thinnest roof over air in a cave room {}); {} enclosed air blocks in all, {} of them nearer the top and outside any cave room; {} in geodes",
+                    caveCols, cols, caveAir, roof, minRoof, enclosed, shallow, geodeAir);
+            require(caveCols > 0 && caveAir > 0, "no cave air under any of " + cols + " Eyrie columns");
+            require(nearTop[0] == null, String.valueOf(nearTop[0]));
         }));
         int pass = 0;
         for (Check c : checks) {

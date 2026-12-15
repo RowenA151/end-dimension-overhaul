@@ -30,51 +30,88 @@
     "final_density": {
       "type": "minecraft:max",
       "argument1": {
-        "type": "minecraft:squeeze",
-        "argument": {
-          "type": "minecraft:mul",
-          "argument1": 0.64,
-          "argument2": {
-            "type": "minecraft:interpolated",
-            "argument": {
-              "type": "minecraft:blend_density",
+        "type": "minecraft:min",
+        "argument1": {
+          "type": "minecraft:squeeze",
+          "argument": {
+            "type": "minecraft:mul",
+            "argument1": 0.64,
+            "argument2": {
+              "type": "minecraft:interpolated",
               "argument": {
-                "type": "minecraft:add",
-                "argument1": -0.234375,
-                "argument2": {
-                  "type": "minecraft:mul",
-                  "argument1": {
-                    "type": "minecraft:y_clamped_gradient",
-                    "from_value": 0.0,
-                    "from_y": 4,
-                    "to_value": 1.0,
-                    "to_y": 32
-                  },
+                "type": "minecraft:blend_density",
+                "argument": {
+                  "type": "minecraft:add",
+                  "argument1": -0.234375,
                   "argument2": {
-                    "type": "minecraft:add",
-                    "argument1": 0.234375,
+                    "type": "minecraft:mul",
+                    "argument1": {
+                      "type": "minecraft:y_clamped_gradient",
+                      "from_value": 0.0,
+                      "from_y": 4,
+                      "to_value": 1.0,
+                      "to_y": 32
+                    },
                     "argument2": {
                       "type": "minecraft:add",
-                      "argument1": -23.4375,
+                      "argument1": 0.234375,
                       "argument2": {
-                        "type": "minecraft:mul",
-                        "argument1": {
-                          "type": "minecraft:y_clamped_gradient",
-                          "from_value": 1.0,
-                          "from_y": 56,
-                          "to_value": 0.0,
-                          "to_y": 312
-                        },
+                        "type": "minecraft:add",
+                        "argument1": -23.4375,
                         "argument2": {
-                          "type": "minecraft:add",
-                          "argument1": 23.4375,
-                          "argument2": "endoverhaul:end/sloped_cheese"
+                          "type": "minecraft:mul",
+                          "argument1": {
+                            "type": "minecraft:y_clamped_gradient",
+                            "from_value": 1.0,
+                            "from_y": 56,
+                            "to_value": 0.0,
+                            "to_y": 312
+                          },
+                          "argument2": {
+                            "type": "minecraft:add",
+                            "argument1": 23.4375,
+                            "argument2": "endoverhaul:end/sloped_cheese"
+                          }
                         }
                       }
                     }
                   }
                 }
               }
+            }
+          }
+        },
+        "argument2": {
+          "type": "endoverhaul:end_caves",
+          "room": {
+            "type": "minecraft:interpolated",
+            "argument": {
+              "type": "endoverhaul:cave_room",
+              "island": "endoverhaul:end/island_solid",
+              "mask": {
+                "type": "minecraft:flat_cache",
+                "argument": {
+                  "type": "endoverhaul:cave_mask"
+                }
+              }
+            }
+          },
+          "fissure": {
+            "type": "minecraft:interpolated",
+            "argument": {
+              "type": "endoverhaul:cave_fissure"
+            }
+          },
+          "chamber": {
+            "type": "minecraft:interpolated",
+            "argument": {
+              "type": "endoverhaul:cave_chamber"
+            }
+          },
+          "gate": {
+            "type": "minecraft:flat_cache",
+            "argument": {
+              "type": "endoverhaul:cave_gate"
             }
           }
         }

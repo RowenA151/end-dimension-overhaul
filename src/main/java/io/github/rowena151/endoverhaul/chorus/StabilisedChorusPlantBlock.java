@@ -21,12 +21,24 @@ import net.minecraft.world.level.block.state.BlockState;
  * count its own flower, which vanilla's only does for the vanilla flower.
  */
 public class StabilisedChorusPlantBlock extends ChorusPlantBlock {
+    /** Settled by Chorus Crawlers outside stable space: drops plain Chorus Fruit, not Stabilised. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty TENDED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("tended");
+
     public StabilisedChorusPlantBlock(Properties p) {
         super(p);
+        registerDefaultState(defaultBlockState().setValue(TENDED, false));
     }
 
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) {
+        super.createBlockStateDefinition(b);
+        b.add(TENDED);
+    }
+
+    /** Joins its own kind, its flower, and (part way through a Crawler's stabilising) vanilla chorus. */
     private static boolean joins(BlockState s, BlockState self) {
-        return s.is(self.getBlock()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get());
+        return s.is(self.getBlock()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get()) || s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER);
     }
 
     /** This stem's state at {@code pos}, joined to the stems and flowers around it and to End Stone below. */

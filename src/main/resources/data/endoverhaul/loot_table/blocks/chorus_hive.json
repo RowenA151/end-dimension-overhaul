@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:chorus_hive",
+          "conditions": [],
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:bees",
+                "endoverhaul:stable_deposits"
+              ]
+            },
+            {
+              "function": "minecraft:copy_state",
+              "block": "endoverhaul:chorus_hive",
+              "properties": [
+                "fill",
+                "full"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "endoverhaul:blocks/chorus_hive"
+}
