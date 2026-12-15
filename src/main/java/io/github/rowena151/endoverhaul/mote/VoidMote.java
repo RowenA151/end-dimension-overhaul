@@ -35,6 +35,8 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
     private int age;
     /** Set free from a bottle: it can't be caught again, so one bottle can't be reused to keep a well receptive. */
     private boolean released;
+    /** Playing its last two seconds (not saved: worked out again from its age). */
+    private boolean fading;
 
     public VoidMote(EntityType<? extends VoidMote> type, Level level) {
         super(type, level);
@@ -104,9 +106,15 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
             return;
         }
         // A few ticks after it appears, so the players who can see it are already tracking it.
-        if (released && tickCount == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
-        if (age == EndOverhaulConfig.moteLifetime() - FADE_TICKS && !isPersistenceRequired())
-            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "fade");
+        // (By its saved age, so one that is unloaded and comes back doesn't rise out of its bottle again.)
+        if (released && age == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
+        boolean going = !isPersistenceRequired() && age >= EndOverhaulConfig.moteLifetime() - FADE_TICKS;
+        if (going != fading) {
+            // Also on the first tick of one loaded mid-fade; one made persistent while fading (a name tag) comes back.
+            fading = going;
+            if (going) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "fade");
+            else stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "fade");
+        }
         if (home.equals(BlockPos.ZERO)) home = blockPosition();
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
             double r = EndOverhaulConfig.moteRoam();

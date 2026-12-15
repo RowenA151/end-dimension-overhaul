@@ -95,10 +95,6 @@ public final class EndOverhaulClient {
     }
 
     @SubscribeEvent
-    static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
-    }
-
-    @SubscribeEvent
     static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) {
         // A potion clump takes its potion's colour on its overlay layer.
         e.register((stack, layer) -> layer != 1 ? -1 : 0xFF000000 | stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,

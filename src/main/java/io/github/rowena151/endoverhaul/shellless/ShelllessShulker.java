@@ -54,7 +54,6 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     private float pitHurt;
     /** Ticks until it plays "emerge" (a few after it is shed, so the players who can see it are tracking it), or -1. */
     private int emergeIn = -1;
-    private boolean wasOnGround = true;
 
     public ShelllessShulker(EntityType<? extends ShelllessShulker> type, Level level) {
         super(type, level);
@@ -74,7 +73,13 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LodgedBiteGoal());
         goalSelector.addGoal(1, new SeekLithGoal());
-        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F));
+        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public void start() {
+                super.start();
+                leapAnim();
+            }
+        });
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25, false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -154,6 +159,7 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
             out = out.normalize().scale(0.3);
             setDeltaMovement(out.x, 0.4, out.z);
             hasImpulse = true;
+            leapAnim();
         }
         playSound(net.minecraft.sounds.SoundEvents.SHULKER_OPEN, 1.0F, 1.2F);
     }
@@ -188,10 +194,6 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
         if (!(level() instanceof ServerLevel)) return;
         if (relodgeCooldown > 0) relodgeCooldown--;
         if (emergeIn >= 0 && emergeIn-- == 0) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "emerge");
-        // A leap at prey or a hop at a Lith: it left the ground going up fast.
-        if (wasOnGround && !onGround() && !lodged() && getDeltaMovement().y > LEAP_RISE && isAlive())
-            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
-        wasOnGround = onGround();
         if (!lodged()) return;
         Lith lith = lodgedIn();
         // A limping Lith carries it on to shore (holding on beats the void); a dying one puts it ashore (setAshore),
@@ -212,8 +214,6 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "shellless_shulker";
-    /** Upward speed on leaving the ground that counts as a leap (a walking step up is ~0.1, a jump 0.42). */
-    private static final double LEAP_RISE = 0.3;
     /** The length of the death animation: it plays out before the body goes. */
     private static final int DEATH_TICKS = 32;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
@@ -230,6 +230,11 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     @Override
     public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
         return geoCache;
+    }
+
+    /** A leap at prey, a hop at a Lith or out of its pit. */
+    private void leapAnim() {
+        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
     }
 
     /** Just shed: it squeezes out of the shell it left. */
@@ -443,6 +448,7 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
                 if (safeHop(lith, v)) {
                     setDeltaMovement(v);
                     hasImpulse = true;
+                    leapAnim();
                     return;
                 }
             }

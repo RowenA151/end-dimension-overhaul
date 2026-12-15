@@ -67,7 +67,7 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
         FirstRole mine = first.role();
         for (FirstRole r : FirstRole.values()) {
             if (r == FirstRole.NONE) continue;
-            for (int i = 0; i < FirstRole.MODEL_GROUPS; i++) model.getBone(ROLE_BONES[r.ordinal()][i]).ifPresent(b -> b.setHidden(r != mine));
+            for (int i = 0; i < FirstRole.MODEL_GROUPS; i++) getGeoModel().getBone(ROLE_BONES[r.ordinal()][i]).ifPresent(b -> b.setHidden(r != mine));
         }
         super.preRender(pose, first, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
