@@ -1,9 +1,21 @@
 name: Build
 
-on: [push, pull_request]
+# One run per pushed commit. PRs show the checks of their head commit, so there is no separate pull_request run
+# (that used to run every commit twice). A newer push to the same branch cancels the older, superseded run.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,14 +23,77 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+      # Caches ~/.gradle (dependencies, NeoForm/Minecraft artifacts and assets, build cache). Main writes it;
+      # branches read it.
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and unit tests
         run: ./gradlew build
-      - name: Game tests (headless server)
-        run: ./gradlew runGameTestServer
-      - name: Smoke test on several seeds (real world generation)
-        run: scripts/smoke-seeds.sh
       - uses: actions/upload-artifact@v4
         with:
           name: endoverhaul-jar
           path: build/libs/*.jar
+
+  gametest:
+    name: game tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check what changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "needed=$(scripts/ci-server-tests-needed.sh)" >> "$GITHUB_OUTPUT"
+      - if: steps.changes.outputs.needed == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - if: steps.changes.outputs.needed == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Game tests (headless server)
+        if: steps.changes.outputs.needed == 'true'
+        run: ./gradlew runGameTestServer
+      - name: Skipped (only docs or client assets changed)
+        if: steps.changes.outputs.needed != 'true'
+        run: echo "Only docs, book, research or client-only assets changed; game tests skipped."
+
+  smoke:
+    name: smoke (${{ matrix.seeds }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # The eight CI seeds of scripts/smoke-seeds.sh, paired so each shard takes about three minutes.
+      matrix:
+        seeds: ['1 9001', '20261214 -42', '4 31337', '77 123456789']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check what changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "needed=$(scripts/ci-server-tests-needed.sh)" >> "$GITHUB_OUTPUT"
+      - if: steps.changes.outputs.needed == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - if: steps.changes.outputs.needed == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Smoke test (real world generation)
+        if: steps.changes.outputs.needed == 'true'
+        run: scripts/smoke-seeds.sh ${{ matrix.seeds }}
+      - name: Skipped (only docs or client assets changed)
+        if: steps.changes.outputs.needed != 'true'
+        run: echo "Only docs, book, research or client-only assets changed; smoke test skipped."
+
+  # One check that is green only when every job above passed: watch this one.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [build, gametest, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed
+        run: |
+          echo 'build=${{ needs.build.result }} gametest=${{ needs.gametest.result }} smoke=${{ needs.smoke.result }}'
+          [ '${{ needs.build.result }}' = success ] && [ '${{ needs.gametest.result }}' = success ] && [ '${{ needs.smoke.result }}' = success ]
