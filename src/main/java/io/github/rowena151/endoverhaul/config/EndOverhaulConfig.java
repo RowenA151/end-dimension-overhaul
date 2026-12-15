@@ -99,7 +99,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
-    private static final ModConfigSpec.IntValue TEAR_FRAME_MAX;
+    private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
+    private static final ModConfigSpec.DoubleValue COLONY_CHANCE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
@@ -444,6 +445,13 @@ public final class EndOverhaulConfig {
         FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
         FIRST_CAUGHT = b.comment("Domain checks in a row a First can spend held inside an active domain (leashed, or with nowhere to go) before it becomes an Aberrant Enderman.").defineInRange("caughtChecks", 3, 1, 100);
         FIRST_ABERRANT_MOURN = b.comment("Ticks the First stand in silence on first seeing an Aberrant, before they hunt it.").defineInRange("aberrantMournTicks", 100, 0, 1200);
+        COLONY_DAYS = b.comment("Days (24000 ticks) after a domain dies before the First begin to colonise it.").defineInRange("colonyDays", 3, 0, 1000);
+        COLONY_INTERVAL = b.comment("Ticks between colonist rolls per player standing in a dead domain.").defineInRange("colonyInterval", 2400, 20, 240000);
+        COLONY_CHANCE = b.comment("Chance per roll that a colonist First arrives (0 turns colonising off).").defineInRange("colonyChance", 0.5, 0.0, 1.0);
+        COLONY_CAP = b.comment("Most colonists around one spot; one more is allowed for each day past colonyDays, up to this.").defineInRange("colonyCap", 4, 0, 64);
+        COLONY_RADIUS = b.comment("Radius around a player in which colonists are counted, and within which they arrive.").defineInRange("colonyRadius", 64, 8, 256);
+        COLONY_DOMAIN_CAP = b.comment("Most colonists that ever arrive in one dead domain (until it is resummoned and dies again); one more per day past colonyDays, up to this.").defineInRange("colonyDomainCap", 16, 0, 1024);
+        COLONY_MIN_DISTANCE = b.comment("Colonists arrive no nearer a player than this.").defineInRange("colonyMinDistance", 24, 0, 256);
         FIRST_WELL_RADIUS = b.comment("The First keep within this many blocks of their well.").defineInRange("wellRadius", 16, 2, 128);
         FIRST_REACH = b.comment("Ticks of the slow reach in each stretch-phase step.").defineInRange("reachTicks", 20, 1, 200);
         FIRST_FOLLOW = b.comment("Ticks of the body following fast in each step.").defineInRange("followTicks", 6, 1, 200);
@@ -836,6 +844,13 @@ public final class EndOverhaulConfig {
     public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
     public static int peeledSuperchargeTicks() { return safe(PEELED_SUPERCHARGE, 6000); }
     public static int peeledOverflowBottles() { return safe(PEELED_OVERFLOW, 6); }
+    public static int colonyDays() { return safe(COLONY_DAYS, 3); }
+    public static int colonyInterval() { return safe(COLONY_INTERVAL, 2400); }
+    public static double colonyChance() { return safeD(COLONY_CHANCE, 0.5); }
+    public static int colonyCap() { return safe(COLONY_CAP, 4); }
+    public static int colonyRadius() { return safe(COLONY_RADIUS, 64); }
+    public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
+    public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
     public static int tearFrameMaxHeight() { return safe(TEAR_FRAME_MAX, 8); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }

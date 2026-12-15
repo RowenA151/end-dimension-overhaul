@@ -530,6 +530,35 @@ public final class SmokeTest {
             }
         }));
 
+        add.accept(new Check("the First colonise a slain domain only after colonyDays, one more per day, and keep to the cap", () -> {
+            var entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).peek(spawn.cell());
+            require(entry != null && entry.state() != io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "the spawn domain is not dead");
+            BlockPos near = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
+            long ready = entry.stateSince() + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.colonyDays() * 24000L;
+            require(io.github.rowena151.endoverhaul.first.Colonies.tryArrive(end, near, ready - 1, false) == null, "a colonist came before colonyDays");
+            int r = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.colonyRadius();
+            var box = new net.minecraft.world.phys.AABB(near).inflate(r, 64, r);
+            var already = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.TheFirst.class, box);
+            already.forEach(net.minecraft.world.entity.Entity::discard); // none should be here; start clean either way
+            // Load the ground around the perch, as a player standing there would.
+            for (int cx = -5; cx <= 5; cx++)
+                for (int cz = -5; cz <= 5; cz++) end.getChunk((near.getX() >> 4) + cx, (near.getZ() >> 4) + cz);
+            io.github.rowena151.endoverhaul.entity.TheFirst came = null;
+            for (int i = 0; i < 40 && came == null; i++) came = io.github.rowena151.endoverhaul.first.Colonies.tryArrive(end, near, ready, false);
+            require(came != null, "no colonist arrived around " + near);
+            require(came.getPersistentData().getBoolean(io.github.rowena151.endoverhaul.first.Colonies.COLONIST), "the colonist is not marked");
+            require(io.github.rowena151.endoverhaul.domain.Destabilisation.deadDomain(end, came.getX(), came.getZ()) != null, "the colonist arrived outside the dead domain at " + came.position());
+            for (int i = 0; i < 40; i++)
+                require(io.github.rowena151.endoverhaul.first.Colonies.tryArrive(end, near, ready, false) == null, "a second colonist came on the first day");
+            io.github.rowena151.endoverhaul.entity.TheFirst second = null;
+            for (int i = 0; i < 40 && second == null; i++) second = io.github.rowena151.endoverhaul.first.Colonies.tryArrive(end, near, ready + 24000L, false);
+            require(second != null, "no second colonist on the second day");
+            EndOverhaul.LOGGER.info("SMOKE colonists at {} and {}", came.blockPosition(), second.blockPosition());
+            require(io.github.rowena151.endoverhaul.first.Colonies.arrivals(end).count(((long) spawn.cell().i() << 32) | (spawn.cell().j() & 0xFFFFFFFFL), entry.stateSince()) == 2,
+                    "the domain's colonist count is not 2");
+            came.discard();
+            second.discard();
+        }));
         add.accept(new Check("a Heart on the pedestal and crystals on the pillars resummon the dragon; untravelled links re-chain", () -> {
             BlockPos floor = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
             BlockPos pedestal = io.github.rowena151.endoverhaul.dragon.EyrieRewards.pedestal(floor);
