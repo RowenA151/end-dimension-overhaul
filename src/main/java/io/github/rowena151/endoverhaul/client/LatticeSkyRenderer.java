@@ -75,7 +75,12 @@ public final class LatticeSkyRenderer {
         double time = mc.level.getGameTime() + partial;
         for (LatticeSky.Constellation c : LatticeSky.constellations(vx, vz, gates, v.entryX(), v.entryZ(), v.aimX(), v.aimZ(), v.hasAim(), v.sky())) {
             float[] col = c.entry() ? TEAL : AMBER;
-            float boost = c.aimed() ? 1.0F : 0.6F;
+            // With a lock, the gate locked on flares and every other recedes, so what you are flying to is never in doubt.
+            float boost = c.aimed() ? 1.6F : v.hasAim() ? 0.35F : 0.7F;
+            // Every gate wears a ring: a constellation with a ring is a way out, the loose field stars are not.
+            float pulse = c.aimed() ? 0.75F + 0.25F * (float) Math.sin(time * 0.35) : 1.0F;
+            ring(b, pose, c.centre(), c.radiusDegrees() + (c.aimed() ? 2.5 : 1.2), c.aimed() ? WHITE : col,
+                    (c.aimed() ? 0.85F * pulse : 0.28F * boost), c.aimed() ? 0.05F : 0.04F);
             float starSize = (float) Math.max(0.35, Math.min(1.1, c.radiusDegrees() / 10.0));
             LatticeSky.Star prev = null;
             for (LatticeSky.Star s : c.stars()) {
@@ -83,7 +88,7 @@ public final class LatticeSkyRenderer {
                 glow(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), starSize * 3.0F, col, 0.5F * boost * s.bright(), 12);
                 glow(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), starSize * 0.7F, col, boost * s.bright() * tw, 8);
                 if (c.aimed()) glow(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), starSize * 0.35F, WHITE, 0.9F * tw, 6); // the one looked at burns white-hot
-                if (prev != null) line(b, pose, prev.dir(), s.dir(), starSize * 0.16F, col, 0.45F * boost);
+                if (prev != null) line(b, pose, prev.dir(), s.dir(), starSize * (c.aimed() ? 0.3F : 0.16F), c.aimed() ? WHITE : col, Math.min(1F, 0.45F * boost));
                 prev = s;
             }
         }
@@ -142,6 +147,30 @@ public final class LatticeSkyRenderer {
             b.addVertex(pose, centre.x + u.x * (float) Math.cos(a0) + v.x * (float) Math.sin(a0), centre.y + u.y * (float) Math.cos(a0) + v.y * (float) Math.sin(a0),
                     centre.z + u.z * (float) Math.cos(a0) + v.z * (float) Math.sin(a0)).setColor(c[0], c[1], c[2], 0);
         }
+    }
+
+    /** A thin ring on the sky around {@code centre}, {@code radiusDeg} degrees out; {@code width} as a share of the radius. */
+    private static void ring(BufferBuilder b, Matrix4f pose, LatticeSky.Dir centre, double radiusDeg, float[] c, float a, float width) {
+        Vector3f n = new Vector3f((float) centre.x(), (float) centre.y(), (float) centre.z()).normalize();
+        Vector3f mid = new Vector3f(n).mul(DIST);
+        Vector3f up = Math.abs(n.y) > 0.99F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+        Vector3f u = new Vector3f(up).cross(n).normalize(), w = new Vector3f(n).cross(u).normalize();
+        float r = (float) Math.tan(Math.toRadians(Math.min(radiusDeg, 60))) * DIST, inner = r * (1 - width), outer = r * (1 + width);
+        int seg = 48;
+        for (int k = 0; k < seg; k++) {
+            double a0 = k * Math.PI * 2 / seg, a1 = (k + 1) * Math.PI * 2 / seg;
+            Vector3f i0 = at(mid, u, w, a0, inner), i1 = at(mid, u, w, a1, inner), o0 = at(mid, u, w, a0, outer), o1 = at(mid, u, w, a1, outer);
+            b.addVertex(pose, i0.x, i0.y, i0.z).setColor(c[0], c[1], c[2], a);
+            b.addVertex(pose, o0.x, o0.y, o0.z).setColor(c[0], c[1], c[2], a);
+            b.addVertex(pose, o1.x, o1.y, o1.z).setColor(c[0], c[1], c[2], a);
+            b.addVertex(pose, i0.x, i0.y, i0.z).setColor(c[0], c[1], c[2], a);
+            b.addVertex(pose, o1.x, o1.y, o1.z).setColor(c[0], c[1], c[2], a);
+            b.addVertex(pose, i1.x, i1.y, i1.z).setColor(c[0], c[1], c[2], a);
+        }
+    }
+
+    private static Vector3f at(Vector3f mid, Vector3f u, Vector3f w, double angle, float r) {
+        return new Vector3f(mid).add(new Vector3f(u).mul((float) Math.cos(angle) * r)).add(new Vector3f(w).mul((float) Math.sin(angle) * r));
     }
 
     /** A faint thread between two stars of one constellation. */

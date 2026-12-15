@@ -983,7 +983,10 @@ public final class SmokeTest {
                     float yaw = (float) Math.toDegrees(Math.atan2(-(aim.x() + 0.5 - trip.x()), aim.z() + 0.5 - trip.z()));
                     fp.setYRot(yaw);
                     fp.setYHeadRot(yaw);
-                    fp.setXRot(0);
+                    // Look up or down at the constellation itself: gates are picked by where they are drawn in the sky.
+                    var drawn = io.github.rowena151.endoverhaul.lattice.LatticeSky.constellations(trip.x(), trip.z(), java.util.List.of(new int[] {aim.x(), aim.z()}),
+                            trip.entryX(), trip.entryZ(), 0, 0, false, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky()).get(0);
+                    fp.setXRot((float) -Math.toDegrees(Math.asin(drawn.centre().y())));
                     require(end.getChunkSource().getLoadedChunksCount() <= loaded, "the crossing loaded End chunks");
                     io.github.rowena151.endoverhaul.travel.LatticeTravel.tick(fp);
                     ticks++;

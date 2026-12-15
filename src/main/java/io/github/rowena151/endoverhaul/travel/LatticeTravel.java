@@ -37,6 +37,7 @@ public final class LatticeTravel {
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onTick);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onDamage);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onChangedDimension);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> AIMED.remove(e.getEntity().getUUID()));
     }
 
     public static boolean inLattice(Level level) {
@@ -70,6 +71,9 @@ public final class LatticeTravel {
         for (int k = 0; k < PARK_SLOTS; k++) if (!taken.contains((start + k) % PARK_SLOTS)) return (start + k) % PARK_SLOTS;
         return start;
     }
+
+    /** The gate each traveller's gaze is locked on. */
+    private static final java.util.Map<java.util.UUID, LatticeGates.Gate> AIMED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Ticks each traveller has held crouch, to leave the way they came. */
     private static final java.util.Map<java.util.UUID, Integer> CROUCHED = new java.util.concurrent.ConcurrentHashMap<>();
@@ -156,7 +160,17 @@ public final class LatticeTravel {
             else home(p);
             return;
         }
-        LatticeNav.Step step = LatticeNav.step(s, p.getYHeadRot(), p.getXRot(), visible, EndOverhaulConfig.latticeNav());
+        // Aimed by where the constellation is drawn, pitch and all (a constellation sits up to the sky band above or
+        // below the horizon and spans many degrees), with a lock that holds while the gaze stays near it.
+        LatticeNav.Params nav = EndOverhaulConfig.latticeNav();
+        LatticeGates.Gate held = AIMED.get(p.getUUID());
+        if (held != null && !visible.contains(held)) held = null;
+        Vec3 look = Vec3.directionFromRotation(p.getXRot(), p.getYHeadRot());
+        LatticeGates.Gate aimed = Math.abs(p.getXRot()) > nav.steerPitch() ? null
+                : LatticeNav.aimSky(s, look.x, look.y, look.z, visible, EndOverhaulConfig.latticeSky(), nav.aimDegrees(), held);
+        if (aimed == null) AIMED.remove(p.getUUID());
+        else AIMED.put(p.getUUID(), aimed);
+        LatticeNav.Step step = LatticeNav.step(s, aimed, visible, nav);
         if (step.arrived() != null) {
             arrive(p, step.arrived());
             return;
@@ -167,8 +181,8 @@ public final class LatticeTravel {
             float f = (float) Math.max(0, Math.min(1, Math.log1p(step.state().speed()) / Math.log1p(EndOverhaulConfig.latticeNav().maxSpeed() * 100)));
             p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
         }
-        if (step.aimed() != null && trip.nav().speed() == 0) // locked on from a standstill
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.4F);
+        if (step.aimed() != null && !step.aimed().equals(held)) // a new lock: heard, as it is seen (the constellation flares)
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.5F);
         p.setData(ModLattice.TRIP, LatticeTrip.of(step.state(), trip.slot()));
         send(p, step.state(), visible, step.aimed());
     }
@@ -228,6 +242,7 @@ public final class LatticeTravel {
     }
 
     private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        AIMED.remove(e.getEntity().getUUID()); // a lock never carries into the next trip
         if (e.getFrom() == ModLattice.LATTICE && e.getEntity() instanceof ServerPlayer p) p.setData(ModLattice.TRIP, LatticeTrip.NONE);
     }
 }

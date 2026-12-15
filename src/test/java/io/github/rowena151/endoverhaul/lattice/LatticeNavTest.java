@@ -100,4 +100,67 @@ class LatticeNavTest {
         assertEquals(10, LatticeNav.segmentDistance(-100, 0, 100, 0, 0, 10), 1e-9);
         assertEquals(Math.hypot(50, 10), LatticeNav.segmentDistance(-100, 0, -50, 0, 0, 10), 1e-9);
     }
+
+    /**
+     * Rowen: "not allow you to properly target a exit constellation". A gaze on any part of a constellation as drawn,
+     * pitch and all, locks its gate; a lock holds through a glance just past its edge; empty sky locks nothing.
+     */
+    @Test
+    void aimingAtAnyStarOfAConstellationLocksItsGate() {
+        var sky = LatticeSky.Params.DEFAULT;
+        var s = new LatticeNav.State(0, 0, 0, 1, 0, false, 0, 0);
+        var near = new LatticeGates.Gate(0, 0, 0, 30_000);
+        var other = new LatticeGates.Gate(0, 1, 40_000, 0);
+        var visible = java.util.List.of(near, other);
+        var cs = LatticeSky.constellations(0, 0, java.util.List.of(new int[] {near.x(), near.z()}, new int[] {other.x(), other.z()}), 0, 0, 0, 0, false, sky);
+        var c = cs.get(0);
+        assertTrue(c.radiusDegrees() > 6, "a near gate's constellation is wider than the old yaw cone");
+        // Its furthest star from the centre: under the old yaw-only aim this could fall outside the cone.
+        LatticeSky.Star edge = c.stars().get(0);
+        double worst = -1;
+        for (var st : c.stars()) {
+            double cos = st.dir().x() * c.centre().x() + st.dir().y() * c.centre().y() + st.dir().z() * c.centre().z();
+            if (1 - cos > worst) {
+                worst = 1 - cos;
+                edge = st;
+            }
+        }
+        assertEquals(near, LatticeNav.aimSky(s, edge.dir().x(), edge.dir().y(), edge.dir().z(), visible, sky, 6, null));
+        // Straight up (well away from every band) and straight back: nothing.
+        assertNull(LatticeNav.aimSky(s, 0, 1, 0, visible, sky, 6, null));
+        // A glance just past the edge keeps a held lock but would not make a new one.
+        double reach = Math.toRadians(c.radiusDegrees() + 9);
+        var d = c.centre();
+        double pl = Math.hypot(d.x(), d.z()), px = -d.z() / pl, pz = d.x() / pl; // horizontal, at right angles to the centre
+        double ex = d.x() * Math.cos(reach) + px * Math.sin(reach), ey = d.y() * Math.cos(reach), ez = d.z() * Math.cos(reach) + pz * Math.sin(reach);
+        assertNull(LatticeNav.aimSky(s, ex, ey, ez, visible, sky, 6, null));
+        assertEquals(near, LatticeNav.aimSky(s, ex, ey, ez, visible, sky, 6, near));
+    }
+
+    /** Review: from the entry gate itself, a look at its own constellation must not lock it (0/0 heading, NaN trip). */
+    @Test
+    void theGateUnderfootNeverLocks() {
+        var sky = LatticeSky.Params.DEFAULT;
+        var entry = new LatticeGates.Gate(0, 0, 0, 0);
+        var s = LatticeNav.State.at(entry);
+        var cs = LatticeSky.constellations(s.x(), s.z(), java.util.List.of(new int[] {0, 0}), 0, 0, 0, 0, false, sky);
+        var c = cs.get(0).centre();
+        assertNull(LatticeNav.aimSky(s, c.x(), c.y(), c.z(), java.util.List.of(entry), sky, 6, entry));
+        var step = LatticeNav.step(s, entry, java.util.List.of(entry), P);
+        assertFalse(Double.isNaN(step.state().x()), "aiming at the gate underfoot gave a NaN position");
+    }
+    /** Smoke seed 4: a lock on a gate on the way held on after the look moved onto the far gate's constellation. */
+    @Test
+    void lookingInsideAnotherConstellationTakesTheLockFromAHeldNeighbour() {
+        var sky = LatticeSky.Params.DEFAULT;
+        var s = new LatticeNav.State(0, 0, 0, 1, 0, true, 0, 0);
+        // Two gates almost in a line: the near one is drawn wide, the far one small beside it.
+        var near = new LatticeGates.Gate(0, 0, 1_500, 20_000);
+        var far = new LatticeGates.Gate(0, 1, 4_000, 90_000);
+        var visible = java.util.List.of(near, far);
+        var cs = LatticeSky.constellations(0, 0, java.util.List.of(new int[] {near.x(), near.z()}, new int[] {far.x(), far.z()}), 0, 0, 0, 0, false, sky);
+        var c = cs.get(1).centre();
+        assertEquals(far, LatticeNav.aimSky(s, c.x(), c.y(), c.z(), visible, sky, 6, near));
+        assertEquals(far, LatticeNav.aimSky(s, c.x(), c.y(), c.z(), visible, sky, 6, null));
+    }
 }

@@ -52,14 +52,61 @@ public final class LatticeNav {
         return best;
     }
 
+    /**
+     * The gate whose constellation the gaze (a unit look vector, x east, y up, z south) rests on, as drawn in the sky:
+     * the look within the constellation's own radius plus {@code aimDegrees} of its centre, the snuggest fit first.
+     * The gate already locked ({@code held}) stays locked while the look stays within twice that margin, and is
+     * favoured over a neighbour unless the look sits inside that one as drawn, so a lock never flickers or drops on a
+     * glance. The gate underfoot and the entry before leaving it never lock. Null if none.
+     */
+    public static LatticeGates.Gate aimSky(State s, double lookX, double lookY, double lookZ, List<LatticeGates.Gate> visible, LatticeSky.Params sky,
+            double aimDegrees, LatticeGates.Gate held) {
+        List<int[]> gates = new java.util.ArrayList<>(visible.size());
+        for (LatticeGates.Gate g : visible) gates.add(new int[] {g.x(), g.z()});
+        List<LatticeSky.Constellation> cs = LatticeSky.constellations(s.x(), s.z(), gates, s.entryX(), s.entryZ(), 0, 0, false, sky);
+        double len = Math.sqrt(lookX * lookX + lookY * lookY + lookZ * lookZ);
+        if (len < 1e-9) return null;
+        LatticeGates.Gate best = null;
+        double bestFit = Double.MAX_VALUE;
+        for (int i = 0; i < cs.size(); i++) {
+            LatticeSky.Constellation c = cs.get(i);
+            LatticeSky.Dir d = c.centre();
+            double cos = (d.x() * lookX + d.y() * lookY + d.z() * lookZ) / len;
+            double angle = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, cos))));
+            LatticeGates.Gate g = visible.get(i);
+            // Never the gate underfoot (it has no bearing), nor the way in until you have left it.
+            if (Math.hypot(g.x() + 0.5 - s.x(), g.z() + 0.5 - s.z()) < 1e-6) continue;
+            if (!s.leftEntry() && g.x() == s.entryX() && g.z() == s.entryZ()) continue;
+            boolean isHeld = held != null && held.x() == g.x() && held.z() == g.z();
+            double reach = c.radiusDegrees() + aimDegrees * (isHeld ? 2 : 1);
+            if (angle > reach) continue;
+            // A look inside a constellation as drawn beats a near miss, and among overlapping ones the look nearer a
+            // centre (relative to its size) wins, so a small far constellation drawn over a wide near one can be picked.
+            // The held lock wins near-misses outright and close calls inside by a small margin, so it never flickers.
+            double fit = angle <= c.radiusDegrees() ? angle / Math.max(1e-6, c.radiusDegrees()) - 2 - (isHeld ? 0.1 : 0)
+                    : angle / reach - (isHeld ? 0.5 : 0);
+            if (fit < bestFit) {
+                bestFit = fit;
+                best = g;
+            }
+        }
+        return best;
+    }
+
     /** One tick. Pitch beyond {@code steerPitch} (looking up at what is above, or down) never steers. */
     public static Step step(State s, float yaw, float pitch, List<LatticeGates.Gate> visible, Params p) {
-        LatticeGates.Gate aimed = Math.abs(pitch) > p.steerPitch() ? null : aim(s, yaw, visible, p);
+        return step(s, Math.abs(pitch) > p.steerPitch() ? null : aim(s, yaw, visible, p), visible, p);
+    }
+
+    /** One tick toward {@code aimed} (null: none; coasting down). */
+    public static Step step(State s, LatticeGates.Gate aimed, List<LatticeGates.Gate> visible, Params p) {
         double dirX = s.dirX(), dirZ = s.dirZ(), speed;
         if (aimed != null) {
             double dx = aimed.x() + 0.5 - s.x(), dz = aimed.z() + 0.5 - s.z(), d = Math.sqrt(dx * dx + dz * dz);
-            dirX = dx / d;
-            dirZ = dz / d;
+            if (d > 1e-9) {
+                dirX = dx / d;
+                dirZ = dz / d;
+            }
             double top = p.top(d), k = top / p.maxSpeed(); // accelerate in the same time whatever the top speed
             speed = Math.min(top, s.speed() + p.accel() * k);
         } else // losing the gaze drops cruise at once, so a glance away never flings a traveller past their gate
