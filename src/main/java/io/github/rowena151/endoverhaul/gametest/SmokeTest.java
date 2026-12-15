@@ -475,6 +475,27 @@ public final class SmokeTest {
                         "Eyrie half of satellite " + s + " still shows chains");
             }
         }));
+        add.accept(new Check("the perch stands on its hill", () -> {
+            BlockPos p = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
+            BlockPos fl = io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, p.getX(), p.getZ());
+            int rise = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchRise();
+            int held = 0, ground = 0;
+            StringBuilder seen = new StringBuilder();
+            for (int[] d : new int[][] {{12, 0}, {-12, 0}, {0, 12}, {0, -12}, {9, 9}, {-9, 9}, {9, -9}, {-9, -9}}) {
+                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fl.getX() + d[0], fl.getZ() + d[1]) - 1;
+                if (top <= end.getMinBuildHeight() + 1) continue; // void beside an island edge: no hill there to find
+                ground++;
+                seen.append(' ').append(top - fl.getY());
+                if (top >= fl.getY() - 7) held++;
+            }
+            require(held * 2 >= ground && held > 0, "the hill under the perch is missing (slope tops relative to the floor:" + seen + ")");
+            int foot = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.HILL_TOP + rise + 8;
+            int low = Integer.MAX_VALUE;
+            for (int[] d : new int[][] {{foot, 0}, {-foot, 0}, {0, foot}, {0, -foot}})
+                low = Math.min(low, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fl.getX() + d[0], fl.getZ() + d[1]) - 1);
+            EndOverhaul.LOGGER.info("SMOKE perch hill: floor y {}, lowest ground beyond the foot {}, slope{}", fl.getY(), low, seen);
+            require(low <= fl.getY() - rise / 2, "the perch is not up high: floor " + fl.getY() + ", ground beyond the hill " + low);
+        }));
         add.accept(new Check("the kill drops Heart, Head, Wings and scales on the perch and unseals the Eyrie Vault", () -> {
             BlockPos p = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
             var items = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p).inflate(4, 8, 4));

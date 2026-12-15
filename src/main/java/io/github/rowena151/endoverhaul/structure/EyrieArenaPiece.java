@@ -36,17 +36,21 @@ public class EyrieArenaPiece extends BuildPiece {
     private final CellPos cell;
     /** Each pillar's base, relative to the perch floor (computed from the noise surface at placement). */
     private final int[] bases;
+    /** How far the perch floor stands above the ground it was raised from: the hill's height. */
+    private final int rise;
 
-    public EyrieArenaPiece(BlockPos origin, long seed, CellPos cell, int[] bases) {
-        super(ModDragon.EYRIE_ARENA_PIECE.get(), origin, seed, box(origin, bases.length));
+    public EyrieArenaPiece(BlockPos origin, long seed, CellPos cell, int[] bases, int rise) {
+        super(ModDragon.EYRIE_ARENA_PIECE.get(), origin, seed, box(origin, bases.length, rise));
         this.cell = cell;
         this.bases = bases;
+        this.rise = rise;
     }
 
     public EyrieArenaPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModDragon.EYRIE_ARENA_PIECE.get(), tag);
         this.cell = CellPos.fromKey(tag.getLong("cell"));
         this.bases = tag.getIntArray("bases");
+        this.rise = tag.getInt("rise");
     }
 
     @Override
@@ -54,11 +58,12 @@ public class EyrieArenaPiece extends BuildPiece {
         super.addAdditionalSaveData(ctx, tag);
         tag.putLong("cell", cell.key());
         tag.putIntArray("bases", bases);
+        tag.putInt("rise", rise);
     }
 
-    private static BoundingBox box(BlockPos o, int count) {
-        int r = EndOverhaulConfig.pillarRing() + 6, top = 22 + 3 * Math.max(0, count - 1) + 5;
-        return new BoundingBox(o.getX() - r, o.getY() - 31, o.getZ() - r, o.getX() + r, o.getY() + top, o.getZ() + r);
+    private static BoundingBox box(BlockPos o, int count, int rise) {
+        int r = Math.max(EndOverhaulConfig.pillarRing() + 6, HILL_TOP + rise + 5), top = 22 + 3 * Math.max(0, count - 1) + 5;
+        return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + top, o.getZ() + r);
     }
 
     private List<DragonArena.Pillar> pillars() {
@@ -69,6 +74,7 @@ public class EyrieArenaPiece extends BuildPiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         begin(level, box);
+        hill();
         // The perch: a dais of end stone bricks ringed in purpur, an obsidian collar and a bedrock post.
         for (int x = -6; x <= 6; x++)
             for (int z = -6; z <= 6; z++) {
@@ -107,6 +113,40 @@ public class EyrieArenaPiece extends BuildPiece {
                 }
             }
         }
+    }
+
+    /** The hill's flat top (the dais and a ledge round it), and how far out its foot reaches. */
+    public static final int HILL_TOP = 9;
+
+    /**
+     * The hill the perch stands on: a rough cone of end stone from the dais down to the ground, stepping out about a
+     * block for each block down, its edge broken by a per-column wobble. A column is only filled where there is ground
+     * under it within the piece, so the hill never hangs over the void.
+     */
+    private void hill() {
+        if (rise <= 0) return;
+        // Never out to the arrival room at the Eyrie centre (perchOffset away), whatever the config.
+        int foot = Math.min(HILL_TOP + rise + 2, EndOverhaulConfig.perchOffset() - 14);
+        BlockState stone = Blocks.END_STONE.defaultBlockState();
+        for (int x = -foot; x <= foot; x++)
+            for (int z = -foot; z <= foot; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                int wobble = (int) (Math.floorMod(net.minecraft.util.Mth.getSeed(x, (int) cell.key(), z) ^ seed, 5L)) - 2;
+                int top = d <= HILL_TOP ? 0 : (int) Math.round(-(d - HILL_TOP) * 0.95) + (d > HILL_TOP + 2 ? wobble : 0);
+                if (top < -rise - 1 || d > foot) continue;
+                if (!inClip(x, top, z)) continue;
+                int bottom = Integer.MIN_VALUE;
+                for (int y = top - 1; y >= -31 - rise; y--) {
+                    BlockState under = level().getBlockState(at(x, y, z));
+                    if (!under.isAir() && under.getFluidState().isEmpty()) {
+                        bottom = y + 1;
+                        break;
+                    }
+                }
+                if (bottom == Integer.MIN_VALUE || bottom > top) continue;
+                fill(x, bottom, z, x, top - 1, z, stone);
+                if (d > 6) set(x, top, z, stone);
+            }
     }
 
     /**

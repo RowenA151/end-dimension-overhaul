@@ -46,7 +46,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED;
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
-    private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
+    private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
             DRAGON_SEEK_SECONDS;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
@@ -270,6 +270,8 @@ public final class EndOverhaulConfig {
         DRAGON_ROAR_RANGE = b.comment("Blocks a cluster dragon's death roar carries (vanilla's dragon is heard everywhere).").defineInRange("deathRoarRange", 512, 16, 4096);
         PERCH_OFFSET = b.comment("The perch sits this many End blocks south of the Eyrie center, clear of the arrival room.")
                 .defineInRange("perchOffset", 56, 32, 80);
+        PERCH_RISE = b.comment("The perch stands on a hill of end stone this many blocks above the ground around it (0: on the ground).")
+                .defineInRange("perchRise", 16, 0, 22);
         PILLAR_COUNT = b.comment("Obsidian pillars with End Crystals around the perch.").defineInRange("pillarCount", 10, 0, 20);
         PILLAR_RING = b.comment("Radius of the pillar ring around the perch.").defineInRange("pillarRing", 30, 16, 40);
         ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
@@ -883,6 +885,7 @@ public final class EndOverhaulConfig {
     public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
     public static int altarSeepedPerBottle() { return safe(ALTAR_SEEPED, 8); }
     public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
+    public static int perchRise() { return safe(PERCH_RISE, 16); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
     public static int pillarRing() { return safe(PILLAR_RING, 30); }
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
