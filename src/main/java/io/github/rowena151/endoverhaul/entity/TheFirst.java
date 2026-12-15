@@ -318,6 +318,16 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         getLookControl().setLookAt(p);
     }
 
+    /** A Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER) {
+            var r = io.github.rowena151.endoverhaul.first.Mender.mend(this, player, hand);
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
+        return super.mobInteract(player, hand);
+    }
+
     /** They are not led away from their well. */
     @Override
     public boolean canBeLeashed() {

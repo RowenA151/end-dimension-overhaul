@@ -211,6 +211,46 @@ public final class RiftGameTests {
     }
 
     @GameTest(template = "empty5")
+    public static void aMenderMendsABrokenGateForABottleOfFirstLiquid(GameTestHelper h) {
+        floor(h);
+        tunedPair(h);
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        ServerLevel l = h.getLevel();
+        BlockPos b = h.absolutePos(new BlockPos(4, 1, 4));
+        for (int move = 1; move <= EndOverhaulConfig.riftMoveLimit() + 1; move++) {
+            p.getInventory().clearContent();
+            RiftGates.mined(l, b, p);
+            l.removeBlock(b, false);
+            ItemStack half = findLoose(p);
+            if (half.is(ModItems.BROKEN_RIFT_GATE.get())) break;
+            p.setItemInHand(InteractionHand.MAIN_HAND, half);
+            useOnTop(h, p, new BlockPos(4, 0, 4));
+        }
+        ItemStack broken = p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()) ? p.getMainHandItem() : findLoose(p);
+        h.assertTrue(broken.is(ModItems.BROKEN_RIFT_GATE.get()), "the gate never broke: " + broken);
+        p.setItemInHand(InteractionHand.MAIN_HAND, broken);
+        var mender = h.spawn(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), new BlockPos(2, 1, 3));
+        mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.MENDER);
+        // No First Liquid: it waits.
+        mender.interact(p, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()), "the Mender mended it for nothing");
+        p.getInventory().add(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), 2));
+        // Another role does not mend.
+        mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER);
+        mender.interact(p, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()), "a Gatherer mended a gate");
+        mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.MENDER);
+        mender.interact(p, InteractionHand.MAIN_HAND);
+        ItemStack mended = p.getMainHandItem();
+        h.assertTrue(mended.is(ModItems.RIFT_TETHER.get()), "the Mender did not mend it: " + mended);
+        h.assertTrue(mended.get(ModRift.RIFT_HALF.get()).moves() == 0, "wear not cleared");
+        h.assertTrue(p.getInventory().countItem(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get()) == 1, "not one bottle spent");
+        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) >= 1, "the empty bottle was not given back");
+        mender.discard();
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5")
     public static void sixthMoveCracksSeventhBreaksAltarRepairs(GameTestHelper h) {
         floor(h);
         UUID id = tunedPair(h);
