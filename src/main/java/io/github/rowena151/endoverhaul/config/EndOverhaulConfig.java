@@ -29,6 +29,8 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec.IntValue EYRIE_RADIUS;
     public static final ModConfigSpec.IntValue SATELLITE_ISLAND_RADIUS;
+    public static final ModConfigSpec.IntValue STEPPING_STONE_SPACING;
+    public static final ModConfigSpec.DoubleValue SMALL_DEBRIS_SHARE;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
 
@@ -169,9 +171,13 @@ public final class EndOverhaulConfig {
         EYRIE_RADIUS = b.comment("Radius of the Eyrie (dragon island) in End blocks.").defineInRange("eyrieRadius", 180, 32, 1000);
         SATELLITE_ISLAND_RADIUS = b.comment("Radius of a satellite island in End blocks.").defineInRange("satelliteIslandRadius", 96, 16, 500);
         DOMAIN_DEBRIS_THRESHOLD = b.comment("Chance that a 16x16 cell inside a domain seeds a small debris island.")
-                .defineInRange("domainDebrisChance", 0.003, 0.0, 1.0);
+                .defineInRange("domainDebrisChance", 0.008, 0.0, 1.0);
         WASTES_DEBRIS_THRESHOLD = b.comment("Chance that a 16x16 cell in the Wastes between domains seeds a debris island.")
-                .defineInRange("wastesDebrisChance", 0.0006, 0.0, 1.0);
+                .defineInRange("wastesDebrisChance", 0.0015, 0.0, 1.0);
+        SMALL_DEBRIS_SHARE = b.comment("Share of debris islands that are small (radius 16-38); the rest keep vanilla's outer-island size (38-89).")
+                .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
+        STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
+                .defineInRange("steppingStoneSpacing", 64, 0, 512);
         b.pop();
 
         b.comment("Positional travel.").push("travel");
@@ -686,11 +692,19 @@ public final class EndOverhaulConfig {
     }
 
     public static double domainDebrisChance() {
-        return safeD(DOMAIN_DEBRIS_THRESHOLD, 0.003);
+        return safeD(DOMAIN_DEBRIS_THRESHOLD, 0.008);
+    }
+
+    public static double smallDebrisShare() {
+        return safeD(SMALL_DEBRIS_SHARE, 0.6);
+    }
+
+    public static int steppingStoneSpacing() {
+        return safe(STEPPING_STONE_SPACING, 64);
     }
 
     public static double wastesDebrisChance() {
-        return safeD(WASTES_DEBRIS_THRESHOLD, 0.0006);
+        return safeD(WASTES_DEBRIS_THRESHOLD, 0.0015);
     }
 
     public static int endLandingSearchRadius() { return safe(END_SEARCH_RADIUS, 64); }

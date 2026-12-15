@@ -215,6 +215,9 @@ public final class ClientTour {
         STOPS.add(new Stop("dragon-model-side", List.of(), 80, () -> dragonView(perch, -28, 2, 0, false)));
         STOPS.add(new Stop("dragon-model-face", List.of(), 60, () -> dragonView(perch, 0, 4, 30, false)));
         STOPS.add(new Stop("dragon-model-perched", List.of(), 100, () -> dragonView(perch, -9, 5, -9, true)));
+        // The island field past the Eyrie's edge: debris of mixed sizes and the stepping stones out to the satellites.
+        STOPS.add(new Stop("islands-field", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                end + "tp @s " + (perch[0] + 260.5) + " 150 " + (perch[1] + 260.5) + " -45 40"), 300));
         STOPS.add(new Stop("perch", List.of(end + "tp @s " + (perch[0] - 12.5) + " " + 80 + " " + (perch[1] - 12.5) + " -45 35"), 100));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
                 "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));

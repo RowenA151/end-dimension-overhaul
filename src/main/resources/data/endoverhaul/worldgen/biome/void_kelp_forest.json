@@ -18,7 +18,9 @@
     }
   },
   "features": [
-    [],
+    [
+      "endoverhaul:floating_islets"
+    ],
     [],
     [],
     [],
