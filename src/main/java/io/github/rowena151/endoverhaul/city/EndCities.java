@@ -128,7 +128,7 @@ public final class EndCities {
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
-                (float) EndOverhaulConfig.cityLightsLost()));
+                (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble()));
         return s;
     }
 

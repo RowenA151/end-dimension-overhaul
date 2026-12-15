@@ -22,6 +22,10 @@ public final class ModCities {
             () -> new io.github.rowena151.endoverhaul.block.TooltipBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
                     .requiresCorrectToolForDrops().strength(1.0F, 4.0F).sound(SoundType.TUFF)));
 
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.FragmentRubbleBlock> FRAGMENT_RUBBLE = BLOCKS.register("fragment_rubble",
+            () -> new io.github.rowena151.endoverhaul.block.FragmentRubbleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
+                    .strength(0.6F).sound(SoundType.TUFF).noOcclusion()));
+
     public static final DeferredRegister<StructureProcessorType<?>> PROCESSORS = DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, EndOverhaul.MODID);
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<CityDecayProcessor>> DECAY_PROCESSOR =
             PROCESSORS.register("city_decay", () -> () -> CityDecayProcessor.CODEC);

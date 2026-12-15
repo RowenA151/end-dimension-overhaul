@@ -61,6 +61,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE;
+    private static final ModConfigSpec.DoubleValue CITY_RUBBLE;
 
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
@@ -370,6 +371,7 @@ public final class EndOverhaulConfig {
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GATE_CLEARANCE = b.comment("No End City starts within this many End blocks of a Lattice Gate, so its towers never wall in or bury a gate (0 turns it off).")
                 .defineInRange("gateClearance", 160, 0, 1024);
+        CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
         b.pop();
 
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
@@ -980,6 +982,7 @@ public final class EndOverhaulConfig {
     }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int cityGateClearance() { return safe(CITY_GATE_CLEARANCE, 160); }
+    public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
     public static int stareGraceTicks() { return safe(STARE_GRACE, 4); }
