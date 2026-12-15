@@ -178,6 +178,8 @@ dependencies {
         // Caelus shares its version number with its Forge build, so its NeoForge file is named by Modrinth version id.
         localRuntime "maven.modrinth:caelus:KsfI4QsR"
     }
+    // -PwithFD: Farmer's Delight in the dev runs, to check the cutting-board recipes load.
+    if (project.hasProperty('withFD')) localRuntime "maven.modrinth:farmers-delight:1.21.1-1.3.4"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

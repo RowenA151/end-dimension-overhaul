@@ -104,6 +104,9 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # Optional: Aileron's elytra physics, Cloudskipper, Smokestack and campfire launch take the Dragonwing Elytra.
 [[dependencies.${mod_id}]]
     modId="aileron"
+# Optional: cutting-board recipes for the chorus wood set, Chorus Bales and Domain Coral.
+[[dependencies.${mod_id}]]
+    modId="farmersdelight"
     type="optional"
     versionRange="[0,)"
     ordering="NONE"
