@@ -1,14 +1,16 @@
 name: Build
 
 # One run per pushed commit. PRs show the checks of their head commit, so there is no separate pull_request run
-# (that used to run every commit twice). A newer push to the same branch cancels the older, superseded run.
+# (that used to run every commit twice). A newer push to a branch cancels the older, superseded run; main runs
+# every merge to the end, since main's runs write the Gradle cache. Branches are tested as pushed, not merged with
+# main: rebase on main before merging.
 on:
   push:
   workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

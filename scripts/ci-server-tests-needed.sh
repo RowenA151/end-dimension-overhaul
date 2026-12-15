@@ -5,7 +5,7 @@
 # Any doubt (API error, very large diff) prints "true". Needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA.
 set -uo pipefail
 if [ "${GITHUB_REF_NAME:-}" = "main" ] || [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then echo true; exit 0; fi
-files=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${GITHUB_SHA}" --jq '(.files | length | tostring), .files[].filename' 2>/dev/null) \
+files=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${GITHUB_SHA}" --jq '(.files | length | tostring), (.files[] | .filename, (.previous_filename // empty))' 2>/dev/null) \
   || { echo true; exit 0; }
 count=$(printf '%s\n' "$files" | head -n1)
 # The compare API lists at most 300 files: past that, assume code changed.
