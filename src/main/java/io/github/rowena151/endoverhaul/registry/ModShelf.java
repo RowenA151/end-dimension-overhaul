@@ -55,7 +55,7 @@ public final class ModShelf {
         ITEMS.register(bus);
         FEATURES.register(bus);
         POI_TYPES.register(bus);
-        DriftFields.register();
+        DriftFields.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
                 e.accept(SHELF_CRYSTAL_ITEM.get());

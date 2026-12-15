@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "endoverhaul:block/breathbloom"
+    },
+    "open=true": {
+      "model": "endoverhaul:block/breathbloom_open"
+    }
+  }
+}

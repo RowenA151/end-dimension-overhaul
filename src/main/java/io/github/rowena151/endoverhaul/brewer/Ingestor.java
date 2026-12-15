@@ -67,7 +67,30 @@ public class Ingestor extends EndBrewer {
 
     @Override
     public float renderScale() {
-        return 3.1F;
+        return 1.0F; // its own model is drawn full size
+    }
+
+    @Override
+    protected String modelName() {
+        return "ingestor";
+    }
+
+    @Override
+    protected String[] actionAnims() {
+        return new String[] {"feed", "give", "pour", "hurt"};
+    }
+
+    @Override
+    protected int deathTicks() {
+        return 59;
+    }
+
+    /** Dead, lumbering, churning a culture, or standing. */
+    @Override
+    protected String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        if (moving) return "walk";
+        return seed().isEmpty() ? "idle" : "cultivate";
     }
 
     @Override
@@ -91,6 +114,7 @@ public class Ingestor extends EndBrewer {
             if (seed().isEmpty() && stock() == 0) return InteractionResult.PASS;
             if (level().isClientSide) return InteractionResult.SUCCESS;
             pourOut();
+            playAction("pour");
             level().playSound(null, blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.NEUTRAL, 1.0F, 0.7F);
             return InteractionResult.SUCCESS;
         }
@@ -99,6 +123,7 @@ public class Ingestor extends EndBrewer {
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ItemStack out = seed().copyWithCount(stock());
             entityData.set(DATA_STOCK, 0);
+            playAction("give");
             player.setItemInHand(hand, out.split(Math.min(out.getCount(), out.getMaxStackSize())));
             if (!out.isEmpty() && !player.getInventory().add(out)) player.drop(out, false);
             level().playSound(null, blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.NEUTRAL, 1.0F, 0.8F);
@@ -114,6 +139,7 @@ public class Ingestor extends EndBrewer {
         entityData.set(DATA_STOCK, 0);
         grownAt = level().getGameTime();
         setLiquidColor(seedColor(held));
+        playAction("feed");
         ItemStack remainder = held.getCraftingRemainingItem();
         held.consume(1, player);
         if (!remainder.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(remainder)) player.drop(remainder, false);

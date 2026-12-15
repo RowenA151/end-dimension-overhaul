@@ -13,15 +13,41 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /**
  * The holding pattern reads its crystal count and its circling ring from the singleton fight, which a cluster dragon
  * does not have. A cluster dragon counts the crystals on its own pillars (it lands and strafes less often while they
- * stand) and circles the outer ring like vanilla's dragon does.
+ * stand) and circles the outer ring like vanilla's dragon does; on patrol it flies its patrol's waypoints instead.
  */
 @Mixin(DragonHoldingPatternPhase.class)
 public abstract class DragonHoldingPatternMixin extends AbstractDragonPhaseInstance {
     @Shadow
     private boolean clockwise;
+    @Shadow
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.phys.Vec3 targetLocation;
+    @Shadow
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.level.pathfinder.Path currentPath;
 
     private DragonHoldingPatternMixin(EnderDragon dragon) {
         super(dragon);
+    }
+
+    /**
+     * A cluster dragon on patrol steers for its patrol's waypoint (ClusterDragon advances it) instead of its circle:
+     * vanilla's search for a new target (and the strafes and landings it rolls) waits until the patrol ends, when the
+     * far waypoint is dropped so it finds its circle again.
+     */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "doServerTick", at = @At("HEAD"), cancellable = true)
+    private void endoverhaul$patrol(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (!(dragon instanceof ClusterDragon c)) return;
+        if (c.takePatrolReset()) {
+            targetLocation = null;
+            currentPath = null;
+        }
+        net.minecraft.world.phys.Vec3 patrol = c.patrolTarget();
+        if (patrol != null) {
+            targetLocation = patrol;
+            currentPath = null;
+            ci.cancel();
+        }
     }
 
     /** {@code int i = fight == null ? 0 : fight.getCrystalsAlive()}: the first int stored in the method, and only that store. */

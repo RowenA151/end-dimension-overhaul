@@ -116,4 +116,24 @@ public final class DragonwingGameTests {
         }
         h.succeed();
     }
+
+    /**
+     * Curios and Accessories (optional): the compass and spyglass are charms to both, and the Dragonwing is an Elytra Slot
+     * elytra that, with Elytra Slot loaded, it flies from the back slot.
+     */
+    @GameTest(template = "empty5", batch = "dragonwing")
+    public static void curiosAndAccessoriesTakeTheCharmsAndTheBackSlotWings(GameTestHelper h) {
+        for (String ns : List.of("curios", "accessories")) {
+            var charm = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ns, "charm"));
+            h.assertTrue(new ItemStack(ModItems.DRACONIC_COMPASS.get()).is(charm) && new ItemStack(ModItems.AMETHYST_SPYGLASS.get()).is(charm), "not a " + ns + " charm");
+        }
+        h.assertTrue(new ItemStack(ModItems.DRAGONWING_ELYTRA.get()).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("elytraslot", "elytra"))), "the Dragonwing is not in elytraslot:elytra");
+        // Curios sends its own payloads to every player and a game test's mock players have no mod channels, so the
+        // worn half is checked on the item: Elytra Slot gives a curio only to elytras its providers fly.
+        if (net.neoforged.fml.ModList.get().isLoaded("elytraslot"))
+            h.assertTrue(io.github.rowena151.endoverhaul.compat.curios.CuriosBridge.isCurio(new ItemStack(ModItems.DRAGONWING_ELYTRA.get())),
+                    "Elytra Slot doesn't fly the Dragonwing");
+        h.succeed();
+    }
 }
