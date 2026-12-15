@@ -1,0 +1,13 @@
+{
+  "type": "endoverhaul:tear_spire",
+  "config": {
+    "rise_min": 5,
+    "rise_max": 20,
+    "base_min": 2.6,
+    "base_max": 4.4,
+    "lean": 0.12,
+    "crystal_share": 0.4,
+    "budding_on_top": 2,
+    "crying": 0.1
+  }
+}

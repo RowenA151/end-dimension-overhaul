@@ -151,6 +151,28 @@ public final class ClientTour {
         int ex = c.centerX() * e, ez = c.centerZ() * e;
         STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));
         STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " 20 " + (ez + 0.5) + " 90 10"), 260));
+        // The open sea halfway to the next cluster, where tear spires break the surface.
+        Cluster c2 = l.cluster(1, 0);
+        int mx = (c.centerX() + c2.centerX()) / 2 * e, mz = (c.centerZ() + c2.centerZ()) / 2 * e;
+        ServerLevel seaL = server.getLevel(Level.END);
+        int[] spire = null;
+        for (int r = 0; r <= 4 && spire == null; r++)
+            for (int cx = -r; cx <= r && spire == null; cx++)
+                for (int cz = -r; cz <= r && spire == null; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != r) continue;
+                    var ch = seaL.getChunk((mx >> 4) + cx, (mz >> 4) + cz, ChunkStatus.FULL, true);
+                    for (int bx = 0; bx < 16 && spire == null; bx++)
+                        for (int bz = 0; bz < 16 && spire == null; bz++) {
+                            BlockPos q = new BlockPos(ch.getPos().getMinBlockX() + bx, 3, ch.getPos().getMinBlockZ() + bz);
+                            var st = ch.getBlockState(q);
+                            if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                                    || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN))
+                                spire = new int[] {q.getX(), q.getZ()};
+                        }
+                }
+        if (spire == null) spire = new int[] {mx, mz};
+        STOPS.add(new Stop("void-tears-spires", List.of(end + "tp @s " + (spire[0] - 24.5) + " 14 " + (spire[1] + 0.5) + " -90 5"), 260));
+        STOPS.add(new Stop("void-tears-spires-dark", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (spire[0] + 0.5) + " 10 " + (spire[1] + 24.5) + " 180 0"), 200));
         // M2: the chained lattice halves, an XP Altar, every gate texture stage and the items in hand.
         ServerLevel endLevel = server.getLevel(Level.END);
         int[] sh = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);

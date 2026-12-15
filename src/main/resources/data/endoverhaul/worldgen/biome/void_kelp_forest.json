@@ -27,7 +27,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "endoverhaul:tear_spire"
+    ],
     [],
     [
       "endoverhaul:void_tendrils",
