@@ -155,10 +155,9 @@ _Sphere 2 · Passive · Proposed_ — Frogs that came through a portal long ago 
 
 - **Look:** the vanilla frog's build, stretched: longer hind legs, a narrow head, skin like dark glass with the void visible inside (the same trick as the Drifter), and two small Enderman-violet eyes. Three variants by where they hatch: violet (Chorus Grove), teal (Kelp Forest), pale grey (Wastes and Shelf). Not cute: still, watchful, wrong-proportioned.
 - **Habitat:** rims of void-tear pools (Wastes pools and the pools in decaying cities) and the Kelp Forest. Small groups of two or three.
-- **Behaviour:** sits at pool edges, swims in void tears, and leaps between pool rims. Its tongue takes **Endermites** and **small Tear Cubes**.
+- **Behaviour:** sits at pool edges, swims in void tears, and leaps between pool rims. Its tongue takes **small Tear Cubes**. It leaves Endermites alone: a cluster of mites at a gate is the built warning that the gate is wearing out, and mites are the renewable Eye of Ender source.
 - **Uses:**
-  - **Void Froglight:** a Tear Frog that eats a small Tear Cube leaves a Void Froglight in its variant's colour, giving three froglights. They're the End's best natural light: no torches, no fuel. (The plan's vanilla-frog route, an Overworld frog eating a small Drifter, stays as a second way.)
-  - **Mite control:** Endermites gather at portals and void-tear pools. A frog pond beside a Rift Gate or relay keeps them down.
+  - **Void Froglight:** a Tear Frog that eats a small Tear Cube leaves a Void Froglight in its variant's colour, giving three froglights. They're the End's best natural light: no torches, no fuel. (The plan's vanilla-frog route, an Overworld frog eating a small Drifter, stays as a second way and gives the pale froglight.)
   - **Breeding:** Tendril Pods. Frogspawn is laid in void tears, and tadpoles go in a Bucket of Void Tears like vanilla tadpoles in water.
 - **Drops:** nothing but XP.
 - **Persistence:** wild frogs follow the ethereal rule and fade. Bred frogs and bucketed tadpoles persist, the same as tamed Drifters.
@@ -168,7 +167,7 @@ _Sphere 2 · Hostile · Proposed_ — A hopping cube of void tears that pulled i
 
 - **Look:** a translucent, dark violet cube with a slowly turning black core, dripping. It stretches when it hops, like a magma cube. Big, medium and small sizes.
 - **Habitat:** surfaces of void-tear pools and island edges in the Kelp Forest and the Wastes. Rare and alone, so the Wastes stay quiet.
-- **Behaviour:** hops at players and bites on contact. Splits into smaller cubes when killed, like a magma cube. **Its hit can shift you:** a contact hit has a chance (config) to teleport the player to the nearest safe surface within 4 blocks, using the same safe-surface rule as Stabilised Chorus Fruit, so it never drops you into the void. It's a disorienting fight on a narrow island without ever being a cheap death.
+- **Behaviour:** hops at players and bites on contact. Splits into smaller cubes when killed, like a magma cube. **Its hit can shift you:** a contact hit has a chance (config) to shove the player 2 to 4 blocks sideways in a straight line, through open air only: never through a wall, and it stops short of any edge, so it never drops you into the void. It's a disorienting fight on a narrow island without ever being a cheap death.
 - **Drops:** the smallest size drops a Bottle of Void Tears now and then (the existing item), so the cube is a second, small tears source in the End. Larger sizes drop nothing; they split.
 - **Ecosystem:** small cubes are Tear Frog food, and that's how Void Froglights are made. Like a magma cube farm, a cube-and-frog setup gives lights.
 - **Why it isn't a slime reskin:** the teleporting hit and the void-tear core tie it to the End's rules (dimensional permeability, void tears). Splitting and hopping borrow vanilla's mechanics so players read it at a glance.
@@ -177,7 +176,7 @@ _Sphere 2 · Hostile · Proposed_ — A hopping cube of void tears that pulled i
 
 Rowen (2026-12-15): decaying cities should still have shulkers, with cracked shells or none. Today they generate with **no** shulkers (decision log, step 26: "shellless shulkers come with the creature pass"), and Shellless Shulkers are never placed by world gen. They only appear when a shulker sheds. The proposal:
 
-- **Placement:** a decaying city's shulker markers keep their shulkers instead of dropping them. Each rolls (config): about half stay shelled (with the existing poor aim outside domains, 37w), and about half spawn as Shellless Shulkers. The cracked shell lies on the floor beside a Shellless one, showing what happened to it.
+- **Placement:** a decaying city's shulker markers keep their shulkers instead of dropping them. Each rolls (config): about half stay shelled (with the existing poor aim outside domains, 37w), and about half spawn as Shellless Shulkers. Where a Shellless one sits, the floor beside it is scuffed purpur, with no loose shell: dropped items despawn, and decaying-city loot is never item entities (docs/10).
 - **Cracked-shell look:** a shelled shulker in a decaying city wears a cracked shell texture. It's the same entity and behaviour, and the texture shows how close it is to shedding. When it sheds (as built), it drops a Cracked Shulker Shell as it does today.
 - **Why:** the decaying city stops being empty, its loot stays guarded, and the shell states tell its age without any text. It's a world-gen change plus one texture, sent to the mod build thread.
 
@@ -192,28 +191,27 @@ Rowen (2026-12-15): decaying cities should still have shulkers, with cracked she
 Rowen (2026-12-15) asked for End caves with amethyst and other ores, and spider-like creatures crawling around them.
 
 ### End caves
-- **Where:** inside the big islands only: each cluster's central island, the large satellites, and the biggest Wastes islands. Small and ragged islands stay solid, so a cave is always something you go into, never a hole that drops you out the bottom. Entrances are cracks in the island's side and underside, so the surface keeps its vanilla look.
+- **Where:** inside the big islands only, cut as noise caves in the island density function wherever an island is thick enough (thread-safe, no `ServerLevel`): each cluster's central island, the large satellites, and the biggest Wastes islands. Small and ragged islands stay solid, so a cave is always something you go into, never a hole that drops you out the bottom. Entrances are cracks in the island's side and underside, so the surface keeps its vanilla look.
 - **Shape:** narrow, tall fissures and a few rounded chambers, quieter and darker than Overworld caves. No lava, no water, no aquifers. The floors of the deepest chambers hold small void-tear pools.
 - **What's in the walls** (all existing materials, no new ore):
   - **Amethyst geodes** with end stone shells instead of smooth basalt: the vanilla geode, reshelled. The End's amethyst source, alongside the core of the large chorus trees.
-  - **Obsidian and Crying Obsidian veins.** Crying Obsidian already frames Dimensional Tears and goes into the Rift Gate recipe, and it currently needs a trip to the Nether.
-  - **Sculk pockets** in the deepest chambers, where the First once lived (sculk is First residue). Sculk sensors, shriekers and catalysts in small patches, as a lore beat and a source of sculk sensors in the End. No wardens.
+  - **Obsidian and Crying Obsidian veins.** Crying Obsidian frames Dimensional Tears and goes into the Rift Gate recipe. It stays gettable without the End (ruined portals), and the caves add a source inside it.
+  - **Old First carvings** on the walls of the deepest chambers: a lore beat only, no sculk. Natural sculk would undercut two rules, that the First are the only sculk growers and that the XP Altar runs dry unless players feed it sculk.
 - **No new ore, on purpose.** Rowen's rule is no new ore unless it's needed, and End-stone versions of iron or gold would make the End feel like the Overworld. If the End ever gets an ingot gear tier, these caves are where its ore would go, and nowhere else.
-- **Engine note:** the caves are carvers on the island density function, so they stay thread-safe and need no `ServerLevel`. The island generator thread (PR 82) owns that code, so this lands after it.
+- **Engine note:** noise caves rather than carvers, because carvers come from biome lists and can't see island thickness. The island generator work (PR 82) owns that density function, so this lands after it.
 
 ### Seam Crawler
-_Sphere 2 · Hostile · Proposed_ — A pale, many-jointed crawler that slips through the seams of thin walls.
+_Sphere 2 · Hostile · Proposed_ — A pale, long-legged crawler that waits on the walls of End caves.
 
-- **Look:** a flat, wide body the colour of end stone in shadow, with eight long legs jointed twice, too thin for its size. No visible eyes; a row of faint violet slits along the front. Moves in short, jerky bursts and freezes between them. Creepy, never cute.
-- **Habitat:** End caves only, on walls and ceilings. Never on the surface.
+- **Look:** a flat body the colour of end stone in shadow, on six long legs jointed twice, too thin for its size. No visible eyes; a row of faint violet slits along the front. Moves in short, jerky bursts and freezes between them. An insect more than a spider, so it doesn't step on the Sift's fossil-desert look. Creepy, never cute.
+- **Habitat:** End caves only. Never on the surface.
 - **Behaviour:**
-  - **Phasing:** it can pass through a single block of wall, the way an Enderman's form remembers how to phase. Two blocks stop it. A cave fight comes from behind a wall you thought was solid, and two-thick walls keep a mine safe.
-  - **Ambush:** hangs from ceilings and drops onto players passing under it.
+  - **Wall climber:** climbs walls like a vanilla spider and waits at the top of fissures, then drops onto players passing below. No phasing: that's a First trait, and engine-hostile.
   - **Light-shy:** it won't enter light level 10 or brighter. Void Froglights and torches make a cave safe, which ties back to the Tear Frog.
 - **Farming:**
-  - **Crawler Sacs** are a block found stuck to cave ceilings. A sac hatches a Seam Crawler now and then (config) while it's dark and a player is near: a natural spawner. Breaking it gives nothing; Silk Touch moves it.
-  - **Drops:** String, 0–2. The End has no string source today, and string means bows, wool, scaffolding and leads for Vaulters and Brewers. A dark sac room is the End's string farm.
-- **Interactions:** eats Endermites, so a cave's sacs keep mites thin underground. Tear Frogs take small, newly hatched Crawlers (they're babies until grown). Void Motes avoid caves, so motes are never a lit path down.
+  - **Crawler Sacs** are a block found stuck to cave walls. A sac hatches a Seam Crawler now and then (config) while it's dark and a player is near: a natural spawner. Breaking it gives nothing; Silk Touch moves it.
+  - **Drops:** String, 0 to 2. The End has no string source today, and string means bows, crossbows, wool and fishing rods without trips home. A dark sac room is the End's string farm.
+- **Interactions:** Tear Frogs take newly hatched Crawlers while they're small. Void Motes avoid caves, so motes are never a lit path down.
 
 ## Keys for the vaults
 
@@ -223,23 +221,21 @@ Rowen noted that structures have vaults but no keys. The code (2026-12-15) shows
 | --- | --- | --- | --- |
 | Threshold Ruin | Overworld satellite ruin | Trial Key, from the Threshold Keeper | Works |
 | Eyrie Vault | Under each dragon's perch | Dragon Scale, from the kill | Works |
-| Domain End City vaults (every city chest) | Live domains | **Shulker Shell** | Nothing tells you a shell is the key. A city's shulkers drop about one shell each, and every shell spent on a vault is one not spent on a shulker box or a Rift Gate. A big city has more vaults than its shulkers give shells. |
-| Cracked Vault | Decaying cities | None: opens by hand | Looks like a locked vault, so players assume it needs a key |
+| Domain End City vaults (every city chest) | Live domains | **Shulker Shell** | Nothing says a shell is the key. Shulkers drop a shell half the time (plus Looting), and the vaults give some shells back, but a big city has more vaults than its shulkers give keys, and every shell used is one not spent on a shulker box or a Rift Gate |
+| Cracked Vault | Decaying cities, Dead Lattice rooms | None: opens by hand | Looks like a locked vault, so players assume it needs a key |
 
-So the real gap is the Domain End City. The fix, keeping the trial-chamber feel Rowen described:
-
-### Spire Keys from the city's guardians
-- **What:** a **Spire Key**, a new key item like the Trial Key. Purpur and shulker shell, with a one-line tooltip: "Opens a vault in a living End City." Domain City vaults take it instead of a Shulker Shell.
-- **Where from:** every shulker a Domain City **generates** with drops one Spire Key (the shulker is tagged at world gen; farmed or bred shulkers don't). A city gives about as many keys as it has guarded rooms. Shells drop as normal again, so keys stop competing with shulker boxes and Rift Gates.
-- **Why:** the code already says "the city's guardians carry its keys" (EndCities). This makes that literal and readable.
+So the real gap is the Domain End City. docs/10 already allows a vault to be "opened by structure completion", and Rowen asked for something like a trial chamber, so the fix is a city miniboss that hands out the keys.
 
 ### The Custodian (city miniboss)
-- **What:** a construct of purpur and shulker shell, standing on the deck of the city's ship. Built by the First as their last work, like the city itself. It's the End's counterpart to the Threshold Keeper in the Overworld. Not a dragon and not a shulker.
+- **What:** a construct of purpur and shulker shell, built by the First as part of their last work, like the city itself. The End's counterpart to the Overworld's Threshold Keeper. Not a dragon and not a shulker.
+- **Where:** one per Domain City, on the roof of the city's tallest tower (every city has one; ships don't come with every city).
 - **Look:** a tall, narrow figure whose torso is a stack of four shulker shells that open and close. Purpur limbs, end rods for fingers, no head; a slow-turning shulker eye in the top shell.
-- **Fight:** two phases. Shells open to fire levitation bullets in bursts, then close and it walks and slams. At half health two shells break off and become shulkers that guard it; the rest open wide. It stays on the ship, so the fight is on a narrow deck high in the air, where a levitation hit is dangerous.
-- **Drops:** a **Spire Key for each player** who fought it, plus a **Custodian's Key** that opens the ship's single **Ominous Vault**, which holds the best roll in the city: a guaranteed Void Enchantment and the spire trim template. The ship's elytra stays in its frame, as vanilla.
-- **Decaying cities:** no Custodian. A decaying ship holds only its broken shell, a ring of cracked shulker shells on the deck. Its Cracked Vaults stay keyless, and get a visible broken lock (the front panel hanging open) so nobody hunts for a key.
-- **Not recommended:** a separate trial-chamber structure for keys. The End already has a structure for every story beat, and a key that sits in one structure and opens another is a fetch chore. Keys from a city's own guardians keep everything in one place.
+- **Fight:** two phases. Shells open to fire levitation bullets in bursts, then close while it walks and slams. At half health two shells break off and become shulkers that guard it; the rest open wide. A levitation hit on a tower roof high over the void is the danger.
+- **Trial-chamber rules:** like a trial spawner, it answers each player once. A player who hasn't beaten this city's Custodian finds it re-formed on their arrival, after a cooldown of a few in-game days (config), so a second player, or one who comes later, gets their own fight. It never re-forms for someone who already beat it.
+- **Reward:** each player who beats it gets **Spire Keys**, one for each vault in the city (counted when the city generates and saved with it), plus a guaranteed Void Enchantment on their first win. A Spire Key is a new key item like the Trial Key, with a one-line tooltip: "Opens a vault in a living End City." Domain City vaults take it instead of a Shulker Shell, so shells go back to shulker boxes and Rift Gates.
+- **When a domain dies:** runtime city decay (built) turns a decayed city's vanilla vaults into Cracked Vaults that open by hand, and the Custodian crumbles. No vault is ever left locked with no key in the world.
+- **Decaying cities:** no Custodian. Cracked Vaults get a visible broken lock (the front panel hanging open) so nobody hunts for a key.
+- **Not recommended:** a separate trial-chamber structure for keys. A key from one structure that opens another is a fetch chore, and the city already has a story to tell.
 
 ## The First: roles
 
@@ -247,8 +243,8 @@ The First are one entity today, with every behaviour on every member. Rowen aske
 
 | Role | Look | What it does | What changes for the player |
 | --- | --- | --- | --- |
-| **Wellkeeper** (one per village) | Tallest; carries a bowl of First Liquid | Stands at the Void Well and judges offerings; the Well Heart answers to it | Offerings only count while the Wellkeeper is alive and near. Killing it shuts the village's offerings for good |
-| **Mender** | Hands stained with crying-obsidian purple | Repairs degraded portals and cracked Rift Gates nearby (the "passive repair" already in the bestiary, now owned by one role) | Lead a Mender (it follows a held Bottled Void Mote) to a damaged gate to fix it |
+| **Wellkeeper** (one per village) | Tallest; carries a bowl of First Liquid | Stands at the Void Well and judges offerings; the Well Heart answers to it | Offerings only count while a Wellkeeper is at the well. If it dies or turns Aberrant, the well goes quiet for a day (config) until another First takes the role |
+| **Mender** | Hands stained with crying-obsidian purple | A second place to repair a Broken Rift Gate, besides the XP Altar | Same level cost as the altar, but paid with one bottle of First Liquid instead of eight sculk. The repair still costs, so the altar keeps its job |
 | **Tender** | Stooped, walks with a Brewer | Keeps the village's End Brewers | Brewers near a Tender brew faster and hold more clumps |
 | **Wayfinder** | Thin, restless, always facing outward | Walks to Dimensional Tears and Lattice Gates and back | Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate, then returns home |
 | **Mourner** | Dark-marked, stands apart | Leads the hunt when an Aberrant appears (today all First hunt) | The Aberrant fight starts with this one; others follow |
@@ -267,7 +263,7 @@ Rowen wants a few more farmable things while keeping it creature-first. With thi
 | Coral by a Grazer pen | Coral Dust; bone meal when bleached | A live domain, then carry out |
 | Chorus farm | Chorus Fruit, Chorus Litter (wood, charcoal) | Anywhere in the End |
 | Breathbloom bed | Grazer breeding without breath | A live domain |
-| Drifter pen (built) | Rides; frog food in the vanilla route | Void tears |
+| Drifter pen (built) | Rides (frog food in the vanilla route is still deferred) | Void tears |
 | Tear Cube and Tear Frog pond | Void Froglights in three colours | Void tears |
 | Crawler sac room | String | A dark End cave |
 | Shelf Crystal buds | Shelf Crystal | A natural Drift field |
@@ -284,9 +280,33 @@ Small additions that make the new blocks part of what the mobs already do:
 - **End Brewer (Rowen, 2026-12-15):** End City ships lose their vanilla brewing stand. In its place stands a caged or held-in-place Brewer, either a block form of the Brewer or the creature fixed where it stands. Queued with the mod build thread.
 - **Cluster dragon:** opens Breathblooms as it passes, and can't break Worn End Stone.
 
-## No new gear tier
+## End gear progression
 
-Rowen decided on 2026-12-15: no Dragonscale gear. It felt wrong, and the Dragonwing Elytra is enough of a dragon reward. Dragon Scales stay what the decision log says: the Anchored upgrade, with no combat stats. If the End ever gets a gear tier, it will be made from an ingot, the way netherite is, and that is a separate design.
+Rowen turned down Dragonscale gear (2026-12-15), then reopened the question: a custom ore or ingot feels off-theme, and the high-level Void Enchantments already work like End progression. Something in that direction, such as overcharging a tool with XP in a city to push its stats past the max for a while, could fit. Three options, with a recommendation.
+
+Where things stand: Void Enchantments (built) put one enchantment one level above max, permanently. Each city's Void Altar (built) does it once and then goes dark for good. Anchored (built) keeps an item from being lost to the void. Dragon Scales stay Anchored-only. Dragonscale gear is out.
+
+### Option A: Overcharge at the spent altars (recommended)
+- **How:** a Void Altar that has been used, the dark one each city keeps "as a landmark", gets a second job. Hold a tool, weapon or armour piece and use the altar while you have 30 levels (config). The levels drain into the item and it becomes **Overcharged**.
+- **What Overcharged does:** for its next 500 uses (blocks mined, hits landed or hits taken; config), every stat goes past the max:
+  - durability isn't spent;
+  - each enchantment counts one level higher, Void-enchanted ones included, so a Void Efficiency VI works as VII;
+  - mining speed or attack damage +20%.
+
+  The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. Nothing permanent, so nothing to grind toward.
+- **Limits:** one Overcharged item per player at a time (charging a second one drains the first), so it's a deliberate choice of which tool gets the push. Charge counts uses, not minutes, so an Overcharged pickaxe left in a chest loses nothing.
+- **Domains:** a Domain City's altar charges at full strength. A Decaying City's altar gives half the uses: the place is dying, and so is the charge.
+- **Why recommended:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
+
+### Option B: deeper Void Enchantments
+- **How:** a second step above max. A Void Enchantment used on an item already at max+1 takes it to max+2, but only at the Eyrie after that cluster's dragon is dead (the dragon's breath is gone, and the stabilised space lets the step hold), and only for the allow-list's numeric enchantments.
+- **Pros:** permanent, extends a system players already know, and ties the top step to the dragon kill.
+- **Cons:** permanent power creep on top of vanilla's caps, and Void Enchantments come from loot, so it rewards vault luck more than play. Better as a rare long-term goal next to A than instead of it.
+
+### Option C: an End ingot (not recommended)
+An ore in the new End caves, smelted to an ingot, upgrading diamond like netherite does. It's the familiar shape, but Rowen already feels it's off-theme, it adds the new crafting material and ore the tenets avoid, and it makes the End a mining trip rather than a place with its own rules. If it ever comes back, the caves section says where its ore would go.
+
+**Recommendation:** build A. Keep B as a later, rare extra if A plays well. Leave C out.
 
 ## What changed from v1
 
@@ -301,7 +321,7 @@ Rowen decided on 2026-12-15: no Dragonscale gear. It felt wrong, and the Dragonw
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Spire Keys, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Overcharge (proposed gear progression), Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Spire Keys, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -313,10 +333,11 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
 5. **Pools:** Tear Cube, then Tear Frog with the three Void Froglights.
-6. **Keys:** Spire Keys from city shulkers first (small, fixes the gap now), then the Custodian and the Ominous Vault.
+6. **Keys:** the Custodian and Spire Keys, with decayed cities' vaults turning Cracked.
 7. **First roles.**
 8. **Caves and the Seam Crawler**, after the island generator work.
-9. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+9. **Overcharge** at spent Void Altars, if Rowen picks option A.
+10. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
