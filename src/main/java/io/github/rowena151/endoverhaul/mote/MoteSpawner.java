@@ -40,6 +40,7 @@ public final class MoteSpawner {
         m.moveTo(w.getX() + 0.5 + (r.nextDouble() * 2 - 1) * roam, w.getY() + 1.5 + r.nextDouble() * 3, w.getZ() + 0.5 + (r.nextDouble() * 2 - 1) * roam, 0, 0);
         m.setHome(m.blockPosition());
         if (!VoidMote.openAt(level, m.blockPosition())) return out; // never inside terrain or a standing stone
+        if (VoidMote.inCave(level, m.blockPosition())) return out; // motes avoid the End caves
         if (!net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(m, level, MobSpawnType.NATURAL)) return out;
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(m, level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.NATURAL, null);
         if (m.isSpawnCancelled()) return out;
