@@ -429,5 +429,14 @@
   "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel.",
   "tag.item.endoverhaul.enchantable.homing": "Homing Enchantable",
   "tag.item.endoverhaul.enchantable.pinning": "Pinning Enchantable",
-  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds"
+  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds",
+  "block.endoverhaul.breathbloom": "Breathbloom",
+  "tooltip.endoverhaul.breathbloom": "Opens and glows when the dragon is near; a comparator reads how near",
+  "info.endoverhaul.breathbloom": "Grows on Chorus Grove floors, thickest toward the Eyrie. It opens and glows (light 6) while a cluster dragon is within 48 blocks, and over a placed Dragon Heart's zone. A comparator beside an open bloom reads a signal that rises as the dragon comes closer: a dragon alarm. A Breath Grazer that drifts onto an open bloom eats it and is ready to breed, and the bloom stays shut for a day. A bottle of Dragon's Breath used on a bloom plants a new bud nearby; bone meal does nothing.",
+  "jade.endoverhaul.breathbloom.open": "Open: the dragon is near",
+  "jade.endoverhaul.breathbloom.heart": "Open: a Heart keeps it",
+  "jade.endoverhaul.breathbloom.shut": "Shut",
+  "jade.endoverhaul.breathbloom.spent": "Shut: eaten, opens again in a day",
+  "subtitles.endoverhaul.breathbloom.open": "Breathbloom opens",
+  "config.jade.plugin_endoverhaul.breathbloom": "Breathbloom"
 }

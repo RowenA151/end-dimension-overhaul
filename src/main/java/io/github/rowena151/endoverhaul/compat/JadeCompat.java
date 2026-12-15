@@ -31,7 +31,8 @@ import snownee.jade.api.config.IPluginConfig;
  */
 @WailaPlugin
 public class JadeCompat implements IWailaPlugin {
-    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal");
+    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
+            BLOOM = EndOverhaul.id("breathbloom");
 
     @Override
     public void register(IWailaCommonRegistration r) {
@@ -45,6 +46,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityComponent(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
@@ -153,6 +155,26 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return DRIFT;
+        }
+    }
+
+    /** A Breathbloom: open for the dragon (or a Heart), shut, or spent after a Grazer ate it. All from its block state. */
+    enum BloomInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            var s = a.getBlockState();
+            if (!s.hasProperty(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN)) return;
+            String key = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.SPENT) ? "spent"
+                    : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
+                    : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
+            t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BLOOM;
         }
     }
 }

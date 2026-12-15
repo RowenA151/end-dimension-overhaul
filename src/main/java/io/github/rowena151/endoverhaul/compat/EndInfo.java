@@ -63,7 +63,8 @@ public final class EndInfo {
             "pale_void_froglight",
             "chorus_pith",
             "chorus_litter",
-            "chorus_bale"
+            "chorus_bale",
+            "breathbloom"
     };
 
     /** Every item id with a page (for tests). */

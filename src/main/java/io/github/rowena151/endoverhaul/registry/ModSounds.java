@@ -34,6 +34,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_SWALLOW = reg("well.swallow");
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_SURFACE = reg("well.surface");
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_PULSE = reg("well.pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATHBLOOM_OPEN = reg("block.breathbloom.open");
 
     public static void register(IEventBus bus) {
         SOUNDS.register(bus);

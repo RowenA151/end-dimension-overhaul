@@ -106,6 +106,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
+    private static final ModConfigSpec.IntValue BLOOM_RANGE, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
+    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -754,6 +756,17 @@ public final class EndOverhaulConfig {
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
         b.pop();
+        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that open and glow while the cluster dragon is near.").push("breathbloom");
+        BLOOM_RANGE = b.comment("Blocks from a cluster dragon within which Breathblooms open; a comparator reads 15 beside the dragon down to 1 at this range.").defineInRange("range", 48, 4, 128);
+        BLOOM_LIGHT = b.comment("Light level of an open Breathbloom.").defineInRange("light", 6, 0, 15);
+        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks for its dragon (it closes on the first check with the dragon gone).").defineInRange("recheckTicks", 20, 1, 1200);
+        BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
+        BLOOM_GRAZER_REACH = b.comment("Blocks sideways within which a Breath Grazer eats an open bloom (it may hover two higher).").defineInRange("grazerReach", 1.5, 0.5, 8.0);
+        BLOOM_PLANT_RADIUS = b.comment("Blocks sideways within which a bottle of dragon's breath used on a bloom plants a new bud.").defineInRange("plantRadius", 3, 1, 8);
+        BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
+        BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
+        BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
+        b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
@@ -1369,6 +1382,15 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static int bloomRange() { return safe(BLOOM_RANGE, 48); }
+    public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
+    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 20); }
+    public static int bloomSpentTicks() { return safe(BLOOM_SPENT, 24000); }
+    public static double bloomGrazerReach() { return safeD(BLOOM_GRAZER_REACH, 1.5); }
+    public static int bloomPlantRadius() { return safe(BLOOM_PLANT_RADIUS, 3); }
+    public static double bloomPatchChanceCenter() { return safeD(BLOOM_PATCH_CENTER, 0.5); }
+    public static double bloomPatchChanceEdge() { return safeD(BLOOM_PATCH_EDGE, 0.12); }
+    public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return safe(WYRM_SHED_MAX, 12000); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }

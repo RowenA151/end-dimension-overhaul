@@ -163,5 +163,22 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.ambient.margin"
+  },
+  "block.breathbloom.open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.breathbloom.open"
   }
 }

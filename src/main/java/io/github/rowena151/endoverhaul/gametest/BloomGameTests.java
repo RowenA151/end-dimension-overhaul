@@ -1,0 +1,130 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
+import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModGrazers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class BloomGameTests {
+    private static BlockPos bed(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        BlockPos b = new BlockPos(2, 1, 2);
+        h.setBlock(b, ModBloom.BREATHBLOOM.get());
+        return b;
+    }
+
+    private static int count(GameTestHelper h) {
+        int n = 0;
+        for (int x = 0; x < 5; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 5; z++)
+            if (h.getBlockState(new BlockPos(x, y, z)).is(ModBloom.BREATHBLOOM.get())) n++;
+        return n;
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_alarm")
+    public static void bloomSignalRisesAsTheDragonNears(GameTestHelper h) {
+        int r = EndOverhaulConfig.bloomRange();
+        h.assertTrue(BreathbloomBlock.signal(0, r) == 15, "no full signal beside the dragon");
+        h.assertTrue(BreathbloomBlock.signal(r, r) == 1, "no faint signal at the edge of range");
+        h.assertTrue(BreathbloomBlock.signal(r + 1, r) == 0, "a signal past range");
+        h.assertTrue(BreathbloomBlock.signal(r / 4.0, r) > BreathbloomBlock.signal(r / 2.0, r), "the signal does not rise as the dragon nears");
+        BlockPos b = bed(h);
+        BlockPos abs = h.absolutePos(b);
+        BlockState s = h.getBlockState(b);
+        h.assertTrue(s.getAnalogOutputSignal(h.getLevel(), abs) == 0, "a shut bloom gives a signal");
+        BreathbloomBlock.open(h.getLevel(), abs, s, 9);
+        BlockState open = h.getBlockState(b);
+        h.assertTrue(open.getValue(BreathbloomBlock.OPEN), "the bloom did not open");
+        h.assertTrue(open.getLightEmission(h.getLevel(), abs) == EndOverhaulConfig.bloomLight(), "an open bloom gives no light");
+        h.assertTrue(open.getAnalogOutputSignal(h.getLevel(), abs) == 9, "a comparator does not read the dragon's distance");
+        // With no dragon about (and no Heart), its re-check shuts it.
+        open.tick(h.getLevel(), abs, h.getLevel().random);
+        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the dragon gone");
+        h.assertTrue(h.getBlockState(b).getLightEmission(h.getLevel(), abs) == 0, "a shut bloom gives light");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_heart")
+    public static void bloomOpensOverAHeartsZone(GameTestHelper h) {
+        BlockPos b = bed(h);
+        BlockPos abs = h.absolutePos(b);
+        String dim = h.getLevel().dimension().location().toString();
+        HeartRegistry.get(h.getLevel().getServer()).add(dim, abs.below());
+        try {
+            h.getBlockState(b).randomTick(h.getLevel(), abs, h.getLevel().random);
+            h.assertTrue(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "a Heart's zone did not open the bloom");
+            h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random);
+            h.assertTrue(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom shut inside a Heart's zone");
+        } finally {
+            HeartRegistry.get(h.getLevel().getServer()).remove(dim, abs.below());
+        }
+        h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random);
+        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the Heart gone");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_plant")
+    public static void breathPlantsABudAndBoneMealDoesNothing(GameTestHelper h) {
+        BlockPos b = bed(h);
+        BlockPos abs = h.absolutePos(b);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL));
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+        h.assertTrue(count(h) == 1, "bone meal spread a bloom");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH));
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+        h.assertTrue(count(h) == 2, "a bottle of breath did not plant a bud");
+        h.assertTrue(p.getMainHandItem().is(Items.GLASS_BOTTLE), "the bottle did not come back");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_grazer")
+    public static void aGrazerEatsAnOpenBloomAndBreeds(GameTestHelper h) {
+        BlockPos b = bed(h);
+        BlockPos abs = h.absolutePos(b);
+        BreathGrazer g = h.spawn(ModGrazers.BREATH_GRAZER.get(), new Vec3(2.5, 2, 2.5));
+        g.setPersistenceRequired();
+        g.setNoAi(true);
+        String dim = h.getLevel().dimension().location().toString();
+        HeartRegistry.get(h.getLevel().getServer()).add(dim, abs.below());
+        try {
+            BreathbloomBlock.open(h.getLevel(), abs, h.getBlockState(b), 0);
+            h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random);
+            BlockState s = h.getBlockState(b);
+            h.assertTrue(g.isInLove(), "the Grazer did not come into breeding mode");
+            h.assertTrue(s.getValue(BreathbloomBlock.SPENT) && !s.getValue(BreathbloomBlock.OPEN), "the eaten bloom did not shut");
+            // A spent bloom ignores the dragon and its Heart until its day is up.
+            BreathbloomBlock.open(h.getLevel(), abs, s, 12);
+            h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "a spent bloom opened");
+            g.resetLove();
+            g.setAge(6000); // not ready to breed again, so it does not eat the bloom twice
+            h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random); // the long tick: its day is over
+            h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.SPENT), "the bloom stayed spent after its day");
+            h.assertTrue(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom did not reopen over the Heart");
+        } finally {
+            HeartRegistry.get(h.getLevel().getServer()).remove(dim, abs.below());
+        }
+        h.succeed();
+    }
+}
