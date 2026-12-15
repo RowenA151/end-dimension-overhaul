@@ -80,5 +80,21 @@ public class LatticeGatePiece extends BuildPiece {
                 .setValue(LatticePortalBlock.AXIS, spansX ? Direction.Axis.X : Direction.Axis.Z);
         for (int a = 0; a <= 1; a++)
             for (int y = 0; y <= 2; y++) put(a, y, 0, portal);
+        // A First camp: the First come to the gates (Rowen: Lattice Gates by their villages and camps). Two standing
+        // stones either side of the way through, and sculk where they wait.
+        BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+        for (int i = 0; i < 14; i++) {
+            double ang = rand(100 + i) * Math.PI * 2, d = 2.5 + rand(200 + i) * 5;
+            int a = (int) Math.round(0.5 + Math.cos(ang) * d), c = (int) Math.round(0.5 + Math.sin(ang) * d);
+            if (a >= -1 && a <= 2 && Math.abs(c) <= 4) continue; // never on the frame or the way through (arrivals stand at c 3)
+            int[] p = xz(a, c);
+            if (Math.hypot(p[0] - 0.5, p[1] - 0.5) > R - 1) continue;
+            if (rand(300 + i) < 0.3) put(a, -1, c, Blocks.SCULK.defaultBlockState());
+            else put(a, 0, c, vein);
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            int h = 2 + (int) (rand(60 + side) * 2);
+            for (int y = 0; y < h; y++) put(side < 0 ? -2 : 3, y, side * 6, (y == h - 1 && rand(70 + side) < 0.5 ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState());
+        }
     }
 }
