@@ -1189,13 +1189,11 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
-<<<<<<< HEAD
     public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
     public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
     public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
     public static int domeCurve() { return safe(DOME_CURVE, 48); }
-=======
     public static int dragonChargeWindup() { return safe(DRAGON_CHARGE_WINDUP, 28); }
     public static int dragonStrafeAim() { return safe(DRAGON_STRAFE_AIM, 20); }
     public static int dragonPerchMin() { return safe(DRAGON_PERCH_MIN, 6000); }
@@ -1222,7 +1220,6 @@ public final class EndOverhaulConfig {
     public static int breathStormFogMin() { return safe(STORM_FOG_MIN, 16); }
     public static int breathStormFogBand() { return safe(STORM_FOG_BAND, 24); }
     public static int breathStormFogFade() { return safe(STORM_FOG_FADE, 200); }
->>>>>>> origin/main
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
     public static int layerViewDistance() { return safe(LAYER_VIEW, 512); }
