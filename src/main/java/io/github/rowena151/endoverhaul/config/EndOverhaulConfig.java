@@ -60,8 +60,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
-    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
-    private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
+    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
+    private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
@@ -360,6 +360,10 @@ public final class EndOverhaulConfig {
         b.comment("The network in the Overworld night sky.").push("sky");
         SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 4096, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
+        SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
+                .defineInRange("latticeHalfway", 48000, 100, 10000000);
+        SKY_HORIZON = b.comment("A light further than this many times its halfway distance has sunk below the horizon and is not drawn (8: lights stay at least 7 degrees up).")
+                .defineInRange("horizon", 8.0, 1.0, 1000.0);
         SKY_MERGE = b.comment("Lights closer than this many degrees merge into one.").defineInRange("mergeDegrees", 2.0, 0.0, 20.0);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
@@ -871,6 +875,8 @@ public final class EndOverhaulConfig {
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
     public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
     public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
+    public static int skyLatticeHalfway() { return safe(SKY_LATTICE_HALFWAY, 48000); }
+    public static double skyHorizon() { return safeD(SKY_HORIZON, 8.0); }
     public static double skyMergeDegrees() { return safeD(SKY_MERGE, 2.0); }
     public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }

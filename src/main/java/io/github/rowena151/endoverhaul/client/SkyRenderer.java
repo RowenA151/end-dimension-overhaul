@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
@@ -62,10 +63,10 @@ public final class SkyRenderer {
         Lens lens = lens();
         double ex = camX * g.viewerScale(), ez = camZ * g.viewerScale();
         if (g == cachedGraph && lens.equals(cachedLens) && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
-        double halfway = g.halfway() * (lens.amethyst ? EndOverhaulConfig.skyAmethystRange() : 1.0);
+        double range = lens.amethyst ? EndOverhaulConfig.skyAmethystRange() : 1.0;
         double merge = Math.toRadians(g.mergeDegrees()) * (lens.amethyst ? EndOverhaulConfig.skyAmethystMerge() : 1.0);
         List<SkyGraph.Node> nodes = lens.kind == null ? g.nodes() : g.nodes().stream().filter(n -> n.kind() == lens.kind).toList();
-        cached = SkyMath.lights(nodes, ex, ez, halfway, merge);
+        cached = SkyMath.lights(nodes, ex, ez, g.halfway() * range, g.latticeHalfway() * range, g.horizon(), merge);
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;
@@ -117,6 +118,9 @@ public final class SkyRenderer {
         List<SkyMath.Light> lights = lights(cam.x, cam.z);
         if (lights.isEmpty()) return;
         float scale = (float) EndOverhaulConfig.skyLightScale();
+        // Through a spyglass (and further still with a zoom mod) a light would swell to a block filling the glass: keep
+        // it a point, shrinking with the zoom but not past a third.
+        if (mc.player != null && mc.player.isScoping()) scale *= Mth.clamp(mc.player.getFieldOfViewModifier() * 3.0F, 0.33F, 1.0F);
         double time = mc.level.getGameTime() + partial;
         Matrix4f pose = e.getModelViewMatrix();
         RenderSystem.enableBlend();

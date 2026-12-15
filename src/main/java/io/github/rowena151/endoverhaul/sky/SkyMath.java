@@ -43,9 +43,26 @@ public final class SkyMath {
      * the merge angle wide, so merging stays close to linear for thousands of lights.
      */
     public static List<Light> lights(List<SkyGraph.Node> graph, double viewerX, double viewerZ, double halfway, double mergeRadians) {
+        return lights(graph, viewerX, viewerZ, halfway, halfway, Double.POSITIVE_INFINITY, mergeRadians);
+    }
+
+    /**
+     * As above, but Lattice Gates (tens of thousands of blocks apart, so a whole route of them would crowd one patch of
+     * horizon) use their own {@code latticeHalfway}, and a node further than {@code horizon} times its kind's halfway
+     * distance is below the horizon: not drawn.
+     */
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+            double horizon, double mergeRadians) {
+        List<SkyGraph.Node> graph = new ArrayList<>(all.size());
+        List<Dir> kept = new ArrayList<>(all.size());
+        for (SkyGraph.Node node : all) {
+            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            if (Math.hypot(node.x() - viewerX, node.z() - viewerZ) > horizon * h) continue;
+            graph.add(node);
+            kept.add(direction(viewerX, viewerZ, node.x(), node.z(), h));
+        }
         int n = graph.size();
-        Dir[] dirs = new Dir[n];
-        for (int i = 0; i < n; i++) dirs[i] = direction(viewerX, viewerZ, graph.get(i).x(), graph.get(i).z(), halfway);
+        Dir[] dirs = kept.toArray(new Dir[0]);
         double cos = Math.cos(mergeRadians);
         double cell = Math.max(mergeRadians, 1.0E-3);
         java.util.Map<Long, List<Integer>> buckets = new java.util.HashMap<>();

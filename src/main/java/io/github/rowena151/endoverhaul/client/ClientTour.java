@@ -276,6 +276,25 @@ public final class ClientTour {
         STOPS.add(new Stop("sky-amethyst-east", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass",
                 ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " -90 -20"), 60));
         STOPS.add(new Stop("sky-amethyst-west", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 90 -20"), 60));
+        // Rowen's report: through a raised spyglass the lights bunched in one spot. Light every Lattice Gate within
+        // 400k End blocks, then raise the plain and the Amethyst Spyglass for real.
+        double gx = (s.x() + 0.5) * 8, gz = (s.z() + 0.5) * 8;
+        Runnable knowGates = () -> {
+            var srv = Minecraft.getInstance().getSingleplayerServer();
+            var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(srv);
+            for (var g : io.github.rowena151.endoverhaul.lattice.EndLattice.gates(srv.getWorldData().worldGenOptions().seed()).near(gx, gz, 400_000))
+                seals.know(g.x(), g.z());
+        };
+        STOPS.add(new Stop("sky-scope-plain", List.of("gamemode creative @s", "clear @s", "item replace entity @s weapon.mainhand with minecraft:spyglass",
+                ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -15"), 80, () -> {
+            knowGates.run();
+            Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), true));
+        }));
+        STOPS.add(new Stop("sky-scope-amethyst", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass",
+                ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -15"), 80));
+        STOPS.add(new Stop("sky-scope-amethyst-south", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " 0 -15"), 60));
+        STOPS.add(new Stop("sky-scope-unscoped", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -15"), 40,
+                () -> Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), false))));
         STOPS.add(new Stop("sky-amethyst-done", List.of("clear @s"), 5));
         // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");

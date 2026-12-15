@@ -38,14 +38,17 @@ public final class SkySync {
 
     /**
      * The graph and the settings the client needs to draw it the way the server sees it: the Overworld-to-End scale,
-     * the halfway distance and the merge angle (so a client's own config cannot disagree with the server's).
+     * the halfway distances, the horizon and the merge angle (so a client's own config cannot disagree with the server's).
      */
-    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double mergeDegrees) implements CustomPacketPayload {
-        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 2.0);
+    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double horizon, double mergeDegrees)
+            implements CustomPacketPayload {
+        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 8.0, 2.0);
         public static final Type<Graph> TYPE = new Type<>(EndOverhaul.id("sky_graph"));
         public static final StreamCodec<FriendlyByteBuf, Graph> STREAM_CODEC = StreamCodec.of((buf, g) -> {
             buf.writeDouble(g.viewerScale());
             buf.writeDouble(g.halfway());
+            buf.writeDouble(g.latticeHalfway());
+            buf.writeDouble(g.horizon());
             buf.writeDouble(g.mergeDegrees());
             buf.writeVarInt(g.nodes().size());
             for (SkyGraph.Node n : g.nodes()) {
@@ -55,7 +58,7 @@ public final class SkySync {
                 buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x10 : 0));
             }
         }, buf -> {
-            double scale = buf.readDouble(), halfway = buf.readDouble(), merge = buf.readDouble();
+            double scale = buf.readDouble(), halfway = buf.readDouble(), lattice = buf.readDouble(), horizon = buf.readDouble(), merge = buf.readDouble();
             int size = Math.min(buf.readVarInt(), 65536);
             List<SkyGraph.Node> nodes = new ArrayList<>(size);
             SkyGraph.Kind[] kinds = SkyGraph.Kind.values();
@@ -65,7 +68,7 @@ public final class SkySync {
                 int b = buf.readByte();
                 nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 3) % tints.length], (b & 0x10) != 0));
             }
-            return new Graph(List.copyOf(nodes), scale, halfway, merge);
+            return new Graph(List.copyOf(nodes), scale, halfway, lattice, horizon, merge);
         });
 
         @Override
@@ -132,7 +135,8 @@ public final class SkySync {
     /** The graph with the server's sky settings. */
     public static Graph payload(List<SkyGraph.Node> nodes) {
         double scale = EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
-        return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyMergeDegrees());
+        return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyLatticeHalfway(), EndOverhaulConfig.skyHorizon(),
+                EndOverhaulConfig.skyMergeDegrees());
     }
 
     /** Sends the graph to everyone if it changed since the last send; returns whether it sent. */
