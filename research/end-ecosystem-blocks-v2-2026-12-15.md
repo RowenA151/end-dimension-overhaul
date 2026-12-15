@@ -1,4 +1,4 @@
-# End ecosystem: flora, blocks and creatures (v2)
+# End ecosystem: flora, blocks, creatures, caves and keys (v2)
 
 _Design writeup, 2026-12-15. Replaces research/flora-and-blocks-2026-12-15.md (v1). Proposal only: nothing here is built or in the plan yet. A separate agent reviewed it against the plan, the decision log and the code, and its findings are folded in._
 
@@ -118,6 +118,7 @@ The tendrils hang from island undersides down toward the void-tear ocean. Making
   - **Lure:** Drifters follow a player holding a pod, the way cows follow wheat. That's how you lead a large Drifter to a dock or a pen.
   - **Breeding:** pods breed Drifters, as Chorus Fruit already does, and Tear Frogs. It's the food found in their own habitat.
   - **Light:** light 4, a faint glow, so the deep Wastes stay dark. Shears take the chain as a hangable block.
+  - **Food:** edible like glow berries (2 hunger).
 - **Note:** small and large Drifters are fixed kinds in the code, so pods don't grow a small one into a large one.
 
 ### Tendril Mat
@@ -186,6 +187,93 @@ Rowen (2026-12-15): decaying cities should still have shulkers, with cracked she
 - **End Wastes:** deliberately sparse (the First, Peeled, Hollow, Drifters below). No new mob.
 - **Kelp Forest:** the Drifter is the niche. The Tear Frog and Tear Cube live at its edges, and neither hunts Drifters.
 
+## Under the islands: End caves and the Seam Crawler
+
+Rowen (2026-12-15) asked for End caves with amethyst and other ores, and spider-like creatures crawling around them.
+
+### End caves
+- **Where:** inside the big islands only: each cluster's central island, the large satellites, and the biggest Wastes islands. Small and ragged islands stay solid, so a cave is always something you go into, never a hole that drops you out the bottom. Entrances are cracks in the island's side and underside, so the surface keeps its vanilla look.
+- **Shape:** narrow, tall fissures and a few rounded chambers, quieter and darker than Overworld caves. No lava, no water, no aquifers. The floors of the deepest chambers hold small void-tear pools.
+- **What's in the walls** (all existing materials, no new ore):
+  - **Amethyst geodes** with end stone shells instead of smooth basalt: the vanilla geode, reshelled. The End's amethyst source, alongside the core of the large chorus trees.
+  - **Obsidian and Crying Obsidian veins.** Crying Obsidian already frames Dimensional Tears and goes into the Rift Gate recipe, and it currently needs a trip to the Nether.
+  - **Sculk pockets** in the deepest chambers, where the First once lived (sculk is First residue). Sculk sensors, shriekers and catalysts in small patches, as a lore beat and a source of sculk sensors in the End. No wardens.
+- **No new ore, on purpose.** Rowen's rule is no new ore unless it's needed, and End-stone versions of iron or gold would make the End feel like the Overworld. If the End ever gets an ingot gear tier, these caves are where its ore would go, and nowhere else.
+- **Engine note:** the caves are carvers on the island density function, so they stay thread-safe and need no `ServerLevel`. The island generator thread (PR 82) owns that code, so this lands after it.
+
+### Seam Crawler
+_Sphere 2 · Hostile · Proposed_ — A pale, many-jointed crawler that slips through the seams of thin walls.
+
+- **Look:** a flat, wide body the colour of end stone in shadow, with eight long legs jointed twice, too thin for its size. No visible eyes; a row of faint violet slits along the front. Moves in short, jerky bursts and freezes between them. Creepy, never cute.
+- **Habitat:** End caves only, on walls and ceilings. Never on the surface.
+- **Behaviour:**
+  - **Phasing:** it can pass through a single block of wall, the way an Enderman's form remembers how to phase. Two blocks stop it. A cave fight comes from behind a wall you thought was solid, and two-thick walls keep a mine safe.
+  - **Ambush:** hangs from ceilings and drops onto players passing under it.
+  - **Light-shy:** it won't enter light level 10 or brighter. Void Froglights and torches make a cave safe, which ties back to the Tear Frog.
+- **Farming:**
+  - **Crawler Sacs** are a block found stuck to cave ceilings. A sac hatches a Seam Crawler now and then (config) while it's dark and a player is near: a natural spawner. Breaking it gives nothing; Silk Touch moves it.
+  - **Drops:** String, 0–2. The End has no string source today, and string means bows, wool, scaffolding and leads for Vaulters and Brewers. A dark sac room is the End's string farm.
+- **Interactions:** eats Endermites, so a cave's sacs keep mites thin underground. Tear Frogs take small, newly hatched Crawlers (they're babies until grown). Void Motes avoid caves, so motes are never a lit path down.
+
+## Keys for the vaults
+
+Rowen noted that structures have vaults but no keys. The code (2026-12-15) shows:
+
+| Vault | Where | Key today | Problem |
+| --- | --- | --- | --- |
+| Threshold Ruin | Overworld satellite ruin | Trial Key, from the Threshold Keeper | Works |
+| Eyrie Vault | Under each dragon's perch | Dragon Scale, from the kill | Works |
+| Domain End City vaults (every city chest) | Live domains | **Shulker Shell** | Nothing tells you a shell is the key. A city's shulkers drop about one shell each, and every shell spent on a vault is one not spent on a shulker box or a Rift Gate. A big city has more vaults than its shulkers give shells. |
+| Cracked Vault | Decaying cities | None: opens by hand | Looks like a locked vault, so players assume it needs a key |
+
+So the real gap is the Domain End City. The fix, keeping the trial-chamber feel Rowen described:
+
+### Spire Keys from the city's guardians
+- **What:** a **Spire Key**, a new key item like the Trial Key. Purpur and shulker shell, with a one-line tooltip: "Opens a vault in a living End City." Domain City vaults take it instead of a Shulker Shell.
+- **Where from:** every shulker a Domain City **generates** with drops one Spire Key (the shulker is tagged at world gen; farmed or bred shulkers don't). A city gives about as many keys as it has guarded rooms. Shells drop as normal again, so keys stop competing with shulker boxes and Rift Gates.
+- **Why:** the code already says "the city's guardians carry its keys" (EndCities). This makes that literal and readable.
+
+### The Custodian (city miniboss)
+- **What:** a construct of purpur and shulker shell, standing on the deck of the city's ship. Built by the First as their last work, like the city itself. It's the End's counterpart to the Threshold Keeper in the Overworld. Not a dragon and not a shulker.
+- **Look:** a tall, narrow figure whose torso is a stack of four shulker shells that open and close. Purpur limbs, end rods for fingers, no head; a slow-turning shulker eye in the top shell.
+- **Fight:** two phases. Shells open to fire levitation bullets in bursts, then close and it walks and slams. At half health two shells break off and become shulkers that guard it; the rest open wide. It stays on the ship, so the fight is on a narrow deck high in the air, where a levitation hit is dangerous.
+- **Drops:** a **Spire Key for each player** who fought it, plus a **Custodian's Key** that opens the ship's single **Ominous Vault**, which holds the best roll in the city: a guaranteed Void Enchantment and the spire trim template. The ship's elytra stays in its frame, as vanilla.
+- **Decaying cities:** no Custodian. A decaying ship holds only its broken shell, a ring of cracked shulker shells on the deck. Its Cracked Vaults stay keyless, and get a visible broken lock (the front panel hanging open) so nobody hunts for a key.
+- **Not recommended:** a separate trial-chamber structure for keys. The End already has a structure for every story beat, and a key that sits in one structure and opens another is a fetch chore. Keys from a city's own guardians keep everything in one place.
+
+## The First: roles
+
+The First are one entity today, with every behaviour on every member. Rowen asked for variants with pseudo-specialised roles. Each village rolls its roles from a pool; the model is shared, and the role shows in markings, posture and what the First carries. Role is visible in Jade.
+
+| Role | Look | What it does | What changes for the player |
+| --- | --- | --- | --- |
+| **Wellkeeper** (one per village) | Tallest; carries a bowl of First Liquid | Stands at the Void Well and judges offerings; the Well Heart answers to it | Offerings only count while the Wellkeeper is alive and near. Killing it shuts the village's offerings for good |
+| **Mender** | Hands stained with crying-obsidian purple | Repairs degraded portals and cracked Rift Gates nearby (the "passive repair" already in the bestiary, now owned by one role) | Lead a Mender (it follows a held Bottled Void Mote) to a damaged gate to fix it |
+| **Tender** | Stooped, walks with a Brewer | Keeps the village's End Brewers | Brewers near a Tender brew faster and hold more clumps |
+| **Wayfinder** | Thin, restless, always facing outward | Walks to Dimensional Tears and Lattice Gates and back | Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate, then returns home |
+| **Mourner** | Dark-marked, stands apart | Leads the hunt when an Aberrant appears (today all First hunt) | The Aberrant fight starts with this one; others follow |
+| **Elder** (rare, big villages only) | Longest limbs, slowest phase, dim motes always around it | Nothing visible | Offerings in its village roll one step more generous |
+
+The existing rule holds: the First never attack players, and killing any of them makes the village less.
+
+## Farms at a glance
+
+Rowen wants a few more farmable things while keeping it creature-first. With this writeup the End's farms are:
+
+| Farm | Output | Needs |
+| --- | --- | --- |
+| Breath Grazer pen (built) | Concentrated dragon's breath | A live domain or a Heart |
+| Wyrm grove (built, plus chorus crowns) | Phantom Membrane | A live domain |
+| Coral by a Grazer pen | Coral Dust; bone meal when bleached | A live domain, then carry out |
+| Chorus farm | Chorus Fruit, Chorus Litter (wood, charcoal) | Anywhere in the End |
+| Breathbloom bed | Grazer breeding without breath | A live domain |
+| Drifter pen (built) | Rides; frog food in the vanilla route | Void tears |
+| Tear Cube and Tear Frog pond | Void Froglights in three colours | Void tears |
+| Crawler sac room | String | A dark End cave |
+| Shelf Crystal buds | Shelf Crystal | A natural Drift field |
+
+**Food** is still thin (chorus fruit and whatever players bring), so Tendril Pods also become edible, like glow berries (2 hunger). The End stays a place you bring food to, but you won't starve on a long trip.
+
 ## Interactions with existing mobs
 
 Small additions that make the new blocks part of what the mobs already do:
@@ -213,9 +301,9 @@ Rowen decided on 2026-12-15: no Dragonscale gear. It felt wrong, and the Dragonw
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Vaulter, Tear Frog, Tear Cube, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Spire Keys, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
-That leaves 10 new blocks plus the chorus wood set and three Void Froglights, and three new mobs. Dragonscale gear was proposed and turned down (above).
+That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
 ## Suggested build order
 
@@ -225,14 +313,17 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, an
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
 5. **Pools:** Tear Cube, then Tear Frog with the three Void Froglights.
-6. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
+6. **Keys:** Spire Keys from city shulkers first (small, fixes the gap now), then the Custodian and the Ominous Vault.
+7. **First roles.**
+8. **Caves and the Seam Crawler**, after the island generator work.
+9. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites) and the Tear Cube (split, shift hit).
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Custodian, and the Spire Key. Jade also shows a First's role.
 - **Jade:** Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
 - **Creative tab:** everything goes in the mod's tab, grouped by biome.
 - **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
-- **Models:** the Vaulter, Tear Frog and Tear Cube need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split), per Rowen's rule that every creature gets a real model.
+- **Models:** the Vaulter, Tear Frog, Tear Cube, Seam Crawler and Custodian need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split; crawler: crawl, freeze, phase, drop; Custodian: shells open and close, slam, break), and the First roles need texture variants, per Rowen's rule that every creature gets a real model.
