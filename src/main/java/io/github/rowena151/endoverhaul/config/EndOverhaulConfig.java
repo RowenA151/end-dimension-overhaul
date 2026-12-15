@@ -269,7 +269,7 @@ public final class EndOverhaulConfig {
         ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
         BIG_SPIRES = b.comment("Big spires that are part of the island's shape (terrain, not decoration), in the Wastes, the Crystal Shelf and the deep Wastes.",
-                "Never near a spot where a city, First village, relay or altar could start, nor near a Lattice Gate.").define("bigSpires", true);
+                "Never near a spot where a city, First village or relay could start, nor near a Lattice Gate.").define("bigSpires", true);
         BIG_SPIRE_CELL = b.comment("Grid cell, in End blocks, that may raise one big spire on its thickest land.").defineInRange("bigSpireCell", 192, 128, 1024);
         BIG_SPIRE_CHANCE = b.comment("Chance per cell of a big spire at full roughness (cells without thick land have none).").defineInRange("bigSpireChance", 0.8, 0.0, 1.0);
         BIG_SPIRE_BASE_Y = b.comment("Height a big spire starts narrowing from (about the islands' surface).").defineInRange("bigSpireBaseY", 54, 32, 70);

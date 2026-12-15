@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  *
  * <p>Where one stands is a pure function of the seed. The End is cut into cells; a cell in the Wastes, the Crystal
  * Shelf or the deep Wastes may raise one spire on the thickest land it holds. To keep the ground under structures as
- * it was, a spire never stands near a spot where an End City, First village, Ender Relay or XP Altar could start on
+ * it was, a spire never stands near a spot where an End City, First village or Ender Relay could start on
  * land, nor near a Lattice Gate, and never in a domain or the First Margin. Thread safe: immutable lattice, startup
  * config, a concurrent cache and a per-thread memo.
  */
@@ -40,7 +40,6 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
             new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
             new Sites(16, 6, 31415927, RandomSpreadType.LINEAR), // endoverhaul:first_village
             new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
-            new Sites(64, 24, 1873294, RandomSpreadType.LINEAR), // endoverhaul:xp_altar
     };
 
     private record Key(long seed, int ci, int cj) {}
@@ -62,9 +61,10 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     /** The spire of the cell End block (x, z) lies in, or null. */
     public static SpireShape spireFor(ClusterLattice lattice, int x, int z) {
         int cell = EndOverhaulConfig.bigSpireCell();
-        Key key = new Key(lattice.seed(), Math.floorDiv(x, cell), Math.floorDiv(z, cell));
+        int ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell);
         Object[] last = LAST.get();
-        if (last != null && key.equals(last[0])) return (SpireShape) last[1];
+        if (last != null && last[0] instanceof Key k && k.ci() == ci && k.cj() == cj && k.seed() == lattice.seed()) return (SpireShape) last[1];
+        Key key = new Key(lattice.seed(), ci, cj);
         if (CELLS.size() > 16384) CELLS.clear();
         SpireShape s = CELLS.computeIfAbsent(key, k -> Optional.ofNullable(find(lattice, k.ci(), k.cj(), cell))).orElse(null);
         LAST.set(new Object[] {key, s});
@@ -107,12 +107,15 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
                 }
             }
         if (!found) return null;
-        SpireShape s = SpireShape.of(mix(hash + 1), bx, bz, EndOverhaulConfig.bigSpireBaseY(), EndOverhaulConfig.bigSpireMinRadius(),
-                EndOverhaulConfig.bigSpireMaxRadius(), EndOverhaulConfig.bigSpireMinHeight(), EndOverhaulConfig.bigSpireMaxHeight());
+        // The tip stays under the End's build height (127), whatever the config says.
+        int baseY = EndOverhaulConfig.bigSpireBaseY(), tallest = Math.min(EndOverhaulConfig.bigSpireMaxHeight(), 124 - baseY);
+        SpireShape s = SpireShape.of(mix(hash + 1), bx, bz, baseY, EndOverhaulConfig.bigSpireMinRadius(), EndOverhaulConfig.bigSpireMaxRadius(),
+                Math.min(EndOverhaulConfig.bigSpireMinHeight(), tallest), tallest);
         // The whole base stands on land, and the zone holds at the spire itself (not only at the cell's middle).
-        int rim = (int) Math.ceil(s.radius()) + 2;
-        for (int[] d : new int[][] {{rim, 0}, {-rim, 0}, {0, rim}, {0, -rim}})
-            if (ClusterIslandsDensity.height(lattice, bx + d[0], bz + d[1]) < RIM_LAND) return null;
+        double rim = s.radius() * SpireShape.BULGE + 1;
+        for (int a = 0; a < 8; a++)
+            if (ClusterIslandsDensity.height(lattice, bx + (int) Math.round(Math.cos(a * Math.PI / 4) * rim), bz + (int) Math.round(Math.sin(a * Math.PI / 4) * rim)) < RIM_LAND)
+                return null;
         EndZones.Zone at = EndZones.zone(lattice, bx, bz, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
         if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN) return null;
         int clear = EndOverhaulConfig.bigSpireClearance();
