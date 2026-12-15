@@ -58,13 +58,40 @@ public final class SkyRenderer {
      */
     private static List<SkyMath.Light> lights(double camX, double camZ) {
         SkySync.Graph g = SkySync.clientGraph;
+        // Through an Amethyst Spyglass: further (distant links lift off the horizon), sharper (fewer merged), one kind.
+        Lens lens = lens();
         double ex = camX * g.viewerScale(), ez = camZ * g.viewerScale();
-        if (g == cachedGraph && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
-        cached = SkyMath.lights(g.nodes(), ex, ez, g.halfway(), Math.toRadians(g.mergeDegrees()));
+        if (g == cachedGraph && lens.equals(cachedLens) && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
+        double halfway = g.halfway() * (lens.amethyst ? EndOverhaulConfig.skyAmethystRange() : 1.0);
+        double merge = Math.toRadians(g.mergeDegrees()) * (lens.amethyst ? EndOverhaulConfig.skyAmethystMerge() : 1.0);
+        List<SkyGraph.Node> nodes = lens.kind == null ? g.nodes() : g.nodes().stream().filter(n -> n.kind() == lens.kind).toList();
+        cached = SkyMath.lights(nodes, ex, ez, halfway, merge);
         cachedGraph = g;
+        cachedLens = lens;
         cachedX = ex;
         cachedZ = ez;
         return cached;
+    }
+
+    /** How the sky is being looked at: plainly, or through an Amethyst Spyglass set to a kind (null: all). */
+    private record Lens(boolean amethyst, @javax.annotation.Nullable SkyGraph.Kind kind) {}
+
+    private static final Lens PLAIN = new Lens(false, null);
+    private static Lens cachedLens = PLAIN;
+
+    /**
+     * Held, not only raised: the lights sit where the glass reads them, so a light aimed at by eye is still there when the
+     * glass goes up.
+     */
+    private static Lens lens() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return PLAIN;
+        for (var hand : net.minecraft.world.InteractionHand.values()) {
+            var stack = p.getItemInHand(hand);
+            if (stack.getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem)
+                return new Lens(true, io.github.rowena151.endoverhaul.item.AmethystSpyglassItem.filter(stack));
+        }
+        return PLAIN;
     }
 
     /** Whether vanilla would show stars here: the Overworld's normal sky, no fog wall, nothing in the eyes. */
@@ -170,7 +197,8 @@ public final class SkyRenderer {
             spyTicks = 0;
             return;
         }
-        if (++spyTicks == EndOverhaulConfig.skySpyglassTicks()) {
+        int hold = lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks();
+        if (++spyTicks == hold) {
             SkyMath.Light l = spied;
             String key = "sky.endoverhaul." + l.kind().name().toLowerCase(java.util.Locale.ROOT);
             Component name = Component.translatable(key);

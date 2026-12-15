@@ -656,3 +656,8 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Review fix: the smoke test now sends every mod recipe through the network codec, as a dedicated server does when a player joins (the first version of this recipe would have refused every join).
 - The template is in End City vault loot (weight 2 of the pool). Like vanilla's, it copies: seven diamonds and End Stone make two from one.
 - A tooltip line marks an Anchored item. Template art is a recoloured netherite template for now.
+
+## 2026-12-15: step 37s, the Amethyst Spyglass (docs/06; build-order 16a)
+- A spyglass ringed with four amethyst shards. While it is held (in either hand, so a light aimed at by eye stays put when the glass goes up) the sky's lights are read with twice the halfway distance (`sky.amethystRange`), so far links lift off the horizon, and merge within half the usual angle (`sky.amethystMerge`), so clusters separate. It names a light in half the hold time (`sky.amethystSpyglassTicks`). The vanilla spyglass advancements don't count it (they name the vanilla item).
+- It shows one kind of light at a time, or all: sneak and use to step through all, satellite links, Sift links, Eyrie links, Lattice Gates (action-bar line, an amethyst chime; no GUI). The setting lives on the item and shows in its tooltip.
+- Only the client's drawing changes; the graph every player shares is the same. Art is a recoloured spyglass; in hand it shows flat, not as the 3D spyglass model (vanilla special-cases its own item).
