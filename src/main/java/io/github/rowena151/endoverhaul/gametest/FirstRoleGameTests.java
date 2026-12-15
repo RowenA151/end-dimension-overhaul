@@ -153,4 +153,36 @@ public class FirstRoleGameTests {
             g.discard();
         });
     }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "well_coral")
+    public static void bleachedCoralIsWelcomeAndLivingCoralMakesThemRecoil(GameTestHelper h) {
+        WellHeartBlockEntity be = village(h);
+        var l = h.getLevel();
+        var thrower = h.makeMockServerPlayerInLevel();
+        BlockPos well = h.absolutePos(HEART.east());
+        long now = l.getGameTime();
+        double calm = be.mood(now);
+        var bleached = new net.minecraft.world.entity.item.ItemEntity(l, well.getX() + 0.5, well.getY() + 0.5, well.getZ() + 0.5,
+                new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_ITEM.get()));
+        bleached.setThrower(thrower);
+        l.addFreshEntity(bleached);
+        io.github.rowena151.endoverhaul.first.FirstWell.offer(l, well, bleached);
+        h.assertTrue(!bleached.isAlive() || bleached.getItem().isEmpty(), "bleached coral was not taken");
+        h.assertTrue(be.mood(now) > calm, "bleached coral did not please the First");
+        int before = (int) l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(well).inflate(4)).size();
+        h.assertTrue(before == 0, "bleached coral brought a gift back");
+        var living = new net.minecraft.world.entity.item.ItemEntity(l, well.getX() + 0.5, well.getY() + 0.5, well.getZ() + 0.5,
+                new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL_ITEM.get()));
+        living.setThrower(thrower);
+        l.addFreshEntity(living);
+        double pleased = be.mood(now);
+        io.github.rowena151.endoverhaul.first.FirstWell.offer(l, well, living);
+        h.assertTrue(living.isAlive() && living.getItem().getCount() == 1 && io.github.rowena151.endoverhaul.first.FirstWell.isAnswered(living),
+                "living coral was not refused");
+        h.assertTrue(be.mood(now) < pleased, "living coral did not cool the village");
+        living.discard();
+        l.getServer().getPlayerList().remove(thrower);
+        h.succeed();
+    }
 }

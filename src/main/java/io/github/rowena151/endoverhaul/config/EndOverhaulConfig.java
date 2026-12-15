@@ -123,7 +123,8 @@ public final class EndOverhaulConfig {
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY;
-    private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE;
+    private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
+    private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
     private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
@@ -553,6 +554,10 @@ public final class EndOverhaulConfig {
         WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to a Lattice Gate before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         GATHERER_RADIUS = b.comment("A Gatherer gathers stray XP orbs within this many blocks of its well.").defineInRange("gathererRadius", 32, 1, 128);
         GATHERER_ORB_AGE = b.comment("Ticks an XP orb must have lain before a Gatherer takes it as stray (orbs vanish at 6000).").defineInRange("gathererOrbAge", 2400, 0, 6000);
+        CORAL_WELCOME = b.comment("Generosity bleached coral in a well adds while the First are pleased (a domain died; their space came back).").defineInRange("bleachedCoralGenerosity", 0.25, 0.0, 1.0);
+        CORAL_WELCOME_TICKS = b.comment("Ticks the First stay pleased after bleached coral is offered.").defineInRange("bleachedCoralTicks", 12000, 0, 1000000);
+        RECOIL_COOLING = b.comment("Generosity lost while the First are cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilGenerosity", 0.4, 0.0, 2.0);
+        RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         b.pop();
@@ -1127,6 +1132,10 @@ public final class EndOverhaulConfig {
     public static int wayfinderEscortTicks() { return safe(WAYFINDER_ESCORT, 48000); }
     public static int gathererRadius() { return safe(GATHERER_RADIUS, 32); }
     public static int gathererOrbAge() { return safe(GATHERER_ORB_AGE, 2400); }
+    public static double bleachedCoralGenerosity() { return safeD(CORAL_WELCOME, 0.25); }
+    public static int bleachedCoralTicks() { return safe(CORAL_WELCOME_TICKS, 12000); }
+    public static double recoilGenerosity() { return safeD(RECOIL_COOLING, 0.4); }
+    public static int recoilTicks() { return safe(RECOIL_TICKS, 12000); }
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
