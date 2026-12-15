@@ -150,6 +150,7 @@ public class WyrmGameTests {
             for (int i = 0; i < 8 && ph == null; i++) ph = WyrmShadows.trySpawnNear(h.getLevel(), p);
             h.assertTrue(ph != null, "no shadow appeared by a Wyrm");
             h.assertTrue(ph.getTags().contains(WyrmShadows.TAG), "the shadow is not tagged");
+            h.assertTrue(ph instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow, "the shadow is a plain phantom");
             h.assertTrue(ph.getMaxHealth() == 10.0F && ph.getHealth() == 10.0F, "the shadow has " + ph.getMaxHealth() + " health, not half a phantom's");
             h.assertTrue(ph.getScale() < 1.0F, "the shadow is not smaller than a phantom");
             ph.discard();

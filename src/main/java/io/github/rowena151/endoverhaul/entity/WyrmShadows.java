@@ -58,14 +58,16 @@ public final class WyrmShadows {
         Wyrm w = wyrms.get(level.random.nextInt(wyrms.size()));
         Vec3 at = w.position().add(level.random.nextInt(9) - 4, 2 + level.random.nextInt(4), level.random.nextInt(9) - 4);
         if (catWatched(level, at)) return null;
-        Phantom ph = EntityType.PHANTOM.create(level);
+        Phantom ph = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(level);
         if (ph == null) return null;
         ph.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360.0F, 0.0F);
         if (!level.noCollision(ph) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(ph, level, MobSpawnType.NATURAL)) return null;
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(ph, level, level.getCurrentDifficultyAt(ph.blockPosition()), MobSpawnType.NATURAL, null);
         if (ph.isSpawnCancelled()) return null;
         shade(ph);
-        return level.addFreshEntity(ph) ? ph : null;
+        if (!level.addFreshEntity(ph)) return null;
+        if (ph instanceof WyrmShadow shadow) shadow.unfold();
+        return ph;
     }
 
     /** Makes {@code ph} a Wyrm's shadow: tagged, smaller, with half the health and bite. */

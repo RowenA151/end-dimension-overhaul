@@ -202,6 +202,7 @@
   "item.endoverhaul.breath_grazer_spawn_egg": "Breath Grazer Spawn Egg",
   "tooltip.endoverhaul.breath_grazer_spawn_egg": "Filter feeder of a living domain; a herd makes more breath than it takes",
   "entity.endoverhaul.wyrm": "Wyrm",
+  "entity.endoverhaul.wyrm_shadow": "Wyrm Shadow",
   "item.endoverhaul.wyrm_spawn_egg": "Wyrm Spawn Egg",
   "tooltip.endoverhaul.wyrm_spawn_egg": "Lesser wingless draconic; sheds scales of Phantom Membrane",
   "block.endoverhaul.domain_coral": "Domain Coral",

@@ -710,3 +710,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-15: Wyrm final model
 - The Wyrm renders with its final GeckoLib model (from `assets/wyrm`); the code stand-in `client/WyrmModel` is gone. Base pose: fall when the sky clears under it, swim through the air at speed, drift when slow, hover when still. One-shots: the defensive burst, shedding a scale, hurt.
+
+## 2026-12-15: Wyrm Shadow final model, and the shadow's own entity type
+- A Wyrm's shadow is now its own entity type, `endoverhaul:wyrm_shadow`: a Phantom subclass with every phantom rule, spawned by `WyrmShadows` exactly as before (still tagged, still half health and bite, smaller, membrane thinned). A vanilla phantom's tags never reach the client, so the type is what lets clients draw it with its final GeckoLib model (from `assets/wyrm-shadow`, translucent, no ground shadow). Base pose: unfold on spawn, swoop while diving, circle while turning, otherwise glide; one-shots bite, recoil (hit mid-swoop) and hurt. It keeps the phantom's undead and fall-damage-immune tags and drops like a phantom (0 to 1 membrane, Looting adds, player kills only). Phantoms already spawned as shadows in a world stay vanilla phantoms.
