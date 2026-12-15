@@ -89,7 +89,8 @@ public final class EndOverhaulConfig {
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
     private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
-    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_VILLAGE;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_BREATH, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
+    private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
@@ -124,7 +125,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
-            "endoverhaul:wyrm=24000:fall");
+            "endoverhaul:wyrm=24000:fall", "endoverhaul:ingestor=48000:shrink");
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
@@ -634,11 +635,20 @@ public final class EndOverhaulConfig {
         CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
         CORAL_CHARGE = b.comment("Duration multiplier of the Potion of Ascent brewed with Coral Dust (from a triple-charged one; never below the triple charge).").defineInRange("dustCharge", 4.0, 1.0, 16.0);
         b.pop();
-        b.comment("End Brewer (bestiary sphere 1): a living brewing stand the First keep by their wells.").push("brewer");
+        b.comment("End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities, caged in Domain Cities and feral in Decaying ones.").push("brewer");
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
-        BREWER_VILLAGE = b.comment("Brewers a First village keeps by its well (placed once, never replaced).").defineInRange("villageBrewers", 1, 0, 8);
+        BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
+        BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
+        BREWER_BUD_COOLDOWN = b.comment("Ticks after a Brewer buds (fed its own Brewer Residue) before it can bud again (24000: once a day).").defineInRange("budCooldownTicks", 24000, 0, 2400000);
+        BREWER_GROW = b.comment("Ticks a budded baby Brewer takes to grow up.").defineInRange("growTicks", 24000, 1, 2400000);
+        INGESTOR_BREATH = b.comment("Bottles of Dragon's Breath a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor.").defineInRange("ingestorBreath", 16, 1, 256);
+        INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
+        INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
+        INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
+        INGESTOR_WILD_DAYS = b.comment("Days a domain must have stood unbroken before wild Ingestors are found near its Roost.").defineInRange("ingestorWildDays", 3, 0, 1000);
+        INGESTOR_INTERVAL = b.comment("Ticks between tries at placing a wild Ingestor near a player close to an old domain's Roost.").defineInRange("ingestorInterval", 1200, 20, 72000);
         b.pop();
         b.comment("Stabilised Chorus (placed features): chorus grown in stable space, in one symmetric shape.").push("stabilisedChorus");
         STAB_TRUNK = b.comment("Stems in a Stabilised Chorus's trunk before it crowns into four arms.").defineInRange("trunkHeight", 4, 1, 16);
@@ -1161,7 +1171,16 @@ public final class EndOverhaulConfig {
     public static int brewerBrewTicks() { return safe(BREWER_TICKS, 400); }
     public static int brewerClumps() { return safe(BREWER_CLUMPS, 3); }
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
-    public static int brewerVillage() { return safe(BREWER_VILLAGE, 1); }
+    public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
+    public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static int brewerBudCooldown() { return safe(BREWER_BUD_COOLDOWN, 24000); }
+    public static int brewerGrowTicks() { return safe(BREWER_GROW, 24000); }
+    public static int ingestorBreath() { return safe(INGESTOR_BREATH, 16); }
+    public static int ingestorGrowTicks() { return safe(INGESTOR_GROW, 24000); }
+    public static int ingestorStock() { return safe(INGESTOR_STOCK, 8); }
+    public static int ingestorWildCap() { return safe(INGESTOR_WILD_CAP, 2); }
+    public static int ingestorWildDays() { return safe(INGESTOR_WILD_DAYS, 3); }
+    public static int ingestorInterval() { return safe(INGESTOR_INTERVAL, 1200); }
     public static int stabilisedTrunk() { return safe(STAB_TRUNK, 4); }
     public static double stabilisedGrowChance() { return safeD(STAB_GROW, 0.5); }
     public static double stabilisedChanceCenter() { return safeD(STAB_CHANCE_CENTER, 0.15); }

@@ -10,7 +10,9 @@ public record Fate(long grace, Kind kind) {
         /** Sheds its shell (Shulkers become Shellless Shulkers; anything else fades). */
         SHED,
         /** Falls from the sky (Wyrms). */
-        FALL
+        FALL,
+        /** Shrinks back into what it grew from (an Ingestor into a Brewer); kept ones too, so a player's is not lost, only reduced. */
+        SHRINK
     }
 
     /** Parses "grace:fate", e.g. "6000:die"; null if malformed. */

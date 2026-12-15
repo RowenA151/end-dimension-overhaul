@@ -32,6 +32,12 @@ public class EndBrewerRenderer extends MobRenderer<EndBrewer, EndBrewerModel> {
     }
 
     @Override
+    protected void scale(EndBrewer entity, PoseStack pose, float partialTick) {
+        float s = entity.renderScale();
+        pose.scale(s, s, s);
+    }
+
+    @Override
     public void render(EndBrewer entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         model.liquid().visible = false; // drawn by the layer, tinted
         super.render(entity, yaw, partialTicks, pose, buffers, light);

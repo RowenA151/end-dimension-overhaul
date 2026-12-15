@@ -829,7 +829,7 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0, pools = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
@@ -843,6 +843,13 @@ public final class SmokeTest {
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
                         else if (st.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) require(false, "an ender chest survived in the city at " + q);
+                        else if (st.is(net.minecraft.world.level.block.Blocks.BREWING_STAND)) require(false, "a brewing stand survived in the city at " + q + " (its Brewer's cage belongs there)");
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get())) {
+                            cages++;
+                            require(st.getValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN) != alive, "the Brewer's cage at " + q + " should be " + (alive ? "whole" : "broken"));
+                            var brewers = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class, new net.minecraft.world.phys.AABB(q).inflate(alive ? 0 : 1, 1, alive ? 0 : 1));
+                            require(brewers.size() == 1 && brewers.get(0).feral() != alive, "the Brewer's cage at " + q + " holds " + brewers.size() + " Brewers (" + (alive ? "caged" : "feral") + " expected)");
+                        }
                         else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) {
                             vaults++;
                             require(end.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
@@ -863,7 +870,7 @@ public final class SmokeTest {
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
                     int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars, {} rubble, {} tear pool blocks", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars, rubble, pools);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars, rubble, pools, cages);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;

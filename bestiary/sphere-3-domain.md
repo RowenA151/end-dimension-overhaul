@@ -123,3 +123,23 @@ _New entity on the vanilla model · Boss · **Core**_ — One per cluster. An en
 **Design notes**
 - Per-cluster fight controller is the riskiest engineering item; build in M3, not later.
 - Boss bar scoped to players inside the domain.
+
+## Ingestor
+_Creature · Passive · **Built** 2026-12-15 (Rowen's request)_ — A Brewer grown huge on dragon's breath. It no longer brews potions; it cultivates one ingredient, endlessly.
+
+**Habitat.** A few wild ones just outside the Roost of an old domain, where breath is thickest. Or grown: a Brewer fed 16 bottles of Dragon's Breath in a living domain or a Heart's zone swells with each bottle and becomes one.
+
+**Field notes.** The Brewer's body about three times over, slow and heavy; its liquid takes the colour of what it cultivates. Too big for a lead: it stays where it grew.
+
+| Input | Response |
+| --- | --- |
+| A seed (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Bottle of Void Tears) | Starts a culture; another seed loses the old one |
+| Time | One more of the seed a day, up to 8 |
+| Empty hand | Takes the stock, leaves the seed |
+| Sneak + empty hand | Pours out the stock and the seed |
+| JADE hover | The culture and its stock |
+
+**Domain fate.** Two days after its domain clears it shrinks back into an ordinary Brewer, spilling its stock and seed.
+
+**Drops.** Its stock and seed, and Brewer Residue.
+
