@@ -79,6 +79,14 @@ public class Lith extends Mob {
         return level().isClientSide ? entityData.get(DATA_LANE) : laneId;
     }
 
+    /** Server: 0 drifting, 1 docked, 2 limping to shore, -1 no lane (for Jade). */
+    public int jadeState() {
+        LithLanes.Lane lane = lane();
+        if (lane == null || !(level() instanceof ServerLevel sl)) return -1;
+        if (lane.dying) return 2;
+        return state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE ? 0 : 1;
+    }
+
     /** 0.3 to 1: a regrown Lith starts small and reaches full size over a day. */
     public float growth() {
         return entityData.get(DATA_GROWTH);

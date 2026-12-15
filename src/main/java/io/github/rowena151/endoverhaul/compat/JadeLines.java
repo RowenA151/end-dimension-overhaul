@@ -1,0 +1,127 @@
+package io.github.rowena151.endoverhaul.compat;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
+import io.github.rowena151.endoverhaul.block.GuardedVaultBlock;
+import io.github.rowena151.endoverhaul.block.RiftGateBlock;
+import io.github.rowena151.endoverhaul.block.VoidWellBlock;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import io.github.rowena151.endoverhaul.lith.Lith;
+import io.github.rowena151.endoverhaul.pond.TearFrog;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.EntityAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IEntityComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * More Jade lines (polish pass): what a Rift Gate, Void Well, End Respawn Anchor and Guarded Vault are doing, from their
+ * block states; a Tear Frog's colour, whether a Void Drifter can carry a rider, and whether a Lith is docked.
+ * Registered by {@link JadeCompat}; nothing else refers to it, so Jade stays optional.
+ */
+final class JadeLines {
+    private JadeLines() {}
+
+    private static void grey(ITooltip t, String key, Object... args) {
+        t.add(Component.translatable("jade.endoverhaul." + key, args).withStyle(ChatFormatting.GRAY));
+    }
+
+    enum Blocks implements IBlockComponentProvider {
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), ANCHOR("end_respawn_anchor"), VAULT("guarded_vault");
+
+        private final ResourceLocation uid;
+
+        Blocks(String id) {
+            this.uid = EndOverhaul.id(id);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            switch (this) {
+                case RIFT_GATE -> {
+                    if (s.hasProperty(RiftGateBlock.CRACKS)) grey(t, "rift.cracks", s.getValue(RiftGateBlock.CRACKS), 3);
+                    if (s.hasProperty(RiftGateBlock.CHAINED) && s.getValue(RiftGateBlock.CHAINED)) grey(t, "rift.chained");
+                }
+                case VOID_WELL -> {
+                    if (s.hasProperty(VoidWellBlock.FULL)) grey(t, s.getValue(VoidWellBlock.FULL) ? "well.full" : "well.empty");
+                }
+                case ANCHOR -> {
+                    if (s.hasProperty(EndRespawnAnchorBlock.CHARGE)) grey(t, "anchor.charge", s.getValue(EndRespawnAnchorBlock.CHARGE), 4);
+                    if (s.hasProperty(EndRespawnAnchorBlock.MOTES)) grey(t, "anchor.motes", s.getValue(EndRespawnAnchorBlock.MOTES), 3);
+                }
+                case VAULT -> {
+                    if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return uid;
+        }
+    }
+
+    enum FrogInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof TearFrog f) grey(t, "tear_frog." + f.colour().id());
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("tear_frog");
+        }
+    }
+
+    enum DrifterInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof VoidDrifter d) grey(t, VoidDrifter.carries(d) ? "drifter.rideable" : "drifter.small");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("void_drifter");
+        }
+    }
+
+    enum LithInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (a.getEntity() instanceof Lith l) data.putInt("State", l.jadeState());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof Lith l)) return;
+            if (l.growth() < 1.0F) grey(t, "lith.growing", Math.round(l.growth() * 100));
+            CompoundTag d = a.getServerData();
+            if (!d.contains("State")) return;
+            switch (d.getInt("State")) {
+                case 0 -> grey(t, "lith.drifting");
+                case 1 -> grey(t, "lith.docked");
+                case 2 -> grey(t, "lith.limping");
+                default -> {}
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("lith");
+        }
+    }
+}
