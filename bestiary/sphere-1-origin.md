@@ -15,7 +15,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 - Congregate near Dimensional Tears; temporarily anchored to placed First Liquid.
 - Passively repair a degraded portal placed nearby over time.
 - Leave a trail of End Sculk and Sculk Vein while walking (high XP on harvest).
-- Retreat from active domains; slowly colonise a former domain over days once it clears.
+- Retreat from active domains; slowly colonise a former domain over days once it clears (built: first/Colonies).
 - Mourn a converted kin (gather in silence), then hunt it. This is their only hostility; they never attack players.
 - Convert to an Aberrant Enderman if a dragon is resummoned over them.
 

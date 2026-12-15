@@ -103,6 +103,7 @@ public final class ModFirst {
         // After the mod's other bottling (Void Tears, Breath), which take precedence.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.WellCloud::onUse);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.AnchorDeaths::onDrops);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Colonies::onLevelTick);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(THE_FIRST.get(), TheFirst.createAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {

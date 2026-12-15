@@ -626,3 +626,9 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The frame isn't used up and isn't checked again, so one set of Crying Obsidian can be moved from tear to tear. Tears are rare (0.4% of Wastes chunks) and each opening costs a Rift Gate, so that stays.
 - Tallest tear a frame can open: `tears.frameMaxHeight` (8).
 - The tear becomes Dead Lattice portal blocks on its own axis and leads to a room of its own with one door back beside it, the same rooms an Ancient City's frame opens (keyed by the portal's base, so the same tear is always the same room). The frame itself is decoration after that: breaking it leaves the portal.
+
+## 2026-12-14: step 37o, the First colonise a dead domain (docs/07, bestiary sphere 1)
+- `colonyDays` (3) days after a domain dies, colonists start to arrive around players standing in it: one on the first day, one more each day after, up to `colonyCap` (4) within `colonyRadius` (64) of that spot. A roll every `colonyInterval` (2400 ticks) per player, at `colonyChance` (0.5). They arrive on End Stone or sculk in the dead domain, keep no well, never despawn, and green the stone with sculk as they walk, so a long-dead domain reads as settled.
+- Resummon closes over them as it already did any First in the domain: they become Aberrant Endermen and their kin hunt them.
+- Review fixes: arrivals are also counted per domain and per death (saved data), up to `colonyDomainCap` (16, again one more per day), so flying across a big domain can't seed it without end. Colonists arrive at least `colonyMinDistance` (24) from any player, never in a Heart's zone, only where entities tick, and settle where they came in. Only colonists count against the local cap, not a nearby village's First.
+- Kept simple: no new wells or villages in a colonised domain. The day count runs from the domain's last state change, so a domain that goes from slain to abandoned starts the count again (a little slower to fill, never faster).
