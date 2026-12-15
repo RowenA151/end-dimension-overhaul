@@ -725,6 +725,48 @@ public final class SmokeTest {
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
             shulker.discard();
         }));
+        add.accept(new Check("A standing Domain City decays where it stands once its domain has been dead for decayDays, once per chunk", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+            var reg = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
+            Cluster c = l.cluster(spawn.cell().i() + 2, spawn.cell().j() + 2);
+            BlockPos centre = new BlockPos(c.centerX() * e, 64, c.centerZ() * e);
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(city), centre, 64, false);
+            require(found != null, "no End City near the domain at " + centre);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), city.value(),
+                    end.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
+            require(start != null && start.isValid(), "no city start at " + found.getFirst());
+            var box = start.getBoundingBox();
+            java.util.List<net.minecraft.world.level.chunk.LevelChunk> chunks = new java.util.ArrayList<>();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) chunks.add(end.getChunk(cx, cz));
+            require(start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.city.CityPiece p0
+                    && p0.endoverhaul$cityState() == io.github.rowena151.endoverhaul.city.CityState.DOMAIN, "the city near " + centre + " wasn't laid out as a Domain City");
+            long now = end.getGameTime();
+            int alive = 0;
+            for (var ch : chunks) alive += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
+            require(alive == 0, "a living domain's city decayed " + alive + " blocks");
+            require(chunks.stream().noneMatch(ch -> ch.hasData(io.github.rowena151.endoverhaul.registry.ModCities.CITY_DECAYED.get())), "a living city's chunk was marked done");
+            reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
+                    now - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L);
+            try {
+                int changed = 0, again = 0, crumbled = 0;
+                // Frames on the ship keep their walls: count them before and after.
+                int frames = end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size();
+                for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
+                for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
+                for (var f : end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)))
+                    require(f.survives(), "the item frame at " + f.blockPosition() + " lost its wall");
+                require(end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size() == frames, "an item frame fell");
+                for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
+                EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);
+                require(changed > 50 && crumbled > 20, "the dead domain's city barely decayed: " + changed + " changed, " + crumbled + " crumbled");
+                require(again == 0, "a decayed chunk decayed again (" + again + " blocks)");
+            } finally {
+                reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
+            }
+        }));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);

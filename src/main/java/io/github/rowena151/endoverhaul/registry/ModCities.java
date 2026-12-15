@@ -30,9 +30,18 @@ public final class ModCities {
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<CityDecayProcessor>> DECAY_PROCESSOR =
             PROCESSORS.register("city_decay", () -> () -> CityDecayProcessor.CODEC);
 
+    public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
+    /** A chunk whose part of a Domain City has decayed at runtime (or held none to decay). */
+    public static final java.util.function.Supplier<net.neoforged.neoforge.attachment.AttachmentType<Boolean>> CITY_DECAYED =
+            ATTACHMENTS.register("city_decayed", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false)
+                    .serialize(com.mojang.serialization.Codec.BOOL).build());
+
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         PROCESSORS.register(bus);
+        ATTACHMENTS.register(bus);
+        io.github.rowena151.endoverhaul.city.CityRuntimeDecay.register();
         io.github.rowena151.endoverhaul.city.EndCities.register();
     }
 }

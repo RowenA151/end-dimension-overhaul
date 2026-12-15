@@ -21,6 +21,7 @@
     "DragonCrystalTargetsMixin",
     "ExperienceOrbAccessor",
     "ShulkerBulletAccessor",
+    "TemplateStructurePieceAccessor",
     "ServerLevelEntitiesAccessor",
     "LivingEntityWingsMixin",
     "PlayerWingsMixin",
