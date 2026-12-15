@@ -22,11 +22,17 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
- * The perch (an end-stone dais with a bedrock post the dragon lands on) and the ring of obsidian pillars, each topped
+ * The perch (an end-stone dais with a bedrock post the dragon lands on, ringed by an exit portal that lights when it dies) and the ring of obsidian pillars, each topped
  * with bedrock and an End Crystal; the two shortest are caged. Origin is the perch floor.
  */
 public class EyrieArenaPiece extends BuildPiece {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    /**
+     * The exit portal around the post, about vanilla's size (24 cells to its 20) (Rowen: "the eyrie arena needs a full sized end portal"): a
+     * bedrock bowl of this squared radius (the loops reach 3 blocks, so keep it at most 18), rimmed in bedrock out to radius 4, empty until the dragon dies. The post's foot
+     * stays obsidian, so the perch floor is still found under the post.
+     */
+    public static final int PORTAL_R2 = 8;
     private final CellPos cell;
     /** Each pillar's base, relative to the perch floor (computed from the noise surface at placement). */
     private final int[] bases;
@@ -69,12 +75,16 @@ public class EyrieArenaPiece extends BuildPiece {
                 int d2 = x * x + z * z;
                 if (d2 > 36) continue;
                 fill(x, -3, z, x, -1, z, Blocks.END_STONE.defaultBlockState());
-                set(x, 0, z, d2 > 25 ? Blocks.PURPUR_BLOCK.defaultBlockState() : d2 <= 4 ? Blocks.OBSIDIAN.defaultBlockState()
-                        : Blocks.END_STONE_BRICKS.defaultBlockState());
+                set(x, 0, z, d2 > 25 ? Blocks.PURPUR_BLOCK.defaultBlockState() : d2 > 16 ? Blocks.END_STONE_BRICKS.defaultBlockState()
+                        : d2 > PORTAL_R2 ? Blocks.BEDROCK.defaultBlockState() : d2 == 0 ? Blocks.OBSIDIAN.defaultBlockState() : AIR);
                 fill(x, 1, z, x, 8, z, AIR);
             }
         fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
         vault();
+        // The exit portal's bowl, after the vault (whose stone fills under the dais).
+        for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++)
+                if (x * x + z * z > 0 && x * x + z * z <= PORTAL_R2) set(x, -1, z, Blocks.BEDROCK.defaultBlockState());
 
         List<DragonArena.Pillar> pillars = pillars();
         for (int i = 0; i < pillars.size(); i++) {

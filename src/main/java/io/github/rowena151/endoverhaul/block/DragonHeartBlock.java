@@ -38,6 +38,28 @@ public class DragonHeartBlock extends Block {
         io.github.rowena151.endoverhaul.shelf.DriftFields.forgetPowered();
     }
 
+    /**
+     * Lifted off a perch's pedestal, the Heart goes straight to the player: the post stands in the lit exit portal,
+     * and a Heart popped off it would fall through to the Overworld.
+     */
+    @Override
+    public void playerDestroy(Level level, net.minecraft.world.entity.player.Player player, BlockPos pos, BlockState state,
+            @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.world.item.ItemStack tool) {
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && io.github.rowena151.endoverhaul.preset.PresetGuards.pedestal(sl, pos)) {
+            player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(this));
+            player.causeFoodExhaustion(0.005F);
+            for (var stack : getDrops(state, sl, pos, be, player, tool)) {
+                if (!player.getInventory().add(stack)) {
+                    var item = new net.minecraft.world.entity.item.ItemEntity(sl, player.getX(), player.getY(), player.getZ(), stack);
+                    item.setUnlimitedLifetime();
+                    sl.addFreshEntity(item);
+                }
+            }
+            return;
+        }
+        super.playerDestroy(level, player, pos, state, be, tool);
+    }
+
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!now.is(this) && level instanceof net.minecraft.server.level.ServerLevel server)

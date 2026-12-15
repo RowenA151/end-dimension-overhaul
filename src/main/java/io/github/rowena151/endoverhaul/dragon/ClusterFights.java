@@ -264,7 +264,9 @@ public final class ClusterFights {
         DragonData.get(server).setKiller(cell, dragon.slayer());
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
         BlockPos origin = dragon.getFightOrigin();
-        EyrieRewards.drop(end, EyrieRewards.floor(end, origin.getX(), origin.getZ()), firstKill, age, true);
+        BlockPos floor = EyrieRewards.floor(end, origin.getX(), origin.getZ());
+        EyrieRewards.drop(end, floor, firstKill, age, true);
+        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) EyrieRewards.exitPortal(end, floor, true);
         Fight f = FIGHTS.get(cell.key());
         if (f != null) {
             f.bar.removeAllPlayers();
@@ -326,6 +328,7 @@ public final class ClusterFights {
             return false;
         }
         for (EndCrystal x : placed) x.discard();
+        EyrieRewards.exitPortal(end, floor, false); // the way home closes again while the new dragon lives
         for (BlockPos top : tops) {
             BlockPos at = top.above();
             if (!end.getBlockState(at).isAir() && !end.getBlockState(at).is(Blocks.FIRE)) continue;
