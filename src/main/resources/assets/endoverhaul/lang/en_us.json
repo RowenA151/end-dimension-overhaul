@@ -439,5 +439,22 @@
   "info.endoverhaul.chorus_bale": "Nine Chorus Litter pressed together. Crafts into four Chorus Planks, or smelts into charcoal: the End's renewable wood and torch fuel.",
   "tag.item.endoverhaul.enchantable.homing": "Homing Enchantable",
   "tag.item.endoverhaul.enchantable.pinning": "Pinning Enchantable",
-  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds"
+  "tag.item.endoverhaul.ingestor_seeds": "Ingestor Seeds",
+  "entity.endoverhaul.chorus_crawler": "Chorus Crawler",
+  "item.endoverhaul.chorus_crawler_spawn_egg": "Chorus Crawler Spawn Egg",
+  "tooltip.endoverhaul.chorus_crawler_spawn_egg": "Colony insect that grows chorus and settles it into Stabilised Chorus",
+  "block.endoverhaul.chorus_nest": "Chorus Nest",
+  "tooltip.endoverhaul.chorus_nest": "A wild Chorus Crawler colony's knot of husk; Silk Touch takes it with them",
+  "block.endoverhaul.chorus_hive": "Chorus Hive",
+  "tooltip.endoverhaul.chorus_hive": "Chorus Crawlers live here. Shears when full.",
+  "info.endoverhaul.chorus_nest": "A hollow knot of chorus husk hanging on chorus plants, mostly in the Chorus Groves and rarely out in the Wastes, with two or three Chorus Crawlers inside. They come out only while someone is near. A Chorus Hive with room nearby draws them in. Silk Touch takes the nest with its Crawlers.",
+  "info.endoverhaul.chorus_hive": "Six Chorus Planks round three Popped Chorus Fruit. Chorus Crawlers nearby move in (up to three) and stay. They hop out to chorus, grow its flowers, drop Chorus Litter, and outside a domain slowly turn the chorus they tend into Stabilised Chorus, lowest block first. Settled stems drop plain fruit: Stabilised Chorus Fruit comes from shearing a full hive whose Crawlers fed on Stabilised Chorus. Shearing with Crawlers home scatters them for a day unless a lit campfire burns beneath. A breath cloud drifting over speeds the hive up. Feed two Crawlers a Chorus Flower each for a nymph.",
+  "info.endoverhaul.chorus_crawler_spawn_egg": "Chorus Crawlers can't be tamed and ignore players. They live in Chorus Nests and Chorus Hives and work chorus the way bees work flowers. A full one (swollen and glowing) killed drops the fruit it carried, Stabilised if it fed on Stabilised Chorus; any one drops Chorus Litter. Two fed a Chorus Flower each make a nymph, which stays by the hive for a day before it works.",
+  "entity.endoverhaul.seam_crawler": "Seam Crawler",
+  "item.endoverhaul.seam_crawler_spawn_egg": "Seam Crawler Spawn Egg",
+  "tooltip.endoverhaul.seam_crawler_spawn_egg": "A light-shy crawler of the End caves; torches and Void Froglights keep it away",
+  "block.endoverhaul.crawler_sac": "Crawler Sac",
+  "tooltip.endoverhaul.crawler_sac": "Hatches Seam Crawlers in the dark while a player is near",
+  "info.endoverhaul.seam_crawler_spawn_egg": "Seam Crawlers live only in the End caves, the fissures and chambers inside the big islands. They climb walls, wait above, and let go to drop onto whoever passes below. They never step into light of level 10 or more: a torch or a Void Froglight makes a cave safe, and one caught in light runs for the dark. They drop 0 to 2 String, the End's own string. Hatchlings from Crawler Sacs are small, and frogs (Tear Frogs too) eat them until they grow up.",
+  "info.endoverhaul.crawler_sac": "Found stuck in End cave walls. Now and then, while it is dark beside it and a player is near, a sac hatches a small Seam Crawler: a natural spawner, and a dark sac room is the End's string farm. Light stops it hatching. Breaking it gives nothing; Silk Touch moves it."
 }
