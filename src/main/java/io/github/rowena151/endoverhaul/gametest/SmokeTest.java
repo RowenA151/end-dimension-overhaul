@@ -798,7 +798,7 @@ public final class SmokeTest {
             reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
                     now - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L);
             try {
-                int domainShulkers = 0, cityVaults = 0;
+                int domainShulkers = 0, cityVaults = 0, lootRooms = 0;
                 for (Cluster c : java.util.List.of(living, dead)) {
                     boolean alive = c == living;
                     BlockPos centre = new BlockPos(c.centerX() * e, 64, c.centerZ() * e);
@@ -809,7 +809,15 @@ public final class SmokeTest {
                             end.getChunk(at.getX() >> 4, at.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
                     require(start != null && start.isValid(), "no city start at " + at);
                     var box = start.getBoundingBox();
+                    require(io.github.rowena151.endoverhaul.city.EndCities.allowedAt(end.getSeed(), at.getX(), at.getZ()),
+                            "an End City started at " + at + ", inside its domain's inner ring or by a satellite");
                     var want = alive ? io.github.rowena151.endoverhaul.city.CityState.DOMAIN : io.github.rowena151.endoverhaul.city.CityState.DECAYING;
+                    // Vanilla's loot chests (now vaults) sit only in fat tower tops and ships; a small city has neither.
+                    var ctx = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end);
+                    for (var piece : start.getPieces()) {
+                        String t = piece.createTag(ctx).getString("Template");
+                        if (t.contains("fat_tower_top") || t.contains("ship")) lootRooms++;
+                    }
                     for (var piece : start.getPieces())
                         require(piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp && cp.endoverhaul$cityState() == want,
                                 "a piece of the city at " + at + " was laid out " + (piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp2 ? cp2.endoverhaul$cityState() : "unstamped") + ", not " + want);
@@ -824,6 +832,7 @@ public final class SmokeTest {
                     int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0, pools = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
+                        require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) {
@@ -865,7 +874,8 @@ public final class SmokeTest {
                     }
                 }
                 require(domainShulkers > 0, "the Domain City has no shulkers");
-                require(cityVaults > 0, "neither city has a vault");
+                require(lootRooms == 0 || cityVaults > 0, "neither city has a vault, with " + lootRooms + " loot rooms between them");
+                if (lootRooms == 0) EndOverhaul.LOGGER.info("SMOKE neither city has a fat tower or a ship; vault check skipped");
             } finally {
                 reg.setState(dead.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }

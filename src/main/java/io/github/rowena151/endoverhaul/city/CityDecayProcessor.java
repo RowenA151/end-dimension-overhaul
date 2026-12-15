@@ -26,12 +26,20 @@ public class CityDecayProcessor extends StructureProcessor {
             Codec.floatRange(0, 10).fieldOf("trim_holes").forGetter(p -> p.trimHoles),
             Codec.floatRange(0, 1).fieldOf("lights_lost").forGetter(p -> p.lightsLost),
             Codec.floatRange(0, 1).optionalFieldOf("rubble", 0f).forGetter(p -> p.rubble),
-            Codec.floatRange(0, 1).optionalFieldOf("tear_pools", 0f).forGetter(p -> p.tearPools)).apply(i, CityDecayProcessor::new));
+            Codec.floatRange(0, 1).optionalFieldOf("tear_pools", 0f).forGetter(p -> p.tearPools),
+            Codec.BOOL.optionalFieldOf("amethyst", false).forGetter(p -> p.amethyst)).apply(i, CityDecayProcessor::new));
 
     private final long seed;
     private final float crumble, holes, trimHoles, lightsLost, rubble, tearPools;
+    /** A living domain's city, dressed in amethyst: pillars of amethyst, purple glass. */
+    private final boolean amethyst;
 
     public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools) {
+        this(seed, crumble, holes, trimHoles, lightsLost, rubble, tearPools, false);
+    }
+
+    public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools, boolean amethyst) {
+        this.amethyst = amethyst;
         this.tearPools = tearPools;
         this.seed = seed;
         this.crumble = crumble;
@@ -117,6 +125,12 @@ public class CityDecayProcessor extends StructureProcessor {
                 io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get().defaultBlockState()
                         .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, s.getValue(net.minecraft.world.level.block.EnderChestBlock.FACING)), null);
         double r = CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 0);
+        if (amethyst) {
+            if (s.is(Blocks.PURPUR_PILLAR)) return new StructureTemplate.StructureBlockInfo(at, Blocks.AMETHYST_BLOCK.defaultBlockState(), null);
+            if (s.is(Blocks.MAGENTA_STAINED_GLASS)) return new StructureTemplate.StructureBlockInfo(at, Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), null);
+            if (s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)) return new StructureTemplate.StructureBlockInfo(at,
+                    Blocks.PURPLE_STAINED_GLASS_PANE.withPropertiesOf(s), null);
+        }
         if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR)) {
             if (r < holes) return air(current);
             if (r < holes + crumble) return new StructureTemplate.StructureBlockInfo(at, ModCities.CRUMBLED_PURPUR.get().defaultBlockState(), null);
