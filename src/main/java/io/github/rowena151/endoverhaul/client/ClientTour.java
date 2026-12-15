@@ -439,7 +439,8 @@ public final class ClientTour {
     private static void domeAndRoughStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
         int e = l.settings().endScale();
         int ex = c.centerX() * e, ez = c.centerZ() * e, rad = c.domainRadius() * e;
-        STOPS.add(new Stop("dome-outside", List.of("gamemode spectator @s", "time set 18000", "effect clear @s minecraft:night_vision",
+        STOPS.add(new Stop("dome-outside", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
+                "gamemode spectator @s", "time set 18000", "effect clear @s minecraft:night_vision",
                 end + "tp @s " + (ex + rad + 90.5) + " 130 " + (ez + 0.5) + " 70 8"), 240));
         STOPS.add(new Stop("dome-outside-wide", List.of(end + "tp @s " + (ex + rad + 260.5) + " 175 " + (ez + 40.5) + " 80 12"), 200));
         STOPS.add(new Stop("dome-inside", List.of(end + "tp @s " + (ex + rad - 60.5) + " 120 " + (ez + 0.5) + " -90 -12"), 200));
