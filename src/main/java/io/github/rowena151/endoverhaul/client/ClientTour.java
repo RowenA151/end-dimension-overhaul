@@ -44,7 +44,7 @@ public final class ClientTour {
         });
     }
 
-    private static volatile float lastFog;
+    private static float lastFog;
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
