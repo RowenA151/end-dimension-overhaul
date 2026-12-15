@@ -68,6 +68,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_CUBE.get(), TearCubeRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawlerRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), SeamCrawlerRenderer::new);
     }
 
     @SubscribeEvent

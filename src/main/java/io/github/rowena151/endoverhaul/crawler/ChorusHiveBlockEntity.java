@@ -1,0 +1,301 @@
+package io.github.rowena151.endoverhaul.crawler;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.registry.ModCrawlers;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * A Chorus Nest's or Chorus Hive's Crawlers, kept as entity NBT like a beehive's bees (and in the same item component,
+ * so Silk Touch carries them), plus what they brought home: how many of its deposits were fed on Stabilised Chorus,
+ * and until when a breath cloud's passing makes its Crawlers fill faster.
+ */
+public class ChorusHiveBlockEntity extends BlockEntity {
+    private static final List<String> IGNORED = List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime", "FallDistance",
+            "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
+            "PortalCooldown", "Pos", "Rotation", "Passengers", "leash", "UUID");
+
+    private static final class Stay {
+        final CompoundTag data;
+        int ticks;
+        final int min;
+
+        Stay(CompoundTag data, int ticks, int min) {
+            this.data = data;
+            this.ticks = ticks;
+            this.min = min;
+        }
+    }
+
+    private final List<Stay> stored = new ArrayList<>();
+    private int stableDeposits;
+    private long boostUntil;
+    private long lastRegrow;
+
+    public ChorusHiveBlockEntity(BlockPos pos, BlockState state) {
+        super(ModCrawlers.HIVE_BE.get(), pos, state);
+    }
+
+    public boolean natural() {
+        return getBlockState().getBlock() instanceof ChorusHiveBlock b && b.natural();
+    }
+
+    public int occupants() {
+        return stored.size();
+    }
+
+    public boolean hasRoom() {
+        return stored.size() < EndOverhaulConfig.crawlerHiveCapacity();
+    }
+
+    /** Crawlers that call this hive home: those inside and those out (loaded) whose hive is this one. */
+    public int claimed(ServerLevel level) {
+        BlockPos at = worldPosition;
+        return stored.size() + level.getEntitiesOfClass(ChorusCrawler.class, new AABB(at).inflate(48), c -> at.equals(c.hive())).size();
+    }
+
+    public int stableDeposits() {
+        return stableDeposits;
+    }
+
+    public boolean boosted() {
+        return level != null && level.getGameTime() < boostUntil;
+    }
+
+    /** For tests: as if a breath cloud had just passed over. */
+    public void boost() {
+        if (level != null) boostUntil = level.getGameTime() + EndOverhaulConfig.crawlerBoostTicks();
+    }
+
+    /** A fresh Crawler for a nest (world gen and the nest's slow renewal): only its id, no entity is made. */
+    public void storeNew(int ticksInHive) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(ModCrawlers.CHORUS_CRAWLER.get()).toString());
+        stored.add(new Stay(tag, ticksInHive, EndOverhaulConfig.crawlerRestTicks()));
+        setChanged();
+    }
+
+    /** Takes a Crawler in: it deposits its load (raising the fill level) and rests. False if there's no room. */
+    public boolean enter(ChorusCrawler c) {
+        if (!hasRoom() || level == null) return false;
+        if (c.isFull()) deposit(c.stableLoad());
+        c.emptyLoad();
+        c.stopRiding();
+        c.ejectPassengers();
+        CompoundTag tag = new CompoundTag();
+        c.save(tag);
+        IGNORED.forEach(tag::remove);
+        stored.add(new Stay(tag, 0, EndOverhaulConfig.crawlerRestTicks()));
+        level.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.25F, 1.6F);
+        c.discard();
+        setChanged();
+        return true;
+    }
+
+    /** One Crawler's load into the hive (public for tests). */
+    public void deposit(boolean stable) {
+        BlockState s = getBlockState();
+        int fill = s.getValue(ChorusHiveBlock.FILL);
+        if (fill >= EndOverhaulConfig.crawlerFillLevels()) {
+            // Already at the top (fillLevels may have been lowered since): make sure it shows full.
+            if (!s.getValue(ChorusHiveBlock.FULL)) level.setBlock(worldPosition, ChorusHiveBlock.withFill(s, fill), Block.UPDATE_ALL);
+            return;
+        }
+        if (stable) stableDeposits++;
+        level.setBlock(worldPosition, ChorusHiveBlock.withFill(s, fill + 1), Block.UPDATE_ALL);
+    }
+
+    /** Sheared: empties the fill. Returns whether the haul is Stabilised (most deposits were fed on Stabilised Chorus). */
+    public boolean harvest() {
+        int fill = getBlockState().getValue(ChorusHiveBlock.FILL);
+        boolean stable = fill > 0 && stableDeposits * 2 > fill;
+        stableDeposits = 0;
+        level.setBlock(worldPosition, ChorusHiveBlock.withFill(getBlockState(), 0), Block.UPDATE_ALL);
+        setChanged();
+        return stable;
+    }
+
+    /** Lets every Crawler out at once; {@code scatter} sends them off for a while ({@code crawler.scatterTicks}). */
+    public List<ChorusCrawler> releaseAll(boolean scatter, boolean forget) {
+        List<ChorusCrawler> out = new ArrayList<>();
+        Iterator<Stay> it = stored.iterator();
+        while (it.hasNext()) {
+            ChorusCrawler c = release(it.next(), true);
+            if (c == null) continue;
+            it.remove();
+            if (scatter) c.scatter();
+            if (forget) c.forgetHive();
+            out.add(c);
+        }
+        if (!out.isEmpty()) setChanged();
+        return out;
+    }
+
+    /** Whether a lit campfire under it keeps its Crawlers calm (as with bees). */
+    public boolean calmed() {
+        return level != null && CampfireBlock.isSmokeyPos(level, worldPosition);
+    }
+
+    @Nullable
+    private ChorusCrawler release(Stay stay, boolean force) {
+        if (!(level instanceof ServerLevel sl)) return null;
+        BlockPos out = null;
+        for (Direction d : Direction.values()) {
+            BlockPos q = worldPosition.relative(d);
+            if (sl.getBlockState(q).getCollisionShape(sl, q).isEmpty() && sl.getFluidState(q).isEmpty()) {
+                out = q;
+                if (d.getAxis().isHorizontal()) break;
+            }
+        }
+        if (out == null && !force) return null;
+        if (out == null) out = worldPosition.above();
+        CompoundTag tag = stay.data.copy();
+        IGNORED.forEach(tag::remove);
+        Entity e = EntityType.loadEntityRecursive(tag, sl, x -> x);
+        if (!(e instanceof ChorusCrawler c)) {
+            if (e != null) EndOverhaul.LOGGER.debug("A chorus hive at {} held a {}, dropped", worldPosition, e.getType());
+            return null;
+        }
+        c.setHive(worldPosition, !natural());
+        if (c.isBaby()) c.setAge(Math.min(0, c.getAge() + stay.ticks));
+        c.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, sl.random.nextFloat() * 360F, 0F);
+        sl.addFreshEntity(c);
+        sl.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.25F, 1.4F);
+        return c;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, ChorusHiveBlockEntity hive) {
+        if (!(level instanceof ServerLevel sl)) return;
+        long now = sl.getGameTime();
+        boolean natural = hive.natural();
+        // A nest's Crawlers come out only while someone is near to see them.
+        boolean watched = !natural || sl.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                EndOverhaulConfig.crawlerNestPlayerRange(), false) != null;
+        boolean changed = false;
+        Iterator<Stay> it = hive.stored.iterator();
+        while (it.hasNext()) {
+            Stay s = it.next();
+            s.ticks++;
+            if (s.ticks > s.min && watched && hive.release(s, false) != null) {
+                it.remove();
+                changed = true;
+            }
+        }
+        if ((now + pos.asLong()) % 40 == 0) {
+            // A breath cloud drifting over the hive.
+            int boost = EndOverhaulConfig.crawlerBoostTicks();
+            if (boost > 0) for (AreaEffectCloud c : Breath.nearby(sl, pos, 6)) {
+                double dx = c.getX() - (pos.getX() + 0.5), dz = c.getZ() - (pos.getZ() + 0.5);
+                if (dx * dx + dz * dz <= (c.getRadius() + 1.5) * (c.getRadius() + 1.5)) {
+                    hive.boostUntil = now + boost;
+                    changed = true;
+                    break;
+                }
+            }
+            // One of the First close by: the Crawlers abandon it.
+            int fr = EndOverhaulConfig.crawlerFirstRange();
+            if (fr > 0 && !hive.stored.isEmpty() && !sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.TheFirst.class,
+                    new AABB(pos).inflate(fr)).isEmpty()) {
+                hive.releaseAll(true, true);
+            }
+        }
+        if (natural && hive.regrow(sl, now)) changed = true;
+        if (changed) hive.setChanged();
+    }
+
+    /**
+     * A wild nest slowly renews its colony: one Crawler every {@code crawler.nestRegrowTicks} while fewer than
+     * {@code nestCrawlersMin} (and the capacity) call it home, counting those out feeding. Public for tests, which pass
+     * their own {@code now}. Returns whether anything changed.
+     */
+    public boolean regrow(ServerLevel level, long now) {
+        if (now - lastRegrow <= EndOverhaulConfig.crawlerNestRegrowTicks()) return false;
+        int cap = Math.min(EndOverhaulConfig.crawlerNestMin(), EndOverhaulConfig.crawlerHiveCapacity());
+        if (stored.size() >= cap) return false;
+        if (claimed(level) >= cap) {
+            // Its Crawlers are out feeding: wait another round before counting again.
+            lastRegrow = now;
+            return true;
+        }
+        if (lastRegrow != 0) storeNew(0);
+        lastRegrow = now;
+        return true;
+    }
+
+    private List<BeehiveBlockEntity.Occupant> asOccupants() {
+        return stored.stream().map(s -> new BeehiveBlockEntity.Occupant(CustomData.of(s.data), s.ticks, s.min)).toList();
+    }
+
+    private void fromOccupants(List<BeehiveBlockEntity.Occupant> list) {
+        stored.clear();
+        for (BeehiveBlockEntity.Occupant o : list) stored.add(new Stay(o.entityData().copyTag(), o.ticksInHive(), o.minTicksInHive()));
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored.clear();
+        if (tag.contains("crawlers")) BeehiveBlockEntity.Occupant.LIST_CODEC.parse(NbtOps.INSTANCE, tag.get("crawlers"))
+                .resultOrPartial(err -> EndOverhaul.LOGGER.error("Bad chorus hive crawlers: {}", err)).ifPresent(this::fromOccupants);
+        stableDeposits = tag.getInt("StableDeposits");
+        boostUntil = tag.getLong("BoostUntil");
+        lastRegrow = tag.getLong("LastRegrow");
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("crawlers", BeehiveBlockEntity.Occupant.LIST_CODEC.encodeStart(NbtOps.INSTANCE, asOccupants()).getOrThrow());
+        tag.putInt("StableDeposits", stableDeposits);
+        tag.putLong("BoostUntil", boostUntil);
+        tag.putLong("LastRegrow", lastRegrow);
+    }
+
+    // Silk Touch carries the Crawlers in the item, as a bee nest carries its bees, and the count of Stabilised deposits with the fill.
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput in) {
+        super.applyImplicitComponents(in);
+        fromOccupants(in.getOrDefault(DataComponents.BEES, List.of()));
+        stableDeposits = in.getOrDefault(ModCrawlers.STABLE_DEPOSITS.get(), 0);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(DataComponents.BEES, asOccupants());
+        if (stableDeposits > 0) components.set(ModCrawlers.STABLE_DEPOSITS.get(), stableDeposits);
+    }
+
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("crawlers");
+        tag.remove("StableDeposits");
+    }
+}
