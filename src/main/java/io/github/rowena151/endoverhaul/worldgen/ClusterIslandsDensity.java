@@ -48,12 +48,19 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. */
     public static float height(ClusterLattice lattice, int x, int z) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance());
+                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing());
+    }
+
+    /** With the default small-debris share and stepping-stone spacing. */
+    public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
+            double wastesChance) {
+        return height(lattice, x, z, eyrieR, satR, domainChance, wastesChance, 0.6, 64);
     }
 
     /** {@link #height(ClusterLattice, int, int)} with explicit terrain numbers, for tests and previews. */
     public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
-            double wastesChance) {
+            double wastesChance, double smallShare, double stoneSpacing) {
         double scale = lattice.settings().endScale();
         double owX = x / scale, owZ = z / scale;
         Cluster c = lattice.nearestCluster(owX, owZ);
@@ -72,6 +79,15 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         }
         if (f >= 80f) return f;
 
+        // Stepping stones: a loose chain of small islands from the Eyrie out to each satellite, so the land between
+        // them reads as an archipelago rather than open void.
+        double ex = c.centerX() * scale, ez = c.centerZ() * scale;
+        if (stoneSpacing > 0)
+            for (Satellite s : c.satellites()) {
+                f = Math.max(f, steppingStones(lattice.seed(), x, z, ex, ez, s.x() * scale, s.z() * scale, eyrieR, satR, edge, stoneSpacing));
+                if (f >= 80f) return f;
+            }
+
         // Debris: vanilla's small-island shapes, scattered by a per-cell chance that is higher in a domain.
         boolean inDomain = c.inDomain(owX, owZ);
         double threshold = inDomain ? domainChance : wastesChance;
@@ -79,18 +95,56 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         int ux = Math.floorDiv(x, 8), uz = Math.floorDiv(z, 8);
         int i = Math.floorDiv(ux, 2), j = Math.floorDiv(uz, 2);
         int k = Math.floorMod(ux, 2), l = Math.floorMod(uz, 2);
-        for (int a = -12; a <= 12; a++) {
-            for (int b = -12; b <= 12; b++) {
+        // +-15 cells: wide enough that even the biggest debris island, stretched by a ragged edge, has fallen to
+        // -100 before the window ends (vanilla's +-12 assumed perfectly round islands)
+        for (int a = -15; a <= 15; a++) {
+            for (int b = -15; b <= 15; b++) {
                 long ci = i + a, cj = j + b;
                 if (chance(lattice.seed(), ci, cj) < threshold) {
                     double cx = ci * 16.0 - c.centerX() * scale, cz = cj * 16.0 - c.centerZ() * scale;
                     if (cx * cx + cz * cz < clearR * clearR) continue;
-                    float size = (Math.abs((float) ci) * 3439.0F + Math.abs((float) cj) * 147.0F) % 13.0F + 9.0F;
+                    // the big share keeps vanilla's size spread (9-21: radius 38-89 blocks); the small share is radius 16-38
+                    double roll = chance(lattice.seed() + 1, ci, cj), big = 1 - smallShare;
+                    float size = (float) (roll < big ? 9.0 + 12.0 * roll / big : 21.0 + 28.0 * (roll - big) / smallShare);
                     float px = k - a * 2, pz = l - b * 2;
-                    float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) * size, -100.0F, 80.0F);
+                    float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) / (float) edge * size, -100.0F, 80.0F); // ragged, not round
                     if (h > f) f = h;
                 }
             }
+        }
+        return f;
+    }
+
+    /** Largest stepping-stone radius before the ragged edge stretches it. */
+    private static final double STONE_R = 27;
+
+    /**
+     * Height from the stepping stones on the link from the Eyrie at (ex, ez) to a satellite at (sx, sz): one small
+     * island (radius 7-27) about every {@code step} blocks, pushed off the line by up to 1.4 steps, one in five missing.
+     */
+    static float steppingStones(long seed, int x, int z, double ex, double ez, double sx, double sz, double eyrieR, double satR,
+            double edge, double step) {
+        final double STEP = step, STRAY = step * 1.4;
+        final double reach = 2.6 * STONE_R + 0.25 * STEP; // past this from its line point a stone is at -100
+        double lx = sx - ex, lz = sz - ez, len = Math.sqrt(lx * lx + lz * lz);
+        if (len < eyrieR + satR + STEP) return -100f;
+        double ux = lx / len, uz = lz / len;
+        double px = x - ex, pz = z - ez;
+        double along = px * ux + pz * uz, side = -px * uz + pz * ux;
+        if (along < eyrieR + 24 - reach || along > len - satR - 24 + reach || Math.abs(side) > STRAY + reach) return -100f;
+        long link = (long) Math.floor(sx) * 0x632BE59BD9B4E019L ^ (long) Math.floor(sz);
+        float f = -100f;
+        long k0 = Math.round(along / STEP);
+        long w = (long) Math.ceil(reach / STEP);
+        for (long k = k0 - w; k <= k0 + w; k++) {
+            double t = k * STEP;
+            if (t < eyrieR + 24 || t > len - satR - 24) continue;
+            if (chance(seed ^ link, k, 0) < 0.2) continue; // a gap in the chain
+            double off = (chance(seed ^ link, k, 1) * 2 - 1) * STRAY;
+            double slide = (chance(seed ^ link, k, 2) - 0.5) * STEP * 0.5;
+            double r = 7 + (STONE_R - 7) * chance(seed ^ link, k, 3) * chance(seed ^ link, k, 4);
+            double da = along - (t + slide), ds = side - off;
+            f = Math.max(f, island(Math.sqrt(da * da + ds * ds) / edge, r));
         }
         return f;
     }
