@@ -70,6 +70,235 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** A charge is telegraphed: the dragon hangs and turns on its target, then flies at where the target stood. */
+    @GameTest(template = "empty5")
+    public static void aChargeWindsUpBeforeItFlies(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        net.minecraft.world.phys.Vec3 target = h.absoluteVec(new net.minecraft.world.phys.Vec3(30, 2, 2));
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER);
+        phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER).setTarget(target);
+        d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING,
+                "the charge set off without a wind-up");
+        h.assertTrue(d.isWindingUp(), "the client was not told it is winding up");
+        int windup = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonChargeWindup();
+        for (int i = 0; i < windup; i++) d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER,
+                "the wind-up never turned into the charge");
+        h.assertFalse(d.isWindingUp(), "still winding up while charging");
+        h.assertTrue(target.equals(phases.getCurrentPhase().getFlyTargetLocation()), "the charge flies somewhere other than where the target stood");
+        d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER,
+                "the same charge wound up twice");
+        // facing: it turned toward the target while it hung there
+        double want = 180.0 - Math.toDegrees(Math.atan2(target.x - d.getX(), target.z - d.getZ()));
+        h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(want - d.getYRot())) < 10, "it did not turn on its target");
+        h.succeed();
+    }
+
+    /** A dragon saved mid wind-up picks it up again on load; one saved hovering with no wind-up flies on. */
+    @GameTest(template = "empty5")
+    public static void aWindupSurvivesASave(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        net.minecraft.world.phys.Vec3 target = h.absoluteVec(new net.minecraft.world.phys.Vec3(30, 2, 2));
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER);
+        phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER).setTarget(target);
+        d.flightTick();
+        net.minecraft.nbt.CompoundTag tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        d.discard();
+        ClusterDragon back = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(back.isWindingUp(), "the reloaded dragon forgot its wind-up");
+        int windup = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonChargeWindup();
+        for (int i = 0; i < windup; i++) back.flightTick();
+        h.assertTrue(back.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER,
+                "the reloaded wind-up never charged");
+        h.assertTrue(target.equals(back.getPhaseManager().getCurrentPhase().getFlyTargetLocation()), "the reloaded charge lost its target");
+
+        ClusterDragon stray = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        stray.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        net.minecraft.nbt.CompoundTag strayTag = stray.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        ClusterDragon strayBack = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        strayBack.load(strayTag);
+        h.assertTrue(strayBack.getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING,
+                "a dragon saved hovering with no wind-up would hang there for good");
+        h.succeed();
+    }
+
+    /** Its perch cycle brings an awake dragon down even when vanilla's dice never would. */
+    @GameTest(template = "empty5")
+    public static void thePerchCycleBringsItDown(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN,
+                "it landed before its perch cycle was due");
+        d.perchDueNow();
+        d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH,
+                "its perch cycle did not bring it down");
+        // perched, the cycle starts again from takeoff: not due the moment it lifts off
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+        d.flightTick();
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        d.flightTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN,
+                "it came straight back down after perching");
+        h.succeed();
+    }
+
+    private static final net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> HOLDING =
+            net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN;
+
+    /**
+     * On patrol the holding pattern steers for each waypoint in turn (a realistic loop, 160 out), then flies a leg
+     * home to the nearest node of its outer ring, and only there drops the patrol and finds its circle again.
+     */
+    @GameTest(template = "empty5")
+    public static void aPatrolFliesItsLoopAndComesHome(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        phases.setPhase(HOLDING);
+        d.setWatched(true, false);
+        BlockPos o = d.getFightOrigin();
+        var loop = java.util.List.of(new net.minecraft.world.phys.Vec3(o.getX() + 160, o.getY() + 30, o.getZ()),
+                new net.minecraft.world.phys.Vec3(o.getX(), o.getY() + 30, o.getZ() + 160),
+                new net.minecraft.world.phys.Vec3(o.getX() - 160, o.getY() + 30, o.getZ()));
+        h.assertTrue(d.startPatrol(loop), "it would not set off on patrol");
+        for (var wp : loop) {
+            h.assertFalse(d.flyingHome(), "it turned for home before " + wp);
+            phases.getCurrentPhase().doServerTick();
+            h.assertTrue(wp.equals(phases.getCurrentPhase().getFlyTargetLocation()), "it steers for " + phases.getCurrentPhase().getFlyTargetLocation() + ", not " + wp);
+            d.moveTo(wp.x + 3, wp.y, wp.z - 3);
+            d.flightTick();
+        }
+        h.assertTrue(d.isPatrolling() && d.flyingHome(), "it dropped its patrol 160 blocks out instead of flying home");
+        phases.getCurrentPhase().doServerTick();
+        var home = phases.getCurrentPhase().getFlyTargetLocation();
+        double ring = home == null ? -1 : Math.hypot(home.x - o.getX(), home.z - o.getZ());
+        h.assertTrue(home != null && ring > 55 && ring < 65 && Math.hypot(home.x - (o.getX() - 160), home.z - o.getZ()) < 110,
+                "its way home " + home + " is not the outer ring's node nearest its last waypoint");
+        d.moveTo(home.x, home.y, home.z);
+        d.flightTick();
+        h.assertFalse(d.isPatrolling(), "it did not end its patrol home on its ring");
+        h.assertTrue(phases.getCurrentPhase().getPhase() == HOLDING, "it left its holding pattern");
+        for (int i = 0; i < 5; i++) {
+            phases.getCurrentPhase().doServerTick();
+            if (phases.getCurrentPhase().getPhase() != HOLDING) break;
+            var back = phases.getCurrentPhase().getFlyTargetLocation();
+            h.assertTrue(back != null && !loop.contains(back) && back.distanceTo(d.position()) < 150,
+                    "after its patrol it steers for " + back + ", out of the holding pattern's reach");
+        }
+        h.succeed();
+    }
+
+    /** Never on patrol while resting, winding up or fighting: a player in the Roost, a hit or a strafe ends it at once. */
+    @GameTest(template = "empty5")
+    public static void thePatrolGivesWayToTheFight(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        BlockPos o = d.getFightOrigin();
+        var loop = java.util.List.of(new net.minecraft.world.phys.Vec3(o.getX() + 40, o.getY() + 30, o.getZ()));
+        phases.setPhase(HOLDING);
+        d.setWatched(true, true);
+        h.assertFalse(d.startPatrol(loop), "it patrolled away with a player in its Roost");
+        d.setWatched(true, false);
+        h.assertTrue(d.startPatrol(loop), "it would not patrol with its Roost empty");
+        d.setWatched(true, true);
+        d.flightTick();
+        h.assertFalse(d.isPatrolling(), "a player in the Roost did not call it back");
+        d.setWatched(true, false);
+        h.assertTrue(d.startPatrol(loop), "no second patrol");
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
+        d.flightTick();
+        h.assertFalse(d.isPatrolling(), "a strafe did not end the patrol");
+        phases.setPhase(HOLDING);
+        h.assertTrue(d.startPatrol(loop), "no third patrol");
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        h.assertTrue(d.hurt(d.head, d.damageSources().playerAttack(p), 4.0F), "the player's hit did not land");
+        d.flightTick();
+        h.assertFalse(d.isPatrolling(), "a player's hit did not end the patrol");
+        h.assertFalse(d.startPatrol(loop), "it set off on patrol just after a player hit it");
+        h.succeed();
+    }
+
+    /**
+     * A patrol due with someone in its domain lifts it from its rest, quietly (no roar), to fly its rounds, but only once
+     * it has planned somewhere to fly; the plan it made is the one it flies once it circles.
+     */
+    @GameTest(template = "empty5")
+    public static void aRestingDragonRisesForItsPatrol(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        d.restNow();
+        BlockPos o = d.getFightOrigin();
+        var loop = java.util.List.of(new net.minecraft.world.phys.Vec3(o.getX() + 40, o.getY() + 30, o.getZ()));
+        h.assertFalse(d.startPatrol(loop), "it patrolled in its sleep");
+        d.setWatched(false, false);
+        d.patrolDueNow();
+        d.tickCount = 40;
+        d.flightTick();
+        h.assertTrue(d.isResting(), "it rose with no one in its domain");
+        int[] plans = {0};
+        d.setPatrolPlanner(level -> {
+            plans[0]++;
+            return java.util.List.of();
+        });
+        d.setWatched(true, false);
+        d.flightTick();
+        h.assertTrue(d.isResting() && plans[0] == 1, "it rose for a patrol with nowhere to fly (" + plans[0] + " plans)");
+        d.patrolDueNow();
+        d.setPatrolPlanner(level -> {
+            plans[0]++;
+            return loop;
+        });
+        d.flightTick();
+        h.assertFalse(d.isResting(), "it slept through its patrol");
+        h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF,
+                "it did not take off for its patrol");
+        h.assertFalse(d.isPatrolling(), "it set off on patrol before it was in the air");
+        d.getPhaseManager().setPhase(HOLDING);
+        d.tickCount = 60;
+        d.flightTick();
+        h.assertTrue(d.isPatrolling() && plans[0] == 2, "it did not fly the patrol it planned (" + plans[0] + " plans)");
+        h.assertTrue(loop.get(0).equals(d.patrolTarget()), "it flies " + d.patrolTarget() + ", not its plan");
+        d.setPatrolPlanner(null);
+        h.succeed();
+    }
+
+    /**
+     * The breath storm's fog: thicker for older domains, only inside the storm, gathering and clearing with it, and
+     * gone as soon as the storm's clouds are.
+     */
+    @GameTest(template = "empty5")
+    public static void theStormFogStaysInTheStorm(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        var young = io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(level, at, 0);
+        h.assertTrue(young != null && io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(young), "no storm fog recorded");
+        var old = io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(level, at, 400);
+        h.assertTrue(old.far() < young.far(), "an old domain's fog (" + old.far() + ") is not thicker than a young one's (" + young.far() + ")");
+        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(young), "the same storm counted twice");
+        long mid = old.start() + old.duration() / 2;
+        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), mid) == 1.0F, "no full fog at the storm's heart");
+        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start()) == 0.0F, "the fog did not ease in");
+        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start() + old.duration()) == 0.0F, "the fog outlasted the storm");
+        h.assertTrue(old.strength(at.getX() + 200, at.getY(), at.getZ(), mid) == 0.0F, "fog 200 blocks from the storm");
+        // the fog is the clouds': it lasts while they hang and goes when they are gone
+        int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000);
+        h.assertTrue(made > 0, "no storm clouds settled");
+        io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
+        h.assertTrue(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog cleared while its clouds hung");
+        int spread = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathStormSpread() + 3;
+        level.getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, new net.minecraft.world.phys.AABB(at).inflate(spread, 64, spread),
+                c -> c.getTags().contains(io.github.rowena151.endoverhaul.domain.Breath.STORM_TAG)).forEach(net.minecraft.world.entity.Entity::discard);
+        io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
+        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog outlasted its clouds");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void flightNodesCircleThePerch(GameTestHelper h) {
         ClusterDragon d = still(h, new BlockPos(2, 20, 2));

@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModLith;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -54,6 +55,9 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     /** Server: who brought it down, for the XP and drops when it crumbles at the end of its limp. */
     @Nullable
     private Player killer;
+    /** Server: the shore nearer it at its last tick, where riders and lodgers go if its lane is taken away. */
+    @Nullable
+    private Vec3 lastShore;
 
     public Lith(EntityType<? extends Lith> type, Level level) {
         super(type, level);
@@ -164,8 +168,19 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     }
 
     private void updateGrowth(LithLanes.Lane lane, long now) {
-        float g = (float) Mth.clamp(0.3 + 0.7 * (now - lane.bornAt) / (double) GROW_TICKS, 0.3, 1.0);
+        float g = growthAt(lane, now);
         if (Math.abs(g - growth()) > 0.01F || (g == 1.0F && growth() != 1.0F)) entityData.set(DATA_GROWTH, g);
+    }
+
+    /** How grown the lane's Lith is at {@code now}: 0.3 to 1. */
+    public static float growthAt(LithLanes.Lane lane, long now) {
+        return (float) Mth.clamp(0.3 + 0.7 * (now - lane.bornAt) / (double) GROW_TICKS, 0.3, 1.0);
+    }
+
+    /** The shore of {@code lane} nearer {@code from}, for something put ashore while the lane's Lith isn't there. */
+    public static Vec3 shoreNearer(LithLanes.Lane lane, Vec3 from, long now) {
+        boolean toB = from.distanceToSqr(lane.b) < from.distanceToSqr(lane.a);
+        return lane.shore(toB, ModLith.LITH.get().getHeight() * growthAt(lane, now));
     }
 
     private static float yawOf(LithLanes.Lane lane) {
@@ -195,7 +210,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {
-            setAshore();
+            setAshore(true); // lane gone: to the shore it was last nearest
             discard();
             return;
         }
@@ -206,7 +221,8 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             if (other instanceof Lith o && !o.isRemoved()) {
                 if (isVehicle() && !o.isVehicle()) o.discard();
                 else {
-                    setAshore();
+                    // Its riders go ashore; the lodgers stay, held to the lane's Lith (the winner) by their own tick.
+                    setAshore(false);
                     discard();
                     return;
                 }
@@ -252,6 +268,12 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         setYRot(yaw);
         yBodyRot = yHeadRot = yaw;
         setDeltaMovement(Vec3.ZERO);
+        lastShore = nearerShore(lane);
+        // What lodged in its pits moves with it this tick, not a tick behind (whichever of them ticked first).
+        if (Lith.pitCount() > 0)
+            for (var s : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, getBoundingBox().inflate(3.0),
+                    s -> s.lodgedLane() == laneId))
+                s.followLith(this);
         if (tickCount % 80 == 0 && !position().equals(new Vec3(xo, yo, zo)))
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DRIFT.get(), 0.45F, 1.0F);
     }
@@ -295,16 +317,52 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         return super.getDismountLocationForPassenger(passenger);
     }
 
-    /** Puts every rider on the nearer shore (the Lith is going away under them). */
-    public void setAshore() {
+    // ---- pits: a Shellless Shulker lodges in one and uses it as a shell (ShelllessShulker) ----
+
+    /** The pits on its back, local x and z at full size: the first two diagonal, so two lodgers sit apart. */
+    private static final double[][] PITS = {{1.5, 1.5}, {-1.5, -1.5}, {-1.5, 1.5}, {1.5, -1.5}};
+
+    public static int pitCount() {
+        return Math.min(PITS.length, Math.max(0, EndOverhaulConfig.shelllessLithPits()));
+    }
+
+    /** Where something lodged in pit {@code i} sits: sunk halfway into its back, turning with it. */
+    public Vec3 pitPosition(int i, double sink) {
+        double[] p = PITS[Mth.clamp(i, 0, PITS.length - 1)];
+        float g = growth();
+        Vec3 local = new Vec3(p[0] * g, 0, p[1] * g).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        return position().add(local.x, getBbHeight() - sink, local.z);
+    }
+
+    /** Whether it is limping to an end to crumble (nothing new lodges in it then). */
+    public boolean limping() {
         LithLanes.Lane lane = lane();
+        return lane != null && lane.dying;
+    }
+
+    /** Puts every rider on the nearer shore (the Lith is going away under them), and what lodged in its pits too. */
+    public void setAshore() {
+        setAshore(true);
+    }
+
+    /**
+     * Puts every rider on the nearer shore, and with {@code lodgers} what lodged in its pits too. With its lane gone,
+     * they go to the shore it was last nearest (or onto its back, if it never ticked), never into the void.
+     */
+    public void setAshore(boolean lodgers) {
+        LithLanes.Lane lane = lane();
+        Vec3 shore = lane != null ? nearerShore(lane) : lastShore != null ? lastShore : position().add(0, getBbHeight(), 0);
+        if (lodgers)
+            for (var s : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, getBoundingBox().inflate(3.0),
+                    s -> s.lodgedLane() == laneId)) {
+                s.leavePit(false);
+                s.teleportTo(shore.x, shore.y, shore.z);
+                s.resetFallDistance();
+            }
         for (Entity e : java.util.List.copyOf(getPassengers())) {
             e.stopRiding();
-            if (lane != null) {
-                Vec3 shore = nearerShore(lane);
-                e.teleportTo(shore.x, shore.y, shore.z);
-                e.resetFallDistance();
-            }
+            e.teleportTo(shore.x, shore.y, shore.z);
+            e.resetFallDistance();
         }
     }
 

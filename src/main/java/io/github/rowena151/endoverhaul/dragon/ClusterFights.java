@@ -91,6 +91,10 @@ public final class ClusterFights {
     private static int snapCooldown;
 
     public static void register() {
+        // On patrol (and its flight home) it flies over its domain's land, not through it: it breaks no blocks.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) -> {
+            if (e.getEntity() instanceof ClusterDragon d && d.isPatrolling()) e.setCanGrief(false);
+        });
         // The dragon is the Eyrie's own: its breath and fireballs hurt the End's mobs, but none of them turns on it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent e) -> {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player) && isDragon(e.getNewAboutToBeSetTarget())) e.setCanceled(true);
@@ -329,6 +333,7 @@ public final class ClusterFights {
         }
         for (EndCrystal x : placed) x.discard();
         EyrieRewards.exitPortal(end, floor, false); // the way home closes again while the new dragon lives
+        io.github.rowena151.endoverhaul.domain.BreathStormFog.end(end, floor); // the risen dragon draws its storm back in
         for (BlockPos top : tops) {
             BlockPos at = top.above();
             if (!end.getBlockState(at).isAir() && !end.getBlockState(at).is(Blocks.FIRE)) continue;
