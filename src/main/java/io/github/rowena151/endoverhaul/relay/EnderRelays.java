@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -23,9 +22,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * The Ender Relay (docs/10): crouch + right-click puts the held stack in, right-click takes the most recent out, no
- * screen. Inside a living domain every Relay shares the domain's communal pool; elsewhere a Relay is the player's own
- * (their ender chest's 27 slots). When a domain falls its Relays turn personal and give back what was left in common.
+ * The Ender Relay (docs/10): crouch + right-click puts the held stack in, right-click takes the most recent kind out,
+ * no screen at the Relay. A Relay stores items by kind, not in slots ({@link RelayStore}). Inside a living domain every
+ * Relay shares the domain's communal store; elsewhere a Relay is the player's own store, which their ender chest's
+ * screen also shows in a Relay panel. When a domain falls its Relays turn personal and give back what was left in common.
  */
 public final class EnderRelays {
     private EnderRelays() {}
@@ -67,16 +67,23 @@ public final class EnderRelays {
         else retrieve(level, e.getPos(), p);
     }
 
-    private static int cap(Target t) {
-        return t.scope() == Scope.COMMUNAL ? EndOverhaulConfig.relayCommunalStacks() : 27;
+    /** The most items a Relay's store holds: a domain's shared one, or a player's own. */
+    public static long cap(Target t) {
+        return t.scope() == Scope.COMMUNAL ? EndOverhaulConfig.relayCommunalItems() : EndOverhaulConfig.relayPersonalItems();
     }
 
-    private static Container pool(ServerLevel level, Player p, Target t) {
-        return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).pool(t.cell()) : p.getEnderChestInventory();
+    /** A player's own Relay store (the Relay panel in their ender chest shows it), kept through death. */
+    public static RelayStore personal(Player p) {
+        return p.getData(ModRelay.PERSONAL_STORE);
     }
 
-    private static java.util.List<Integer> order(ServerLevel level, Player p, Target t) {
-        return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).order(t.cell()) : p.getData(ModRelay.PERSONAL_ORDER);
+    private static RelayStore store(ServerLevel level, Player p, Target t) {
+        return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).store(t.cell()) : personal(p);
+    }
+
+    private static void changed(ServerLevel level, Player p, Target t) {
+        if (t.scope() == Scope.COMMUNAL) CommunalRelays.get(level.getServer()).setDirty();
+        else RelayView.resend(p);
     }
 
     private static String whose(Target t) {
@@ -87,71 +94,67 @@ public final class EnderRelays {
     public static int deposit(ServerLevel level, BlockPos pos, Player p, ItemStack stack) {
         Target t = scopeAt(level, pos);
         if (t.scope() == Scope.FALLEN) t = Target.PERSONAL; // a fallen domain's Relays are personal
-        Container c = pool(level, p, t);
-        int cap = cap(t), moved = RelayPool.deposit(c, stack, cap, order(level, p, t));
-        String key = moved == 0 ? "full" : stack.isEmpty() ? "in" : "partly";
-        p.displayClientMessage(Component.translatable("message.endoverhaul.relay." + key + "." + whose(t), RelayPool.used(c, cap), cap), true);
-        if (moved > 0) level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
+        RelayStore s = store(level, p, t);
+        long cap = cap(t);
+        int moved = s.deposit(stack, cap);
+        String key = moved == 0 ? (RelayStore.accepts(stack) ? "full" : "refused") : stack.isEmpty() ? "in" : "partly";
+        p.displayClientMessage(Component.translatable("message.endoverhaul.relay." + key + "." + whose(t), s.total(), cap), true);
+        if (moved > 0) {
+            changed(level, p, t);
+            level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
+        }
         return moved;
     }
 
-    /** Hands the most recent stack from the Relay at {@code pos} to the player. Returns how many items. */
+    /** Hands up to a stack of the most recent kind from the Relay at {@code pos} to the player. Returns how many items. */
     public static int retrieve(ServerLevel level, BlockPos pos, Player p) {
         Target t = scopeAt(level, pos);
-        Container c;
-        java.util.List<Integer> order;
-        int cap;
+        RelayStore s;
+        long cap;
         String from;
-        Container left = t.scope() == Scope.FALLEN ? CommunalRelays.get(level.getServer()).peek(t.cell()) : null;
-        if (left != null && RelayPool.top(left, CommunalRelays.SLOTS) >= 0) { // what the fallen domain left in common
-            c = left;
-            order = CommunalRelays.get(level.getServer()).order(t.cell());
-            cap = CommunalRelays.SLOTS;
+        RelayStore left = t.scope() == Scope.FALLEN ? CommunalRelays.get(level.getServer()).peek(t.cell()) : null;
+        boolean fallen = left != null && !left.isEmpty(); // what the fallen domain left in common comes out first
+        if (fallen) {
+            s = left;
+            cap = EndOverhaulConfig.relayCommunalItems();
             from = "fallen";
         } else {
             if (t.scope() == Scope.FALLEN) t = Target.PERSONAL;
-            c = pool(level, p, t);
-            order = order(level, p, t);
+            s = store(level, p, t);
             cap = cap(t);
             from = whose(t);
         }
-        int slot = RelayPool.latest(c, c.getContainerSize(), order); // a lowered cap limits deposits, never takes
-        if (slot < 0) {
+        if (s.isEmpty()) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.empty." + from), true);
             return 0;
         }
-        int given = handOver(p, c, slot, order, InteractionHand.MAIN_HAND);
+        int given = handOver(p, s, s.entries().size() - 1, InteractionHand.MAIN_HAND);
         if (given == 0) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.hands"), true);
             return 0;
         }
-        p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, RelayPool.used(c, cap), cap), true);
+        if (fallen) CommunalRelays.get(level.getServer()).setDirty();
+        else changed(level, p, t);
+        p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, s.total(), cap), true);
         level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);
         return given;
     }
 
     /**
-     * Hands the stack in {@code slot} of {@code c} to the player: into {@code into} if that hand is empty, else into the
-     * pack (a creative player only takes it into the empty hand). Shrinks the slot by what was given; returns how many.
+     * Hands up to a stack of the kind at {@code index} of {@code s} to the player: into {@code into} if that hand is
+     * empty, else into the pack (a creative player only takes it into the empty hand). What doesn't fit stays stored.
      */
-    public static int handOver(Player p, Container c, int slot, java.util.List<Integer> order, InteractionHand into) {
-        ItemStack top = c.getItem(slot);
-        int given;
+    public static int handOver(Player p, RelayStore s, int index, InteractionHand into) {
+        if (!p.getItemInHand(into).isEmpty() && p.hasInfiniteMaterials()) return 0; // creative add() voids what does not fit
+        ItemStack out = s.take(index);
+        if (out.isEmpty()) return 0;
+        int count = out.getCount();
         if (p.getItemInHand(into).isEmpty()) {
-            p.setItemInHand(into, top.copy());
-            given = top.getCount();
-        } else if (p.hasInfiniteMaterials()) {
-            given = 0; // creative add() voids what does not fit; hand over only into an empty hand
-        } else {
-            ItemStack s = top.copy();
-            p.getInventory().add(s);
-            given = top.getCount() - s.getCount();
+            p.setItemInHand(into, out);
+            return count;
         }
-        if (given > 0) {
-            c.setItem(slot, top.copyWithCount(top.getCount() - given));
-            if (c.getItem(slot).isEmpty()) RelayPool.forget(order, slot);
-            c.setChanged();
-        }
-        return given;
+        p.getInventory().add(out);
+        s.giveBack(out);
+        return count - out.getCount();
     }
 }

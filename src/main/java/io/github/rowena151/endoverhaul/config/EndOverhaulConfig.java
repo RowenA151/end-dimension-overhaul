@@ -95,7 +95,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
-    private static final ModConfigSpec.IntValue RELAY_COMMUNAL_STACKS;
+    private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
@@ -428,14 +428,15 @@ public final class EndOverhaulConfig {
         ASCENT_LANDING = b.comment("Most ticks of Slow Falling when Ascent ends in the air; it ends on touchdown.").defineInRange("landingTicks", 1200, 20, 12000);
         b.pop();
 
-        b.comment("Ender Relays: generated drop points, one in and one out, no screen.").push("relay");
+        b.comment("Ender Relays: generated drop points, one in and one out, no screen at the Relay.").push("relay");
         RELAY_COMMUNAL = b.comment("Relays inside a living domain share one communal pool (NO: every Relay is personal): PRESET (yes on private servers), YES or NO.")
                 .defineEnum("communal", Choice.PRESET);
-        RELAY_COMMUNAL_STACKS = b.comment("Stacks a domain's communal pool holds.").defineInRange("communalStacks", 27, 1, 27);
+        RELAY_COMMUNAL_ITEMS = b.comment("Items a domain's communal Relay store holds, all kinds together (a Relay stores items, not stacks).").defineInRange("communalItems", 1728, 1, 1000000);
+        RELAY_PERSONAL_ITEMS = b.comment("Items a player's own Relay store holds (the Relay panel beside their ender chest shows it).").defineInRange("personalItems", 1728, 1, 1000000);
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
         RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
-        BUNDLE_STACKS = b.comment("The Ender Bundle starts a new stack in its owner's personal pool (their ender chest) only while it holds fewer than this many stacks; it can always top up the latest and take out.")
-                .defineInRange("bundleStacks", 18, 1, 27);
+        BUNDLE_STACKS = b.comment("The Ender Bundle puts items into its owner's own Relay store only while it holds fewer than this many; it can always take out.")
+                .defineInRange("bundleItems", 1152, 1, 1000000);
         BUNDLE_COOLDOWN = b.comment("Ticks between two uses of an Ender Bundle.").defineInRange("bundleCooldownTicks", 10, 0, 1200);
         b.pop();
 
@@ -996,10 +997,11 @@ public final class EndOverhaulConfig {
     public static int hollowWitnessRange() { return safe(HOLLOW_WITNESS, 32); }
     public static double hollowDriftSpeed() { return safeD(HOLLOW_DRIFT, 0.04); }
     public static double hollowFollowSpeed() { return safeD(HOLLOW_FOLLOW, 0.12); }
-    public static int bundleStacks() { return safe(BUNDLE_STACKS, 18); }
+    public static int bundleItems() { return safe(BUNDLE_STACKS, 1152); }
     public static int bundleCooldown() { return safe(BUNDLE_COOLDOWN, 10); }
     public static boolean relayCommunal() { return choice(RELAY_COMMUNAL); }
-    public static int relayCommunalStacks() { return safe(RELAY_COMMUNAL_STACKS, 27); }
+    public static int relayCommunalItems() { return safe(RELAY_COMMUNAL_ITEMS, 1728); }
+    public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }

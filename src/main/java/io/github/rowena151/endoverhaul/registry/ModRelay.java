@@ -32,10 +32,10 @@ public final class ModRelay {
     public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
 
-    /** The deposit order of a player's personal pool (their ender chest), kept through death like the chest. */
-    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<java.util.List<Integer>>> PERSONAL_ORDER =
-            ATTACHMENTS.register("relay_order", () -> net.neoforged.neoforge.attachment.AttachmentType.<java.util.List<Integer>>builder(() -> new java.util.ArrayList<>())
-                    .serialize(com.mojang.serialization.Codec.INT.listOf().xmap(java.util.ArrayList::new, l -> l)).copyOnDeath().build());
+    /** A player's own Relay store, kept through death like the ender chest. */
+    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<io.github.rowena151.endoverhaul.relay.RelayStore>> PERSONAL_STORE =
+            ATTACHMENTS.register("relay_store", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.relay.RelayStore())
+                    .serialize(io.github.rowena151.endoverhaul.relay.RelayStore.CODEC).copyOnDeath().build());
 
     /** Generated, never crafted: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
@@ -60,6 +60,7 @@ public final class ModRelay {
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
         EnderRelays.register();
+        io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ENDER_BUNDLE.get());
         });

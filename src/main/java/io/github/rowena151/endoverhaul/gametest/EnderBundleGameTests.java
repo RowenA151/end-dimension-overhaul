@@ -3,7 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
-import io.github.rowena151.endoverhaul.relay.RelayPool;
+import io.github.rowena151.endoverhaul.relay.EnderRelays;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -19,61 +19,54 @@ public class EnderBundleGameTests {
     public static void anEnderBundlePutsTheOtherHandIntoYourEnderChestAndTakesTheLatestBack(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative hands over only into an empty hand
-        var chest = p.getEnderChestInventory();
-        chest.clearContent();
-        p.getData(ModRelay.PERSONAL_ORDER).clear();
+        var chest = EnderRelays.personal(p);
+        chest.clear();
         p.getInventory().clearContent();
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRelay.ENDER_BUNDLE.get()));
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND, 4));
         p.setShiftKeyDown(true);
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
         h.assertTrue(p.getOffhandItem().isEmpty(), "the other hand's stack stayed");
-        h.assertTrue(RelayPool.used(chest, 27) == 1, "the diamonds did not reach the ender chest");
+        h.assertTrue(chest.total() == 4 && p.getEnderChestInventory().isEmpty(), "the diamonds did not reach the Relay store");
         h.assertTrue(EndOverhaulConfig.bundleCooldown() == 0 || p.getCooldowns().isOnCooldown(ModRelay.ENDER_BUNDLE.get()), "no cooldown after a use");
         p.getCooldowns().removeCooldown(ModRelay.ENDER_BUNDLE.get());
         p.setShiftKeyDown(false);
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
         h.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 4, "the diamonds did not come back to the pack");
         h.assertTrue(p.getMainHandItem().is(ModRelay.ENDER_BUNDLE.get()), "the bundle left the hand");
-        h.assertTrue(chest.isEmpty(), "the ender chest kept a copy");
+        h.assertTrue(chest.isEmpty(), "the store kept a copy");
         h.succeed();
     }
 
     @GameTest(template = "empty5")
-    public static void anEnderBundleStartsNoStackPastItsCapacityButStillTopsUpAndTakes(GameTestHelper h) {
+    public static void anEnderBundleStopsAtItsCapacityButStillTakes(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative hands over only into an empty hand
-        var chest = p.getEnderChestInventory();
-        chest.clearContent();
-        var order = p.getData(ModRelay.PERSONAL_ORDER);
-        order.clear();
-        int cap = EndOverhaulConfig.bundleStacks();
-        for (int i = 0; i < cap - 1; i++) chest.setItem(i, new ItemStack(Items.STONE)); // put there by hand
+        var store = EnderRelays.personal(p);
+        store.clear();
+        int cap = Math.min(EndOverhaulConfig.bundleItems(), EndOverhaulConfig.relayPersonalItems());
+        store.deposit(new ItemStack(Items.STONE, 1), Long.MAX_VALUE);
+        while (store.total() < cap - 5) store.deposit(new ItemStack(Items.STONE, (int) Math.min(64, cap - 5 - store.total())), Long.MAX_VALUE);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, 10));
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModRelay.ENDER_BUNDLE.get()));
         p.setShiftKeyDown(true);
         p.gameMode.useItem(p, h.getLevel(), p.getOffhandItem(), InteractionHand.OFF_HAND);
-        h.assertTrue(p.getMainHandItem().isEmpty() && RelayPool.used(chest, 27) == cap, "the last stack below capacity was refused");
+        h.assertTrue(p.getMainHandItem().getCount() == 5 && store.total() == cap, "the bundle did not fill the store to its cap: " + store.total());
         p.getCooldowns().removeCooldown(ModRelay.ENDER_BUNDLE.get());
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
         p.gameMode.useItem(p, h.getLevel(), p.getOffhandItem(), InteractionHand.OFF_HAND);
-        h.assertTrue(p.getMainHandItem().getCount() == 3 && RelayPool.used(chest, 27) == cap, "a full bundle started another stack");
+        h.assertTrue(p.getMainHandItem().getCount() == 5, "a full bundle took more");
         h.assertFalse(p.getCooldowns().isOnCooldown(ModRelay.ENDER_BUNDLE.get()), "a refused deposit started the cooldown");
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, 5));
-        p.gameMode.useItem(p, h.getLevel(), p.getOffhandItem(), InteractionHand.OFF_HAND);
-        h.assertTrue(p.getMainHandItem().isEmpty() && RelayPool.used(chest, 27) == cap, "a full bundle refused to top up the latest stack");
-        p.getCooldowns().removeCooldown(ModRelay.ENDER_BUNDLE.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         p.setShiftKeyDown(false);
         p.gameMode.useItem(p, h.getLevel(), p.getOffhandItem(), InteractionHand.OFF_HAND);
-        h.assertTrue(p.getMainHandItem().is(Items.EMERALD) && p.getMainHandItem().getCount() == 15, "the latest deposit did not come back first: " + p.getMainHandItem());
+        h.assertTrue(p.getMainHandItem().is(Items.EMERALD) && p.getMainHandItem().getCount() == 5, "the latest kind did not come back first: " + p.getMainHandItem());
         h.succeed();
     }
 
     @GameTest(template = "empty5")
     public static void aCreativePlayerTakesFromAnEnderBundleIntoTheEmptyOtherHand(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel(); // creative
-        p.getEnderChestInventory().clearContent();
-        p.getData(ModRelay.PERSONAL_ORDER).clear();
+        EnderRelays.personal(p).clear();
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRelay.ENDER_BUNDLE.get()));
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.GOLD_INGOT, 2));
         p.setShiftKeyDown(true);
@@ -82,7 +75,7 @@ public class EnderBundleGameTests {
         p.setShiftKeyDown(false);
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
         h.assertTrue(p.getOffhandItem().is(Items.GOLD_INGOT) && p.getOffhandItem().getCount() == 2, "creative retrieve did not reach the empty hand: " + p.getOffhandItem());
-        h.assertTrue(p.getEnderChestInventory().isEmpty(), "the ender chest kept a copy");
+        h.assertTrue(EnderRelays.personal(p).isEmpty(), "the store kept a copy");
         h.succeed();
     }
 
