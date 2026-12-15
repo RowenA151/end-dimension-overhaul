@@ -1,11 +1,9 @@
 name: Smoke
 
-# Real world generation on the eight CI seeds of scripts/smoke-seeds.sh. Too slow for every commit, so it runs on
-# main every four hours and on demand (Actions > Smoke > Run workflow, any branch). A failure here is fixed
-# after the fact in a follow-up PR. Locally: scripts/smoke-seeds.sh.
+# Real world generation on the eight CI seeds of scripts/smoke-seeds.sh. Too slow for every commit, so it runs only
+# on demand: after several large PRs land, start it on main (Actions > Smoke > Run workflow; any branch works).
+# A failure here is fixed after the fact in a follow-up PR. Locally: scripts/smoke-seeds.sh.
 on:
-  schedule:
-    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 concurrency:

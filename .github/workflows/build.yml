@@ -1,7 +1,7 @@
 name: Build
 
 # Per-commit check, kept to about a minute: compile, unit tests and game tests in one job. The slow smoke test
-# (real world generation on eight seeds) runs on main on a schedule instead: see smoke.yml.
+# (real world generation on eight seeds) runs on demand instead: see smoke.yml.
 # One run per pushed commit: PRs show the checks of their head commit, so there is no separate pull_request run.
 # A newer push to a branch cancels the older, superseded run; main runs every merge to the end (it writes the
 # Gradle cache). Branches are tested as pushed, not merged with main: rebase on main before merging.
