@@ -44,6 +44,8 @@ public final class EndInfo {
             "chorus_fruit_on_a_stick",
             "domain_coral",
             "coral_dust",
+            "domain_coral_fan",
+            "bleached_domain_coral_fan",
             "stabilised_chorus_fruit",
             "potion_clump",
             "brewer_residue",
