@@ -39,7 +39,7 @@ Stepping through a Lattice Gate places the player in a dark void with constellat
 
 Implementation: the player does not move. They are parked at a fixed point in a tiny void dimension; a virtual position in a data attachment drives a skybox of constellations, and the player is teleported once on arrival. The 8× scale is a constant in the math, other travelers are not rendered, and the view can be reworked without touching travel. Each gate maps to a far-spaced virtual coordinate (End X × 8, Z × 8).
 
-The Lattice is the macro layer. 200,000 Overworld blocks is 1,600,000 End blocks, about 26 minutes in the Lattice; with Spatial Anchoring it is 200,000 End blocks, about 3 minutes, arriving at the true coordinates. That 8× gain is why the potion exists.
+The Lattice is the macro layer. 200,000 Overworld blocks is 1,600,000 End blocks, about 26 minutes in the Lattice; with Spatial Anchoring it is 200,000 End blocks, about 3 minutes, arriving at the true coordinates. That 8× gain is why the potion exists. (Since the 2026-12-15 playtest, Lattice travel cruises: any trip takes seconds, so the potion's worth is arriving at the true coordinates rather than time saved.)
 
 ## Dead Lattice
 
