@@ -7,5 +7,5 @@ Republish it with every file in this folder, `creatures/` included.
 - `world.js`: three.js r128 scenes, plus the creature-model viewer (`SC.mob`, scene ids `mob:<id>`).
 - `creatures/`: the mod's GeckoLib creature models, animations and textures, converted for the viewer.
   Regenerate with `python3 scripts/book-creatures.py <src> book/creatures`, where `<src>` has one folder per
-  creature id holding its `.geo.json`, `.animation.json` and texture `.png` (from `src/main/resources/assets/endoverhaul`
-  or the `assets/<creature>` branches).
+  creature id (e.g. `threshold-keeper/`) holding its `.geo.json`, `.animation.json` and one texture `.png`. The mod keeps
+  these under `geo/`, `animations/` and `textures/entity/`, so copy each creature's three files into its own folder first.
