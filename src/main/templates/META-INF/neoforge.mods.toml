@@ -107,6 +107,9 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # Optional: cutting-board recipes for the chorus wood set, Chorus Bales and Domain Coral.
 [[dependencies.${mod_id}]]
     modId="farmersdelight"
+# Optional: saw, millstone and crushing-wheel recipes for the chorus wood set, Domain Coral and Chorus Bales.
+[[dependencies.${mod_id}]]
+    modId="create"
     type="optional"
     versionRange="[0,)"
     ordering="NONE"
