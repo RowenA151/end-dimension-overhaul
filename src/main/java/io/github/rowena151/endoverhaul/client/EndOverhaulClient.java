@@ -133,6 +133,7 @@ public final class EndOverhaulClient {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
         GroveFog.register();
+        StormFog.register();
         GroveAmbience.register();
         EndMusic.register();
         SkyRenderer.register();
