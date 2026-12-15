@@ -224,17 +224,25 @@ Rowen noted that structures have vaults but no keys. The code (2026-12-15) shows
 | Domain End City vaults (every city chest) | Live domains | **Shulker Shell** | Nothing says a shell is the key. Shulkers drop a shell half the time (plus Looting), and the vaults give some shells back, but a big city has more vaults than its shulkers give keys, and every shell used is one not spent on a shulker box or a Rift Gate |
 | Cracked Vault | Decaying cities, Dead Lattice rooms | None: opens by hand | Looks like a locked vault, so players assume it needs a key |
 
-So the real gap is the Domain End City. docs/10 already allows a vault to be "opened by structure completion", and Rowen asked for something like a trial chamber, so the fix is a city miniboss that hands out the keys.
+So the real gap is the Domain End City. docs/10 already allows a vault to be "opened by structure completion", but nothing in the code does that yet. Rowen asked for it (2026-12-15): a vault that opens once you've killed the mobs around it. That becomes the fix, with a miniboss on top for the city's best vault.
+
+### Guarded Vault (clear the guards, the vault opens)
+- **What:** a new vault block on vanilla vault art, with chains across its face while sealed. When it generates, it records the hostile mobs placed near it (in a city, the shulkers in its room). While any of them lives, it stays sealed and a right-click only rattles the chains.
+- **Opening:** when the last guard dies, the chains fall and it opens: once for each player, by hand, ejecting its loot like a vault. No key and no screen. It stays open after that, so a second player, or one who comes later, gets their roll too.
+- **Guards that leave:** a guard that sheds into a Shellless Shulker still counts as a guard. One that's gone some other way, unloaded or despawned, stops counting, so a vault can never stay sealed for good.
+- **Where:** every Domain End City vault, in place of the Shulker Shell lock, so shells go back to shulker boxes and Rift Gates. The same block suits any later structure with guards: Dead Lattice rooms, End caves, ruins.
+- **Code-ready:** this one is small and sits on the vault and Cracked Vault code already built. It's queued with the build thread.
 
 ### The Custodian (city miniboss)
 - **What:** a construct of purpur and shulker shell, built by the First as part of their last work, like the city itself. The End's counterpart to the Overworld's Threshold Keeper. Not a dragon and not a shulker.
-- **Where:** one per Domain City, on the roof of the city's tallest tower (every city has one; ships don't come with every city).
+- **Where:** one per Domain City, on the roof of the city's tallest tower (every city has one; ships don't come with every city), beside the city's **top vault**: a Guarded Vault whose only guard is the Custodian.
 - **Look:** a tall, narrow figure whose torso is a stack of four shulker shells that open and close. Purpur limbs, end rods for fingers, no head; a slow-turning shulker eye in the top shell.
 - **Fight:** two phases. Shells open to fire levitation bullets in bursts, then close while it walks and slams. At half health two shells break off and become shulkers that guard it; the rest open wide. A levitation hit on a tower roof high over the void is the danger.
-- **Trial-chamber rules:** like a trial spawner, it answers each player once. A player who hasn't beaten this city's Custodian finds it re-formed on their arrival, after a cooldown of a few in-game days (config), so a second player, or one who comes later, gets their own fight. It never re-forms for someone who already beat it.
-- **Reward:** each player who beats it gets **Spire Keys**, one for each vault in the city (counted when the city generates and saved with it), plus a guaranteed Void Enchantment on their first win. A Spire Key is a new key item like the Trial Key, with a one-line tooltip: "Opens a vault in a living End City." Domain City vaults take it instead of a Shulker Shell, so shells go back to shulker boxes and Rift Gates.
-- **When a domain dies:** runtime city decay (built) turns a decayed city's vanilla vaults into Cracked Vaults that open by hand, and the Custodian crumbles. No vault is ever left locked with no key in the world.
+- **Trial-chamber rules:** like a trial spawner, it answers each player once. A player who hasn't beaten this city's Custodian finds it re-formed on their arrival, after a cooldown of a few in-game days (config), so everyone gets their own fight. It never re-forms for someone who already beat it.
+- **Reward:** the top vault, with the city's best table, and a guaranteed Void Enchantment on each player's first win.
+- **When a domain dies:** runtime city decay (built) turns a decayed city's vaults into Cracked Vaults that open by hand, and the Custodian crumbles. No vault is ever left sealed with no way in.
 - **Decaying cities:** no Custodian. Cracked Vaults get a visible broken lock (the front panel hanging open) so nobody hunts for a key.
+- **No new key item.** An earlier draft had Spire Keys; the Guarded Vault does the job with less.
 - **Not recommended:** a separate trial-chamber structure for keys. A key from one structure that opens another is a fetch chore, and the city already has a story to tell.
 
 ## The First: roles
@@ -321,7 +329,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Overcharge (proposed gear progression), Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Spire Keys, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Overcharge (proposed gear progression), Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -333,7 +341,7 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
 5. **Pools:** Tear Cube, then Tear Frog with the three Void Froglights.
-6. **Keys:** the Custodian and Spire Keys, with decayed cities' vaults turning Cracked.
+6. **Vaults:** the Guarded Vault in Domain Cities (code-ready, with the build thread), then the Custodian and the top vault.
 7. **First roles.**
 8. **Caves and the Seam Crawler**, after the island generator work.
 9. **Overcharge** at spent Void Altars, if Rowen picks option A.
@@ -343,7 +351,7 @@ Each step is its own PR with game tests for each behaviour, a client screenshot 
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Custodian, and the Spire Key. Jade also shows a First's role.
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Custodian, and the Guarded Vault (what it's waiting on). Jade also shows a First's role.
 - **Jade:** Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
 - **Creative tab:** everything goes in the mod's tab, grouped by biome.
 - **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
