@@ -33,6 +33,8 @@ public final class Breath {
     private Breath() {}
 
     public static final String TAG = "endoverhaul_breath";
+    /** Also carried by the breath storm's clouds, so the storm (and its fog) knows when they are all gone. */
+    public static final String STORM_TAG = "endoverhaul_breath_storm";
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
@@ -95,6 +97,27 @@ public final class Breath {
     }
 
     /**
+     * A cloud the dragon leaves on the ground under End block (x, z) as it flies over its domain, so its routes thicken
+     * with breath; none where {@code cap} breath clouds already hang within {@code capRadius}, over the void or water,
+     * or in an unloaded chunk.
+     */
+    public static AreaEffectCloud trail(ServerLevel level, int x, int z, double capRadius, int cap) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return null;
+        if (nearby(level, new BlockPos(x, 0, z), capRadius).size() >= cap) return null;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        if (y <= level.getMinBuildHeight() + 5 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return null;
+        AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);
+        cloud.setParticle(ParticleTypes.DRAGON_BREATH);
+        cloud.setRadius(2.5F);
+        cloud.setRadiusPerTick(0.0F);
+        cloud.setWaitTime(0);
+        cloud.setDuration(EndOverhaulConfig.breathDuration());
+        cloud.addTag(TAG);
+        level.addFreshEntity(cloud);
+        return cloud;
+    }
+
+    /**
      * The breath storm: when a dragon dies, the Roost's atmosphere collapses onto the Eyrie as {@code count} bottleable
      * clouds around {@code center} that hang for {@code duration} ticks.
      */
@@ -114,10 +137,18 @@ public final class Breath {
             cloud.setWaitTime(0);
             cloud.setDuration(duration);
             cloud.addTag(TAG);
+            cloud.addTag(STORM_TAG);
             level.addFreshEntity(cloud);
             made++;
         }
         return made;
+    }
+
+    /** The breath storm's clouds still hanging within {@code r} (horizontally) of {@code center}. */
+    public static int stormClouds(ServerLevel level, BlockPos center, double r) {
+        AABB box = new AABB(center.getX() - r, level.getMinBuildHeight(), center.getZ() - r, center.getX() + r + 1, level.getMaxBuildHeight(),
+                center.getZ() + r + 1);
+        return level.getEntitiesOfClass(AreaEffectCloud.class, box, c -> c.isAlive() && c.getTags().contains(STORM_TAG)).size();
     }
 
     public static List<AreaEffectCloud> nearby(ServerLevel level, BlockPos at, double r) {

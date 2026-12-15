@@ -1,0 +1,131 @@
+package io.github.rowena151.endoverhaul.entity;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Destabilisation;
+import io.github.rowena151.endoverhaul.registry.ModWyrms;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.EventHooks;
+
+/**
+ * A Wyrm Egg: laid by two Wyrms in the crown of a large chorus tree in an old domain ({@link WyrmNests}). It cracks in
+ * three stages over {@code wyrmEggs.hatchTicks}, counted only while it lies in the End in a living domain or a Heart's
+ * zone, then hatches one or two hatchling Wyrms that coil round the tree. Breaking it gives nothing; Silk Touch moves it
+ * (its loot table), but a moved egg still hatches only there.
+ */
+public class WyrmEggBlock extends Block {
+    public static final MapCodec<WyrmEggBlock> CODEC = simpleCodec(WyrmEggBlock::new);
+    public static final IntegerProperty HATCH = BlockStateProperties.HATCH;
+    public static final int MAX_HATCH = 2;
+    private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 2.0, 15.0, 16.0, 14.0);
+
+    public WyrmEggBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(HATCH, 0));
+    }
+
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(HATCH);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPE;
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
+    }
+
+    /** Ticks between one crack and the next. */
+    static int stage() {
+        return Math.max(1, EndOverhaulConfig.wyrmEggHatchTicks() / (MAX_HATCH + 1));
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (!level.isClientSide) level.scheduleTick(pos, this, stage());
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!advance(level, pos)) level.scheduleTick(pos, this, stage()); // no breath here: it waits, cold
+    }
+
+    /**
+     * Whether an egg at {@code pos} can grow: it lies in the End, in a living domain or a Heart's zone. A Heart counts
+     * in its own level, so without the End check an egg would hatch beside a Heart in the Overworld. The superflat
+     * game-test world stands in for the End there (as in {@link WyrmNests#oldLivingDomain}).
+     */
+    public static boolean warm(ServerLevel level, BlockPos pos) {
+        if (level.dimension() == Level.END) return BreathGrazer.nourishing(level, Vec3.atCenterOf(pos));
+        return level.getServer() instanceof net.minecraft.gametest.framework.GameTestServer && Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos));
+    }
+
+    /** One stage on, if the egg is warm: a crack, or at the last stage the hatching. False if it stayed cold. Public for tests. */
+    public static boolean advance(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof WyrmEggBlock) || !warm(level, pos)) return false;
+        int h = state.getValue(HATCH);
+        if (h < MAX_HATCH) {
+            level.playSound(null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);
+            level.setBlock(pos, state.setValue(HATCH, h + 1), Block.UPDATE_CLIENTS); // onPlace schedules the next stage
+        } else hatch(level, pos);
+        return true;
+    }
+
+    /**
+     * Hatches the egg at once: hatchlings whose home is the egg's place in the crown, each where it has room and through
+     * the finalize event (as Crawler Sacs do), so other mods and datapacks can adjust or cancel one. Returns them.
+     */
+    public static List<Wyrm> hatch(ServerLevel level, BlockPos pos) {
+        List<Wyrm> out = new ArrayList<>();
+        level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);
+        level.levelEvent(2001, pos, Block.getId(level.getBlockState(pos)));
+        level.removeBlock(pos, false);
+        int lo = EndOverhaulConfig.wyrmEggHatchMin(), hi = EndOverhaulConfig.wyrmEggHatchMax();
+        int n = lo + level.random.nextInt(hi - lo + 1);
+        Vec3 c = Vec3.atCenterOf(pos);
+        for (int i = 0; i < n; i++) {
+            Wyrm w = ModWyrms.WYRM.get().create(level);
+            if (w == null) break;
+            w.setHatchling(true, pos);
+            float yaw = level.random.nextFloat() * 360.0F;
+            w.moveTo(c.x + (level.random.nextDouble() - 0.5), c.y, c.z + (level.random.nextDouble() - 0.5), yaw, 0.0F);
+            if (!level.noCollision(w)) {
+                w.moveTo(c.x, pos.getY(), c.z, yaw, 0.0F); // the egg's own block, which is open now
+                if (!level.noCollision(w)) continue;
+            }
+            EventHooks.finalizeMobSpawn(w, level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null);
+            if (w.isSpawnCancelled()) continue;
+            if (level.addFreshEntity(w)) out.add(w);
+        }
+        return out;
+    }
+}
