@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.city;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
@@ -27,18 +28,26 @@ public class CityDecayProcessor extends StructureProcessor {
             Codec.floatRange(0, 1).fieldOf("lights_lost").forGetter(p -> p.lightsLost),
             Codec.floatRange(0, 1).optionalFieldOf("rubble", 0f).forGetter(p -> p.rubble),
             Codec.floatRange(0, 1).optionalFieldOf("tear_pools", 0f).forGetter(p -> p.tearPools),
-            Codec.BOOL.optionalFieldOf("amethyst", false).forGetter(p -> p.amethyst)).apply(i, CityDecayProcessor::new));
+            Codec.BOOL.optionalFieldOf("amethyst", false).forGetter(p -> p.amethyst),
+            Codec.floatRange(0, 1).optionalFieldOf("first", 0f).forGetter(p -> p.first)).apply(i, CityDecayProcessor::new));
 
     private final long seed;
     private final float crumble, holes, trimHoles, lightsLost, rubble, tearPools;
     /** A living domain's city, dressed in amethyst: pillars of amethyst, purple glass. */
     private final boolean amethyst;
+    /** Share of 4-block patches First architecture has grown over ({@link FirstGrowth}). */
+    private final float first;
 
     public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools) {
         this(seed, crumble, holes, trimHoles, lightsLost, rubble, tearPools, false);
     }
 
     public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools, boolean amethyst) {
+        this(seed, crumble, holes, trimHoles, lightsLost, rubble, tearPools, amethyst, 0f);
+    }
+
+    public CityDecayProcessor(long seed, float crumble, float holes, float trimHoles, float lightsLost, float rubble, float tearPools, boolean amethyst, float first) {
+        this.first = first;
         this.amethyst = amethyst;
         this.tearPools = tearPools;
         this.seed = seed;
@@ -76,7 +85,8 @@ public class CityDecayProcessor extends StructureProcessor {
 
     /** What rubble can lie on: a city floor still standing. */
     private static boolean floor(BlockState s) {
-        return s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_STONE_BRICKS) || s.is(ModCities.CRUMBLED_PURPUR.get());
+        return s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_STONE_BRICKS) || s.is(ModCities.CRUMBLED_PURPUR.get())
+                || FirstGrowth.stone(s);
     }
 
     /**
@@ -88,7 +98,7 @@ public class CityDecayProcessor extends StructureProcessor {
     public java.util.List<StructureTemplate.StructureBlockInfo> finalizeProcessing(net.minecraft.world.level.ServerLevelAccessor level, BlockPos offset,
             BlockPos pos, java.util.List<StructureTemplate.StructureBlockInfo> original, java.util.List<StructureTemplate.StructureBlockInfo> processed,
             StructurePlaceSettings settings) {
-        if (rubble <= 0 && tearPools <= 0) return processed;
+        if (rubble <= 0 && tearPools <= 0 && first <= 0) return processed;
         java.util.Set<BlockPos> floors = new java.util.HashSet<>(), open = new java.util.HashSet<>();
         for (var b : processed) {
             if (floor(b.state())) floors.add(b.pos());
@@ -106,10 +116,13 @@ public class CityDecayProcessor extends StructureProcessor {
                 pooled.add(at);
             } else if (rubble > 0 && b.state().isAir() && floors.contains(at.below()) && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 4) < rubble)
                 out.add(new StructureTemplate.StructureBlockInfo(at, heap, null));
+            else if (b.state().isAir() && floors.contains(at.below()) && FirstGrowth.patch(seed, at.getX(), at.getY() - 1, at.getZ(), first)
+                    && FirstGrowth.vein(seed, at.getX(), at.getY(), at.getZ(), EndOverhaulConfig.cityFirstVeins()) instanceof BlockState v)
+                out.add(new StructureTemplate.StructureBlockInfo(at, v, null)); // the First walked here
             else out.add(b);
         }
-        // Rubble never sits on a pool.
-        if (!pooled.isEmpty()) out.replaceAll(b -> b.state() == heap && pooled.contains(b.pos().below())
+        // Rubble and veins never sit on a pool.
+        if (!pooled.isEmpty()) out.replaceAll(b -> (b.state() == heap || b.state().is(Blocks.SCULK_VEIN)) && pooled.contains(b.pos().below())
                 ? new StructureTemplate.StructureBlockInfo(b.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), null) : b);
         return out;
     }
@@ -130,6 +143,11 @@ public class CityDecayProcessor extends StructureProcessor {
             if (s.is(Blocks.MAGENTA_STAINED_GLASS)) return new StructureTemplate.StructureBlockInfo(at, Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), null);
             if (s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)) return new StructureTemplate.StructureBlockInfo(at,
                     Blocks.PURPLE_STAINED_GLASS_PANE.withPropertiesOf(s), null);
+        }
+        // First architecture has grown over whole patches: what they built stands, with no holes in it.
+        if (FirstGrowth.patch(seed, at.getX(), at.getY(), at.getZ(), first)) {
+            BlockState grown = FirstGrowth.over(s, seed, at.getX(), at.getY(), at.getZ(), EndOverhaulConfig.cityFirstObsidian(), EndOverhaulConfig.cityFirstCrying());
+            if (grown != null) return new StructureTemplate.StructureBlockInfo(at, grown, null);
         }
         if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR)) {
             if (r < holes) return air(current);
