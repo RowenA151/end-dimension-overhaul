@@ -69,6 +69,21 @@ public class DimensionalTearBlock extends Block {
         return Shapes.empty();
     }
 
+    /** Given one half of a pair inside a frame, a tear opens into a fixed pocket portal (see TearFraming). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!TearFraming.opens(stack)) return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // Answered the same on both sides (the frame check only reads blocks); FAIL also keeps the gate from placing itself.
+        if (!player.mayBuild() || !TearFraming.canOpen(level, pos)) {
+            if (!level.isClientSide && player.mayBuild())
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.tear.unframed"), true);
+            return net.minecraft.world.ItemInteractionResult.FAIL;
+        }
+        if (level instanceof ServerLevel sl && TearFraming.open(sl, pos) && !player.getAbilities().instabuild) stack.shrink(1);
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel sl) || !(entity instanceof ServerPlayer p) || p.isSpectator()) return;

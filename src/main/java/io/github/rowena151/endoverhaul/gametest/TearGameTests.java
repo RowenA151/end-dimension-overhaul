@@ -91,4 +91,57 @@ public class TearGameTests {
         h.getLevel().getEntitiesOfClass(VoidMote.class, new AABB(near).inflate(40)).forEach(VoidMote::discard);
         h.succeed();
     }
+
+    /** A 2-tall tear framed in Crying Obsidian (an X tear: frame to its east and west, and under and over it). */
+    private static void framedTear(GameTestHelper h, boolean leaveGap) {
+        for (int y = 2; y <= 3; y++) {
+            h.setBlock(new BlockPos(2, y, 2), ModTear.DIMENSIONAL_TEAR.get());
+            h.setBlock(new BlockPos(1, y, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+            if (!(leaveGap && y == 3)) h.setBlock(new BlockPos(3, y, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+        }
+        for (int x = 1; x <= 3; x++) {
+            h.setBlock(new BlockPos(x, 1, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+            h.setBlock(new BlockPos(x, 4, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+        }
+    }
+
+    @GameTest(template = "empty5", batch = "tear")
+    public static void aFramedTearGivenARiftGateOpensIntoAPocketPortal(GameTestHelper h) {
+        framedTear(h, false);
+        @SuppressWarnings("removal")
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get()));
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        for (int y = 2; y <= 3; y++)
+            h.assertBlockPresent(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), new BlockPos(2, y, 2));
+        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 2)).getValue(io.github.rowena151.endoverhaul.block.DeadPortalBlock.AXIS) == net.minecraft.core.Direction.Axis.X,
+                "the portal turned across the tear");
+        h.assertTrue(p.getMainHandItem().isEmpty(), "opening did not take the gate");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(6)).isEmpty()
+                && h.getBlockState(new BlockPos(2, 1, 1)).isAir(), "the gate placed itself as well");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "tear")
+    public static void aTearWithAGapInItsFrameStaysATear(GameTestHelper h) {
+        framedTear(h, true);
+        @SuppressWarnings("removal")
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get()));
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
+        h.assertTrue(p.getMainHandItem().getCount() == 1, "a failed opening took the gate");
+        // A Broken gate is half of a live pair: refused even with a whole frame.
+        h.setBlock(new BlockPos(3, 3, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.BROKEN_RIFT_GATE.get()));
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
+        h.succeed();
+    }
 }
