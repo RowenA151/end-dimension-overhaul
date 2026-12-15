@@ -79,7 +79,7 @@ public final class EndOverhaulConfig {
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
-    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
@@ -621,6 +621,10 @@ public final class EndOverhaulConfig {
         DRIFTER_RANGE = b.comment("Blocks around a player where Drifters are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 48, 16, 128);
         DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
+        DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
+        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); 1.0 clears about 6 blocks.").defineInRange("leapPower", 1.0, 0.0, 3.0);
+        DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap.").defineInRange("leapForward", 0.9, 0.0, 3.0);
+        DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -1190,6 +1194,10 @@ public final class EndOverhaulConfig {
     public static int drifterRange() { return safe(DRIFTER_RANGE, 48); }
     public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
+    public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
+    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
+    public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
+    public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
     public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }

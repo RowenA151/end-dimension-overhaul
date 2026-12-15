@@ -49,17 +49,18 @@ public class DrifterGameTests {
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void aDrifterFloatsAtTheTearsSurface(GameTestHelper h) {
         pool(h);
-        VoidDrifter d = drifter(h, true, 1.2); // with its AI: a NoAI mob does not move at all
+        // A small one: a large Drifter (4 blocks wide) does not fit this 3 by 3 pool. Same float code, its own draft.
+        VoidDrifter d = drifter(h, false, 1.2); // with its AI: a NoAI mob does not move at all
         h.succeedWhen(() -> {
             double surface = d.tearsSurface();
             h.assertTrue(!Double.isNaN(surface), "the Drifter is off the tears");
-            h.assertTrue(Math.abs(d.getY() - (surface - 0.35)) < 0.2, "a large Drifter sits at " + d.getY() + ", the surface is " + surface);
+            h.assertTrue(Math.abs(d.getY() - (surface - 1.2)) < 0.2, "a small Drifter sits at " + d.getY() + ", the surface is " + surface);
             d.discard();
         });
     }
 
     @GameTest(template = "empty5")
-    public static void aLargeDrifterIsRiddenAndSteeredWithChorusOnAStick(GameTestHelper h) {
+    public static void aLargeDrifterIsRiddenLikeAHorseAndUrgedOnWithChorusOnAStick(GameTestHelper h) {
         pool(h);
         VoidDrifter d = drifter(h, true, 3.5);
         d.setNoAi(true);
@@ -67,15 +68,45 @@ public class DrifterGameTests {
         p.moveTo(d.position().add(0, 1, 0));
         p.interactOn(d, InteractionHand.MAIN_HAND);
         h.assertTrue(p.getVehicle() == d, "an empty hand did not mount the large Drifter");
-        h.assertTrue(d.getControllingPassenger() == null, "a rider steers without Chorus Fruit on a Stick");
+        h.assertTrue(d.getControllingPassenger() == p, "the rider does not steer with an empty hand");
+        h.assertTrue(d.canSprint(), "a rider cannot sprint on a large Drifter");
+        h.assertTrue(d.canJump(), "a large Drifter in the tears cannot leap");
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModDrifters.CHORUS_FRUIT_ON_A_STICK.get()));
-        h.assertTrue(d.getControllingPassenger() == p, "Chorus Fruit on a Stick does not steer");
         ItemStack stick = p.getMainHandItem();
         ModDrifters.CHORUS_FRUIT_ON_A_STICK.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         h.assertTrue(stick.getDamageValue() == 1, "urging it on cost " + stick.getDamageValue() + " durability, not 1");
         h.assertFalse(d.boost(), "a Drifter boosted while already boosting");
         p.stopRiding();
         h.assertTrue(d.isPersistenceRequired(), "a ridden Drifter is still ethereal");
+        d.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 60)
+    public static void aLeapThatComesDownOverLandThrowsTheRiderAshore(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState());
+        VoidDrifter d = drifter(h, true, 2.0);
+        ServerPlayer p = survivor(h);
+        p.moveTo(d.position().add(0, 1, 0));
+        p.startRiding(d, true);
+        h.assertTrue(d.overLand(), "a Drifter standing on end stone is not over land");
+        d.handleStartJump(100); // what the rider's leap tells the server
+        h.succeedWhen(() -> {
+            h.assertTrue(p.getVehicle() == null, "the rider was not put off");
+            // The throw goes out the tick after the dismount (the dismount's teleport would wipe it).
+            h.assertTrue(p.getDeltaMovement().y > 0.3 && p.getDeltaMovement().horizontalDistance() > 0.3, "the rider was not thrown: " + p.getDeltaMovement());
+            h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "the thrown rider would take fall damage");
+            d.discard();
+        });
+    }
+
+    @GameTest(template = "empty5")
+    public static void aDrifterInTheTearsIsNotOverLand(GameTestHelper h) {
+        pool(h);
+        VoidDrifter d = drifter(h, true, 3.5);
+        d.setNoAi(true);
+        h.assertFalse(d.overLand(), "a Drifter in the tears counts as over land");
         d.discard();
         h.succeed();
     }
@@ -148,14 +179,14 @@ public class DrifterGameTests {
     public static void aSmallDrifterIsSmall(GameTestHelper h) {
         VoidDrifter small = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()), large = ModDrifters.VOID_DRIFTER.get().create(h.getLevel());
         large.setLarge(true);
-        h.assertTrue(small.getBbWidth() < 1.0F, "a small Drifter is " + small.getBbWidth() + " wide");
-        h.assertTrue(large.getBbWidth() > 1.5F, "a large Drifter is " + large.getBbWidth() + " wide");
+        h.assertTrue(small.getBbWidth() < 2.0F, "a small Drifter is " + small.getBbWidth() + " wide");
+        h.assertTrue(large.getBbWidth() > 3.0F, "a large Drifter is " + large.getBbWidth() + " wide");
         // Loaded from a save, too.
         var tag = new net.minecraft.nbt.CompoundTag();
         small.saveWithoutId(tag);
         VoidDrifter loaded = ModDrifters.VOID_DRIFTER.get().create(h.getLevel());
         loaded.load(tag);
-        h.assertTrue(loaded.getBbWidth() < 1.0F, "a reloaded small Drifter is " + loaded.getBbWidth() + " wide");
+        h.assertTrue(loaded.getBbWidth() < 2.0F, "a reloaded small Drifter is " + loaded.getBbWidth() + " wide");
         h.succeed();
     }
 
