@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
  * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
  * frog, the pale one).
  */
-public class TearCube extends Slime {
+public class TearCube extends Slime implements software.bernie.geckolib.animatable.GeoEntity {
     private int mergeCooldown;
 
     public TearCube(EntityType<? extends TearCube> type, Level level) {
@@ -60,6 +60,31 @@ public class TearCube extends Slime {
     @Override
     protected ParticleOptions getParticleType() {
         return ParticleTypes.PORTAL;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "tear_cube";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 2,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, isDeadOrDying() ? "death" : "idle"))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
     // ---- the tears: it sits on them, and comes up if it's pushed under ----
