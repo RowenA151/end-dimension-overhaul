@@ -202,4 +202,26 @@ public class DrifterGameTests {
         h.assertFalse(VoidDrifter.carries(calf), "a baby Drifter carries");
         h.succeed();
     }
+
+    /** Drifters gather under a Lith's shadow: one above steers a wild Drifter toward the point beneath it. */
+    @GameTest(template = "empty5")
+    public static void aDrifterSteersUnderAPassingLith(GameTestHelper h) {
+        pool(h);
+        VoidDrifter d = drifter(h, false, 1.5);
+        d.setNoAi(true);
+        h.assertFalse(d.followLithShadow(), "a Drifter followed a shadow with no Lith about");
+        var lith = io.github.rowena151.endoverhaul.registry.ModLith.LITH.get().create(h.getLevel());
+        net.minecraft.core.BlockPos above = h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2));
+        lith.moveTo(above.getX() + 20.5, above.getY() + 30, above.getZ() + 0.5); // 20 blocks east, high over the void
+        lith.setNoAi(true);
+        h.getLevel().addFreshEntity(lith);
+        boolean follows = d.followLithShadow();
+        float yaw = d.driftYaw();
+        lith.discard();
+        h.assertTrue(follows, "a Drifter ignored a Lith 20 blocks off");
+        // East is +x: yaw -90 in Minecraft's convention.
+        h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw + 90.0F)) < 15.0F, "the Drifter turned to " + yaw + ", not east toward the Lith");
+        d.discard();
+        h.succeed();
+    }
 }
