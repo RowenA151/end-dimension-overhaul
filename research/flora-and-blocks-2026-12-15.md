@@ -1,5 +1,7 @@
 # New flora and blocks for the End biomes
 
+> **Superseded** by [end-ecosystem-blocks-v2-2026-12-15.md](end-ecosystem-blocks-v2-2026-12-15.md), rewritten after Rowen's notes (every block needs a use).
+
 _Design writeup, 2026-12-15. Proposal only: nothing here is built or committed to the plan yet. Written against docs/11-biomes.md, docs/12-ecology.md, docs/13-lore.md, bestiary/ and the five biomes built in M6 (step 36–37)._
 
 Rowen's brief: "I still want it to look like the End but it can definitely have some added."
