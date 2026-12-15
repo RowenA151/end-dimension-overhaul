@@ -144,6 +144,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
+    private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
@@ -607,6 +608,7 @@ public final class EndOverhaulConfig {
         b.comment("The First and their wells (docs/07).").push("first");
         OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
         FIRST_SCULK_GROUND = b.comment("Of the sculk a First leaves, the share that turns End Stone to Sculk rather than a vein.").defineInRange("sculkGroundShare", 0.3, 0.0, 1.0);
+        SCULK_RECEDE = b.comment("Chance per random tick that a sculk vein inside a resummoned domain loses one face (the First Margin recedes; 1 = every tick).").defineInRange("sculkRecedeChance", 1.0, 0.0, 1.0);
         FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
         FIRST_FOLLOW_SPEED = b.comment("Speed multiplier as the body follows.").defineInRange("followSpeed", 2.4, 0.01, 10.0);
         FIRST_PHASE_RANGE = b.comment("A First hurt by a player phases up to this many blocks away.").defineInRange("phaseRange", 16, 2, 64);
@@ -1444,6 +1446,7 @@ public final class EndOverhaulConfig {
     public static double firstTrailChance() { return safeD(FIRST_TRAIL, 0.04); }
     public static int firstOfferRadius() { return safe(FIRST_OFFER_RADIUS, 24); }
     public static double firstSculkGroundShare() { return safeD(FIRST_SCULK_GROUND, 0.3); }
+    public static double sculkRecedeChance() { return safeD(SCULK_RECEDE, 1.0); }
     public static double firstReachSpeed() { return safeD(FIRST_REACH_SPEED, 0.3); }
     public static double firstFollowSpeed() { return safeD(FIRST_FOLLOW_SPEED, 2.4); }
     public static int firstPhaseRange() { return safe(FIRST_PHASE_RANGE, 16); }
