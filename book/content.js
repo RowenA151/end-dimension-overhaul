@@ -42,11 +42,11 @@ const pages = [
 <p class="lede">Rowen played the build on Dec 15, 2026. These are the changes that came out of it, and where each one stands.</p>
 ${tb(['Change','Status'],[
 ['<b>No more fight fog.</b> The dragon fight’s world fog is gone, and breath clouds show from 96 blocks away.',st('Built')],
-['<b>Grove haze lifts.</b> The Chorus Grove haze that covered every Eyrie stays near the ground and fades out 24 blocks up.',st('In progress')],
+['<b>Grove haze lifts.</b> The Chorus Grove haze that covered every Eyrie stays near the ground and fades out 24 blocks up.',st('Built')],
 ['<b>Fuller islands.</b> Small and ragged debris, stepping-stone islands from the Eyrie to each satellite, floating islets over the void.',st('Built')],
 ['<b>The Lattice in seconds.</b> Trips take seconds, not a minute (about 13 s to a typical gate), with hum, chime and crouch sound cues and no HUD. Hold crouch for 3 s to leave by the gate you came in.',st('Built')],
 ['<b>Clearer Lattice exit.</b> Making it easier to read which light is your way out and when the crouch exit is filling.',st('In progress')],
-['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('In progress')],
+['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('Built')],
 ['<b>Cities stay off the Eyrie.</b> Domain End Cities generate only near the domain’s outer edge, in an amethyst style.',st('In progress')],
 ['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
 ['<b>A full-size End portal</b> in the Eyrie arena.',st('Planned')],
@@ -679,7 +679,7 @@ ${ent('grazer','Breath Grazer','Creature · Passive','Built','Slow, mouth always
 ${ent('wyrm','Wyrm','Creature · Conditional','Built','Wingless lesser draconics drifting at mid-height. Too close and they puff breath and reposition. They shed scales that become Phantom Membrane.','Phantom Membrane on kill, which ends the renewable source.')}
 ${ent('shadow','Wyrm-shadow Phantom','Phantom variant · Hostile','Built','Shadows cast by Wyrms; no insomnia needed. Weaker swoops. Tamed cats keep them away.','Phantom Membrane, reduced.')}
 ${ent('shellless','Shellless Shulker','Shulker variant · Hostile','Built','What a shulker becomes when space stops being reliable. Faster, no levitation bullet. Decaying Cities will place them, beside shelled shulkers with cracked shells (in progress).','Cracked Shulker Shell; two make a whole one.')}
-${ent('dragon','Eyrie Dragon, one per cluster','New entity on the vanilla body · Boss','Built','One per Eyrie. Patrols and perches, thickens breath, roars at elytra, and rests curled on the Roost when alone (new animations in progress). Its death clears the domain and lights every link.','Heart, Head, Wings, 4–8 Scales, the Eyrie Vault.')}`},
+${ent('dragon','Eyrie Dragon, one per cluster','New entity on the vanilla body · Boss','Built','One per Eyrie. Patrols and perches, thickens breath, roars at elytra, and rests curled on the Roost when alone, with new flight and rest animations. Its death clears the domain and lights every link.','Heart, Head, Wings, 4–8 Scales, the Eyrie Vault.')}`},
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
 <h3>Overworld</h3>
@@ -749,7 +749,7 @@ mobPage('breath-grazer', 'Breath Grazer', 'Sphere 3 · Dragon Domain', 'Slow and
 mobPage('wyrm', 'Wyrm', 'Sphere 3 · Dragon Domain', 'A long wingless dragon with soft horns, cheek frills and a breath pouch in its throat. It puffs a <i>burst</i> of breath and can <i>shed</i> a back scale that floats away as Phantom Membrane.', 'https://claude.ai/artifact/XiPJsAUrGvKd6z3bZwMFzT'),
 mobPage('wyrm-shadow', 'Wyrm-shadow', 'Sphere 3 · Dragon Domain', 'The shadow a Wyrm casts, hunting on its own. It glides, circles and swoops, and recoils from a tamed cat.', 'https://claude.ai/artifact/13nQbynAxWtcSRbZfAXh3U'),
 mobPage('shellless-shulker', 'Shellless Shulker', 'Sphere 3 · Dragon Domain', 'A shulker that left its shell. The old lid opens as a biting mouth, and it can walk, leap and squeeze out of a cracked shell.', 'https://claude.ai/artifact/QixHV5agUnTQyU5LisLjs4'),
-mobPage('cluster-dragon', 'Cluster Dragon', 'Sphere 3 · Dragon Domain', 'The dragon of each Eyrie: void-black scales, purpur plates down the spine, shingle wings that fold like a cloak when it perches, and a glowing heart behind breastplates that open when a crystal heals it.', 'https://claude.ai/artifact/XcaLgsduCY9a2x27HoLVtz'),
+mobPage('cluster-dragon', 'Eyrie Dragon', 'Sphere 3 · Dragon Domain', 'The dragon of each Eyrie: void-black scales, purpur plates down the spine, shingle wings that fold in stages along its flanks, and a glowing heart behind breastplates that open when a crystal heals it. New in the mod: <i>bank left</i> and <i>right</i>, <i>fly lazy</i>, <i>soar</i>, the <i>charge windup</i> tell, and its rest: <i>lie down</i>, <i>rest curled</i> with its head under a wing, and <i>wake up</i>.', 'https://claude.ai/artifact/XcaLgsduCY9a2x27HoLVtz'),
 mobPage('threshold-keeper', 'Threshold Keeper', 'Overworld · Threshold Ruins', 'The satellite miniboss: end stone and chains, one Eye for a head. It pulls its chains, sweeps, goes <i>vulnerable</i> when a thrown Eye staggers it, and sinks into the floor when beaten.', 'https://claude.ai/artifact/PdjibmkEw2kAo4TAcrGyiw'),
 
 {ch:'lore', title:'Lore', html:`
