@@ -454,7 +454,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
-            String a = isDeadOrDying() ? "death" : isFeeding() ? "tend" : state.isMoving() ? (onClimbable() ? "climb" : "walk") : "idle";
+            String a = isDeadOrDying() ? "death" : isFeeding() ? "tend" : onClimbable() && !onGround() ? "climb" : state.isMoving() ? "walk" : "idle";
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt"));
@@ -557,10 +557,9 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
-        // Startled, it phases a short hop away.
-        if (hit && isAlive() && level() instanceof ServerLevel sl && random.nextInt(3) == 0)
-            hopTo(sl, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4));
+        // Startled, it phases a short hop away (the hop is its flinch), or flinches where it is.
+        if (hit && isAlive() && !(level() instanceof ServerLevel sl && random.nextInt(3) == 0
+                && hopTo(sl, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4)))) playAction("hurt");
         return hit;
     }
 

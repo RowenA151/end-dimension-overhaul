@@ -18,6 +18,11 @@ public class SeamCrawlerRenderer extends GeoEntityRenderer<SeamCrawler> {
     }
 
     @Override
+    protected float getShadowRadius(SeamCrawler crawler) {
+        return super.getShadowRadius(crawler) * crawler.getScale(); // a hatchling's is small
+    }
+
+    @Override
     protected float getDeathMaxRotation(SeamCrawler crawler) {
         return 0.0F; // it flips over by its own death animation
     }
