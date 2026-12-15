@@ -57,7 +57,8 @@ public class PeeledGameTests {
     public static void aLeashedPeeledStepsIntoAVillageWellAndFillsIt(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         heart.settle(h.getLevel());
-        h.assertTrue(heart.population() > 0, "the test well has no village");
+        heart.count(h.getLevel());
+        h.assertTrue(!heart.first(h.getLevel()).isEmpty(), "the test well has no First");
         h.assertTrue(heart.drain(h.getLevel()) && !heart.full(), "could not empty the well first");
         ServerPlayer pl = player(h);
         // Leashed but out of range (wellRange 3 from the nearest well block): nothing yet.
@@ -75,6 +76,7 @@ public class PeeledGameTests {
             h.succeedWhen(() -> {
                 h.assertTrue(p.isRemoved(), "the Peeled did not step in");
                 h.assertTrue(heart.supercharged(h.getLevel().getGameTime()) && heart.full(), "the well is not supercharged and full");
+                heart.first(h.getLevel()).forEach(net.minecraft.world.entity.Entity::discard);
             });
         });
     }
@@ -146,6 +148,19 @@ public class PeeledGameTests {
         heart.supercharge(h.getLevel());
         h.assertTrue(heart.supercharged(now), "not supercharged");
         h.assertFalse(heart.supercharged(now + EndOverhaulConfig.peeledSuperchargeTicks()), "the supercharge never ends");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void anArrowHitsAPeeled(GameTestHelper h) {
+        Peeled p = peeled(h, new BlockPos(2, 1, 2));
+        p.setNoAi(true);
+        float full = p.getHealth();
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), p.getX(), p.getY() + 4, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        boolean hit = p.hurt(h.getLevel().damageSources().arrow(arrow, null), 4.0F);
+        h.assertTrue(hit && p.getHealth() < full, "the arrow did not hurt the Peeled (hit " + hit + ", health " + p.getHealth() + ")");
+        arrow.discard();
+        p.discard();
         h.succeed();
     }
 }

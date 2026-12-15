@@ -80,6 +80,13 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** A First come to this village from elsewhere (a Hollow restored at its well): one more of them, counted. */
+    public void join(ServerLevel level, TheFirst f) {
+        settle(level);
+        if (!members.contains(f.getUUID())) population++;
+        adopt(f);
+    }
+
     public java.util.Set<java.util.UUID> members() {
         return java.util.Collections.unmodifiableSet(members);
     }

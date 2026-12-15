@@ -68,7 +68,8 @@ public class Peeled extends EnderMan {
     public WellHeartBlockEntity stepIn(ServerLevel level, BlockPos well) {
         WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, well);
         // Only a living village's well: one with a Heart and First still keeping it.
-        if (heart == null || heart.population() == 0) return null;
+        // First must be there to gather: not a village gone quiet (hidden) or emptied.
+        if (heart == null || heart.hidden(level.getGameTime()) || heart.first(level).isEmpty()) return null;
         heart.supercharge(level);
         for (TheFirst f : level.getEntitiesOfClass(TheFirst.class, new AABB(well).inflate(EndOverhaulConfig.firstOfferRadius() * 2), TheFirst::isAlive))
             f.getLookControl().setLookAt(getX(), getEyeY(), getZ());

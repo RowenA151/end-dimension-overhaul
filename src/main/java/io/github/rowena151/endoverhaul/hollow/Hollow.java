@@ -156,7 +156,10 @@ public class Hollow extends PathfinderMob {
         // Set down beside the well, not over its opening.
         BlockPos stand = besideWell(level, well);
         if (stand != null) f.moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, f.getYRot(), 0);
-        f.setWell(well);
+        // At a village's well it joins the village (keeping to its Heart, as they all do); at a bare well, to the well.
+        var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, well);
+        if (heart != null) heart.join(level, f);
+        else f.setWell(well);
         net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, f);
         f.setPersistenceRequired();
         level.sendParticles(ParticleTypes.END_ROD, f.getX(), f.getY() + 2, f.getZ(), 24, 0.3, 1, 0.3, 0.02);

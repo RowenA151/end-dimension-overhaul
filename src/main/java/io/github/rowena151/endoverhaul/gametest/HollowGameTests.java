@@ -128,4 +128,23 @@ public class HollowGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty5", batch = "hollow_village")
+    public static void aHollowRestoredAtAVillageWellJoinsTheVillage(GameTestHelper h) {
+        BlockPos heartAt = new BlockPos(2, 1, 2);
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) h.setBlock(heartAt.offset(x, 0, z), ModFirst.VOID_WELL.get());
+        h.setBlock(heartAt, ModFirst.WELL_HEART.get());
+        var heart = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) h.getBlockEntity(heartAt);
+        heart.settle(h.getLevel());
+        int before = heart.population();
+        Hollow x = hollow(h, new BlockPos(0, 1, 0));
+        TheFirst f = x.restore(h.getLevel(), h.absolutePos(heartAt.east()));
+        h.assertTrue(f != null, "the Hollow was not restored");
+        h.assertTrue(h.absolutePos(heartAt).equals(f.well()), "the First keeps to " + f.well() + ", not the village's Heart");
+        h.assertTrue(f.heart() == heart && heart.members().contains(f.getUUID()), "the First is not one of the village");
+        h.assertTrue(heart.population() == before + 1, "the village was not counted one more: " + heart.population());
+        heart.first(h.getLevel()).forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeed();
+    }
 }

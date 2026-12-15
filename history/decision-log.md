@@ -632,3 +632,10 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Resummon closes over them as it already did any First in the domain: they become Aberrant Endermen and their kin hunt them.
 - Review fixes: arrivals are also counted per domain and per death (saved data), up to `colonyDomainCap` (16, again one more per day), so flying across a big domain can't seed it without end. Colonists arrive at least `colonyMinDistance` (24) from any player, never in a Heart's zone, only where entities tick, and settle where they came in. Only colonists count against the local cap, not a nearby village's First.
 - Kept simple: no new wells or villages in a colonised domain. The day count runs from the domain's last state change, so a domain that goes from slain to abandoned starts the count again (a little slower to fill, never faster).
+
+## 2026-12-14: sweep 7 fixes (research/review-sweep-7-2026-12-14.md)
+- A Peeled takes projectile damage: it no longer teleports, so EnderMan's dodge branch (try to teleport, else refuse the hit) is skipped for it by a small mixin. Arrows hit it, as 37i said.
+- A Hollow restored at a village's well joins that village: it keeps to the Heart, is a member and counts one more of them (WellHeartBlockEntity.join; a village not yet counted settles first, so it may end one over its rolled number, which is fine). At a bare well it keeps to the well, as before.
+- A Peeled steps into a village well only when First are there to gather: not while the village is hidden after a shriek, nor when none are left (an uncounted Heart or a lost census used to pass).
+- The First remember which Aberrant they already mourned across a reload; a colonist remembers where it settled.
+- First Liquid fuelling the End Respawn Anchor alongside Bottled Void Motes is intended: the well's liquid is the First's own answer to death, the mote the finer one. Not stand-in code.
