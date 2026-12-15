@@ -98,6 +98,7 @@ public class TheFirst extends PathfinderMob {
     public void setWell(@Nullable BlockPos well) {
         this.well = well;
         if (well != null) restrictTo(well, EndOverhaulConfig.firstWellRadius());
+        else clearRestriction(); // a village lost: it belongs nowhere now
     }
 
     @Nullable
@@ -269,6 +270,9 @@ public class TheFirst extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         if (well != null) tag.putLong("Well", well.asLong());
         tag.putInt("Mourning", mourning);
+        if (mourned != null) tag.putUUID("Mourned", mourned);
+        // A colonist keeps no well but settles where it came in.
+        if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
     }
 
     @Override
@@ -277,6 +281,8 @@ public class TheFirst extends PathfinderMob {
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
+        if (tag.hasUUID("Mourned")) mourned = tag.getUUID("Mourned");
+        if (well == null && tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), EndOverhaulConfig.firstWellRadius());
     }
 
     /** Stands still, silent, facing what it mourns. */

@@ -30,7 +30,8 @@
     "EyeOfEnderAccessor",
     "EyeOfEnderLandingMixin",
     "SinglePoolElementAccessor",
-    "AncientCityFrameMixin"
+    "AncientCityFrameMixin",
+    "PeeledProjectileMixin"
   ],
   "injectors": {
     "defaultRequire": 1
