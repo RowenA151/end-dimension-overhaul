@@ -35,7 +35,16 @@ import net.minecraft.world.phys.Vec3;
  * never enter an active domain, and never attack a player: hurt one and it phases away. An Echo Shard in their well
  * makes them go still and mourn. Their voice is the Enderman's language spoken forward and lower.
  */
-public class TheFirst extends PathfinderMob {
+public class TheFirst extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+    private static final String MODEL = "the_first";
+    private static final software.bernie.geckolib.animation.RawAnimation IDLE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "idle"),
+            CONSIDER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "consider"),
+            WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stretch_walk"),
+            MOURN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "mourn"),
+            LISTEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "listen"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Mourning shows on the client too (the bowed pose, no flicker). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> MOURNING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
@@ -55,6 +64,31 @@ public class TheFirst extends PathfinderMob {
     public TheFirst(EntityType<? extends TheFirst> type, Level level) {
         super(type, level);
         this.xpReward = 3;
+    }
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose(state.isMoving()))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "phase_in", "flicker"));
+    }
+
+    /** Dead, mourning, walking (the long reach), listening to a player close by, or at rest (now and then weighing something). */
+    private software.bernie.geckolib.animation.RawAnimation basePose(boolean moving) {
+        if (isDeadOrDying()) return DEATH;
+        if (mourning()) return MOURN;
+        if (moving) return WALK;
+        if (level().getNearestPlayer(this, 5.0) != null) return LISTEN;
+        return ((level().getGameTime() + getId() * 97L) / 200) % 3 == 0 ? CONSIDER : IDLE;
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    /** Plays a one-shot (hurt, offering, phase_in, flicker) on every watching client. */
+    public void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
 
     @Override
@@ -109,6 +143,8 @@ public class TheFirst extends PathfinderMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // At rest it now and then slips briefly out of phase.
+        if (!mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
@@ -178,6 +214,7 @@ public class TheFirst extends PathfinderMob {
     public boolean phaseTo(double x, double y, double z) {
         double fx = getX(), fy = getY(), fz = getZ();
         if (!randomTeleport(x, y, z, true)) return false;
+        playAction("phase_in");
         level().playSound(null, fx, fy, fz, SoundEvents.ENDERMAN_TELEPORT, getSoundSource(), 0.6F, 0.5F);
         playSound(SoundEvents.ENDERMAN_TELEPORT, 0.6F, 0.5F);
         return true;
@@ -186,6 +223,7 @@ public class TheFirst extends PathfinderMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && isAlive()) playAction("hurt");
         // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
         if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
                 && !(attacker instanceof net.neoforged.neoforge.common.util.FakePlayer) && attacker.gameMode.getGameModeForPlayer().isSurvival() && heart() != null) {
@@ -360,11 +398,14 @@ public class TheFirst extends PathfinderMob {
         return time % (EndOverhaulConfig.firstReachTicks() + EndOverhaulConfig.firstFollowTicks()) < EndOverhaulConfig.firstReachTicks();
     }
 
-    /** How far the body reaches this cycle (0 at rest, rising through the reach, snapping back as the body follows); for the renderer. */
-    public static float stretch(long time, float partial, boolean moving) {
-        if (!moving) return 0;
-        int reach = EndOverhaulConfig.firstReachTicks(), follow = EndOverhaulConfig.firstFollowTicks();
-        float t = (time % (reach + follow)) + partial;
-        return t < reach ? t / reach : Mth.clamp(1 - (t - reach) / follow, 0, 1);
+    /** Ticks it lies dying: long enough for its death animation (3 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 60;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 }
