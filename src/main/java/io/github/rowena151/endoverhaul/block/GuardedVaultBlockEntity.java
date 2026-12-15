@@ -22,8 +22,17 @@ import net.minecraft.world.phys.AABB;
  */
 public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
     public GuardedVaultBlockEntity(BlockPos pos, BlockState state) {
-        super(ModEnchanting.GUARDED_VAULT_ENTITY.get(), pos, state);
+        this(ModEnchanting.GUARDED_VAULT_ENTITY.get(), pos, state);
         setLoot(io.github.rowena151.endoverhaul.city.EndCities.DOMAIN_VAULT_LOOT);
+    }
+
+    protected GuardedVaultBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    /** This vault's living guards, or -1 if part of its area isn't loaded. The top vault counts its own kind of guard. */
+    public int guardCount(ServerLevel level) {
+        return guards(level, worldPosition);
     }
 
     /** The area a vault's guards keep to. */
@@ -49,7 +58,7 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
     public boolean check(ServerLevel level) {
         BlockState state = getBlockState();
         if (!state.getValue(GuardedVaultBlock.SEALED)) return false;
-        if (guards(level, worldPosition) != 0) return true;
+        if (guardCount(level) != 0) return true;
         level.setBlock(worldPosition, state.setValue(GuardedVaultBlock.SEALED, false), Block.UPDATE_ALL);
         level.playSound(null, worldPosition, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.2F, 0.8F);
         level.playSound(null, worldPosition, SoundEvents.VAULT_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);

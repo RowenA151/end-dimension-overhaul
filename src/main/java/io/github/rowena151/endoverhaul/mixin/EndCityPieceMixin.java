@@ -70,7 +70,9 @@ public abstract class EndCityPieceMixin implements CityPiece {
         CityState city = EndCities.CURRENT.get();
         if (city == null) return;
         if (name.startsWith("Chest")) { // No screens in the End: a city's chests are vaults
-            EndCities.vault(level, pos.below(), city, box);
+            TemplateStructurePiece piece = (TemplateStructurePiece) (Object) this;
+            boolean top = EndCities.topVault(((TemplateStructurePieceAccessor) piece).endoverhaul$templateName(), pos, piece.templatePosition(), piece.placeSettings());
+            EndCities.vault(level, pos.below(), city, box, top);
             ci.cancel();
             return;
         }

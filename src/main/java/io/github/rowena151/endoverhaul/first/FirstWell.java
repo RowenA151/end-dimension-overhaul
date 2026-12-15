@@ -27,6 +27,11 @@ public final class FirstWell {
 
     /** Persistent tag on an item entity the well has already answered: it is pushed out, not offered again. */
     public static final String ANSWERED = "endoverhaul_well_answered";
+    /** Bleached coral: welcome. Living coral and Breathblooms: they recoil (item tags, so the blocks' own PRs can add to them). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WELCOME = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_welcome_offerings"));
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> RECOIL = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_recoil_offerings"));
 
     public static void offer(ServerLevel level, BlockPos pos, ItemEntity item) {
         ItemStack stack = item.getItem();
@@ -51,9 +56,50 @@ public final class FirstWell {
             floatOut(level, pos, item);
             return;
         }
+        // Coral and blooms: bleached coral is welcome (a domain died, their space came back); living coral or a
+        // Breathbloom, the domains' own life, makes them recoil. Neither has an exchange rate: no gift either way.
+        if (!first.isEmpty() && (stack.is(WELCOME) || stack.is(RECOIL))) {
+            boolean heardHere = heart == null || heart.heard(level.getGameTime(), first);
+            if (!heardHere) {
+                floatOut(level, pos, item);
+                return;
+            }
+            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+            if (stack.is(WELCOME)) {
+                for (TheFirst f : first) f.playAction("offering");
+                stack.shrink(1);
+                if (stack.isEmpty()) item.discard();
+                else {
+                    item.setItem(stack.copy());
+                    floatOut(level, pos, item);
+                }
+                if (heart != null) heart.welcomed(level.getGameTime());
+                level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 6, 0.3, 0.2, 0.3, 0.02);
+                level.sendParticles(ParticleTypes.WHITE_ASH, c.x, c.y + 0.3, c.z, 12, 0.5, 0.3, 0.5, 0.0);
+                level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.8F, 1.2F);
+                first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(c))).ifPresent(TheFirst::speak);
+            } else {
+                // They recoil: each draws back out of phase, the gift floats back, and the village is cool for a while.
+                for (TheFirst f : first) {
+                    f.playAction("flicker");
+                    Vec3 away = f.position().subtract(c).multiply(1, 0, 1);
+                    away = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
+                    double x = f.getX() + away.x * 4, z = f.getZ() + away.z * 4;
+                    if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
+                }
+                if (heart != null) heart.recoiled(level.getGameTime());
+                level.playSound(null, pos, SoundEvents.ENDERMAN_HURT, SoundSource.NEUTRAL, 0.8F, 0.4F);
+                floatOut(level, pos, item);
+            }
+            return;
+        }
         double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
-                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()));
-        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, !first.isEmpty(),
+                + (heart == null ? 0 : heart.mood(level.getGameTime()))
+                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
+                + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0); // an Elder: one step kinder
+        // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
+        boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));
+        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, heard,
                 EndOverhaulConfig.offerings());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
         if (xp && r == Offerings.Response.FIRST_LIQUID && heart != null) heart.bottleAnswered(level.getGameTime());

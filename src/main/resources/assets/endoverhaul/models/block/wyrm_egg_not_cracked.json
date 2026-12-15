@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/sniffer_egg",
+  "textures": {
+    "bottom": "endoverhaul:block/wyrm_egg_not_cracked_bottom",
+    "east": "endoverhaul:block/wyrm_egg_not_cracked_east",
+    "north": "endoverhaul:block/wyrm_egg_not_cracked_north",
+    "south": "endoverhaul:block/wyrm_egg_not_cracked_south",
+    "top": "endoverhaul:block/wyrm_egg_not_cracked_top",
+    "west": "endoverhaul:block/wyrm_egg_not_cracked_west"
+  }
+}

@@ -1,0 +1,70 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.BreathStormFog;
+import io.github.rowena151.endoverhaul.domain.StormFogCurve;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * The breath storm's violet fog, drawn only inside a storm the server announced ({@link BreathStormFog}) and only while
+ * it hangs: it gathers and clears with the storm and thins out at its edge, so it never lingers anywhere else.
+ */
+public final class StormFog {
+    private StormFog() {}
+
+    /** The near plane's share of the far plane at the storm's full strength. */
+    private static final float FULL_NEAR_RATIO = 0.1F;
+    private static final float VIOLET_R = 0.36F, VIOLET_G = 0.16F, VIOLET_B = 0.50F;
+
+    static void register() {
+        // receiveCanceled and registered after GroveFog: a grove's haze already drawn is the base the storm thickens
+        // from (the nearer far plane wins), so a grove can never hide the storm's fog.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, true, ViewportEvent.RenderFog.class, e -> {
+            if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+            Thick t = thickest(e.getCamera().getPosition());
+            if (t == null) return;
+            float[] planes = StormFogCurve.planes(e.getNearPlaneDistance(), e.getFarPlaneDistance(), t.far, t.strength, FULL_NEAR_RATIO);
+            if (planes[1] >= e.getFarPlaneDistance() - 0.5F) return;
+            e.setNearPlaneDistance(planes[0]);
+            e.setFarPlaneDistance(planes[1]);
+            e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
+            Thick t = thickest(e.getCamera().getPosition());
+            if (t == null) return;
+            float s = t.strength * 0.85F;
+            e.setRed(e.getRed() + (VIOLET_R - e.getRed()) * s);
+            e.setGreen(e.getGreen() + (VIOLET_G - e.getGreen()) * s);
+            e.setBlue(e.getBlue() + (VIOLET_B - e.getBlue()) * s);
+        });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> BreathStormFog.clientStorms = java.util.List.of());
+    }
+
+    private record Thick(float strength, float far) {}
+
+    /** The storm that hides the most at the camera, or null when none reaches it (or not in the End). */
+    private static Thick thickest(net.minecraft.world.phys.Vec3 eye) {
+        var level = Minecraft.getInstance().level;
+        var storms = BreathStormFog.clientStorms;
+        // the player's own config can turn the fog off for them (kill.breathStormFog in their copy of the file)
+        if (level == null || storms.isEmpty() || level.dimension() != Level.END || !EndOverhaulConfig.breathStormFog()) return null;
+        long now = level.getGameTime();
+        Thick best = null;
+        float bestFar = Float.MAX_VALUE;
+        for (BreathStormFog.ClientStorm s : storms) {
+            float k = s.strength(eye.x, eye.y, eye.z, now);
+            if (k <= 0.001F) continue;
+            float far = StormFogCurve.blend(1024.0F, s.far(), k);
+            if (far < bestFar) {
+                bestFar = far;
+                best = new Thick(k, s.far());
+            }
+        }
+        return best;
+    }
+}

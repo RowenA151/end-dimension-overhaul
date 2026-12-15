@@ -1,0 +1,55 @@
+package io.github.rowena151.endoverhaul.bloom;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+/**
+ * Breathblooms on Chorus Grove floors, in small patches, likelier toward the Eyrie. Writes only inside its own chunk
+ * and reads only lattice maths and that chunk, so it is safe on any world-gen thread.
+ */
+public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
+    public BreathbloomFeature() {
+        super(NoneFeatureConfiguration.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        WorldGenLevel level = ctx.level();
+        RandomSource r = ctx.random();
+        BlockPos o = ctx.origin();
+        int x0 = o.getX() & ~15, z0 = o.getZ() & ~15;
+        ClusterLattice l = EndLattice.forSeed(level.getSeed());
+        if (EndZones.zone(l, x0 + 8.5, z0 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
+                EndOverhaulConfig.shelfStart()) != EndZones.Zone.GROVE) return false;
+        int e = l.settings().endScale();
+        double x = (x0 + 8.5) / e, z = (z0 + 8.5) / e;
+        Cluster c = l.nearestCluster(x, z);
+        double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
+        if (r.nextDouble() >= ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge())) return false;
+        BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
+        int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), placed = 0;
+        for (int i = 0; i < EndOverhaulConfig.bloomPatchTries(); i++) {
+            int bx = cx + r.nextInt(7) - 3, bz = cz + r.nextInt(7) - 3;
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
+            if (y <= level.getMinBuildHeight() + 1) continue;
+            BlockPos p = new BlockPos(bx, y, bz);
+            if (!level.getBlockState(p).isAir() || !bud.canSurvive(level, p)) continue;
+            level.setBlock(p, bud, 2);
+            placed++;
+        }
+        return placed > 0;
+    }
+}

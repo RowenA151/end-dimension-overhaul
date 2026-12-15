@@ -64,7 +64,8 @@ public class FirstVillageStructure extends Structure {
         int gateDir = -1;
         var gates = EndLattice.gates(ctx.seed()).near(x, z, EndOverhaulConfig.wayfinderRange());
         if (!gates.isEmpty()) {
-            int dx = gates.get(0).x() - x, dz = gates.get(0).z() - z;
+            var nearest = java.util.Collections.min(gates, java.util.Comparator.comparingDouble(g -> g.distance(x, z)));
+            int dx = nearest.x() - x, dz = nearest.z() - z;
             gateDir = (Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
                     : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH)).get2DDataValue();
         }

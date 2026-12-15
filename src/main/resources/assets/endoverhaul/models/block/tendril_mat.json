@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/tendril_mat_top",
+    "side": "endoverhaul:block/tendril_mat_side"
+  }
+}
