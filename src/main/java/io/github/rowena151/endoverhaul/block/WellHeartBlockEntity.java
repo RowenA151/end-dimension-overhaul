@@ -43,6 +43,11 @@ public class WellHeartBlockEntity extends BlockEntity {
     /** Game time a Bottle o' Enchanting was last answered with First Liquid here (-1: never). */
     private long bottleAnsweredAt = -1;
     private long cloudAt;
+    /** The village's Wellkeeper (null: none yet, or a village from before roles, where any First answers). */
+    @javax.annotation.Nullable
+    private java.util.UUID keeper;
+    /** Until when the well is quiet after losing its Wellkeeper. */
+    private long quietUntil;
 
     public WellHeartBlockEntity(BlockPos pos, BlockState state) {
         super(ModFirst.WELL_HEART_ENTITY.get(), pos, state);
@@ -77,11 +82,74 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** A First come to this village from elsewhere (a Hollow restored at its well): one more of them, counted. */
+    /** A First come to this village from elsewhere (a Hollow restored at its well): one more of them, counted, given a role. */
     public void join(ServerLevel level, TheFirst f) {
         settle(level);
         if (!members.contains(f.getUUID())) population++;
+        if (f.role() == io.github.rowena151.endoverhaul.first.FirstRole.NONE) assignRole(level, f);
         adopt(f);
+    }
+
+    /** Gives {@code f} the role its village needs next (the Wellkeeper first, unless the well is quiet). */
+    private void assignRole(ServerLevel level, TheFirst f) {
+        java.util.List<io.github.rowena151.endoverhaul.first.FirstRole> held = new java.util.ArrayList<>();
+        for (TheFirst m : first(level)) if (m != f) held.add(m.role());
+        if (keeper != null || quiet(level.getGameTime())) held.add(io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER); // the role is taken, or mourned
+        var role = io.github.rowena151.endoverhaul.first.FirstRole.next(held, population, EndOverhaulConfig.elderMinPopulation(), EndOverhaulConfig.elderChance(),
+                level.random.nextDouble(), level.random.nextDouble());
+        f.setRole(role);
+        if (role == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER) keeper = f.getUUID();
+        setChanged();
+    }
+
+    @javax.annotation.Nullable
+    public java.util.UUID keeper() {
+        return keeper;
+    }
+
+    /** Whether the well is quiet now, mourning its Wellkeeper. */
+    public boolean quiet(long now) {
+        return now < quietUntil;
+    }
+
+    /**
+     * Whether the well hears an offering with these First near it: never while quiet; with a Wellkeeper, only while it
+     * is among them; in a village with none (from before roles) any First will do.
+     */
+    public boolean heard(long now, List<TheFirst> near) {
+        if (quiet(now)) return false;
+        if (keeper == null) return !near.isEmpty();
+        for (TheFirst f : near) if (keeper.equals(f.getUUID())) return true;
+        return false;
+    }
+
+    /** Whether one of this village's First is its Elder. */
+    public boolean hasElder(ServerLevel level) {
+        for (TheFirst f : first(level)) if (f.role() == io.github.rowena151.endoverhaul.first.FirstRole.ELDER) return true;
+        return false;
+    }
+
+    /** The Wellkeeper is gone: the well is quiet for a while, then another takes the role. */
+    private void keeperLost(long now) {
+        keeper = null;
+        quietUntil = now + EndOverhaulConfig.keeperQuietTicks();
+        setChanged();
+    }
+
+    /** Once the quiet is over, a member takes up the Wellkeeper's role. */
+    public void promote(ServerLevel level) {
+        if (keeper != null || quiet(level.getGameTime())) return;
+        List<TheFirst> fs = first(level);
+        boolean roled = false;
+        for (TheFirst f : fs) roled |= f.role() != io.github.rowena151.endoverhaul.first.FirstRole.NONE;
+        if (!roled) return; // a village from before roles: any First answers
+        int i = io.github.rowena151.endoverhaul.first.FirstRole.successor(fs.stream().map(TheFirst::role).toList());
+        if (i < 0) return;
+        TheFirst next = fs.get(i);
+        next.setRole(io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER);
+        keeper = next.getUUID();
+        next.playAction("offering");
+        setChanged();
     }
 
     public java.util.Set<java.util.UUID> members() {
@@ -128,6 +196,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         } else if (be.drains == 0) be.lastDrainDecay = now;
         if (be.hidden(now) || now % 200 != 0) return;
         be.census(sl);
+        be.promote(sl);
         if (be.drains >= EndOverhaulConfig.wellInsistentDrains()) {
             Player p = sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, EndOverhaulConfig.firstWellRadius() * 2, true);
             if (p != null) for (TheFirst f : be.first(sl)) f.drift(p);
@@ -156,6 +225,7 @@ public class WellHeartBlockEntity extends BlockEntity {
             f.discard();
         int before = members.size();
         members.removeIf(id -> !(sl.getEntity(id) instanceof TheFirst f) || !f.isAlive());
+        if (keeper != null && !members.contains(keeper)) keeperLost(sl.getGameTime());
         int left = before - members.size();
         if (left > 0) population = Math.max(0, population - left);
         for (int i = members.size(); i < population; i++) spawnOne(sl);
@@ -174,6 +244,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     public void rewind(long ticks) {
         drainedAt -= ticks;
         lastDrainDecay -= ticks;
+        quietUntil -= ticks;
     }
 
     private void spawnOne(ServerLevel level) {
@@ -190,6 +261,7 @@ public class WellHeartBlockEntity extends BlockEntity {
             f.setWell(worldPosition);
             members.add(f.getUUID());
             f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
+            assignRole(level, f);
             level.addFreshEntity(f);
             return;
         }
@@ -269,7 +341,9 @@ public class WellHeartBlockEntity extends BlockEntity {
         // Drained again and again, the village becomes less: one leaves for good.
         if (drains >= EndOverhaulConfig.wellShrinkDrains() && population > 0) {
             population--;
-            first(level).stream().findFirst().ifPresent(f -> {
+            // Never the Wellkeeper while another could go.
+            first(level).stream().min(java.util.Comparator.comparing(f -> f.getUUID().equals(keeper))).ifPresent(f -> {
+                if (f.getUUID().equals(keeper)) keeper = null;
                 f.phaseTo(f.getX(), f.getY(), f.getZ()); // the sound of going
                 members.remove(f.getUUID());
                 f.discard();
@@ -282,6 +356,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     /** A First of this village died. */
     public void lost(java.util.UUID id) {
         if (members.remove(id) && population > 0) population--;
+        if (id.equals(keeper)) keeperLost(level == null ? 0 : level.getGameTime());
         setChanged();
     }
 
@@ -290,6 +365,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         VoidWellBlock.setFull(level, worldPosition, false);
         for (TheFirst f : first(level)) f.setWell(null);
         members.clear();
+        keeper = null;
     }
 
     /**
@@ -309,6 +385,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         }
         for (TheFirst f : first(level)) f.discard();
         members.clear(); // they come back, the same number, next day
+        keeper = null; // and take their roles again
         long t = level.getServer().overworld().getDayTime() % 24000L;
         hiddenUntil = level.getGameTime() + (24000L - t);
         setChanged();
@@ -332,6 +409,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.put("Members", ids);
         tag.putDouble("Cloud", cloud);
         tag.putLong("CloudAt", cloudAt);
+        if (keeper != null) tag.putUUID("Keeper", keeper);
+        tag.putLong("QuietUntil", quietUntil);
     }
 
     @Override
@@ -351,6 +430,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         for (net.minecraft.nbt.Tag t : tag.getList("Members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) members.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         cloud = tag.contains("Cloud") ? tag.getDouble("Cloud") : -1;
         cloudAt = tag.getLong("CloudAt");
+        keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
+        quietUntil = tag.getLong("QuietUntil");
     }
 
     /** The heart of the well at or around {@code pos} (a Void Well block or the heart itself), or null. */

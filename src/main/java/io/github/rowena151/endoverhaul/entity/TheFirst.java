@@ -48,6 +48,10 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     /** Mourning shows on the client too (the bowed pose, no flicker). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> MOURNING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Its role in its village (markings, size and particles on the client; Jade names it). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> ROLE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    private static final net.minecraft.resources.ResourceLocation ELDER_PACE = io.github.rowena151.endoverhaul.EndOverhaul.id("elder_pace");
     /** Ticks still mourning (an Echo Shard in the well), and what it faces. */
     private int mourning;
     @Nullable
@@ -95,6 +99,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(MOURNING, false);
+        b.define(ROLE, (byte) 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -111,7 +116,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         // Seen, not sensed through walls; never followed into an active domain.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                 io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
-                a -> !(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())));
+                a -> (!(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())) && leadsHunt()));
         goalSelector.addGoal(5, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -131,8 +136,61 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     public void setWell(@Nullable BlockPos well) {
         this.well = well;
-        if (well != null) restrictTo(well, EndOverhaulConfig.firstWellRadius());
+        if (well != null) restrictTo(well, role() == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER
+                ? Math.min(EndOverhaulConfig.firstWellRadius(), EndOverhaulConfig.wellkeeperRadius()) : EndOverhaulConfig.firstWellRadius());
         else clearRestriction(); // a village lost: it belongs nowhere now
+    }
+
+    public io.github.rowena151.endoverhaul.first.FirstRole role() {
+        return io.github.rowena151.endoverhaul.first.FirstRole.byId(entityData.get(ROLE));
+    }
+
+    /** Takes a role: the Wellkeeper keeps close to its well, an Elder walks slower. */
+    public void setRole(io.github.rowena151.endoverhaul.first.FirstRole role) {
+        entityData.set(ROLE, (byte) role.ordinal());
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(ELDER_PACE);
+            if (role == io.github.rowena151.endoverhaul.first.FirstRole.ELDER)
+                speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ELDER_PACE, -0.3,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        if (well != null) setWell(well);
+    }
+
+    /** The role's signs on the client: a green shimmer of orbs at a Gatherer's hands, dim motes around an Elder. */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide || isDeadOrDying()) return;
+        switch (role()) {
+            case GATHERER -> {
+                if (random.nextInt(6) == 0) {
+                    double side = random.nextBoolean() ? 1 : -1, yaw = Math.toRadians(yBodyRot);
+                    double hx = getX() + Math.cos(yaw) * 0.5 * side, hz = getZ() + Math.sin(yaw) * 0.5 * side;
+                    level().addParticle(net.minecraft.core.particles.ParticleTypes.COMPOSTER, hx + (random.nextDouble() - 0.5) * 0.3,
+                            getY() + 0.9 + random.nextDouble() * 0.4, hz + (random.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
+                }
+            }
+            case ELDER -> {
+                if (random.nextInt(4) == 0)
+                    level().addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, getRandomX(0.9), getY() + random.nextDouble() * getBbHeight(),
+                            getRandomZ(0.9), 0, 0.01, 0);
+            }
+            case MOURNER -> {
+                if (random.nextInt(20) == 0)
+                    level().addParticle(net.minecraft.core.particles.ParticleTypes.SQUID_INK, getRandomX(0.4), getY() + getBbHeight() * 0.85, getRandomZ(0.4), 0, -0.02, 0);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Whether this one may pick a fight with an Aberrant on its own: a Mourner leads, the rest follow it when one is near. */
+    private boolean leadsHunt() {
+        if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER) return true;
+        return level().getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(EndOverhaulConfig.mournerLeadRange()),
+                k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER).isEmpty();
     }
 
     @Nullable
@@ -308,6 +366,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         super.addAdditionalSaveData(tag);
         if (well != null) tag.putLong("Well", well.asLong());
         tag.putInt("Mourning", mourning);
+        tag.putString("Role", role().id());
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
@@ -316,6 +375,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("Role")) setRole(io.github.rowena151.endoverhaul.first.FirstRole.byName(tag.getString("Role")));
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
