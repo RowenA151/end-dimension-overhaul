@@ -21,6 +21,7 @@ Each line links something that exists to something this writeup adds. **Bold** m
 | Breath Grazers | Puff breath clouds as they feed (built) | Domain Coral already grows toward those clouds, so a Grazer pen is already a coral farm |
 | Domain Coral | **Fans** glow and give Coral Dust; coral bleaches when moved out of a domain | Potion of Ascent (dust); **bleached coral grinds to bone meal** |
 | Chorus plants | **Drop Chorus Litter when broken** | **Vaulters** eat it and breed on it; players press it into **Chorus Planks** and charcoal |
+| **Chorus Crawler hives** | Crawlers grow chorus, turn it into Stabilised Chorus outside domains, fill the hive and drop litter | Players shear Stabilised Chorus Fruit; **Vaulters** graze the litter; **Tear Frogs** eat nymphs |
 | Large chorus trees | Trunk of **Chorus Pith**, amethyst core | The End's only log; **Wyrms coil in their crowns**, so shed membrane collects under them |
 | Void tears | The Drifters' medium | Void Tendrils hang into it and **become climbable**; **Tendril Pods** lure Drifters and breed them |
 | Drift Crystal field | Low gravity | **Shelf Crystal Buds** grow only here; **Suspended End Stone** floats only here; **Vaulters** leap twice as far |
@@ -196,6 +197,58 @@ _Sphere 2 · Passive, tameable · Proposed_ — A long-legged chorus browser tha
 - **Breeding:** Chorus Litter.
 - **Drops:** nothing but XP. It's a mount, not a resource.
 - **Where it fits:** the accessibility ladder is Drifter (cross the void ocean), then Vaulter (cross island gaps), then Potion of Ascent and Dragonwing Elytra (fly). The Vaulter is the middle rung and gives Chorus Litter its living purpose.
+
+## Reinstated mob: the Chorus Crawler (the chorus hive)
+_Sphere 2 · Passive · Proposed (reinstated 2026-12-15)_. Rowen brought it back: "it could do a lot of interesting things".
+
+**Why it was cut, and how this version answers it.** The plan cut it on 2026-12-14 (decision log) for tone: a tameable pet on a fruit-on-a-stick that fetched your dropped items read as whimsy, and its Ender Pearl self-planting added items and a tree loop. This version keeps the creature and drops all of that. It can't be tamed, has no stick, fetches nothing and plants no trees, so large chorus trees stay worldgen-only. What's left is a cold, insect-like colony animal that works chorus the way bees work flowers, and it gives players something the End doesn't have yet: a way to farm chorus without cutting it down, and Stabilised Chorus outside a domain.
+
+**Look.** Hand-sized, segmented and many-legged, with a husk the pale purple of popped chorus and a faint violet glow along its joints. It doesn't walk between plants; it flickers from stalk to stalk in short chorus-fruit hops (up to 8 blocks), with the vanilla chorus teleport sound turned down. When it's carrying a load its abdomen swells and glows brighter. Never cute: no eyes to speak of, and it ignores players.
+
+**Lore fit.** The original field notes already said its phasing is "an imprecise absorption of the chorus plant's dimensional adjacency". This version takes that literally: a Crawler eats the instability out of chorus. That's why a plant it tends settles down, the same as chorus does in a dragon's stable space.
+
+### The hive (Rowen's idea: "a hive like bees")
+- **Chorus Nest (natural):** a hollow knot of chorus husk that generates on chorus plants in Chorus Groves and, more rarely, in the Wastes, with 2 or 3 Crawlers inside. It's how players find them.
+- **Chorus Hive (crafted):** six Chorus Planks around three Popped Chorus Fruit. No new crafting material. Placed within 16 blocks of chorus, it draws in Crawlers from a nest or a wild colony nearby.
+- **Capacity:** 3 Crawlers (config). Like bees, they live in it and persist, which makes a hive one of the exceptions to the ethereal rule, along with leashed Grazers and tamed Drifters. Wild Crawlers with no hive fade like other ambient End creatures.
+- **Moving one:** Silk Touch takes a nest or hive with its Crawlers inside, as with bee nests.
+
+### What a Crawler does all day
+Rowen offered four ideas, and they fit together as one cycle:
+1. **It fertilises chorus.** A Crawler leaves the hive, hops to a chorus plant in range, and feeds. Each feed counts as a growth step for a chorus flower on that plant, the way a bee grows crops. A hive makes chorus grow much faster.
+2. **It stabilises chorus.** Every few feeds (4, config) on the same plant, one block of it turns into Stabilised Chorus, working up from the base, flowers last. A plant that's fully converted keeps growing Stabilised Chorus with no domain, for as long as a hive tends it. Untended for 3 days (config), its flowers go back to growing wild chorus, though what's already grown stays stable. This is new: today Stabilised Chorus only grows inside an active domain or a Heart's zone.
+3. **It fills up.** Each feed fills the Crawler a little. Full, it swells and glows, hops home and deposits its load, which raises the hive's fill level (0 to 5, shown by the hive's texture, like a beehive's honey level).
+4. **It drops what it chews.** It drops Chorus Litter under the plants it feeds on now and then, so a hive keeps a carpet of litter around it for Vaulters to graze.
+
+### Harvesting
+- **Full hive, shears:** 2 to 4 chorus fruit. They come out as **Stabilised Chorus Fruit** if the Crawlers fed on Stabilised Chorus (any plant they've converted, or any chorus in a domain), otherwise as plain Chorus Fruit. The hive drops to level 0. Reliable teleport fruit is the real reward, and it no longer needs a dragon alive.
+- **Calming:** harvest while Crawlers are home and they phase out and scatter to the nearest chorus, not coming back for a day (config). A lit campfire under the hive keeps them still, the same as for bees. Charcoal from Chorus Litter makes that campfire in the End.
+- **Killing for the haul (Rowen's idea):** a full Crawler killed drops what it was carrying, 1 or 2 fruit of whichever kind it fed on, plus Chorus Litter. Killing an empty one gives litter only. It's a choice: the quick haul now, or the hive's steady output.
+
+### Breeding and young
+- Feed two Crawlers a Chorus Flower each and they make a **nymph**: small, pale and slow to phase, it stays near the hive for a day before it works. A hive with room takes it in.
+- Tear Frogs eat nymphs, the same as Seam Crawler hatchlings, so a pond near a hive is a mistake.
+
+### Ties to the rest of the ecosystem
+- **Chorus Litter and wood:** a hive is a litter source that doesn't need anyone to break chorus. Hives are crafted from Chorus Planks, and the campfire that calms them burns litter charcoal.
+- **Vaulters:** wild Vaulter herds graze under Crawler colonies, where the litter is. A player-made hive with a Vaulter pen beside it feeds and breeds them for free.
+- **Gravity:** inside a Drift field a Crawler's hop doubles (16 blocks) and it will tend chorus planted on Suspended End Stone, so a field can hold a floating chorus garden that a hive keeps stable.
+- **Breath Grazers:** Crawlers fill up twice as fast for a minute after a Grazer's breath cloud drifts over the hive. A Grazer pen beside the hive speeds it up, and that's one more reason to keep a herd.
+- **The First:** Crawlers are Sphere 2, corruption. They never settle within a First village's range, and they leave if a First comes within 8 blocks of the hive. The First's own chorus stays wild, which fits their bare lands. A Wellkeeper's well takes a Stabilised Chorus Fruit offering as a welcome gift: stable space without a dragon is something the First recognise.
+- **Endermen:** Endermen that pick up chorus never take a block a Crawler is feeding on.
+- **The dragon:** inside a domain chorus is already stable, so a hive there only speeds growth and fills twice as fast. Hives are worth most in the Wastes, which keeps them from being a domain-only farm.
+
+### Why this isn't a repeat of other mobs
+Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain. The Brewer makes potions and the Ingestor makes potion ingredients. The Vaulter eats litter but doesn't make it. The Seam Crawler is a cave spider and makes string. The names are close, so the Seam Crawler could be renamed (for example, Seam Stalker) if that bothers Rowen.
+
+### Config
+`crawler.hiveCapacity` 3, `crawler.hopRange` 8 (doubled in Drift fields), `crawler.feedsToStabilise` 4, `crawler.untendedDays` 3, `crawler.fillLevels` 5, `crawler.scatterTicks` 24000, `crawler.villageRange` (the village's own range), `crawler.nestChanceGrove` / `nestChanceWastes`.
+
+### Building it
+- A `ChorusHiveBlock` and `ChorusHiveBlockEntity` modelled on vanilla's `BeehiveBlock` and `BeehiveBlockEntity`: occupants are stored as NBT, released and taken back. Fill level is a block state.
+- Stabilising works by swapping chorus plant and chorus flower blocks for the existing `StabilisedChorusPlantBlock` and `StabilisedChorusFlowerBlock`, keeping their connections. The flower's domain check also passes for a flower tended within the last `untendedDays` (one timestamp on a chunk attachment, so there's no ticking per block).
+- Nests are a tree decorator on worldgen chorus, chunk-local and C2ME safe.
+- Model: GeckoLib, with idle cling, feed, phase out and in, swollen state, and a nymph. Tooltip for the hive: "Chorus Crawlers live here. Shears when full."
 
 ## New mobs: the Tear Frog and the Tear Cube
 
@@ -422,6 +475,7 @@ Rowen (2026-12-15): the first- and second-tier ecosystems will need baby mobs ev
 | Tear Frog | 2 | **Yes** (tadpoles) | Tendril Pods; frogspawn in void tears | Tadpoles carried in a Bucket of Void Tears, as in vanilla |
 | Tear Cube | 2 | Sizes, not babies | Splits when killed, merges when two touch | Small cubes are frog food |
 | Seam Crawler | 2 | Hatchlings | Crawler Sacs | Hatchlings are what Tear Frogs eat |
+| Chorus Crawler | 2 | **Yes** (nymphs) | A Chorus Flower each for two Crawlers | Nymphs fill a hive; Tear Frogs eat them |
 | Shellless Shulker | 2/3 | No | Only by shedding | A shulker is a shulker; vanilla shulker cloning stays as is |
 | Endermite | 2 | No | Spawned by travel residue and pearls | |
 | The First | 1 | **Option** (below) | | |
@@ -458,6 +512,7 @@ Rowen wants a few more farmable things while keeping it creature-first. With thi
 | Wyrm grove (built, plus chorus crowns) | Phantom Membrane | A live domain |
 | Coral by a Grazer pen | Coral Dust; bone meal when bleached | A live domain, then carry out |
 | Chorus farm | Chorus Fruit, Chorus Litter (wood, charcoal) | Anywhere in the End |
+| Chorus hive | Stabilised Chorus Fruit (in the Wastes too), Chorus Litter, faster chorus | Chorus and a Chorus Hive |
 | Breathbloom bed | Grazer breeding without breath | A live domain |
 | Drifter pen (built) | Rides (frog food in the vanilla route is still deferred) | Void tears |
 | Tear Cube and Tear Frog pond | Void Froglights in three colours | Void tears |
@@ -469,7 +524,7 @@ Rowen wants a few more farmable things while keeping it creature-first. With thi
 ## Interactions with existing mobs
 
 Small additions that make the new blocks part of what the mobs already do:
-- **Breath Grazers:** breed on an open Breathbloom.
+- **Breath Grazers:** breed on an open Breathbloom. Their breath clouds speed up a Chorus Crawler hive.
 - **Wyrms:** prefer to drift around the crowns of large chorus trees. The membrane they shed collects under the trees, so a grove with big trees is where you look for renewable membrane.
 - **The First:** two new well offerings. Bleached coral is welcome, since it means a domain died and their space came back: it improves receptivity. A Breathbloom or living coral makes them recoil: no gift, and the village is cooler for a while. Both follow the existing "no exchange rate" rule.
 - **Void Drifters:** lured and bred with Tendril Pods.
@@ -546,14 +601,14 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Gravity (Heart-powered crystals, redstone switch, Potions of Drifting and Weight), Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Chorus Crawler and Chorus Hive (reinstated), Gravity (Heart-powered crystals, redstone switch, Potions of Drifting and Weight), Ingestor, Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
-That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
+That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, the Chorus Nest and Hive, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian) plus the reinstated Chorus Crawler, plus First roles. Dragonscale gear was proposed and turned down (above).
 
 ## Suggested build order
 
 0. **Decaying city shulkers** (shelled with cracked shells, and Shellless): small, and with the build thread now.
-1. **Large chorus trees** (already committed, not built), then Chorus Litter, Chorus Pith and the wood set, and the Vaulter. These change how the End plays the most: wood, fuel and a mount.
+1. **Large chorus trees** (already committed, not built), then Chorus Litter, Chorus Pith and the wood set, the Vaulter, then the Chorus Crawler and its hive. These change how the End plays the most: wood, fuel and a mount.
 2. **Worn End Stone**, then Breathbloom, then Domain Coral fans with the bone meal recipe.
 3. **Kelp Forest:** climbable tendrils, Tendril Pods, Tendril Mat.
 4. **Shelf:** Shelf Crystal Buds and Suspended End Stone.
@@ -571,8 +626,8 @@ Each step is its own PR with game tests for each behaviour, a client screenshot 
 
 ## Compatibility
 
-- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Custodian, and the Guarded Vault (what it's waiting on). Jade also shows a First's role.
-- **Jade:** Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
+- **JEI / REI:** recipes for the wood set, Chorus Bale, charcoal, bone meal from bleached coral, Worn End Stone (stonecutter), Suspended End Stone. Info pages for Chorus Litter (drops from chorus), Breathbloom (dragon, alarm, Grazer feed), Shelf Crystal Buds (field-only growth), Tendril Pods (lure and breed), the Vaulter (taming and leaping), the Tear Frog (froglights, mites), the Tear Cube (split, shift hit), the Seam Crawler and Crawler Sacs, the Chorus Crawler and Chorus Hive (fill level, calming, Stabilised Chorus), the Custodian, and the Guarded Vault (what it's waiting on). Jade also shows a First's role.
+- **Jade:** Chorus Hive (Crawlers inside, fill level), Breathbloom (open or shut), Shelf Crystal Bud (growing, or stopped outside a field), Vaulter (tame, charge strength).
 - **Creative tab:** everything goes in the mod's tab, grouped by biome.
 - **Sound (docs/16):** Breathbloom opening, and the Vaulter's charge, leap and landing, each need a cue. Everything else uses vanilla wood, stone and vine sounds.
-- **Models:** the Vaulter, Tear Frog, Tear Cube, Seam Crawler and Custodian need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split; crawler: crawl, freeze, phase, drop; Custodian: shells open and close, slam, break), and the First roles need texture variants, per Rowen's rule that every creature gets a real model.
+- **Models:** the Vaulter, Tear Frog, Tear Cube, Seam Crawler, Chorus Crawler and Custodian need a proper GeckoLib model and animations (Vaulter: fold, charge, leap, land, graze; frog: sit, leap, swim, tongue; cube: hop, stretch, split; Seam Crawler: crawl, freeze, phase, drop; Chorus Crawler: cling, feed, phase, swollen, nymph; Custodian: shells open and close, slam, break), and the First roles need texture variants, per Rowen's rule that every creature gets a real model.

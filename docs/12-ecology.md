@@ -14,7 +14,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
 | End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Core |
-| Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
+| Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Proposed |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it | Core |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |

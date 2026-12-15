@@ -742,3 +742,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Sound cues, the only ones in the otherwise silent Lattice: a beacon's activation when a gaze locks onto a gate from a standstill, a beacon hum that rises with speed (log scale) while moving, and a chime that climbs in pitch while crouching, so a traveller learns crouch takes them home (60 ticks, as before).
 - In the Lattice the HUD is gone (hotbar, bars, hand); the crosshair stays to aim with, and chat, titles, the action bar, tab list and debug overlay stay.
 - The client tour's Lattice stops deadlocked since stops moved to the server thread (a submit-and-join inside a stop); fixed, and a lattice-travel stop added.
+
+## 2026-12-15: Chorus Crawler reinstated (Rowen: "Add the chorus crawler back in. It could do a lot of interesting things")
+- Back as a proposal, reworked around the tone cut of 2026-12-14: no taming, no fruit-on-a-stick, no item fetching, no Ender Pearl self-planting. Large chorus trees stay worldgen-only.
+- It's a bee-style hive colony, from Rowen's ideas: Crawlers grow chorus, stabilise the chorus they tend into Stabilised Chorus even outside a domain, fill up and fill the hive (shear for Stabilised Chorus Fruit), and a full one killed drops its load. Design in research/end-ecosystem-blocks-v2-2026-12-15.md.
