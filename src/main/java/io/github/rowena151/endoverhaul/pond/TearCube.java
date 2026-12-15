@@ -10,7 +10,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -29,7 +28,7 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
  * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
  * frog, the pale one).
  */
-public class TearCube extends Slime {
+public class TearCube extends Slime implements software.bernie.geckolib.animatable.GeoEntity {
     private int mergeCooldown;
 
     public TearCube(EntityType<? extends TearCube> type, Level level) {
@@ -60,6 +59,31 @@ public class TearCube extends Slime {
     @Override
     protected ParticleOptions getParticleType() {
         return ParticleTypes.PORTAL;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "tear_cube";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 2,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, isDeadOrDying() ? "death" : "idle"))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
     // ---- the tears: it sits on them, and comes up if it's pushed under ----
@@ -107,7 +131,7 @@ public class TearCube extends Slime {
         setHealth(Math.min(getMaxHealth(), health));
         setPos(mid.x, y, mid.z);
         mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
-        playSound(SoundEvents.SLIME_SQUISH, getSoundVolume(), 0.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_MERGE.get(), getSoundVolume(), 1.0F);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + getBbHeight() / 2, getZ(), 16 * getSize(),
                 getBbWidth() / 2, getBbHeight() / 2, getBbWidth() / 2, 0.2);
         return true;
@@ -142,5 +166,25 @@ public class TearCube extends Slime {
         if (source.getEntity() instanceof TearFrog frog) spawnAtLocation(frog.colour().froglight());
         else if (source.getEntity() instanceof Frog) spawnAtLocation(TearFrog.Colour.PALE.froglight());
         else if (random.nextDouble() < EndOverhaulConfig.pondBottleChance()) spawnAtLocation(ModItems.VOID_TEARS_BOTTLE.get());
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get();
     }
 }

@@ -29,6 +29,7 @@ public final class ModWyrms {
 
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Wyrm>> WYRM = ENTITIES.register("wyrm",
             () -> EntityType.Builder.of(Wyrm::new, MobCategory.AMBIENT).sized(1.8F, 0.9F).eyeHeight(0.5F).clientTrackingRange(10).build("wyrm"));
@@ -46,13 +47,28 @@ public final class ModWyrms {
                 }
             });
 
+    /** Laid by Wyrms in a large chorus tree's crown; breaking it gives nothing, Silk Touch moves it (its loot table). */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.entity.WyrmEggBlock> WYRM_EGG = BLOCKS.register("wyrm_egg",
+            () -> new io.github.rowena151.endoverhaul.entity.WyrmEggBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).strength(0.5F).sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WYRM_EGG_ITEM = ITEMS.register("wyrm_egg",
+            () -> new net.minecraft.world.item.BlockItem(WYRM_EGG.get(), new Item.Properties().stacksTo(1)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.endoverhaul.wyrm_egg").withStyle(ChatFormatting.GRAY));
+                }
+            });
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
+        BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM.get(), Wyrm.createAttributes().build()));
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM_SHADOW.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(WYRM_SPAWN_EGG.get());
+            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(WYRM_EGG_ITEM.get());
         });
         NeoForge.EVENT_BUS.addListener(WyrmSpawner::onLevelTick);
         NeoForge.EVENT_BUS.addListener(WyrmShadows::onLevelTick);

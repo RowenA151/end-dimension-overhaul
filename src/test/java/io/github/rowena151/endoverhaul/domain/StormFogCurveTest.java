@@ -1,0 +1,71 @@
+package io.github.rowena151.endoverhaul.domain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class StormFogCurveTest {
+    @Test
+    void olderDomainsCollapseIntoThickerFog() {
+        assertEquals(48, StormFogCurve.farPlane(48, 2.0, 16, 0));
+        assertEquals(38, StormFogCurve.farPlane(48, 2.0, 16, 5));
+        assertEquals(16, StormFogCurve.farPlane(48, 2.0, 16, 400));
+    }
+
+    @Test
+    void theFogGathersAndClearsWithTheStorm() {
+        assertEquals(0.0F, StormFogCurve.life(-1, 6000, 200));
+        assertEquals(0.0F, StormFogCurve.life(0, 6000, 200));
+        assertTrue(StormFogCurve.life(100, 6000, 200) > 0.2F && StormFogCurve.life(100, 6000, 200) < 0.8F);
+        assertEquals(1.0F, StormFogCurve.life(3000, 6000, 200));
+        assertTrue(StormFogCurve.life(5950, 6000, 200) < 0.2F);
+        assertEquals(0.0F, StormFogCurve.life(6000, 6000, 200), "never outlasts the storm");
+        assertEquals(1.0F, StormFogCurve.life(50, 100, 200), 1e-6F); // a fade longer than half the storm peaks mid-storm
+    }
+
+    @Test
+    void theFogStaysInTheStorm() {
+        assertEquals(1.0F, StormFogCurve.edge(10, 32, 24));
+        assertTrue(StormFogCurve.edge(44, 32, 24) > 0.0F && StormFogCurve.edge(44, 32, 24) < 1.0F);
+        assertEquals(0.0F, StormFogCurve.edge(56, 32, 24));
+        assertEquals(0.0F, StormFogCurve.edge(500, 32, 24));
+    }
+
+    @Test
+    void blendingNeverPushesThePlaneOut() {
+        assertEquals(200.0F, StormFogCurve.blend(200, 48, 0));
+        assertEquals(48.0F, StormFogCurve.blend(200, 48, 1));
+        assertEquals(30.0F, StormFogCurve.blend(30, 48, 1)); // already closer (a short render distance): untouched
+    }
+
+    @Test
+    void theNearPlaneEasesInWithTheFogAndNeverPops() {
+        // vanilla terrain fog at 192: near 172.8 (far minus a tenth)
+        float[] none = StormFogCurve.planes(172.8F, 192.0F, 48.0F, 0.0F, 0.1F);
+        assertEquals(172.8F, none[0], 1e-3F, "no storm: vanilla's near plane untouched");
+        assertEquals(192.0F, none[1], 1e-3F);
+        float[] first = StormFogCurve.planes(172.8F, 192.0F, 48.0F, 0.01F, 0.1F);
+        assertTrue(first[0] > 0.85F * first[1], "the first frame of fog snapped the near plane to " + first[0] + " of " + first[1]);
+        float[] full = StormFogCurve.planes(172.8F, 192.0F, 48.0F, 1.0F, 0.1F);
+        assertEquals(48.0F, full[1], 1e-3F);
+        assertEquals(4.8F, full[0], 1e-3F, "full strength: near at a tenth of the storm's far plane");
+        float prev = Float.MAX_VALUE;
+        for (int i = 0; i <= 100; i++) {
+            float[] p = StormFogCurve.planes(172.8F, 192.0F, 48.0F, i / 100.0F, 0.1F);
+            assertTrue(p[0] <= p[1] && p[0] >= 0.0F, "near beyond far at " + i);
+            assertTrue(p[1] <= prev + 1e-4F, "the far plane went back out at " + i);
+            if (i > 0) assertTrue(Math.abs(p[0] - StormFogCurve.planes(172.8F, 192.0F, 48.0F, (i - 1) / 100.0F, 0.1F)[0]) < 3.0F, "the near plane jumped at " + i);
+            prev = p[1];
+        }
+        float[] odd = StormFogCurve.planes(500.0F, 192.0F, 48.0F, 0.5F, 0.1F); // a near plane past the far one stays clamped
+        assertTrue(odd[0] <= odd[1]);
+    }
+
+    @Test
+    void strengthOfInvertsTheBlend() {
+        for (float s = 0.0F; s <= 1.0F; s += 0.125F)
+            assertEquals(s, StormFogCurve.strengthOf(192.0F, 48.0F, StormFogCurve.blend(192.0F, 48.0F, s)), 1e-5F);
+        assertEquals(0.0F, StormFogCurve.strengthOf(32.0F, 48.0F, 32.0F));
+    }
+}

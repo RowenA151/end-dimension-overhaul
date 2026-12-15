@@ -48,7 +48,8 @@ public final class LithManager {
                 lane.health = (float) EndOverhaulConfig.lithHealth();
                 lanes.changed();
             }
-            if (lane.entity != null && end.getEntity(lane.entity) instanceof Lith l && l.isAlive()) continue;
+            // A Lith still playing its crumble counts until it is removed, so its lane doesn't spawn a second one meanwhile.
+            if (lane.entity != null && end.getEntity(lane.entity) instanceof Lith l && !l.isRemoved()) continue;
             spawn(end, lane, now, true);
         }
     }

@@ -41,3 +41,4 @@ repo/
 run-gametest/
 run-smoke/
 run-tour/
+__pycache__/
