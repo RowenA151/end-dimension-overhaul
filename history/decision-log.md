@@ -964,3 +964,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: EMI support (Rowen: JEI, REI, EMI and Jade)
 - compat/emi/EndEmiPlugin, found by EMI's `@EmiEntrypoint`, mirrors the JEI and REI plugins: an info page per End item from compat/EndInfo, Void Enchantments and Potion Clumps listed per kind (component comparison), and the ingredient panel kept off the ender chest's Relay panel. Compile-only API dependency (`dev.emi:emi-neoforge:1.1.24+1.21.1:api`); `-PwithEmi` puts EMI in the dev client.
 - Checked in a dev client with EMI: the plugin loads with no errors. EMI flagged three item tags without names; they now have lang entries.
+
+## 2026-12-15: The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles")
+- The Mender mends a Broken Rift Gate (or a worn half) when you use the gate on it with a bottle of First Liquid anywhere in your inventory: the bottle is spent (the glass comes back), the wear is cleared, the same repair the XP Altar makes for its eight sculk. No levels are charged (the altar charges none either). It won't while mourning, and creative players pay nothing.
