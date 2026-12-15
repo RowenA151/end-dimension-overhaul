@@ -48,13 +48,20 @@ ${tb(['Change','Status'],[
 ['<b>Aim at any star of a gate.</b> Look anywhere on a gate’s constellation, pitch included, to lock it. Gates are ringed so they read apart from plain stars, and a locked gate flares and chimes.',st('Built')],
 ['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('Built')],
 ['<b>Cities stay off the Eyrie.</b> End Cities start only on a satellite island at a domain’s outer edge, never on the Eyrie. Living Domain Cities are dressed in amethyst, which crumbles when the city decays.',st('Built')],
-['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
-['<b>A full-size End portal</b> in the Eyrie arena: a vanilla-sized bowl around the perch post, empty while the dragon lives and lit when it dies. Kill rewards land on the rim.',st('Built')],
+['<b>The Roost on a hill.</b> The dragon’s perch, exit portal and vault stand 16 blocks up on a rough end stone hill on the Eyrie’s main island, climbable on foot.',st('Built')],
+['<b>A full-size exit portal</b> around the perch post, lit when the dragon dies and emptied by a resummon. Kill rewards land on the rim, not in the portal.',st('Built')],
 ['<b>Relays and the ender chest.</b> The Relay is its own store of items with counts (personal, kept through death; communal per living domain), read from a panel beside the vanilla ender chest grid.',st('Built')],
-['<b>Void Drifter rework</b>, ridden like a large mount.',st('Planned')],
-['<b>An alien void-tear sea.</b> The sea now has a floor of obsidian, amethyst and crying obsidian, and squat tear spires rise 5 to 20 blocks out of it, topped with amethyst and budding blocks: renewable End amethyst.',st('Built')],
-['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
+['<b>The Void Drifter rides like a horse.</b> Steer with the movement keys, sprint, and hold jump for a leap; a leap that comes down over land throws you ashore. Its hitbox matches its model.',st('Built')],
+['<b>An alien sea.</b> The void-tear sea has a floor now, and squat obsidian spires with amethyst tips (a little budding) break its surface.',st('Built')],
+['<b>First villages get places.</b> A paved well court, half-sunk shelters, the Mender’s alcove, the Gatherer’s niche and the Wayfinder’s stone pointing to the nearest Lattice Gate; First camps at Lattice Gates.',st('Built')],
 ['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, one repair’s worth of fuel for the altar.',st('Built')],
+['<b>The Lith.</b> Living islands ferry two riders on lanes between Wastes islands, in eight looks. Killable with a pickaxe; never drops riders into the void; regrows.',st('Built')],
+['<b>Lith Moorings and Worn End Stone.</b> Point a Lith at a Mooring with a Lodestone Compass, hold it with redstone, read it with a comparator, call it with a bell. Worn End Stone is dragon-proof and spawn-proof.',st('Built')],
+['<b>Gear without a new tier.</b> Overcharge at spent Void Altars, and the Homing and Pinning enchantments.',st('Built')],
+['<b>Gravity at home.</b> Heart-powered Drift Crystals in any orientation, switched by redstone; Potions of Drifting and Weight.',st('Built')],
+['<b>Guarded Vaults and cracked shulkers.</b> Domain City vaults open when their guards fall; decaying cities keep cracked-shell and Shellless sentries.',st('Built')],
+['<b>Brewers leave the villages.</b> Caged in Domain City ships, feral in decaying cities; fed enough breath one grows into an Ingestor.',st('Built')],
+['<b>JEI, REI and a creative tab.</b> Every mod item in its own tab, with info pages in JEI and REI.',st('Built')],
 ['<b>A breath layer you can see.</b> Two soft violet cloud sheets at the tide height over every living domain, seen from below and above. Grazers rise to graze it for long stretches, then rest packed at a nest.',st('Built')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
 ['<b>The sky through a spyglass.</b> Lattice Gates spread up the sky by distance instead of bunching on the horizon, lights stay points through any spyglass, and Spyglass Improvements’ hotkey raises the Amethyst Spyglass.',st('Built')]])}`},
@@ -212,7 +219,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <ul>
 <li><b>Pearl-hopping</b>: domain terrain is dense enough to pearl between islands.</li>
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
-<li><b>Void Drifter</b>: ride it through the void tears; steer with Chorus Fruit on a Stick.</li>
+<li><b>Void Drifter</b>: ride it through the void tears; steer it like a horse, sprint, and leap ashore; Chorus Fruit on a Stick urges it on.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
 <li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First Hub.</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
@@ -464,7 +471,7 @@ ${pfig('biome','Seven End biomes as dioramas. Pick one to look at it.')}`},
 <h3>The ethereal rule</h3>
 <p>No ambient End creature persists. Density is computed from the registry at spawn time (domain age, state, distance to the dragon’s routes); creatures fade in when observed and out when not, and nothing is saved. That sidesteps the loaded-chunk problem and suits the tone. Leashed Grazers, tamed Drifters, Brewers and the First are the exceptions.</p>
 <h3>Vanilla synergies</h3>
-<p>Frogs eat small Drifters for a Void Froglight; Chorus Fruit on a Stick steers a ridden Drifter; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment’s hesitation.</p>`},
+<p>Frogs eat small Drifters for a Void Froglight; a large Drifter is ridden like a horse, and Chorus Fruit on a Stick urges it on; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment’s hesitation.</p>`},
 
 {ch:'ecology', title:'Three biospheres', html:`
 ${fig('spheres','The three biospheres side by side: the First at their well; Endermen, Crawlers, Endermites and a Drifter in the void below; and the domain’s Grazers, Wyrm, coral and breath.','', 'tall')}`},
@@ -502,7 +509,7 @@ ${blk('chorus-pith','Chorus Pith','Planned','The trunk of the large amethyst-cor
 ${blk('breathbloom','Breathbloom','Planned','A scaly bud that opens and glows (light 6) when its dragon comes within 48 blocks, also over a placed Heart. A comparator reads it as a dragon alarm. An open bloom breeds a Grazer. A bottle of breath plants a new bud.')}
 ${blk('coral-fan','Domain Coral fans','Planned','Floor and wall fans on the built coral. Living fans glow (light 4) and craft into Coral Dust.')}
 ${blk('bone-meal','Bleached coral → Bone Meal','Planned','Coral bleaches out of a domain or when it clears (built). A bleached fan or block crafts into three Bone Meal: the End’s only bone meal.')}
-${blk('worn-end-stone','Worn End Stone','Planned','Stonecutter, 1:1 from end stone; also around the Roost perch. Dragon-proof, and no End mob spawns on it: the block for living inside a domain.')}`},
+${blk('worn-end-stone','Worn End Stone','Built','Stonecutter, 1:1 from end stone (Roost patches still planned). Dragon-proof, and no End mob spawns on it: the block for living inside a domain.')}`},
 {ch:'ecosystem', title:'Margin, Shelf and Forest', html:`
 <h3>${BI('margin')} First Margin</h3>
 ${blk('first-liquid','Sculk vein recession','Planned','After a resummon, the First’s sculk veins recede one face at a time. The edge visibly moves both ways. No new block.')}
@@ -579,10 +586,10 @@ ${tb(['Option','What it means'],[
 <li><b>Budding:</b> feed a Brewer its own Brewer Residue and it brews itself: a small Brewer splits off, once a day. One city Brewer becomes a brewing setup at home.</li>
 <li><b>In a living domain</b> a Brewer brews twice as fast. Feral ones flee; a lead or Chorus Fruit calms one.</li>
 </ul>
-${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','For now it wears a scaled-up Brewer model. A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts; a Brewer in a living domain or a Heart’s zone fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
+${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','For now it wears a scaled-up Brewer model. A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts; a Brewer in a living domain or a Heart’s zone fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
-${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
+${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Drifters follow its shadow (planned). Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
 <h3>Strange interactions</h3>
 <ul>
 <li>Endermen turn away from an Onlooker’s gaze; the ground under one is empty of them.</li>
@@ -593,19 +600,19 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end st
 </ul>
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
 {ch:'wastes', title:'The Lith', html:`
-<h3>The Lith: a ferry you can schedule ${st('Planned')}</h3>
-${blk('worn-end-stone','Lith Mooring','Planned','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at, or last left, stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear or it is retargeted.')}
-${blk('portal','Timetable by redstone','Planned','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
-${blk('dragon-scale','Killable','Planned','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
+<h3>The Lith: a ferry you can schedule ${st('Built')}</h3>
+${blk('worn-end-stone','Lith Mooring','Built','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it waits at stays, the other moves beside that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear or it is retargeted.')}
+${blk('portal','Timetable by redstone','Built','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
+${blk('dragon-scale','Killable','Built','100 health, armoured: only pickaxes deal full damage (anything else a fifth). It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
-['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with Drift Crystal shards'],['Pooled','A void-tear pool on top where Drifters surface'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
-<p class="small">Eight drafted; Rowen asked for 5 to 10, count to settle. One GeckoLib body with each variant’s top and underside as bone groups. Nobody owns a Lith. On a public server a Mooring belongs to whoever placed it: only they can point a Lith at it or hold it with redstone.</p>`},
+['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with amethyst clusters'],['Pooled','A hollow of crying obsidian on top'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur wall stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
+<p class="small">Eight built (Rowen asked for 5 to 10). Drawn from real End blocks rather than a model, so a Lith reads as a piece of the End that moves. Lanes are found near players between two islands 24 to 160 blocks apart, at most 3 per 512-block region; <code>/endoverhaul lith find</code> finds one on demand. Nobody owns a Lith. On a public server a Mooring belongs to whoever placed it: only they can point a Lith at it or hold it with redstone.</p>`},
 {ch:'wastes', title:'Sculk and village buildings', html:`
 <h3>First Liquid makes sculk ${st('Built')}</h3>
 <p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
-<h3>First villages get buildings ${st('Planned')}</h3>
+<h3>First villages get buildings ${st('Built')}</h3>
 <p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone pointing to the nearest Lattice Gate or tear, and Lattice Gates inside villages and camps. No beds, farms or doors, since the First phase. Sculk veins run along their paths.</p>`},
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Proposed')}</h3>
