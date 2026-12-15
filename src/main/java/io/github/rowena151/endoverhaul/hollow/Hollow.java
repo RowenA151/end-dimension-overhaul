@@ -34,7 +34,39 @@ import net.minecraft.world.phys.Vec3;
  * Mote set free nearby steadies it for a while: it slows, its form tightens, and it drifts after whoever freed the mote.
  * Brought to a Void Well in that window, it is a First again. Killing one gives nothing.
  */
-public class Hollow extends PathfinderMob {
+public class Hollow extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+    private static final String MODEL = "hollow";
+    private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
+            LOOSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift_loose"),
+            STEADY_POSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "steady"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> state.setAndContinue(basePose())));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    /** Dead, steadied by a mote, coming loose (more than half faded), or drifting. */
+    private software.bernie.geckolib.animation.RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (steady()) return STEADY_POSE;
+        return fade() > 0.5F ? LOOSE : DRIFT;
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive() && !level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        return hit;
+    }
     private static final EntityDataAccessor<Float> FADE = SynchedEntityData.defineId(Hollow.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> STEADY = SynchedEntityData.defineId(Hollow.class, EntityDataSerializers.BOOLEAN);
 
@@ -237,5 +269,16 @@ public class Hollow extends PathfinderMob {
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
         return null;
+    }
+
+    /** Ticks it lies dying: long enough for its death animation (2 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 40;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 }
