@@ -301,7 +301,15 @@ tasks.matching { it.name == 'runTourClient' }.configureEach {
         def smokeWorld = new File(smokeDir, 'world')
         if (!world.exists()) {
             if (!smokeWorld.exists()) throw new GradleException('No tour world: run ./gradlew runSmokeTest first (scripts/tour.sh does both).')
-            project.copy { from smokeWorld; into world; exclude 'session.lock' }
+            // Plain file copy: Project methods are off limits at execution time under the configuration cache.
+            def src = smokeWorld.toPath(), dst = world.toPath()
+            java.nio.file.Files.walk(src).withCloseable { paths ->
+                paths.each { p ->
+                    def to = dst.resolve(src.relativize(p).toString())
+                    if (java.nio.file.Files.isDirectory(p)) java.nio.file.Files.createDirectories(to)
+                    else if (p.fileName.toString() != 'session.lock') java.nio.file.Files.copy(p, to)
+                }
+            }
         }
     }
 }

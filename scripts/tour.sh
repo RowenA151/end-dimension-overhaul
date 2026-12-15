@@ -4,6 +4,7 @@
 # Usage: scripts/tour.sh [stop-prefix ...]   e.g. scripts/tour.sh dome rough biome   (no prefix: every stop)
 # Screenshots land in run-tour/screenshots/. Keep an existing tour world with TOUR_KEEP_WORLD=1.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 if [ "${TOUR_KEEP_WORLD:-0}" != 1 ] || [ ! -d run-tour/saves/tour ]; then
   ./gradlew runSmokeTest --console=plain
   rm -rf run-tour/saves/tour
