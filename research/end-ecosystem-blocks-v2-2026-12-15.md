@@ -285,13 +285,18 @@ Rowen (2026-12-15): the First's lands are desolate. They don't have potions or t
 
 **Build-thread changes (A is picked):** stop the Well Heart placing a Brewer at each village (`WellHeartBlockEntity`, `brewer.villageBrewers`). Place caged Brewers in Domain City ships (replacing the brewing stand) and brewing rooms, and feral ones in Decaying Cities. Move the Brewer's bestiary entry from Sphere 1 to Sphere 2.
 
+### Brewer handling (Rowen, 2026-12-15)
+- **Emptying:** sneak and right-click a Brewer with an empty hand to empty it. A brew in progress is poured out and lost, and any clumps it holds drop. On an Ingestor, the same action drops its stock and its seed, ready for a new culture.
+- **Reproducing:** one recipe makes a Brewer bud. Feed it **Brewer Residue** (its own drop) and instead of a potion it brews itself: after the brew a small Brewer splits off beside it. Once per in-game day per Brewer (config). The budded Brewer is a baby that grows up in a day. So one Brewer from a city can become a brewing setup at home, and the Residue has a use beyond Awkward Potions.
+- **Ingestors don't bud.** A domain's Ingestors only come from wild ones or from Brewers grown on breath.
+
 ### The Ingestor (the Brewer's Sphere 3 form)
 _Sphere 3 · Passive · Proposed (Rowen's request)_ — A Brewer grown huge on dragon's breath. It no longer brews potions; it cultivates an ingredient, endlessly.
 
 - **Look:** the Brewer's body scaled up to about three blocks tall and wide: a heavy, translucent sac on short, thick legs, its liquid dark violet and slowly churning with breath. A wide mouth on top that opens to take things in. It moves rarely and slowly.
 - **Where it comes from:**
   - **Wild:** a few in old domains, near the Roost, where breath is thickest.
-  - **Grown:** a Brewer kept in a living domain (or a Heart's zone) and fed eight bottles of Dragon's Breath over time grows into an Ingestor. This is the link between the two forms, and a reason to bring a city Brewer home to a domain.
+  - **Grown (Rowen's idea):** a Brewer kept in a living domain (or a Heart's zone) and fed a lot of Dragon's Breath, 16 bottles by default (config), grows into an Ingestor. It swells a little with each bottle, so progress shows. This is the link between the two forms, and a reason to bring a city Brewer home to a domain.
 - **What it produces:** it **cultivates one ingredient**. Feed it one of an End brewing ingredient, the seed, and it keeps that ingredient growing inside it: one new copy every in-game day (config), up to 8, visible as shapes floating in its sac. An empty hand takes them out, leaving the seed. Feed it something else and the old culture is lost. Seeds it accepts: Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit and Bottles of Void Tears. Not Dragon's Breath (that's the Grazers' job) and not First Liquid (the First's own, never farmed).
 - **Why that design:** the Brewer already brews from one ingredient with no base (step 37a), so what End brewing runs short of is the ingredients themselves. The Ingestor is a slow, steady source of whichever one a player needs most, and it lives where the ingredients come from: under a dragon.
 - **Not a Grazer:** Grazers turn breath into more breath. The Ingestor turns one ingredient into a slow supply of it, and needs breath only to grow up and stay alive.
@@ -361,6 +366,7 @@ Rowen (2026-12-15): the first- and second-tier ecosystems will need baby mobs ev
 | Breath Grazer | 3 | Built | Dragon's breath (or an open Breathbloom, proposed) | Herd size reads domain age; calves stay low while adults go up to graze clouds |
 | Wyrm | 3 | **Yes** | Lays an egg in the crown of a large chorus tree when two Wyrms share a grove in an old domain; no player breeding | Hatchlings coil around the tree for a day, then join the adults. A tree with hatchlings shows a healthy, old domain |
 | Void Drifter | 2 | Built | Chorus Fruit or Tendril Pods | Small and large stay fixed kinds; babies of either |
+| End Brewer | 2 | **Yes** (buds) | Fed its own Brewer Residue, once a day | A budded baby grows up in a day; how a player builds a brewing setup |
 | Vaulter | 2 | **Yes** | Chorus Litter | Foals can't be ridden and don't leap gaps; they follow the herd across low ones |
 | Tear Frog | 2 | **Yes** (tadpoles) | Tendril Pods; frogspawn in void tears | Tadpoles carried in a Bucket of Void Tears, as in vanilla |
 | Tear Cube | 2 | Sizes, not babies | Splits when killed, merges when two touch | Small cubes are frog food |
