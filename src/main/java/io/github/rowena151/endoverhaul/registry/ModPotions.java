@@ -38,6 +38,29 @@ public final class ModPotions {
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.AscentEffect> ASCENT = EFFECTS.register("ascent",
             io.github.rowena151.endoverhaul.effect.AscentEffect::new);
 
+    // Gravity you carry (Rowen, 2026-12-15): Drifting is Leaping's End upgrade; Weight is Drifting corrupted.
+    public static final DeferredHolder<MobEffect, MobEffect> DRIFTING = EFFECTS.register("drifting", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x9FE3F0) {}
+            .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY, EndOverhaul.id("drifting_gravity"), -0.35,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH, EndOverhaul.id("drifting_jump"), 0.2,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
+            .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.FALL_DAMAGE_MULTIPLIER, EndOverhaul.id("drifting_fall"), -1.0,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.WeightEffect> WEIGHT = EFFECTS.register("weight",
+            () -> (io.github.rowena151.endoverhaul.effect.WeightEffect) new io.github.rowena151.endoverhaul.effect.WeightEffect()
+                    .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY, EndOverhaul.id("weight_gravity"), 0.5,
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                    .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, EndOverhaul.id("weight_knockback"), 0.4,
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE)
+                    .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH, EndOverhaul.id("weight_jump"), -0.15,
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    public static final DeferredHolder<Potion, Potion> POTION_DRIFTING = POTIONS.register("drifting", () -> new Potion("drifting", new MobEffectInstance(DRIFTING, 3600, 0)));
+    public static final DeferredHolder<Potion, Potion> LONG_DRIFTING = POTIONS.register("long_drifting", () -> new Potion("drifting", new MobEffectInstance(DRIFTING, 9600, 0)));
+    public static final DeferredHolder<Potion, Potion> STRONG_DRIFTING = POTIONS.register("strong_drifting", () -> new Potion("drifting", new MobEffectInstance(DRIFTING, 1800, 1)));
+    public static final DeferredHolder<Potion, Potion> POTION_WEIGHT = POTIONS.register("weight", () -> new Potion("weight", new MobEffectInstance(WEIGHT, 3600, 0)));
+    public static final DeferredHolder<Potion, Potion> LONG_WEIGHT = POTIONS.register("long_weight", () -> new Potion("weight", new MobEffectInstance(WEIGHT, 9600, 0)));
+    public static final DeferredHolder<Potion, Potion> STRONG_WEIGHT = POTIONS.register("strong_weight", () -> new Potion("weight", new MobEffectInstance(WEIGHT, 1800, 1)));
+
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
     // The Anchoring branch (docs/09): a domain, the void, a dragon and the First, in that order.
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect> ANCHORING = EFFECTS.register("spatial_anchoring",
@@ -92,6 +115,17 @@ public final class ModPotions {
             b.addMix(POTION_OF_ASCENT, Items.GLOWSTONE_DUST, ASCENT_DOUBLE);
             b.addMix(POTION_OF_ASCENT, Items.AMETHYST_SHARD, ASCENT_TRIPLE);
             b.addMix(ASCENT_TRIPLE, ModCoral.CORAL_DUST.get(), ASCENT_CORAL);
+            var crystal = ModShelf.SHELF_CRYSTAL_ITEM.get();
+            b.addMix(Potions.LEAPING, crystal, POTION_DRIFTING);
+            b.addMix(Potions.LONG_LEAPING, crystal, LONG_DRIFTING);
+            b.addMix(Potions.STRONG_LEAPING, crystal, STRONG_DRIFTING);
+            b.addMix(POTION_DRIFTING, Items.REDSTONE, LONG_DRIFTING);
+            b.addMix(POTION_DRIFTING, Items.GLOWSTONE_DUST, STRONG_DRIFTING);
+            b.addMix(POTION_DRIFTING, Items.FERMENTED_SPIDER_EYE, POTION_WEIGHT);
+            b.addMix(LONG_DRIFTING, Items.FERMENTED_SPIDER_EYE, LONG_WEIGHT);
+            b.addMix(STRONG_DRIFTING, Items.FERMENTED_SPIDER_EYE, STRONG_WEIGHT);
+            b.addMix(POTION_WEIGHT, Items.REDSTONE, LONG_WEIGHT);
+            b.addMix(POTION_WEIGHT, Items.GLOWSTONE_DUST, STRONG_WEIGHT);
         });
     }
 }

@@ -115,8 +115,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
-    private static final ModConfigSpec.IntValue SHELF_RADIUS;
-    private static final ModConfigSpec.DoubleValue SHELF_GRAVITY;
+    private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
+    private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.IntValue SHELF_SPIRES;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
@@ -545,6 +545,8 @@ public final class EndOverhaulConfig {
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
         SHELF_GRAVITY = b.comment("Gravity inside a field, as a fraction of normal (0.25: a quarter).").defineInRange("fieldGravity", 0.25, 0.05, 1.0);
+        SHELF_HEART_CRYSTALS = b.comment("Placed Drift Crystals one placed Dragon Heart powers (the nearest to it); 0 turns player-made fields off.").defineInRange("heartCrystals", 3, 0, 32);
+        SHELF_HEART_SCALE = b.comment("A Heart-powered crystal's field radius, as a fraction of fieldRadius.").defineInRange("heartFieldScale", 0.5, 0.1, 1.0);
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
         b.pop();
@@ -1052,6 +1054,8 @@ public final class EndOverhaulConfig {
     public static int shelfStart() { return safe(SHELF_START, 400); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
+    public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
+    public static double heartFieldScale() { return safeD(SHELF_HEART_SCALE, 0.5); }
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 600); }

@@ -69,7 +69,8 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
                 tallestTop = top;
             }
         }
-        if (tallestTop != null && r.nextDouble() < EndOverhaulConfig.shelfDriftChance() && level.getBlockState(tallestTop.above()).isAir()) {
+        if (tallestTop != null && r.nextDouble() < EndOverhaulConfig.shelfDriftChance() && level.getBlockState(tallestTop.above()).isAir()
+                && level.getBlockState(tallestTop).isFaceSturdy(level, tallestTop, net.minecraft.core.Direction.UP)) {
             level.setBlock(tallestTop.above(), ModShelf.DRIFT_CRYSTAL.get().defaultBlockState().setValue(DriftCrystalBlock.NATURAL, true), Block.UPDATE_CLIENTS);
         }
         return spires > 0;

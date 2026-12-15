@@ -72,9 +72,12 @@ public final class DestabilisedGameTests {
         h.setBlock(rel, ModDomain.DRAGON_HEART.get());
         BlockPos abs = h.absolutePos(rel);
         int r = EndOverhaulConfig.heartRadius();
-        h.assertTrue(Destabilisation.inHeartZone(level, Vec3.atCenterOf(abs).add(r / 2.0, 0, 0)), "not sheltered inside the Heart's radius");
-        h.assertFalse(Destabilisation.inHeartZone(level, Vec3.atCenterOf(abs).add(r + 8, 0, 0)), "sheltered past the Heart's radius");
-        h.setBlock(rel, Blocks.AIR);
+        try {
+            h.assertTrue(Destabilisation.inHeartZone(level, Vec3.atCenterOf(abs).add(r / 2.0, 0, 0)), "not sheltered inside the Heart's radius");
+            h.assertFalse(Destabilisation.inHeartZone(level, Vec3.atCenterOf(abs).add(r + 8, 0, 0)), "sheltered past the Heart's radius");
+        } finally {
+            h.setBlock(rel, Blocks.AIR); // the Heart registry is the whole server's
+        }
         h.assertFalse(Destabilisation.inHeartZone(level, Vec3.atCenterOf(abs).add(r / 2.0, 0, 0)), "a removed Heart still shelters");
         h.succeed();
     }

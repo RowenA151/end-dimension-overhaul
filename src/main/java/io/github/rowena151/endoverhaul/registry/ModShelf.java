@@ -46,7 +46,7 @@ public final class ModShelf {
 
     public static final ResourceKey<PoiType> DRIFT_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("drift_crystal"));
     public static final DeferredHolder<PoiType, PoiType> DRIFT_POI_TYPE = POI_TYPES.register("drift_crystal",
-            () -> new PoiType(ImmutableSet.of(DRIFT_CRYSTAL.get().defaultBlockState().setValue(DriftCrystalBlock.NATURAL, true)), 0, 1));
+            () -> new PoiType(ImmutableSet.copyOf(DRIFT_CRYSTAL.get().getStateDefinition().getPossibleStates()), 0, 1));
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CRYSTAL_SHELF_FEATURE = FEATURES.register("crystal_shelf", CrystalShelfFeature::new);
 
