@@ -45,6 +45,7 @@ ${tb(['Change','Status'],[
 ['<b>Grove haze lifts.</b> The Chorus Grove haze that covered every Eyrie stays near the ground and fades out 24 blocks up.',st('In progress')],
 ['<b>Fuller islands.</b> Small and ragged debris, stepping-stone islands from the Eyrie to each satellite, floating islets over the void.',st('Built')],
 ['<b>The Lattice in seconds.</b> Trips take seconds, not a minute (about 13 s to a typical gate), with hum, chime and crouch sound cues and no HUD. Hold crouch for 3 s to leave by the gate you came in.',st('Built')],
+['<b>Clearer Lattice exit.</b> Making it easier to read which light is your way out and when the crouch exit is filling.',st('In progress')],
 ['<b>Eyrie Dragon.</b> The cluster dragon has a name, and new flight, banking, charge wind-up, landing and curled-rest animations. It rests on its perch when nobody is near. Endermen no longer pick fights with it.',st('In progress')],
 ['<b>Cities stay off the Eyrie.</b> Domain End Cities generate only near the domain’s outer edge, in an amethyst style.',st('In progress')],
 ['<b>The Roost on a hill.</b> The dragon’s perch moves up onto a generated hill or spire on the Eyrie’s main island.',st('Planned')],
@@ -508,12 +509,12 @@ ${blk('tendril-mat','Tendril Mat','Planned','Root-matted block on Forest islands
 <h3>Void-tear pools</h3>
 ${blk('froglight-teal','Void Froglights','Planned','Violet, teal and pale grey, from Tear Frogs eating small Tear Cubes. The End’s best natural light, no fuel.')}`},
 {ch:'ecosystem', title:'Gravity', html:`
-<h3>More gravity play ${st('Proposed')}</h3>
-<p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide.</p>
-${blk('amethyst','Heart-powered Drift Crystals','Proposed','A placed Dragon Heart powers placed Drift Crystals in its zone (about 3, half-size fields): a low-gravity pocket at home for floating builds and Vaulter launches.')}
-${blk('shelf-bud','Any orientation, redstone switch','Proposed','Crystals and buds go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
-${blk('potion-ascent','Potion of Drifting','Proposed','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
-${blk('potion-phase','Potion of Weight','Proposed','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
+<h3>More gravity play ${st('Planned')}</h3>
+<p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide. Approved to build.</p>
+${blk('amethyst','Heart-powered Drift Crystals','Planned','A placed Dragon Heart powers placed Drift Crystals in its zone (about 3, half-size fields): a low-gravity pocket at home for floating builds and Vaulter launches.')}
+${blk('shelf-bud','Any orientation, redstone switch','Planned','Crystals and buds go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
+${blk('potion-ascent','Potion of Drifting','Planned','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
+${blk('potion-phase','Potion of Weight','Planned','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
 ${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf reverse gravity. Natural only, deep Wastes only.')}
 <p class="small">Vaulters leap further under Drifting; Tear Cubes bounce higher in a field; arrows may arc flatter (last, if missed).</p>`},
 {ch:'ecosystem', title:'A violet grade and First-sight', html:`
@@ -833,7 +834,7 @@ ${tb(['Step','Status'],[
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
 ['Brewers move to the cities, then the Ingestor',st('Planned')],
 ['Wastes: the Onlooker, rougher terrain, the Lith',st('Proposed')],
-['Gravity: Heart-powered crystals, redstone switch, Potions of Drifting and Weight',st('Proposed')],
+['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Planned')],
 ['The Custodian and the top vault',st('Planned')],
 ['First roles',st('Planned')],
 ['End caves and the Seam Crawler',st('Planned')],
