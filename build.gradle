@@ -100,7 +100,7 @@ neoForge {
         tourClient {
             client()
             systemProperty 'endoverhaul.clientTour', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'tour'
+            programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
             gameDirectory = project.file('run-tour')
         }
 
@@ -285,5 +285,23 @@ tasks.matching { it.name == 'runSmokeTest' }.configureEach {
         smokeDir.mkdirs()
         new File(smokeDir, 'eula.txt').text = 'eula=true\n'
         new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\n"
+    }
+}
+
+// The screenshot tour (see ClientTour) needs a world at run-tour/saves/tour and a client that opens straight into it.
+// Without an options.txt a fresh client stops at the first-run accessibility screen and never loads the world.
+def tourDir = file('run-tour')
+tasks.matching { it.name == 'runTourClient' }.configureEach {
+    doFirst {
+        tourDir.mkdirs()
+        def options = new File(tourDir, 'options.txt')
+        if (!options.exists())
+            options.text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nfov:0.0\npauseOnLostFocus:false\n'
+        def world = new File(tourDir, 'saves/tour')
+        def smokeWorld = new File(smokeDir, 'world')
+        if (!world.exists()) {
+            if (!smokeWorld.exists()) throw new GradleException('No tour world: run ./gradlew runSmokeTest first (scripts/tour.sh does both).')
+            project.copy { from smokeWorld; into world; exclude 'session.lock' }
+        }
     }
 }
