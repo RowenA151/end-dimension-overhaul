@@ -3,8 +3,8 @@ package io.github.rowena151.endoverhaul.first;
 import java.util.List;
 
 /**
- * The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"). One model for all of them;
- * the role shows in markings, posture and size, and Jade names it. Pure: which role a village's next First takes.
+ * The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"). One body for all of them;
+ * the role shows in what it wears (its own pieces on the model), its markings, posture and size, and Jade names it. Pure: which role a village's next First takes.
  */
 public enum FirstRole {
     /** No village role: a colonist, or a First from before roles. */
@@ -30,6 +30,14 @@ public enum FirstRole {
 
     public String id() {
         return id;
+    }
+
+    /** The most groups of model pieces any role wears (see scripts/models/first_roles.py). */
+    public static final int MODEL_GROUPS = 3;
+
+    /** The name of this role's {@code i}th group of pieces on the First's model: a bone shown only on its wearers. */
+    public String modelBone(int i) {
+        return "role_" + id + "_" + i;
     }
 
     public static FirstRole byId(int ordinal) {

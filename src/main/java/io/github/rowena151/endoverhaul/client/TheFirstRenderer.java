@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.first.FirstRole;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -11,15 +13,23 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * The First's final model (GeckoLib): the long reach of each stride, the bowed mourning, the slip out of phase. One
- * model for every role; the role shows in its markings (a texture each) and its build: the Wellkeeper tallest, the
- * Gatherer stooped, the Wayfinder thin, the Elder long-limbed.
+ * body for every role, dressed the way a villager's profession dresses a villager: each role has its own pieces on the
+ * model (bones {@code role_<role>_<n>}, made by scripts/models/first_roles.py; only the wearer's are shown), its own
+ * markings (a texture each) and its build: the Wellkeeper tallest, the Gatherer stooped, the Wayfinder thin, the Elder
+ * long-limbed. The Wellkeeper wears a horned circlet and a vessel of First Liquid, the Mender an arm brace and eye
+ * lens, the Gatherer a basket, the Wayfinder a scarf and mote lantern, the Mourner a veil and shroud, the Elder chin
+ * tendrils and an outer ring of halo shards.
  */
 public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[FirstRole.values().length];
 
+    private static final String[][] ROLE_BONES = new String[FirstRole.values().length][FirstRole.MODEL_GROUPS];
+
     static {
-        for (FirstRole r : FirstRole.values())
+        for (FirstRole r : FirstRole.values()) {
+            for (int i = 0; i < FirstRole.MODEL_GROUPS; i++) ROLE_BONES[r.ordinal()][i] = r.modelBone(i);
             TEXTURES[r.ordinal()] = EndOverhaul.id("textures/entity/the_first" + (r == FirstRole.NONE ? "" : "_" + r.id()) + ".png");
+        }
     }
 
     public TheFirstRenderer(EntityRendererProvider.Context ctx) {
@@ -48,6 +58,18 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
             float partialTick, int packedLight, int packedOverlay) {
         float[] b = build(first.role());
         super.scaleModelForRender(widthScale * b[0], heightScale * b[1], poseStack, first, model, isReRender, partialTick, packedLight, packedOverlay);
+    }
+
+    @Override
+    public void preRender(PoseStack pose, TheFirst first, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
+            float partialTick, int light, int overlay, int colour) {
+        // Bones are shared by every First on this model, so each one sets whose pieces show before it draws.
+        FirstRole mine = first.role();
+        for (FirstRole r : FirstRole.values()) {
+            if (r == FirstRole.NONE) continue;
+            for (int i = 0; i < FirstRole.MODEL_GROUPS; i++) model.getBone(ROLE_BONES[r.ordinal()][i]).ifPresent(b -> b.setHidden(r != mine));
+        }
+        super.preRender(pose, first, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
 
     /** It falls by its own death animation, not vanilla's sideways tip. */

@@ -29,7 +29,10 @@ public final class Shedding {
         if (body) {
             // convertTo copies persistence and name, so a city's shulker stays a city's creature.
             made = s.convertTo(ModShellless.SHELLLESS.get(), false);
-            if (made != null) net.neoforged.neoforge.event.EventHooks.onLivingConvert(s, made);
+            if (made != null) {
+                net.neoforged.neoforge.event.EventHooks.onLivingConvert(s, made);
+                made.emerge();
+            }
         }
         if (!s.isRemoved()) s.discard();
         return made;

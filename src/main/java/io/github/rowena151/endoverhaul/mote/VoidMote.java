@@ -25,8 +25,11 @@ import net.minecraft.world.phys.Vec3;
  * A Void Mote (bestiary sphere 1): a tiny drifting light that marks First territory. It drifts slowly about where it
  * appeared, takes no notice of players and can't be hurt; a glass bottle catches it. Left alone it fades after a while.
  * The cheapest entity in the mod: no AI goals, a few lines of drift in {@link #aiStep()}.
+ *
+ * <p>Model (GeckoLib): it turns and bobs in a loop; one let out of a bottle rises out of it, and a wild one shrinks
+ * away over its last two seconds.
  */
-public class VoidMote extends AmbientCreature {
+public class VoidMote extends AmbientCreature implements software.bernie.geckolib.animatable.GeoEntity {
     private BlockPos home = BlockPos.ZERO;
     private Vec3 target;
     private int age;
@@ -100,6 +103,10 @@ public class VoidMote extends AmbientCreature {
             discard(); // faded
             return;
         }
+        // A few ticks after it appears, so the players who can see it are already tracking it.
+        if (released && tickCount == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
+        if (age == EndOverhaulConfig.moteLifetime() - FADE_TICKS && !isPersistenceRequired())
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "fade");
         if (home.equals(BlockPos.ZERO)) home = blockPosition();
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
             double r = EndOverhaulConfig.moteRoam();
@@ -113,6 +120,33 @@ public class VoidMote extends AmbientCreature {
         Vec3 to = target.subtract(position());
         double speed = 0.02;
         setDeltaMovement(getDeltaMovement().scale(0.9).add(to.normalize().scale(speed * 0.2)));
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "void_mote";
+    /** The tick of its life a released mote plays "released" on. */
+    static final int RELEASE_ANIM_TICK = 3;
+    /** The length of the "fade" animation, played out before a wild mote goes. */
+    static final int FADE_TICKS = 40;
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 0,
+                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"))));
+        software.bernie.geckolib.animation.AnimationController<VoidMote> actions =
+                new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.ACTION, 0,
+                        state -> software.bernie.geckolib.animation.PlayState.STOP);
+        actions.triggerableAnim("released", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "released"));
+        actions.triggerableAnim("fade", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "fade")); // stays gone until it is removed
+        controllers.add(actions);
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
     }
 
     @Override

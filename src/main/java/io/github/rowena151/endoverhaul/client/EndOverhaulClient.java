@@ -96,7 +96,6 @@ public final class EndOverhaulClient {
 
     @SubscribeEvent
     static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
-        e.registerLayerDefinition(ShelllessModel.LAYER, ShelllessModel::createLayer);
     }
 
     @SubscribeEvent
