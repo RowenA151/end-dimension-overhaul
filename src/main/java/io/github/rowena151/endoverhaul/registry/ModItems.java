@@ -59,6 +59,7 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR = ITEMS.registerSimpleBlockItem(ModCities.CRUMBLED_PURPUR);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> FRAGMENT_RUBBLE = ITEMS.registerSimpleBlockItem(ModCities.FRAGMENT_RUBBLE);
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
@@ -81,7 +82,10 @@ public final class ModItems {
                 e.accept(DRACONIC_COMPASS.get());
                 e.accept(DRIFTING_ENDER_EYE.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) e.accept(CRUMBLED_PURPUR.get());
+            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+                e.accept(CRUMBLED_PURPUR.get());
+                e.accept(FRAGMENT_RUBBLE.get());
+            }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
                 e.accept(ModEnchanting.VOID_ALTAR_ITEM.get());

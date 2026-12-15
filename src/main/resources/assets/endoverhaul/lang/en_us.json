@@ -141,6 +141,8 @@
   "tooltip.endoverhaul.amethyst_spyglass": "Held, reads the sky further; shows %s (sneak-use: change)",
   "block.endoverhaul.crumbled_purpur": "Crumbled Purpur",
   "tooltip.endoverhaul.crumbled_purpur": "Purpur left too long without a dragon",
+  "block.endoverhaul.fragment_rubble": "Fragment Rubble",
+  "tooltip.endoverhaul.fragment_rubble": "Breaks into what the city left behind",
   "item.endoverhaul.void_enchantment": "Void Enchantment",
   "item.endoverhaul.void_enchantment.of": "Void Enchantment: %s",
   "tooltip.endoverhaul.void_enchantment": "Hold in your main hand; enchants the item in your off hand",

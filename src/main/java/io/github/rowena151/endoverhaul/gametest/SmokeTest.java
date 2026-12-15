@@ -759,12 +759,15 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
-                        else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) {
+                            rubble++;
+                            require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
+                        } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
                         else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) {
                             vaults++;
                             require(end.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
@@ -785,11 +788,14 @@ public final class SmokeTest {
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
                     int shulkers = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2)).size();
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars, {} rubble", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars, rubble);
                     if (alive) {
-                        require(purpur > 100 && crumbled == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled");
+                        require(purpur > 100 && crumbled == 0 && rubble == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble");
                         domainShulkers = shulkers;
-                    } else require(crumbled > 20 && shulkers == 0, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled, " + shulkers + " shulkers");
+                    } else {
+                        require(crumbled > 20 && shulkers == 0, "the Decaying City is not decayed: " + purpur + " purpur, " + crumbled + " crumbled, " + shulkers + " shulkers");
+                        require(rubble > 0, "the Decaying City has no Fragment Rubble");
+                    }
                 }
                 require(domainShulkers > 0, "the Domain City has no shulkers");
                 require(cityVaults > 0, "neither city has a vault");

@@ -1,0 +1,218 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "endoverhaul:block/crumbled_purpur",
+    "rubble": "endoverhaul:block/crumbled_purpur",
+    "shard": "minecraft:block/end_stone_bricks",
+    "glint": "minecraft:block/crying_obsidian"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        2
+      ],
+      "to": [
+        13,
+        3,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            13,
+            13,
+            16
+          ],
+          "texture": "#rubble"
+        },
+        "south": {
+          "uv": [
+            1,
+            13,
+            13,
+            16
+          ],
+          "texture": "#rubble"
+        },
+        "west": {
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ],
+          "texture": "#rubble"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ],
+          "texture": "#rubble"
+        },
+        "up": {
+          "uv": [
+            1,
+            2,
+            13,
+            14
+          ],
+          "texture": "#rubble"
+        },
+        "down": {
+          "uv": [
+            1,
+            2,
+            13,
+            14
+          ],
+          "texture": "#rubble",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        5,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            11,
+            15,
+            16
+          ],
+          "texture": "#shard"
+        },
+        "south": {
+          "uv": [
+            6,
+            11,
+            15,
+            16
+          ],
+          "texture": "#shard"
+        },
+        "west": {
+          "uv": [
+            1,
+            11,
+            10,
+            16
+          ],
+          "texture": "#shard"
+        },
+        "east": {
+          "uv": [
+            1,
+            11,
+            10,
+            16
+          ],
+          "texture": "#shard"
+        },
+        "up": {
+          "uv": [
+            6,
+            1,
+            15,
+            10
+          ],
+          "texture": "#shard"
+        },
+        "down": {
+          "uv": [
+            6,
+            1,
+            15,
+            10
+          ],
+          "texture": "#shard",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        5
+      ],
+      "to": [
+        7,
+        4,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            12,
+            7,
+            13
+          ],
+          "texture": "#glint"
+        },
+        "south": {
+          "uv": [
+            3,
+            12,
+            7,
+            13
+          ],
+          "texture": "#glint"
+        },
+        "west": {
+          "uv": [
+            5,
+            12,
+            9,
+            13
+          ],
+          "texture": "#glint"
+        },
+        "east": {
+          "uv": [
+            5,
+            12,
+            9,
+            13
+          ],
+          "texture": "#glint"
+        },
+        "up": {
+          "uv": [
+            3,
+            5,
+            7,
+            9
+          ],
+          "texture": "#glint"
+        },
+        "down": {
+          "uv": [
+            3,
+            5,
+            7,
+            9
+          ],
+          "texture": "#glint",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

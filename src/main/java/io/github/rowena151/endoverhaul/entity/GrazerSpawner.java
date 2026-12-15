@@ -67,11 +67,13 @@ public final class GrazerSpawner {
         for (int i = 0; i < herd; i++) {
             BreathGrazer g = ModGrazers.BREATH_GRAZER.get().create(level);
             if (g == null) break;
-            // Each member over its own column's ground: the herd centre's height is wrong under an overhang or on a slope.
-            int gx = x + r.nextInt(7) - 3, gz = z + r.nextInt(7) - 3;
-            int here = level.getHeight(Heightmap.Types.MOTION_BLOCKING, gx, gz);
-            if (here <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
-            g.moveTo(gx + 0.5, here + 3 + r.nextInt(5), gz + 0.5, r.nextFloat() * 360.0F, 0.0F);
+            // Each member floats over its own ground: the herd's spread can reach past a cliff edge.
+            int mx = x + r.nextInt(7) - 3, mz = z + r.nextInt(7) - 3;
+            BlockPos own0 = new BlockPos(mx, 0, mz);
+            if (tickingOnly ? !level.isPositionEntityTicking(own0) : !level.hasChunkAt(own0)) continue;
+            int own = level.getHeight(Heightmap.Types.MOTION_BLOCKING, mx, mz);
+            if (own <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
+            g.moveTo(mx + 0.5, own + 3 + r.nextInt(5), mz + 0.5, r.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(g) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(g, level, MobSpawnType.NATURAL)) continue;
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(g, level, level.getCurrentDifficultyAt(g.blockPosition()), MobSpawnType.NATURAL, null);
             if (g.isSpawnCancelled()) continue;

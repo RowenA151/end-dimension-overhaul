@@ -675,3 +675,8 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: sweep 8 fixes
 - A Peeled takes splash potions too: EnderMan.hurt's ThrownPotion test also takes the dodge branch, so a second expression hook skips it for a Peeled. Splash Harming hurts it; a splash of water still does (the plain branch hurts a water-sensitive mob).
 - Noted, by design: Wastes shedding slowly turns Decaying City shulkers into Shellless Shulkers, so shell supply is a playtest watch item (two cracked shells make one shell).
+
+## 2026-12-15: step 37v, Fragment Rubble and First materials in city loot (docs/10; build-order 28a)
+- Decaying City loot now also lies on its floors as Fragment Rubble: a low heap of crumbled purpur placed by the city's decay on open floor (`cities.rubble`, 1% of open floor spots, rolled from seed and position like the rest of the decay; not on ships). It breaks by hand into one or two of: Architectural Fragment, XP bottles, glowstone, redstone, chorus fruit, rarely dragon's breath or Sealed First Liquid. It never drops itself, so a heap is one-time loot; an explosion usually scatters it to nothing (vanilla explosion odds). Mining its floor away tumbles it and gives its loot once.
+- Vaults: Decaying City Cracked Vaults can give Architectural Fragments (weight 4) and Sealed First Liquid (3); Domain City vaults rarely (2 and 1). This is the "First-adjacent materials" line of docs/10.
+- Fix found on the way: a Grazer herd member floated over the herd's centre ground, so one spread past a cliff edge could hang 14+ blocks above the land below it. Each member now takes its own ground and skips open void.

@@ -167,4 +167,30 @@ public class LootGameTests {
         h.assertTrue(altar.crystalColour() == io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT, "a spent altar's crystal still glows");
         h.succeed();
     }
+
+    @GameTest(template = "empty5")
+    public static void fragmentRubbleBreaksIntoLootNotItself(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2);
+        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.PURPUR_BLOCK);
+        int drops = 0;
+        for (int i = 0; i < 12; i++) {
+            h.setBlock(at, io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get());
+            h.getLevel().destroyBlock(h.absolutePos(at), true);
+            h.assertBlockNotPresent(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get(), at);
+        }
+        var box = new net.minecraft.world.phys.AABB(h.absolutePos(at)).inflate(3);
+        for (var item : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            h.assertFalse(item.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.FRAGMENT_RUBBLE.get()), "rubble dropped itself");
+            drops++;
+            item.discard();
+        }
+        h.assertTrue(drops >= 12, "twelve heaps gave only " + drops + " drops");
+        // Its floor mined away, a heap tumbles and gives its loot once.
+        h.setBlock(at, io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get());
+        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.AIR);
+        h.assertBlockNotPresent(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get(), at);
+        h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).isEmpty(), "a tumbled heap gave nothing");
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeed();
+    }
 }
