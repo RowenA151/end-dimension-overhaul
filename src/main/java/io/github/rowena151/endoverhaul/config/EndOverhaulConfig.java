@@ -138,6 +138,7 @@ public final class EndOverhaulConfig {
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY;
+    private static final ModConfigSpec.IntValue WAYFINDER_ESCORT;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
     private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
@@ -565,6 +566,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
         MOURNER_LEAD_RANGE = b.comment("With a Mourner this close, the other First wait for it to start the hunt of an Aberrant.").defineInRange("mournerLeadRange", 24, 0, 128);
         ELDER_MIN_POPULATION = b.comment("Only villages of at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
+        WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to a Lattice Gate before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         b.pop();
@@ -1215,6 +1217,7 @@ public final class EndOverhaulConfig {
     public static int keeperQuietTicks() { return safe(KEEPER_QUIET, 24000); }
     public static int mournerLeadRange() { return safe(MOURNER_LEAD_RANGE, 24); }
     public static int elderMinPopulation() { return safe(ELDER_MIN_POPULATION, 5); }
+    public static int wayfinderEscortTicks() { return safe(WAYFINDER_ESCORT, 48000); }
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
