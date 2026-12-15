@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.domain;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,8 +10,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * Tells a client whether its player is inside an active domain, so it can draw the breath cloud layer. Only the flag
- * crosses the wire; the client works out the tide height from its own day time.
+ * Tells a client whether its player is inside an active domain, and where the nearest living domain's breath layer
+ * hangs (centre and radius in End blocks), so it can draw the layer from below or from outside. The client works out
+ * the tide height from its own day time.
  */
 public final class DomainSync {
     private DomainSync() {}
@@ -21,12 +21,19 @@ public final class DomainSync {
     public static volatile boolean clientInDomain;
     /** On the client: the server's cloud mean and tide amplitude, so the layer is drawn where grounding stops. */
     public static volatile int clientCloudMean = 160, clientTideAmplitude = 16;
+    /** On the client: the breath layer in view (centre x, z and radius in End blocks; radius 0 when none is near). */
+    public static volatile int clientLayerX, clientLayerZ, clientLayerRadius;
 
-    public record InDomain(boolean active, int cloudMean, int tideAmplitude) implements CustomPacketPayload {
+    public record InDomain(boolean active, int cloudMean, int tideAmplitude, int layerX, int layerZ, int layerRadius) implements CustomPacketPayload {
         public static final Type<InDomain> TYPE = new Type<>(EndOverhaul.id("in_domain"));
-        public static final StreamCodec<FriendlyByteBuf, InDomain> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, InDomain::active, ByteBufCodecs.VAR_INT, InDomain::cloudMean, ByteBufCodecs.VAR_INT, InDomain::tideAmplitude,
-                InDomain::new);
+        public static final StreamCodec<FriendlyByteBuf, InDomain> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+            buf.writeBoolean(p.active());
+            buf.writeVarInt(p.cloudMean());
+            buf.writeVarInt(p.tideAmplitude());
+            buf.writeInt(p.layerX());
+            buf.writeInt(p.layerZ());
+            buf.writeVarInt(p.layerRadius());
+        }, buf -> new InDomain(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -40,12 +47,17 @@ public final class DomainSync {
                     clientCloudMean = payload.cloudMean();
                     clientTideAmplitude = payload.tideAmplitude();
                     clientInDomain = payload.active();
+                    clientLayerX = payload.layerX();
+                    clientLayerZ = payload.layerZ();
+                    clientLayerRadius = payload.layerRadius();
                 }));
     }
 
-    public static void send(ServerPlayer p, boolean active) {
+    /** {@code layer}: {x, z, radius} of the living domain whose breath layer is in view, or null. */
+    public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer) {
         if (p.connection == null || !p.connection.hasChannel(InDomain.TYPE)) return; // a test player, or a client without the mod
         PacketDistributor.sendToPlayer(p, new InDomain(active, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cloudMean(),
-                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.tideAmplitude()));
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.tideAmplitude(), layer == null ? 0 : layer[0], layer == null ? 0 : layer[1],
+                layer == null ? 0 : layer[2]));
     }
 }

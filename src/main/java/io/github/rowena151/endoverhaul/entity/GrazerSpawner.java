@@ -49,7 +49,7 @@ public final class GrazerSpawner {
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         int cap = cap(age);
         int range = EndOverhaulConfig.grazerRange();
-        int near = level.getEntitiesOfClass(BreathGrazer.class, new AABB(p.blockPosition()).inflate(range, 96, range)).size();
+        int near = level.getEntitiesOfClass(BreathGrazer.class, new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range)).size();
         if (near >= cap) return out;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
