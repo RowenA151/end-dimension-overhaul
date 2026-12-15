@@ -508,7 +508,7 @@ public final class EndOverhaulConfig {
         BIOME_MARGIN = b.comment("Half-width of the First Margin band either side of a domain's edge.").defineInRange("marginWidth", 60, 0, 10000);
         BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
                 .defineInRange("deepWastes", 600, 1, 100000);
-        GROVE_FOG = b.comment("How far you can see inside a Chorus Grove, blocks (reduced visibility).").defineInRange("groveFogDistance", 48, 8, 1024);
+        GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). The haze thins to nothing 24 blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
         SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
                 .defineInRange("crystalShelf", 400, 1, 100000);
         b.pop();
@@ -988,7 +988,7 @@ public final class EndOverhaulConfig {
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
-    public static int groveFogDistance() { return safe(GROVE_FOG, 48); }
+    public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
     public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
     public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }
