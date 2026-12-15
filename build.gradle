@@ -168,6 +168,16 @@ dependencies {
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"
     // -PwithAileron: Aileron in the dev runs, to check the Dragonwing Elytra with its flight, enchantments and campfire launch.
     if (project.hasProperty('withAileron')) localRuntime "maven.modrinth:aileron:1.21.1-neoforge-1.1.4"
+    // Curios and Accessories (optional): charm slots for the Draconic Compass and Amethyst Spyglass, Elytra Slot's back slot.
+    compileOnly "maven.modrinth:curios:9.6.1+1.21.1"
+    compileOnly "maven.modrinth:accessories:1.1.0-beta.54+1.21.1"
+    compileOnly "maven.modrinth:elytra-slot:9.0.2+1.21.1"
+    if (project.hasProperty('withCurios')) {
+        localRuntime "maven.modrinth:curios:9.6.1+1.21.1"
+        localRuntime "maven.modrinth:elytra-slot:9.0.2+1.21.1"
+        // Caelus shares its version number with its Forge build, so its NeoForge file is named by Modrinth version id.
+        localRuntime "maven.modrinth:caelus:KsfI4QsR"
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
