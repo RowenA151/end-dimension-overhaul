@@ -133,6 +133,27 @@ public class WellHeartBlockEntity extends BlockEntity {
         return false;
     }
 
+    /** When bleached coral last pleased the First here, and when living coral or a Breathbloom last made them recoil (-1: never). */
+    private long welcomedAt = -1, recoiledAt = -1;
+
+    public void welcomed(long now) {
+        welcomedAt = now;
+        setChanged();
+    }
+
+    public void recoiled(long now) {
+        recoiledAt = now;
+        setChanged();
+    }
+
+    /** What recent coral and blooms do to the First's receptivity now: kinder after bleached coral, cooler after a recoil. */
+    public double mood(long now) {
+        double g = 0;
+        if (welcomedAt >= 0 && now - welcomedAt < EndOverhaulConfig.bleachedCoralTicks()) g += EndOverhaulConfig.bleachedCoralGenerosity();
+        if (recoiledAt >= 0 && now - recoiledAt < EndOverhaulConfig.recoilTicks()) g -= EndOverhaulConfig.recoilGenerosity();
+        return g;
+    }
+
     /** XP its Gatherers have poured into the well, all told (a count for Jade and tests; the halved rest is the gift). */
     private long gathered;
 
@@ -429,6 +450,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         if (keeper != null) tag.putUUID("Keeper", keeper);
         tag.putLong("QuietUntil", quietUntil);
         tag.putLong("Gathered", gathered);
+        tag.putLong("WelcomedAt", welcomedAt);
+        tag.putLong("RecoiledAt", recoiledAt);
     }
 
     @Override
@@ -451,6 +474,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
         quietUntil = tag.getLong("QuietUntil");
         gathered = tag.getLong("Gathered");
+        welcomedAt = tag.contains("WelcomedAt") ? tag.getLong("WelcomedAt") : -1;
+        recoiledAt = tag.contains("RecoiledAt") ? tag.getLong("RecoiledAt") : -1;
     }
 
     /** The heart of the well at or around {@code pos} (a Void Well block or the heart itself), or null. */
