@@ -947,3 +947,4 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: Drifters follow a Lith's shadow (plan: "Drifters gather under a Lith's shadow and follow it along its lane")
 - A wild, unridden Drifter that isn't looking for a mate steers toward the point under the nearest live Lith above it within `drifters.lithShadowRange` (48 blocks across, any height above; 0 turns it off). It keeps checking every tick it has one, and wanders as before once the Lith has gone. Shores and walls still turn it back, so it never beaches chasing a Lith over an island.
 - Checked by a game test (a Lith 20 blocks east turns a Drifter east); no tour, as nothing visual changed beyond where Drifters drift.
+- Review: wild ones only (not leashed or bucket-released); a shore turn-back holds for 80 ticks so a Lith over an island can't pull the Drifter back into the shore; Liths are looked for once a second, not every tick.

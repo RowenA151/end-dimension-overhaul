@@ -71,7 +71,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME, DATA_STEERABLE);
     private float driftYaw;
-    private int driftTurn, dryTicks;
+    private int driftTurn, dryTicks, shoreBackoff;
+    @Nullable private io.github.rowena151.endoverhaul.lith.Lith shadowTarget;
     /** Controlling side: the charged leap waiting for the next travel tick (0..1), and whether it is in the air from one. */
     private float pendingLeap;
     private boolean leaping;
@@ -316,7 +317,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                 double reach = getBbWidth() + 1.0; // big ones push each other apart at about their width
                 if (distanceToSqr(mate) < reach * reach) spawnChildFromBreeding(sl, mate);
             }
-        } else if (followLithShadow()) {
+        } else if (shoreBackoff == 0 && followLithShadow()) {
             driftTurn = 20; // under the Lith; wander again soon after it has gone
         } else if (--driftTurn <= 0) {
             driftTurn = 60 + random.nextInt(140);
@@ -327,7 +328,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (horizontalCollision || !tearsAt(getX() - Mth.sin(rad) * ahead, getZ() + Mth.cos(rad) * ahead)) {
             driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
             driftTurn = 80;
+            shoreBackoff = 80; // turned back from a shore: no chasing a Lith over the island for a while
         }
+        if (shoreBackoff > 0) shoreBackoff--;
         float yaw = Mth.approachDegrees(getYRot(), driftYaw, 3.0F);
         setYRot(yaw);
         yBodyRot = yHeadRot = yaw;
@@ -339,16 +342,25 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
      */
     public boolean followLithShadow() {
         double range = EndOverhaulConfig.drifterLithShadowRange();
-        if (range <= 0) return false;
-        io.github.rowena151.endoverhaul.lith.Lith best = null;
-        double bestD = range * range;
-        for (var l : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.lith.Lith.class,
-                new net.minecraft.world.phys.AABB(getX() - range, getY(), getZ() - range, getX() + range, getY() + 384, getZ() + range))) {
-            double dx = l.getX() - getX(), dz = l.getZ() - getZ(), d = dx * dx + dz * dz;
-            if (l.isAlive() && d < bestD) { best = l; bestD = d; }
+        if (range <= 0 || isLeashed() || fromBucket()) return false; // wild ones only
+        // Liths are rare and slow: look for one once a second, and keep aiming at it in between.
+        if (shadowTarget == null || (tickCount + getId()) % 20 == 0) {
+            shadowTarget = null;
+            double bestD = range * range;
+            for (var l : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.lith.Lith.class,
+                    new net.minecraft.world.phys.AABB(getX() - range, getY(), getZ() - range, getX() + range, getY() + 384, getZ() + range))) {
+                double dx = l.getX() - getX(), dz = l.getZ() - getZ(), d = dx * dx + dz * dz;
+                if (l.isAlive() && d < bestD) { shadowTarget = l; bestD = d; }
+            }
         }
+        var best = shadowTarget;
         if (best == null) return false;
-        if (bestD > 4.0) driftYaw = (float) (Mth.atan2(best.getZ() - getZ(), best.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        double dx = best.getX() - getX(), dz = best.getZ() - getZ();
+        if (!best.isAlive() || dx * dx + dz * dz > range * range || best.getY() < getY()) {
+            shadowTarget = null;
+            return false;
+        }
+        if (dx * dx + dz * dz > 4.0) driftYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
         return true;
     }
 
