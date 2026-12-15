@@ -652,4 +652,19 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             glareCooldown = EndOverhaulConfig.keeperGlareCooldown();
         }
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_STEP.get(), 1.0F, 1.0F);
+    }
 }

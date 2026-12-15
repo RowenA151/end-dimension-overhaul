@@ -430,8 +430,39 @@ public final class ClientTour {
         }
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
+        if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
+    }
+
+    /** The dome at the spawn domain's edge from outside and in, and rough Wastes islands past it. */
+    private static void domeAndRoughStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
+        int e = l.settings().endScale();
+        int ex = c.centerX() * e, ez = c.centerZ() * e, rad = c.domainRadius() * e;
+        STOPS.add(new Stop("dome-outside", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
+                "gamemode spectator @s", "time set 18000", "effect clear @s minecraft:night_vision",
+                end + "tp @s " + (ex + rad + 90.5) + " 130 " + (ez + 0.5) + " 70 8"), 240));
+        STOPS.add(new Stop("dome-outside-wide", List.of(end + "tp @s " + (ex + rad + 260.5) + " 175 " + (ez + 40.5) + " 80 12"), 200));
+        STOPS.add(new Stop("dome-inside", List.of(end + "tp @s " + (ex + rad - 60.5) + " 120 " + (ez + 0.5) + " -90 -12"), 200));
+        // Rough islands: walk out from the domain's edge along +x until the 2D island field shows land past the Margin.
+        for (String kind : new String[] {"rough-wastes", "rough-deep"}) {
+            double want = kind.equals("rough-wastes") ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin() + 80
+                    : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep() + 60;
+            int[] land = null;
+            for (int a = 0; a < 64 && land == null; a++) {
+                double ang = a * 0.37;
+                for (int d = 0; d < 400 && land == null; d += 8) {
+                    double ox = c.centerX() + Math.cos(ang) * (c.domainRadius() + want + d), oz = c.centerZ() + Math.sin(ang) * (c.domainRadius() + want + d);
+                    int x = (int) (ox * e), z = (int) (oz * e);
+                    if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) > 60
+                            && io.github.rowena151.endoverhaul.lattice.EndZones.pastEdge(l, ox, oz) > want - 20) land = new int[] {x, z};
+                }
+            }
+            if (land == null) continue;
+            STOPS.add(new Stop(kind, List.of("time set 6000", "effect give @s minecraft:night_vision infinite 0 true",
+                    end + "tp @s " + (land[0] - 70.5) + " 115 " + (land[1] - 70.5) + " -45 22"), 320));
+            STOPS.add(new Stop(kind + "-under", List.of(end + "tp @s " + (land[0] - 60.5) + " 20 " + (land[1] - 60.5) + " -45 -18"), 160));
+        }
     }
 
     /** A Domain City near the spawn Eyrie, and a Decaying one near a neighbouring domain marked long dead. */

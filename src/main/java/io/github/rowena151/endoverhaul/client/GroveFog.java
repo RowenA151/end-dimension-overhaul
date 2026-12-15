@@ -42,8 +42,12 @@ public final class GroveFog {
             eased = Float.isNaN(eased) ? target : eased + (target - eased) * 0.08F;
             float far = Math.min(eased, vanilla);
             if (far >= vanilla - 0.5F) return;
-            e.setFarPlaneDistance(far);
-            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.5F));
+            // the near plane keeps vanilla's ratio and only closes to half the far plane in the full haze (no pop)
+            float grove = Math.min(EndOverhaulConfig.groveFogDistance(), vanilla);
+            float[] planes = io.github.rowena151.endoverhaul.domain.StormFogCurve.planes(e.getNearPlaneDistance(), vanilla, grove,
+                    io.github.rowena151.endoverhaul.domain.StormFogCurve.strengthOf(vanilla, grove, far), 0.5F);
+            e.setNearPlaneDistance(planes[0]);
+            e.setFarPlaneDistance(planes[1]);
             e.setCanceled(true);
         });
     }

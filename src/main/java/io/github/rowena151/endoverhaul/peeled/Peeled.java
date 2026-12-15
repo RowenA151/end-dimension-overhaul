@@ -171,4 +171,19 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
             remove(RemovalReason.KILLED);
         }
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return isCreepy() ? io.github.rowena151.endoverhaul.registry.ModSounds.PEELED_SCREAM.get() : io.github.rowena151.endoverhaul.registry.ModSounds.PEELED_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.PEELED_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.PEELED_DEATH.get();
+    }
 }
