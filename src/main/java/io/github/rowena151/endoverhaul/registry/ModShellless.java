@@ -1,0 +1,43 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.item.TooltipItem;
+import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Shellless Shulkers and their Cracked Shulker Shells (bestiary sphere 3). */
+public final class ModShellless {
+    private ModShellless() {}
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+
+    // MISC: never spawned naturally, so it stays out of the monster cap; a shulker sheds into one.
+    public static final DeferredHolder<EntityType<?>, EntityType<ShelllessShulker>> SHELLLESS = ENTITIES.register("shellless_shulker",
+            () -> EntityType.Builder.of(ShelllessShulker::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.3F).clientTrackingRange(8)
+                    .build("shellless_shulker"));
+    public static final DeferredItem<DeferredSpawnEggItem> SHELLLESS_SPAWN_EGG = ITEMS.register("shellless_shulker_spawn_egg",
+            () -> new DeferredSpawnEggItem(SHELLLESS, 0xE8DCA8, 0x946794, new Item.Properties()));
+    public static final DeferredItem<Item> CRACKED_SHELL = ITEMS.register("cracked_shulker_shell", () -> new TooltipItem(new Item.Properties()));
+
+    public static void register(IEventBus bus) {
+        ENTITIES.register(bus);
+        ITEMS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> e.put(SHELLLESS.get(), ShelllessShulker.createAttributes().build()));
+        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(SHELLLESS_SPAWN_EGG.get());
+            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(CRACKED_SHELL.get());
+        });
+    }
+}

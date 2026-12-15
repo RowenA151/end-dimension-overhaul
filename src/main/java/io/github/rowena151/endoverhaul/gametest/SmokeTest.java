@@ -515,10 +515,18 @@ public final class SmokeTest {
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, due);
             require(doomed.isRemoved(), "the shulker outlived its grace");
             require(!end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, doomed.getBoundingBox().inflate(3),
-                    i -> i.getItem().is(net.minecraft.world.item.Items.SHULKER_SHELL)).isEmpty(), "no shell shed");
+                    i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModShellless.CRACKED_SHELL.get())).isEmpty(), "no cracked shell shed");
+            var bodies = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, doomed.getBoundingBox().inflate(2));
+            require(!bodies.isEmpty(), "the shed shulker left no Shellless Shulker");
+            bodies.forEach(net.minecraft.world.entity.Entity::discard);
             if (wastes) {
-                require(spared.isAlive(), "the Wastes' shulker met a fate");
+                // Out in the Wastes a shulker may shed now and then (a small chance per check), but never by a domain's fate.
+                require(!spared.hasEffect(effect), "the Wastes' shulker was destabilised");
+                require(spared.isAlive() || !end.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class,
+                        spared.getBoundingBox().inflate(2)).isEmpty(), "the Wastes' shulker vanished without shedding");
                 spared.discard();
+                end.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, spared.getBoundingBox().inflate(2))
+                        .forEach(net.minecraft.world.entity.Entity::discard);
             }
         }));
 

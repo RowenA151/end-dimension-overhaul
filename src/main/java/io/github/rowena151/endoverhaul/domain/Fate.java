@@ -7,7 +7,7 @@ public record Fate(long grace, Kind kind) {
     public enum Kind {
         /** Dies outright (Breath Grazers). */
         DIE,
-        /** Sheds its shell (Shulkers: the Shellless stand-in until that mob exists). */
+        /** Sheds its shell (Shulkers become Shellless Shulkers; anything else fades). */
         SHED,
         /** Falls from the sky (Wyrms). */
         FALL

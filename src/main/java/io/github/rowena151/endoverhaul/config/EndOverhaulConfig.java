@@ -98,6 +98,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
+    private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
     private static final ModConfigSpec.IntValue SHELF_RADIUS;
@@ -510,6 +512,11 @@ public final class EndOverhaulConfig {
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
         b.pop();
+        b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
+        SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
+        SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
+                .defineInRange("wastesShedChance", 0.0005, 0.0, 1.0);
+        b.pop();
         b.comment("Dimensional Tears (placed features): slashes in reality in the Wastes and over void-tear pools").push("tears");
         TEAR_CHANCE = b.comment("Chance per Wastes or Void Kelp Forest chunk of a Dimensional Tear (world gen).").defineInRange("chunkChance", 0.004, 0.0, 1.0);
         TEAR_SKIP = b.comment("Most blocks a tear shifts a player who walks through it.").defineInRange("skipBlocks", 2.0, 0.0, 8.0);
@@ -827,6 +834,8 @@ public final class EndOverhaulConfig {
     public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
     public static int peeledSuperchargeTicks() { return safe(PEELED_SUPERCHARGE, 6000); }
     public static int peeledOverflowBottles() { return safe(PEELED_OVERFLOW, 6); }
+    public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
+    public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }

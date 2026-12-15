@@ -74,7 +74,7 @@ _Vanilla variant (Phantom) · Hostile · **Committed**_ — The End's phantom: w
 - Replaces the insomnia rule with a Wyrm-proximity rule; one fewer system, one more lore beat.
 
 ## Shellless Shulker
-_Derived variant (Shulker) · Hostile · **Committed**_ — What a shulker becomes when the space around it stops being reliable.
+_Derived variant (Shulker) · Hostile · **Core**_ — What a shulker becomes when the space around it stops being reliable.
 
 **Look.** Derived from the vanilla Shulker; shed-shell form, more mobile, no levitation bullet.
 

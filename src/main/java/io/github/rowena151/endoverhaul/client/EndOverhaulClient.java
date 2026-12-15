@@ -55,6 +55,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get(), HollowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), PeeledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
     }
 
     @SubscribeEvent
@@ -68,6 +69,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(WyrmModel.LAYER, WyrmModel::createLayer);
+        e.registerLayerDefinition(ShelllessModel.LAYER, ShelllessModel::createLayer);
         e.registerLayerDefinition(EndBrewerModel.LAYER, EndBrewerModel::createLayer);
     }
 
