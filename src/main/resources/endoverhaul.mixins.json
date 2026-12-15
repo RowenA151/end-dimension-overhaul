@@ -37,7 +37,8 @@
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
-    "MobEffectInstanceAccessor"
+    "MobEffectInstanceAccessor",
+    "SculkVeinRecedeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
