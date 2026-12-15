@@ -1,0 +1,181 @@
+package io.github.rowena151.endoverhaul.lith;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Finds Lith lanes between Wastes islands near players and keeps a Lith on each lane a player is near. Lanes are found
+ * at runtime from loaded terrain (two islands with a clear gap between their shores), at most a few per region, and
+ * kept for good in LithLanes; the entity is put down when a player comes near and taken away when they leave.
+ */
+public final class LithManager {
+    private LithManager() {}
+
+    /** Land is a column whose surface stands this high; the void-tear sea's surface is at y 0 or 1. */
+    private static final int LAND = 8;
+
+    public static void onLevelTick(LevelTickEvent.Post e) {
+        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (end.getGameTime() % 20 != 0) return;
+        for (ServerPlayer p : end.players()) {
+            if (p.isSpectator()) continue;
+            if (end.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(end, p.blockPosition(), end.random, true);
+            keepLiths(end, p);
+        }
+    }
+
+    /** Puts a Lith on every living lane near {@code p} that has none, and grows back lanes whose time has come. */
+    public static void keepLiths(ServerLevel end, ServerPlayer p) {
+        LithLanes lanes = LithLanes.get(end);
+        long now = end.getGameTime();
+        for (LithLanes.Lane lane : lanes.near(p.getX(), p.getZ(), EndOverhaulConfig.lithViewRange())) {
+            if (!lane.alive()) {
+                if (now < lane.regrowAt) continue;
+                lane.regrowAt = 0;
+                lane.bornAt = now; // grows back small
+                lane.health = (float) EndOverhaulConfig.lithHealth();
+                lanes.changed();
+            }
+            if (lane.entity != null && end.getEntity(lane.entity) instanceof Lith l && l.isAlive()) continue;
+            spawn(end, lane, now, true);
+        }
+    }
+
+    @Nullable
+    public static Lith spawn(ServerLevel end, LithLanes.Lane lane, long now, boolean tickingOnly) {
+        Vec3 at = Lith.where(lane, now);
+        BlockPos pos = BlockPos.containing(at);
+        if (tickingOnly ? !end.isPositionEntityTicking(pos) : !end.hasChunkAt(pos)) return null;
+        Lith l = ModLith.LITH.get().create(end);
+        if (l == null) return null;
+        l.bind(lane, now);
+        end.addFreshEntity(l);
+        lane.entity = l.getUUID();
+        return l;
+    }
+
+    /**
+     * Tries once to find a new lane from an island near {@code near}: walks out from a random island column in a random
+     * direction to its shore, across the gap to the next island, and keeps the lane if the gap is the right width, the
+     * way is clear at the Lith's height and the region has room. Returns the lane or null.
+     */
+    @Nullable
+    public static LithLanes.Lane findLane(ServerLevel end, BlockPos near, RandomSource r, boolean tickingOnly) {
+        LithLanes lanes = LithLanes.get(end);
+        int cell = EndOverhaulConfig.lithRegion();
+        if (lanes.countInCell(near.getX(), near.getZ(), cell) >= EndOverhaulConfig.lithPerRegion()) return null;
+        var lattice = EndLattice.get(end.getServer());
+        int range = 96;
+        int x0 = near.getX() + r.nextInt(2 * range + 1) - range, z0 = near.getZ() + r.nextInt(2 * range + 1) - range;
+        // Outside the living domains only: the Wastes, the Shelf and the deep Wastes.
+        if (EndZones.zone(lattice, x0, z0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.GROVE) return null;
+        if (!loaded(end, x0, z0, tickingOnly) || surface(end, x0, z0) < LAND) return null;
+        double angle = r.nextDouble() * Math.PI * 2, dx = Math.cos(angle), dz = Math.sin(angle);
+        int minGap = EndOverhaulConfig.lithMinGap(), maxGap = EndOverhaulConfig.lithMaxGap();
+        // Out to this island's shore: the first open column.
+        int i = 0, shore1 = -1, top1 = 0;
+        for (; i < 160; i++) {
+            int x = Mth.floor(x0 + dx * i), z = Mth.floor(z0 + dz * i);
+            if (!loaded(end, x, z, tickingOnly)) return null;
+            int h = surface(end, x, z);
+            if (h < LAND) {
+                shore1 = i;
+                break;
+            }
+            top1 = h;
+        }
+        if (shore1 < 0) return null;
+        // Across the gap to the next island.
+        int shore2 = -1, top2 = 0;
+        for (i = shore1; i <= shore1 + maxGap; i++) {
+            int x = Mth.floor(x0 + dx * i), z = Mth.floor(z0 + dz * i);
+            if (!loaded(end, x, z, tickingOnly)) return null;
+            int h = surface(end, x, z);
+            if (h >= LAND) {
+                shore2 = i;
+                top2 = h;
+                break;
+            }
+        }
+        if (shore2 < 0 || shore2 - shore1 < minGap) return null;
+        // The ends sit 3 blocks off each shore, the Lith's back flush with the ground beside it.
+        double height = ModLith.LITH.get().getDimensions().height();
+        Vec3 a = new Vec3(x0 + dx * (shore1 + 2.5), top1 - height, z0 + dz * (shore1 + 2.5));
+        Vec3 b = new Vec3(x0 + dx * (shore2 - 3.5), top2 - height, z0 + dz * (shore2 - 3.5));
+        if (Math.abs(top1 - top2) > EndOverhaulConfig.lithMaxClimb() || a.distanceTo(b) < minGap - 6) return null;
+        if (!clear(end, a, b, height, tickingOnly)) return null;
+        for (LithLanes.Lane other : lanes.near(a.x, a.z, 32))
+            if (other.a.distanceTo(a) < 24 || other.b.distanceTo(a) < 24 || other.a.distanceTo(b) < 24 || other.b.distanceTo(b) < 24) return null;
+        Vec3 home = a.add(b).scale(0.5);
+        if (lanes.countInCell(home.x, home.z, cell) >= EndOverhaulConfig.lithPerRegion()) return null;
+        LithVariant variant = variantFor(end, lattice, a, b, r);
+        LithLanes.Lane lane = lanes.add(a, b, variant, (float) EndOverhaulConfig.lithHealth(), end.getGameTime() - Lith.GROW_TICKS);
+        lane.held = r.nextInt((int) Math.min(Integer.MAX_VALUE, LithPath.period(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause())));
+        return lane;
+    }
+
+    /** The straight way between the ends is clear of blocks for the Lith's whole body (5 wide, its height tall). */
+    static boolean clear(ServerLevel end, Vec3 a, Vec3 b, double height, boolean tickingOnly) {
+        return clear(end, a, b, height, tickingOnly, false);
+    }
+
+    /** {@code force}: load (or generate) chunks on the way instead of refusing (a player's retarget). */
+    static boolean clear(ServerLevel end, Vec3 a, Vec3 b, double height, boolean tickingOnly, boolean force) {
+        double len = a.distanceTo(b);
+        Vec3 dir = b.subtract(a).normalize(), side = new Vec3(-dir.z, 0, dir.x);
+        // The ends themselves sit beside their shores (the body's corners reach over them); the gap between must be open.
+        for (double s = 4.5; s <= len - 4.5; s += 1.0) {
+            Vec3 p = a.add(dir.scale(s));
+            for (int k = -4; k <= 4; k++) {
+                int x = Mth.floor(p.x + side.x * k), z = Mth.floor(p.z + side.z * k);
+                if (force) end.getChunk(x >> 4, z >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
+                else if (!loaded(end, x, z, tickingOnly)) return false;
+                // The column's top must be under the Lith's belly here (a floating islet overhead also refuses it).
+                if (surface(end, x, z) > p.y - 1) return false;
+            }
+        }
+        return true;
+    }
+
+    private static LithVariant variantFor(ServerLevel end, io.github.rowena151.endoverhaul.lattice.ClusterLattice lattice, Vec3 a, Vec3 b, RandomSource r) {
+        String biomeA = biome(end, a), biomeB = biome(end, b);
+        String pick = r.nextBoolean() ? biomeA : biomeB;
+        LithVariant v = switch (pick) {
+            case "chorus_grove" -> LithVariant.GROVE;
+            case "first_margin" -> LithVariant.CARVED;
+            case "crystal_shelf" -> LithVariant.SHELF;
+            case "void_kelp_forest" -> r.nextBoolean() ? LithVariant.KELP : LithVariant.POOLED;
+            default -> null;
+        };
+        if (v != null) return v;
+        Vec3 mid = a.add(b).scale(0.5);
+        if (EndZones.zone(lattice, mid.x, mid.z, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.DEEP && r.nextInt(3) > 0)
+            return LithVariant.POCKED;
+        return r.nextInt(6) == 0 ? LithVariant.RUIN : LithVariant.BARE;
+    }
+
+    private static String biome(ServerLevel end, Vec3 at) {
+        return end.getBiome(BlockPos.containing(at.x, at.y + 3, at.z)).unwrapKey().map(k -> k.location().getPath()).orElse("");
+    }
+
+    private static boolean loaded(ServerLevel end, int x, int z, boolean tickingOnly) {
+        return tickingOnly ? end.isPositionEntityTicking(new BlockPos(x, 64, z)) : end.hasChunk(x >> 4, z >> 4);
+    }
+
+    /** Top of the column (void tears count, as the sea's surface near y 0). */
+    private static int surface(ServerLevel end, int x, int z) {
+        return end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+    }
+}

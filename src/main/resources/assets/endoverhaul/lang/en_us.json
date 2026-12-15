@@ -365,5 +365,18 @@
   "info.endoverhaul.cracked_shulker_shell": "Shed by shulkers where space stopped holding, leaving them Shellless. Two make one whole shulker shell.",
   "info.endoverhaul.end_brewer_spawn_egg": "End Brewers live caged in Domain City ships and feral in Decaying ones. Feed one a single ingredient and it brews with no base; sneak with an empty hand to empty it. Fed 16 Dragon's Breath in a living domain, it grows into an Ingestor.",
   "info.endoverhaul.ingestor_spawn_egg": "A Brewer grown huge on Dragon's Breath. Give it a seed (Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears or a Shelf Crystal) and it grows one more each day, up to 8; take them with an empty hand.",
-  "info.endoverhaul.chain_post": "Stands in living domains. It drags fliers under the breath cloud to the ground."
+  "info.endoverhaul.chain_post": "Stands in living domains. It drags fliers under the breath cloud to the ground.",
+  "entity.endoverhaul.lith": "Lith",
+  "block.endoverhaul.worn_end_stone": "Worn End Stone",
+  "tooltip.endoverhaul.worn_end_stone": "Dragon-proof and nothing spawns on it (spawners too); four around a Lodestone make a Lith Mooring",
+  "message.endoverhaul.lith.retargeted": "The Lith turns toward the Mooring",
+  "message.endoverhaul.lith.not_docked": "Wait until the Lith docks",
+  "message.endoverhaul.lith.dying": "The Lith is crumbling",
+  "message.endoverhaul.lith.no_mooring": "That Lodestone is no Lith Mooring (it needs Worn End Stone on all four sides)",
+  "message.endoverhaul.lith.not_yours": "Someone else built that Mooring",
+  "message.endoverhaul.lith.no_shore": "No open void beside that Mooring for a Lith to dock",
+  "message.endoverhaul.lith.too_far": "That Mooring is too far from where this Lith lives",
+  "message.endoverhaul.lith.bad_gap": "That Mooring is too near, too far or too high for this Lith",
+  "message.endoverhaul.lith.blocked": "Something stands in the way to that Mooring",
+  "message.endoverhaul.lith.taken": "Another Lith already docks there"
 }

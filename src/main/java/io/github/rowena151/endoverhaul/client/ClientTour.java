@@ -184,6 +184,13 @@ public final class ClientTour {
                         }
                 }
         if (spire == null) spire = new int[] {mx, mz};
+        // A Lith on a lane found near the open sea halfway to the next cluster (the smoke test finds one there too).
+        String lithSel = "@e[type=endoverhaul:lith,limit=1,sort=nearest]";
+        STOPS.add(new Stop("lith-arrive", List.of(end + "tp @s " + (mx + 0.5) + " 90 " + (mz + 0.5)), 200));
+        STOPS.add(new Stop("lith", List.of("execute in minecraft:the_end positioned " + mx + " 64 " + mz + " run endoverhaul lith find",
+                "execute in minecraft:the_end at " + lithSel + " run tp @s ~7 ~3 ~7 facing entity " + lithSel), 160));
+        STOPS.add(new Stop("lith-ride", List.of("gamemode creative @s", "ride @s mount " + lithSel), 120));
+        STOPS.add(new Stop("lith-under", List.of("ride @s dismount", "gamemode spectator @s", "execute in minecraft:the_end at " + lithSel + " run tp @s ~6 ~-4 ~6 facing entity " + lithSel), 80));
         STOPS.add(new Stop("void-tears-spires", List.of(end + "tp @s " + (spire[0] - 24.5) + " 14 " + (spire[1] + 0.5) + " -90 5"), 260));
         STOPS.add(new Stop("void-tears-spires-dark", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (spire[0] + 0.5) + " 10 " + (spire[1] + 24.5) + " 180 0"), 200));
         // M2: the chained lattice halves, an XP Altar, every gate texture stage and the items in hand.
