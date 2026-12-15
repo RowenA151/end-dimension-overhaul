@@ -855,6 +855,66 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.domain.PostReplant.burst(end, spawn, pedestal) == 0, "the resummon left plantable posts unplanted");
             require(owed > 0 && held * 2 >= owed, "only " + held + " of " + owed + " post chunks near the perch hold a post after the resummon");
             EndOverhaul.LOGGER.info("SMOKE {} of {} post chunks near the perch hold a post after the resummon", held, owed);
+            // The dragon replants in person: flying over a chunk that lost its post, it drives a new one in, and the
+            // domain's timer then leaves the domain to it.
+            if (broken != null) {
+                var poi = end.getPoiManager();
+                var chunk = new net.minecraft.world.level.ChunkPos(broken);
+                poi.getInChunk(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), chunk,
+                        net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                        .toList().forEach(q -> end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                server.managedBlock(() -> server.getPendingTasksCount() == 0);
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, chunk.x, chunk.z), "the post at " + broken + " did not break again");
+                var home = d.position();
+                d.moveTo(broken.getX() + 0.5, broken.getY() + 30, broken.getZ() + 0.5);
+                BlockPos replanted = d.replantBelow(end);
+                require(replanted != null && !io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, chunk.x, chunk.z),
+                        "the dragon flying over " + broken + " did not replant its post");
+                require(d.replantedWithin(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonReplantInterval()), "the replant was not recorded");
+                // The timer stands aside only while the dragon keeps at it: with a second post lost in its reach, it
+                // skips while the dragon's replant is recent and replants once that replant has aged past its interval.
+                int reachChunks = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantChunks();
+                BlockPos second = poi.getInSquare(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), broken, reachChunks * 16 - 16,
+                        net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                        .filter(q -> !new net.minecraft.world.level.ChunkPos(q).equals(chunk))
+                        .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4))
+                        .findFirst().orElse(null);
+                require(second != null, "no second Chain Post within " + reachChunks + " chunks of " + broken + " to break");
+                end.setBlock(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0);
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, second.getX() >> 4, second.getZ() >> 4),
+                        "the second post at " + second + " did not count as lost");
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) == null, "the timer replanted beside a dragon that just did");
+                d.ageReplant(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval());
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) != null,
+                        "the timer did not replant once the dragon's replant was " + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval() + " ticks old");
+                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1000) != null, "no trail cloud over " + broken);
+                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1) == null, "the trail ignored its cap");
+                // Its patrol loop stays inside its own living domain, above the ground.
+                // the smallest loop, planned from the perch over land loaded all round it (the smoke run's own loaded
+                // land is in pieces out there, and a patrol never crosses a gap)
+                d.moveTo(home.x, home.y, home.z);
+                BlockPos fo = d.getFightOrigin();
+                int rmin = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonPatrolRadiusMin();
+                for (int cx = (fo.getX() - rmin - 16) >> 4; cx <= (fo.getX() + rmin + 16) >> 4; cx++)
+                    for (int cz = (fo.getZ() - rmin - 16) >> 4; cz <= (fo.getZ() + rmin + 16) >> 4; cz++) {
+                        double cd = Math.hypot((cx << 4) + 8 - fo.getX(), (cz << 4) + 8 - fo.getZ());
+                        if (cd >= 40 && cd <= rmin + 16) end.getChunk(cx, cz);
+                    }
+                var plan = d.planPatrol(end, q -> end.hasChunk(q.getX() >> 4, q.getZ() >> 4),
+                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonPatrolRadiusMin());
+                require(!plan.isEmpty(), "no patrol waypoint in the loaded land around the perch");
+                var last = plan.get(plan.size() - 1);
+                require(Math.hypot(last.x - d.getFightOrigin().getX(), last.z - d.getFightOrigin().getZ()) < 66, "the patrol does not end on its outer ring: " + last);
+                for (var wp : plan) {
+                    var at = io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, wp.x, wp.z);
+                    require(at != null && at.cell().equals(spawn.cell()), "patrol waypoint " + wp + " outside its domain");
+                    require(wp.y > end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(wp.x), (int) Math.floor(wp.z)),
+                            "patrol waypoint " + wp + " under the ground");
+                }
+                EndOverhaul.LOGGER.info("SMOKE the dragon replanted a post at {}; its patrol plan has {} waypoints in loaded land", replanted, plan.size());
+                d.moveTo(home.x, home.y, home.z);
+            }
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
             require(!shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "the shulker did not recover");
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
@@ -899,7 +959,8 @@ public final class SmokeTest {
                 require(changed > 50 && crumbled > 20, "the dead domain's city barely decayed: " + changed + " changed, " + crumbled + " crumbled");
                 require(again == 0, "a decayed chunk decayed again (" + again + " blocks)");
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
-                    require(!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get()), "a Guarded Vault at " + q + " outlived its city's decay");
+                    require(!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get())
+                            && !end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get()), "a Guarded Vault at " + q + " outlived its city's decay");
             } finally {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
@@ -931,9 +992,11 @@ public final class SmokeTest {
                     var want = alive ? io.github.rowena151.endoverhaul.city.CityState.DOMAIN : io.github.rowena151.endoverhaul.city.CityState.DECAYING;
                     // Vanilla's loot chests (now vaults) sit only in fat tower tops and ships; a small city has neither.
                     var ctx = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end);
+                    int fatTops = 0;
                     for (var piece : start.getPieces()) {
                         String t = piece.createTag(ctx).getString("Template");
                         if (t.contains("fat_tower_top") || t.contains("ship")) lootRooms++;
+                        if (t.contains("fat_tower_top")) fatTops++;
                     }
                     for (var piece : start.getPieces())
                         require(piece instanceof io.github.rowena151.endoverhaul.city.CityPiece cp && cp.endoverhaul$cityState() == want,
@@ -946,7 +1009,7 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, tops = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
@@ -974,6 +1037,12 @@ public final class SmokeTest {
                             require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity,
                                     "the Guarded Vault at " + q + " has no block entity");
                             require(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(end, q.immutable()) != 0, "the Guarded Vault at " + q + " has no shulker guarding it (it would open at once)");
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get())) {
+                            tops++;
+                            require(alive, "a Decaying City kept a top vault at " + q);
+                            require(st.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the top vault at " + q + " generated open");
+                            require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.TopVaultBlockEntity, "the top vault at " + q + " has no block entity");
+                            require(io.github.rowena151.endoverhaul.block.TopVaultBlockEntity.topGuards(end, q.immutable()) != 0, "the top vault at " + q + " has no guard (it would open at once)");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) {
                             altars++;
@@ -985,6 +1054,8 @@ public final class SmokeTest {
                     }
                     require(altars == (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityAltars() ? 1 : 0), "the city at " + at + " has " + altars + " altars, not one");
                     require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
+                    int wantTops = alive && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityTopVault() ? fatTops : 0;
+                    require(tops == wantTops, "the city at " + at + " has " + tops + " top vaults for " + fatTops + " fat tower tops (" + wantTops + " expected)");
                     require(alive ? cracked == 0 : vaults == 0, "the " + (alive ? "Domain" : "Decaying") + " City has the other state's vaults");
                     cityVaults += alive ? vaults : cracked;
                     var shulkerList = end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
@@ -993,7 +1064,7 @@ public final class SmokeTest {
                     long crackedShells = shulkerList.stream().filter(io.github.rowena151.endoverhaul.shellless.CrackedShells::cracked).count();
                     require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
                             "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, cracked, altars, rubble, pools, cages);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, rubble, pools, cages);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;
@@ -1094,6 +1165,13 @@ public final class SmokeTest {
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) portals++;
             require(portals == 6, "the gate at " + portal + " has " + portals + " portal blocks, not 6");
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gateVillages()) {
+                // The gate stands inside a First village: its well and Heart along the portal's plane, on the same floor.
+                BlockPos well = io.github.rowena151.endoverhaul.structure.LatticeGatePiece.villageCentre(portal, io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(home));
+                end.getChunk(well.getX() >> 4, well.getZ() >> 4);
+                require(end.getBlockState(well).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get()), "no First village's Heart at " + well + " by the gate");
+                require(end.getBlockState(well.east()).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get()), "no Void Well round the gate village's Heart");
+            }
             double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
             BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
             end.getChunk(stand.getX() >> 4, stand.getZ() >> 4);
@@ -1359,6 +1437,21 @@ public final class SmokeTest {
                 deep.discard();
                 if (made != null) made.discard();
             }
+        }));
+        add.accept(new Check("rough terrain runs first in the Margin, Wastes, Shelf and deep Wastes, never in a domain's grove", () -> {
+            var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("rough_wastes"));
+            for (String b : new String[] {"first_margin", "end_wastes", "crystal_shelf", "void_kelp_forest", "chorus_grove"}) {
+                var biome = biomes.get(EndOverhaul.id(b));
+                require(biome != null, "no biome " + b);
+                var steps = biome.getGenerationSettings().features();
+                boolean first = !steps.isEmpty() && steps.get(0).size() > 0 && steps.get(0).get(0).is(key);
+                boolean any = steps.stream().anyMatch(set -> set.stream().anyMatch(f -> f.is(key)));
+                if (b.equals("chorus_grove")) require(!any, "the grove is roughened");
+                else require(first, b + " does not roughen its islands first");
+            }
+            var st = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.STATS;
+            EndOverhaul.LOGGER.info("SMOKE rough terrain so far: {} chunks sheared, {} stepped, {} craters, {} spires", st.get(0), st.get(1), st.get(2), st.get(3));
         }));
         add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framed it opens a pocket room", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);

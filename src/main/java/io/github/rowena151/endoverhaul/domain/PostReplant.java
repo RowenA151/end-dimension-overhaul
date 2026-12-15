@@ -22,9 +22,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * A living domain's Chain Posts come back (docs/04, "free to fly in, until the dragon replants them"; docs/05, a
- * resummoned domain's posts hold). Until the dragon's patrol exists to do it in person, the domain replants: every few
- * minutes, around each player in a living domain, one nearby chunk that has lost its post gets it back; a resummon
- * replants every loaded chunk in view at once. Which chunks hold a post is the feature's own fixed per-chunk set
+ * resummoned domain's posts hold). The dragon replants in person as it flies over a chunk that lost its post
+ * ({@link io.github.rowena151.endoverhaul.dragon.ClusterDragon#replantBelow}); as a fallback the domain replants on a
+ * timer too: every few minutes, around each player in a living domain whose dragon has not replanted within that
+ * interval, one nearby chunk that has lost its post gets it back. A resummon replants every loaded chunk in view at once. Which chunks hold a post is the feature's own fixed per-chunk set
  * ({@link ChainPostFeature#holdsPost}), so replanting restores the domain rather than filling it.
  */
 public final class PostReplant {
@@ -43,6 +44,9 @@ public final class PostReplant {
     public static BlockPos tick(ServerLevel end, BlockPos near) {
         Cluster c = Domains.activeAt(end, near.getX(), near.getZ());
         if (c == null) return null;
+        // the dragon's own replanting stands in for the timer while it keeps at it
+        var dragon = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, c.cell());
+        if (dragon != null && dragon.replantedWithin(EndOverhaulConfig.postReplantInterval())) return null;
         int r = EndOverhaulConfig.postReplantChunks();
         java.util.List<ChunkPos> missing = new java.util.ArrayList<>();
         for (int cx = (near.getX() >> 4) - r; cx <= (near.getX() >> 4) + r; cx++)
@@ -90,7 +94,7 @@ public final class PostReplant {
     }
 
     /** Plants a post on bare End stone in the chunk, clear of anyone standing near; null if no spot was found. */
-    private static BlockPos plant(ServerLevel end, ChunkPos chunk) {
+    public static BlockPos plant(ServerLevel end, ChunkPos chunk) {
         // Every column, in a random order: a chunk at an island's edge may have only a few spots of ground.
         int start = end.random.nextInt(256), step = 1 + 2 * end.random.nextInt(128); // odd step: visits all 256
         for (int i = 0; i < 256; i++) {

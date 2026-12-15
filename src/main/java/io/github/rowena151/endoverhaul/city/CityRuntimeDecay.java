@@ -133,7 +133,7 @@ public final class CityRuntimeDecay {
         BlockState air = Blocks.AIR.defaultBlockState(), crumbled = ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
         for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             BlockState s = end.getBlockState(q);
-            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get())) { // a dead city's vault: the chains rust through (even with a shulker on it)
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get())) { // a dead city's vault: the chains rust through (even with a shulker on it)
                 crackVault(end, q, s);
                 changed++;
                 continue;

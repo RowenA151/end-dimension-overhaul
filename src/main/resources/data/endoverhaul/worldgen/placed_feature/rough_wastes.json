@@ -1,0 +1,6 @@
+{
+  "feature": "endoverhaul:rough_wastes",
+  "placement": [
+    { "type": "minecraft:biome" }
+  ]
+}

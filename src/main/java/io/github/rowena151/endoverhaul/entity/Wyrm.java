@@ -12,7 +12,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -85,6 +84,15 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     private static final EntityDataAccessor<Boolean> DATA_FALLING = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.BOOLEAN);
 
     private int shedTicks = -1, burstCooldown, fallTicks;
+    /** A hatchling ({@link WyrmEggBlock}): small, it coils round {@link #home} until it grows up. */
+    private boolean hatchling;
+    private int growTicks;
+    @Nullable
+    private BlockPos home;
+    /** Where and until when its last nest search found no large tree ({@link WyrmNests#tryLay}); not saved. */
+    @Nullable
+    BlockPos noTreeFrom;
+    long noTreeUntil;
 
     public Wyrm(EntityType<? extends Wyrm> type, Level level) {
         super(type, level);
@@ -108,6 +116,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(2, new CoilGoal());
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
             @Override
@@ -138,6 +147,36 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         return !isFalling() && super.isNoGravity();
     }
 
+    // ---- hatchlings ----
+
+    public boolean isHatchling() {
+        return hatchling;
+    }
+
+    /** A hatchling with its tree at {@code home}, grown up in {@code wyrmEggs.hatchlingGrowTicks}; false grows it up at once. */
+    public void setHatchling(boolean h, @Nullable BlockPos home) {
+        hatchling = h;
+        growTicks = h ? EndOverhaulConfig.wyrmHatchlingGrowTicks() : 0;
+        this.home = h ? home : null;
+        var scale = getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(h ? EndOverhaulConfig.wyrmHatchlingScale() : 1.0);
+        refreshDimensions(); // at once, not on its next tick
+    }
+
+    @Nullable
+    public BlockPos home() {
+        return home;
+    }
+
+    public int growTicks() {
+        return growTicks;
+    }
+
+    /** Sets the ticks until a hatchling grows up (tests). */
+    public void setGrowTicks(int ticks) {
+        growTicks = ticks;
+    }
+
     // ---- shedding ----
 
     private int nextShed() {
@@ -151,7 +190,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         item.setDeltaMovement((random.nextDouble() - 0.5) * 0.1, -0.02, (random.nextDouble() - 0.5) * 0.1);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
-        level.playSound(null, blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.NEUTRAL, 0.6F, 0.6F);
+        level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHED.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
         playAction("shed");
     }
 
@@ -179,7 +218,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         burstCooldown = EndOverhaulConfig.wyrmBurstCooldown();
         playAction("burst");
         level.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() / 2, getZ(), 60, 0.8, 0.6, 0.8, 0.04);
-        level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_SHOOT, SoundSource.NEUTRAL, 0.6F, 1.5F);
+        level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SPIT.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
         Vec3 away = from.position().subtract(position()).multiply(1, 0, 1);
         if (away.lengthSqr() < 1.0E-4) away = new Vec3(1, 0, 0);
         away = away.normalize();
@@ -223,6 +262,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     @Override
     public void aiStep() {
         super.aiStep();
+        // Growing up runs on its own clock (a NoAI hatchling grows too): then it leaves its tree and joins the adults.
+        if (hatchling && !level().isClientSide && --growTicks <= 0) setHatchling(false, null);
         // The fall runs whatever the AI (a NoAI Wyrm falls too): on the ground, or after ten seconds of void, it dies
         // where it lands and its last scales scatter.
         if (isFalling() && isAlive() && level() instanceof ServerLevel sl && (onGround() || isInLiquid() || ++fallTicks > 200)) {
@@ -244,6 +285,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
             Player p = crowding(sl);
             if (p != null) burst(sl, p);
         }
+        if (hatchling) return; // too young to shed or nest
+        if ((tickCount + getId()) % EndOverhaulConfig.wyrmEggCheckTicks() == 0) WyrmNests.tryLay(sl, this, false);
         if (shedTicks < 0) shedTicks = nextShed();
         // Checked once a second: the timer only runs while it is nourished.
         if ((tickCount % 20 == 0 || shedTicks <= 20) && BreathGrazer.nourishing(sl, position())) {
@@ -268,7 +311,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
         @Override
         public boolean canUse() {
-            if (isFalling() || !getNavigation().isDone() || random.nextInt(40) != 0) return false;
+            if (isFalling() || hatchling || !getNavigation().isDone() || random.nextInt(40) != 0) return false;
             target = pick();
             return target != null;
         }
@@ -307,11 +350,50 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         }
     }
 
+    /** A hatchling coils round the crown of its tree, never more than {@code hatchlingLeash} from it. */
+    private class CoilGoal extends Goal {
+        private Vec3 target;
+
+        CoilGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!hatchling || home == null || isFalling()) return false;
+            boolean strayed = distanceToSqr(Vec3.atCenterOf(home)) > (double) leash() * leash();
+            if (!strayed && (!getNavigation().isDone() || random.nextInt(20) != 0)) return false;
+            double a = random.nextDouble() * Math.PI * 2, d = 1.5 + random.nextDouble() * Math.max(0.5, leash() - 2.5);
+            target = new Vec3(home.getX() + 0.5 + Math.cos(a) * d, home.getY() + random.nextInt(5), home.getZ() + 0.5 + Math.sin(a) * d);
+            return true;
+        }
+
+        private int leash() {
+            return EndOverhaulConfig.wyrmHatchlingLeash();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return hatchling && !isFalling() && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().moveTo(target.x, target.y, target.z, 0.8);
+        }
+    }
+
     // ---- ethereal ----
 
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && (isPersistenceRequired() || requiresCustomPersistence() || hasCustomName() || isLeashed());
+    }
+
+    /** A hatchling stays with its tree (the sign of an old, healthy domain) until it grows up and goes ethereal. */
+    @Override
+    public boolean requiresCustomPersistence() {
+        return hatchling || super.requiresCustomPersistence();
     }
 
     @Override
@@ -324,6 +406,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         super.addAdditionalSaveData(tag);
         tag.putInt("ShedTicks", shedTicks);
         tag.putBoolean("Falling", isFalling());
+        if (hatchling) {
+            tag.putInt("GrowTicks", growTicks);
+            if (home != null) tag.putLong("Home", home.asLong());
+        }
     }
 
     @Override
@@ -331,6 +417,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         super.readAdditionalSaveData(tag);
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
         if (tag.getBoolean("Falling")) entityData.set(DATA_FALLING, true);
+        hatchling = tag.contains("GrowTicks");
+        growTicks = hatchling ? Math.max(1, tag.getInt("GrowTicks")) : 0;
+        home = hatchling && tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
     }
 
     // ---- body ----
@@ -345,17 +434,17 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENDER_DRAGON_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PHANTOM_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_DEATH.get();
     }
 
     @Override

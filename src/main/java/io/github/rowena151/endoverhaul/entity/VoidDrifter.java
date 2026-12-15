@@ -253,7 +253,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             float rad = getYRot() * Mth.DEG_TO_RAD;
             double fwd = EndOverhaulConfig.drifterLeapForward() * power;
             setDeltaMovement(v.x - Mth.sin(rad) * fwd, EndOverhaulConfig.drifterLeapPower() * power, v.z + Mth.cos(rad) * fwd);
-            playSound(SoundEvents.DOLPHIN_JUMP, 1.0F, 0.6F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_LEAP.get(), 1.0F, 1.0F);
             v = getDeltaMovement();
         }
         if (leaping && (v.y > 0 || Double.isNaN(surface) || getY() > surface - (isLarge() ? LARGE_DRAFT : SMALL_DRAFT) + 0.2)) {
@@ -500,7 +500,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         rider.stopRiding();
         thrown = rider;
         flingTicks = 0;
-        playSound(SoundEvents.DOLPHIN_SPLASH, 1.0F, 0.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), 1.0F, 1.0F);
         // Back to the sea in a 20-tick arc (air friction 0.98 a tick keeps about 83% of the distance).
         double dx = takeoffX - getX(), dz = takeoffZ - getZ();
         int t = 20;
@@ -604,12 +604,12 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SALMON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SALMON_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_DEATH.get();
     }
 
     @Override
@@ -642,5 +642,15 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_AMBIENT.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterCallInterval(); // a rare, distant call
     }
 }

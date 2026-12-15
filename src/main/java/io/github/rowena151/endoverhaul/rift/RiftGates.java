@@ -220,7 +220,7 @@ public final class RiftGates {
         String tuning = n.pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
         ItemStack t = looseStack(r.value(), tuning);
         if (!player.getInventory().add(t)) Block.popResource(level, pos.above(), t);
-        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_RECALL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
         say(player, "recalled");
     }

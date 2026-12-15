@@ -95,11 +95,11 @@ public class DomainCoralBlock extends TooltipBlock {
         return roll < chance * EndOverhaulConfig.coralBreathFactor() && !Breath.nearby(level, pos, 8).isEmpty();
     }
 
-    /** Living coral within 3 blocks (1 up or down) of {@code pos}. */
+    /** Living coral (plants and floor fans) within 3 blocks (1 up or down) of {@code pos}. */
     public static int crowd(ServerLevel level, BlockPos pos) {
         int n = 0;
         for (BlockPos q : BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, 1, 3)))
-            if (level.getBlockState(q).is(ModCoral.DOMAIN_CORAL.get())) n++;
+            if (level.getBlockState(q).is(ModCoral.DOMAIN_CORAL.get()) || level.getBlockState(q).is(ModCoral.DOMAIN_CORAL_FAN.get())) n++;
         return n;
     }
 
@@ -109,7 +109,8 @@ public class DomainCoralBlock extends TooltipBlock {
         if (living) {
             if (fed) {
                 // It spreads in patches, not carpets: not where enough coral already grows.
-                if (grows(level, pos, r, EndOverhaulConfig.coralSpreadChance()) && crowd(level, pos) < EndOverhaulConfig.coralCrowd()) spread(level, pos, r, 1, 6);
+                if (grows(level, pos, r, EndOverhaulConfig.coralSpreadChance()) && crowd(level, pos) < EndOverhaulConfig.coralCrowd())
+                    spread(level, pos, r, 1, 6, EndOverhaulConfig.coralFanSpreadChance());
             } else if (bleachDue(level, pos)) {
                 level.setBlock(pos, ModCoral.BLEACHED_DOMAIN_CORAL.get().defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -144,8 +145,13 @@ public class DomainCoralBlock extends TooltipBlock {
      * {@code tries} spots; returns how many grew.
      */
     public static int spread(ServerLevel level, BlockPos from, RandomSource r, int count, int tries) {
+        return spread(level, from, r, count, tries, 0.0);
+    }
+
+    /** As {@link #spread(ServerLevel, BlockPos, RandomSource, int, int)}, each new growth a fan with chance {@code fanChance}. */
+    public static int spread(ServerLevel level, BlockPos from, RandomSource r, int count, int tries, double fanChance) {
         int grown = 0;
-        BlockState coral = ModCoral.DOMAIN_CORAL.get().defaultBlockState();
+        BlockState coral = ModCoral.DOMAIN_CORAL.get().defaultBlockState(), fan = ModCoral.DOMAIN_CORAL_FAN.get().defaultBlockState();
         for (int i = 0; i < tries && grown < count; i++) {
             BlockPos col = from.offset(r.nextInt(5) - 2, 0, r.nextInt(5) - 2);
             if (!level.isLoaded(col)) continue;
@@ -156,7 +162,8 @@ public class DomainCoralBlock extends TooltipBlock {
                 if (level.getBlockState(q).isAir() && ground(level.getBlockState(q.below()))) at = q;
             }
             if (at == null) continue;
-            level.setBlock(at, coral, Block.UPDATE_ALL);
+            // Now and then a fan instead of a plant.
+            level.setBlock(at, r.nextDouble() < fanChance ? fan : coral, Block.UPDATE_ALL);
             level.sendParticles(ParticleTypes.GLOW, at.getX() + 0.5, at.getY() + 0.4, at.getZ() + 0.5, 4, 0.25, 0.2, 0.25, 0.0);
             grown++;
         }

@@ -38,9 +38,13 @@
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
     "MobEffectInstanceAccessor",
+    "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",
     "ChorusFlowerSupportMixin",
-    "FrogCanEatMixin"
+    "FrogCanEatMixin",
+    "DragonStrafeTelegraphMixin",
+    "DragonHoverAccessor",
+    "DriftProjectileGravityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

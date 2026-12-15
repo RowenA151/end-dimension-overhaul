@@ -45,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
  * It moves in short bursts with freezes between, lets go of a wall to drop onto a target below, and drops string.
  * A hatchling (from a Crawler Sac) is small and weak, and frogs eat it until it grows up.
  */
-public class SeamCrawler extends Spider {
+public class SeamCrawler extends Spider implements software.bernie.geckolib.animatable.GeoEntity {
     private boolean hatchling;
     private int grownIn;
     private int dropCooldown;
@@ -77,6 +77,12 @@ public class SeamCrawler extends Spider {
         goalSelector.addGoal(2, new FleeLightGoal(this));
         goalSelector.addGoal(3, new DropOntoTargetGoal(this));
         goalSelector.addGoal(4, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public void start() {
+                super.start();
+                playAction("leap");
+            }
+
             @Override
             public boolean canUse() {
                 LivingEntity t = getTarget();
@@ -251,7 +257,9 @@ public class SeamCrawler extends Spider {
             LivingEntity t = crawler.getTarget();
             crawler.getNavigation().stop();
             crawler.setClimbing(false);
+            crawler.playAction("leap");
             crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
+            crawler.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
     }
@@ -275,7 +283,56 @@ public class SeamCrawler extends Spider {
         super.aiStep();
         if (level().isClientSide) return;
         if (dropCooldown > 0) dropCooldown--;
+        // Waiting on a wall, now and then it works its spinnerets.
+        if (isClimbing() && getTarget() == null && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(600) == 0) playAction("spin");
         if (hatchling && --grownIn <= 0) setHatchling(false);
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "seam_crawler";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        // Short jerky bursts and dead-still freezes: no blend into or out of a walk.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 1, state -> {
+            String a = isDeadOrDying() ? "death" : state.isMoving() ? "walk" : onGround() && !isClimbing() ? "freeze" : "idle";
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "attack", "spin", "hurt"));
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) playAction("attack");
+        return hit;
+    }
+
+    @Override
+    protected void actuallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) playAction("hurt");
+    }
+
+    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 23 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     public boolean isHatchling() {
@@ -313,5 +370,25 @@ public class SeamCrawler extends Spider {
         super.readAdditionalSaveData(tag);
         hatchling = tag.getBoolean("Hatchling");
         grownIn = tag.getInt("GrownIn");
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_STEP.get(), 0.15F, 1.0F);
     }
 }
