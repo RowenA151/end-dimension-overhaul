@@ -140,6 +140,13 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     versionRange="[9,)"
     ordering="AFTER"
     side="BOTH"
+# Optional, client: a bundled pack of mob variants and glow layers, on by default with Entity Texture Features.
+[[dependencies.${mod_id}]]
+    modId="entity_texture_features"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
