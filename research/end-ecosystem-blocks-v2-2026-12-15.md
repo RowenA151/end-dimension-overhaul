@@ -290,11 +290,11 @@ Small additions that make the new blocks part of what the mobs already do:
 
 ## End gear progression
 
-Rowen turned down Dragonscale gear (2026-12-15), then reopened the question: a custom ore or ingot feels off-theme, and the high-level Void Enchantments already work like End progression. Something in that direction, such as overcharging a tool with XP in a city to push its stats past the max for a while, could fit. Three options, with a recommendation.
+Rowen turned down Dragonscale gear (2026-12-15), then reopened the question: a custom ore or ingot feels off-theme, and the high-level Void Enchantments already work like End progression. Something in that direction, such as overcharging a tool with XP in a city to push its stats past the max for a while, could fit. Three options were weighed. **Rowen chose Overcharge at spent altars (2026-12-15)**, with a config option for deeper enchantments and one or two custom End enchantments.
 
 Where things stand: Void Enchantments (built) put one enchantment one level above max, permanently. Each city's Void Altar (built) does it once and then goes dark for good. Anchored (built) keeps an item from being lost to the void. Dragon Scales stay Anchored-only. Dragonscale gear is out.
 
-### Option A: Overcharge at the spent altars (recommended)
+### Chosen: Overcharge at the spent altars
 - **How:** a Void Altar that has been used, the dark one each city keeps "as a landmark", gets a second job. Hold a tool, weapon or armour piece and use the altar while you have 30 levels (config). The levels drain into the item and it becomes **Overcharged**.
 - **What Overcharged does:** for its next 500 uses (blocks mined, hits landed or hits taken; config), every stat goes past the max:
   - durability isn't spent;
@@ -304,17 +304,46 @@ Where things stand: Void Enchantments (built) put one enchantment one level abov
   The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. Nothing permanent, so nothing to grind toward.
 - **Limits:** one Overcharged item per player at a time (charging a second one drains the first), so it's a deliberate choice of which tool gets the push. Charge counts uses, not minutes, so an Overcharged pickaxe left in a chest loses nothing.
 - **Domains:** a Domain City's altar charges at full strength. A Decaying City's altar gives half the uses: the place is dying, and so is the charge.
-- **Why recommended:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
+- **Why:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
 
-### Option B: deeper Void Enchantments
+### Overcharge depth (config)
+Rowen asked for altars to be able to charge enchantments deeper, set by config. Two settings in `voidAltars` (STARTUP is not needed; COMMON is fine):
+
+| Setting | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `overchargeDepth` | 1 | 0 to 3 | How many levels every enchantment counts above its current level while Overcharged. 0 turns the enchantment boost off, leaving the durability and speed boosts |
+| `overchargeMode` | `TEMPORARY` | `TEMPORARY`, `PERMANENT` | `TEMPORARY`: the boost lasts the charge, as above. `PERMANENT`: when a charge is used up in full, one allow-listed enchantment on the item (the altar's rune, or the highest one if the rune is worn) keeps +1, up to `permanentCap` |
+| `permanentCap` | 2 | 1 to 5 | In `PERMANENT` mode, the most levels above vanilla's max an enchantment can reach. Void Enchantments count toward it, so with the default a Void-enchanted item gains one more step at most |
+
+The defaults keep the End's power temporary. A server that wants a long-term goal (Option B below) turns on `PERMANENT` and needs no new code path. Only allow-listed enchantments (`#endoverhaul:void_enchantable`) are ever pushed, so Mending, Silk Touch and the like stay binary.
+
+### Two End enchantments
+Both are End-only: they come from Void Altar runes and End vault loot, never from an enchanting table or a villager. Each solves a problem only the End has.
+
+**Homing** (tools and melee weapons, level I)
+- **What it does:** drops from blocks you break and mobs you kill go straight into your inventory, or drop at your feet if it's full. They never fall into the void.
+- **Why the End:** mining an island's edge or killing a mob over the void loses the drops today. Homing makes edge mining and void-side fights pay.
+- **Rules:** not on the allow-list (it's binary), works with Fortune, Looting and Silk Touch. Experience orbs still drop as normal.
+- **Tooltip:** "Drops come straight to you."
+
+**Pinning** (swords, axes, bows, crossbows and tridents, levels I to III)
+- **What it does:** a hit stops the target from teleporting for 2 seconds per level. That covers Endermen, the Peeled, Aberrants and shulkers, and also players using Ender Pearls or Chorus Fruit, and the Tear Cube's shove.
+- **Why the End:** End mobs dodge by teleporting. Pinning lets a fighter finish an Enderman or a Peeled instead of chasing it. It also makes a bow useful against Endermen (they still dodge arrows: Pinning applies only once an arrow lands).
+- **Rules:** on the allow-list, so a Void Enchantment or an altar can take it to IV. Doesn't stop vanilla's dragon or the Cluster Dragon from flying; flight isn't teleporting.
+- **Tooltip:** "Hits stop teleporting for a moment."
+
+Both are data-driven enchantments (1.21 enchantment JSON plus a small hook each: Homing on block and entity drops, Pinning as a short mob effect that cancels the teleport event). Neither needs a mixin beyond what's built.
+
+
+### Considered and not chosen
+
+#### Option B: deeper Void Enchantments
 - **How:** a second step above max. A Void Enchantment used on an item already at max+1 takes it to max+2, but only at the Eyrie after that cluster's dragon is dead (the dragon's breath is gone, and the stabilised space lets the step hold), and only for the allow-list's numeric enchantments.
 - **Pros:** permanent, extends a system players already know, and ties the top step to the dragon kill.
-- **Cons:** permanent power creep on top of vanilla's caps, and Void Enchantments come from loot, so it rewards vault luck more than play. Better as a rare long-term goal next to A than instead of it.
+- **Cons:** permanent power creep on top of vanilla's caps, and Void Enchantments come from loot, so it rewards vault luck more than play. Covered by `overchargeMode = PERMANENT` for servers that want it.
 
-### Option C: an End ingot (not recommended)
+#### Option C: an End ingot
 An ore in the new End caves, smelted to an ingot, upgrading diamond like netherite does. It's the familiar shape, but Rowen already feels it's off-theme, it adds the new crafting material and ore the tenets avoid, and it makes the End a mining trip rather than a place with its own rules. If it ever comes back, the caves section says where its ore would go.
-
-**Recommendation:** build A. Keep B as a later, rare extra if A plays well. Leave C out.
 
 ## What changed from v1
 
@@ -329,7 +358,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Overcharge (proposed gear progression), Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -344,7 +373,7 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 6. **Vaults:** the Guarded Vault in Domain Cities (code-ready, with the build thread), then the Custodian and the top vault.
 7. **First roles.**
 8. **Caves and the Seam Crawler**, after the island generator work.
-9. **Overcharge** at spent Void Altars, if Rowen picks option A.
+9. **Overcharge** at spent Void Altars with its depth config, then **Homing** and **Pinning** (code-ready, with the build thread).
 10. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
 Each step is its own PR with game tests for each behaviour, a client screenshot tour, and the usual separate-agent review.
