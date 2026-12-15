@@ -34,6 +34,11 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
+    private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN;
+    private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_SPIRE_CHANCE,
+            ROUGH_HANGING_CHANCE, ROUGH_CRATER_CHANCE;
+    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP,
+            ROUGH_SPIRE_MIN, ROUGH_SPIRE_MAX, ROUGH_CRATER_DEPTH;
 
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
@@ -197,6 +202,26 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
+        b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
+                "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
+        ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
+        ROUGH_MARGIN = b.comment("Roughness in the First Margin (0 = smooth, 1 = as rough as the deep Wastes).").defineInRange("marginRoughness", 0.25, 0.0, 1.0);
+        ROUGH_WASTES = b.comment("Roughness in the End Wastes and the Crystal Shelf.").defineInRange("wastesRoughness", 0.6, 0.0, 1.0);
+        ROUGH_DEEP = b.comment("Roughness in the deep Wastes (Void Kelp Forest). Only here do craters appear.").defineInRange("deepRoughness", 1.0, 0.0, 1.0);
+        ROUGH_SHEAR_CELL = b.comment("Grid cell, in End blocks, that may hold one shear.").defineInRange("shearCell", 96, 32, 512);
+        ROUGH_SHEAR_CHANCE = b.comment("Chance per cell of a shear at full roughness.").defineInRange("shearChance", 0.45, 0.0, 1.0);
+        ROUGH_SHEAR_RADIUS = b.comment("Reach of a shear from its centre, End blocks (at most the cell size).").defineInRange("shearRadius", 72, 8, 512);
+        ROUGH_SHEAR_MIN = b.comment("Least rise of the slipped side, blocks.").defineInRange("shearMinRise", 2, 1, 16);
+        ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
+        ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
+        ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
+        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a jagged spire at full roughness.").defineInRange("spireChance", 0.12, 0.0, 1.0);
+        ROUGH_SPIRE_MIN = b.comment("Shortest spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
+        ROUGH_SPIRE_MAX = b.comment("Tallest spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
+        ROUGH_HANGING_CHANCE = b.comment("Chance a spire's island also grows a hanging spire underneath.").defineInRange("hangingSpireChance", 0.6, 0.0, 1.0);
+        ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.1, 0.0, 1.0);
+        ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
+        b.pop();
         b.pop();
 
         b.comment("Positional travel.").push("travel");
@@ -836,6 +861,24 @@ public final class EndOverhaulConfig {
     public static double wastesDebrisChance() {
         return safeD(WASTES_DEBRIS_THRESHOLD, 0.0015);
     }
+
+    public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
+    public static double roughMargin() { return safeD(ROUGH_MARGIN, 0.25); }
+    public static double roughWastes() { return safeD(ROUGH_WASTES, 0.6); }
+    public static double roughDeep() { return safeD(ROUGH_DEEP, 1.0); }
+    public static int roughShearCell() { return safe(ROUGH_SHEAR_CELL, 96); }
+    public static double roughShearChance() { return safeD(ROUGH_SHEAR_CHANCE, 0.45); }
+    public static int roughShearRadius() { return Math.min(safe(ROUGH_SHEAR_RADIUS, 72), roughShearCell()); }
+    public static int roughShearMin() { return safe(ROUGH_SHEAR_MIN, 2); }
+    public static int roughShearMax() { return Math.max(roughShearMin(), safe(ROUGH_SHEAR_MAX, 6)); }
+    public static int roughTerraceStep() { return safe(ROUGH_TERRACE_STEP, 3); }
+    public static double roughTerraceShare() { return safeD(ROUGH_TERRACE_SHARE, 0.5); }
+    public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.12); }
+    public static int roughSpireMin() { return safe(ROUGH_SPIRE_MIN, 7); }
+    public static int roughSpireMax() { return Math.max(roughSpireMin(), safe(ROUGH_SPIRE_MAX, 20)); }
+    public static double roughHangingChance() { return safeD(ROUGH_HANGING_CHANCE, 0.6); }
+    public static double roughCraterChance() { return safeD(ROUGH_CRATER_CHANCE, 0.1); }
+    public static int roughCraterDepth() { return safe(ROUGH_CRATER_DEPTH, 4); }
 
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
 

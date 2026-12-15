@@ -964,3 +964,9 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: EMI support (Rowen: JEI, REI, EMI and Jade)
 - compat/emi/EndEmiPlugin, found by EMI's `@EmiEntrypoint`, mirrors the JEI and REI plugins: an info page per End item from compat/EndInfo, Void Enchantments and Potion Clumps listed per kind (component comparison), and the ingredient panel kept off the ender chest's Relay panel. Compile-only API dependency (`dev.emi:emi-neoforge:1.1.24+1.21.1:api`); `-PwithEmi` puts EMI in the dev client.
 - Checked in a dev client with EMI: the plugin loads with no errors. EMI flagged three item tags without names; they now have lang entries.
+
+## 2026-12-15: Rough terrain in the Wastes (v2 ecosystem plan)
+- One feature pass, worldgen/RoughWastesFeature, runs first in the raw-generation step of the First Margin, End Wastes, Crystal Shelf and Void Kelp Forest (never the grove): shears (one side of a cut lifted 2-6 blocks, falling off in whole-block steps), stepped slopes on part of the land, a jagged end-stone spire with a hanging one under the island, and in the deep Wastes only, craters holding a void-tear pool a block under the lowest rim.
+- Shears are vertical slips only (no sideways shift): a column-local move keeps every chunk's change inside the chunk. Shapes that cross chunks are pure functions of position and seed (worldgen/RoughShapes, unit tested); spires and craters are kept inside their chunk.
+- The broad density-function spires were not done: the island density is 2D and structures read it for their heights, so changing it risks the ground under them. The feature's spires carry the look instead.
+- A chunk with a structure reference in it or any neighbour is left smooth, so cities, Lattice Gates, First villages and ruins keep their ground. Roughness per zone and every size and chance are config (terrain.rough).

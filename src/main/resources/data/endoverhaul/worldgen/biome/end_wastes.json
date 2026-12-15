@@ -19,6 +19,7 @@
   },
   "features": [
     [
+      "endoverhaul:rough_wastes",
       "endoverhaul:floating_islets"
     ],
     [],
