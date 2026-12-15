@@ -87,26 +87,4 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 - Spawn rate must be rare enough to feel significant and common enough to be findable. Tune in testing.
 - Deferred; needs the First model and villages first.
 
-## End Brewer
-_Creature (First-domesticated) · Passive · **Deferred**_ — A living brewing stand the First keep near their wells.
-
-**Habitat.** Only near First villages. Found nowhere the First are not.
-
-**Field notes.** Transparent and liquid-filled; bubbles visibly while processing. The First tend to them. It is the End's answer to the No-GUI rule: brewing is a creature, not a block with a screen.
-
-**Behaviours**
-- Bubbles while brewing; temporarily exhibits a potion's effect as a living demonstration.
-- Leashable and relocatable; lead-links like llamas for a caravan.
-
-| Input | Response |
-| --- | --- |
-| Single ingredient fed | Begins brewing, skipping the awkward-potion base entirely |
-| Empty-hand right-click while brewing | A sticky potion clump, usable directly |
-| Glass bottle on a clump | Bottled potion with extended duration |
-| JADE hover | Current potion and approximate volume in mL |
-
-**Drops.** Brewer Residue, a minor crafting component. Killing one removes infrastructure from a village.
-
-**Design notes**
-- Model, size and animation pending.
-- Deferred; villages first.
+_The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._

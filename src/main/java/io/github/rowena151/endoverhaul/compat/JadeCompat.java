@@ -52,17 +52,40 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public void appendServerData(CompoundTag data, EntityAccessor a) {
-            if (!(a.getEntity() instanceof EndBrewer b) || b.potion() == null) return;
-            data.putString("Potion", Potion.getName(Optional.of(b.potion()), "item.minecraft.potion.effect."));
-            data.putInt("Clumps", b.clumps());
+            if (!(a.getEntity() instanceof EndBrewer b)) return;
+            data.putBoolean("Feral", b.feral());
+            data.putInt("Breath", EndOverhaulConfig.ingestorBreath());
+            data.putInt("Cap", EndOverhaulConfig.ingestorStock());
+            data.putBoolean("Budding", b.budding());
             int total = Math.max(1, EndOverhaulConfig.brewerBrewTicks()); // the server's config: clients don't get STARTUP values
             data.putInt("Pct", 100 - Math.max(0, Math.min(100, b.brewTicksLeft() * 100 / total)));
+            if (b.potion() == null) return;
+            data.putString("Potion", Potion.getName(Optional.of(b.potion()), "item.minecraft.potion.effect."));
+            data.putInt("Clumps", b.clumps());
         }
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof EndBrewer b)) return;
             CompoundTag d = a.getServerData();
+            if (b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor i) {
+                // Seed and stock are synced: no server data needed.
+                if (i.seed().isEmpty()) t.add(Component.translatable("jade.endoverhaul.ingestor.empty").withStyle(ChatFormatting.GRAY));
+                else t.add(Component.translatable("jade.endoverhaul.ingestor.culture", i.seed().getHoverName(), i.stock(),
+                        d.contains("Cap") ? d.getInt("Cap") : 8).withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (b.breathFed() > 0 && d.contains("Breath"))
+                t.add(Component.translatable("jade.endoverhaul.brewer.swell", b.breathFed(), d.getInt("Breath")).withStyle(ChatFormatting.GRAY));
+            if (d.getBoolean("Feral")) t.add(Component.translatable("jade.endoverhaul.brewer.feral").withStyle(ChatFormatting.GRAY));
+            if (b.isBaby()) {
+                t.add(Component.translatable("jade.endoverhaul.brewer.young").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (b.state() == EndBrewer.BREWING && d.getBoolean("Budding")) {
+                t.add(Component.translatable("jade.endoverhaul.brewer.budding", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
+                return;
+            }
             if (b.state() == EndBrewer.IDLE) {
                 t.add(Component.translatable("jade.endoverhaul.brewer.idle").withStyle(ChatFormatting.GRAY));
                 return;

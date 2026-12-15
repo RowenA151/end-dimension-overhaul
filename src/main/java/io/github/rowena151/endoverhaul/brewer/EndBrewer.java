@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,20 +41,37 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 
 /**
- * The End Brewer (bestiary sphere 1): a living brewing stand the First keep by their wells, the End's answer to the
- * No-GUI rule. Fed one ingredient it brews at once, with no awkward base (the ingredient is mixed into an Awkward
+ * The End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities' brewing rooms from spilled
+ * potions and void tears, the End's answer to the No-GUI rule. Domain Cities keep theirs caged; Decaying Cities' run
+ * feral (they flee, until a lead or a Chorus Fruit calms them). Inside a living domain it brews faster. Fed one ingredient it brews at once, with no awkward base (the ingredient is mixed into an Awkward
  * Potion, or a Water Bottle if Awkward takes nothing from it); it bubbles in the potion's colour while it works, then
  * holds a few sticky clumps of the potion that an empty hand takes one at a time. A lead keeps and moves it; it is
- * saved like a pet. Killing one leaves Brewer Residue.
+ * saved like a pet. Killing one leaves Brewer Residue. Sneaking with an empty hand empties it (the brew is lost, any
+ * clumps drop); fed its own Residue it brews itself, and a baby Brewer buds off beside it, once a day.
  */
 public class EndBrewer extends PathfinderMob {
     public static final int IDLE = 0, BREWING = 1, READY = 2;
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_BABY = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
+    /** Dragon's Breath bottles fed toward growing into an Ingestor: it swells a little with each. */
+    private static final EntityDataAccessor<Integer> DATA_SWELL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
+    /** A Decaying City's: it runs from players until calmed. Synced, so the client predicts a Chorus Fruit calming it. */
+    private static final EntityDataAccessor<Boolean> DATA_FERAL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
+    /** The liquid while it brews itself: its own violet. */
+    public static final int BUD_COLOR = 0x9A6BD0;
 
     @Nullable
     private Holder<Potion> potion;
     private int brewTicks, clumps;
+    /** Brewing itself (fed its own Residue): the brew ends in a bud, not clumps. */
+    private boolean budding;
+    /** Game time it may bud again; a baby's ticks until it grows up. */
+    private long nextBud;
+    private int growTicks;
+    /** Whether it stands in a living domain (checked once a second), where it brews faster. */
+    private boolean inDomain;
+    private double speedCarry;
 
     public EndBrewer(EntityType<? extends EndBrewer> type, Level level) {
         super(type, level);
@@ -72,6 +90,12 @@ public class EndBrewer extends PathfinderMob {
                 return state() != BREWING && super.canUse(); // it keeps still while it brews
             }
         });
+        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this, Player.class, (float) Math.max(1, EndOverhaulConfig.brewerFeralFlee()), 1.0, 1.4) {
+            @Override
+            public boolean canUse() {
+                return feral() && state() != BREWING && !isLeashed() && EndOverhaulConfig.brewerFeralFlee() > 0 && super.canUse();
+            }
+        });
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6, 0.0F) {
             @Override
             public boolean canUse() {
@@ -87,6 +111,52 @@ public class EndBrewer extends PathfinderMob {
         super.defineSynchedData(b);
         b.define(DATA_STATE, IDLE);
         b.define(DATA_COLOR, 0x7FB8FF);
+        b.define(DATA_BABY, false);
+        b.define(DATA_FERAL, false);
+        b.define(DATA_SWELL, 0);
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(DATA_BABY);
+    }
+
+    /** A budded baby, grown up in {@code brewer.growTicks}; false grows it up at once. */
+    @Override
+    public void setBaby(boolean baby) {
+        entityData.set(DATA_BABY, baby);
+        growTicks = baby ? EndOverhaulConfig.brewerGrowTicks() : 0;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        if (DATA_BABY.equals(key)) refreshDimensions();
+        super.onSyncedDataUpdated(key);
+    }
+
+    /** How big it is drawn: a Brewer swells with the breath it is fed. */
+    public float renderScale() {
+        return 1.0F + 0.06F * entityData.get(DATA_SWELL);
+    }
+
+    public int breathFed() {
+        return entityData.get(DATA_SWELL);
+    }
+
+    protected void setLiquidColor(int rgb) {
+        entityData.set(DATA_COLOR, rgb);
+    }
+
+    public boolean feral() {
+        return entityData.get(DATA_FERAL);
+    }
+
+    public void setFeral(boolean feral) {
+        entityData.set(DATA_FERAL, feral);
+    }
+
+    public boolean budding() {
+        return budding;
     }
 
     public int state() {
@@ -137,6 +207,28 @@ public class EndBrewer extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.isEmpty() && player.isSecondaryUseActive()) {
+            // Sneak with an empty hand: poured out. A brew in progress is lost; clumps it holds drop.
+            if (state() == IDLE) return super.mobInteract(player, hand);
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            if (state() == READY && potion != null && clumps > 0) {
+                ItemStack drop = new ItemStack(ModBrewer.POTION_CLUMP.get(), clumps);
+                drop.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+                spawnAtLocation(drop, getBbHeight() * 0.5F);
+            }
+            empty();
+            level().playSound(null, blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.NEUTRAL, 0.8F, 1.2F);
+            if (level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.3, getZ(), 12, 0.3, 0.1, 0.3, 0.1);
+            return InteractionResult.SUCCESS;
+        }
+        if (feral() && held.is(Items.CHORUS_FRUIT)) {
+            // Calmed by the fruit it grew among.
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            held.consume(1, player);
+            calm();
+            return InteractionResult.SUCCESS;
+        }
         if (held.isEmpty()) {
             // The client knows only the state (clumps aren't synced): it predicts a take whenever the Brewer is ready.
             if (level().isClientSide) return state() == READY ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
@@ -148,7 +240,46 @@ public class EndBrewer extends PathfinderMob {
             if (--clumps <= 0) empty();
             return InteractionResult.SUCCESS;
         }
-        if (state() != IDLE || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
+        if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
+        if (held.is(Items.DRAGON_BREATH)) {
+            // Dragon's Breath, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            ServerLevel sl = (ServerLevel) level();
+            boolean breathy = Boolean.TRUE.equals(BREATHY_FOR_TESTS.get()) || sl.dimension() == Level.END && (io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ())
+                    || io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(sl, position()));
+            // The last bottle needs room for what it grows into, and no cage around it.
+            boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorBreath();
+            if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
+                    || !sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position())))) breathy = false;
+            if (!breathy) {
+                level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
+                return InteractionResult.CONSUME;
+            }
+            held.consume(1, player);
+            ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+            if (!player.getInventory().add(bottle)) player.drop(bottle, false);
+            entityData.set(DATA_SWELL, breathFed() + 1);
+            sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.6, getZ(), 12, 0.3, 0.3, 0.3, 0.01);
+            sl.playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 1.0F, 0.7F);
+            if (breathFed() >= EndOverhaulConfig.ingestorBreath()) growUp(sl);
+            return InteractionResult.SUCCESS;
+        }
+        if (held.is(ModBrewer.BREWER_RESIDUE.get())) {
+            // Its own residue: it brews itself, and buds. Once a day.
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            if (level().getGameTime() < nextBud) {
+                level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
+                return InteractionResult.CONSUME;
+            }
+            held.consume(1, player);
+            budding = true;
+            potion = null;
+            brewTicks = EndOverhaulConfig.brewerBrewTicks();
+            entityData.set(DATA_STATE, BREWING);
+            entityData.set(DATA_COLOR, BUD_COLOR);
+            level().playSound(null, blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 1.0F, 0.6F);
+            return InteractionResult.SUCCESS;
+        }
         Optional<Holder<Potion>> out = brew(level(), held);
         if (out.isEmpty()) return super.mobInteract(player, hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -161,8 +292,15 @@ public class EndBrewer extends PathfinderMob {
         return InteractionResult.SUCCESS;
     }
 
+    private void calm() {
+        setFeral(false);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+        level().playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 0.7F, 1.4F);
+    }
+
     private void empty() {
         potion = null;
+        budding = false;
         clumps = 0;
         entityData.set(DATA_STATE, IDLE);
         entityData.set(DATA_COLOR, 0x7FB8FF);
@@ -171,18 +309,79 @@ public class EndBrewer extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (feral() && isLeashed()) calm(); // led home on a lead, it settles
+        if (isBaby() && --growTicks <= 0) setBaby(false);
         // Brewing runs on its own clock (a NoAI Brewer still brews).
-        if (!(level() instanceof ServerLevel sl) || state() != BREWING) return;
+        if (state() != BREWING) return;
+        if (tickCount % 20 == 0 || tickCount < 2)
+            inDomain = sl.dimension() == Level.END && io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ());
         if (tickCount % 4 == 0) {
             // The living demonstration: it fizzes in the potion's own effect colour while it works.
             sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), getX(), getY() + getBbHeight() * 0.6, getZ(), 2, 0.25, 0.3, 0.25, 1.0);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + getBbHeight() * 0.8, getZ(), 1, 0.15, 0.05, 0.15, 0.0);
         }
-        if (--brewTicks <= 0) {
+        // Faster in a living domain: whole ticks, with the fraction carried over.
+        speedCarry += inDomain ? EndOverhaulConfig.brewerDomainSpeed() : 1.0;
+        int step = (int) speedCarry;
+        speedCarry -= step;
+        brewTicks -= step;
+        if (brewTicks <= 0 && budding) {
+            bud(sl);
+            return;
+        }
+        if (brewTicks <= 0) {
             clumps = EndOverhaulConfig.brewerClumps();
             entityData.set(DATA_STATE, READY);
             sl.playSound(null, blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 0.6F, 1.4F);
         }
+    }
+
+    /** For game tests (the superflat test world has no domains): treat the Brewer's spot as breathy on this thread. */
+    public static final ThreadLocal<Boolean> BREATHY_FOR_TESTS = new ThreadLocal<>();
+
+    /** Fed enough breath: it becomes an Ingestor where it stands. */
+    private void growUp(ServerLevel sl) {
+        if (isLeashed()) dropLeash(true, true); // too big for a lead
+        stopRiding();
+        if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, ModBrewer.INGESTOR.get(), t -> {})) return;
+        Ingestor i = convertTo(ModBrewer.INGESTOR.get(), false);
+        if (i == null) return;
+        net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, i);
+        i.setPersistenceRequired();
+        sl.playSound(null, i.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.NEUTRAL, 1.4F, 0.4F);
+        sl.sendParticles(ParticleTypes.DRAGON_BREATH, i.getX(), i.getY() + 1.5, i.getZ(), 60, 1.2, 1.2, 1.2, 0.02);
+    }
+
+    /** The end of brewing itself: a baby Brewer splits off beside it. */
+    private void bud(ServerLevel sl) {
+        empty();
+        nextBud = sl.getGameTime() + EndOverhaulConfig.brewerBudCooldown();
+        EndBrewer baby = ModBrewer.END_BREWER.get().create(sl);
+        if (baby == null) return;
+        baby.setBaby(true);
+        BlockPos at = blockPosition();
+        if (sl.getBlockState(at).is(ModBrewer.BREWER_CAGE.get()) && !sl.getBlockState(at).getValue(BrewerCageBlock.BROKEN)) {
+            // Caged: the bud squeezes out between the bars, to the first open side.
+            boolean out = false;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+                BlockPos side = at.relative(d);
+                baby.moveTo(side.getX() + 0.5, side.getY(), side.getZ() + 0.5, random.nextFloat() * 360, 0);
+                if (sl.noCollision(baby) && !sl.getBlockState(side.below()).getCollisionShape(sl, side.below()).isEmpty()) {
+                    out = true;
+                    break;
+                }
+            }
+            if (!out) baby.moveTo(getX(), getY(), getZ(), baby.getYRot(), 0);
+        } else {
+            float a = random.nextFloat() * (float) (Math.PI * 2);
+            baby.moveTo(getX() + Math.cos(a) * 0.6, getY(), getZ() + Math.sin(a) * 0.6, random.nextFloat() * 360, 0);
+            if (!sl.noCollision(baby)) baby.moveTo(getX(), getY(), getZ(), baby.getYRot(), 0);
+        }
+        baby.setPersistenceRequired();
+        sl.addFreshEntity(baby);
+        sl.playSound(null, blockPosition(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.NEUTRAL, 1.0F, 1.2F);
+        sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | BUD_COLOR), getX(), getY() + 0.5, getZ(), 10, 0.4, 0.3, 0.4, 1.0);
     }
 
     // ---- kept: a domesticated creature, saved like a pet ----
@@ -203,6 +402,11 @@ public class EndBrewer extends PathfinderMob {
         tag.putInt("BrewState", state());
         tag.putInt("BrewTicks", brewTicks);
         tag.putInt("Clumps", clumps);
+        tag.putBoolean("Budding", budding);
+        tag.putBoolean("Feral", feral());
+        tag.putLong("NextBud", nextBud);
+        tag.putInt("BreathFed", breathFed());
+        if (isBaby()) tag.putInt("GrowTicks", growTicks);
         if (potion != null) potion.unwrapKey().ifPresent(k -> tag.putString("Potion", k.location().toString()));
     }
 
@@ -211,12 +415,25 @@ public class EndBrewer extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         brewTicks = tag.getInt("BrewTicks");
         clumps = tag.getInt("Clumps");
+        setFeral(tag.getBoolean("Feral"));
+        nextBud = tag.getLong("NextBud");
+        entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
+        budding = false;
+        entityData.set(DATA_BABY, tag.contains("GrowTicks"));
+        growTicks = tag.contains("GrowTicks") ? Math.max(1, tag.getInt("GrowTicks")) : 0;
+        boolean wasBudding = tag.getBoolean("Budding");
         potion = null;
         if (tag.contains("Potion")) {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("Potion"));
             if (id != null) potion = BuiltInRegistries.POTION.getHolder(id).orElse(null);
         }
         int s = tag.getInt("BrewState");
+        if (wasBudding && s == BREWING && brewTicks > 0) {
+            budding = true;
+            entityData.set(DATA_STATE, BREWING);
+            entityData.set(DATA_COLOR, BUD_COLOR);
+            return;
+        }
         // A state it could never leave (no potion, an unknown state, ready with nothing to take) is an empty Brewer.
         if (potion == null || s <= IDLE || s > READY || (s == READY && clumps <= 0) || (s == BREWING && brewTicks <= 0 && clumps < 0)) empty();
         else {

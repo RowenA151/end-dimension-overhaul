@@ -124,3 +124,30 @@ _Vanilla, behaviour changed · Hostile · **Core**_ — Dimensional scavengers, 
 
 **Design notes**
 - Core: it closes the pearl economy and needs no new assets.
+
+## End Brewer
+_Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
+
+**Habitat.** End Cities. A Domain City keeps its Brewer caged where the ship's brewing stand stood (a Brewer's Cage: iron bars on purpur). A Decaying City's cage is broken open and its Brewer has gone feral. Never in the First's villages: their lands run on XP, not potions.
+
+**Field notes.** Transparent and liquid-filled; bubbles in the potion's colour while it works. It is the End's answer to the No-GUI rule: brewing is a creature, not a block with a screen. Breath in a living domain's air makes it brew twice as fast.
+
+**Behaviours**
+- Feral ones flee players; a lead or a Chorus Fruit calms one for good.
+- Leashable and relocatable. Breaking its cage frees a caged one; using the cage uses the Brewer through the bars.
+
+| Input | Response |
+| --- | --- |
+| Single ingredient fed | Begins brewing, skipping the awkward-potion base entirely |
+| Empty-hand right-click when ready | A sticky potion clump, usable directly |
+| Sneak + empty-hand right-click | Empties it: a brew in progress is lost, ready clumps drop |
+| Its own Brewer Residue | Brews itself: a baby Brewer buds off (once a day); the baby grows up in a day |
+| Glass bottle on a clump (crafting) | Bottled potion with extended duration |
+| JADE hover | Current potion and progress; feral, young or budding |
+
+**Drops.** Brewer Residue, a minor crafting component and the Brewer's own budding food.
+
+**Design notes**
+- Final model on its model branch; the stand-in is a glass bulb on legs.
+- Its Sphere 3 form, the Ingestor (grown huge on Dragon's Breath, cultivates one ingredient), is next.
+

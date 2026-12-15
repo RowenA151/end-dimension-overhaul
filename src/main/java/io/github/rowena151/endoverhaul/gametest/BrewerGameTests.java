@@ -95,24 +95,200 @@ public class BrewerGameTests {
         h.succeed();
     }
 
+    /** Brewers left the First's villages for the cities (2026-12-15): a village's census places none. */
     @GameTest(template = "empty5", batch = "brewer_village")
-    public static void aVillageKeepsItsBrewerAndDoesNotReplaceIt(GameTestHelper h) {
+    public static void aVillageKeepsNoBrewer(GameTestHelper h) {
         BlockPos heart = new BlockPos(2, 1, 2);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.setBlock(heart.offset(x, 0, z), ModFirst.VOID_WELL.get());
         h.setBlock(heart, ModFirst.WELL_HEART.get());
         WellHeartBlockEntity be = (WellHeartBlockEntity) h.getBlockEntity(heart);
         be.settle(h.getLevel());
         AABB around = new AABB(h.absolutePos(heart)).inflate(EndOverhaulConfig.firstWellRadius() * 3);
-        // Other tests' villages may have left Brewers nearby: count only the new.
         java.util.Set<java.util.UUID> old = new java.util.HashSet<>();
         h.getLevel().getEntitiesOfClass(EndBrewer.class, around).forEach(b -> old.add(b.getUUID()));
         be.count(h.getLevel());
-        List<EndBrewer> brewers = h.getLevel().getEntitiesOfClass(EndBrewer.class, around, b -> !old.contains(b.getUUID()));
-        h.assertTrue(brewers.size() == EndOverhaulConfig.brewerVillage(), "the village keeps " + brewers.size() + " Brewers");
-        brewers.forEach(b -> b.discard());
-        be.count(h.getLevel());
-        h.assertTrue(h.getLevel().getEntitiesOfClass(EndBrewer.class, around, b -> !old.contains(b.getUUID())).isEmpty(), "a lost Brewer was replaced");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(EndBrewer.class, around, b -> !old.contains(b.getUUID())).isEmpty(), "a village placed a Brewer");
         be.first(h.getLevel()).forEach(f -> f.discard());
         h.succeed();
+    }
+    /** Rowen: sneak with an empty hand empties a Brewer; the brew in progress is lost, the clumps it holds drop. */
+    @GameTest(template = "empty5", batch = "brewer_empty", timeoutTicks = 100)
+    public static void sneakingWithAnEmptyHandEmptiesIt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        p.setShiftKeyDown(true);
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(b.state() == EndBrewer.IDLE && b.potion() == null, "sneaking did not pour out a brew in progress");
+        p.setShiftKeyDown(false);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        b.hurry(2);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(b.state() == EndBrewer.READY, "the second brew did not finish");
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            p.interactOn(b, InteractionHand.MAIN_HAND);
+            h.assertTrue(b.state() == EndBrewer.IDLE, "sneaking did not empty a ready Brewer");
+            int dropped = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(3),
+                    i -> i.getItem().is(ModBrewer.POTION_CLUMP.get())).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            h.assertTrue(dropped == EndOverhaulConfig.brewerClumps(), "the ready clumps did not drop (" + dropped + ")");
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.succeed();
+        });
+    }
+
+    /** Rowen: fed its own Residue, a Brewer brews itself and a baby buds off; once a day. */
+    @GameTest(template = "empty5", batch = "brewer_bud", timeoutTicks = 100)
+    public static void itsOwnResidueBudsABabyOnceADay(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBrewer.BREWER_RESIDUE.get(), 2));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(b.state() == EndBrewer.BREWING && b.budding() && p.getMainHandItem().getCount() == 1, "Residue did not start a bud");
+        java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
+        h.getLevel().getEntitiesOfClass(EndBrewer.class, b.getBoundingBox().inflate(4)).forEach(e -> before.add(e.getUUID()));
+        b.hurry(2);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(b.state() == EndBrewer.IDLE && !b.budding(), "the bud did not finish");
+            List<EndBrewer> babies = h.getLevel().getEntitiesOfClass(EndBrewer.class, b.getBoundingBox().inflate(4), e -> !before.contains(e.getUUID()));
+            h.assertTrue(babies.size() == 1 && babies.get(0).isBaby(), "no baby Brewer budded off");
+            h.assertTrue(babies.get(0).getBbHeight() < b.getBbHeight(), "the baby is full size");
+            // A baby neither brews nor buds.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+            p.interactOn(babies.get(0), InteractionHand.MAIN_HAND);
+            h.assertTrue(babies.get(0).state() == EndBrewer.IDLE, "a baby brewed");
+            // Again the same day: refused, and the Residue kept.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBrewer.BREWER_RESIDUE.get()));
+            p.interactOn(b, InteractionHand.MAIN_HAND);
+            h.assertTrue(b.state() == EndBrewer.IDLE && p.getMainHandItem().getCount() == 1, "it budded twice in a day");
+            babies.get(0).setBaby(false);
+            h.assertTrue(!babies.get(0).isBaby(), "a grown baby stayed a baby");
+            babies.get(0).discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.succeed();
+        });
+    }
+
+    /** A Decaying City's Brewer is feral: it won't brew until a Chorus Fruit (or a lead) calms it. */
+    @GameTest(template = "empty5", batch = "brewer_feral")
+    public static void aFeralBrewerIsCalmedByChorusFruit(GameTestHelper h) {
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        b.setFeral(true);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(b.state() == EndBrewer.IDLE, "a feral Brewer brewed");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(!b.feral() && p.getMainHandItem().isEmpty(), "Chorus Fruit did not calm it");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(b.state() == EndBrewer.BREWING, "a calmed Brewer would not brew");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** A Domain City's caged Brewer: the cage keeps it in, and using the cage uses the Brewer. */
+    @GameTest(template = "empty5", batch = "brewer_cage", timeoutTicks = 120)
+    public static void aCageKeepsItsBrewerAndBrewsThroughTheBars(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        BlockPos cage = new BlockPos(2, 1, 2);
+        h.setBlock(cage, ModBrewer.BREWER_CAGE.get());
+        BlockPos abs = h.absolutePos(cage);
+        EndBrewer b = ModBrewer.END_BREWER.get().create(h.getLevel());
+        b.moveTo(abs.getX() + 0.5, abs.getY() + 2 / 16.0, abs.getZ() + 0.5, 0, 0);
+        h.getLevel().addFreshEntity(b);
+        // A nudge toward the bars: it stays inside.
+        b.setDeltaMovement(0.6, 0, 0.6);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(b.blockPosition().getX() == abs.getX() && b.blockPosition().getZ() == abs.getZ(), "the Brewer left its cage: " + b.blockPosition());
+            ServerPlayer p = player(h);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs), net.minecraft.core.Direction.NORTH, abs, false);
+            p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(b.state() == EndBrewer.BREWING, "using the cage did not use its Brewer");
+            h.getLevel().getServer().getPlayerList().remove(p);
+            b.discard();
+            h.succeed();
+        });
+    }
+    /** Rowen: a Brewer fed a lot of Dragon's Breath where breath hangs grows into an Ingestor; elsewhere it refuses. */
+    @GameTest(template = "empty5", batch = "ingestor_grow", timeoutTicks = 100)
+    public static void breathGrowsABrewerIntoAnIngestor(GameTestHelper h) {
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH, 64));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(b.breathFed() == 0 && p.getMainHandItem().getCount() == 64, "a Brewer outside any domain took breath");
+        EndBrewer.BREATHY_FOR_TESTS.set(true);
+        try {
+            int need = EndOverhaulConfig.ingestorBreath();
+            for (int i = 0; i < need - 1; i++) p.interactOn(b, InteractionHand.MAIN_HAND);
+            h.assertTrue(b.isAlive() && b.breathFed() == need - 1 && b.renderScale() > 1.5F, "it did not swell with each bottle");
+            p.interactOn(b, InteractionHand.MAIN_HAND);
+        } finally {
+            EndBrewer.BREATHY_FOR_TESTS.remove();
+        }
+        h.assertTrue(b.isRemoved(), "the Brewer did not grow");
+        var grown = h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class, b.getBoundingBox().inflate(4));
+        h.assertTrue(grown.size() == 1 && grown.get(0).isPersistenceRequired(), "no Ingestor where the Brewer stood");
+        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == EndOverhaulConfig.ingestorBreath(), "the empty bottles were not handed back");
+        grown.get(0).discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** The Ingestor cultivates its seed: one a day up to its stock; an empty hand takes them; a new seed loses the old. */
+    @GameTest(template = "empty5", batch = "ingestor_culture", timeoutTicks = 200)
+    public static void anIngestorCultivatesItsSeed(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
+        i.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(i, InteractionHand.MAIN_HAND);
+        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 1, "sugar was taken as a seed");
+        h.assertTrue(!i.canBeLeashed(), "an Ingestor takes a lead");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT, 2));
+        p.interactOn(i, InteractionHand.MAIN_HAND);
+        h.assertTrue(i.seed().is(Items.CHORUS_FRUIT) && p.getMainHandItem().getCount() == 1, "Chorus Fruit did not seed it");
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 3L + 5);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(i.stock() == 3, "three days grew " + i.stock() + ", not 3");
+            i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 100L);
+            h.runAfterDelay(25, () -> {
+                h.assertTrue(i.stock() == EndOverhaulConfig.ingestorStock(), "the stock passed its cap: " + i.stock());
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.interactOn(i, InteractionHand.MAIN_HAND);
+                h.assertTrue(p.getMainHandItem().is(Items.CHORUS_FRUIT) && p.getMainHandItem().getCount() == EndOverhaulConfig.ingestorStock() && i.stock() == 0,
+                        "an empty hand did not take the stock");
+                h.assertTrue(i.seed().is(Items.CHORUS_FRUIT), "taking the stock took the seed");
+                // A new seed: the old culture goes.
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PHANTOM_MEMBRANE));
+                p.interactOn(i, InteractionHand.MAIN_HAND);
+                h.assertTrue(i.seed().is(Items.PHANTOM_MEMBRANE), "a new seed did not replace the old");
+                // Sneaking pours out the seed (and any stock).
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.setShiftKeyDown(true);
+                p.interactOn(i, InteractionHand.MAIN_HAND);
+                h.assertTrue(i.seed().isEmpty(), "sneaking did not pour out the seed");
+                h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(3),
+                        e -> e.getItem().is(Items.PHANTOM_MEMBRANE)).isEmpty(), "the seed did not drop");
+                // Its domain's fate: back to a Brewer.
+                i.shrink();
+                h.assertTrue(i.isRemoved() && !h.getLevel().getEntitiesOfClass(EndBrewer.class, i.getBoundingBox().inflate(3),
+                        b -> !(b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor)).isEmpty(), "it did not shrink into a Brewer");
+                h.getLevel().getServer().getPlayerList().remove(p);
+                h.succeed();
+            });
+        });
     }
 }

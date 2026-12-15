@@ -142,7 +142,9 @@ public final class Destabilisation {
             return false;
         }
         // A named or kept creature is not taken: it stays Destabilised until a Heart or a resummon saves it.
-        if (e.hasCustomName() || (e instanceof net.minecraft.world.entity.Mob m && m.isPersistenceRequired() && !(e instanceof Shulker))) {
+        // An Ingestor shrinking back into a Brewer loses nothing for good (it keeps its name, its spill drops), so it shrinks even when kept.
+        boolean shrinks = fate.kind() == Fate.Kind.SHRINK && e instanceof io.github.rowena151.endoverhaul.brewer.Ingestor;
+        if (!shrinks && (e.hasCustomName() || (e instanceof net.minecraft.world.entity.Mob m && m.isPersistenceRequired() && !(e instanceof Shulker)))) {
             if (!e.hasEffect(effect)) e.addEffect(new MobEffectInstance(effect, 20 * 60 * 60, 0, false, true, true));
             return false;
         }
@@ -158,6 +160,10 @@ public final class Destabilisation {
             case FALL -> {
                 if (e instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.fall();
                 else e.kill();
+            }
+            case SHRINK -> {
+                if (e instanceof io.github.rowena151.endoverhaul.brewer.Ingestor i) i.shrink();
+                else e.discard();
             }
             case SHED -> {
                 // The shell falls away cracked, and the soft body is left as a Shellless Shulker.

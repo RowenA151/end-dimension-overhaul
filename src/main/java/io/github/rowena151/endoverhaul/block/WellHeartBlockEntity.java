@@ -40,11 +40,8 @@ public class WellHeartBlockEntity extends BlockEntity {
     private final java.util.Set<java.util.UUID> members = new java.util.HashSet<>();
     /** How much of a bottle the cloud holds now (0..cloudBottles), refilling slowly. */
     private double cloud = -1;
-    /** Whether the village's Brewers have been set by the well (once; a Brewer killed is not replaced). */
-    private boolean brewersPlaced;
     /** Game time a Bottle o' Enchanting was last answered with First Liquid here (-1: never). */
     private long bottleAnsweredAt = -1;
-    private int brewersSet, brewerTries;
     private long cloudAt;
 
     public WellHeartBlockEntity(BlockPos pos, BlockState state) {
@@ -162,14 +159,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         int left = before - members.size();
         if (left > 0) population = Math.max(0, population - left);
         for (int i = members.size(); i < population; i++) spawnOne(sl);
-        if (!brewersPlaced) {
-            // Placed once; if the ground won't take them, tried again at the next few censuses, then given up.
-            int placed = 0;
-            for (int i = brewersSet; i < EndOverhaulConfig.brewerVillage(); i++) if (spawnBrewer(sl)) placed++;
-            brewersSet += placed;
-            brewerTries++;
-            brewersPlaced = brewersSet >= EndOverhaulConfig.brewerVillage() || brewerTries >= 5;
-        }
         setChanged();
     }
 
@@ -263,24 +252,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** A Brewer by the well, kept like a pet. */
-    private boolean spawnBrewer(ServerLevel level) {
-        int r = Math.max(3, EndOverhaulConfig.firstWellRadius() / 2);
-        for (int tries = 0; tries < 12; tries++) {
-            int x = worldPosition.getX() + level.random.nextInt(2 * r + 1) - r, z = worldPosition.getZ() + level.random.nextInt(2 * r + 1) - r;
-            if (Math.abs(x - worldPosition.getX()) <= 2 && Math.abs(z - worldPosition.getZ()) <= 2) continue; // not in the well
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level.getMinBuildHeight() + 1 || Math.abs(y - worldPosition.getY()) > 6) continue;
-            var b = io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get().create(level);
-            if (b == null) return false;
-            b.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
-            if (!level.noCollision(b)) continue;
-            b.setPersistenceRequired();
-            return level.addFreshEntity(b);
-        }
-        return false;
-    }
-
     /** A glass bottle on the well: all of it, in one bottle. True if there was any. */
     public boolean drain(ServerLevel level) {
         if (!full) return false;
@@ -351,13 +322,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putInt("Drains", drains);
         tag.putLong("DrainDecay", lastDrainDecay);
         tag.putInt("Population", population);
-        tag.putBoolean("BrewersPlaced", brewersPlaced);
         tag.putLong("BottleAnsweredAt", bottleAnsweredAt);
         tag.putLong("MoteReleasedAt", moteReleasedAt);
         tag.putLong("SuperchargedUntil", superchargedUntil);
         tag.putInt("Overflow", overflow);
-        tag.putInt("BrewersSet", brewersSet);
-        tag.putInt("BrewerTries", brewerTries);
         tag.putLong("HiddenUntil", hiddenUntil);
         net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
         for (java.util.UUID id : members) ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
@@ -374,13 +342,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         drains = tag.getInt("Drains");
         lastDrainDecay = tag.getLong("DrainDecay");
         population = tag.contains("Population") ? tag.getInt("Population") : -1;
-        brewersPlaced = tag.getBoolean("BrewersPlaced");
         bottleAnsweredAt = tag.contains("BottleAnsweredAt") ? tag.getLong("BottleAnsweredAt") : -1;
         moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
         superchargedUntil = tag.contains("SuperchargedUntil") ? tag.getLong("SuperchargedUntil") : -1;
         overflow = tag.getInt("Overflow");
-        brewersSet = tag.getInt("BrewersSet");
-        brewerTries = tag.getInt("BrewerTries");
         hiddenUntil = tag.getLong("HiddenUntil");
         members.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("Members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) members.add(net.minecraft.nbt.NbtUtils.loadUUID(t));

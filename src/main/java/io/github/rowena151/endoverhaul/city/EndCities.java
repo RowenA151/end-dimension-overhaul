@@ -213,6 +213,29 @@ public final class EndCities {
         return true;
     }
 
+    /**
+     * The city's Brewers (bestiary sphere 2): each brewing stand becomes a Brewer's cage. A Domain City's is whole with
+     * its Brewer inside; a Decaying City's is broken open and its Brewer, feral, has wandered off it.
+     */
+    public static void brewers(WorldGenLevel level, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template, BlockPos templatePos, StructurePlaceSettings settings, CityState state) {
+        var box = settings.getBoundingBox();
+        for (var info : template.filterBlocks(templatePos, settings, net.minecraft.world.level.block.Blocks.BREWING_STAND)) {
+            BlockPos at = info.pos();
+            if (box != null && !box.isInside(at)) continue;
+            if (!level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.BREWING_STAND)) continue; // decayed away, or another mod's
+            level.getChunk(at).removeBlockEntity(at);
+            boolean broken = state == CityState.DECAYING;
+            level.setBlock(at, io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN, broken), 2);
+            var b = io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get().create(level.getLevel());
+            if (b == null) continue;
+            b.moveTo(at.getX() + 0.5, at.getY() + 2 / 16.0, at.getZ() + 0.5, (float) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 4) * 360), 0);
+            b.setFeral(broken);
+            b.setPersistenceRequired();
+            level.addFreshEntity(b);
+        }
+    }
+
     /** The base floor's middle, where each city's one-time altar stands (local to the base_floor template). */
     static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "broken=false": {
+      "model": "endoverhaul:block/brewer_cage"
+    },
+    "broken=true": {
+      "model": "endoverhaul:block/brewer_cage_broken"
+    }
+  }
+}
