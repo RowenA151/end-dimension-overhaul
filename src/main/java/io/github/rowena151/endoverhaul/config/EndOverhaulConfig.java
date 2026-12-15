@@ -37,7 +37,10 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
-    private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN;
+    private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN, BIG_SPIRES;
+    private static final ModConfigSpec.DoubleValue BIG_SPIRE_CHANCE;
+    private static final ModConfigSpec.IntValue BIG_SPIRE_CELL, BIG_SPIRE_BASE_Y, BIG_SPIRE_MIN_RADIUS, BIG_SPIRE_MAX_RADIUS, BIG_SPIRE_MIN_HEIGHT, BIG_SPIRE_MAX_HEIGHT,
+            BIG_SPIRE_CLEARANCE;
     private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_SPIRE_CHANCE,
             ROUGH_HANGING_CHANCE, ROUGH_CRATER_CHANCE;
     private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP,
@@ -265,6 +268,16 @@ public final class EndOverhaulConfig {
         ROUGH_HANGING_CHANCE = b.comment("Chance a spire's island also grows a hanging spire underneath.").defineInRange("hangingSpireChance", 0.6, 0.0, 1.0);
         ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
+        BIG_SPIRES = b.comment("Big spires that are part of the island's shape (terrain, not decoration), in the Wastes, the Crystal Shelf and the deep Wastes.",
+                "Never near a spot where a city, First village, relay or altar could start, nor near a Lattice Gate.").define("bigSpires", true);
+        BIG_SPIRE_CELL = b.comment("Grid cell, in End blocks, that may raise one big spire on its thickest land.").defineInRange("bigSpireCell", 192, 128, 1024);
+        BIG_SPIRE_CHANCE = b.comment("Chance per cell of a big spire at full roughness (cells without thick land have none).").defineInRange("bigSpireChance", 0.8, 0.0, 1.0);
+        BIG_SPIRE_BASE_Y = b.comment("Height a big spire starts narrowing from (about the islands' surface).").defineInRange("bigSpireBaseY", 54, 32, 70);
+        BIG_SPIRE_MIN_RADIUS = b.comment("Least base radius of a big spire, blocks.").defineInRange("bigSpireMinRadius", 7, 4, 20);
+        BIG_SPIRE_MAX_RADIUS = b.comment("Greatest base radius of a big spire, blocks.").defineInRange("bigSpireMaxRadius", 13, 4, 20);
+        BIG_SPIRE_MIN_HEIGHT = b.comment("Shortest big spire, blocks above its base height.").defineInRange("bigSpireMinHeight", 34, 12, 68);
+        BIG_SPIRE_MAX_HEIGHT = b.comment("Tallest big spire, blocks above its base height.").defineInRange("bigSpireMaxHeight", 62, 12, 68);
+        BIG_SPIRE_CLEARANCE = b.comment("Blocks kept between a big spire and any spot a structure could start, or a Lattice Gate.").defineInRange("bigSpireClearance", 80, 32, 256);
         b.pop();
         b.pop();
 
@@ -1120,6 +1133,15 @@ public final class EndOverhaulConfig {
     }
 
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
+    public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
+    public static int bigSpireCell() { return safe(BIG_SPIRE_CELL, 192); }
+    public static double bigSpireChance() { return safeD(BIG_SPIRE_CHANCE, 0.8); }
+    public static int bigSpireBaseY() { return safe(BIG_SPIRE_BASE_Y, 54); }
+    public static int bigSpireMinRadius() { return safe(BIG_SPIRE_MIN_RADIUS, 7); }
+    public static int bigSpireMaxRadius() { return Math.max(bigSpireMinRadius(), safe(BIG_SPIRE_MAX_RADIUS, 13)); }
+    public static int bigSpireMinHeight() { return safe(BIG_SPIRE_MIN_HEIGHT, 34); }
+    public static int bigSpireMaxHeight() { return Math.max(bigSpireMinHeight(), safe(BIG_SPIRE_MAX_HEIGHT, 62)); }
+    public static int bigSpireClearance() { return safe(BIG_SPIRE_CLEARANCE, 80); }
     public static double roughMargin() { return safeD(ROUGH_MARGIN, 0.25); }
     public static double roughWastes() { return safeD(ROUGH_WASTES, 0.6); }
     public static double roughDeep() { return safeD(ROUGH_DEEP, 1.0); }

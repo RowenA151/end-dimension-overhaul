@@ -49,6 +49,20 @@ public final class ClientTour {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
+        if (index < 0) {
+            // A fresh world drops the player in survival, where it can fall and die before the first stop: a dead
+            // player ignores every teleport. Respawn if need be, and tour as a spectator from the first tick.
+            if (mc.player.isDeadOrDying()) {
+                mc.player.respawn();
+                return;
+            }
+            var uuid = mc.player.getUUID();
+            var server = mc.getSingleplayerServer();
+            server.executeBlocking(() -> {
+                var p = server.getPlayerList().getPlayer(uuid);
+                if (p != null && !p.isSpectator()) p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            });
+        }
         if (startDelay-- > 0 || index >= STOPS.size()) return; // done: the client takes a few ticks to stop
         if (index < 0) {
             plan(mc);
@@ -462,6 +476,15 @@ public final class ClientTour {
             STOPS.add(new Stop(kind, List.of("time set 6000", "effect give @s minecraft:night_vision infinite 0 true",
                     end + "tp @s " + (land[0] - 70.5) + " 115 " + (land[1] - 70.5) + " -45 22"), 320));
             STOPS.add(new Stop(kind + "-under", List.of(end + "tp @s " + (land[0] - 60.5) + " 20 " + (land[1] - 60.5) + " -45 -18"), 160));
+        }
+        // A big spire (terrain, worldgen/BigSpireDensity): the nearest one past the Margin, from the side and from its foot.
+        var spire = io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.nearest(l,
+                (int) ((c.centerX() + c.domainRadius() + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin() + 100) * e), c.centerZ() * e, 24);
+        if (spire != null) {
+            int my = spire.baseY() + (int) (spire.height() / 2);
+            STOPS.add(new Stop("rough-bigspire", List.of("time set 6000", "effect give @s minecraft:night_vision infinite 0 true",
+                    end + "tp @s " + (spire.x() - 70.5) + " " + (my + 10) + " " + (spire.z() - 40.5) + " facing " + spire.x() + " " + my + " " + spire.z()), 320));
+            STOPS.add(new Stop("rough-bigspire-far", List.of(end + "tp @s " + (spire.x() + 110.5) + " " + (my + 30) + " " + (spire.z() + 90.5) + " facing " + spire.x() + " " + my + " " + spire.z()), 200));
         }
     }
 

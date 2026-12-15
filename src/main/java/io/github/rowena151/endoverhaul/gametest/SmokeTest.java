@@ -1453,6 +1453,28 @@ public final class SmokeTest {
             var st = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.STATS;
             EndOverhaul.LOGGER.info("SMOKE rough terrain so far: {} chunks sheared, {} stepped, {} craters, {} spires", st.get(0), st.get(1), st.get(2), st.get(3));
         }));
+        add.accept(new Check("a big spire is part of its Wastes island's terrain, and no structure starts near it", () -> {
+            var bl = EndLattice.get(server);
+            var bc = bl.cluster(0, 0);
+            int be = bl.settings().endScale();
+            int bx = (int) ((bc.centerX() + bc.domainRadius() + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin() + 100) * be), bz = bc.centerZ() * be;
+            var spire = io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.nearest(bl, bx, bz, 24);
+            require(spire != null, "no big spire within 24 cells of " + bx + ", " + bz);
+            int my = spire.baseY() + (int) (spire.height() / 2);
+            var mid = new BlockPos((int) Math.round(spire.x() + spire.leanX() / 2), my, (int) Math.round(spire.z() + spire.leanZ() / 2));
+            require(end.getBlockState(mid).is(net.minecraft.world.level.block.Blocks.END_STONE), "no end stone halfway up the spire at " + mid + ": " + end.getBlockState(mid));
+            int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, mid.getX(), mid.getZ());
+            require(top > my, "the height map does not see the spire at " + mid + " (top " + top + ")");
+            // Solid all the way down into the island: built in, not floating over it.
+            for (int y = my; y >= spire.baseY() - 4; y--)
+                require(!end.getBlockState(new BlockPos(spire.x(), y, spire.z())).isAir() || y > spire.baseY(), "a gap under the spire at y " + y);
+            for (int i = -4; i <= 4; i++)
+                for (int j = -4; j <= 4; j++) {
+                    var ch = end.getChunk((spire.x() >> 4) + i, (spire.z() >> 4) + j, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+                    require(ch.getAllStarts().values().stream().noneMatch(st -> st.isValid()), "a structure starts " + i + ", " + j + " chunks from the spire at " + spire.x() + ", " + spire.z());
+                }
+            EndOverhaul.LOGGER.info("SMOKE big spire at {} {} (radius {}, height {}), top of the column at its middle {}", spire.x(), spire.z(), (int) spire.radius(), (int) spire.height(), top);
+        }));
         add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framed it opens a pocket room", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
             var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));

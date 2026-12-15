@@ -1,0 +1,161 @@
+package io.github.rowena151.endoverhaul.worldgen;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
+
+/**
+ * Big spires as part of the End's terrain: the noise router takes the max of the islands and this, so a spire is one
+ * piece of rock with its island (and the height structures and features read already includes it).
+ *
+ * <p>Where one stands is a pure function of the seed. The End is cut into cells; a cell in the Wastes, the Crystal
+ * Shelf or the deep Wastes may raise one spire on the thickest land it holds. To keep the ground under structures as
+ * it was, a spire never stands near a spot where an End City, First village, Ender Relay or XP Altar could start on
+ * land, nor near a Lattice Gate, and never in a domain or the First Margin. Thread safe: immutable lattice, startup
+ * config, a concurrent cache and a per-thread memo.
+ */
+public final class BigSpireDensity implements DensityFunction.SimpleFunction {
+    public static final BigSpireDensity INSTANCE = new BigSpireDensity();
+    public static final MapCodec<BigSpireDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final KeyDispatchDataCodec<BigSpireDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
+
+    /** Blocks kept between a cell's edge and a spire's centre, so a spire's rock never leaves its cell. */
+    private static final int EDGE = 40;
+    /** Island height value (vanilla units, 80 is a plateau) a spire's centre needs, and its rim. */
+    private static final float CENTRE_LAND = 60, RIM_LAND = 30;
+
+    /** The structure sets whose ground a spire must leave alone: spacing, separation, salt, spread (their JSON). */
+    private record Sites(int spacing, int separation, int salt, RandomSpreadType spread) {}
+
+    private static final Sites[] SITES = {
+            new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
+            new Sites(16, 6, 31415927, RandomSpreadType.LINEAR), // endoverhaul:first_village
+            new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
+            new Sites(64, 24, 1873294, RandomSpreadType.LINEAR), // endoverhaul:xp_altar
+    };
+
+    private record Key(long seed, int ci, int cj) {}
+
+    private static final ConcurrentHashMap<Key, Optional<SpireShape>> CELLS = new ConcurrentHashMap<>();
+    /** The last cell this thread asked about: terrain fills column by column, so nearly every lookup hits it. */
+    private static final ThreadLocal<Object[]> LAST = new ThreadLocal<>();
+
+    private BigSpireDensity() {}
+
+    @Override
+    public double compute(FunctionContext ctx) {
+        int y = ctx.blockY();
+        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndLattice.hasActive() || !EndOverhaulConfig.bigSpires()) return -1;
+        SpireShape s = spireFor(EndLattice.active(), ctx.blockX(), ctx.blockZ());
+        return s == null ? -1 : s.density(ctx.blockX(), y, ctx.blockZ());
+    }
+
+    /** The spire of the cell End block (x, z) lies in, or null. */
+    public static SpireShape spireFor(ClusterLattice lattice, int x, int z) {
+        int cell = EndOverhaulConfig.bigSpireCell();
+        Key key = new Key(lattice.seed(), Math.floorDiv(x, cell), Math.floorDiv(z, cell));
+        Object[] last = LAST.get();
+        if (last != null && key.equals(last[0])) return (SpireShape) last[1];
+        if (CELLS.size() > 16384) CELLS.clear();
+        SpireShape s = CELLS.computeIfAbsent(key, k -> Optional.ofNullable(find(lattice, k.ci(), k.cj(), cell))).orElse(null);
+        LAST.set(new Object[] {key, s});
+        return s;
+    }
+
+    /** The nearest cell with a spire, searching rings of cells out from End block (x, z); null when none within {@code rings}. */
+    public static SpireShape nearest(ClusterLattice lattice, int x, int z, int rings) {
+        int cell = EndOverhaulConfig.bigSpireCell();
+        for (int r = 0; r <= rings; r++)
+            for (int a = -r; a <= r; a++)
+                for (int b = -r; b <= r; b++) {
+                    if (Math.max(Math.abs(a), Math.abs(b)) != r) continue;
+                    SpireShape s = spireFor(lattice, x + a * cell, z + b * cell);
+                    if (s != null) return s;
+                }
+        return null;
+    }
+
+    private static SpireShape find(ClusterLattice lattice, int ci, int cj, int cell) {
+        long seed = lattice.seed();
+        long hash = mix(mix(seed ^ 0x5B1C6E0D3A9F4C27L) + ci * 0x9E3779B97F4A7C15L + cj * 0xC2B2AE3D27D4EB4FL);
+        int x0 = ci * cell, z0 = cj * cell;
+        EndZones.Zone zone = EndZones.zone(lattice, x0 + cell / 2.0, z0 + cell / 2.0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
+                EndOverhaulConfig.shelfStart());
+        if (zone == EndZones.Zone.GROVE || zone == EndZones.Zone.MARGIN) return null;
+        if (((hash >>> 11) * 0x1.0p-53) >= EndOverhaulConfig.bigSpireChance() * RoughWastesFeature.roughness(zone)) return null;
+        // The thickest land in the cell, on a coarse grid.
+        int bx = 0, bz = 0;
+        float best = CENTRE_LAND;
+        boolean found = false;
+        for (int x = x0 + EDGE; x <= x0 + cell - EDGE; x += 12)
+            for (int z = z0 + EDGE; z <= z0 + cell - EDGE; z += 12) {
+                float h = ClusterIslandsDensity.height(lattice, x, z);
+                if (h > best || (!found && h >= best)) {
+                    best = h;
+                    bx = x;
+                    bz = z;
+                    found = true;
+                }
+            }
+        if (!found) return null;
+        SpireShape s = SpireShape.of(mix(hash + 1), bx, bz, EndOverhaulConfig.bigSpireBaseY(), EndOverhaulConfig.bigSpireMinRadius(),
+                EndOverhaulConfig.bigSpireMaxRadius(), EndOverhaulConfig.bigSpireMinHeight(), EndOverhaulConfig.bigSpireMaxHeight());
+        // The whole base stands on land, and the zone holds at the spire itself (not only at the cell's middle).
+        int rim = (int) Math.ceil(s.radius()) + 2;
+        for (int[] d : new int[][] {{rim, 0}, {-rim, 0}, {0, rim}, {0, -rim}})
+            if (ClusterIslandsDensity.height(lattice, bx + d[0], bz + d[1]) < RIM_LAND) return null;
+        EndZones.Zone at = EndZones.zone(lattice, bx, bz, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
+        if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN) return null;
+        int clear = EndOverhaulConfig.bigSpireClearance();
+        if (structureSiteNear(lattice, bx, bz, clear) || !EndLattice.gates(seed).near(bx, bz, clear).isEmpty()) return null;
+        return s;
+    }
+
+    /** Whether a structure of one of {@link #SITES} could start on land within {@code clear} blocks of (x, z). */
+    static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
+        long seed = lattice.seed();
+        int c0x = (x - clear) >> 4, c1x = (x + clear) >> 4, c0z = (z - clear) >> 4, c1z = (z + clear) >> 4;
+        for (Sites s : SITES)
+            for (int i = Math.floorDiv(c0x, s.spacing()); i <= Math.floorDiv(c1x, s.spacing()); i++)
+                for (int j = Math.floorDiv(c0z, s.spacing()); j <= Math.floorDiv(c1z, s.spacing()); j++) {
+                    // As RandomSpreadStructurePlacement.getPotentialStructureChunk.
+                    WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+                    r.setLargeFeatureWithSalt(seed, i, j, s.salt());
+                    int span = s.spacing() - s.separation();
+                    int sx = i * s.spacing() + s.spread().evaluate(r, span), sz = j * s.spacing() + s.spread().evaluate(r, span);
+                    if (sx < c0x || sx > c1x || sz < c0z || sz > c1z) continue;
+                    if (ClusterIslandsDensity.height(lattice, (sx << 4) + 8, (sz << 4) + 8) > 0) return true;
+                }
+        return false;
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+
+    @Override
+    public double minValue() {
+        return -1;
+    }
+
+    @Override
+    public double maxValue() {
+        return 1;
+    }
+
+    @Override
+    public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+        return CODEC;
+    }
+}
