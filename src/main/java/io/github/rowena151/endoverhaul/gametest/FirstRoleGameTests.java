@@ -101,6 +101,7 @@ public class FirstRoleGameTests {
         TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 2));
         f.setPersistenceRequired();
         f.setRole(FirstRole.WAYFINDER);
+        f.restrictTo(f.blockPosition(), 16); // settled here, as a colonist
         // Outside the End (no Lattice Gates here) the mote is kept.
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()));
         f.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -111,6 +112,7 @@ public class FirstRoleGameTests {
         h.succeedWhen(() -> {
             h.assertFalse(f.escorting(), "still leading: at " + f.blockPosition());
             h.assertTrue(f.getX() > h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO).x + 3, "it never walked toward the gate");
+            h.assertTrue(f.hasRestriction(), "it was not given back its home after the walk");
             f.discard();
             h.getLevel().getServer().getPlayerList().remove(p);
         });

@@ -326,13 +326,25 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Nullable
     private BlockPos escortTarget;
     private int escortTicks;
+    /** Where it belonged before the walk (its well, or a colonist's settling place), and how far it roamed from it. */
+    @Nullable
+    private BlockPos escortHome;
+    private int escortRadius;
 
     /** Leads {@code p} to {@code gate}: the well lets it go for the walk. */
     public void escort(Player p, BlockPos gate) {
         escortPlayer = p.getUUID();
         escortTarget = gate;
         escortTicks = 0;
+        escortHome = hasRestriction() ? getRestrictCenter() : null;
+        escortRadius = (int) getRestrictRadius();
         clearRestriction();
+    }
+
+    /** Home: its well, or where it had settled before a walk. */
+    @Nullable
+    public BlockPos home() {
+        return well != null ? well : escortHome != null ? escortHome : hasRestriction() ? getRestrictCenter() : null;
     }
 
     public boolean escorting() {
@@ -359,7 +371,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         escortTarget = null;
         escortTicks = 0;
         if (well != null) setWell(well);
-        else if (hasRestriction()) restrictTo(getRestrictCenter(), EndOverhaulConfig.firstWellRadius());
+        else if (escortHome != null) restrictTo(escortHome, escortRadius > 0 ? escortRadius : EndOverhaulConfig.firstWellRadius());
+        escortHome = null;
     }
 
     /** A Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
@@ -431,6 +444,13 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
+        if (escortTarget != null) {
+            tag.putLong("EscortTarget", escortTarget.asLong());
+            if (escortPlayer != null) tag.putUUID("EscortPlayer", escortPlayer);
+            tag.putInt("EscortTicks", escortTicks);
+            if (escortHome != null) tag.putLong("EscortHome", escortHome.asLong());
+            tag.putInt("EscortRadius", escortRadius);
+        }
     }
 
     @Override
@@ -442,6 +462,15 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         entityData.set(MOURNING, mourning > 0);
         if (tag.hasUUID("Mourned")) mourned = tag.getUUID("Mourned");
         if (well == null && tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), EndOverhaulConfig.firstWellRadius());
+        if (tag.contains("EscortTarget")) {
+            // Mid-walk: it carries on (or, its player gone, ends the walk and phases home).
+            escortTarget = BlockPos.of(tag.getLong("EscortTarget"));
+            escortPlayer = tag.hasUUID("EscortPlayer") ? tag.getUUID("EscortPlayer") : null;
+            escortTicks = tag.getInt("EscortTicks");
+            escortHome = tag.contains("EscortHome") ? BlockPos.of(tag.getLong("EscortHome")) : null;
+            escortRadius = tag.getInt("EscortRadius");
+            clearRestriction();
+        }
     }
 
     /** Stands still, silent, facing what it mourns. */

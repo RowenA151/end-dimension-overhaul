@@ -35,8 +35,9 @@ public final class Wayfinder {
     public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!stack.is(ModMotes.BOTTLED_VOID_MOTE.get())) return InteractionResult.PASS;
+        if (f.mourning()) return InteractionResult.FAIL;
         if (!(f.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
-        if (f.mourning() || f.escorting()) return InteractionResult.FAIL;
+        if (f.escorting()) return InteractionResult.FAIL;
         if (!Level.END.equals(sl.dimension())) return InteractionResult.FAIL;
         var gates = EndLattice.gates(sl.getSeed()).near(f.getX(), f.getZ(), EndOverhaulConfig.wayfinderRange());
         if (gates.isEmpty()) {
@@ -58,14 +59,14 @@ public final class Wayfinder {
         return InteractionResult.SUCCESS;
     }
 
-    /** Where to stand next on the way: up to {@code step} blocks toward the target, on top of the ground there; null over the void. */
+    /** Where to stand next on the way: up to {@code step} blocks toward the target, on top of the ground there; null over the void or in an active domain. */
     @Nullable
     static Vec3 waypoint(ServerLevel sl, Vec3 from, BlockPos to, double step) {
         Vec3 d = new Vec3(to.getX() + 0.5 - from.x, 0, to.getZ() + 0.5 - from.z);
         double len = d.length();
         Vec3 p = len <= step ? Vec3.atBottomCenterOf(to) : from.add(d.scale(step / len));
         BlockPos col = BlockPos.containing(p);
-        if (!sl.isLoaded(col)) return null;
+        if (!sl.isLoaded(col) || io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, p.x, p.z)) return null; // never into a domain
         int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
         if (y <= sl.getMinBuildHeight() + 1) return null;
         return new Vec3(col.getX() + 0.5, y, col.getZ() + 0.5);
@@ -74,7 +75,7 @@ public final class Wayfinder {
     /** Leads its player to the gate: walks, waits for them, phases over gaps, then goes home. */
     public static final class EscortGoal extends Goal {
         private final TheFirst f;
-        private int stuck, repath;
+        private int stuck, repath, failed;
         @Nullable
         private Vec3 lastPos;
 
@@ -129,7 +130,13 @@ public final class Wayfinder {
             if (--repath <= 0 || f.getNavigation().isDone()) {
                 repath = 40;
                 Vec3 w = waypoint(sl, here, target, 20);
-                if (w == null || !f.getNavigation().moveTo(w.x, w.y, w.z, 1.0)) stuck += 10;
+                if (w == null || !f.getNavigation().moveTo(w.x, w.y, w.z, 1.0)) {
+                    stuck += 10;
+                    if (++failed > 30) { // no way on at all (a domain in the way): it gives up
+                        finish(sl, false);
+                        return;
+                    }
+                } else failed = 0;
             }
             // No ground to walk: a hop out of phase across, toward the gate, with the player close.
             if (stuck >= 40 && p.distanceToSqr(f) < 24 * 24) {
@@ -151,12 +158,14 @@ public final class Wayfinder {
                 p.displayClientMessage(Component.translatable("message.endoverhaul.wayfinder.here"), true);
                 sl.playSound(null, f.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 0.7F);
             }
-            f.endEscort();
             // Home again, the way the First travel: out of phase, back by its well.
-            BlockPos home = f.well() != null ? f.well() : f.hasRestriction() ? f.getRestrictCenter() : null;
+            BlockPos home = f.home();
+            f.endEscort();
             if (home != null && f.distanceToSqr(Vec3.atCenterOf(home)) > 32 * 32 && sl.isLoaded(home))
-                for (int i = 0; i < 16; i++)
-                    if (f.phaseTo(home.getX() + f.getRandom().nextInt(9) - 4 + 0.5, home.getY() + 1, home.getZ() + f.getRandom().nextInt(9) - 4 + 0.5)) break;
+                for (int i = 0; i < 16; i++) {
+                    double x = home.getX() + f.getRandom().nextInt(9) - 4 + 0.5, z = home.getZ() + f.getRandom().nextInt(9) - 4 + 0.5;
+                    if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, x, z) && f.phaseTo(x, home.getY() + 1, z)) break;
+                }
         }
     }
 }
