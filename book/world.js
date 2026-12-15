@@ -978,45 +978,6 @@ function atmos(s, o={}){
 function beamBetween(m, a, b){ const d = b.clone().sub(a), L = d.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(V3(0,1,0), d.normalize()); }
 const beamMesh = (s, col, w=.18) => { const m = new TH.Mesh(new TH.CylinderGeometry(w, w, 1, 8), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:.85, blending:TH.AdditiveBlending, depthWrite:false})); s.add(m); return m; };
 
-SC.film_temper = () => {
-  const s = new TH.Scene(); lights(s,.7,.8); atmos(s,{R:30, y0:0, h:30, seed:4});
-  const vb = new VB();
-  island(vb,0,0,0,9,(x,z,n) => n>.94?'#38d9c0':C.es,12);
-  for (let y=1;y<=11;y++) for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) vb.add(x,y,z,C.obs);
-  for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) if (x||z) vb.add(x,12,z,C.pur);
-  vb.add(0,12,0,C.es2);
-  for (let y=1;y<=7;y++) for (const [x,z] of [[-6,4],[6,-5]]) vb.add(x,y,z,C.obs);
-  vb.build(s);
-  const sw = itemModel('sword',.08); sw.position.set(0,13.2,0); s.add(sw);
-  const cry = bx(s,0,15.5,0,1,1,1,'#ff7ad9',{glow:1}), cage = bx(s,0,15.5,0,1.5,1.5,1.5,'#ffd0f4',{op:.25,glow:1});
-  const dr = dragonModel(); s.add(dr);
-  const b1 = beamMesh(s,'#ff9ae6'), b2 = beamMesh(s,'#ff9ae6'), aura = bx(s,0,13.2,0,1.6,1.6,.3,'#b9a8ff',{op:.35,glow:1,add:1});
-  const fl = burst(s,'#ffd0f4'), pl = person(); pl.position.set(-8,1,6); s.add(pl);
-  const arrows = [0,1,2].map(() => bx(s,0,0,0,.08,.08,.9,'#e8e2c8'));
-  const lab = {t:'Sharpness V', p:V3(0,14.6,0)};
-  return {scene:s, cam:{fov:50}, labels:[lab, {t:'Cradle on the pillar top', p:V3(0,12.8,1.4)}],
-    film:{dur:20, steps:[
-      [0,'Each obsidian pillar carries a cradle under its crystal. Place an item in it.'],
-      [3.5,'Hurt the dragon.'],
-      [7,'When it heals from that crystal, the healing beam runs through the item on its way.'],
-      [10.5,'The beam raises one enchantment a level above its maximum.'],
-      [13,'Then the crystal shatters with its vanilla explosion and damages the dragon.'],
-      [16,'One temper per item. Crystals are craftable, so it repeats. Proposed in the design.']],
-      cam(t){ return {p:kf([[0,-10,16,14],[6,-14,20,16],[12,-6,18,12],[20,-14,22,18]],t), t:kf([[0,0,12,0],[6,4,14,0],[12,2,14,0],[20,4,14,0]],t)}; }},
-    update(T){
-      const t = this.ft;
-      const dp = t < 6 ? V3(Math.cos(T*.4)*14, 18, Math.sin(T*.4)*14) : kf([[6,9,17,-4],[13,9,17,-4],[15,14,20,-10]],t);
-      dr.position.copy(dp); if (t < 6) dr.lookAt(Math.cos(T*.4+.2)*14, 18, Math.sin(T*.4+.2)*14); else dr.lookAt(0,15,0); dr.userData.anim(T);
-      sw.visible = t > 1.2; sw.position.y = 13.2 + (t < 2 ? (2-t)*1.5 : 0); sw.rotation.y = T*.8;
-      arrows.forEach((a,i) => { const u = ((t - 3.6 - i*.6) % 1.8)/1.8; a.visible = t > 3.6 && t < 7 && u > 0; const p0 = V3(-8,2.5,6), p1 = dp; a.position.lerpVectors(p0,p1,Math.max(0,u)); a.lookAt(p1); });
-      const on = t > 7 && t < 13; b1.visible = b2.visible = on;
-      if (on){ beamBetween(b1, V3(0,15.5,0), V3(0,13.2,0)); beamBetween(b2, V3(0,13.2,0), dp); const w = .8 + Math.sin(T*20)*.2; b1.scale.x = b1.scale.z = w; b2.scale.x = b2.scale.z = w; }
-      aura.visible = t > 10.5; aura.rotation.y = T*.8; aura.scale.setScalar(1 + Math.sin(T*4)*.08);
-      lab.t = t > 10.5 ? 'Sharpness VI · one above max' : 'Sharpness V';
-      cry.visible = cage.visible = t < 13; cry.rotation.set(T,T*1.3,0); cage.rotation.set(-T,T*.7,0);
-      showBurst(fl, V3(0,15.5,0), (t-13)/1);
-    }};
-};
 SC.film_tether = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:24, seed:8});
   const vb = new VB(); island(vb,0,0,0,11,(x,z,n)=> n>.96?C.chorus:C.es,3); vb.build(s);
@@ -1755,10 +1716,9 @@ SC.vaults = () => {
     custodian:{name:'The Custodian', cam:{t:V3(0,12,0), d:24}, build(g){ const vb = new VB();
       for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) for (let y=0;y<=12;y++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===3 || y===12) vb.add(x,y,z, y%4===0 ? '#c9b6c9' : C.pur); }
       for (const [x,z] of [[-3,-3],[3,-3],[-3,3],[3,3]]) for (let y=13;y<=14;y++) vb.add(x,y,z,C.pur2);
-      vb.build(g); this.c = custodianModel(); this.c.position.set(-.5,12.5,.5); this.c.scale.setScalar(.8); g.add(this.c); this.v = vaultObj(g,2,13.1,-2); this.v.userData.glow.visible = false;
-      this.bul = [0,1,2,3].map(() => bx(g,0,0,0,.3,.3,.3,'#f5f0ff',{glow:1})); },
-      upd(T,L){ this.c.userData.anim(T); this.bul.forEach((b,i) => { const u = (T*.5 + i/4) % 1, a = i*1.6 + T*.2; b.position.set(-.5 + Math.cos(a)*u*12, 16 + Math.sin(u*3)*1.5 - u*2, .5 + Math.sin(a)*u*12); b.visible = Math.sin(T*1.3) > -.2; });
-        lab(L,0,'The Custodian: a First the city set rigid; slow while watched, open when it lands from a blink',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'In the top room of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
+      vb.build(g); this.c = custodianModel(); this.c.position.set(-.5,12.5,.5); this.c.scale.setScalar(.8); g.add(this.c); this.v = vaultObj(g,2,13.1,-2); this.v.userData.glow.visible = false; },
+      upd(T,L){ this.c.userData.anim(T);
+        lab(L,0,'The Custodian: a First the city set rigid; slow while watched, open when it lands from a blink',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'It walks the upper floors of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
     decaying:{name:'Decaying city vaults', cam:{t:V3(0,1.5,-1), d:30, el:.75}, build(g){ room(g, true); this.v = vaultObj(g,0,1.1,-4,{cracked:true}); this.v.userData.glow.visible = false;
       this.a = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); this.a.position.set(-3,.5,-1); g.add(this.a); this.b = shelllessModel(); this.b.position.set(3,.5,1); g.add(this.b);
       for (let i=0;i<6;i++) bx(g,3 + (i%3-1)*.5,.52,1 + (i>>1)*.3 - .4,.4,.02,.06,'#5a4a5a').rotation.y = i; },

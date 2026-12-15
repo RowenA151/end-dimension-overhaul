@@ -695,11 +695,11 @@ The Peeled is an Enderman unwinding back toward what it used to be. The well fin
 - **What happens:** lead a Peeled to a village's Void Well as today. The First gather and turn to watch, it steps in, and a moment later a First steps out: full grown, with nothing young or unsteady about it. It joins that village for good.
 - **Every time, not a chance.** The earlier option was a young First about one time in four. Rowen's call is a full First, and a rule that always holds is easier to learn than a roll.
 - **The supercharge stays.** The well still overflows for its five minutes, as built. The supercharge is what the player gets; the new First is what the End gets.
-- **Roles:** the new First takes a role the village is missing, in the village's usual order, and looks the part. A village with every role filled gets a plain First.
-- **A village has a ceiling:** eight First (`peeled.villageCap`). At the ceiling the Peeled still steps in and the well still supercharges, but nothing steps out. Villages generate with two to five, so every village has room for at least three.
-- **Why it matters:** this is the only way the First's numbers ever go up, and a player causes it. A village that lost members to a hunt or a careless player can be rebuilt, slowly, one Peeled at a time.
+- **Roles:** the new First takes its role the way any new villager does (the built order: Wellkeeper first, then the role pool, then repeats), and looks the part. One exception: a First that arrives this way never rolls for Elder, so leading Peeled in is not a way to farm generous offerings.
+- **A village has a ceiling:** eight First (`peeled.villageCap`). At the ceiling the Peeled still steps in and the well still supercharges, but nothing steps out. Villages generate with two to five, so every village has room for at least three. The ceiling is for Peeled only: a restored Hollow is always taken in, as built.
+- **Why it matters:** a village could already grow by one when a player restored a Hollow at its well. This is the second way, and the one a player can go looking for: a village that lost members to a hunt or a careless player can be rebuilt, slowly, one Peeled at a time.
 - **Unchanged:** a Peeled only steps into a well whose village still has First in it. An empty village stays empty.
-- **Change to built code:** small. `Peeled` already removes itself at the well; the village census and role assignment already exist. The new part is spawning one First at the well and the step-out animation (the First's existing arrival animation fits).
+- **Change to built code:** small. `Peeled` already removes itself at the well; the village census and role assignment already exist. The new part is spawning one First at the well through the join the restored Hollow already uses, and the step-out animation (the First's existing arrival animation fits).
 
 ### The Vaulter (leaping mount)
 
@@ -764,14 +764,16 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 
 | Who or what | Inside the field |
 | --- | --- |
-| Endermen, Aberrants | Cannot teleport in, out or away. They still walk in, and they can be hit with arrows |
+| Endermen, Aberrants | Cannot teleport in, out or away. They still walk in |
 | Shulkers | Cannot teleport when hurt, so they stay put (and do not duplicate) |
 | Tear Cubes | Their shove does nothing |
 | Chorus Crawlers | Walk instead of hopping; a hive works at half speed |
 | The Custodian | Cannot blink (see below) |
-| Ender Pearls | Thrown out of the field: the pearl lands, the thrower stays. Thrown in from outside: the same |
-| Chorus Fruit | Plain food. No teleport |
+| The Onlooker | Cannot blink away when hit |
+| Ender Pearls | Thrown out of the field: the pearl lands, the thrower stays. Thrown in from outside: the same. A pearl thrown through a Rift Gate frame is using the door and still works |
+| Chorus Fruit, Stabilised Chorus Fruit | Plain food. No teleport |
 | Rift Gates, Lattice Gates, End frames, void tears | Unaffected. Portals are doors, not teleports |
+| Potions of Dimensional Phase and Spatial Anchoring | Unaffected. A shift between dimensions is a door too |
 | Tethers | Recall still works: a Rift Gate's own rule always wins |
 
 **Uses.**
@@ -801,7 +803,7 @@ The earlier Custodian was a construct of purpur and shulker shells standing besi
 
 **Where.** One in each Domain End City, in the tallest tower. It is a creature, so it does not stand at the vault: it walks the tower's upper floors on a slow round, stops at the top vault, stops at the windows, and puts fallen purpur back (a small animation, nothing is really placed). Shulkers do not fire on it. Endermen in the city keep off its floor. It is saved with the city and never fades.
 
-**Temper.** It ignores a player in the streets and the lower floors. It turns hostile when one comes onto its floors or opens anything in its tower, and it will not follow anyone out of the city.
+**Temper.** It ignores a player in the streets and the lower floors. It turns hostile when one comes onto its floors or opens anything in its tower, and it will not follow anyone out of the city. It cannot be worn down from somewhere it will not go: while whoever is hurting it is off its floors or out of its reach, its plates stay shut and it heals what it loses.
 
 **How it fights: one rule.** Keep your eyes on it and it is slow and armoured. Look away and it is on you, and open.
 
@@ -814,15 +816,15 @@ The earlier Custodian was a construct of purpur and shulker shells standing besi
 
 **Not a boss.** Rowen does not love boss fights, and this still is not one: no boss bar, no phases, no arena, no music change. It has 80 health (`custodian.health`) and one rule.
 
-**Reward.** The top vault opens for each player once its Custodian is dead, as a Guarded Vault does. The city's best table and a guaranteed Void Enchantment, as before. The Custodian itself drops only XP. Killed, it stays dead.
+**Reward.** The top vault opens for each player once its Custodian is dead. Unlike an ordinary Guarded Vault, which counts the guards near it, the top vault reads a flag saved with the city, so luring the Custodian away opens nothing. The city's best table and a guaranteed Void Enchantment, as before. The Custodian itself drops only XP. Killed, it stays dead.
 
 **When the domain dies.** A construct would crumble. A creature gets a better end. Without the dragon holding space still, the Custodian starts to come loose: over the city's ten days of decay its plates fall away, and at the end of them it walks out of the tower as a Peeled. The top vault cracks open with the city's other vaults, as already planned. And a Peeled can be led to a Void Well, where it steps in and a First steps out.
 
-So the kill-or-keep argument gets one more side. Kill the Custodian for the vault while the dragon lives, or kill the dragon, wait out the decay, take the cracked vault for nothing, and walk what the Custodian has become back to a well. It is the only creature in the End a player can take the whole way home.
+So the kill-or-keep argument gets one more side. Kill the Custodian for the vault while the dragon lives, or kill the dragon, wait out the decay, take the cracked vault for nothing, and walk what the Custodian has become back to a well. Like a Hollow steadied and led to a well, it is something a player can take the whole way home, and it has further to come than anything else in the End.
 
 **Decaying cities** have none. Theirs came loose long ago; some of the Peeled alone in the Wastes are what is left of them.
 
-**Never made, only found.** No Enderman or Aberrant turns into one, however long it stays in a domain. Custodians are the First who stayed, and there are exactly as many as there are living cities.
+**Never made, only found.** No Enderman or Aberrant turns into one, however long it stays in a domain. Custodians are the First who stayed: one to a living city, and none is ever replaced.
 
 **Building it, when it is scheduled.** The watched test is the Enderman's stare check reversed, which the mod already adjusts for the stare threshold. The blink reuses the First's limbs-first arrival. The loosening is a timer computed from the domain's clear tick, like every other Destabilised timer. It needs its own model, built on the First's rig so the shared movements match.
 
@@ -839,8 +841,8 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 **One sight between them.** What one Onlooker has seen, all of them have seen. This is the change that makes the rest work: whatever an Onlooker keeps for you, any Onlooker anywhere in the End can give back.
 
 **1. It keeps XP for you.**
-- Sneak and hold its gaze for three seconds and it starts to draw your levels, about two a second, for as long as you keep looking.
-- Hold its gaze without sneaking and it pays you back at the same rate until you look away or the ledger is empty.
+- Sneak and hold its gaze for three seconds, within 32 blocks, and it starts to draw your levels, about two a second, for as long as you keep looking (`onlooker.gazeTicks`, `onlooker.gazeRange`).
+- Hold its gaze the same three seconds without sneaking and it pays you back at the same rate until you look away or the ledger is empty. A glance does nothing either way.
 - The ledger is yours alone and holds up to 50 levels' worth (`onlooker.ledgerCap`, counted in points so it is exact). No fee either way.
 - It is the Relay's counterpart: the Relay keeps your items through death, the Onlooker keeps your XP. Between them a player can walk into the Wastes carrying nothing they are afraid to lose.
 

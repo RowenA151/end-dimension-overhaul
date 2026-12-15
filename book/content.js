@@ -18,7 +18,7 @@ const ent = (t, name, kind, s, body, drops) => `<div class="ent">${th(t)}<div><h
 const bars = rows => { const m = Math.max(...rows.map(r=>r[1])); return `<div class="bars">${rows.map(r=>`<div class="br"><span class="bl">${r[0]}</span><span class="bt"><i style="width:${Math.max(1.2,r[1]/m*100)}%"></i></span><span class="bv">${r[2]}</span></div>`).join('')}</div>`; };
 const blk = (icon, name, s, body) => `<div class="blk">${I(icon)}<div><h4>${name} ${st(s)}</h4><p>${body}</p></div></div>`;
 const web = rows => `<div class="web">${rows.map(([a,v,b,n]) => `<span>${a}</span><i>${v} →</i><span class="${n?'new':''}">${b}</span>`).join('')}</div>`;
-const legend = `<div class="legend">${['Built','In progress','Planned','Proposed','Later','Dropped'].map(x=>st(x)).join('')}<span>Built: in the mod on main. In progress: an open pull request. Planned: approved, not started. Proposed: recommended, waiting on Rowen. Later: after the current content (compat is committed; Dragonscale gear is “not today”).</span></div>`;
+const legend = `<div class="legend">${['Built','In progress','Planned','Proposed','Later','Dropped'].map(x=>st(x)).join('')}<span>Built: in the mod on main. In progress: an open pull request. Planned: approved, not started. Proposed: designed or recommended, not approved to build. Later: after the current content (compat is committed; Dragonscale gear is “not today”).</span></div>`;
 const tip = (name, lines) => `<span class="tip"><span class="n">${name}</span>${lines.map(l=>`<br><span class="${l[0]}">${l.slice(1)}</span>`).join('')}</span>`;
 const steps = rows => `<ol class="brew">${rows.map(r=>`<li>${I(r[0])}<span><b>${r[1]}</b><small>${r[2]}</small></span></li>`).join('')}</ol>`;
 
@@ -73,7 +73,7 @@ ${pfig('changes','The playtest changes in 3D. Pick one: the reworked Eyrie, wher
 <p>${st('Built')} The server checks every click against the open menu.</p>`},
 {ch:'new', title:'Dropped and replaced', html:`
 <h2>What was dropped or put off</h2>
-<div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (no)')}${I('shard','Crystal tempering (cut)')}</div>
+<div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (no)')}${I('void-enchantment','Crystal tempering (cut)')}</div>
 ${tb(['Item','Why','Status'],[
 ['Dragonscale armour and tools','Not now: the Dragonwing Elytra is enough and scales stay the Anchored upgrade. Rowen (Dec 15): not never, just not today.',st('Later')],
 ['An End ingot, ore or gear tier','Rowen (Dec 15): a hard no on anything that upgrades diamond or netherite. Overcharge is the End’s power path. Pinstone, a rock you mine and use as it is, is designed in its place.',st('Dropped')],
@@ -520,7 +520,7 @@ ${blk('froglight-teal','Void Froglights','Planned','Violet, teal and pale grey, 
 ${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing.')}
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
-${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers and the Custodian try to throw you off.')}
+${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
 ${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf reverse gravity. Natural only, deep Wastes only.')}
 <p class="small">Tear Cubes, once built, bounce higher in a field; arrows may arc flatter (later).</p>`},
 {ch:'ecosystem', title:'Farms and interactions', html:`
@@ -677,7 +677,7 @@ ${tb(['Idea','Verdict','Status'],[
 ['The Elder Wyrm','Unchanged',st('Proposed')],
 ['The Inverted Shelf','Unchanged; its specifics get a mock-up later',st('Later')]])}
 <h3>A Peeled becomes a First ${st('Proposed')}</h3>
-<p>Lead a Peeled to a village’s Void Well as today. It steps in, the well supercharges as built, and a full First steps out and joins the village, every time. It takes a role the village is missing. A village tops out at eight. It is the only way the First’s numbers ever go up, and a player causes it.</p>`},
+<p>Lead a Peeled to a village’s Void Well as today. It steps in, the well supercharges as built, and a full First steps out and joins the village, every time. It takes a role like any new villager. A village tops out at eight this way. Restoring a Hollow was the one way a village could grow; this is the second.</p>`},
 {ch:'maybes', title:'The Vaulter', html:`
 ${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','The first Vaulter was a gaunt deer, and a deer is an Overworld animal. This one is built from things only the End has: three thin black legs like an Enderman’s, a narrow body plated in chorus husk, no head, and one pale crest like an end rod. It stands dead still between steps.','Nothing. Breeds on Popped Chorus Fruit.')}
 <ul>
@@ -716,14 +716,14 @@ ${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Proposed','
 <li><b>Watched:</b> it walks slowly with its plates shut and takes 30% damage.</li>
 <li><b>Unwatched:</b> it blinks to you, limbs first. For a second and a half its plates stand open and it takes full damage.</li>
 <li><b>Pinning or Pinstone</b> stops the blink: safer, and three times as long.</li>
-<li>Indoors, 80 health, no boss bar, no phases, no arena.</li>
+<li>Indoors, 80 health, no boss bar, no phases, no arena. Hurt it from where it will not follow and it heals.</li>
 </ul>
 <h3>When the domain dies</h3>
 <p>It is not destroyed. It comes loose over the city’s ten days of decay and walks out of the tower as a Peeled, and a Peeled can be led to a well and returned as a First. Kill it for the vault while the dragon lives, or kill the dragon, wait, and walk it home.</p>`},
 {ch:'maybes', title:'The Onlooker', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','Rowen found the first Onlooker rare and not very useful. Now one is in view from most Wastes islands, and they drift in twos and threes in the deep Wastes. What one Onlooker has seen, all of them have seen, so anything one keeps for you any other can give back.','Only stray XP.')}
 <ul>
-<li><b>It keeps XP for you.</b> Sneak and hold its gaze to pay levels in; hold its gaze standing to take them back. Up to 50 levels, yours alone, from any Onlooker. The Relay keeps your items; this keeps your XP.</li>
+<li><b>It keeps XP for you.</b> Sneak and hold its gaze for three seconds to pay levels in; hold it standing to take them back. Up to 50 levels, yours alone, from any Onlooker. The Relay keeps your items; this keeps your XP.</li>
 <li><b>It covers your death.</b> Die in its sight and your whole XP bar goes to your ledger, not the few levels vanilla drops.</li>
 <li><b>It warns you.</b> An eye that was on you and is now staring past your shoulder has seen something hostile within 16 blocks.</li>
 <li><b>It can be kept nearby.</b> It stays a day within 32 blocks of where it was last paid, and Endermen leave the ground it watches.</li>
@@ -780,7 +780,7 @@ ${ent('coral','Domain Coral and Stabilised Chorus','Flora','Built','Coral glows 
 
 {ch:'bestiary', title:'New creatures', html:`
 <h3>New in the ecosystem plan</h3>
-<p class="small">Four go ahead. The Vaulter and the Custodian were redesigned on Dec 15 (the maybes chapter has both in full). They wait for their build step, and each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
+<p class="small">Four go ahead. The Vaulter and the Custodian were redesigned on Dec 15 (the maybes chapter has both in full). The Tear Frog, Tear Cube and Seam Crawler wait for their build step; the Vaulter and the Custodian are designed and not scheduled. Each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
 ${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','Redesigned Dec 15. Three thin black legs like an Enderman’s, a narrow chorus-husk body, no head, and one pale crest like an end rod. It folds flat and snaps straight to leap: up to 24 blocks forward and 8 up, no fall damage. The crest lights as the leap charges and stays dark when there is no landing. It bolts from a direct look, so walk up with your eyes elsewhere and offer Popped Chorus Fruit.','Nothing. Breeds on Popped Chorus Fruit.')}
 ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Planned','Frogs that came through a portal long ago: glass skin with the void inside, violet eyes. Violet, teal and pale grey by where they hatch. They sit at void-tear pools and eat small Tear Cubes, leaving a Void Froglight. They leave Endermites alone.','XP only. Breeds on Tendril Pods; tadpoles go in a Bucket of Void Tears.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Planned','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
@@ -940,6 +940,7 @@ ${tb(['Step','Status'],[
 ['Shelf: Crystal Buds, Suspended End Stone',st('Planned')],
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
 ['Brewers move to the cities, then the Ingestor',st('Built')],
+['Wastes: rougher terrain',st('Built')],
 ['The reworked maybes (design only, not queued): the Vaulter, Pinstone, the Custodian, the Onlooker, a Peeled returning as a First',st('Proposed')],
 ['Gravity: Heart-powered crystals, any orientation, redstone switch, Potions of Drifting and Weight',st('Built')],
 ['First roles: the First take up the village places',st('Planned')],
@@ -954,7 +955,7 @@ ${tb(['Step','Status'],[
 ['Guarded Vaults in Dead Lattice rooms, caves and ruins',st('Later')],
 ['Dome edge distortion at the domain edge',st('Planned')],
 ['Final models: Shellless Shulker, End Brewer and Ingestor, Void Mote, and every new creature',st('Planned')],
-['The Elder Wyrm',st('Proposed')],
+['The Elder Wyrm, baby mobs, heal-spill XP, breath-storm fog',st('Proposed')],
 ['First-sight and the violet grade: need more design first',st('Later')],
 ['Inverted Shelf',st('Later')],
 ['Dragonscale gear: not today, not ruled out',st('Later')],
