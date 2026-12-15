@@ -65,7 +65,12 @@ public final class EndInfo {
             "pale_void_froglight",
             "chorus_pith",
             "chorus_litter",
-            "chorus_bale"
+            "chorus_bale",
+            "chorus_nest",
+            "chorus_hive",
+            "chorus_crawler_spawn_egg",
+            "seam_crawler_spawn_egg",
+            "crawler_sac"
     };
 
     /** Every item id with a page (for tests). */
