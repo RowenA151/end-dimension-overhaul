@@ -967,7 +967,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-15 balance pass (build-order step 37)
 
-- `first.wayfinderRange` 4096 to 64000: at one gate per 48000-block region, 4096 left almost every Wayfinder pointing up. It now points at the nearest gate (it took the first found).
+- `first.wayfinderRange` 4096 to 64000: at one gate per 48000-block region, 4096 left almost every Wayfinder pointing up.
 - `sky.maxNodes` 4096 to 2000, the cap docs/02 sets.
 - `relay.eyrieClearance` 160 to 256, so Relay shrines stay off the Eyrie (radius 180) and out of the arena (256).
 - `coral.bleachSpreadTicks` 6000 to 24000: the bleaching front now visibly moves outward over a day after the Eyrie's two.

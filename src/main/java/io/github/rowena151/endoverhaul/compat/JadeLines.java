@@ -34,7 +34,7 @@ final class JadeLines {
     }
 
     enum Blocks implements IBlockComponentProvider {
-        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), ANCHOR("end_respawn_anchor"), VAULT("guarded_vault");
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault");
 
         private final ResourceLocation uid;
 
@@ -53,10 +53,6 @@ final class JadeLines {
                 case VOID_WELL -> {
                     if (s.hasProperty(VoidWellBlock.FULL)) grey(t, s.getValue(VoidWellBlock.FULL) ? "well.full" : "well.empty");
                 }
-                case ANCHOR -> {
-                    if (s.hasProperty(EndRespawnAnchorBlock.CHARGE)) grey(t, "anchor.charge", s.getValue(EndRespawnAnchorBlock.CHARGE), 4);
-                    if (s.hasProperty(EndRespawnAnchorBlock.MOTES)) grey(t, "anchor.motes", s.getValue(EndRespawnAnchorBlock.MOTES), 3);
-                }
                 case VAULT -> {
                     if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
                 }
@@ -66,6 +62,32 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return uid;
+        }
+    }
+
+    /** Charge and pours toward the next charge; the limits are the server's config, which clients don't get. */
+    enum AnchorInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.anchorMaxCharge());
+            data.putInt("Per", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.anchorMotesPerCharge());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Max") || !s.hasProperty(EndRespawnAnchorBlock.CHARGE)) return;
+            int charge = s.getValue(EndRespawnAnchorBlock.CHARGE), max = d.getInt("Max");
+            grey(t, "anchor.charge", charge, max);
+            if (charge < max && s.hasProperty(EndRespawnAnchorBlock.MOTES)) grey(t, "anchor.poured", s.getValue(EndRespawnAnchorBlock.MOTES), d.getInt("Per"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("end_respawn_anchor");
         }
     }
 
