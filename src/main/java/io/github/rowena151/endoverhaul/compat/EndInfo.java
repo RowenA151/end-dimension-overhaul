@@ -60,7 +60,10 @@ public final class EndInfo {
             "tear_cube_spawn_egg",
             "violet_void_froglight",
             "teal_void_froglight",
-            "pale_void_froglight"
+            "pale_void_froglight",
+            "chorus_pith",
+            "chorus_litter",
+            "chorus_bale"
     };
 
     /** Every item id with a page (for tests). */

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/chorus_pith",
+    "side": "endoverhaul:block/chorus_pith"
+  }
+}

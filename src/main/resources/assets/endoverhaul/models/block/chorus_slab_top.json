@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "endoverhaul:block/chorus_planks",
+    "side": "endoverhaul:block/chorus_planks",
+    "top": "endoverhaul:block/chorus_planks"
+  }
+}

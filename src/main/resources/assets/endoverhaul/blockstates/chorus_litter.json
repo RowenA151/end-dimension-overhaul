@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "endoverhaul:block/chorus_litter",
+        "y": 0
+      },
+      {
+        "model": "endoverhaul:block/chorus_litter",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/chorus_litter",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/chorus_litter",
+        "y": 270
+      }
+    ]
+  }
+}

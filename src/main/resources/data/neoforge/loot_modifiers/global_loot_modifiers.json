@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "entries": ["endoverhaul:modded_city_loot"]
+  "entries": [
+    "endoverhaul:modded_city_loot",
+    "endoverhaul:chorus_litter"
+  ]
 }

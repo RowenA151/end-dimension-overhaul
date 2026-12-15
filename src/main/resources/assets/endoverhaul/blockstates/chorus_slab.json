@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endoverhaul:block/chorus_slab"
+    },
+    "type=double": {
+      "model": "endoverhaul:block/chorus_planks"
+    },
+    "type=top": {
+      "model": "endoverhaul:block/chorus_slab_top"
+    }
+  }
+}

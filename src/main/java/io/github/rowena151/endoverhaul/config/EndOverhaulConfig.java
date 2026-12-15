@@ -101,6 +101,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
+    private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE, TREE_ARMS_MIN, TREE_ARMS_MAX, TREE_ARM_REACH, TREE_CHORUS_SPREAD,
+            TREE_LITTER, LITTER_BURN;
+    private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
+            LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
@@ -732,6 +736,24 @@ public final class EndOverhaulConfig {
         STAB_CHANCE_CENTER = b.comment("Chance of a grown plant in a chunk at the Eyrie (world gen).").defineInRange("plantChanceCenter", 0.15, 0.0, 1.0);
         STAB_CHANCE_EDGE = b.comment("Chance of a grown plant in a chunk at the domain's edge (world gen).").defineInRange("plantChanceEdge", 0.02, 0.0, 1.0);
         b.pop();
+        b.comment("Chorus wood (placed features): large amethyst-cored chorus trees in Chorus Groves, their Chorus Pith, and Chorus Litter.").push("chorusWood");
+        TREE_CHANCE_CENTER = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the Eyrie (world gen; trees are never grown, so each is a finite haul).").defineInRange("treeChanceCenter", 0.12, 0.0, 1.0);
+        TREE_CHANCE_EDGE = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the domain's edge.").defineInRange("treeChanceEdge", 0.05, 0.0, 1.0);
+        TREE_HEIGHT_MIN = b.comment("Shortest trunk of a large chorus tree, blocks.").defineInRange("treeHeightMin", 10, 6, 40);
+        TREE_HEIGHT_MAX = b.comment("Tallest trunk of a large chorus tree, blocks.").defineInRange("treeHeightMax", 15, 6, 40);
+        TREE_CORE = b.comment("Height of the amethyst core inside the trunk's base, blocks (a hollow lined with amethyst, like a geode).").defineInRange("treeCoreHeight", 5, 3, 12);
+        TREE_BUDDING = b.comment("Chance each amethyst block of the core's lining is Budding Amethyst.").defineInRange("treeBuddingChance", 0.3, 0.0, 1.0);
+        TREE_ARMS_MIN = b.comment("Fewest branching arms in a tree's crown.").defineInRange("treeArmsMin", 3, 0, 4);
+        TREE_ARMS_MAX = b.comment("Most branching arms in a tree's crown.").defineInRange("treeArmsMax", 4, 0, 4);
+        TREE_ARM_REACH = b.comment("Farthest an arm reaches out from the trunk's centre, blocks.").defineInRange("treeArmReach", 4, 2, 5);
+        TREE_CHORUS_SPREAD = b.comment("How far the chorus on each arm's tip may branch sideways, blocks (vanilla chorus uses 8; kept small so a tree stays in its chunks).").defineInRange("treeChorusSpread", 3, 0, 4);
+        TREE_LITTER = b.comment("Chorus Litter scattered round a tree's foot when it generates (tries).").defineInRange("treeLitter", 14, 0, 64);
+        LITTER_DROP = b.comment("Chance a broken chorus plant block drops a Chorus Litter.").defineInRange("litterDropChance", 0.2, 0.0, 1.0);
+        LITTER_DROP_DOMAIN = b.comment("Chance a chorus plant block broken inside an active domain drops a Chorus Litter.").defineInRange("litterDropChanceDomain", 0.4, 0.0, 1.0);
+        LITTER_GEN_GROVE = b.comment("Chance each bare End Stone column next to a chorus plant in a Chorus Grove gets Chorus Litter (world gen).").defineInRange("litterGenChanceGrove", 0.35, 0.0, 1.0);
+        LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
+        LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
+        b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
@@ -1331,6 +1353,22 @@ public final class EndOverhaulConfig {
     public static double stabilisedGrowChance() { return safeD(STAB_GROW, 0.5); }
     public static double stabilisedChanceCenter() { return safeD(STAB_CHANCE_CENTER, 0.15); }
     public static double stabilisedChanceEdge() { return safeD(STAB_CHANCE_EDGE, 0.02); }
+    public static double treeChanceCenter() { return safeD(TREE_CHANCE_CENTER, 0.12); }
+    public static double treeChanceEdge() { return safeD(TREE_CHANCE_EDGE, 0.05); }
+    public static int treeHeightMin() { return safe(TREE_HEIGHT_MIN, 10); }
+    public static int treeHeightMax() { return Math.max(treeHeightMin(), safe(TREE_HEIGHT_MAX, 15)); }
+    public static int treeCoreHeight() { return safe(TREE_CORE, 5); }
+    public static double treeBuddingChance() { return safeD(TREE_BUDDING, 0.3); }
+    public static int treeArmsMin() { return safe(TREE_ARMS_MIN, 3); }
+    public static int treeArmsMax() { return Math.max(treeArmsMin(), safe(TREE_ARMS_MAX, 4)); }
+    public static int treeArmReach() { return safe(TREE_ARM_REACH, 4); }
+    public static int treeChorusSpread() { return safe(TREE_CHORUS_SPREAD, 3); }
+    public static int treeLitter() { return safe(TREE_LITTER, 14); }
+    public static double litterDropChance() { return safeD(LITTER_DROP, 0.2); }
+    public static double litterDropChanceDomain() { return safeD(LITTER_DROP_DOMAIN, 0.4); }
+    public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
+    public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
+    public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return safe(WYRM_SHED_MAX, 12000); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }

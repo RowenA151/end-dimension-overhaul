@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "endoverhaul:block/chorus_pressure_plate"
+    },
+    "powered=true": {
+      "model": "endoverhaul:block/chorus_pressure_plate_down"
+    }
+  }
+}
