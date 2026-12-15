@@ -161,6 +161,12 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         if (!feeding && !fleeing && getDeltaMovement().lengthSqr() < 1.0E-3 && random.nextInt(600) == 0) triggerAnim(ACTION, "idle_peek");
     }
 
+    /** Always weightless: a summon or a saved entity's tag would otherwise switch gravity back on (Entity.load reads NoGravity). */
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
     // ---- the breath layer and the nest ----
 
     /**
@@ -206,7 +212,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
      * while (its clouds settle below as it exhales), then come down and rest packed close at the nest.
      */
     private class LayerGoal extends Goal {
-        private int repath;
+        private int repath, stuck;
         /** Where it is flying straight for (the move control forgets a wanted position every tick), or null. */
         @Nullable private Vec3 aim;
         private double aimSpeed;
@@ -269,9 +275,16 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
                     return;
                 }
                 // Steered by hand: the flying move control climbs at a crawl. A slow, buoyant drift that eases in and out.
-                double speed = Math.min(aimSpeed * 0.22, d * 0.05);
+                double speed = Math.min(aimSpeed * 0.3, d * 0.05);
                 Vec3 want = to.scale(speed / d);
-                setDeltaMovement(getDeltaMovement().lerp(want, 0.06));
+                setDeltaMovement(getDeltaMovement().lerp(want, 0.15));
+                // Caught under a chorus canopy or an overhang on the way up: slip out sideways first.
+                stuck = to.y > 2 && getDeltaMovement().y < 0.02 ? stuck + 1 : 0;
+                if (stuck > 20) {
+                    stuck = 0;
+                    aim = new Vec3(getX() + random.nextInt(17) - 8, getY() + 0.2, getZ() + random.nextInt(17) - 8);
+                    repath = 40;
+                }
                 float yaw = (float) (Math.atan2(to.z, to.x) * 180.0 / Math.PI) - 90.0F;
                 setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 4.0F));
                 yBodyRot = getYRot();
@@ -353,7 +366,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public boolean canContinueToUse() {
-            return target != null && target.isAlive() && !getNavigation().isDone();
+            return target != null && target.isAlive() && !getNavigation().isDone() && !grazingLayer();
         }
 
         @Override

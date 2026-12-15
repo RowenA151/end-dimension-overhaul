@@ -231,8 +231,8 @@ public final class ClientTour {
                 + nestAt[0] + " 150 " + nestAt[1]);
         STOPS.add(new Stop("grazers-go", List.of("gamemode spectator @s", "effect clear @s", "time set 18000",
                 end + "tp @s " + nestAt[0] + " 120 " + nestAt[1]), 200));
-        STOPS.add(new Stop("grazers-rise", herd, 100, () -> holdGrazers(true)));
-        STOPS.add(new Stop("grazers-rising", List.of(), 400));
+        STOPS.add(new Stop("grazers-rise", herd, 60));
+        STOPS.add(new Stop("grazers-rising", List.of(), 500, () -> holdGrazers(true)));
         STOPS.add(new Stop("grazers-layer", List.of(end + "tp @s " + (nestAt[0] - 25) + " 150 " + (nestAt[1] - 25) + " facing " + nestAt[0] + " 158 " + nestAt[1]), 600, () -> holdGrazers(true)));
         STOPS.add(new Stop("grazers-home", List.of(end + "execute positioned " + (nestAt[0] - 14) + " 0 " + (nestAt[1] - 14)
                 + " positioned over motion_blocking run tp @s ~ ~4 ~ facing " + nestAt[0] + " 70 " + nestAt[1]), 900, () -> holdGrazers(false)));
