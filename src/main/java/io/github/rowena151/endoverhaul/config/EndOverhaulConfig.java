@@ -129,6 +129,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
+    private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
+    private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
+    private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
     private static final ModConfigSpec.EnumValue<Preset> SERVER_PRESET;
     private static final ModConfigSpec.EnumValue<Choice> RIFT_RECALL_OTHERS, RELAY_COMMUNAL, GATES_DESTRUCTIBLE;
@@ -399,6 +402,18 @@ public final class EndOverhaulConfig {
         CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
         CITY_RUNTIME_RADIUS = b.comment("Chunks around each player in the End looked at per check.").defineInRange("runtimeRadius", 4, 0, 16);
         CITY_TEAR_POOLS = b.comment("Chance each 2x2 patch of a Decaying City's base floor has void tears seeping up through it (only where the floor holds them in).").defineInRange("tearPools", 0.12, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Overcharge (End gear progression): a spent Void Altar pushes a tool, weapon or armour piece past its max for a while, paid in XP levels.").push("voidAltars");
+        OC_CAP = b.comment("Most XP levels one charge takes; the charge scales with the levels spent up to this.").defineInRange("overchargeCap", 30, 1, 50);
+        OC_USES = b.comment("Uses a full charge gives (each would-be point of durability spent is one use).").defineInRange("overchargeUses", 500, 1, 100000);
+        OC_DEPTH = b.comment("Levels every allow-listed enchantment counts above its own while Overcharged (0: no enchantment boost).").defineInRange("overchargeDepth", 1, 0, 3);
+        OC_BOOST = b.comment("Extra mining speed and attack damage while Overcharged, as a share (0.2 = +20%).").defineInRange("overchargeBoost", 0.2, 0.0, 2.0);
+        OC_DECAYING = b.comment("Share of the uses a Decaying City's altar (its rune worn away) gives.").defineInRange("decayingShare", 0.5, 0.0, 1.0);
+        OC_MODE = b.comment("TEMPORARY: the boost lasts the charge. PERMANENT: a charge used up in full leaves one allow-listed enchantment (the altar's rune, or the item's highest) one level higher, up to permanentCap above its max.")
+                .defineEnum("overchargeMode", OverchargeMode.TEMPORARY);
+        OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
+        PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
         b.pop();
 
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
@@ -784,6 +799,24 @@ public final class EndOverhaulConfig {
     public static int riftMobCooldown() { return safe(RIFT_MOB_COOLDOWN, 100); }
 
     public enum MobsPass { ALL, PASSIVE, NONE }
+
+    public enum OverchargeMode { TEMPORARY, PERMANENT }
+
+    public static int overchargeCap() { return safe(OC_CAP, 30); }
+    public static int overchargeUses() { return safe(OC_USES, 500); }
+    public static int overchargeDepth() { return safe(OC_DEPTH, 1); }
+    public static double overchargeBoost() { return safeD(OC_BOOST, 0.2); }
+    public static double overchargeDecayingShare() { return safeD(OC_DECAYING, 0.5); }
+    public static int permanentCap() { return safe(OC_PERMANENT_CAP, 2); }
+    public static int pinningTicksPerLevel() { return safe(PIN_TICKS, 40); }
+
+    public static OverchargeMode overchargeMode() {
+        try {
+            return OC_MODE.get();
+        } catch (IllegalStateException e) {
+            return OverchargeMode.TEMPORARY;
+        }
+    }
 
     public static MobsPass riftMobsPass() {
         try {

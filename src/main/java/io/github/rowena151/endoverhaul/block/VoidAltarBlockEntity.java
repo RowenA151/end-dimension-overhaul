@@ -83,10 +83,18 @@ public class VoidAltarBlockEntity extends BlockEntity {
         return level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(rune).orElse(null);
     }
 
+    /** A sneaking use on a spent altar: Overcharge (a Domain City's, its rune kept, at full strength). */
+    public Component charge(ServerLevel level, Player player, ItemStack stack) {
+        if (!getBlockState().getValue(VoidAltarBlock.SPENT)) return rune(getBlockState());
+        return io.github.rowena151.endoverhaul.overcharge.Overcharge.chargeAt(level, player, stack, rune != null, rune());
+    }
+
     /** One use: the named enchantment, or a weighted pick of what the item can take; then the altar is spent. */
     public void use(ServerLevel level, Player player, ItemStack stack) {
         BlockState state = getBlockState();
         if (state.getValue(VoidAltarBlock.SPENT)) {
+            // Spent: a plain use only reads it. Charging takes levels, so it wants a sneak (Overcharge.altarClick), or
+            // the held click that just enchanted would go on to spend 30 levels.
             player.displayClientMessage(Component.translatable("message.endoverhaul.altar.spent"), true);
             return;
         }
