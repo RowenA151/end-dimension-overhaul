@@ -298,16 +298,16 @@ Where things stand: Void Enchantments (built) put one enchantment one level abov
 - **How:** a Void Altar that has been used, the dark one each city keeps "as a landmark", gets a second job. Hold a tool, weapon or armour piece and use the altar while you have 30 levels (config). The levels drain into the item and it becomes **Overcharged**.
 - **What Overcharged does:** for its next 500 uses (blocks mined, hits landed or hits taken; config), every stat goes past the max:
   - durability isn't spent;
-  - each enchantment counts one level higher, Void-enchanted ones included, so a Void Efficiency VI works as VII;
+  - each allow-listed enchantment counts `overchargeDepth` levels higher (default 1), Void-enchanted ones included, so a Void Efficiency VI works as VII;
   - mining speed or attack damage +20%.
 
-  The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. Nothing permanent, so nothing to grind toward.
+  The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. By default nothing is permanent, so there's nothing to grind toward.
 - **Limits:** one Overcharged item per player at a time (charging a second one drains the first), so it's a deliberate choice of which tool gets the push. Charge counts uses, not minutes, so an Overcharged pickaxe left in a chest loses nothing.
 - **Domains:** a Domain City's altar charges at full strength. A Decaying City's altar gives half the uses: the place is dying, and so is the charge.
 - **Why:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
 
 ### Overcharge depth (config)
-Rowen asked for altars to be able to charge enchantments deeper, set by config. Two settings in `voidAltars` (STARTUP is not needed; COMMON is fine):
+Rowen asked for altars to be able to charge enchantments deeper, set by config. Three settings in the `voidAltars` config section:
 
 | Setting | Default | Range | What it does |
 | --- | --- | --- | --- |
