@@ -295,6 +295,24 @@ public final class ClientTour {
         STOPS.add(new Stop("sky-scope-amethyst-south", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " 0 -15"), 60));
         STOPS.add(new Stop("sky-scope-unscoped", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -15"), 40,
                 () -> Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), false))));
+        if (net.neoforged.fml.ModList.get().isLoaded(io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.MODID)) {
+            // With Spyglass Improvements: its hotkey raises an Amethyst Spyglass kept in the inventory, and puts it back.
+            STOPS.add(new Stop("sky-si-prep", List.of(), 40, () -> Minecraft.getInstance().execute(() -> {
+                var cm = Minecraft.getInstance();
+                if (cm.player.isDeadOrDying()) cm.player.respawn();
+                cm.setScreen(null);
+            })));
+            STOPS.add(new Stop("sky-si-hotkey", List.of(ow1 + "setblock " + s.x() + " 319 " + s.z() + " minecraft:barrier", "gamemode survival @s", "clear @s", "item replace entity @s inventory.11 with endoverhaul:amethyst_spyglass",
+                    ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -12"), 100, () -> siKey(true)));
+            STOPS.add(new Stop("sky-si-release", List.of(), 40, () -> siKey(false)));
+            STOPS.add(new Stop("sky-si-after", List.of(), 10, () -> Minecraft.getInstance().execute(() -> {
+                var p = Minecraft.getInstance().player;
+                var held = new ArrayList<String>();
+                for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+                    if (!p.getInventory().getItem(i).isEmpty()) held.add(i + "=" + p.getInventory().getItem(i));
+                EndOverhaul.LOGGER.info("TOUR SI after release: inventory {}, scoping {}", held, p.isScoping());
+            })));
+        }
         STOPS.add(new Stop("sky-amethyst-done", List.of("clear @s"), 5));
         // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
@@ -556,5 +574,20 @@ public final class ClientTour {
             g.holdPhase(layer, g.nest() != null ? g.nest() : g.blockPosition());
             EndOverhaul.LOGGER.info("TOUR grazer {} at {}, nest {}, layer {}", g.getId(), g.blockPosition(), g.nest(), layer);
         }
+    }
+
+    /** Holds or lets go of Spyglass Improvements' hotkey, and logs what the player is scoping with. */
+    private static void siKey(boolean down) {
+        Minecraft.getInstance().execute(() -> {
+            try {
+                var key = (net.minecraft.client.KeyMapping) Class.forName("me.juancarloscp52.spyglass_improvements.client.SpyglassImprovementsClient")
+                        .getField("useSpyglass").get(null);
+                key.setDown(down);
+                var p = Minecraft.getInstance().player;
+                EndOverhaul.LOGGER.info("TOUR SI key {}: offhand {}, using {}, scoping {}", down, p.getOffhandItem(), p.getUseItem(), p.isScoping());
+            } catch (ReflectiveOperationException e) {
+                EndOverhaul.LOGGER.warn("TOUR no Spyglass Improvements hotkey", e);
+            }
+        });
     }
 }

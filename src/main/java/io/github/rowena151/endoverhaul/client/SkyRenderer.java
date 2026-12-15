@@ -119,8 +119,8 @@ public final class SkyRenderer {
         if (lights.isEmpty()) return;
         float scale = (float) EndOverhaulConfig.skyLightScale();
         // Through a spyglass (and further still with a zoom mod) a light would swell to a block filling the glass: keep
-        // it a point, shrinking with the zoom but not past a third.
-        if (mc.player != null && mc.player.isScoping()) scale *= Mth.clamp(mc.player.getFieldOfViewModifier() * 3.0F, 0.33F, 1.0F);
+        // it a point, shrinking with the zoom (a third at vanilla's zoom, less still zoomed further).
+        if (mc.player != null && mc.player.isScoping()) scale *= Mth.clamp(mc.player.getFieldOfViewModifier() * 3.3F, 0.1F, 1.0F);
         double time = mc.level.getGameTime() + partial;
         Matrix4f pose = e.getModelViewMatrix();
         RenderSystem.enableBlend();
