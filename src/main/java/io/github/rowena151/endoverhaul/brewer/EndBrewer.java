@@ -92,9 +92,9 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         return new String[] {"feed", "take_clump", "demonstrate", "hurt"};
     }
 
-    /** Ticks its death animation runs before it is removed. */
+    /** Ticks its death animation runs before it is removed: its length plus the 5-tick blend into it and the sync. */
     protected int deathTicks() {
-        return 40;
+        return 47;
     }
 
     @Override
@@ -123,8 +123,9 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() > 0.0F) playAction("hurt");
+        if (getHealth() < before && getHealth() > 0.0F) playAction("hurt");
     }
 
     @Override

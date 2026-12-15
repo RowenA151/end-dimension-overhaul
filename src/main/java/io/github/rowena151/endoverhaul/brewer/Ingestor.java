@@ -82,7 +82,7 @@ public class Ingestor extends EndBrewer {
 
     @Override
     protected int deathTicks() {
-        return 52;
+        return 59;
     }
 
     /** Dead, lumbering, churning a culture, or standing. */
