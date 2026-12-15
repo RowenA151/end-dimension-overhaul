@@ -964,3 +964,8 @@ Decided by Claude on Rowen's instruction (reason after each)
 ## 2026-12-15: EMI support (Rowen: JEI, REI, EMI and Jade)
 - compat/emi/EndEmiPlugin, found by EMI's `@EmiEntrypoint`, mirrors the JEI and REI plugins: an info page per End item from compat/EndInfo, Void Enchantments and Potion Clumps listed per kind (component comparison), and the ingredient panel kept off the ender chest's Relay panel. Compile-only API dependency (`dev.emi:emi-neoforge:1.1.24+1.21.1:api`); `-PwithEmi` puts EMI in the dev client.
 - Checked in a dev client with EMI: the plugin loads with no errors. EMI flagged three item tags without names; they now have lang entries.
+
+## 2026-12-15: Lattice Gates inside First villages (Rowen's queued ask: "Lattice Gates inside First villages/camps")
+- Every Lattice Gate now stands inside a First village (`latticeGates.villages`, on by default; off gives back the bare camp). The gate network itself is unchanged: gates are still placed by the pure lattice maths, and the village comes to the gate, not the other way round, so the sky, the Lattice and the Wayfinder stones all still agree.
+- The village's well stands 17 blocks along the portal's plane from the portal, its surface level with the gate's floor, on a wider end stone disc (radius 18) joined to the gate's island. It is a whole village: Void Well, Heart, its First, the Wellkeeper's court, standing stones and the role places, except on the side facing back to the portal, which stays open. Its Wayfinder stone points on to the next gate. The way through the portal (where arrivals stand) stays clear, as before.
+- Ordinary villages still keep 96 blocks from a gate, so the two never overlap. Smoke checks the Heart and its well stand beside the home gate.

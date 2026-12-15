@@ -22,23 +22,40 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  */
 public class LatticeGatePiece extends BuildPiece {
     private static final int R = 9;
+    /** With a First village: its well stands this far along the portal's plane from the portal, on an island of radius {@link #RV}. */
+    public static final int VILLAGE_OFFSET = 17, RV = 18;
     private final boolean spansX;
+    /** Whether a First village shares the island (the village itself is its own piece). */
+    private final boolean village;
 
-    public LatticeGatePiece(BlockPos portal, long seed, boolean spansX) {
-        super(ModLattice.GATE_PIECE.get(), portal, seed,
-                new BoundingBox(portal.getX() - R, portal.getY() - 10, portal.getZ() - R, portal.getX() + R + 1, portal.getY() + 6, portal.getZ() + R + 1));
+    public LatticeGatePiece(BlockPos portal, long seed, boolean spansX, boolean village) {
+        super(ModLattice.GATE_PIECE.get(), portal, seed, box(portal, spansX, village));
         this.spansX = spansX;
+        this.village = village;
+    }
+
+    private static BoundingBox box(BlockPos portal, boolean spansX, boolean village) {
+        int aMax = village ? VILLAGE_OFFSET + RV + 1 : R + 1, cR = village ? RV + 1 : R + 1;
+        return spansX ? new BoundingBox(portal.getX() - R, portal.getY() - 10, portal.getZ() - cR, portal.getX() + aMax, portal.getY() + 6, portal.getZ() + cR)
+                : new BoundingBox(portal.getX() - cR, portal.getY() - 10, portal.getZ() - R, portal.getX() + cR, portal.getY() + 6, portal.getZ() + aMax);
+    }
+
+    /** The well of the gate's village: along the portal's plane, its surface level with the gate's floor. */
+    public static BlockPos villageCentre(BlockPos portal, boolean spansX) {
+        return spansX ? portal.offset(VILLAGE_OFFSET, -1, 0) : portal.offset(0, -1, VILLAGE_OFFSET);
     }
 
     public LatticeGatePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModLattice.GATE_PIECE.get(), tag);
         this.spansX = tag.getBoolean("spansX");
+        this.village = tag.getBoolean("village");
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("spansX", spansX);
+        tag.putBoolean("village", village);
     }
 
     /** Offset along the portal's plane (a) and across it (c) to piece-relative x, z. */
@@ -65,6 +82,18 @@ public class LatticeGatePiece extends BuildPiece {
                 set(dx, -1, dz, r <= 4.5 ? Blocks.END_STONE_BRICKS.defaultBlockState() : Blocks.END_STONE.defaultBlockState());
                 fill(dx, 0, dz, dx, 5, dz, Blocks.AIR.defaultBlockState());
             }
+        // The village's ground: a wider disc along the plane, joined to the gate's, its top an end stone floor at the same level.
+        if (village)
+            for (int a = VILLAGE_OFFSET - RV; a <= VILLAGE_OFFSET + RV; a++)
+                for (int c = -RV; c <= RV; c++) {
+                    double r = Math.hypot(a - VILLAGE_OFFSET, c);
+                    if (r > RV) continue;
+                    int[] p = xz(a, c);
+                    if (Math.hypot(p[0] - 0.5, p[1] - 0.5) <= R) continue; // the gate's own disc
+                    int depth = Math.min(10, 1 + (int) Math.round(8 * (1 - r / RV) + rand(a * 43 + c * 7 + 5000) * 1.5));
+                    fill(p[0], -1 - depth, p[1], p[0], -1, p[1], Blocks.END_STONE.defaultBlockState());
+                    fill(p[0], 0, p[1], p[0], 5, p[1], Blocks.AIR.defaultBlockState());
+                }
         BlockState frame = Blocks.CRYING_OBSIDIAN.defaultBlockState();
         for (int a = -1; a <= 2; a++) {
             put(a, -1, 0, frame);
