@@ -215,6 +215,13 @@ public final class ClientTour {
         STOPS.add(new Stop("dragon-model-side", List.of(), 80, () -> dragonView(perch, -28, 2, 0, false)));
         STOPS.add(new Stop("dragon-model-face", List.of(), 60, () -> dragonView(perch, 0, 4, 30, false)));
         STOPS.add(new Stop("dragon-model-perched", List.of(), 100, () -> dragonView(perch, -9, 5, -9, true)));
+        // Left alone it curls up on the perch (the camera is a spectator, which never wakes it).
+        STOPS.add(new Stop("dragon-model-rest", List.of(), 140, () -> {
+            var theEnd = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
+            var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
+            theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
+            if (!dragons.isEmpty()) dragons.get(0).restNow();
+        }));
         // The island field past the Eyrie's edge: debris of mixed sizes and the stepping stones out to the satellites.
         STOPS.add(new Stop("islands-field", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
                 end + "tp @s " + (perch[0] + 260.5) + " 150 " + (perch[1] + 260.5) + " -45 40"), 300));

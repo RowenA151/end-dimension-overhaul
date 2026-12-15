@@ -12,6 +12,7 @@
     "StrongholdPortalRoomMixin",
     "VaultServerDataInvoker",
     "EnderDragonAccessor",
+    "SittingScanningAccessor",
     "DragonPhaseOriginMixin",
     "DragonPerchHeightMixin",
     "DragonLandingApproachMixin",
