@@ -47,6 +47,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
@@ -57,6 +58,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
                 EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> EndLattice.clearActiveSeed());

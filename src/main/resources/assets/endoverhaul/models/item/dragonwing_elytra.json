@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "endoverhaul:item/dragonwing_elytra"
+  },
+  "overrides": [
+    {
+      "predicate": { "broken": 1 },
+      "model": "endoverhaul:item/broken_dragonwing_elytra"
+    }
+  ]
+}
