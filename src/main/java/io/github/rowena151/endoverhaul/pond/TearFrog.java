@@ -1,0 +1,221 @@
+package io.github.rowena151.endoverhaul.pond;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.behavior.EntityTracker;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.ai.sensing.SensorType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.frog.Frog;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The Tear Frog (bestiary sphere 2): a frog that came through a portal long ago and took to the void-tear pools. It is
+ * a vanilla frog in body and brain (hops, croaks, long jumps, tongue), so it eats what frogs eat: small Tear Cubes,
+ * and never Endermites. What it leaves is the cube's to drop ({@link TearCube}): a Void Froglight in the frog's colour.
+ * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
+ * a wild one fades when no one is near; a bred, named or leashed one stays.
+ */
+public class TearFrog extends Frog {
+
+    /** The End has no sky light and frogs want light or grass to spawn; at a tear pool's rim a Tear Frog needs neither. */
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, MobSpawnType type) {
+        return type == MobSpawnType.NATURAL || super.checkSpawnRules(level, type);
+    }
+
+    /** The three colours, by where a frog hatched: the Chorus Grove, the Void Kelp Forest, everywhere else. */
+    public enum Colour {
+        VIOLET, TEAL, PALE;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public Block froglight() {
+            return switch (this) {
+                case VIOLET -> ModTearPond.VIOLET_FROGLIGHT.get();
+                case TEAL -> ModTearPond.TEAL_FROGLIGHT.get();
+                case PALE -> ModTearPond.PALE_FROGLIGHT.get();
+            };
+        }
+
+        static Colour byId(String id) {
+            for (Colour c : values()) if (c.id().equals(id)) return c;
+            return PALE;
+        }
+    }
+
+    public static final ResourceKey<Biome> CHORUS_GROVE = ResourceKey.create(Registries.BIOME, EndOverhaul.id("chorus_grove"));
+    public static final ResourceKey<Biome> KELP_FOREST = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
+    private static final EntityDataAccessor<Integer> DATA_COLOUR = SynchedEntityData.defineId(TearFrog.class, EntityDataSerializers.INT);
+
+    public TearFrog(EntityType<? extends Animal> type, Level level) {
+        super(type, level);
+    }
+
+    /** A vanilla frog's senses, but tempted by Chorus Fruit instead of slime balls. */
+    @Override
+    protected Brain.Provider<Frog> brainProvider() {
+        return Brain.provider(MEMORY_TYPES, List.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY, SensorType.FROG_ATTACKABLES,
+                ModTearPond.TEAR_FROG_TEMPTATIONS.get(), SensorType.IS_IN_WATER));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_COLOUR, Colour.PALE.ordinal());
+    }
+
+    public Colour colour() {
+        int i = entityData.get(DATA_COLOUR);
+        return i >= 0 && i < Colour.values().length ? Colour.values()[i] : Colour.PALE;
+    }
+
+    public void setColour(Colour c) {
+        entityData.set(DATA_COLOUR, c.ordinal());
+    }
+
+    public static Colour colourFor(Holder<Biome> biome) {
+        if (biome.is(CHORUS_GROVE)) return Colour.VIOLET;
+        if (biome.is(KELP_FOREST)) return Colour.TEAL;
+        return Colour.PALE;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("colour", colour().id());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("colour")) setColour(Colour.byId(tag.getString("colour")));
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, type, data);
+        setColour(colourFor(level.getBiome(blockPosition())));
+        return out;
+    }
+
+    // ---- ethereal: only a frog someone made theirs is kept ----
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !hasCustomName() && !isLeashed();
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed());
+    }
+
+    // ---- the tears ----
+
+    public boolean inTears() {
+        return isInFluidType(ModFluids.VOID_TEARS_TYPE.get());
+    }
+
+    /** Swims in void tears as a frog does in water, and rises to the surface rather than sinking. */
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && inTears()) {
+            moveRelative(getSpeed(), input);
+            move(MoverType.SELF, getDeltaMovement());
+            Vec3 v = getDeltaMovement().scale(0.9);
+            if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.3) v = v.add(0, 0.03, 0);
+            setDeltaMovement(v);
+        } else {
+            super.travel(input);
+        }
+    }
+
+    // ---- breeding: Chorus Fruit, straight to a new frog ----
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return stack.is(Items.CHORUS_FRUIT);
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        TearFrog child = ModTearPond.TEAR_FROG.get().create(level);
+        if (child != null) {
+            Colour c = other instanceof TearFrog f && random.nextBoolean() ? f.colour() : colour();
+            child.setColour(c);
+            child.setPersistenceRequired(); // bred frogs are kept, like tamed Drifters
+        }
+        return child;
+    }
+
+    /** Animal's breeding (vanilla frogs get pregnant and lay frogspawn instead): the new frog appears beside its parents. */
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, Animal mate) {
+        AgeableMob child = getBreedOffspring(level, mate);
+        var event = new net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent(this, mate, child);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            setAge(6000);
+            mate.setAge(6000);
+            resetLove();
+            mate.resetLove();
+            return;
+        }
+        child = event.getChild();
+        if (child == null) return;
+        child.moveTo(getX(), getY(), getZ(), random.nextFloat() * 360.0F, 0.0F);
+        finalizeSpawnChildFromBreeding(level, mate, child);
+        level.addFreshEntityWithPassengers(child);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        // The frog brain's own love-making only looks for vanilla frogs, so a Tear Frog in love finds its mate here.
+        if (isInLove() && (tickCount + getId()) % 5 == 0) seekMate((ServerLevel) level());
+    }
+
+    private void seekMate(ServerLevel level) {
+        int r = EndOverhaulConfig.pondBreedRange();
+        TearFrog mate = level.getEntitiesOfClass(TearFrog.class, getBoundingBox().inflate(r), this::canMate).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (mate == null) return;
+        if (distanceToSqr(mate) < 2.25) {
+            spawnChildFromBreeding(level, mate);
+            return;
+        }
+        getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(mate, true));
+        getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(mate, false), 1.0F, 1));
+    }
+}

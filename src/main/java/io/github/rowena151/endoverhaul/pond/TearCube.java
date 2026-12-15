@@ -1,0 +1,146 @@
+package io.github.rowena151.endoverhaul.pond;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import java.util.List;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.frog.Frog;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
+
+/**
+ * The Tear Cube (bestiary sphere 2): a hopping cube of void tears that pulled itself out of a pool. A slime in body:
+ * it hops at players, bites, and splits when killed. Two cubes of one size that touch merge into the next size up (to
+ * {@code tearPond.mergeCap}), after a short wait. It stands on void tears, bounces higher in a Drift field, and the
+ * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
+ * frog, the pale one).
+ */
+public class TearCube extends Slime {
+    private int mergeCooldown;
+
+    public TearCube(EntityType<? extends TearCube> type, Level level) {
+        super(type, level);
+        mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
+    }
+
+    public int mergeCooldown() {
+        return mergeCooldown;
+    }
+
+    public void setMergeCooldown(int ticks) {
+        mergeCooldown = Math.max(0, ticks);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("MergeCooldown", mergeCooldown);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        mergeCooldown = tag.getInt("MergeCooldown");
+    }
+
+    @Override
+    protected ParticleOptions getParticleType() {
+        return ParticleTypes.PORTAL;
+    }
+
+    // ---- the tears: it sits on them, and comes up if it's pushed under ----
+
+    @Override
+    public boolean canStandOnFluid(FluidState fluid) {
+        return VoidDrifter.isTears(fluid);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || !isAlive()) return;
+        if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.1) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x, Math.max(v.y, 0.08), v.z);
+        }
+        if (mergeCooldown > 0) mergeCooldown--;
+        else if ((tickCount + getId()) % 5 == 0) tryMerge();
+    }
+
+    // ---- merging ----
+
+    /** The size two touching cubes of {@code size} merge into, or 0 if they don't (sizes go 1, 2, 4). */
+    public static int mergedSize(int size) {
+        int next = size * 2;
+        return next <= EndOverhaulConfig.pondMergeCap() ? next : 0;
+    }
+
+    /** Merges with one touching cube of the same size that is also ready; true if it did. */
+    public boolean tryMerge() {
+        int next = mergedSize(getSize());
+        if (next == 0 || mergeCooldown > 0 || isLeashed() || isPassenger() || isVehicle()) return false;
+        List<TearCube> touching = level().getEntitiesOfClass(TearCube.class, getBoundingBox().inflate(0.05),
+                c -> c != this && c.isAlive() && c.getSize() == getSize() && c.mergeCooldown == 0 && !c.isLeashed() && !c.isPassenger() && !c.isVehicle());
+        if (touching.isEmpty()) return false;
+        TearCube other = touching.get(0);
+        Vec3 mid = position().add(other.position()).scale(0.5);
+        double y = Math.min(getY(), other.getY());
+        if (other.isPersistenceRequired()) setPersistenceRequired();
+        if (!hasCustomName() && other.hasCustomName()) setCustomName(other.getCustomName());
+        float health = getHealth() + other.getHealth(); // a merge keeps the wounds of both, never heals
+        other.discard(); // a discarded slime doesn't split
+        setSize(next, false);
+        setHealth(Math.min(getMaxHealth(), health));
+        setPos(mid.x, y, mid.z);
+        mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
+        playSound(SoundEvents.SLIME_SQUISH, getSoundVolume(), 0.6F);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + getBbHeight() / 2, getZ(), 16 * getSize(),
+                getBbWidth() / 2, getBbHeight() / 2, getBbWidth() / 2, 0.2);
+        return true;
+    }
+
+    /** The pieces of a split cube wait longer before they can merge, or they'd fold straight back together. */
+    public static void onSplit(MobSplitEvent e) {
+        if (!(e.getParent() instanceof TearCube)) return;
+        // Always two halves: a merged cube must not split into more than it was made of, or merge-and-kill multiplies cubes.
+        while (e.getChildren().size() > 2) e.getChildren().removeLast();
+        for (var child : e.getChildren()) if (child instanceof TearCube c) c.setMergeCooldown(EndOverhaulConfig.pondSplitCooldown());
+    }
+
+    // ---- bouncing ----
+
+    @Override
+    public void jumpFromGround() {
+        super.jumpFromGround();
+        AttributeInstance g = getAttribute(Attributes.GRAVITY);
+        if (g != null && g.getModifier(DriftFields.MODIFIER) != null) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x, v.y * EndOverhaulConfig.pondFieldBounce(), v.z);
+        }
+    }
+
+    // ---- what it leaves ----
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (!isTiny()) return;
+        if (source.getEntity() instanceof TearFrog frog) spawnAtLocation(frog.colour().froglight());
+        else if (source.getEntity() instanceof Frog) spawnAtLocation(TearFrog.Colour.PALE.froglight());
+        else if (random.nextDouble() < EndOverhaulConfig.pondBottleChance()) spawnAtLocation(ModItems.VOID_TEARS_BOTTLE.get());
+    }
+}

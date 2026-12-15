@@ -55,7 +55,12 @@ public final class EndInfo {
             "cracked_shulker_shell",
             "end_brewer_spawn_egg",
             "ingestor_spawn_egg",
-            "chain_post"
+            "chain_post",
+            "tear_frog_spawn_egg",
+            "tear_cube_spawn_egg",
+            "violet_void_froglight",
+            "teal_void_froglight",
+            "pale_void_froglight"
     };
 
     /** Every item id with a page (for tests). */
