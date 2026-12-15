@@ -8,7 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * A Peeled has lost the knack of dodging (it no longer teleports), so a projectile hits it like any other blow: its
- * EnderMan.hurt takes the plain-damage branch, not the dodge-and-refuse one.
+ * EnderMan.hurt takes the plain-damage branch, not the dodge-and-refuse one. A splash potion counts as a projectile here
+ * too, so Splash Harming hurts it.
  */
 @Mixin(EnderMan.class)
 public abstract class PeeledProjectileMixin {
@@ -16,5 +17,10 @@ public abstract class PeeledProjectileMixin {
     @ModifyExpressionValue(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;is(Lnet/minecraft/tags/TagKey;)Z"))
     private boolean endoverhaul$peeledTakesProjectiles(boolean projectile) {
         return projectile && !((Object) this instanceof Peeled);
+    }
+
+    @ModifyExpressionValue(method = "hurt", at = @At(value = "CONSTANT", args = "classValue=net/minecraft/world/entity/projectile/ThrownPotion", ordinal = 0))
+    private boolean endoverhaul$peeledTakesPotions(boolean potion) {
+        return potion && !((Object) this instanceof Peeled);
     }
 }

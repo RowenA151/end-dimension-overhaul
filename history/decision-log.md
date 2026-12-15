@@ -611,7 +611,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 
 ## 2026-12-14: step 37l, a cleared domain goes quiet (docs/16)
 - The Chorus Grove's additions (far wingbeats, a chain creak now and then) now play only while the player stands in a living domain; in a slain one only the low wind is left. Done on the client from the domain flag the server already sends, so it needs no new data. Closes the sound-pass-1 known limit.
-- Review fix: "which domain am I in" now uses the nearest-edge rule (least distance minus domain radius), the same one the biome layer uses, instead of the nearest centre. Near a big domain bordering a small one, a player standing inside the big one was being judged by the small one's state.
+- Review change: "which domain am I in" now uses the nearest-edge rule (least distance minus domain radius), the same one the biome layer uses, instead of the nearest centre. This is for consistency only: domains never overlap, so inside a domain both rules always pick the same cluster (sweep 8 checked 400,000 points on each of ten seeds and found no disagreement). The other nearestCluster().inDomain callers are equivalent and were left alone.
 
 ## 2026-12-14: step 37m, Shellless Shulkers (bestiary sphere 3)
 - A shulker that sheds (its grace run out in a dead domain, or now and then out in the Wastes) drops a Cracked Shulker Shell and leaves a Shellless Shulker where it sat. The soft body walks, leaps and bites; it has no levitation bullet. It keeps the shulker's persistence, so a city's shulker stays a city's creature. Never spawned naturally.
@@ -671,3 +671,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - A Void Altar now carries a small crystal on top, tinted by the enchantment its rune names, so a Domain City altar says what it gives before anyone reads the rune. Each allow-listed enchantment has a fixed colour (Sharpness red, Efficiency gold, Protection blue, Fire Protection orange, Blast Protection grey, Projectile Protection teal, Unbreaking brown, Power violet, Looting green, Fortune sky blue, Piercing white); an enchantment from another mod gets a steady colour from its id (`enchant/AltarColours`, pure, unit-tested). A worn rune (a Decaying City's random altar) is a dull grey-violet; a spent altar's crystal goes dark.
 - The rune is sent to clients with the block entity's update tag; a coloured dust mote rises from an unspent crystal now and then. The crystal texture is vanilla calcite, tinted, until final art.
 - Colours are art, not balance numbers, so they are not config values.
+
+## 2026-12-15: sweep 8 fixes
+- A Peeled takes splash potions too: EnderMan.hurt's ThrownPotion test also takes the dodge branch, so a second expression hook skips it for a Peeled. Splash Harming hurts it; a splash of water still does (the plain branch hurts a water-sensitive mob).
+- Noted, by design: Wastes shedding slowly turns Decaying City shulkers into Shellless Shulkers, so shell supply is a playtest watch item (two cracked shells make one shell).
