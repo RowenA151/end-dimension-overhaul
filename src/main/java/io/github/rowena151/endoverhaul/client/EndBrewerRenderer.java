@@ -1,67 +1,84 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.rowena151.endoverhaul.EndOverhaul;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
+import io.github.rowena151.endoverhaul.brewer.Ingestor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
-/** Stand-in End Brewer: legs and stopper solid, the bulb glass, its liquid tinted with the potion it brews or holds. */
-public class EndBrewerRenderer extends MobRenderer<EndBrewer, EndBrewerModel> {
-    private static final ResourceLocation TEXTURE = EndOverhaul.id("textures/entity/end_brewer.png");
+/**
+ * The End Brewer's and the Ingestor's final models (GeckoLib). The glass is translucent; the liquid bone is painted pale
+ * and drawn tinted with the potion it brews or the culture it grows. An Ingestor's seed floats in its sac.
+ */
+public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T> {
+    private EndBrewerRenderer(EntityRendererProvider.Context ctx, String model, float shadow) {
+        super(ctx, new NamedGeoModel<>(model, model, true));
+        shadowRadius = shadow;
+    }
 
-    public EndBrewerRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new EndBrewerModel(ctx.bakeLayer(EndBrewerModel.LAYER)), 0.4F);
-        addLayer(new Liquid(this));
+    public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {
+        return new EndBrewerRenderer<>(ctx, "end_brewer", 0.4F);
+    }
+
+    public static EndBrewerRenderer<Ingestor> ingestor(EntityRendererProvider.Context ctx) {
+        EndBrewerRenderer<Ingestor> r = new EndBrewerRenderer<>(ctx, "ingestor", 1.4F);
+        r.addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(r)); // its throat and eyes
+        r.addRenderLayer(new BlockAndItemGeoLayer<>(r) {
+            @Override
+            protected ItemStack getStackForBone(GeoBone bone, Ingestor ingestor) {
+                return "culture".equals(bone.getName()) ? ingestor.seed() : null;
+            }
+
+            @Override
+            protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, Ingestor ingestor) {
+                return ItemDisplayContext.GROUND;
+            }
+
+            @Override
+            protected void renderStackForBone(PoseStack pose, GeoBone bone, ItemStack stack, Ingestor ingestor, MultiBufferSource buffers,
+                    float partialTick, int light, int overlay) {
+                pose.pushPose();
+                float t = ingestor.tickCount + partialTick;
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(t * 1.5F));
+                pose.translate(0, Math.sin(t / 20.0) * 0.08, 0);
+                pose.scale(1.6F, 1.6F, 1.6F);
+                super.renderStackForBone(pose, bone, stack, ingestor, buffers, partialTick, light, overlay);
+                pose.popPose();
+            }
+        });
+        return r;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EndBrewer entity) {
-        return TEXTURE;
+    protected float getDeathMaxRotation(T entity) {
+        return 0.0F; // it slumps by its own death animation
     }
 
     @Override
-    protected RenderType getRenderType(EndBrewer entity, boolean bodyVisible, boolean translucent, boolean glowing) {
-        return bodyVisible || translucent ? RenderType.entityTranslucent(TEXTURE) : super.getRenderType(entity, bodyVisible, translucent, glowing);
-    }
-
-    @Override
-    protected void scale(EndBrewer entity, PoseStack pose, float partialTick) {
-        float s = entity.renderScale();
+    public void preRender(PoseStack pose, T brewer, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
+            float partialTick, int light, int overlay, int colour) {
+        super.preRender(pose, brewer, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (isReRender) return;
+        float s = brewer instanceof Ingestor ? 1.0F : brewer.renderScale() * (brewer.isBaby() ? 0.5F : 1.0F);
         pose.scale(s, s, s);
     }
 
     @Override
-    public void render(EndBrewer entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
-        model.liquid().visible = false; // drawn by the layer, tinted
-        super.render(entity, yaw, partialTicks, pose, buffers, light);
-        model.liquid().visible = true;
-    }
-
-    private static class Liquid extends RenderLayer<EndBrewer, EndBrewerModel> {
-        Liquid(RenderLayerParent<EndBrewer, EndBrewerModel> parent) {
-            super(parent);
+    public void renderRecursively(PoseStack pose, T brewer, GeoBone bone, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
+            boolean isReRender, float partialTick, int light, int overlay, int colour) {
+        if ("liquid".equals(bone.getName())) {
+            // Tint the liquid (and the bubbles or swirls in it) with what it brews or grows; the bones below inherit it.
+            int rgb = brewer.liquidColor();
+            colour = net.minecraft.util.FastColor.ARGB32.multiply(colour, 0xFF000000 | rgb);
         }
-
-        @Override
-        public void render(PoseStack pose, MultiBufferSource buffers, int light, EndBrewer brewer, float limbSwing, float limbSwingAmount,
-                float partialTick, float age, float netHeadYaw, float headPitch) {
-            if (brewer.isInvisible()) return;
-            EndBrewerModel m = getParentModel();
-            m.liquid().visible = true;
-            pose.pushPose();
-            m.root().translateAndRotate(pose);
-            m.bulb().translateAndRotate(pose);
-            int color = 0xD0000000 | (brewer.liquidColor() & 0xFFFFFF);
-            m.liquid().render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light,
-                    LivingEntityRenderer.getOverlayCoords(brewer, 0.0F), color);
-            pose.popPose();
-        }
+        super.renderRecursively(pose, brewer, bone, renderType, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
 }
