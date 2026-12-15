@@ -336,6 +336,45 @@ Rowen asked for terrain that's sometimes less smooth than normal. It fits the lo
 - **Deep Wastes:** all of that, stronger, plus **pocked** surfaces: craters with void-tear pools at the bottom.
 - **How:** the island density function is interpolated over cells several blocks wide, so it would blur sharp shears and steps. Broad spires can come from the density function, scaled by distance from the nearest domain (the existing nearest-edge zone rule). Shears, steps and craters are a feature pass after the islands are shaped, working on the chunk being generated only, so they stay thread-safe with no `ServerLevel`. That pass skips the ground under structures (cities, Lattice Gates, First villages, Eyries), since a city has already been seen spawning on bad ground. The island generation code belongs to the build thread, so this goes there as a request.
 
+## Baby mobs
+
+Rowen (2026-12-15): the first- and second-tier ecosystems will need baby mobs eventually. Today two mobs breed and have babies: the **Void Drifter** and the **Breath Grazer**, both vanilla `AgeableMob`s. The rest, built or proposed, are below. A baby is only worth building where it does something: shows a herd is healthy, gives a reason to breed, or ties two mobs together.
+
+| Mob | Sphere | Babies? | How it reproduces | What the baby adds |
+| --- | --- | --- | --- | --- |
+| Breath Grazer | 3 | Built | Dragon's breath (or an open Breathbloom, proposed) | Herd size reads domain age; calves stay low while adults go up to graze clouds |
+| Wyrm | 3 | **Yes** | Lays an egg in the crown of a large chorus tree when two Wyrms share a grove in an old domain; no player breeding | Hatchlings coil around the tree for a day, then join the adults. A tree with hatchlings shows a healthy, old domain |
+| Void Drifter | 2 | Built | Chorus Fruit or Tendril Pods | Small and large stay fixed kinds; babies of either |
+| Vaulter | 2 | **Yes** | Chorus Litter | Foals can't be ridden and don't leap gaps; they follow the herd across low ones |
+| Tear Frog | 2 | **Yes** (tadpoles) | Tendril Pods; frogspawn in void tears | Tadpoles carried in a Bucket of Void Tears, as in vanilla |
+| Tear Cube | 2 | Sizes, not babies | Splits when killed, merges when two touch | Small cubes are frog food |
+| Seam Crawler | 2 | Hatchlings | Crawler Sacs | Hatchlings are what Tear Frogs eat |
+| Shellless Shulker | 2/3 | No | Only by shedding | A shulker is a shulker; vanilla shulker cloning stays as is |
+| Endermite | 2 | No | Spawned by travel residue and pearls | |
+| The First | 1 | **Option** (below) | | |
+| Void Mote, Hollow, Onlooker | 1 | No | They don't reproduce: they're remnants, not populations | |
+
+**The First, an option for Rowen:** the First are ancient and don't breed, and that's part of their tone. One way to give Sphere 1 young without breaking it: a Peeled led into a Void Well could, some of the time, come out as a **young First**, small and unsteady, finishing the unwinding from Enderman back to First. Today the well turns a Peeled into a supercharge (built), so this would be a second outcome, about 1 in 4 (config). It's the only way the First's numbers ever grow, and the player causes it. Not recommended for the first pass, since it changes a built mechanic, but it's the one baby that would mean something.
+
+## A ridable Wyrm?
+
+Rowen left this open, with a firm rule: no mobs that do nearly the same thing. The transport ladder today:
+
+| Mount or method | Where | Speed and range | Built? |
+| --- | --- | --- | --- |
+| Void Drifter (large) | The void-tear ocean, everywhere | Fast, long range, low down | Built |
+| Vaulter | Island to island | Short hops, medium range | Proposed |
+| Lith | Fixed lanes in the deep Wastes | Slow ferry | Proposed |
+| Potion of Ascent | Anywhere | Up to the cloud layer, then glide | Built |
+| Dragonwing Elytra | Anywhere, ignores Chain Posts | Full flight; burns durability 4× in a domain | Built (needs a kill) |
+| Elytra | Outside domains, or with posts broken | Full flight | Vanilla |
+
+The gap: **slow, controlled flight inside a living domain, without killing the dragon.** Elytras are grounded there, the Dragonwing Elytra needs a kill, and Ascent is one launch and a glide. A Wyrm is the domain's own creature, so Chain Posts don't drag it.
+
+**Proposal: the Elder Wyrm.** A rare, larger Wyrm in old domains, the only one that can be ridden. It's slow and hovers in place, built for reaching heights rather than distance: the breath cloud layer where Grazers graze and breath can be bottled, the tops of chorus trees where Wyrms nest, and the Eyrie's pillars. It needs a living domain or a Heart's zone; outside one it lands and won't fly. Tame it by feeding Coral Dust while riding through a breath cloud on it. Steer with a Breathbloom on a stick.
+
+**Recommendation:** worth building, because its job (slow vertical flight in a living domain, for players who keep the dragon alive) belongs to nothing else. It also makes "leave the dragon alive" pay. If Rowen feels it overlaps the Dragonwing Elytra, drop it: the Elytra is the kill path, the Elder Wyrm the live-dragon path, and only one of them is essential.
+
 ## Farms at a glance
 
 Rowen wants a few more farmable things while keeping it creature-first. With this writeup the End's farms are:
@@ -434,7 +473,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Baby mobs plan, Elder Wyrm (open), Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
