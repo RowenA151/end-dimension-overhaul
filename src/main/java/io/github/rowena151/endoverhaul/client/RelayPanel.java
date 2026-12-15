@@ -56,6 +56,14 @@ public final class RelayPanel {
         }
     }
 
+    /** The panel's screen area while {@code s} is the ender chest's screen (for recipe viewers to keep clear of). */
+    public static java.util.Optional<net.minecraft.client.renderer.Rect2i> area(Screen s) {
+        AbstractContainerScreen<?> c = enderChest(s);
+        if (c == null) return java.util.Optional.empty();
+        Box b = box(c);
+        return java.util.Optional.of(new net.minecraft.client.renderer.Rect2i(b.x(), b.y(), b.w(), b.h()));
+    }
+
     private static Box box(AbstractContainerScreen<?> s) {
         int h = s.getYSize(), rows = Math.max(1, (h - TITLE - FOOT - PAD) / CELL);
         return new Box(s.getGuiLeft() + s.getXSize() + 2, s.getGuiTop(), COLS * CELL + 2 * PAD, h, rows);

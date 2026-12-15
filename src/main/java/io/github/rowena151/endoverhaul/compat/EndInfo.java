@@ -1,0 +1,75 @@
+package io.github.rowena151.endoverhaul.compat;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * Information pages for recipe viewers (JEI, REI): what an End item is for, where it comes from. One page per item,
+ * text in the lang file under {@code info.endoverhaul.<item>}. Items not registered (yet) are skipped.
+ */
+public final class EndInfo {
+    private EndInfo() {}
+
+    public record Page(ItemStack item, Component text) {}
+
+    private static final String[] IDS = {
+            "void_tears_bottle",
+            "trial_key",
+            "rift_gate",
+            "broken_rift_gate",
+            "xp_altar",
+            "tuning_fork",
+            "dragon_scale",
+            "wing_membrane",
+            "dragon_heart",
+            "draconic_compass",
+            "drifting_ender_eye",
+            "first_liquid",
+            "void_well",
+            "amethyst_spyglass",
+            "void_enchantment",
+            "void_altar",
+            "guarded_vault",
+            "cracked_vault",
+            "ender_relay",
+            "ender_bundle",
+            "end_respawn_anchor",
+            "void_tears_bucket",
+            "chorus_fruit_on_a_stick",
+            "domain_coral",
+            "coral_dust",
+            "stabilised_chorus_fruit",
+            "potion_clump",
+            "brewer_residue",
+            "shelf_crystal",
+            "drift_crystal",
+            "bottled_void_mote",
+            "anchored_upgrade_smithing_template",
+            "dragonwing_elytra",
+            "cracked_shulker_shell",
+            "end_brewer_spawn_egg",
+            "ingestor_spawn_egg",
+            "chain_post"
+    };
+
+    /** Every item id with a page (for tests). */
+    public static List<String> ids() {
+        return List.of(IDS);
+    }
+
+    public static List<Page> pages() {
+        List<Page> out = new ArrayList<>();
+        for (String id : IDS) {
+            Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(id));
+            if (item == Items.AIR) continue;
+            out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id)));
+        }
+        return out;
+    }
+}

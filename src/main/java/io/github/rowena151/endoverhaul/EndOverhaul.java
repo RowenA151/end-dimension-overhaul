@@ -26,6 +26,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModFluids.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModPotions.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEntities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragon.register(modBus);

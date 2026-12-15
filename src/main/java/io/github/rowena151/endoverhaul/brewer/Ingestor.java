@@ -133,6 +133,7 @@ public class Ingestor extends EndBrewer {
         if (id.contains("coral")) return 0xE07AC0;
         if (id.contains("chorus")) return 0xB57AD0;
         if (id.contains("tears")) return 0x5A2E8C;
+        if (id.contains("shelf")) return 0x9FE8E0;
         return 0x9A6BD0;
     }
 

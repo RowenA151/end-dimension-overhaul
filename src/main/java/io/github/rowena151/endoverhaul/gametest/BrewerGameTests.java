@@ -277,13 +277,19 @@ public class BrewerGameTests {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PHANTOM_MEMBRANE));
                 p.interactOn(i, InteractionHand.MAIN_HAND);
                 h.assertTrue(i.seed().is(Items.PHANTOM_MEMBRANE), "a new seed did not replace the old");
+                // The plan's Shelf Crystal culture.
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_ITEM.get()));
+                p.interactOn(i, InteractionHand.MAIN_HAND);
+                h.assertTrue(i.seed().is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_ITEM.get()), "a Shelf Crystal did not seed it");
+                h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(3),
+                        e -> e.getItem().is(Items.PHANTOM_MEMBRANE)).isEmpty(), "the old seed did not spill out");
                 // Sneaking pours out the seed (and any stock).
                 p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 p.setShiftKeyDown(true);
                 p.interactOn(i, InteractionHand.MAIN_HAND);
                 h.assertTrue(i.seed().isEmpty(), "sneaking did not pour out the seed");
                 h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(3),
-                        e -> e.getItem().is(Items.PHANTOM_MEMBRANE)).isEmpty(), "the seed did not drop");
+                        e -> e.getItem().is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_ITEM.get())).isEmpty(), "the seed did not drop");
                 // Its domain's fate: back to a Brewer.
                 i.shrink();
                 h.assertTrue(i.isRemoved() && !h.getLevel().getEntitiesOfClass(EndBrewer.class, i.getBoundingBox().inflate(3),

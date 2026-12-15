@@ -1,0 +1,69 @@
+package io.github.rowena151.endoverhaul.compat.jei;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.client.RelayPanel;
+import io.github.rowena151.endoverhaul.compat.EndInfo;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.resources.ResourceLocation;
+
+/** JEI (optional): an information page for each End item, and the ingredient list kept off the ender chest's Relay panel. */
+@JeiPlugin
+public final class EndJeiPlugin implements IModPlugin {
+    @Override
+    public ResourceLocation getPluginUid() {
+        return EndOverhaul.id("jei");
+    }
+
+    /** Void Enchantments and Potion Clumps are one item each, told apart by their component: list each kind. */
+    @Override
+    public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration r) {
+        r.registerSubtypeInterpreter(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get(), new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<>() {
+            @Override
+            public Object getSubtypeData(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                var h = s.get(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT.get());
+                return h == null ? null : h.unwrapKey().map(k -> k.location().toString()).orElse(null);
+            }
+
+            @Override
+            public String getLegacyStringSubtypeInfo(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                Object o = getSubtypeData(s, ctx);
+                return o == null ? "" : o.toString();
+            }
+        });
+        r.registerSubtypeInterpreter(io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get(), new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<>() {
+            @Override
+            public Object getSubtypeData(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                var c = s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+                return c == null ? null : c.potion().flatMap(net.minecraft.core.Holder::unwrapKey).map(k -> k.location().toString()).orElse(null);
+            }
+
+            @Override
+            public String getLegacyStringSubtypeInfo(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                Object o = getSubtypeData(s, ctx);
+                return o == null ? "" : o.toString();
+            }
+        });
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration r) {
+        for (EndInfo.Page p : EndInfo.pages()) r.addItemStackInfo(p.item(), p.text());
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration r) {
+        r.addGuiContainerHandler(ContainerScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(ContainerScreen screen) {
+                return RelayPanel.area(screen).map(List::of).orElse(List.of());
+            }
+        });
+    }
+}

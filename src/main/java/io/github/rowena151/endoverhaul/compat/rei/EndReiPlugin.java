@@ -1,0 +1,32 @@
+package io.github.rowena151.endoverhaul.compat.rei;
+
+import io.github.rowena151.endoverhaul.client.RelayPanel;
+import io.github.rowena151.endoverhaul.compat.EndInfo;
+import java.util.List;
+import me.shedaniel.math.Rectangle;
+import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
+import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
+import me.shedaniel.rei.api.client.registry.screen.ExclusionZones;
+import me.shedaniel.rei.api.common.util.EntryStacks;
+import me.shedaniel.rei.forge.REIPluginClient;
+import me.shedaniel.rei.plugin.client.BuiltinClientPlugin;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+
+/** REI (optional): an information page for each End item, and the overlay kept off the ender chest's Relay panel. */
+@REIPluginClient
+public final class EndReiPlugin implements REIClientPlugin {
+    @Override
+    public void registerDisplays(DisplayRegistry registry) {
+        for (EndInfo.Page p : EndInfo.pages())
+            BuiltinClientPlugin.getInstance().registerInformation(EntryStacks.of(p.item()), p.item().getHoverName(), lines -> {
+                lines.add(p.text());
+                return lines;
+            });
+    }
+
+    @Override
+    public void registerExclusionZones(ExclusionZones zones) {
+        zones.register(ContainerScreen.class, screen -> RelayPanel.area(screen)
+                .map(a -> List.of(new Rectangle(a.getX(), a.getY(), a.getWidth(), a.getHeight()))).orElse(List.of()));
+    }
+}
