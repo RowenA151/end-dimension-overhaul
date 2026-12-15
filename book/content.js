@@ -52,6 +52,8 @@ ${tb(['Change','Status'],[
 ['<b>A full-size End portal</b> in the Eyrie arena.',st('Planned')],
 ['<b>Relays and the ender chest.</b> The Relay becomes its own store of single items, read from a new panel on the ender chest screen.',st('Planned')],
 ['<b>Void Drifter rework</b>, ridden like a large mount, and a stranger void-tear floor.',st('Planned')],
+['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
+['<b>Feeding sculk.</b> XP Altars need a better sculk supply; one idea is that a First well’s liquid makes sculk.',st('Proposed')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
 ['<b>The sky through a spyglass.</b> Constellations no longer bunch; the plain spyglass reads the sky too; works with Spyglass Improvements.',st('In progress')]])}`},
 {ch:'new', title:'What’s new', html:`
@@ -68,11 +70,11 @@ ${pfig('changes','The playtest changes in 3D. Pick one: the reworked Eyrie, wher
 </ul>
 <p>${st('Planned')} Capacity and personal versus communal pools are settled when it is built.</p>`},
 {ch:'new', title:'Dropped and replaced', html:`
-<h2>What was dropped</h2>
-<div class="strip">${I('dragon-scale','Dragonscale gear')}${I('diamond','An End ingot or ore')}${I('chorus','Chorus Crawler')}</div>
+<h2>What was dropped or put off</h2>
+<div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (not now)')}${I('chorus','Chorus Crawler')}</div>
 ${tb(['Item','Why','Status'],[
-['Dragonscale armour and tools','Rowen: it “feels wrong”. The Dragonwing Elytra is enough; scales stay the Anchored upgrade.',st('Dropped')],
-['An End ingot, ore or gear tier','Off-theme: it makes the End a mining trip. Overcharge replaces it (see End gear).',st('Dropped')],
+['Dragonscale armour and tools','Not now: the Dragonwing Elytra is enough and scales stay the Anchored upgrade. Rowen (Dec 15): not never, just not today.',st('Later')],
+['An End ingot, ore or gear tier','Not now: Overcharge is the End’s power path. If it ever comes, the caves are where the ore goes.',st('Later')],
 ['Tear Glass, Tear Seep, Drifter Roe','Plain glass already blocks the stare; bottling tears is End-only; small Drifters already spawn.',st('Dropped')],
 ['Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass, Cracked End Stone Bricks','Flair with no use.',st('Dropped')],
 ['Chorus Crawler, Still Reaches, Void Shard','Closed in the resolved questions: chorus trees are worldgen, the biome name is cut, the shard had no job.',st('Dropped')]])}
@@ -573,7 +575,7 @@ ${tb(['Option','What it means'],[
 ${ent('ingestor','The Ingestor','Sphere 3 · Passive','Planned','A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. Wild ones live near the Roost; a Brewer in a domain fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
-${ent('lith','The Lith','Sphere 2 · Passive','Proposed','A living slab of end stone, 5 blocks across, drifting on a fixed lane between deep-Wastes islands. Two riders sit on its back like a boat. Its place on the lane comes from the game time, so it is always where it should be. It can’t be killed; hit it and it stops at the next island, never mid-gap. Drifters gather under its shadow, so its lanes are Drifter lanes.','Nothing.')}
+${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end stone, 5 blocks across, drifting on a lane between deep-Wastes islands. Two riders sit on its back like a boat. Its place on the lane comes from the game time, so it is always where it should be. Drifters gather under its shadow, so its lanes are Drifter lanes. Rowen (Dec 15): “a fantastic idea”, with three changes being worked out: it must be <b>killable</b>; players need a way to <b>tune or target</b> it, maybe even set a schedule; and it needs about <b>5 to 10 visual variants</b> so no two look alike (count TBD).','To be set with the rework.')}
 <h3>Strange interactions</h3>
 <ul>
 <li>Endermen turn away from an Onlooker’s gaze; the ground under one is empty of them.</li>
@@ -619,12 +621,12 @@ ${tb(['Vault','Where','How it opens','Status'],[
 ['Threshold Ruin vault','Overworld satellite','Trial Key from the Threshold Keeper',st('Built')],
 ['Eyrie Vault','Under each perch','Dragon Scale from the kill',st('Built')],
 [I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: the shulkers in its room',st('In progress')],
-['Top vault','Roof of the tallest tower','Beat the Custodian',st('Planned')],
+['Top vault','Roof of the tallest tower','Beat the Custodian (being reworked)',st('Proposed')],
 [I('cracked-vault')+' Cracked Vault','Decaying cities, Dead Lattice rooms','By hand; the front panel hangs open so nobody hunts a key',st('Built')]])}
 <h3>The Guarded Vault</h3>
 <p>Vanilla vault art with chains across its face. At world gen it records the hostile mobs placed near it. While any lives, a click only rattles the chains. When the last dies, the chains fall and it opens once per player, by hand, and stays open for later players. A guard that sheds into a Shellless still counts; one that leaves any other way stops counting, so no vault stays sealed for good. Shulker Shells go back to boxes and Rift Gates.</p>
-<h3>The Custodian</h3>
-<p>The First’s construct, the End’s answer to the Threshold Keeper. Two phases: shells open for levitation bullet bursts, then close while it walks and slams; at half health two shells become guard shulkers. Like a trial spawner it answers each player once. When the domain dies it crumbles and its vault becomes a Cracked Vault.</p>`},
+<h3>The Custodian ${st('Proposed')}</h3>
+<p>Rowen isn’t keen on boss fights, so this is being reworked: maybe a strong guardian that isn’t a boss, or an arena with a better boss. The first draft: The First’s construct, the End’s answer to the Threshold Keeper. Two phases: shells open for levitation bullet bursts, then close while it walks and slams; at half health two shells become guard shulkers. Like a trial spawner it answers each player once. When the domain dies it crumbles and its vault becomes a Cracked Vault.</p>`},
 {ch:'vaults', title:'Vaults in 3D', html:`
 ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custodian on its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
 {ch:'gear', title:'End gear: Overcharge', html:`
@@ -645,14 +647,14 @@ ${tb(['Config (voidAltars)','Default','What it does'],[
 ['permanentCap','2 (1–5)','In PERMANENT, the most levels above vanilla’s max']])}`},
 {ch:'gear', title:'Homing and Pinning', html:`
 <h2>Two End enchantments</h2>
-<p>End-only: from Void Altar runes and End vault loot, never a table or a villager. Each solves a problem only the End has. ${st('In progress')}</p>
-<div class="blk">${I('book-homing')}<div><h4>Homing I</h4><p>Tools and melee weapons. Drops from blocks you break and mobs you kill go straight to your inventory, or your feet if it is full. Nothing falls into the void. Works with Fortune, Looting and Silk Touch; XP drops as normal.</p><p>${tip('Homing',['eDrops come straight to you.'])}</p></div></div>
+<p>End-only: from Void Altar runes and End vault loot, never a table or a villager. Each solves a problem only the End has. Rowen likes both (Dec 15). ${st('In progress')}</p>
+<div class="blk">${I('book-homing')}<div><h4>Homing I</h4><p>An item magnet for tools and melee weapons. Drops from blocks you break and mobs you kill go straight to your inventory, or your feet if it is full. Nothing falls into the void. Works with Fortune, Looting and Silk Touch; XP drops as normal.</p><p>${tip('Homing',['eDrops come straight to you.'])}</p></div></div>
 <div class="blk">${I('book-pinning')}<div><h4>Pinning I–III</h4><p>Swords, axes, bows, crossbows, tridents. A hit stops the target teleporting for 2 s a level: Endermen, the Peeled, Aberrants, shulkers, pearls, chorus, a Tear Cube’s shove. Flight isn’t teleporting, so dragons fly on. On the allow-list, so it can go to IV.</p><p>${tip('Pinning',['eHits stop teleporting for a moment.'])}</p></div></div>
 <h3>Considered, not chosen</h3>
 ${tb(['Option','Why not'],[
 ['Deeper Void Enchantments at the Eyrie','Permanent power creep that rewards vault luck; a server can get it with overchargeMode PERMANENT'],
-['An End ingot from cave ore','A new ore and material, and off-theme'],
-['Dragonscale armour and tools','“Feels wrong”; scales stay the Anchored upgrade']].map(r=>[r[0]+' '+st('Dropped'),r[1]]))}`},
+['An End ingot from cave ore','Not today; never ruled out'],
+['Dragonscale armour and tools','Not today; never ruled out']].map((r,i)=>[r[0]+' '+st(i?'Later':'Dropped'),r[1]]))}`},
 {ch:'bestiary', title:'Bestiary', html:`
 ${fig('beast','The bestiary’s models. Pick a creature to turn it over.', `<span class="pick" id="pick"></span>`, 'tall')}`},
 
@@ -691,11 +693,11 @@ ${ent('coral','Domain Coral and Stabilised Chorus','Flora','Built','Coral glows 
 {ch:'bestiary', title:'New creatures', html:`
 <h3>New in the ecosystem plan</h3>
 <p class="small">Rowen liked all five (Dec 15); they wait for their build step, and each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
-${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Planned','A gaunt, deer-sized chorus browser on long jointed legs that crosses the void between islands one leap at a time. Tame it with Chorus Litter and saddle it: hold jump to charge, up to 32 blocks forward and 6 up, no fall damage, twice as far in a Drift field. It balks when no landing is in range. The middle rung between the Drifter and flight.','XP only. Breeds on Chorus Litter.')}
+${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','A gaunt, deer-sized chorus browser on long jointed legs that crosses the void between islands one leap at a time. Tame it with Chorus Litter and saddle it: hold jump to charge, up to 32 blocks forward and 6 up, no fall damage, twice as far in a Drift field. It balks when no landing is in range. The middle rung between the Drifter and flight. Rowen (Dec 15): a solid idea but the look doesn’t work; rework it entirely or cut it, since the End already has a lot to ride.','XP only. Breeds on Chorus Litter.')}
 ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Planned','Frogs that came through a portal long ago: glass skin with the void inside, violet eyes. Violet, teal and pale grey by where they hatch. They sit at void-tear pools and eat small Tear Cubes, leaving a Void Froglight. They leave Endermites alone.','XP only. Breeds on Tendril Pods; tadpoles go in a Bucket of Void Tears.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Planned','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
 ${ent('crawlerseam','Seam Crawler','Sphere 2 · Hostile','Planned','A pale six-legged crawler on the walls of End caves. It moves in jerky bursts, waits at the top of fissures and drops on players. It will not enter light 10 or brighter. Crawler Sacs on cave walls hatch it in the dark.','String, 0 to 2: the End’s string farm.')}
-${ent('custodian','The Custodian','Construct · City miniboss','Planned','Purpur limbs, end-rod fingers and a torso of four shulker shells that open to fire levitation bullets. One per Domain City, on its tallest tower beside the top vault. At half health two shells break off as guard shulkers. Re-forms once for each new player.','The top vault, and a Void Enchantment on each player’s first win.')}`},
+${ent('custodian','The Custodian','Construct · City miniboss','Proposed','Purpur limbs, end-rod fingers and a torso of four shulker shells that open to fire levitation bullets. One per Domain City, on its tallest tower beside the top vault. At half health two shells break off as guard shulkers. Re-forms once for each new player. Rowen (Dec 15) doesn’t love boss fights: it may become a high-level guardian variant rather than a boss, or a boss arena with a less silly boss. Being reworked.','The top vault, and a Void Enchantment on each player’s first win.')}`},
 {ch:'bestiary', title:'The First: roles', html:`
 <h3>The First get roles</h3>
 <p>One model, one entity; the role shows in markings, posture and what the First carries, and Jade names it. ${st('Planned')}</p>
@@ -863,7 +865,7 @@ ${tb(['Question','Decision'],[
 {ch:'open', cls:'back', title:'Settled', html:`
 <h2>Settled, not reopened</h2>
 <ul class="pr">
-<li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>First Hubs destroyable.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>No new ore; XP is the End’s power currency.</li>
+<li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>First Hubs destroyable.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore today.</li>
 </ul>
 <div class="strip end">${I('dragon-heart')}${I('portal')}${I('drifting-eye')}${I('first-liquid')}</div>
 <p class="small">Source: the consolidated design v2, the Bestiary, the decision log and research/end-ecosystem-blocks-v2-2026-12-15.md in the end-dimension-overhaul repository. Pages condense the plan; the repository has the full text.</p>`}
