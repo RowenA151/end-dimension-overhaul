@@ -67,7 +67,30 @@ public final class EndOverhaulCommands {
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                                 java.util.Arrays.stream(DomainState.values()).map(DomainState::id), b))
                                                         .executes(EndOverhaulCommands::setState))))))
-                .then(dragonCommands()));
+                .then(dragonCommands())
+                .then(Commands.literal("lith").then(Commands.literal("find").executes(EndOverhaulCommands::findLith))));
+    }
+
+    /** {@code lith find}: looks hard for a Lith lane near you (in loaded chunks) and puts its Lith down. */
+    private static int findLith(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c) {
+        var src = c.getSource();
+        if (!(src.getLevel() instanceof net.minecraft.server.level.ServerLevel end) || end.dimension() != Level.END) {
+            src.sendFailure(Component.literal("Lith lanes are in the End"));
+            return 0;
+        }
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(src.getPosition());
+        for (int i = 0; i < 400; i++) {
+            var lane = io.github.rowena151.endoverhaul.lith.LithManager.findLane(end, at, end.random, false);
+            if (lane != null) {
+                var lith = io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, lane, end.getGameTime(), false);
+                String msg = "Lane " + lane.id + " (" + lane.variant.id() + ") from " + net.minecraft.core.BlockPos.containing(lane.a).toShortString()
+                        + " to " + net.minecraft.core.BlockPos.containing(lane.b).toShortString() + (lith == null ? "" : ", Lith at " + lith.blockPosition().toShortString());
+                src.sendSuccess(() -> Component.literal(msg), true);
+                return lane.id;
+            }
+        }
+        src.sendFailure(Component.literal("No lane found near here (too many in this region, or no two islands with a clear gap)"));
+        return 0;
     }
 
     /** {@code dragon <i> <j> spawn|kill|light}: wake, kill or light the links of a cluster's dragon. */
