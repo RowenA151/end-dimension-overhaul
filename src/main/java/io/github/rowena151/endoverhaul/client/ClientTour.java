@@ -196,6 +196,11 @@ public final class ClientTour {
                 end + "tp @s " + (perch[0] - 45.5) + " " + 120 + " " + (perch[1] - 45.5) + " -45 30", wake), 400));
         STOPS.add(new Stop("dragon-near", List.of(wake, face), 60));
         STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
+        // Visibility in a fight without night vision: the dragon and a breath cloud from 60 blocks out.
+        STOPS.add(new Stop("dragon-fog", List.of(wake, "effect clear @s minecraft:night_vision",
+                "execute in minecraft:the_end at @e[type=endoverhaul:cluster_dragon,limit=1] run summon minecraft:area_effect_cloud ~ ~-4 ~"
+                        + " {Particle:{type:\"minecraft:dragon_breath\"},Radius:3.5f,Duration:600,WaitTime:0,RadiusPerTick:0f}",
+                end + "tp @s " + (perch[0] - 42.5) + " 110 " + (perch[1] - 42.5) + " facing " + perch[0] + " 80 " + perch[1]), 100));
         // The dragon's model, held still: in flight from the side and from below, then perched.
         String dragonSel = "@e[type=endoverhaul:cluster_dragon,limit=1]";
         STOPS.add(new Stop("dragon-model-wake", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s",
