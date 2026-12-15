@@ -21,6 +21,14 @@ public final class ModWorldgen {
 
     public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<ClusterIslandsDensity>> CLUSTER_ISLANDS =
             DENSITY_TYPES.register("cluster_islands", () -> ClusterIslandsDensity.MAP_CODEC);
+    static {
+        DENSITY_TYPES.register("cave_mask", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Mask.MAP_CODEC);
+        DENSITY_TYPES.register("cave_room", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Room.MAP_CODEC);
+        DENSITY_TYPES.register("cave_gate", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Gate.MAP_CODEC);
+        DENSITY_TYPES.register("cave_fissure", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Fissure.MAP_CODEC);
+        DENSITY_TYPES.register("cave_chamber", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Chamber.MAP_CODEC);
+        DENSITY_TYPES.register("end_caves", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Carve.MAP_CODEC);
+    }
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
             PLACEMENTS.register("cluster", () -> () -> ClusterStructurePlacement.CODEC);
 

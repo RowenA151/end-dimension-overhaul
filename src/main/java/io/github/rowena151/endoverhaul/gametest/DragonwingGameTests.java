@@ -98,4 +98,22 @@ public final class DragonwingGameTests {
         h.assertFalse(DragonwingElytraItem.glidingOn(p), "a worn-out Dragonwing is still exempt");
         h.succeed();
     }
+
+    /** Aileron (optional): its tag lists the Dragonwing as an elytra, and with Aileron loaded both its enchantments fit it. */
+    @GameTest(template = "empty5", batch = "dragonwing")
+    public static void aileronTreatsTheDragonwingAsAnElytra(GameTestHelper h) {
+        ItemStack wings = new ItemStack(ModItems.DRAGONWING_ELYTRA.get());
+        h.assertTrue(wings.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aileron", "elytra"))), "the Dragonwing is not in aileron:elytra");
+        var enchants = h.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        h.assertFalse(wings.supportsEnchantment(enchants.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS)), "Sharpness fits a Dragonwing");
+        if (net.neoforged.fml.ModList.get().isLoaded("aileron")) {
+            for (String id : List.of("cloudskipper", "smokestack")) {
+                var e = enchants.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aileron", id)));
+                h.assertTrue(wings.supportsEnchantment(e) && wings.isPrimaryItemFor(e), "Aileron's " + id + " doesn't fit a Dragonwing");
+            }
+        }
+        h.succeed();
+    }
 }

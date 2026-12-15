@@ -37,7 +37,10 @@
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
-    "MobEffectInstanceAccessor"
+    "MobEffectInstanceAccessor",
+    "ChorusPlantSupportMixin",
+    "ChorusFlowerSupportMixin",
+    "FrogCanEatMixin"
   ],
   "injectors": {
     "defaultRequire": 1
