@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "endoverhaul:domain_coral_block"
+    }
+  ],
+  "processing_time": 150,
+  "results": [
+    {
+      "count": 3,
+      "id": "endoverhaul:coral_dust"
+    },
+    {
+      "chance": 0.5,
+      "id": "endoverhaul:coral_dust"
+    }
+  ]
+}

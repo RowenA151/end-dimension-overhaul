@@ -109,6 +109,62 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="NONE"
     side="BOTH"
 
+# Optional: charm slots for the Draconic Compass and Amethyst Spyglass; the Dragonwing in Elytra Slot's back slot.
+[[dependencies.${mod_id}]]
+    modId="curios"
+    type="optional"
+    versionRange="[9,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: charm slots for the Draconic Compass and Amethyst Spyglass.
+[[dependencies.${mod_id}]]
+    modId="accessories"
+    type="optional"
+    versionRange="[1,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: after Elytra Slot, whose provider list the Dragonwing joins from this mod's constructor.
+[[dependencies.${mod_id}]]
+    modId="elytraslot"
+    type="optional"
+    versionRange="[9,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optional: cutting-board recipes for the chorus wood set, Chorus Bales and Domain Coral.
+[[dependencies.${mod_id}]]
+    modId="farmersdelight"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: saw, millstone and crushing-wheel recipes for the chorus wood set, Domain Coral and Chorus Bales.
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: Quark's purpur chests in End Cities still become vaults (smoke-tested with Quark loaded).
+[[dependencies.${mod_id}]]
+    modId="quark"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional, client: a bundled pack of mob variants and glow layers, on by default with Entity Texture Features.
+[[dependencies.${mod_id}]]
+    modId="entity_texture_features"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.
