@@ -181,6 +181,12 @@ public final class SmokeTest {
             var t2 = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, stand, at);
             require(t2 != null && Math.abs(t2.pos().x - s.x() * e) < 6 && Math.abs(t2.pos().z - s.z() * e) < 6,
                     "Threshold frame landed at " + (t2 == null ? null : t2.pos()) + ", satellite " + s.x() * e + "," + s.z() * e);
+            // and back: the satellite's End frame comes out beside this frame, down in the ruin, not on the surface
+            stand.moveTo(s.x() * e + 0.5, 60, s.z() * e + 0.5);
+            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, stand, new BlockPos(s.x() * e, 60, s.z() * e));
+            require(back != null && back.newLevel() == ow && Math.abs(back.pos().y - at.getY()) <= 2
+                            && Math.abs(back.pos().x - at.getX()) < 6 && Math.abs(back.pos().z - at.getZ()) < 6,
+                    "End frame back landed at " + (back == null ? null : back.pos()) + ", Overworld frame " + at);
             if (portal == null) ow.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
         add.accept(new Check("the ruin vault gives its Rift Gate and a key bound to its satellite to the first opener only", () -> {
