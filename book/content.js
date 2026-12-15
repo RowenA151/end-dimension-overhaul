@@ -502,7 +502,7 @@ ${blk('chorus-pith','Chorus Pith','Planned','The trunk of the large amethyst-cor
 ${blk('breathbloom','Breathbloom','Planned','A scaly bud that opens and glows (light 6) when its dragon comes within 48 blocks, also over a placed Heart. A comparator reads it as a dragon alarm. An open bloom breeds a Grazer. A bottle of breath plants a new bud.')}
 ${blk('coral-fan','Domain Coral fans','Planned','Floor and wall fans on the built coral. Living fans glow (light 4) and craft into Coral Dust.')}
 ${blk('bone-meal','Bleached coral → Bone Meal','Planned','Coral bleaches out of a domain or when it clears (built). A bleached fan or block crafts into three Bone Meal: the End’s only bone meal.')}
-${blk('worn-end-stone','Worn End Stone','In progress','Stonecutter, 1:1 from end stone. Dragon- and wither-proof, and no mob spawns on it: the block for living inside a domain. Patches around the Roost perch come later.')}`},
+${blk('worn-end-stone','Worn End Stone','Built','Stonecutter, 1:1 from end stone. Dragon- and wither-proof, and no mob spawns on it: the block for living inside a domain. Patches around the Roost perch come later.')}`},
 {ch:'ecosystem', title:'Margin, Shelf and Forest', html:`
 <h3>${BI('margin')} First Margin</h3>
 ${blk('first-liquid','Sculk vein recession','Planned','After a resummon, the First’s sculk veins recede one face at a time. The edge visibly moves both ways. No new block.')}
@@ -582,7 +582,7 @@ ${tb(['Option','What it means'],[
 ${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','For now it wears a scaled-up Brewer model. A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts; a Brewer in a living domain or a Heart’s zone fed 16 bottles of breath grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Onlooker and the Lith', html:`
 ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','A drifting eye two blocks across, its pupil a hole into the void. Watches a Hollow first, otherwise the nearest player from 12 to 24 blocks, never closer. Stray XP with no player near drifts into it. If you die in its sight it holds your dropped XP on a ledger; stare back for three seconds and it pays you out. Killing it steals nothing: each player’s XP goes straight back to them. Hit it and it blinks 16 blocks away.','Only stray XP.')}
-${ent('lith','The Lith','Sphere 2 · Passive','In progress','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Later, Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
+${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Later, Drifters follow its shadow. Rowen called it “a fantastic idea”; see the next page for its variants, Moorings and timetables.','End stone, its variant’s blocks and a lot of XP.')}
 <h3>Strange interactions</h3>
 <ul>
 <li>Endermen turn away from an Onlooker’s gaze; the ground under one is empty of them.</li>
@@ -593,10 +593,10 @@ ${ent('lith','The Lith','Sphere 2 · Passive','In progress','A living slab of en
 </ul>
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
 {ch:'wastes', title:'The Lith', html:`
-<h3>The Lith: a ferry you can schedule ${st('In progress')}</h3>
-${blk('worn-end-stone','Lith Mooring','In progress','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it is docked at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
-${blk('portal','Timetable by redstone','In progress','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
-${blk('dragon-scale','Killable','In progress','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
+<h3>The Lith: a ferry you can schedule ${st('Built')}</h3>
+${blk('worn-end-stone','Lith Mooring','Built','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it is docked at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
+${blk('portal','Timetable by redstone','Built','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
+${blk('dragon-scale','Killable','Built','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
 ['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with amethyst clusters'],['Pooled','A crying-obsidian hollow on top'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur pillar stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
@@ -860,10 +860,11 @@ ${tb(['Step','Status'],[
 ['Overcharge, Homing and Pinning',st('Built')],
 ['Large chorus trees, Chorus Litter, the chorus wood set',st('Planned')],
 ['Chorus Crawler hives',st('Proposed')],
-['The Lith with Moorings, timetables, Worn End Stone and 8 variants',st('In progress')],
+['The Lith with Moorings, timetables, Worn End Stone and 8 variants',st('Built')],
+['Drifters following a Lith’s shadow; Shellless using its pits as shells',st('Planned')],
 ['First Liquid makes sculk (Seeped Sculk)',st('Built')],
 ['First village buildings and Lattice Gate camps',st('Built')],
-['Breathbloom, coral fans and bone meal (Worn End Stone comes with the Lith)',st('Planned')],
+['Breathbloom, coral fans and bone meal (Worn End Stone came with the Lith)',st('Planned')],
 ['Kelp Forest: climbable tendrils, Tendril Pods, Tendril Mat',st('Planned')],
 ['Shelf: Crystal Buds, Suspended End Stone',st('Planned')],
 ['Pools: Tear Cube, Tear Frog, Void Froglights',st('Planned')],
