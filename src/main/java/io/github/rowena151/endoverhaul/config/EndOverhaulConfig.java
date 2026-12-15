@@ -43,7 +43,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
-    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
+    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED;
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
@@ -261,6 +261,7 @@ public final class EndOverhaulConfig {
                 .defineEnum("mobsPass", MobsPass.PASSIVE);
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
+        ALTAR_SEEPED = b.comment("Seeped Sculk one bottle of First Liquid grows when poured within an XP Altar's reach.").defineInRange("altarSeepedPerBottle", 8, 1, 64);
         b.pop();
 
         b.comment("Each cluster's dragon and its fight.").push("dragon");
@@ -877,6 +878,7 @@ public final class EndOverhaulConfig {
     public static int riftLeashRadius() { return safe(RIFT_LEASH_RADIUS, 10); }
     public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
     public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
+    public static int altarSeepedPerBottle() { return safe(ALTAR_SEEPED, 8); }
     public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
     public static int pillarRing() { return safe(PILLAR_RING, 30); }

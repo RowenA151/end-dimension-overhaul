@@ -252,6 +252,40 @@ public final class RiftGameTests {
     }
 
     @GameTest(template = "empty5")
+    public static void firstLiquidSeepsIntoSculkOnlyNearAnAltar(GameTestHelper h) {
+        floor(h);
+        ServerLevel l = h.getLevel();
+        ServerPlayer p = player(h, new BlockPos(4, 1, 4));
+        BlockPos onto = h.absolutePos(new BlockPos(2, 0, 2));
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(onto), Direction.UP, onto, false);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), 2));
+        if (io.github.rowena151.endoverhaul.first.FirstLiquidItem.altarNear(l, onto) == null) { // another batch's altar may be in reach
+            p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(l.getBlockState(onto).is(Blocks.STONE) && p.getMainHandItem().getCount() == 2, "First Liquid seeped with no altar near");
+        }
+        BlockPos altar = h.absolutePos(new BlockPos(0, 1, 0));
+        l.setBlock(altar, ModRift.XP_ALTAR.get().defaultBlockState(), 3);
+        int before = io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size();
+        int per = Math.min(EndOverhaulConfig.altarSeepedPerBottle(), 12); // the floor holds 25
+        if (EndOverhaulConfig.altarRadius() < 4 || EndOverhaulConfig.altarSeepedPerBottle() > 12) { done(h, p); return; }
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(l.getBlockState(onto).is(ModRift.SEEPED_SCULK.get()), "the block poured on did not seep");
+        h.assertTrue(io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size() - before == per, "one bottle did not grow " + per + " Seeped Sculk");
+        h.assertTrue(p.getMainHandItem().getCount() == 1 && p.getInventory().countItem(net.minecraft.world.item.Items.GLASS_BOTTLE) == 1, "the bottle was not spent and handed back");
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size() - before == 2 * per, "a second bottle did not grow the patch on");
+        // Never an ore or a build: a diamond block in reach stays.
+        BlockPos gem = h.absolutePos(new BlockPos(4, 0, 0));
+        l.setBlock(gem, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), 4));
+        for (int i = 0; i < 3; i++) p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(l.getBlockState(gem).is(Blocks.DIAMOND_BLOCK), "First Liquid ate a diamond block");
+        // Seeped Sculk drops nothing, even mined by hand.
+        h.assertTrue(net.minecraft.world.level.block.Block.getDrops(l.getBlockState(onto), l, onto, null).isEmpty(), "Seeped Sculk dropped something");
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5")
     public static void trialKeyLightsBothChainedHalves(GameTestHelper h) {
         floor(h);
         ServerLevel l = h.getLevel();

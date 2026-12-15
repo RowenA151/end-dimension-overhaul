@@ -112,6 +112,8 @@ public final class EndOverhaulClient {
             return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
                     ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
         }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
+        // Seeped Sculk: vanilla sculk with the First's violet through it.
+        e.register((state, level, pos, tint) -> tint == 0 ? 0xFFC9A6F2 : -1, io.github.rowena151.endoverhaul.registry.ModRift.SEEPED_SCULK.get());
     }
 
     @SubscribeEvent
