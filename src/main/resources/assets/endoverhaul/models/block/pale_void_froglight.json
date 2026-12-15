@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/pale_void_froglight_top",
+    "side": "endoverhaul:block/pale_void_froglight_side"
+  }
+}

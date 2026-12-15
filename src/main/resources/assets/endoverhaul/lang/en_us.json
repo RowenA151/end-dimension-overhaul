@@ -378,5 +378,22 @@
   "message.endoverhaul.lith.too_far": "That Mooring is too far from where this Lith lives",
   "message.endoverhaul.lith.bad_gap": "That Mooring is too near, too far or too high for this Lith",
   "message.endoverhaul.lith.blocked": "Something stands in the way to that Mooring",
-  "message.endoverhaul.lith.taken": "Another Lith already docks there"
+  "message.endoverhaul.lith.taken": "Another Lith already docks there",
+  "entity.endoverhaul.tear_frog": "Tear Frog",
+  "item.endoverhaul.tear_frog_spawn_egg": "Tear Frog Spawn Egg",
+  "tooltip.endoverhaul.tear_frog_spawn_egg": "Sits at void-tear pools; eats small Tear Cubes and leaves a Void Froglight",
+  "entity.endoverhaul.tear_cube": "Tear Cube",
+  "item.endoverhaul.tear_cube_spawn_egg": "Tear Cube Spawn Egg",
+  "tooltip.endoverhaul.tear_cube_spawn_egg": "A hopping cube of void tears: splits when killed, merges when two touch",
+  "block.endoverhaul.violet_void_froglight": "Violet Void Froglight",
+  "tooltip.endoverhaul.violet_void_froglight": "Left by a Chorus Grove Tear Frog that ate a small Tear Cube",
+  "block.endoverhaul.teal_void_froglight": "Teal Void Froglight",
+  "tooltip.endoverhaul.teal_void_froglight": "Left by a Kelp Forest Tear Frog that ate a small Tear Cube",
+  "block.endoverhaul.pale_void_froglight": "Pale Void Froglight",
+  "tooltip.endoverhaul.pale_void_froglight": "Left by a Wastes or Shelf Tear Frog (or any frog) that ate a small Tear Cube",
+  "info.endoverhaul.tear_frog_spawn_egg": "Tear Frogs live at the rims of void-tear pools in the End Wastes, the Void Kelp Forest, the Chorus Grove and the Shelf, in twos and threes, and swim in the tears. A Tear Frog's tongue takes small Tear Cubes and leaves a Void Froglight in its colour: violet from the Chorus Grove, teal from the Kelp Forest, pale elsewhere. It leaves Endermites alone. Chorus Fruit tempts and breeds them; bred, named or leashed frogs stay, wild ones fade when no one is near. They drop only XP.",
+  "info.endoverhaul.tear_cube_spawn_egg": "Tear Cubes hop on the surface of void-tear pools in the End Wastes and the Void Kelp Forest, rare and alone. They bite like slimes and split into smaller cubes when killed. Two cubes of the same size that touch merge into the next size up, to the big one. Small cubes are frog food: one eaten by a Tear Frog leaves a Void Froglight; a small one killed otherwise now and then drops a Bottle of Void Tears. They bounce higher inside a Drift field.",
+  "info.endoverhaul.violet_void_froglight": "The End's natural light: a Tear Frog from the Chorus Grove leaves one when it eats a small Tear Cube. Keep frogs and cubes together for a steady supply.",
+  "info.endoverhaul.teal_void_froglight": "The End's natural light: a Tear Frog from the Void Kelp Forest leaves one when it eats a small Tear Cube.",
+  "info.endoverhaul.pale_void_froglight": "The End's natural light: a Tear Frog from the Wastes or the Shelf leaves one when it eats a small Tear Cube; so does a vanilla frog."
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": { "model": "endoverhaul:block/pale_void_froglight", "x": 90, "y": 90 },
+    "axis=y": { "model": "endoverhaul:block/pale_void_froglight" },
+    "axis=z": { "model": "endoverhaul:block/pale_void_froglight", "x": 90 }
+  }
+}

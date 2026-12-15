@@ -81,6 +81,12 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
+    private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
+            POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
+    private static final ModConfigSpec.DoubleValue POND_FROG_CHANCE, POND_CUBE_CHANCE, POND_BOTTLE_CHANCE, POND_FIELD_BOUNCE;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> POND_FROG_BIOMES, POND_CUBE_BIOMES;
+    private static final List<String> DEFAULT_FROG_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:chorus_grove", "endoverhaul:crystal_shelf");
+    private static final List<String> DEFAULT_CUBE_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest");
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
@@ -642,6 +648,28 @@ public final class EndOverhaulConfig {
         LITH_OTHER_DAMAGE = b.comment("Share of damage a Lith takes from anything but a pickaxe.").defineInRange("otherDamage", 0.2, 0.0, 1.0);
         LITH_REGROW = b.comment("In-game days before a lane whose Lith died grows a new one (it starts small and reaches full size over a day).").defineInRange("regrowDays", 5.0, 0.0, 100.0);
         LITH_VIEW = b.comment("Blocks from a player within which a lane's Lith is put down.").defineInRange("viewRange", 112, 32, 512);
+        b.pop();
+        b.comment("The Tear Frog and the Tear Cube (bestiary sphere 2): the pair at the void-tear pools; a frog that eats a small cube leaves a Void Froglight").push("tearPond");
+        POND_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 200, 1, 72000);
+        POND_RANGE = b.comment("Blocks around a player where Tear Frogs and Tear Cubes are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 48, 16, 128);
+        POND_TRIES = b.comment("Columns looked at per attempt for a void-tear pool (pools are small, so one column rarely finds one).").defineInRange("spawnTries", 8, 1, 64);
+        POND_RIM_REACH = b.comment("Blocks from a pool that a frog's landing spot on its rim may be.").defineInRange("rimReach", 3, 1, 8);
+        POND_FROG_CHANCE = b.comment("Chance per attempt that a found pool gets frogs.").defineInRange("frogChance", 0.5, 0.0, 1.0);
+        POND_FROG_CAP = b.comment("Most Tear Frogs within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("frogCap", 4, 0, 64);
+        POND_FROG_GROUP_MIN = b.comment("Fewest frogs in a spawned group.").defineInRange("frogGroupMin", 2, 1, 8);
+        POND_FROG_GROUP_MAX = b.comment("Most frogs in a spawned group.").defineInRange("frogGroupMax", 3, 1, 8);
+        POND_FROG_BIOMES = b.comment("Biomes whose pools Tear Frogs spawn at. A frog's colour follows its biome: violet in the Chorus Grove, teal in the Void Kelp Forest, pale elsewhere.")
+                .defineListAllowEmpty("frogBiomes", DEFAULT_FROG_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
+        POND_CUBE_CHANCE = b.comment("Chance per attempt that a found pool gets a Tear Cube (they're rare and alone).").defineInRange("cubeChance", 0.25, 0.0, 1.0);
+        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 2, 0, 64);
+        POND_CUBE_BIOMES = b.comment("Biomes whose pools Tear Cubes spawn on.")
+                .defineListAllowEmpty("cubeBiomes", DEFAULT_CUBE_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
+        POND_MERGE_CAP = b.comment("Largest size two touching Tear Cubes merge into (sizes are 1, 2, 4; 1 turns merging off).").defineInRange("mergeCap", 4, 1, 4);
+        POND_MERGE_COOLDOWN = b.comment("Ticks a Tear Cube waits after spawning or merging before it can merge.").defineInRange("mergeCooldown", 100, 0, 72000);
+        POND_SPLIT_COOLDOWN = b.comment("Ticks the pieces of a split Tear Cube wait before they can merge again.").defineInRange("splitCooldown", 600, 0, 72000);
+        POND_BOTTLE_CHANCE = b.comment("Chance a small Tear Cube drops a Bottle of Void Tears when killed (not when eaten).").defineInRange("bottleChance", 0.1, 0.0, 1.0);
+        POND_FIELD_BOUNCE = b.comment("Jump multiplier for a Tear Cube inside a Drift field (on top of the field's own lower gravity).").defineInRange("fieldBounce", 1.3, 1.0, 4.0);
+        POND_BREED_RANGE = b.comment("Blocks within which a Tear Frog fed Chorus Fruit looks for a mate.").defineInRange("breedRange", 8, 2, 32);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -1215,6 +1243,32 @@ public final class EndOverhaulConfig {
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
+    public static int pondInterval() { return safe(POND_INTERVAL, 200); }
+    public static int pondRange() { return safe(POND_RANGE, 48); }
+    public static int pondTries() { return safe(POND_TRIES, 8); }
+    public static int pondRimReach() { return safe(POND_RIM_REACH, 3); }
+    public static double pondFrogChance() { return safeD(POND_FROG_CHANCE, 0.5); }
+    public static int pondFrogCap() { return safe(POND_FROG_CAP, 4); }
+    public static int pondFrogGroupMin() { return safe(POND_FROG_GROUP_MIN, 2); }
+    public static int pondFrogGroupMax() { return safe(POND_FROG_GROUP_MAX, 3); }
+    public static double pondCubeChance() { return safeD(POND_CUBE_CHANCE, 0.25); }
+    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 2); }
+    public static int pondMergeCap() { return safe(POND_MERGE_CAP, 4); }
+    public static int pondMergeCooldown() { return safe(POND_MERGE_COOLDOWN, 100); }
+    public static int pondSplitCooldown() { return safe(POND_SPLIT_COOLDOWN, 600); }
+    public static double pondBottleChance() { return safeD(POND_BOTTLE_CHANCE, 0.1); }
+    public static double pondFieldBounce() { return safeD(POND_FIELD_BOUNCE, 1.3); }
+    public static int pondBreedRange() { return safe(POND_BREED_RANGE, 8); }
+    public static List<? extends String> pondFrogBiomes() { return safeList(POND_FROG_BIOMES, DEFAULT_FROG_BIOMES); }
+    public static List<? extends String> pondCubeBiomes() { return safeList(POND_CUBE_BIOMES, DEFAULT_CUBE_BIOMES); }
+
+    private static List<? extends String> safeList(ModConfigSpec.ConfigValue<List<? extends String>> v, List<String> fallback) {
+        try {
+            return v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
     public static double lithFindChance() { return safeD(LITH_FIND, 0.05); }
     public static int lithRegion() { return safe(LITH_REGION, 512); }
     public static int lithPerRegion() { return safe(LITH_PER_REGION, 3); }
