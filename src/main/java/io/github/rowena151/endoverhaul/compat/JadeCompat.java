@@ -31,13 +31,18 @@ import snownee.jade.api.config.IPluginConfig;
  */
 @WailaPlugin
 public class JadeCompat implements IWailaPlugin {
-    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal");
+    private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
+            BUD = EndOverhaul.id("shelf_crystal_bud"),
+            BLOOM = EndOverhaul.id("breathbloom");
 
     @Override
     public void register(IWailaCommonRegistration r) {
         r.registerEntityDataProvider(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityDataProvider(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockDataProvider(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockDataProvider(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
+        r.registerEntityDataProvider(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
+        r.registerBlockDataProvider(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
     }
 
     @Override
@@ -45,6 +50,15 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityComponent(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockComponent(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
+        r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
+        r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
+        r.registerEntityComponent(JadeLines.FrogInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearFrog.class);
+        r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
+        r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
@@ -153,6 +167,53 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return DRIFT;
+        }
+    }
+
+    /** A Shelf Crystal Bud: growing inside a natural Drift field, stopped outside one, or fully grown. */
+    enum BudInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.inNaturalField(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (!(a.getBlock() instanceof io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock bud)) return;
+            if (!bud.grows()) {
+                t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            if (!a.getServerData().contains("Field")) return;
+            t.add(Component.translatable(a.getServerData().getBoolean("Field") ? "jade.endoverhaul.bud.growing" : "jade.endoverhaul.bud.stopped")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BUD;
+        }
+    }
+
+    /** A Breathbloom: open for the dragon (or a Heart), shut, or spent after a Grazer ate it. All from its block state. */
+    enum BloomInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            var s = a.getBlockState();
+            if (!s.hasProperty(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN)) return;
+            String key = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.SPENT) ? "spent"
+                    : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
+                    : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
+            t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BLOOM;
         }
     }
 }

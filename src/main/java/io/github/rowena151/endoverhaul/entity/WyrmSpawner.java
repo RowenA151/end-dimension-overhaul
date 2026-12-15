@@ -47,7 +47,7 @@ public final class WyrmSpawner {
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         int cap = cap(age);
         int range = EndOverhaulConfig.wyrmRange();
-        int near = level.getEntitiesOfClass(Wyrm.class, new AABB(p.blockPosition()).inflate(range, 128, range)).size();
+        int near = level.getEntitiesOfClass(Wyrm.class, new AABB(p.blockPosition()).inflate(range, 128, range), w -> !w.isHatchling()).size(); // hatchlings are not adults
         if (near >= cap) return out;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;

@@ -9,14 +9,26 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
@@ -24,7 +36,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * each Drift Crystal, which is a point of interest saved with its chunk. A living entity inside one gets reduced gravity
  * (a transient modifier on {@code generic.gravity}, synced to players) and takes no fall damage while it drifts; leaving
  * the sphere puts it back. A Drift Crystal works only in the End and never inside a domain, where the world behaves
- * predictably. Checked every 10 ticks per entity.
+ * predictably. Checked every 10 ticks per entity; a rider gets its mount's answer (a boat's or minecart's too). Arrows and
+ * thrown items arc flatter in a field (projectileGravity), on watching clients too (Drift).
  */
 public final class DriftFields {
     private DriftFields() {}
@@ -37,8 +50,19 @@ public final class DriftFields {
         return level.getServer() instanceof net.minecraft.gametest.framework.GameTestServer;
     }
 
-    public static void register() {
+    public static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(DriftFields::onTick);
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToClient(Drift.TYPE, Drift.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player().level().getEntity(payload.entity()) instanceof DriftProjectile d && driftable((Entity) d))
+                        d.endoverhaul$setDrift(0, payload.scale());
+                })));
+        // A player who starts seeing a projectile already in a field is told too.
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
+            if (driftable(e.getTarget()) && e.getEntity() instanceof ServerPlayer p
+                    && ((DriftProjectile) e.getTarget()).endoverhaul$driftScale() != 1.0)
+                tell(p, e.getTarget(), ((DriftProjectile) e.getTarget()).endoverhaul$driftScale());
+        });
     }
 
     /** Whether a Drift Crystal at {@code pos} makes a field: in the End, outside every domain. */
@@ -77,6 +101,21 @@ public final class DriftFields {
                     return p.distSqr(pos) <= rad * rad && holdsField(level, p, st);
                 })
                 .min(java.util.Comparator.comparingDouble(p -> p.distSqr(pos)));
+    }
+
+    /**
+     * Whether a grown (natural) Drift Crystal's working field holds {@code pos}: what Shelf Crystal Buds need to grow and
+     * Suspended End Stone needs to stay up. A placed, Heart-powered crystal's field doesn't count.
+     */
+    public static boolean inNaturalField(ServerLevel level, BlockPos pos) {
+        if (!nearShelf(level, pos)) return false;
+        int r = EndOverhaulConfig.shelfRadius();
+        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
+                .map(p -> p.getPos()).anyMatch(p -> {
+                    if (!level.isLoaded(p) || p.distSqr(pos) > (double) r * r) return false;
+                    BlockState st = level.getBlockState(p);
+                    return st.is(ModShelf.DRIFT_CRYSTAL.get()) && st.getValue(DriftCrystalBlock.NATURAL) && holdsField(level, p, st);
+                });
     }
 
     /** A field's radius: a grown crystal's {@code fieldRadius}, a Heart-powered one's share of it. */
@@ -143,29 +182,105 @@ public final class DriftFields {
     }
 
     private static void onTick(EntityTickEvent.Post e) {
-        if (!(e.getEntity() instanceof LivingEntity le) || !(le.level() instanceof ServerLevel level)) return;
-        AttributeInstance g = le.getAttribute(Attributes.GRAVITY);
-        if (g == null) return;
-        AttributeModifier had = g.getModifier(MODIFIER);
+        // The bottom vehicle answers for everything riding it (a rider takes its mount's field, so stepping off
+        // mid-field drifts); a boat or minecart, which has no gravity of its own to drift, still answers for its riders.
+        Entity ent = e.getEntity();
+        if (ent.isPassenger() || !(ent.level() instanceof ServerLevel level)) return;
+        AttributeInstance g = ent instanceof LivingEntity le ? le.getAttribute(Attributes.GRAVITY) : null;
+        boolean riders = ent.isVehicle();
+        if (g == null && !riders) return;
         // Grown fields exist only in the End, Heart-powered ones only near a placed Heart: elsewhere there is nothing
         // to look for, and a modifier carried out (a player keeps its entity across dimensions) comes off at once.
-        boolean in = had != null;
-        if (in) le.resetFallDistance(); // drifting down is never a fall
-        // Every 10 ticks; every tick for something falling fast toward a field, so it can't drop through one unseen.
-        boolean due = (le.tickCount + le.getId()) % 10 == 0 || (!in && le.getDeltaMovement().y < -0.5);
-        if (!due) return;
-        if (level.dimension() != Level.END && !testServer(level) && !nearAnyHeart(level, le.blockPosition())) {
-            if (had != null) g.removeModifier(MODIFIER);
-            return;
+        boolean in = g != null ? g.getModifier(MODIFIER) != null : ridersDrift(ent);
+        if (in) {
+            ent.resetFallDistance(); // drifting down is never a fall
+            if (riders) for (Entity r : ent.getIndirectPassengers()) r.resetFallDistance();
         }
-        boolean now = fieldAt(level, le.blockPosition()).isPresent();
+        // Every 10 ticks; every tick for something falling fast toward a field, so it can't drop through one unseen.
+        boolean due = (ent.tickCount + ent.getId()) % 10 == 0 || (!in && ent.getDeltaMovement().y < -0.5);
+        if (!due) return;
+        boolean now;
+        if (level.dimension() != Level.END && !testServer(level) && !nearAnyHeart(level, ent.blockPosition())) now = false;
+        else now = fieldAt(level, ent.blockPosition()).isPresent();
+        if (g != null) setField((LivingEntity) ent, g, now);
+        if (riders)
+            for (Entity r : ent.getIndirectPassengers())
+                if (r instanceof LivingEntity rider && rider.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance rg) setField(rider, rg, now);
+    }
+
+    /** Whether any living rider of {@code vehicle} has the field's gravity on. */
+    private static boolean ridersDrift(Entity vehicle) {
+        for (Entity r : vehicle.getIndirectPassengers())
+            if (r instanceof LivingEntity rider && rider.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance rg && rg.getModifier(MODIFIER) != null)
+                return true;
+        return false;
+    }
+
+    /** Puts the field's gravity on {@code le} or takes it off. */
+    private static void setField(LivingEntity le, AttributeInstance g, boolean now) {
+        AttributeModifier had = g.getModifier(MODIFIER);
         double amount = EndOverhaulConfig.shelfGravity() - 1.0;
-        if (now && in && had.amount() == amount) return;
-        if (!now && !in) return;
+        if (now && had != null && had.amount() == amount) return;
+        if (!now && had == null) return;
         g.removeModifier(MODIFIER);
         if (now) {
             g.addTransientModifier(new AttributeModifier(MODIFIER, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             le.resetFallDistance();
         }
+    }
+
+    /** What an arrow or thrown item keeps its last field answer in (mixed into Entity). */
+    public interface DriftProjectile {
+        int endoverhaul$driftCheckedAt();
+
+        /** Its gravity's scale: 1 outside a field. On the client, as the server last said (Drift). */
+        double endoverhaul$driftScale();
+
+        void endoverhaul$setDrift(int at, double scale);
+    }
+
+    /** Server to client: the arrow or thrown item with this entity id has {@code scale} of its gravity (1: none taken off). */
+    public record Drift(int entity, float scale) implements CustomPacketPayload {
+        public static final Type<Drift> TYPE = new Type<>(EndOverhaul.id("drift_projectile"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Drift> STREAM_CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Drift::entity, ByteBufCodecs.FLOAT, Drift::scale, Drift::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private static boolean driftable(Entity e) {
+        return e instanceof AbstractArrow || e instanceof ThrowableProjectile;
+    }
+
+    private static void tell(ServerPlayer p, Entity e, double scale) {
+        if (p.connection != null && p.connection.hasChannel(Drift.TYPE)) PacketDistributor.sendToPlayer(p, new Drift(e.getId(), (float) scale));
+    }
+
+    /**
+     * An arrow's or thrown item's gravity {@code g}, scaled by {@code shelf.projectileGravityScale} inside a field, so it
+     * arcs flatter. The server looks it up at most every {@code projectileCheckTicks} per projectile, with the same cheap
+     * gates as living entities, and tells the players watching it when the answer changes, so their copy arcs the same.
+     */
+    public static double projectileGravity(Entity e, double g) {
+        if (!driftable(e)) return g;
+        DriftProjectile d = (DriftProjectile) e;
+        double scale = d.endoverhaul$driftScale();
+        if (!(e.level() instanceof ServerLevel level)) return g * scale;
+        int at = d.endoverhaul$driftCheckedAt(), t = e.tickCount;
+        if (at == Integer.MIN_VALUE || t < at || t - at >= EndOverhaulConfig.shelfProjectileCheck()) {
+            double cfg = EndOverhaulConfig.shelfProjectileGravity();
+            // Gated by pure maths first (nearShelf, nearAnyHeart) inside fieldAt.
+            double now = cfg < 1.0 && fieldAt(level, e.blockPosition()).isPresent() ? cfg : 1.0;
+            d.endoverhaul$setDrift(t, now);
+            if (now != scale) {
+                scale = now;
+                for (ServerPlayer p : level.getChunkSource().chunkMap.getPlayersWatching(e)) tell(p, e, now);
+                e.hasImpulse = true; // one resync of its path at the edge of the field, where the two copies part
+            }
+        }
+        return g * scale;
     }
 }

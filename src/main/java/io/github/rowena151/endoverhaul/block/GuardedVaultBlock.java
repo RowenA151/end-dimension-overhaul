@@ -60,7 +60,12 @@ public class GuardedVaultBlock extends CrackedVaultBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide || !state.getValue(SEALED) ? null : createTickerHelper(type, ModEnchanting.GUARDED_VAULT_ENTITY.get(), GuardedVaultBlockEntity::serverTick);
+        return level.isClientSide || !state.getValue(SEALED) ? null : createTickerHelper(type, entityType(), GuardedVaultBlockEntity::serverTick);
+    }
+
+    /** The block entity type this vault ticks. */
+    protected BlockEntityType<? extends GuardedVaultBlockEntity> entityType() {
+        return ModEnchanting.GUARDED_VAULT_ENTITY.get();
     }
 
     @Override
@@ -68,7 +73,7 @@ public class GuardedVaultBlock extends CrackedVaultBlock {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer)
                 && level.getBlockEntity(pos) instanceof GuardedVaultBlockEntity v) {
             if (v.check(sl)) {
-                int n = GuardedVaultBlockEntity.guards(sl, pos);
+                int n = v.guardCount(sl);
                 sl.playSound(null, pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1.0F, 0.7F);
                 sp.displayClientMessage(n > 1 ? Component.translatable("message.endoverhaul.guarded_vault.sealed", n)
                         : Component.translatable("message.endoverhaul.guarded_vault.sealed_one"), true);
@@ -79,6 +84,6 @@ public class GuardedVaultBlock extends CrackedVaultBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.endoverhaul.guarded_vault").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.endoverhaul." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
     }
 }

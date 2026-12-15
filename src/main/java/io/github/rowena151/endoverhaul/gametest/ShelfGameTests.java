@@ -57,7 +57,9 @@ public class ShelfGameTests {
         var crystal = ModShelf.DRIFT_CRYSTAL.get().defaultBlockState();
         BlockPos[] at = {new BlockPos(1, 1, 0), new BlockPos(2, 1, 0), new BlockPos(3, 1, 0), new BlockPos(4, 1, 0)};
         for (BlockPos p : at) h.setBlock(p, crystal);
-        h.assertTrue(DriftFields.fieldAt(l, h.absolutePos(at[0].above())).isEmpty(), "a placed crystal made a field with no Heart");
+        // Asked of the crystal itself: a field left near this plot by another batch's grown crystal must not count.
+        for (BlockPos p : at)
+            h.assertFalse(DriftFields.holdsField(l, h.absolutePos(p), l.getBlockState(h.absolutePos(p))), "a placed crystal made a field with no Heart");
         BlockPos heart = new BlockPos(0, 1, 0);
         h.setBlock(heart, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get());
         try {
@@ -104,6 +106,98 @@ public class ShelfGameTests {
             var lev = z.getEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
             h.assertTrue(lev != null && lev.getDuration() <= 100 - 20 - 15, "Weight did not wear Levitation down faster (" + (lev == null ? 0 : lev.getDuration()) + " left)");
             z.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "drift_follow", timeoutTicks = 80)
+    public static void arrowsAndThrownItemsArcFlatterAndRidersDriftInAField(GameTestHelper h) {
+        var l = h.getLevel();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        var arrowOut = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, l);
+        arrowOut.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 3, 2.5)));
+        double arrowG = arrowOut.getGravity();
+        h.assertTrue(arrowG > 0, "an arrow has no gravity");
+        // A pig ridden by a zombie, held mid-air (no AI, so it doesn't move: only drifting clears its fall distance), and
+        // a zombie in a boat, before there is any field.
+        var pig = h.spawn(EntityType.PIG, new BlockPos(1, 4, 1));
+        pig.setPersistenceRequired();
+        pig.setNoAi(true);
+        var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 4, 1));
+        zombie.setPersistenceRequired();
+        zombie.setNoAi(true);
+        h.assertTrue(zombie.startRiding(pig, true), "the zombie did not get on the pig");
+        var boat = h.spawn(EntityType.BOAT, new BlockPos(3, 1, 3));
+        var sailor = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        sailor.setPersistenceRequired();
+        sailor.setNoAi(true);
+        h.assertTrue(sailor.startRiding(boat, true), "the zombie did not get in the boat");
+        double normal = Attributes.GRAVITY.value().getDefaultValue();
+        h.setBlock(new BlockPos(2, 1, 2), ModShelf.DRIFT_CRYSTAL.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL, true));
+        double scale = EndOverhaulConfig.shelfProjectileGravity();
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, l);
+        arrow.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 3, 2.5)));
+        h.assertTrue(Math.abs(arrow.getGravity() - arrowG * scale) < 1e-9, "an arrow in the field has gravity " + arrow.getGravity() + ", not " + arrowG * scale);
+        var ball = new net.minecraft.world.entity.projectile.Snowball(EntityType.SNOWBALL, l);
+        ball.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 3, 3.5)));
+        var plain = new net.minecraft.world.entity.projectile.Snowball(EntityType.SNOWBALL, l);
+        h.assertTrue(Math.abs(ball.getGravity() - plain.getGravity() * scale) < 1e-9, "a snowball in the field has gravity " + ball.getGravity());
+        // Out of the field (as far off as the test can reach), a projectile keeps its gravity.
+        var far = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, l);
+        far.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 3 + EndOverhaulConfig.shelfRadius() + 4, 2.5)));
+        h.assertTrue(far.getGravity() == arrowG, "an arrow outside the field has gravity " + far.getGravity());
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(Math.abs(pig.getAttributeValue(Attributes.GRAVITY) - normal * EndOverhaulConfig.shelfGravity()) < 1e-6, "a ridden pig in the field has gravity " + pig.getAttributeValue(Attributes.GRAVITY));
+            h.assertTrue(Math.abs(zombie.getAttributeValue(Attributes.GRAVITY) - normal * EndOverhaulConfig.shelfGravity()) < 1e-6, "its rider has gravity " + zombie.getAttributeValue(Attributes.GRAVITY));
+            h.assertTrue(Math.abs(sailor.getAttributeValue(Attributes.GRAVITY) - normal * EndOverhaulConfig.shelfGravity()) < 1e-6, "a zombie in a boat in the field has gravity " + sailor.getAttributeValue(Attributes.GRAVITY));
+            h.assertFalse(pig.onGround(), "the pig came down; the fall distance check needs it mid-air");
+            pig.fallDistance = 30;
+            zombie.fallDistance = 30;
+        });
+        h.runAfterDelay(27, () -> {
+            h.assertTrue(pig.fallDistance == 0 && zombie.fallDistance == 0, "a drifting mount or its rider kept its fall distance");
+            h.destroyBlock(new BlockPos(2, 1, 2));
+        });
+        h.runAfterDelay(50, () -> {
+            h.assertTrue(pig.getAttributeValue(Attributes.GRAVITY) == normal && zombie.getAttributeValue(Attributes.GRAVITY) == normal, "a mount or rider stayed light after the field went");
+            h.assertTrue(sailor.getAttributeValue(Attributes.GRAVITY) == normal, "a zombie in a boat stayed light after the field went");
+            zombie.stopRiding();
+            zombie.discard();
+            pig.discard();
+            sailor.stopRiding();
+            sailor.discard();
+            boat.discard();
+            h.succeed();
+        });
+    }
+
+    /** A real arrow in flight drops far less over the same ticks inside a field than one outside it. */
+    @GameTest(template = "empty5", batch = "drift_arrow", timeoutTicks = 60)
+    public static void anArrowInFlightDropsLessInAField(GameTestHelper h) {
+        var l = h.getLevel();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(new BlockPos(2, 1, 2), ModShelf.DRIFT_CRYSTAL.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL, true));
+        int r = EndOverhaulConfig.shelfRadius();
+        // Both fly along x inside the test's walls (about 3.5 blocks in 10 ticks); the outside one far enough overhead
+        // that its whole flight is out of the field's reach. Its own batch: a neighbouring test's field would reach it.
+        var in = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, l);
+        var out = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, l);
+        net.minecraft.world.phys.Vec3 inAt = h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 3, 2.5));
+        net.minecraft.world.phys.Vec3 outAt = h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 3 + r + 8, 2.5));
+        for (var a : new net.minecraft.world.entity.projectile.Arrow[] {in, out}) {
+            a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            a.setPos(a == in ? inAt : outAt);
+            a.setDeltaMovement(0.35, 0, 0);
+            l.addFreshEntity(a);
+        }
+        h.runAfterDelay(10, () -> {
+            double dropIn = inAt.y - in.getY(), dropOut = outAt.y - out.getY();
+            h.assertTrue(in.isAlive() && out.isAlive() && in.distanceToSqr(inAt) > 4, "the arrows didn't fly (" + in.position() + ", " + out.position() + ")");
+            h.assertTrue(dropOut > 0.5, "the arrow outside the field hardly dropped: " + dropOut);
+            double scale = EndOverhaulConfig.shelfProjectileGravity();
+            h.assertTrue(dropIn < dropOut * (scale + 1.0) / 2.0, "an arrow in the field dropped " + dropIn + ", one outside " + dropOut);
+            in.discard();
+            out.discard();
             h.succeed();
         });
     }

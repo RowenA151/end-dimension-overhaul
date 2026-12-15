@@ -44,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
  * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
  * a wild one fades when no one is near; a bred, named or leashed one stays.
  */
-public class TearFrog extends Frog {
+public class TearFrog extends Frog implements software.bernie.geckolib.animatable.GeoEntity {
 
     /** The End has no sky light and frogs want light or grass to spawn; at a tear pool's rim a Tear Frog needs neither. */
     @Override
@@ -143,6 +143,54 @@ public class TearFrog extends Frog {
 
     // ---- the tears ----
 
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "tear_frog";
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
+            String a = basePose(state.isMoving());
+            return state.setAndContinue("leap".equals(a) ? io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, a)
+                    : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+    }
+
+    /** The frog's own poses (synced): leaping, croaking, its tongue out; else swimming, walking or sitting. */
+    private String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        return switch (getPose()) {
+            case LONG_JUMPING -> "leap";
+            case CROAKING -> "croak";
+            case USING_TONGUE -> "tongue";
+            default -> isInWater() || inTears() ? "swim" : moving ? "walk" : "idle";
+        };
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    protected void actuallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+    }
+
+    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 25 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
     public boolean inTears() {
         return isInFluidType(ModFluids.VOID_TEARS_TYPE.get());
     }
@@ -165,7 +213,7 @@ public class TearFrog extends Frog {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(Items.CHORUS_FRUIT);
+        return stack.is(Items.CHORUS_FRUIT) || stack.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_PODS.get());
     }
 
     @Nullable
@@ -217,5 +265,25 @@ public class TearFrog extends Frog {
         }
         getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(mate, true));
         getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(mate, false), 1.0F, 1));
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_STEP.get(), 0.15F, 1.0F);
     }
 }

@@ -57,18 +57,25 @@ public final class ModChorusWood {
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, EndOverhaul.MODID);
 
-    /** Wooden sounds and hand-opened doors, like oak's. */
-    public static final BlockSetType CHORUS_SET = BlockSetType.register(new BlockSetType("endoverhaul:chorus"));
-    public static final WoodType CHORUS_WOOD_TYPE = new WoodType("endoverhaul:chorus", CHORUS_SET);
+    /** Hand-opened doors like oak's, with bamboo's hollow knock: chorus pith is light and hollow-hearted (docs/16). */
+    public static final BlockSetType CHORUS_SET = BlockSetType.register(new BlockSetType("endoverhaul:chorus", true, true, true,
+            BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.BAMBOO_WOOD,
+            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_DOOR_CLOSE, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_DOOR_OPEN,
+            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_TRAPDOOR_OPEN,
+            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_OFF, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_ON,
+            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_BUTTON_CLICK_OFF, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_BUTTON_CLICK_ON));
+    public static final WoodType CHORUS_WOOD_TYPE = new WoodType("endoverhaul:chorus", CHORUS_SET, SoundType.BAMBOO_WOOD,
+            SoundType.BAMBOO_WOOD_HANGING_SIGN, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_FENCE_GATE_CLOSE,
+            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_FENCE_GATE_OPEN);
 
     private static BlockBehaviour.Properties like(Block vanilla, MapColor color) {
-        return BlockBehaviour.Properties.ofFullCopy(vanilla).mapColor(color);
+        return BlockBehaviour.Properties.ofFullCopy(vanilla).mapColor(color).sound(SoundType.BAMBOO_WOOD);
     }
 
     public static final DeferredBlock<ChorusPithBlock> STRIPPED_CHORUS_PITH = BLOCKS.register("stripped_chorus_pith",
             () -> new ChorusPithBlock(null, like(Blocks.STRIPPED_OAK_LOG, MapColor.TERRACOTTA_WHITE)));
     public static final DeferredBlock<ChorusPithBlock> CHORUS_PITH = BLOCKS.register("chorus_pith",
-            () -> new ChorusPithBlock(STRIPPED_CHORUS_PITH, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)
+            () -> new ChorusPithBlock(STRIPPED_CHORUS_PITH, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG).sound(SoundType.BAMBOO_WOOD)
                     .mapColor(s -> s.getValue(RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.Y ? MapColor.TERRACOTTA_WHITE : MapColor.COLOR_PURPLE)));
     public static final DeferredBlock<ChorusPithBlock> CHORUS_WOOD = BLOCKS.register("chorus_wood",
             () -> new ChorusPithBlock(null, like(Blocks.OAK_WOOD, MapColor.COLOR_PURPLE)));
@@ -87,7 +94,7 @@ public final class ModChorusWood {
     public static final DeferredBlock<TrapDoorBlock> CHORUS_TRAPDOOR = BLOCKS.register("chorus_trapdoor",
             () -> new TrapDoorBlock(CHORUS_SET, like(Blocks.OAK_TRAPDOOR, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<ButtonBlock> CHORUS_BUTTON = BLOCKS.register("chorus_button",
-            () -> new ButtonBlock(CHORUS_SET, 30, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_BUTTON)));
+            () -> new ButtonBlock(CHORUS_SET, 30, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_BUTTON).sound(SoundType.BAMBOO_WOOD)));
     public static final DeferredBlock<PressurePlateBlock> CHORUS_PRESSURE_PLATE = BLOCKS.register("chorus_pressure_plate",
             () -> new PressurePlateBlock(CHORUS_SET, like(Blocks.OAK_PRESSURE_PLATE, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<ChorusLitterBlock> CHORUS_LITTER = BLOCKS.register("chorus_litter",

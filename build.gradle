@@ -166,6 +166,27 @@ dependencies {
     // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"
+    // -PwithAileron: Aileron in the dev runs, to check the Dragonwing Elytra with its flight, enchantments and campfire launch.
+    if (project.hasProperty('withAileron')) localRuntime "maven.modrinth:aileron:1.21.1-neoforge-1.1.4"
+    // Curios and Accessories (optional): charm slots for the Draconic Compass and Amethyst Spyglass, Elytra Slot's back slot.
+    compileOnly "maven.modrinth:curios:9.6.1+1.21.1"
+    compileOnly "maven.modrinth:accessories:1.1.0-beta.54+1.21.1"
+    compileOnly "maven.modrinth:elytra-slot:9.0.2+1.21.1"
+    if (project.hasProperty('withCurios')) {
+        localRuntime "maven.modrinth:curios:9.6.1+1.21.1"
+        localRuntime "maven.modrinth:elytra-slot:9.0.2+1.21.1"
+        // Caelus shares its version number with its Forge build, so its NeoForge file is named by Modrinth version id.
+        localRuntime "maven.modrinth:caelus:KsfI4QsR"
+    }
+    // -PwithFD: Farmer's Delight in the dev runs, to check the cutting-board recipes load.
+    if (project.hasProperty('withFD')) localRuntime "maven.modrinth:farmers-delight:1.21.1-1.3.4"
+    // -PwithCreate: Create in the dev runs, to check its processing recipes load.
+    if (project.hasProperty('withCreate')) localRuntime "maven.modrinth:create:6.0.10+mc1.21.1"
+    // -PwithQuark: Quark (and its Zeta) in the dev runs, to check the two coexist in the End.
+    if (project.hasProperty('withQuark')) {
+        localRuntime "maven.modrinth:quark:4.1-490"
+        localRuntime "maven.modrinth:zeta:1.1-41"
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

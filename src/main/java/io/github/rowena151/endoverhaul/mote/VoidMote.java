@@ -55,6 +55,11 @@ public class VoidMote extends AmbientCreature {
         return released;
     }
 
+    /** Inside an island (End caves): under the top of its column with a roof close overhead; not on, over or under the island. */
+    public static boolean inCave(Level level, BlockPos pos) {
+        return io.github.rowena151.endoverhaul.crawler.SeamCrawlerSpawner.underRoof(level, pos, EndOverhaulConfig.crawlerSpawnDepth());
+    }
+
     /** Open air a mote may sit in: no collision at the block. */
     public static boolean openAt(Level level, BlockPos pos) {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
@@ -99,7 +104,10 @@ public class VoidMote extends AmbientCreature {
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
             double r = EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
-            if (openAt(level(), BlockPos.containing(next))) target = next;
+            // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.
+            BlockPos at = BlockPos.containing(next);
+            boolean cave = !inCave(level(), home) && inCave(level(), at);
+            if (openAt(level(), at) && !cave) target = next;
             else if (target == null) target = position();
         }
         Vec3 to = target.subtract(position());
@@ -151,6 +159,16 @@ public class VoidMote extends AmbientCreature {
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return null;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_AMBIENT.get(); // a faint chime: it fades in with its sound, out the same way
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.VOID_MOTE_DEATH.get();
     }
 }

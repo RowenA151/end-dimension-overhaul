@@ -1,12 +1,21 @@
 package io.github.rowena151.endoverhaul.shellless;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lith.Lith;
+import io.github.rowena151.endoverhaul.lith.LithLanes;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -17,13 +26,32 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A Shellless Shulker (bestiary sphere 3): what a shulker becomes when the space around it stops having a reliable inside
  * and outside. Only the soft body is left, so it walks and leaps instead of waiting, bites instead of firing, and has no
  * levitation bullet. Never spawned naturally; a shulker sheds into one.
+ *
+ * <p>A Lith's pits make a shell of sorts: one that comes within {@code shellless.lithRange} of a Lith with a free pit
+ * makes for it, and on touching it lodges in the pit and rides there (held to the pit each tick, not a passenger, so
+ * the Lith's two seats stay for players). Only a docked Lith is sought, and it hops only where it lands on the Lith or
+ * on ground. Lodged, it takes {@code lodgedDamageTaken} of any damage (none from being in a wall) and bites whatever it
+ * hunts within reach of the pit; it holds on while a brought-down Lith limps to shore, leaves when the Lith crumbles or
+ * dies (put ashore with the riders) or when hurt {@code lodgedLeaveDamage} in all, hopping out, over the void or not,
+ * and then waits {@code relodgeCooldown} before making for a Lith again.
  */
 public class ShelllessShulker extends Monster {
+    /** Sunk this far into the Lith's back. */
+    private static final double SINK = 0.25;
+    /** Ticks it keeps its pit while its Lith isn't there (taken away with the chunk, put back by LithManager). */
+    private static final int LITH_GRACE = 100;
+
+    private int lodgedLane = -1, pit = -1, lithMissing;
+    /** Ticks before it makes for a Lith again: set on leaving a pit (relodgeCooldown) and on giving up a seek. */
+    private int relodgeCooldown;
+    private float pitHurt;
     public ShelllessShulker(EntityType<? extends ShelllessShulker> type, Level level) {
         super(type, level);
         this.xpReward = 5;
@@ -40,6 +68,8 @@ public class ShelllessShulker extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new LodgedBiteGoal());
+        goalSelector.addGoal(1, new SeekLithGoal());
         goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F));
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25, false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
@@ -52,22 +82,329 @@ public class ShelllessShulker extends Monster {
     /** A body this low bites up and down too: after a leap it often lands on, or under, what it hunts. */
     @Override
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
-        return super.getAttackBoundingBox().inflate(0.0, 0.6, 0.0);
+        double reach = lodged() ? EndOverhaulConfig.shelllessLodgedReach() : 0.0;
+        return super.getAttackBoundingBox().inflate(reach, 0.6, reach);
+    }
+
+    // ---- lodged in a Lith's pit ----
+
+    public boolean lodged() {
+        return pit >= 0;
+    }
+
+    /** The lane of the Lith it is lodged in, or -1. */
+    public int lodgedLane() {
+        return lodgedLane;
+    }
+
+    public int pit() {
+        return pit;
+    }
+
+    /** The Lith it is lodged in, if that Lith is here now. */
+    @Nullable
+    public Lith lodgedIn() {
+        if (!lodged() || !(level() instanceof ServerLevel sl)) return null;
+        LithLanes.Lane lane = LithLanes.get(sl).lane(lodgedLane);
+        if (lane == null || lane.entity == null) return null;
+        return sl.getEntity(lane.entity) instanceof Lith l && !l.isRemoved() ? l : null;
+    }
+
+    /** A free pit on {@code lith} (one Shellless each, up to {@code lithPits}), or -1. */
+    public static int freePit(Lith lith, @Nullable ShelllessShulker except) {
+        int n = Lith.pitCount();
+        if (n == 0 || !lith.isAlive() || lith.limping()) return -1;
+        var lodgers = lith.level().getEntitiesOfClass(ShelllessShulker.class, lith.getBoundingBox().inflate(3.0),
+                s -> s != except && s.lodged() && s.lodgedLane == lith.laneId());
+        for (int i = 0; i < n; i++) {
+            int fi = i;
+            if (lodgers.stream().noneMatch(s -> s.pit == fi)) return i;
+        }
+        return -1;
+    }
+
+    /** Crawls into pit {@code i} of {@code lith}. */
+    public void lodge(Lith lith, int i) {
+        lodgedLane = lith.laneId();
+        pit = i;
+        pitHurt = 0;
+        lithMissing = 0;
+        getNavigation().stop();
+        setNoGravity(true);
+        holdTo(lith);
+        playSound(net.minecraft.sounds.SoundEvents.SHULKER_CLOSE, 1.0F, 1.2F);
+    }
+
+    /** Leaves its pit; {@code hop}: jumps out of it, away from the Lith. */
+    public void leavePit(boolean hop) {
+        if (!lodged()) return;
+        Lith lith = lodgedIn();
+        lodgedLane = -1;
+        pit = -1;
+        pitHurt = 0;
+        relodgeCooldown = Math.max(relodgeCooldown, EndOverhaulConfig.shelllessRelodgeCooldown());
+        setNoGravity(false);
+        if (hop) {
+            Vec3 out = lith == null ? Vec3.ZERO : position().subtract(lith.position()).multiply(1, 0, 1);
+            out = out.lengthSqr() < 1.0E-4 ? new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5) : out;
+            out = out.normalize().scale(0.3);
+            setDeltaMovement(out.x, 0.4, out.z);
+            hasImpulse = true;
+        }
+        playSound(net.minecraft.sounds.SoundEvents.SHULKER_OPEN, 1.0F, 1.2F);
+    }
+
+    /** Lith.tick: held to its pit once the Lith has moved this tick, so it never lags a tick behind. */
+    public void followLith(Lith lith) {
+        if (lodged() && lodgedLane == lith.laneId() && !lith.isDeadOrDying()) holdTo(lith);
+    }
+
+    /** Puts it on the nearer shore of the lane it lodged on, or drops it where it is if that lane is gone. */
+    private void leaveForShore() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        LithLanes.Lane lane = LithLanes.get(sl).lane(lodgedLane);
+        leavePit(false);
+        if (lane == null) return;
+        Vec3 shore = Lith.shoreNearer(lane, position(), sl.getGameTime());
+        teleportTo(shore.x, shore.y, shore.z);
+        resetFallDistance();
+    }
+
+    private void holdTo(Lith lith) {
+        Vec3 p = lith.pitPosition(pit, SINK);
+        setPos(p.x, p.y, p.z);
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+        setOnGround(true);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level() instanceof ServerLevel)) return;
+        if (relodgeCooldown > 0) relodgeCooldown--;
+        if (!lodged()) return;
+        Lith lith = lodgedIn();
+        // A limping Lith carries it on to shore (holding on beats the void); a dying one puts it ashore (setAshore),
+        // and this is only the fallback for one that went without doing so.
+        if (lith != null && lith.isDeadOrDying()) {
+            leaveForShore();
+            return;
+        }
+        if (lith == null) {
+            // Its Lith was taken away with its chunk; LithManager puts one back on the lane while players are near.
+            if (++lithMissing > LITH_GRACE) leaveForShore();
+            return;
+        }
+        lithMissing = 0;
+        holdTo(lith);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        // Sunk into the Lith's back, it is always "in a wall": that never hurts it there.
+        if (lodged() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
+        boolean shelled = lodged() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (shelled) amount *= (float) EndOverhaulConfig.shelllessLodgedDamage();
+        boolean hit = super.hurt(source, amount);
+        if (hit && shelled && !level().isClientSide) {
+            pitHurt += amount;
+            if (pitHurt >= EndOverhaulConfig.shelllessLodgedLeave() && isAlive()) leavePit(true);
+        }
+        return hit;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (lodged()) {
+            tag.putInt("LithLane", lodgedLane);
+            tag.putInt("LithPit", pit);
+            tag.putFloat("PitHurt", pitHurt);
+        }
+        if (relodgeCooldown > 0) tag.putInt("RelodgeCooldown", relodgeCooldown);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("LithPit")) {
+            lodgedLane = tag.getInt("LithLane");
+            pit = tag.getInt("LithPit");
+            pitHurt = tag.getFloat("PitHurt");
+        }
+        relodgeCooldown = tag.getInt("RelodgeCooldown");
+    }
+
+    /** Whether it would bite {@code t} (players in creative or spectator are left alone, as by its other goals). */
+    private static boolean biteable(@Nullable LivingEntity t) {
+        if (t == null || !t.isAlive()) return false;
+        return !(t instanceof Player p) || !p.isSpectator() && !p.getAbilities().instabuild;
+    }
+
+    /** Lodged: stays in its pit and bites what it hunts once it is in reach, like a shulker that can't shoot. */
+    private final class LodgedBiteGoal extends Goal {
+        private int cooldown;
+
+        LodgedBiteGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return lodged();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (cooldown > 0) cooldown--;
+            LivingEntity t = getTarget();
+            if (!biteable(t)) return;
+            getLookControl().setLookAt(t, 30.0F, 30.0F);
+            if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t)) {
+                swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                doHurtTarget(t);
+                cooldown = 20;
+            }
+        }
+    }
+
+    /** Whether {@code lith} is docked at an end, beside its shore: the only time it is worth making for. */
+    private static boolean docked(Lith lith) {
+        if (!(lith.level() instanceof ServerLevel sl)) return false;
+        LithLanes.Lane lane = LithLanes.get(sl).lane(lith.laneId());
+        return lane != null && !lane.dying && Lith.state(lane, sl.getGameTime()).dock() != io.github.rowena151.endoverhaul.lith.LithPath.Dock.NONE;
+    }
+
+    /**
+     * Where a hop of velocity {@code v} from here comes down (simulated the way a mob falls through air), and whether
+     * that is on {@code lith}'s back or over solid ground within 3 blocks: it never hops off a shore into the void.
+     */
+    private boolean safeHop(Lith lith, Vec3 v) {
+        Vec3 p = position();
+        double vx = v.x, vy = v.y, vz = v.z, g = getGravity(), top = Math.max(p.y, lith.getBoundingBox().maxY);
+        for (int t = 0; t < 40; t++) {
+            p = p.add(vx, vy, vz);
+            vy = (vy - g) * 0.98;
+            vx *= 0.91;
+            vz *= 0.91;
+            if (vy < 0 && p.y <= top) break;
+        }
+        AABB back = lith.getBoundingBox().inflate(0.3, 0, 0.3);
+        if (p.x >= back.minX && p.x <= back.maxX && p.z >= back.minZ && p.z <= back.maxZ) return true;
+        net.minecraft.core.BlockPos.MutableBlockPos q = net.minecraft.core.BlockPos.containing(p.x, Math.max(p.y, position().y) + 0.5, p.z).mutable();
+        for (int i = 0; i < 4 + (int) Math.ceil(Math.abs(p.y - position().y)); i++, q.move(0, -1, 0))
+            if (!level().getBlockState(q).getCollisionShape(level(), q).isEmpty()) return true;
+        return false;
+    }
+
+    /** Makes for a docked Lith with a free pit nearby: walks to it, hops the last few blocks, and lodges on touching it. */
+    private final class SeekLithGoal extends Goal {
+        @Nullable
+        private Lith lith;
+        private int ticks, free = -1;
+
+        SeekLithGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (lodged() || relodgeCooldown > 0) return false;
+            double range = EndOverhaulConfig.shelllessLithRange();
+            if (range <= 0 || Lith.pitCount() == 0 || (tickCount + getId()) % 20 != 0) return false;
+            Lith best = null;
+            double bestD = range * range;
+            int bestPit = -1;
+            for (Lith l : level().getEntitiesOfClass(Lith.class, getBoundingBox().inflate(range))) {
+                double d = l.distanceToSqr(ShelllessShulker.this);
+                if (d > bestD || !docked(l)) continue; // out over the void it can't be reached
+                int p = freePit(l, ShelllessShulker.this);
+                if (p >= 0) {
+                    best = l;
+                    bestD = d;
+                    bestPit = p;
+                }
+            }
+            lith = best;
+            free = bestPit;
+            return best != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            double range = EndOverhaulConfig.shelllessLithRange() * 1.5;
+            return !lodged() && lith != null && lith.isAlive() && free >= 0 && ticks < 300 && docked(lith)
+                    && lith.distanceToSqr(ShelllessShulker.this) < range * range;
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+        }
+
+        @Override
+        public void stop() {
+            if (!lodged()) relodgeCooldown = Math.max(relodgeCooldown, 100);
+            lith = null;
+            free = -1;
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            ticks++;
+            if (lith == null) return;
+            // Touching it: crawls into the pit, if that is still free.
+            AABB box = getBoundingBox().inflate(0.3);
+            if (box.intersects(lith.getBoundingBox())) {
+                free = freePit(lith, ShelllessShulker.this);
+                if (free >= 0) lodge(lith, free);
+                return;
+            }
+            if (ticks % 10 == 0) free = freePit(lith, ShelllessShulker.this); // taken meanwhile: gives up
+            if (free < 0) return;
+            Vec3 to = lith.pitPosition(free, SINK);
+            getLookControl().setLookAt(to.x, to.y, to.z);
+            Vec3 d = to.subtract(position());
+            double flat = Math.sqrt(d.x * d.x + d.z * d.z);
+            if (onGround() && flat < 4.0 && ticks % 10 == 0) {
+                // The last few blocks in a hop, the way it leaps at prey; never one that comes down in the void.
+                Vec3 h = new Vec3(d.x, 0, d.z).normalize().scale(Math.min(0.5, 0.15 + flat * 0.1));
+                Vec3 v = new Vec3(h.x, 0.35 + Math.max(0.0, Math.min(d.y, 2.0)) * 0.12, h.z);
+                if (safeHop(lith, v)) {
+                    setDeltaMovement(v);
+                    hasImpulse = true;
+                    return;
+                }
+            }
+            if (ticks % 10 == 1) getNavigation().moveTo(to.x, to.y, to.z, 1.1);
+        }
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SHULKER_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SHULKER_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SHULKER_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_DEATH.get();
     }
 
     @Override

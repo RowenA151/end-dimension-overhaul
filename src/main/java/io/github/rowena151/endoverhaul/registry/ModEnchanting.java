@@ -43,6 +43,10 @@ public final class ModEnchanting {
                     .noLootTable().sound(SoundType.VAULT).noOcclusion()
                     .lightLevel(s -> s.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED) ? 0 : 6)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> GUARDED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(GUARDED_VAULT);
+    /** A Domain City's top vault: the best table, a guaranteed Void Enchantment, and the Custodian's (for now the shulkers') to keep. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.TopVaultBlock> TOP_VAULT = BLOCKS.register("top_vault",
+            () -> new io.github.rowena151.endoverhaul.block.TopVaultBlock(BlockBehaviour.Properties.ofFullCopy(GUARDED_VAULT.get())));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TOP_VAULT_ITEM = ITEMS.registerSimpleBlockItem(TOP_VAULT);
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.VoidAltarBlock> VOID_ALTAR = BLOCKS.register("void_altar",
             () -> new io.github.rowena151.endoverhaul.block.VoidAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
@@ -56,6 +60,8 @@ public final class ModEnchanting {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity>> GUARDED_VAULT_ENTITY =
             BLOCK_ENTITIES.register("guarded_vault", () -> BlockEntityType.Builder.of(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity::new, GUARDED_VAULT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.rowena151.endoverhaul.block.TopVaultBlockEntity>> TOP_VAULT_ENTITY =
+            BLOCK_ENTITIES.register("top_vault", () -> BlockEntityType.Builder.of(io.github.rowena151.endoverhaul.block.TopVaultBlockEntity::new, TOP_VAULT.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity>> VOID_ALTAR_ENTITY =
             BLOCK_ENTITIES.register("void_altar", () -> BlockEntityType.Builder.of(io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity::new, VOID_ALTAR.get()).build(null));
 

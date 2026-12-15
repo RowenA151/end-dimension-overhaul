@@ -34,7 +34,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * What a cluster's dragon leaves when it dies: its Heart, its Head, two Wing Membranes, a pile of Dragon Scales and its
- * XP on the perch; the Roost's air collapsing into a breath storm; and the Eyrie Vault under the perch, sealed while the
+ * XP on the perch; the Roost's air collapsing into a breath storm (bottleable clouds and, for its duration, a violet
+ * fog inside it); and the Eyrie Vault under the perch, sealed while the
  * dragon lived, opening (once per player, vanilla rules) for a Dragon Scale.
  */
 public final class EyrieRewards {
@@ -88,7 +89,9 @@ public final class EyrieRewards {
             int days = (int) Math.min(Integer.MAX_VALUE, Math.max(0, domainAge) / 24000L);
             int clouds = Math.min(EndOverhaulConfig.breathStormCloudsMax(),
                     EndOverhaulConfig.breathStormClouds() + days * EndOverhaulConfig.breathStormCloudsPerDay());
-            Breath.storm(end, floor, clouds, EndOverhaulConfig.breathStormDuration());
+            // no clouds settled (the Eyrie's ground unloaded or gone), no fog: the fog is the clouds'
+            if (Breath.storm(end, floor, clouds, EndOverhaulConfig.breathStormDuration()) > 0)
+                io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(end, floor, days);
         }
         return loot;
     }

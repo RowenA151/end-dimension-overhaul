@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "endoverhaul:domain_coral_fan"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:coral_dust"
+  }
+}

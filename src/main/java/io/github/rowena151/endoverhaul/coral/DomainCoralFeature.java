@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModCoral;
 import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -61,8 +62,47 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
                 if (!l.nearestCluster(bx, bz).inDomain(bx, bz)) continue;
                 level.setBlock(at, coral, Block.UPDATE_CLIENTS);
                 placed++;
+                if (r.nextDouble() < EndOverhaulConfig.coralFanGenChance()) fanBeside(level, at, r, l, e);
             }
+            if (placed > 0) wallFans(level, px, pz, r, l, e);
         }
         return placed > 0;
+    }
+
+    /** A floor fan in a free spot beside {@code at}, on End Stone, inside this chunk and the domain. */
+    private static void fanBeside(WorldGenLevel level, BlockPos at, RandomSource r, ClusterLattice l, int e) {
+        Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+        BlockPos q = at.relative(d);
+        if (!sameChunk(q, at) || !inDomain(l, e, q)) return;
+        if (level.getBlockState(q).isAir() && DomainCoralBlock.ground(level.getBlockState(q.below())))
+            level.setBlock(q, ModCoral.DOMAIN_CORAL_FAN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Wall fans on bare End Stone sides near the patch centre: the first air block beside a sturdy End Stone face. */
+    private static void wallFans(WorldGenLevel level, int px, int pz, RandomSource r, ClusterLattice l, int e) {
+        BlockState wall = ModCoral.DOMAIN_CORAL_WALL_FAN.get().defaultBlockState();
+        BlockPos centre = new BlockPos(px, 0, pz);
+        for (int i = 0; i < EndOverhaulConfig.coralWallFanTries(); i++) {
+            int x = px + r.nextInt(7) - 3, z = pz + r.nextInt(7) - 3;
+            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            BlockPos at = new BlockPos(x, top - 1 - r.nextInt(4), z);
+            if (!sameChunk(at, centre) || !level.getBlockState(at).isAir() || !inDomain(l, e, at)) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockState s = wall.setValue(DomainCoralWallFanBlock.FACING, d);
+                if (sameChunk(at.relative(d.getOpposite()), centre) && s.canSurvive(level, at)) {
+                    level.setBlock(at, s, Block.UPDATE_CLIENTS);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean sameChunk(BlockPos a, BlockPos b) {
+        return a.getX() >> 4 == b.getX() >> 4 && a.getZ() >> 4 == b.getZ() >> 4;
+    }
+
+    private static boolean inDomain(ClusterLattice l, int e, BlockPos p) {
+        double bx = (p.getX() + 0.5) / e, bz = (p.getZ() + 0.5) / e;
+        return l.nearestCluster(bx, bz).inDomain(bx, bz);
     }
 }

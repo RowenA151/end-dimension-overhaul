@@ -1,0 +1,61 @@
+package io.github.rowena151.endoverhaul.sound;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/** Every registered sound has a sounds.json entry, every subtitle a lang line, every mod sound file exists. */
+class SoundAssetsTest {
+    private static final Path ROOT = root(), ASSETS = ROOT.resolve("src/main/resources/assets/endoverhaul");
+
+    /** Tests run in a run folder under the project: walk up to it. */
+    private static Path root() {
+        Path p = Path.of("").toAbsolutePath();
+        while (p != null && !Files.isRegularFile(p.resolve("build.gradle"))) p = p.getParent();
+        if (p == null) throw new IllegalStateException("no build.gradle above " + Path.of("").toAbsolutePath());
+        return p;
+    }
+
+    private static JsonObject json(String file) throws IOException {
+        return JsonParser.parseString(Files.readString(ASSETS.resolve(file))).getAsJsonObject();
+    }
+
+    @Test
+    void everySoundIsDefinedAndSubtitled() throws IOException {
+        JsonObject sounds = json("sounds.json"), lang = json("lang/en_us.json");
+        List<String> bad = new ArrayList<>();
+        String src = Files.readString(ROOT.resolve("src/main/java/io/github/rowena151/endoverhaul/registry/ModSounds.java"));
+        Matcher m = Pattern.compile("reg\\(\"([a-z0-9_.]+)\"\\)").matcher(src);
+        int registered = 0;
+        while (m.find()) {
+            registered++;
+            if (!sounds.has(m.group(1))) bad.add("not in sounds.json: " + m.group(1));
+        }
+        assertTrue(registered > 50, "found only " + registered + " registered sounds");
+        for (Map.Entry<String, JsonElement> e : sounds.entrySet()) {
+            JsonObject def = e.getValue().getAsJsonObject();
+            if (def.has("subtitle") && !lang.has(def.get("subtitle").getAsString())) bad.add("no lang line: " + def.get("subtitle").getAsString());
+            for (JsonElement s : def.getAsJsonArray("sounds")) {
+                if (!s.isJsonObject()) continue;
+                JsonObject o = s.getAsJsonObject();
+                String name = o.get("name").getAsString();
+                boolean event = o.has("type") && o.get("type").getAsString().equals("event");
+                if (event || !name.startsWith("endoverhaul:")) continue;
+                Path file = ASSETS.resolve("sounds").resolve(name.substring("endoverhaul:".length()) + ".ogg");
+                if (!Files.isRegularFile(file)) bad.add("missing file: " + file);
+            }
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+}
