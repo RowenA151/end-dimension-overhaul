@@ -193,4 +193,18 @@ public class LootGameTests {
         h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
         h.succeed();
     }
+
+    @GameTest(template = "empty5")
+    public static void aShallowTearPoolIsOnlyWet(GameTestHelper h) {
+        var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
+        h.setBlock(new BlockPos(1, 1, 1), net.minecraft.world.level.block.Blocks.PURPUR_BLOCK);
+        h.setBlock(new BlockPos(1, 2, 1), tears);
+        h.setBlock(new BlockPos(3, 1, 3), tears);
+        h.setBlock(new BlockPos(3, 2, 3), tears);
+        var level = h.getLevel();
+        h.assertTrue(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.shallow(level, h.absolutePos(new BlockPos(1, 2, 1))), "tears on purpur aren't a shallow pool");
+        h.assertFalse(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.shallow(level, h.absolutePos(new BlockPos(3, 2, 3))), "tears over tears count as shallow");
+        h.assertFalse(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.shallow(level, h.absolutePos(new BlockPos(3, 1, 3).above(3))), "air over air counts as shallow");
+        h.succeed();
+    }
 }

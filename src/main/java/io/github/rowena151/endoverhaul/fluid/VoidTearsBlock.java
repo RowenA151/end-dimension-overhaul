@@ -12,7 +12,8 @@ import net.minecraft.world.level.material.FlowingFluid;
 
 /**
  * Void tears: the ocean under the End's islands. Falling in carries a player to the Overworld at End ÷ 8,
- * arriving on the surface. The scaled landing, often far from home, is the cost of the fall.
+ * arriving on the surface. The scaled landing, often far from home, is the cost of the fall. A shallow pool
+ * (one block of tears on solid ground, like a Decaying City's floor seep) is only wet: there is nothing to fall into.
  */
 public class VoidTearsBlock extends LiquidBlock {
     public VoidTearsBlock(FlowingFluid fluid, Properties props) {
@@ -26,9 +27,17 @@ public class VoidTearsBlock extends LiquidBlock {
         // A Void Drifter is the one mount the tears let a rider keep: neither it nor its riders are carried home.
         // (A grown large one: a rider on a small one sits under the surface. A mount riding a Drifter counts too.)
         if (io.github.rowena151.endoverhaul.entity.VoidDrifter.carries(entity.getRootVehicle())) return;
+        if (shallow(level, pos)) return;
         if (entity instanceof ServerPlayer player) carryHome((ServerLevel) level, player);
         // Any other mount in the tears carries its riders in with it, even when their own feet are above the surface.
         else for (Entity rider : entity.getIndirectPassengers()) if (rider instanceof ServerPlayer p) carryHome((ServerLevel) level, p);
+    }
+
+    /** Whether the tears at {@code pos} are a shallow pool: solid ground right under them, not more tears or open void. */
+    public static boolean shallow(Level level, BlockPos pos) {
+        BlockPos below = pos.below();
+        BlockState under = level.getBlockState(below);
+        return under.getFluidState().isEmpty() && under.isCollisionShapeFullBlock(level, below);
     }
 
     /** A rider is thrown clear and carried home like anyone else (a ridden Void Drifter is the exception). */
