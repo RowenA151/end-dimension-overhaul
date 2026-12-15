@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "item": "endoverhaul:chorus_bale"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "endoverhaul:chorus_planks"
+  }
+}

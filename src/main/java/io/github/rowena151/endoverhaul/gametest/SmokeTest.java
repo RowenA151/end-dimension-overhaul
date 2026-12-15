@@ -1622,6 +1622,42 @@ public final class SmokeTest {
             }
             require(plants >= 1, "no grown Stabilised Chorus in the 81 chunks around the Eyrie");
         }));
+        add.accept(new Check("A large amethyst-cored chorus tree stands in the living domain's Chorus Grove: a Chorus Pith trunk round an amethyst geode", () -> {
+            var gc = l.cluster(0, 0);
+            int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
+            var pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
+            int looked = 0;
+            BlockPos found = null;
+            // Only chunks the seed's roll gives a tree, nearest the Eyrie first (the coral check has loaded most of them).
+            search:
+            for (int ring = 0; ring <= 8; ring++)
+                for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
+                    int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
+                    if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.holdsTree(l.seed(), l, ccx, ccz)) continue;
+                    if (looked++ >= 8) break search;
+                    var ch = end.getChunk(ccx, ccz);
+                    // A tree's centre is 4 to 11 blocks into its chunk; its geode's cluster sits two above the base.
+                    for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
+                        int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                        for (int y = top; y > top - 48 && y > end.getMinBuildHeight(); y--) {
+                            var at = new BlockPos(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
+                            if (!ch.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER)) continue;
+                            boolean sealed = ch.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK), budding = false;
+                            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                                sealed &= end.getBlockState(at.relative(d, 2)).is(pith);
+                                budding |= end.getBlockState(at.relative(d)).is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
+                            }
+                            if (!sealed) continue;
+                            require(budding, "the chorus tree at " + at + " has no Budding Amethyst beside its geode's cluster");
+                            found = at;
+                            break search;
+                        }
+                    }
+                }
+            require(found != null, "no large chorus tree in the first " + looked + " tree chunks round the Eyrie");
+            EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
+        }));
         add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
             var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
