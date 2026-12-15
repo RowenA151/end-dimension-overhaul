@@ -38,6 +38,11 @@ public final class ModEnchanting {
             () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0F, 3600000.0F)
                     .noLootTable().sound(SoundType.VAULT).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRACKED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_VAULT);
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.GuardedVaultBlock> GUARDED_VAULT = BLOCKS.register("guarded_vault",
+            () -> new io.github.rowena151.endoverhaul.block.GuardedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0F, 3600000.0F)
+                    .noLootTable().sound(SoundType.VAULT).noOcclusion()
+                    .lightLevel(s -> s.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED) ? 0 : 6)));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> GUARDED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(GUARDED_VAULT);
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.VoidAltarBlock> VOID_ALTAR = BLOCKS.register("void_altar",
             () -> new io.github.rowena151.endoverhaul.block.VoidAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
@@ -48,6 +53,9 @@ public final class ModEnchanting {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrackedVaultBlockEntity>> CRACKED_VAULT_ENTITY =
             BLOCK_ENTITIES.register("cracked_vault", () -> BlockEntityType.Builder.of(CrackedVaultBlockEntity::new, CRACKED_VAULT.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity>> GUARDED_VAULT_ENTITY =
+            BLOCK_ENTITIES.register("guarded_vault", () -> BlockEntityType.Builder.of(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity::new, GUARDED_VAULT.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity>> VOID_ALTAR_ENTITY =
             BLOCK_ENTITIES.register("void_altar", () -> BlockEntityType.Builder.of(io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity::new, VOID_ALTAR.get()).build(null));
 

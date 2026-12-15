@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,sealed=true": {
+      "model": "endoverhaul:block/guarded_vault_sealed"
+    },
+    "facing=north,sealed=false": {
+      "model": "endoverhaul:block/guarded_vault"
+    },
+    "facing=east,sealed=true": {
+      "model": "endoverhaul:block/guarded_vault_sealed",
+      "y": 90
+    },
+    "facing=east,sealed=false": {
+      "model": "endoverhaul:block/guarded_vault",
+      "y": 90
+    },
+    "facing=south,sealed=true": {
+      "model": "endoverhaul:block/guarded_vault_sealed",
+      "y": 180
+    },
+    "facing=south,sealed=false": {
+      "model": "endoverhaul:block/guarded_vault",
+      "y": 180
+    },
+    "facing=west,sealed=true": {
+      "model": "endoverhaul:block/guarded_vault_sealed",
+      "y": 270
+    },
+    "facing=west,sealed=false": {
+      "model": "endoverhaul:block/guarded_vault",
+      "y": 270
+    }
+  }
+}

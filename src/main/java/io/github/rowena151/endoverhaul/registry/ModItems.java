@@ -88,6 +88,7 @@ public final class ModItems {
             }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
+                e.accept(ModEnchanting.GUARDED_VAULT_ITEM.get());
                 e.accept(ModEnchanting.VOID_ALTAR_ITEM.get());
                 e.accept(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY_ITEM.get());
             }

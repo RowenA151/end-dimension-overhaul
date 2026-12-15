@@ -93,6 +93,44 @@ public class LootGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty5", batch = "guarded_vault")
+    public static void aGuardedVaultOpensWhenItsGuardsAreDead(GameTestHelper h) {
+        var l = h.getLevel();
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEnchanting.GUARDED_VAULT.get());
+        var abs = h.absolutePos(at);
+        // Only our own guard: shulkers left by other tests on the grid must not keep this vault shut.
+        for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guardArea(abs),
+                io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity::isGuard)) e.discard();
+        var shulker = h.spawn(net.minecraft.world.entity.EntityType.SHULKER, new BlockPos(0, 1, 0));
+        shulker.setPersistenceRequired();
+        @SuppressWarnings("removal") var p = h.makeMockServerPlayerInLevel();
+        try {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs), net.minecraft.core.Direction.UP, abs, false);
+            h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(l, abs) == 1, "the vault does not see exactly its one guard");
+            l.getBlockState(abs).useWithoutItem(l, p, hit);
+            AABB around = new AABB(abs).inflate(3);
+            h.assertTrue(l.getEntitiesOfClass(ItemEntity.class, around).isEmpty(), "a Guarded Vault opened while its guard lived");
+            h.assertTrue(l.getBlockState(abs).getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the vault unsealed with a guard alive");
+            shulker.kill();
+            for (var e : l.getEntitiesOfClass(ItemEntity.class, around)) e.discard(); // the guard's own drops
+            l.getBlockState(abs).useWithoutItem(l, p, hit);
+            int first = l.getEntitiesOfClass(ItemEntity.class, around).size();
+            h.assertTrue(!l.getBlockState(abs).getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the chains held with the guard dead");
+            h.assertTrue(first > 0, "the opened vault gave nothing");
+            l.getBlockState(abs).useWithoutItem(l, p, hit);
+            h.assertTrue(l.getEntitiesOfClass(ItemEntity.class, around).size() == first, "it opened twice for one player");
+            // A decaying city cracks it, and who looted it stays looted.
+            io.github.rowena151.endoverhaul.city.CityRuntimeDecay.crackVault(l, abs, l.getBlockState(abs));
+            h.assertTrue(l.getBlockEntity(abs) instanceof CrackedVaultBlockEntity c && !(c instanceof io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity)
+                    && c.hasOpenedFor(p.getUUID()), "decay did not leave a Cracked Vault that remembers its looters");
+        } finally {
+            l.getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+
     private static net.minecraft.server.level.ServerPlayer tester(GameTestHelper h, String name) {
         return net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
     }
