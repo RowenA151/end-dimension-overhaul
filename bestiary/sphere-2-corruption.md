@@ -3,30 +3,31 @@
 Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers evolved once space was stable enough to have an inside.
 
 ## Chorus Crawler
-_Creature · Passive · **Cut** (2026-12-14)_ — Colony creatures that live on chorus and phase between stalks. Cut for tone; kept here for the record. Large chorus trees are now worldgen-only.
+_Creature · Passive · **Proposed** (reinstated 2026-12-15; cut 2026-12-14)_ — A colony creature that lives in hives on chorus, grows it, and eats the instability out of it so it settles into Stabilised Chorus. Full design: [research/end-ecosystem-blocks-v2-2026-12-15.md](../research/end-ecosystem-blocks-v2-2026-12-15.md), "Reinstated mob: the Chorus Crawler".
 
-**Habitat.** In and around chorus growths, in loose colonies around established plants. Present in domains and wastes.
+**Habitat.** Chorus Nests on chorus plants in Chorus Groves, more rarely in the Wastes; player-made Chorus Hives anywhere near chorus. Never within a First village's range.
 
-**Field notes.** Moves between stalks by phasing: erratic flickers, an imprecise absorption of the chorus plant's dimensional adjacency. Feeds on chorus flowers. Presentation should stay cold; these are not pets even when tamed.
+**Field notes.** Hand-sized, segmented, many-legged, pale chorus purple. It hops stalk to stalk by phasing, an imprecise absorption of the chorus plant's dimensional adjacency: it eats the instability, so the plants it tends settle as they do in a dragon's stable space. Presentation stays cold: it can't be tamed and it ignores players.
 
 **Behaviours**
-- Form colonies around established chorus; tend a large tree once one exists.
-- Phase to nearby dropped items and return them to a tamed owner (a limited anti-void-loss mechanic).
-- Fed an Ender Pearl, digs in and plants itself, sacrificing itself to grow a large chorus tree with an amethyst core.
+- Lives in a hive (3 per hive) and persists like bees; wild ones fade under the ethereal rule.
+- Feeds on chorus in range: grows chorus flowers, turns tended chorus into Stabilised Chorus even outside a domain (converted stems drop plain fruit; stable fruit comes from the hive), drops Chorus Litter.
+- Fills up while feeding and deposits at the hive (fill level 0 to 5).
+- Scatters for a day if its hive is harvested while it's home, unless a campfire burns under the hive.
 
 | Input | Response |
 | --- | --- |
-| Chorus Fruit | Taming |
-| Chorus Flower | Breeding |
-| Ender Pearl fed | Self-planting: large chorus tree with amethyst core; clusters grow and are harvestable like a geode |
-| Chorus Fruit on a Stick | Commands a tamed Crawler to climb and harvest a nearby tree |
+| Shears on a full hive | 2-4 chorus fruit: Stabilised if the colony fed on Stabilised Chorus, else plain |
+| Chorus Flower (two Crawlers) | Breeding: a nymph |
+| Killed while full | Drops its load (1-2 fruit) plus Chorus Litter |
+| Grazer breath cloud over the hive | Fills twice as fast for a minute |
+| Drift field | Hop range doubles |
 
-**Drops.** Chorus Fruit, Chorus Flower, Ender Pearl (the pearl that would have rooted it).
+**Drops.** Chorus Litter; chorus fruit when full.
 
 **Design notes**
-- Amethyst-adjacent colouring; model pending. Colony size and spacing rules undefined.
-- Open: are large trees worldgen-seeded or player-made only?
-- Deferred; a renewable amethyst loop is nice, not necessary.
+- Was cut for whimsy (taming, fruit-on-a-stick, item fetching, Ender Pearl self-planting). All of that is gone; large chorus trees stay worldgen-only.
+- Tear Frogs eat nymphs. Model: GeckoLib (cling, feed, phase, swollen, nymph).
 
 ## Void Drifter
 _Creature · Passive · **Core**_ — The End's fish. The large one is how a grounded player crosses the void.

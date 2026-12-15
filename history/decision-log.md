@@ -756,3 +756,15 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The haze now lives only down among the chorus: full strength with the camera on the ground, thinning (quadratic) to nothing 24 blocks above the ground beneath it, so a flight over the grove, a fight on the dragon's tail or the view from a tall perch has the whole render distance. Its distance is 128 blocks (was 48); the key is renamed `biomes.groveHazeDistance` so a stale 48 in an existing config file does not carry over.
 - The client tour logs the terrain fog's far plane with each shot (after every listener, cancelled events included) and has fog-ground / fog-above stops in the domain: 129 blocks on the ground, the full 192 at render distance 12 when 40 blocks up.
 - Endermen (and any other mob) no longer turn on the Eyrie Dragon (Rowen: "endermen agro to the dragon they shouldn't"): its breath still hurts them, but a target change onto a Cluster Dragon is cancelled for every non-player (LivingChangeTargetEvent). Game test endermenNeverTargetTheDragon.
+
+## 2026-12-15: Chorus Crawler reinstated (Rowen: "Add the chorus crawler back in. It could do a lot of interesting things")
+- Back as a proposal, reworked around the tone cut of 2026-12-14: no taming, no fruit-on-a-stick, no item fetching, no Ender Pearl self-planting. Large chorus trees stay worldgen-only.
+- It's a bee-style hive colony, from Rowen's ideas: Crawlers grow chorus, stabilise the chorus they tend into Stabilised Chorus even outside a domain, fill up and fill the hive (shear for Stabilised Chorus Fruit), and a full one killed drops its load. Design in research/end-ecosystem-blocks-v2-2026-12-15.md.
+
+## 2026-12-15: Rowen's notes on the ecosystem writeup (research/end-ecosystem-blocks-v2-2026-12-15.md)
+- Lith: kept, now killable (pickaxe-weighted health; dying over the void it limps to the nearer end first; lanes regrow one in 5 days). Players aim it with a Lodestone Compass linked to a new Lith Mooring, and set a timetable with redstone (a powered Mooring holds it; comparator reads docked). 5 to 10 visual variants picked from its lane's biomes; count still open.
+- Custodian: no longer a boss (Rowen doesn't love boss fights). An indoor elite guard of the top vault: shells closed while walking, open to fire; no boss bar, phases or re-forming.
+- Homing and Pinning approved. An End ore or armour is "not today", not never.
+- Vaulter cut: Rowen disliked its look and there are enough mounts; the Lith takes the island-to-island job.
+- XP Altar fuel: a bottle of First Liquid used within an XP Altar's radius grows up to 8 Seeped Sculk (Rowen's idea; sculk is First residue). Seeped Sculk fuels the altar only, drops nothing and isn't anchor fuel. Note: the built altar charges sculk only, no levels, though line 145 above says it spends levels.
+- First villages need buildings (queued with the build thread).

@@ -371,7 +371,7 @@ Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, 
 
 The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and an ecology grew for that stability, which degrades without it. Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
 
-The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, Brewers, and the First.
+The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, Brewers, the First, and Chorus Crawlers living in a hive (proposed 2026-12-15).
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
@@ -381,7 +381,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
 | End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Deferred |
-| Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
+| Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Proposed |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it | Core |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
@@ -625,7 +625,7 @@ Nothing in the design is open. Each former question and its answer:
 | Dead pocket contents and Ancient City placement | A small set of fixed cold First rooms; a side frame beside vanilla's central frame, never inside it; built last |
 | Void Shard to Prismarine | The Void Shard is cut |
 | End Respawn Anchor recipe | Creaking Heart, four Echo Shards, four Crying Obsidian |
-| Large chorus trees | Worldgen-seeded in Chorus Groves; the Chorus Crawler is cut |
+| Large chorus trees | Worldgen-seeded in Chorus Groves; the reinstated Chorus Crawler does not plant them |
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
 | Sound design | See [Sound and music](16-sound.md) |
 | Naming | Rift Gate (Anchor and Tether halves), Lattice Gate, the Dead Lattice; Still Reaches cut |
