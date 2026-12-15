@@ -1,0 +1,253 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.frog.Frog;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** End caves: the Seam Crawler is light-shy and drops string; Crawler Sacs hatch hatchlings in the dark, which frogs eat. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class CaveGameTests {
+    private CaveGameTests() {}
+
+    /** A dark cave in the 5x5 template: stone floor (y 0), walls round the edge and a roof at y 3; inside is 3x3x2 of air. */
+    private static void cave(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 3; y++) {
+                    boolean shell = y == 0 || y == 3 || x == 0 || x == 4 || z == 0 || z == 4;
+                    h.setBlock(new BlockPos(x, y, z), shell ? Blocks.STONE : Blocks.AIR);
+                }
+    }
+
+    private static AABB area(GameTestHelper h) {
+        return new AABB(h.absolutePos(BlockPos.ZERO)).inflate(8);
+    }
+
+    private static SeamCrawler crawler(GameTestHelper h, BlockPos at) {
+        SeamCrawler c = h.spawn(ModCaves.SEAM_CRAWLER.get(), at); // spawn() makes it persistent
+        c.setPersistenceRequired();
+        return c;
+    }
+
+    private static final net.minecraft.gametest.framework.GameTestAssertException WAIT = new net.minecraft.gametest.framework.GameTestAssertException("waiting");
+
+    /**
+     * A test in steps: {@code setup} runs on tick {@link #SETUP} (once the light engine has settled the cave; a failure
+     * there fails the test), then {@code check} each tick after with the tick number, throwing an assert until it passes.
+     */
+    private static void stepped(GameTestHelper h, Runnable setup, java.util.function.IntConsumer check) {
+        int[] tick = {0};
+        String[] broken = {null};
+        h.succeedWhen(() -> {
+            if (broken[0] != null) throw new net.minecraft.gametest.framework.GameTestAssertException(broken[0]);
+            int t = ++tick[0];
+            if (t < SETUP) throw WAIT;
+            if (t == SETUP) {
+                try {
+                    setup.run();
+                } catch (RuntimeException e) {
+                    broken[0] = "setup: " + e.getMessage();
+                }
+                throw WAIT;
+            }
+            check.accept(t);
+        });
+    }
+
+    private static final int SETUP = 10;
+
+    /** {@link CrawlerSacBlock#hatch} with doMobSpawning on for the call (the test server has it off). */
+    private static SeamCrawler hatch(GameTestHelper h, BlockPos absolute) {
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean was = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        try {
+            return CrawlerSacBlock.hatch(h.getLevel(), absolute);
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+        }
+    }
+
+    /**
+     * A hatchling (one block wide, so it has room to move in the 3x3 cave) chases an armor stand in the lit corner. Its
+     * path must exist, end short of the stand and stay dark; then it must close in (move at least a block) without ever
+     * standing in light. Vanilla's climber steers straight at the target's block once such a partial path runs out,
+     * which walks it into the light.
+     */
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
+    public static void aSeamCrawlerNeverStepsIntoBrightLightToReachItsTarget(GameTestHelper h) {
+        cave(h);
+        // Light 11 in one corner falls one a block: that corner and the two beside it are bright (11, 10), the rest 9 or less.
+        BlockPos lit = new BlockPos(3, 1, 3), dark = new BlockPos(2, 1, 2), start = new BlockPos(1, 1, 1);
+        h.setBlock(lit, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 11));
+        Object[] state = new Object[3]; // crawler, target, start position
+        String[] stepped = {null}, pathed = {null};
+        double[] moved = {0};
+        stepped(h, () -> {
+            var level = h.getLevel();
+            h.assertTrue(SeamCrawler.isBright(level, h.absolutePos(lit)), "the lit end isn't bright: " + level.getMaxLocalRawBrightness(h.absolutePos(lit)));
+            h.assertFalse(SeamCrawler.isBright(level, h.absolutePos(dark)), "the dark middle is bright: " + level.getMaxLocalRawBrightness(h.absolutePos(dark)));
+            // an armor stand, not a mob: it neither pushes nor is pushed, so nothing but light keeps the crawler out of its corner
+            var pig = h.spawn(EntityType.ARMOR_STAND, lit);
+            pig.setInvulnerable(true);
+            SeamCrawler c = crawler(h, start);
+            c.setHatchling(true);
+            h.assertTrue(c.getBbWidth() < 1, "the hatchling is " + c.getBbWidth() + " wide");
+            h.assertFalse(c.isBright(c.blockPosition()), "the crawler starts in light");
+            c.setTarget(pig);
+            state[0] = c;
+            state[1] = pig;
+            state[2] = c.position();
+        }, t -> {
+            SeamCrawler c = (SeamCrawler) state[0];
+            if (pathed[0] == null && c.onGround()) { // a ground navigator plans nothing until it has landed
+                Path p = c.getNavigation().createPath((net.minecraft.world.entity.Entity) state[1], 0);
+                pathed[0] = p == null ? "no path toward the pig at all" : p.canReach() ? "the path reaches the pig in the light" : "";
+                if (p != null)
+                    for (int i = 0; i < p.getNodeCount(); i++)
+                        if (c.isBright(p.getNodePos(i))) stepped[0] = "its path to the pig steps into light at " + p.getNodePos(i);
+            }
+            moved[0] = Math.max(moved[0], c.position().distanceTo((Vec3) state[2]));
+            if (stepped[0] == null && c.isBright(c.blockPosition())) stepped[0] = "the crawler stepped into light at " + c.blockPosition();
+            if (t < SETUP + 100) throw WAIT;
+            c.discard();
+            ((net.minecraft.world.entity.Entity) state[1]).discard();
+            h.assertTrue(stepped[0] == null, String.valueOf(stepped[0]));
+            h.assertTrue(pathed[0] != null, "the crawler never landed to plan a path");
+            h.assertTrue(pathed[0].isEmpty(), pathed[0]);
+            h.assertTrue(moved[0] >= 1, "the crawler never closed in on the pig (moved " + moved[0] + ")");
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
+    public static void aSeamCrawlerCaughtInLightRunsForTheDark(GameTestHelper h) {
+        cave(h);
+        h.setBlock(new BlockPos(3, 1, 3), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12));
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        h.setBlock(new BlockPos(2, 2, 2), Blocks.STONE);
+        SeamCrawler[] c = {null};
+        stepped(h, () -> {
+            c[0] = crawler(h, new BlockPos(3, 1, 3));
+            h.assertTrue(c[0].isBright(c[0].blockPosition()), "it doesn't start in light");
+        }, t -> {
+            h.assertFalse(c[0].isBright(c[0].blockPosition()), "still in light at " + c[0].blockPosition() + " (" + c[0].level().getMaxLocalRawBrightness(c[0].blockPosition()) + ")");
+            c[0].discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 60)
+    public static void seamCrawlersDropStringAndNothingElse(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
+        int strings = 0;
+        for (int i = 0; i < 8; i++) {
+            SeamCrawler c = crawler(h, new BlockPos(2, 1, 2));
+            c.setNoAi(true);
+            c.kill();
+        }
+        List<ItemEntity> drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, area(h));
+        for (ItemEntity d : drops) {
+            h.assertTrue(d.getItem().is(Items.STRING), "a Seam Crawler dropped " + d.getItem());
+            h.assertTrue(d.getItem().getCount() <= 2, "a drop of " + d.getItem().getCount() + " string");
+            strings += d.getItem().getCount();
+            d.discard();
+        }
+        h.assertTrue(strings > 0, "eight Seam Crawlers dropped no string");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 100)
+    @SuppressWarnings("deprecation")
+    public static void aCrawlerSacHatchesAHatchlingInTheDarkThatFrogsEat(GameTestHelper h) {
+        cave(h);
+        BlockPos sac = new BlockPos(0, 1, 2);
+        h.setBlock(sac, ModCaves.CRAWLER_SAC.get());
+        var player = h.makeMockServerPlayerInLevel();
+        player.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
+        stepped(h, () -> {
+            SeamCrawler young = hatch(h, h.absolutePos(sac));
+            h.assertTrue(young != null, "the sac didn't hatch in the dark with a player by it");
+            h.assertTrue(young.isHatchling(), "it hatched a grown crawler");
+            h.assertTrue(young.getAttributeValue(Attributes.SCALE) < 1, "the hatchling isn't small");
+            h.assertTrue(young.getHealth() <= 10, "a frog's bite (10) wouldn't kill the hatchling: " + young.getHealth());
+            h.assertTrue(Frog.canEat(young), "frogs don't eat hatchlings");
+            SeamCrawler grown = crawler(h, new BlockPos(2, 1, 2));
+            h.assertFalse(Frog.canEat(grown), "frogs eat grown Seam Crawlers");
+            young.setHatchling(false);
+            h.assertFalse(Frog.canEat(young), "frogs still eat a crawler that grew up");
+            young.discard();
+            grown.discard();
+            // light stops it hatching
+            h.setBlock(new BlockPos(1, 1, 2), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
+        }, t -> {
+            if (t < SETUP + 6) throw WAIT; // the new light settles
+            SeamCrawler bright = hatch(h, h.absolutePos(sac));
+            if (bright != null) bright.discard();
+            h.assertTrue(bright == null, "the sac hatched into bright light");
+            h.getLevel().getServer().getPlayerList().remove(player);
+        });
+    }
+
+    /**
+     * Well above the test, in a sealed dark stone box (further from every test's player than the hatch range, so it
+     * doesn't depend on what else runs): no player near, no hatch; a player beside the box, and the same sac hatches
+     * (with doMobSpawning on only).
+     */
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
+    @SuppressWarnings("deprecation")
+    public static void aCrawlerSacDoesntHatchWithNoPlayerNear(GameTestHelper h) {
+        var level = h.getLevel();
+        int range = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerHatchRange();
+        BlockPos box = h.absolutePos(new BlockPos(0, 3 * range, 0));
+        for (int dx = 0; dx < 3; dx++)
+            for (int dy = 0; dy < 3; dy++)
+                for (int dz = 0; dz < 3; dz++)
+                    level.setBlockAndUpdate(box.offset(dx, dy, dz), dx == 1 && dy == 1 && dz == 1 ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
+        BlockPos sac = box.offset(0, 1, 1), inside = box.offset(1, 1, 1);
+        level.setBlockAndUpdate(sac, ModCaves.CRAWLER_SAC.get().defaultBlockState());
+        String[] result = {null};
+        h.succeedWhen(() -> {
+            if (result[0] == null) {
+                // wait for the sky light to leave the sealed box
+                if (SeamCrawler.isBright(level, inside)) throw new net.minecraft.gametest.framework.GameTestAssertException("the sky box isn't dark: " + level.getMaxLocalRawBrightness(inside));
+                result[0] = "";
+                try {
+                    h.assertFalse(level.hasNearbyAlivePlayer(sac.getX() + 0.5, sac.getY() + 0.5, sac.getZ() + 0.5, range), "a player is near the sky box");
+                    h.assertTrue(hatch(h, sac) == null, "the sac hatched with no player near");
+                    var player = h.makeMockServerPlayerInLevel();
+                    player.moveTo(box.getX() - 2.5, box.getY() + 1, box.getZ() + 1.5);
+                    h.assertTrue(level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)
+                            || CrawlerSacBlock.hatch(level, sac) == null, "the sac hatched with doMobSpawning off");
+                    SeamCrawler young = hatch(h, sac);
+                    level.getServer().getPlayerList().remove(player);
+                    if (young != null) young.discard();
+                    h.assertTrue(young != null, "the same sac didn't hatch with a player beside it");
+                } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                    result[0] = e.getMessage();
+                } finally {
+                    for (int dx = 0; dx < 3; dx++)
+                        for (int dy = 0; dy < 3; dy++)
+                            for (int dz = 0; dz < 3; dz++) level.setBlockAndUpdate(box.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+            if (!result[0].isEmpty()) throw new net.minecraft.gametest.framework.GameTestAssertException(result[0]);
+        });
+    }
+}
