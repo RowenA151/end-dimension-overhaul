@@ -68,6 +68,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
+    /** Lattice Gates inside First villages. */
+    private static final ModConfigSpec.BooleanValue GATE_VILLAGES;
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
     private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE, LATTICE_CRUISE;
@@ -477,6 +479,7 @@ public final class EndOverhaulConfig {
                 .defineEnum("destructible", Choice.PRESET);
         LATTICE_REGION = b.comment("At most one Lattice Gate per square region this wide (rounded down to a multiple of 16).").defineInRange("gateRegion", 48000, 4096, 1000000);
         LATTICE_CLEARANCE = b.comment("A gate keeps this far from every domain's edge.").defineInRange("gateClearance", 10000, 0, 100000);
+        GATE_VILLAGES = b.comment("Whether each Lattice Gate stands inside a First village (its well along the portal's plane), rather than a bare camp.").define("villages", true);
         LATTICE_JITTER = b.comment("How far a gate may wander from the point where four clusters meet.").defineInRange("gateJitter", 3000, 0, 20000);
         LATTICE_FLOOR = b.comment("Height of a gate island's floor.").defineInRange("gateFloorY", 64, 0, 200);
         LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a gate before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
@@ -1191,6 +1194,7 @@ public final class EndOverhaulConfig {
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
+    public static boolean gateVillages() { return safeB(GATE_VILLAGES, true); }
     public static int latticeClearance() { return safe(LATTICE_CLEARANCE, 10000); }
     public static int latticeJitter() { return safe(LATTICE_JITTER, 3000); }
     public static int latticeFloorY() { return safe(LATTICE_FLOOR, 64); }
