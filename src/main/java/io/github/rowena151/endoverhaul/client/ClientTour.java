@@ -170,6 +170,11 @@ public final class ClientTour {
         STOPS.add(new Stop("sky-east", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " -90 -20"), 60));
         STOPS.add(new Stop("sky-west", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 90 -20"), 60));
         STOPS.add(new Stop("sky-zenith", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 0 -90"), 60));
+        // The same view with an Amethyst Spyglass in hand: distant lights lift off the horizon, merged ones separate.
+        STOPS.add(new Stop("sky-amethyst-east", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass",
+                ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " -90 -20"), 60));
+        STOPS.add(new Stop("sky-amethyst-west", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 90 -20"), 60));
+        STOPS.add(new Stop("sky-amethyst-done", List.of("clear @s"), 5));
         // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
         if (only == null || only.isBlank() || "city".startsWith(only) || only.startsWith("city")) cityStops(server, l, c, end);

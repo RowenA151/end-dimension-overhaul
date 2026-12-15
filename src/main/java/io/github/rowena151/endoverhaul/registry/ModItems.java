@@ -18,6 +18,12 @@ public final class ModItems {
     private ModItems() {}
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(EndOverhaul.MODID);
+    /** The kind of sky light an Amethyst Spyglass shows (a SkyGraph.Kind ordinal), -1 or absent for all. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Integer>> SKY_FILTER =
+            COMPONENTS.registerComponentType("sky_filter", b -> b.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.AmethystSpyglassItem> AMETHYST_SPYGLASS = ITEMS.register("amethyst_spyglass",
+            () -> new io.github.rowena151.endoverhaul.item.AmethystSpyglassItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredItem<VoidTearsBottleItem> VOID_TEARS_BOTTLE = ITEMS.register("void_tears_bottle",
             () -> new VoidTearsBottleItem(new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
@@ -56,6 +62,7 @@ public final class ModItems {
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
+        COMPONENTS.register(bus);
         // Stabilised Chorus Fruit comes from its own plant (registry/ModChorus); ordinary chorus stays ordinary.
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -66,6 +73,7 @@ public final class ModItems {
                 e.accept(DRAGON_SCALE.get());
                 e.accept(WING_MEMBRANE.get());
                 e.accept(DRAGONWING_ELYTRA.get());
+                e.accept(AMETHYST_SPYGLASS.get());
                 e.accept(DRAGON_HEART.get());
             }
             if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(STABILISED_CHORUS_FRUIT.get());
