@@ -253,7 +253,7 @@ The First are one entity today, with every behaviour on every member. Rowen aske
 | --- | --- | --- | --- |
 | **Wellkeeper** (one per village) | Tallest; carries a bowl of First Liquid | Stands at the Void Well and judges offerings; the Well Heart answers to it | Offerings only count while a Wellkeeper is at the well. If it dies or turns Aberrant, the well goes quiet for a day (config) until another First takes the role |
 | **Mender** | Hands stained with crying-obsidian purple | A second place to repair a Broken Rift Gate, besides the XP Altar | Same level cost as the altar, but paid with one bottle of First Liquid instead of eight sculk. The repair still costs, so the altar keeps its job |
-| **Gatherer** | Stooped, a faint green shimmer of orbs around its hands | Walks the Wastes collecting XP orbs left by deaths and fights, and brings them to the well | A village with a Gatherer gives Bottles o' Enchanting more readily. XP is the First's economy (see "The First's lands run on XP") |
+| **Gatherer** | Stooped, a faint green shimmer of orbs around its hands | Gathers stray XP orbs near the village that are about to expire (never within 8 blocks of a player, never a player's death drop) and carries them to the well | The well's cooldown on Bottle o' Enchanting offerings is halved. XP is the First's economy (see "The First's lands run on XP") |
 | **Wayfinder** | Thin, restless, always facing outward | Walks to Dimensional Tears and Lattice Gates and back | Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate, then returns home |
 | **Mourner** | Dark-marked, stands apart | Leads the hunt when an Aberrant appears (today all First hunt) | The Aberrant fight starts with this one; others follow |
 | **Elder** (rare, big villages only) | Longest limbs, slowest phase, dim motes always around it | Nothing visible | Offerings in its village roll one step more generous |
@@ -265,8 +265,8 @@ The existing rule holds: the First never attack players, and killing any of them
 Rowen (2026-12-15): the First's lands are desolate. They don't have potions or the things to use them; they run on XP. The Wastes need more creatures, and stranger ones: a gazing eye, odd interactions between mobs, and terrain that's sometimes rougher than normal.
 
 ### What changes for the First
-- **No potions in First villages.** The End Brewer leaves the First's ecosystem (next section). The Tender role is replaced by the **Gatherer** (in the roles table above).
-- **XP is their economy.** It already shows: the well trades Bottles o' Enchanting (with a per-well cooldown), the XP Altar repairs with levels, and the Mender charges levels. The Gatherer and the Witness (below) make XP something you see moving through the Wastes, not only a number on the hotbar.
+- **No potions in First villages.** The End Brewer leaves the First's ecosystem (next section), and the First get a **Gatherer** role instead of a Brewer-keeper (roles table above).
+- **XP is their economy.** It already shows: the well takes Bottles o' Enchanting as offerings and answers with First Liquid (with a per-well cooldown). The proposed Mender charges levels, and the Gatherer and the Onlooker (below) make XP something you see moving through the Wastes, not only a number on the hotbar.
 - First Liquid stays. It's the First's own substance, not a potion, and it's needed for Spatial Anchoring and the End Respawn Anchor.
 
 ### Where the End Brewer goes
@@ -279,54 +279,52 @@ Rowen (2026-12-15): the First's lands are desolate. They don't have potions or t
 
 **Recommendation: A, with one hook from B.** Brewers live in cities, caged in Domain Cities and feral in Decaying ones. A Brewer inside a living domain brews twice as fast (breath in the air). Feral Brewers are skittish: they flee, and a lead or a Chorus Fruit calms one so it can be led home. The caged ones in Domain City ships and brewing rooms stay where they are, with the cage as a block (iron bars and purpur) that a player can break to free one.
 
+**A recorded decision this touches:** the decision log (step 37a) let the Brewer outclass a brewing stand because it "lives only in villages far out". Cities are just as far out and harder to reach (a domain to cross, or a decaying city to find), so that reasoning still holds; the decision's wording needs updating if A is picked.
+
 **Build-thread changes if A is picked:** stop the Well Heart placing a Brewer at each village (`WellHeartBlockEntity`, `brewer.villageBrewers`). Place caged Brewers in Domain City ships (replacing the brewing stand) and brewing rooms, and feral ones in Decaying Cities. Move the Brewer's bestiary entry from Sphere 1 to Sphere 2.
 
 ### New creatures for the Wastes
 
 These are for the First's lands: cold, sparse and strange. Each is rare, alone, and does something no other mob does.
 
-#### The Witness (the gazing eye)
+#### The Onlooker (the gazing eye)
 _Sphere 1 · Passive · Proposed_ — A great drifting eye that watches, and keeps what it sees.
 
 - **Look:** a single eye about two blocks across, with a violet iris and a pupil that's a hole into the void. No body. A thin trail of fading lines behind it, like a nerve that leads nowhere. Its lid never closes.
-- **Habitat:** the Wastes and the deep Wastes, never in a domain. Usually alone, drifting high over First lands.
-- **Behaviour:**
-  - It keeps a player in view from 12 to 24 blocks away and never comes closer. It turns as you move.
-  - **It keeps what it sees.** XP orbs that drop within its view drift up into the eye instead of to you. If you die in its sight, it takes your dropped XP, all of it, instead of the usual partial drop. Stare back at it for three seconds and it returns what it holds of yours.
-  - Hit it and it blinks away 16 blocks, spilling a quarter of what it holds. Kill it and everything it holds pours out.
-- **Uses:** an XP safety net in the Wastes if you learn its rule, and an XP piñata if you'd rather fight. A Witness drifting in a straight line is following a Hollow (below), so it's also a lead to one.
-- **Drops:** only the XP it holds.
-- **Name:** "Witness", not "Watcher", to stay clear of Quark's Ender Watcher (docs/14).
+- **Habitat:** the Wastes and the deep Wastes, never in a domain, and it keeps away from First villages. Usually alone, drifting high.
+- **Who it watches:** a Hollow first, if one is within range; otherwise the nearest player, from 12 to 24 blocks away. It never comes closer, and turns as its target moves.
+- **What it keeps:**
+  - **Stray XP:** orbs that drop in its view with no player within 8 blocks drift up into the eye instead of lying there to expire. Orbs near a player are left alone, so XP farms and normal fights are unaffected.
+  - **Death XP:** if you die in its sight, it takes the XP you'd have dropped (vanilla's amount, not your whole bar) and holds it for you on a per-player ledger. Stare back at it for three seconds and it pays your ledger out, and the ledger is emptied. With keepInventory on, nothing drops, so there's nothing to hold.
+  - **Safekeeping:** while it holds anyone's XP it persists (it doesn't fade under the ethereal rule). If it dies, each player's held XP goes straight back to that player, at once if online or on their next login. Nobody else can take it, so killing an Onlooker steals nothing.
+  - Hit it and it blinks away 16 blocks, spilling a quarter of its stray XP. Kill it and the stray XP pours out.
+- **Uses:** a safety net in the Wastes for a player who learns its rule, and a store of stray XP for one who'd rather fight. An Onlooker drifting in a straight line is following a Hollow, so it's also a lead to one.
+- **Drops:** only stray XP.
+- **Name:** "Onlooker", not "Watcher" (Quark's Ender Watcher, docs/14) or "Witness" (the Hollow's built witness mechanic).
 
 #### The Lith (the living island)
 _Sphere 2 · Passive · Proposed_ — A slab of end stone that's alive, drifting between islands on old routes.
 
 - **Look:** a rough, pitted slab of end stone 5 blocks across, with a jagged underside trailing grit and a slow grinding sound. Faint violet seams open and close along its edges, like breathing.
 - **Habitat:** the deep Wastes, on fixed lanes between islands. A few per region.
-- **Behaviour:** it drifts slowly from one island to the next and back, pausing at each end. It carries up to two riders on seats on its back, like a boat. Standing on a moving entity is unreliable in Minecraft, so riding is the safe way. It never leaves its lane.
+- **Behaviour:** it drifts slowly from one island to the next and back, pausing at each end. Its position on the lane is worked out from the game time, so it's always where it should be even after its chunks were unloaded. It carries up to two riders on seats on its back, like a boat. Standing on a moving entity is unreliable in Minecraft, so riding is the safe way. It never leaves its lane.
 - **Uses:** a slow, free ferry across gaps too wide for a Vaulter. Its lanes are the "natural lanes between islands" the Drifter design left deferred: **Drifters follow under a Lith's shadow**, so Lith lanes are Drifter lanes too.
-- **Harm:** mining or hitting it hurts it. A badly hurt Lith sinks into the void and is gone, and so is the ferry.
+- **Harm:** players can't kill it. Hitting it makes it shudder and stop at the next island end for a while, never mid-gap, so nobody can use it to drop riders into the void.
 - **Drops:** nothing.
 
-#### The Hush
-_Sphere 1 · Passive · Proposed_ — A column of nothing that swallows sound.
-
-- **Look:** almost invisible, a faint vertical shimmer about two blocks wide and six tall, seen best against the stars. It drifts slowly and silently.
-- **Behaviour:** inside it, and within 6 blocks, every sound is silenced for players: mobs, blocks, music, even your own steps. Sculk sensors don't trigger in it. Void Motes that drift into it go dark until they leave.
-- **Uses:** it's a hazard more than a tool. You can't hear an Enderman or a Tear Cube coming while it's on you. Lead it with a held Echo Shard (it follows the shard's silence) to quiet an area, for example to let a Peeled be led without spooking.
-- **Drops:** nothing. It can't be hurt, only waited out or led away.
+#### Considered and cut: the Hush
+A drifting column that silenced all sound around it. Cut: muting is client-side work (sounds, music, subtitles), an unkillable entity could be dragged onto other players' bases, and it had no use beyond being a hazard.
 
 ### Strange interactions
 
 Odd behaviour between mobs, so the Wastes feel like an ecosystem nobody explained:
-- **Enderman and Witness:** an Enderman caught in a Witness's gaze takes it as a stare and attacks the eye. A Witness that blinks away leaves an angry Enderman behind, looking for the next thing to stare at.
-- **Witness and Hollow:** a Witness always shadows a Hollow, a few blocks behind and above it, until the Hollow fades. If it fades in the Witness's sight, the Witness holds the Echo Shard it would have left, and gives it up only to a stare.
-- **Peeled and Witness:** a Peeled in a Witness's gaze stands still and stops teleporting, as if remembering being watched. That's the moment to leash it for the well.
+- **Endermen and the Onlooker:** an Enderman that the Onlooker looks at turns away and walks off. Endermen never stand in its gaze, so the ground under an Onlooker is oddly empty of them.
+- **Onlooker and Hollow:** an Onlooker shadows a Hollow, a few blocks behind and above it, until the Hollow fades. The Hollow's Echo Shard still goes to the player who watched it fade, as built.
 - **Shellless and Lith:** a Shellless Shulker that reaches a Lith crawls into one of its pits and stays there, using it as a shell. Riding a Lith past one can be a surprise.
 - **Tear Cubes:** two cubes of the same size that touch merge into the next size up.
 - **Drifters and Lith:** Drifters gather under a Lith's shadow and follow it along its lane.
-- **Motes and Hush:** motes go dark inside a Hush, so a line of motes that suddenly breaks marks where a Hush is drifting.
-- **The First and the Witness:** the First never look at a Witness, and a Witness never looks at the First. When one drifts over a village, every First turns its back.
+- **The First and the Onlooker:** the First never look at an Onlooker, and an Onlooker never looks at the First. That's why it keeps away from villages.
+- **Gatherers and Onlookers:** both want stray XP. A Gatherer only works near its village and an Onlooker keeps away from villages, so they never compete for the same orb.
 
 ### Rougher terrain in the Wastes
 
@@ -336,7 +334,7 @@ Rowen asked for terrain that's sometimes less smooth than normal. It fits the lo
 - **First Margin:** slightly rougher edges.
 - **Wastes:** islands are sometimes **sheared**: split along a plane with one side shifted 2 to 6 blocks up or across, as if space slipped. Slopes come out **stepped** instead of smooth, and some islands carry jagged **spires**, with hanging ones underneath.
 - **Deep Wastes:** all of that, stronger, plus **pocked** surfaces: craters with void-tear pools at the bottom.
-- **How:** extra terms in the island density function, scaled by distance from the nearest domain (the existing nearest-edge zone rule). Pure maths on coordinates, so it stays thread-safe with no `ServerLevel`. That code belongs to the island generator work (PR 82), so this goes to the build thread as a request.
+- **How:** the island density function is interpolated over cells several blocks wide, so it would blur sharp shears and steps. Broad spires can come from the density function, scaled by distance from the nearest domain (the existing nearest-edge zone rule). Shears, steps and craters are a feature pass after the islands are shaped, working on the chunk being generated only, so they stay thread-safe with no `ServerLevel`. That pass skips the ground under structures (cities, Lattice Gates, First villages, Eyries), since a city has already been seen spawning on bad ground. The island generation code belongs to the build thread, so this goes there as a request.
 
 ## Farms at a glance
 
@@ -363,7 +361,7 @@ Small additions that make the new blocks part of what the mobs already do:
 - **Wyrms:** prefer to drift around the crowns of large chorus trees. The membrane they shed collects under the trees, so a grove with big trees is where you look for renewable membrane.
 - **The First:** two new well offerings. Bleached coral is welcome, since it means a domain died and their space came back: it improves receptivity. A Breathbloom or living coral makes them recoil: no gift, and the village is cooler for a while. Both follow the existing "no exchange rate" rule.
 - **Void Drifters:** lured and bred with Tendril Pods.
-- **End Brewer (Rowen, 2026-12-15):** End City ships lose their vanilla brewing stand. In its place stands a caged Brewer. Queued with the mod build thread. With the Brewer moving to the cities ("Where the End Brewer goes"), this is where every Brewer comes from.
+- **End Brewer (Rowen, 2026-12-15):** End City ships lose their vanilla brewing stand. In its place stands a caged Brewer. Queued with the mod build thread. If the Brewer moves to the cities ("Where the End Brewer goes"), Domain Cities have caged Brewers and Decaying Cities have feral ones.
 - **Cluster dragon:** opens Breathblooms as it passes, and can't break Worn End Stone.
 
 ## End gear progression
@@ -436,7 +434,7 @@ An ore in the new End caves, smelted to an ingot, upgrading diamond like netheri
 | Tendril Pods, Tendril Mat | Kept. Pods lure and breed Drifters |
 | Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass | **Cut:** flair with no use |
 | Tear Glass, Tear Seep, Drifter Roe | **Cut** after review: vanilla or built features already covered their uses |
-| (new) | Brewer moves to the cities (proposed), Witness, Lith, Hush, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
+| (new) | Brewer moves to the cities (proposed), Onlooker, Lith, rough Wastes terrain, Overcharge at spent altars (chosen), Homing and Pinning enchantments, Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian, Guarded Vault, End caves, First roles, shulkers in decaying cities, climbable tendrils, sculk vein recession, First offering responses |
 
 That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Crawler Sacs, and five new mobs (Vaulter, Tear Frog, Tear Cube, Seam Crawler, Custodian), plus First roles. Dragonscale gear was proposed and turned down (above).
 
@@ -451,7 +449,7 @@ That leaves 10 new blocks plus the chorus wood set and three Void Froglights, Cr
 6. **Vaults:** the Guarded Vault in Domain Cities (code-ready, with the build thread), then the Custodian and the top vault.
 7. **First roles.**
 8. **Caves and the Seam Crawler**, after the island generator work.
-9. **Wastes:** Brewer move (if A), then the Witness, the rough-terrain request to the island generator, then the Lith and the Hush.
+9. **Wastes:** Brewer move (if A), then the Onlooker, the rough-terrain request, then the Lith.
 10. **Overcharge** at spent Void Altars with its depth config, then **Homing** and **Pinning** (code-ready, with the build thread).
 11. **Small hooks:** sculk vein recession, First offering responses, Wyrms around chorus crowns.
 
