@@ -104,6 +104,9 @@ No new blocks. The Wastes stay the vanilla End, cold and sparse. Tear Glass from
 - **Use:** building in mid-air inside a field: bridges, stepping stones and floating platforms with no scaffolding. Vaulters use them as launch pads (below).
 - **Drops:** itself.
 
+### Heart-powered Drift Crystals (Rowen likes it, not decided)
+Today only a natural Drift Crystal on the Shelf holds a low-gravity field; a placed one is a lamp and says "No field here". Rowen's idea: a placed **Dragon Heart** powers placed Drift Crystals within its zone, so they hold a field there too. That gives a player's own Heart-kept base a low-gravity pocket for floating builds (with Suspended End Stone) and Vaulter launches, and gives the Heart a second job beyond keeping Sphere 3 creatures alive. Open questions for when it's picked: how many crystals one Heart can power, and whether the field should be smaller than a natural one.
+
 ## Void Kelp Forest (deep Wastes)
 
 The Forest belongs to the Drifters. Everything here serves them or gets the player down to them.
@@ -439,7 +442,6 @@ Where things stand: Void Enchantments (built) put one enchantment one level abov
   - mining speed or attack damage +20%.
 
   The item glows violet, and its tooltip shows one line: "Overcharged: 412 uses left". When the charge runs out it's the same item as before. By default nothing is permanent, so there's nothing to grind toward.
-- **Ideas Rowen likes, not decided:** a placed **Dragon Heart** powering things. Two readings: a Heart near a spent altar makes its charges stronger or lets them go past the level cap; or a Heart powers a placed Drift Crystal, giving a low-gravity field near the Heart (today only a natural crystal on the Shelf holds a field). Both stay open until Rowen picks.
 - **Limits:** one Overcharged item per player at a time (charging a second one drains the first), so it's a deliberate choice of which tool gets the push. Charge counts uses, not minutes, so an Overcharged pickaxe left in a chest loses nothing.
 - **Domains:** a Domain City's altar charges at full strength. A Decaying City's altar gives half the uses: the place is dying, and so is the charge.
 - **Why:** it's Rowen's idea, it uses what's built (altars, XP, Void Enchantments), it gives every spent altar a reason to come back to, and it adds no material, ore or tier. XP becomes the End's currency for power, which fits the XP Altar, the Roost's falling XP and the First's XP-bottle trades.
