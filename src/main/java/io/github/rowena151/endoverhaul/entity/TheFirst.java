@@ -322,10 +322,37 @@ public class TheFirst extends PathfinderMob {
         @Nullable
         @Override
         protected Vec3 getPosition() {
+            Vec3 tear = level() instanceof ServerLevel sl && random.nextDouble() < EndOverhaulConfig.firstTearPull() ? towardTear(sl) : null;
+            if (tear != null) return tear;
             Vec3 p = super.getPosition();
             if (p != null && level() instanceof ServerLevel sl && Domains.isActive(sl, p.x, p.z)) return null;
             return p;
         }
+    }
+
+    /**
+     * The First are drawn to Dimensional Tears (bestiary placed features): a spot beside the nearest loaded one in
+     * {@code first.tearRange}, on either side of its face and within this one's bounds; null if none.
+     */
+    @Nullable
+    public Vec3 towardTear(ServerLevel sl) {
+        var found = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.nearest(sl, blockPosition(), EndOverhaulConfig.firstTearRange(),
+                h -> h.is(io.github.rowena151.endoverhaul.registry.ModTear.TEAR_POI));
+        if (found.isEmpty()) return null;
+        var tearBlock = io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get();
+        BlockPos t = found.get();
+        var state = sl.getBlockState(t);
+        if (!state.is(tearBlock)) return null;
+        // From the tear's base, whichever of its blocks was nearest.
+        for (int i = 0; i < 16 && sl.getBlockState(t.below()).is(tearBlock); i++) t = t.below();
+        Direction across = state.getValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS) == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
+        if (random.nextBoolean()) across = across.getOpposite();
+        BlockPos stand = t.relative(across, 2);
+        // Somewhere to stand: open for its height, on solid ground (not in the island, not over the void).
+        if (!sl.getBlockState(stand.below()).isFaceSturdy(sl, stand.below(), Direction.UP)
+                || !sl.noCollision(this, getType().getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(stand)))) return null;
+        if (!isWithinRestriction(stand) || Domains.isActive(sl, stand.getX(), stand.getZ())) return null;
+        return Vec3.atBottomCenterOf(stand);
     }
 
     /** True through the slow reach of a stride, false as the body follows. */
