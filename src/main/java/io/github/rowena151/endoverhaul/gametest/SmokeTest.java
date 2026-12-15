@@ -1676,6 +1676,51 @@ public final class SmokeTest {
             if (blocked == 0) EndOverhaul.LOGGER.warn("SMOKE no chunk by the nearest twelve gates has land a city could start on; only the empty side was tested");
             EndOverhaul.LOGGER.info("SMOKE {} of {} chunks by gates have land for a city start; {} of those are on the city placement grid", blocked, inRange, gridded);
         }));
+        add.accept(new Check("Shulkers lose their aim outside a living domain: some bullets lose their lock in the Wastes, none in a domain or when named", () -> {
+            var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            int ge = gl.settings().endScale();
+            Cluster home = gl.cluster(0, 0), next = gl.cluster(1, 0);
+            int hx = home.centerX() * ge + 24, hz = home.centerZ() * ge;
+            int wx = (home.centerX() + next.centerX()) / 2 * ge, wz = (home.centerZ() + next.centerZ()) / 2 * ge;
+            require(io.github.rowena151.endoverhaul.domain.Domains.isActive(end, hx, hz), "the home spot is not in an active domain");
+            require(!io.github.rowena151.endoverhaul.domain.Domains.isActive(end, wx, wz), "the Wastes spot is in a domain");
+            end.getChunk(hx >> 4, hz >> 4);
+            end.getChunk(wx >> 4, wz >> 4);
+            java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
+            try {
+                int[] lost = new int[3];
+                int n = 60;
+                for (int k = 0; k < 3; k++) {
+                    boolean inWastes = k != 0;
+                    int x = inWastes ? wx : hx, z = inWastes ? wz : hz;
+                    var shulker = net.minecraft.world.entity.EntityType.SHULKER.create(end);
+                    shulker.moveTo(x + 0.5, 150, z + 0.5);
+                    shulker.setNoAi(true);
+                    if (k == 2) shulker.setCustomName(net.minecraft.network.chat.Component.literal("Steady"));
+                    end.addFreshEntity(shulker);
+                    made.add(shulker);
+                    var target = net.minecraft.world.entity.EntityType.PIG.create(end);
+                    target.moveTo(x + 6.5, 150, z + 0.5);
+                    target.setNoAi(true);
+                    end.addFreshEntity(target);
+                    made.add(target);
+                    require(io.github.rowena151.endoverhaul.shellless.ShulkerAim.unsteady(end, shulker) == (k == 1),
+                            "shulker " + k + " unsteady is " + io.github.rowena151.endoverhaul.shellless.ShulkerAim.unsteady(end, shulker));
+                    for (int i = 0; i < n; i++) {
+                        var bullet = new net.minecraft.world.entity.projectile.ShulkerBullet(end, shulker, target, net.minecraft.core.Direction.Axis.Y);
+                        end.addFreshEntity(bullet);
+                        made.add(bullet);
+                        if (((io.github.rowena151.endoverhaul.mixin.ShulkerBulletAccessor) bullet).endoverhaul$target() == null) lost[k]++;
+                    }
+                }
+                require(lost[0] == 0, lost[0] + " bullets lost their lock inside a living domain");
+                require(lost[2] == 0, lost[2] + " bullets from a named shulker lost their lock");
+                require(lost[1] > 0 && lost[1] < n, lost[1] + " of " + n + " Wastes bullets lost their lock");
+                EndOverhaul.LOGGER.info("SMOKE {} of {} Wastes shulker bullets lost their lock", lost[1], n);
+            } finally {
+                made.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        }));
         add.accept(new Check("A Drifting Ender Eye drifts toward the nearest standing Lattice Gate and never shatters; a sealed gate is passed over", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());

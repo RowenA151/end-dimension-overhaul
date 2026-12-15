@@ -58,6 +58,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
+        io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
