@@ -64,7 +64,12 @@ public final class EndInfo {
             "chorus_pith",
             "chorus_litter",
             "chorus_bale",
-            "tendril_pods"
+            "tendril_pods",
+            "chorus_nest",
+            "chorus_hive",
+            "chorus_crawler_spawn_egg",
+            "seam_crawler_spawn_egg",
+            "crawler_sac"
     };
 
     /** Every item id with a page (for tests). */
