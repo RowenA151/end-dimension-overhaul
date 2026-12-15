@@ -357,10 +357,14 @@ public final class ClientTour {
         STOPS.add(new Stop("biome-grove-brewer", List.of(br + "~4 ~ ~3 {PersistenceRequired:1b,NoAI:1b,BrewState:1,BrewTicks:99999,Potion:\"minecraft:regeneration\",Rotation:[200f,0f]}",
                 br + "~2 ~ ~5 {PersistenceRequired:1b,NoAI:1b,Rotation:[160f,0f]}",
                 end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~3 ~2 ~0 facing ~3 ~0.5 ~4"), 80));
-        // A pair of Wyrms (stand-in model) drifting over the grove, one seen side-on up close.
+        // A pair of Wyrms drifting over the grove, one seen side-on up close.
         String w = end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon endoverhaul:wyrm ";
         STOPS.add(new Stop("biome-grove-wyrm", List.of(w + "~-10 ~12 ~8 {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}", w + "~-6 ~15 ~14 {PersistenceRequired:1b,NoAI:1b,Rotation:[140f,0f]}",
                 end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~-10 ~13 ~2 facing ~-10 ~12 ~8"), 100));
+        // A Wyrm's shadow beside them, held still.
+        STOPS.add(new Stop("biome-grove-wyrm-shadow", List.of(end + "positioned " + gx + " 0 " + gz
+                + " positioned over motion_blocking run summon endoverhaul:wyrm_shadow ~-12 ~13 ~6 {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~-12 ~13.5 ~3 facing ~-12 ~13 ~6"), 60));
         var rnd = new java.util.Random(11);
         for (int i = 0; i < 20000; i++) {
             int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
