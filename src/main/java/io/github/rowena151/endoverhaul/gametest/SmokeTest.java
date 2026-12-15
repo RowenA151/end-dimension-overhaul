@@ -1119,6 +1119,37 @@ public final class SmokeTest {
                     && io.github.rowena151.endoverhaul.structure.FirstVillageStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
                     "the village at " + heart + " is in or beside a domain");
             EndOverhaul.LOGGER.info("SMOKE First village at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
+            // Its role sites: each side the structure planned is built, with its role's mark.
+            var start = end.structureManager().getStructureWithPieceAt(heart, village.value());
+            require(start.isValid(), "no village structure start at " + heart);
+            var piece = (io.github.rowena151.endoverhaul.structure.FirstVillagePiece) start.getPieces().get(0);
+            int[] sites = piece.sites(), roles = piece.roles();
+            int[][] out = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+            int built = 0;
+            for (int k = 0; k < 4; k++) {
+                if (sites[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.NO_SITE) continue;
+                BlockPos c = heart.offset(out[k][0] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE, sites[k], out[k][1] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE);
+                end.getChunk(c.getX() >> 4, c.getZ() >> 4);
+                var mark = switch (roles[k]) {
+                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.MENDER -> net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN;
+                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.GATHERER -> net.minecraft.world.level.block.Blocks.PEARLESCENT_FROGLIGHT;
+                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER -> net.minecraft.world.level.block.Blocks.END_ROD;
+                    default -> net.minecraft.world.level.block.Blocks.END_STONE_BRICK_SLAB;
+                };
+                int marks = 0;
+                for (BlockPos q : BlockPos.betweenClosed(c.offset(-3, -3, -3), c.offset(3, 4, 3)))
+                    if (end.getBlockState(q).is(mark)) marks++;
+                require(marks > 0, "the village's " + roles[k] + " site at " + c + " has no " + mark);
+                if (roles[k] != io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER) {
+                    BlockPos door = c.offset(-out[k][0] * 2, 0, -out[k][1] * 2);
+                    require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir() && end.getBlockState(door.below()).isAir(),
+                            "the shelter at " + c + " has no way in at " + door);
+                    require(!end.getBlockState(door.offset(-out[k][0], -1, -out[k][1])).isAir(), "the ground outside the shelter door at " + door + " is not at walking level");
+                }
+                built++;
+            }
+            if (built == 0) EndOverhaul.LOGGER.warn("SMOKE First village at {} has no role sites (rugged island)", heart);
+            EndOverhaul.LOGGER.info("SMOKE First village: {} role sites built (roles {})", built, java.util.Arrays.toString(roles));
             var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
             require(be != null && be.full(), "the well at " + heart + " is not full");
             be.settle(end);

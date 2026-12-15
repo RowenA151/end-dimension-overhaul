@@ -279,6 +279,32 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
+        // A First village's well court and role sites, from above and from the ground.
+        {
+            var theEnd = server.getLevel(net.minecraft.world.level.Level.END);
+            var structures = theEnd.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var vfound = village.map(v -> theEnd.getChunkSource().getGenerator().findNearestMapStructure(theEnd, net.minecraft.core.HolderSet.direct(v), BlockPos.ZERO, 100, false)).orElse(null);
+            if (vfound != null) {
+                int vx = vfound.getFirst().getX() + 8, vz = vfound.getFirst().getZ() + 8;
+                theEnd.getChunk(vx >> 4, vz >> 4);
+                int vy = theEnd.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, vx, vz);
+                STOPS.add(new Stop("village-above", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
+                        end + "tp @s " + (vx - 20.5) + " " + (vy + 22) + " " + (vz - 20.5) + " -45 40"), 300));
+                STOPS.add(new Stop("village-top-east", List.of(end + "tp @s " + (vx + 12.5) + " " + (vy + 14) + " " + (vz + 0.5) + " 0 90"), 80));
+                STOPS.add(new Stop("village-top-west", List.of(end + "tp @s " + (vx - 11.5) + " " + (vy + 14) + " " + (vz + 0.5) + " 0 90"), 80));
+                STOPS.add(new Stop("village-top-north", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 14) + " " + (vz - 11.5) + " 0 90"), 80));
+                STOPS.add(new Stop("village-top-south", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 14) + " " + (vz + 12.5) + " 0 90"), 80));
+                STOPS.add(new Stop("village-ground", List.of(end + "tp @s " + (vx - 9.5) + " " + (vy + 3) + " " + (vz + 0.5) + " -90 10"), 120));
+                STOPS.add(new Stop("village-east", List.of(end + "tp @s " + (vx + 5.5) + " " + (vy + 3) + " " + (vz + 0.5) + " -90 10"), 120));
+                STOPS.add(new Stop("village-west", List.of(end + "tp @s " + (vx - 4.5) + " " + (vy + 3) + " " + (vz + 0.5) + " 90 10"), 120));
+                STOPS.add(new Stop("village-north", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 3) + " " + (vz - 4.5) + " 180 10"), 120));
+                STOPS.add(new Stop("village-south", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 3) + " " + (vz + 5.5) + " 0 10"), 120));
+            }
+        }
+        STOPS.add(new Stop("perch-hill", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                end + "tp @s " + (perch[0] - 55.5) + " 105 " + (perch[1] - 55.5) + " -45 15"), 260));
         // The island field past the Eyrie's edge: debris of mixed sizes and the stepping stones out to the satellites.
         STOPS.add(new Stop("islands-field", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
                 end + "tp @s " + (perch[0] + 260.5) + " 150 " + (perch[1] + 260.5) + " -45 40"), 300));

@@ -47,8 +47,46 @@ public class FirstVillageStructure extends Structure {
             if (h <= floor || Math.abs(h - y) > 3) return Optional.empty();
         }
         BlockPos center = new BlockPos(x, y, z); // the well's surface is level with the ground
+        // The role sites: a side has one where the ground under its whole footprint is dry and within 3 of the well's.
+        int[] sites = new int[4];
+        int[][] out = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int k = 0; k < 4; k++) {
+            int cx = x + out[k][0] * FirstVillagePiece.SITE, cz = z + out[k][1] * FirstVillagePiece.SITE;
+            int h = ground(ctx, cx, cz);
+            boolean ok = h > floor && Math.abs(h - y) <= 3;
+            for (int[] d : new int[][] {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}}) {
+                int hh = ground(ctx, cx + d[0], cz + d[1]);
+                if (hh <= floor || Math.abs(hh - h) > 3) ok = false;
+            }
+            sites[k] = ok ? h - y + 1 : FirstVillagePiece.NO_SITE; // the ground's first air, relative to the well's surface
+        }
+        // The Wayfinder points to the nearest Lattice Gate within wayfinderRange, by its larger axis.
+        int gateDir = -1;
+        var gates = EndLattice.gates(ctx.seed()).near(x, z, EndOverhaulConfig.wayfinderRange());
+        if (!gates.isEmpty()) {
+            int dx = gates.get(0).x() - x, dz = gates.get(0).z() - z;
+            gateDir = (Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                    : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH)).get2DDataValue();
+        }
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed))));
+        int gate = gateDir;
+        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed, sites, gate))));
+    }
+
+    /**
+     * Whether a First village may start within {@code chunks} chunks of {@code pos}: a chunk its spread placement would
+     * try (whether or not the ground there then takes it). Other structures stay off a village's wider footprint.
+     */
+    public static boolean villageMayStartNear(GenerationContext ctx, net.minecraft.world.level.ChunkPos pos, int chunks) {
+        var set = ctx.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(io.github.rowena151.endoverhaul.EndOverhaul.MODID, "first_village"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) return false;
+        for (int dx = -chunks; dx <= chunks; dx++)
+            for (int dz = -chunks; dz <= chunks; dz++) {
+                var c = spread.getPotentialStructureChunk(ctx.seed(), pos.x + dx, pos.z + dz);
+                if (c.x == pos.x + dx && c.z == pos.z + dz) return true;
+            }
+        return false;
     }
 
     /** Solid ground height, or the minimum build height where the column ends in the void-tear ocean. Public for the Relay. */
