@@ -34,6 +34,9 @@ public final class BreathSky {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
     }
 
+    /** Corner opacities, reused frame to frame. */
+    private static float[] corners = new float[0];
+
     private static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
@@ -46,7 +49,11 @@ public final class BreathSky {
         float view = Math.min(mc.options.getEffectiveRenderDistance() * 16.0F, 512.0F);
         double cx = DomainSync.clientLayerX, cz = DomainSync.clientLayerZ;
 
-        Matrix4f pose = new Matrix4f(e.getModelViewMatrix());
+        // Nothing of the layer in reach: skip the whole grid.
+        if (Math.hypot(cam.x - cx, cam.z - cz) > radius + view) return;
+        // This stage runs with the camera's rotation already on the model-view stack (LevelRenderer pushes it before
+        // the section layers), so vertices go in camera-relative with no further transform.
+        Matrix4f pose = new Matrix4f();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
@@ -54,20 +61,23 @@ public final class BreathSky {
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        int cells = Mth.ceil(view / CELL);
+        int cells = Mth.ceil(view / CELL), n = cells * 2 + 1;
+        if (corners.length < n * n) corners = new float[n * n];
+        float[] a = corners;
         for (float[] sheet : SHEETS) {
             float y = (float) (cloud + sheet[0] - cam.y);
             double drift = time * sheet[1];
-            // The grid is fixed in the world (not the camera), so puffs don't swim as you move.
+            // The grid is fixed in the world (not the camera), so puffs don't swim as you move. Each corner's opacity is
+            // worked out once and shared by the four cells that meet there.
             int gx0 = Mth.floor(cam.x / CELL) - cells, gz0 = Mth.floor(cam.z / CELL) - cells;
-            for (int i = 0; i < cells * 2; i++) {
-                for (int j = 0; j < cells * 2; j++) {
-                    double x0 = (gx0 + i) * CELL, z0 = (gz0 + j) * CELL, x1 = x0 + CELL, z1 = z0 + CELL;
-                    float a00 = alpha(x0, z0, drift, sheet, cx, cz, radius, cam.x, cam.z, view);
-                    float a10 = alpha(x1, z0, drift, sheet, cx, cz, radius, cam.x, cam.z, view);
-                    float a11 = alpha(x1, z1, drift, sheet, cx, cz, radius, cam.x, cam.z, view);
-                    float a01 = alpha(x0, z1, drift, sheet, cx, cz, radius, cam.x, cam.z, view);
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                    a[i * n + j] = alpha((gx0 + i) * (double) CELL, (gz0 + j) * (double) CELL, drift, sheet, cx, cz, radius, cam.x, cam.z, view);
+            for (int i = 0; i < n - 1; i++) {
+                for (int j = 0; j < n - 1; j++) {
+                    float a00 = a[i * n + j], a10 = a[(i + 1) * n + j], a11 = a[(i + 1) * n + j + 1], a01 = a[i * n + j + 1];
                     if (a00 + a10 + a11 + a01 < 0.01F) continue;
+                    double x0 = (gx0 + i) * (double) CELL, z0 = (gz0 + j) * (double) CELL, x1 = x0 + CELL, z1 = z0 + CELL;
                     vertex(b, pose, x0 - cam.x, y, z0 - cam.z, a00);
                     vertex(b, pose, x0 - cam.x, y, z1 - cam.z, a01);
                     vertex(b, pose, x1 - cam.x, y, z1 - cam.z, a11);

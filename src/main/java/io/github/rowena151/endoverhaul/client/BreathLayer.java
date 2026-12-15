@@ -47,6 +47,9 @@ public final class BreathLayer {
     @SubscribeEvent
     static void loggedOut(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
         DomainSync.clientInDomain = false;
+        DomainSync.clientLayerRadius = 0;
+        DomainSync.clientLayerX = 0;
+        DomainSync.clientLayerZ = 0;
     }
 
     @SubscribeEvent

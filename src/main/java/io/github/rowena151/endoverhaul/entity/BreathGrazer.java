@@ -179,7 +179,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         long cycle = up + EndOverhaulConfig.grazerNestTicks();
         if (layerOverride != null) return layerOverride;
         // By the day's clock, like the tide: sleeping the night through moves the herds on too.
-        long phase = Math.floorMod(sl.getDayTime() + (nest.asLong() * 0x9E3779B97F4A7C15L >>> 40), cycle);
+        // The day clock, or the game clock where the daylight cycle is stopped, so herds never freeze in one phase.
+        long clock = sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT) ? sl.getDayTime() : sl.getGameTime();
+        long phase = Math.floorMod(clock + (nest.asLong() * 0x9E3779B97F4A7C15L >>> 40), cycle);
         return phase < up;
     }
 
@@ -199,13 +201,20 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         return nest;
     }
 
-    /** A nest: a nearby herd-mate's, else the ground beneath it. */
+    /** A nest: a nearby herd-mate's, else the ground beneath it; null over the void or tears (tried again later). */
+    @Nullable
     private BlockPos findNest(ServerLevel level) {
         for (BreathGrazer other : level.getEntitiesOfClass(BreathGrazer.class, getBoundingBox().inflate(24), g -> g != this && g.nest != null))
             return other.nest;
         int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
-        return new BlockPos(getBlockX(), Math.max(ground, level.getMinBuildHeight() + 1), getBlockZ());
+        if (ground <= level.getMinBuildHeight() + 1) return null;
+        BlockPos at = new BlockPos(getBlockX(), ground, getBlockZ());
+        if (!level.getFluidState(at.below()).isEmpty()) return null;
+        return at;
     }
+
+    /** Farther than this from its nest (led away, tempted off, or moved), a Grazer forgets it and settles where it is. */
+    private static final double NEST_LEASH = 96;
 
     /**
      * The daily round in a living domain: rise to the breath layer overhead and drift through it grazing for a long
@@ -223,7 +232,12 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public boolean canUse() {
-            if (nest == null || isVehicle() || isLeashed() || !(level() instanceof ServerLevel)) return false;
+            if (nest == null || isVehicle() || isLeashed() || !(level() instanceof ServerLevel sl)) return false;
+            double home = Math.hypot(nest.getX() + 0.5 - getX(), nest.getZ() + 0.5 - getZ());
+            if (sl.dimension() != Level.END || home > NEST_LEASH) {
+                nest = null;
+                return false;
+            }
             return grazingLayer() || distanceToSqr(Vec3.atCenterOf(nest)) > 8 * 8;
         }
 
@@ -360,7 +374,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
             if (!nourishing(sl, position())) return false;
             List<AreaEffectCloud> clouds = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.grazerSeekRange());
             target = null;
-            for (AreaEffectCloud c : clouds) if (target == null || c.distanceToSqr(BreathGrazer.this) < target.distanceToSqr(BreathGrazer.this)) target = c;
+            for (AreaEffectCloud c : clouds) {
+                // At rest the herd keeps to its nest: only clouds close by it.
+                if (nest != null && c.distanceToSqr(Vec3.atCenterOf(nest)) > 12 * 12) continue;
+                if (target == null || c.distanceToSqr(BreathGrazer.this) < target.distanceToSqr(BreathGrazer.this)) target = c;
+            }
             return target != null;
         }
 
