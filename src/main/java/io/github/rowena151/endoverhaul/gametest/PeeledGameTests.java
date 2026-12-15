@@ -163,4 +163,17 @@ public class PeeledGameTests {
         p.discard();
         h.succeed();
     }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void aSplashPotionHitsAPeeled(GameTestHelper h) {
+        Peeled p = peeled(h, new BlockPos(2, 1, 2));
+        p.setNoAi(true);
+        float full = p.getHealth();
+        var potion = new net.minecraft.world.entity.projectile.ThrownPotion(h.getLevel(), p.getX(), p.getY() + 4, p.getZ());
+        boolean hit = p.hurt(h.getLevel().damageSources().indirectMagic(potion, null), 6.0F);
+        h.assertTrue(hit && p.getHealth() < full, "a splash potion did not hurt the Peeled (hit " + hit + ", health " + p.getHealth() + ")");
+        potion.discard();
+        p.discard();
+        h.succeed();
+    }
 }
