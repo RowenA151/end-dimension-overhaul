@@ -91,6 +91,10 @@ public final class ClusterFights {
     private static int snapCooldown;
 
     public static void register() {
+        // The dragon is the Eyrie's own: its breath and fireballs hurt the End's mobs, but none of them turns on it.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player) && isDragon(e.getNewAboutToBeSetTarget())) e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.END) tick(level);
         });
@@ -448,5 +452,10 @@ public final class ClusterFights {
             snapCooldown = 0;
             tickSnaps(end);
         }
+    }
+
+    /** Whether {@code e} is a Cluster Dragon or one of its parts. */
+    public static boolean isDragon(@javax.annotation.Nullable net.minecraft.world.entity.Entity e) {
+        return e instanceof ClusterDragon || e instanceof net.minecraft.world.entity.boss.EnderDragonPart part && part.parentMob instanceof ClusterDragon;
     }
 }

@@ -27,6 +27,20 @@ public final class DragonGameTests {
         return d;
     }
 
+    /** Rowen's playtest: Endermen hurt by its breath turned on the dragon. No End mob targets it. */
+    @GameTest(template = "empty5")
+    public static void endermenNeverTargetTheDragon(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 3, 2));
+        var man = h.spawn(net.minecraft.world.entity.EntityType.ENDERMAN, new BlockPos(1, 1, 1));
+        man.setNoAi(true);
+        man.setTarget(d);
+        h.assertTrue(man.getTarget() == null, "the Enderman targeted the dragon");
+        var p = h.makeMockServerPlayerInLevel();
+        man.setTarget(p);
+        h.assertTrue(man.getTarget() == p, "the Enderman cannot target anything");
+        h.succeed();
+    }
+
     /** Nothing is a vanilla dragon any more: a cluster dragon's slayer earns Free the End and its Monsters Hunted line. */
     @GameTest(template = "empty5")
     public static void slayingAClusterDragonFreesTheEnd(GameTestHelper h) {

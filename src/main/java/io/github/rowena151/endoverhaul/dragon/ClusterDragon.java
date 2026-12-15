@@ -23,18 +23,42 @@ import net.minecraft.world.phys.AABB;
  */
 public class ClusterDragon extends EnderDragon implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String ACTION = "action";
-    private static final software.bernie.geckolib.animation.RawAnimation GLIDE = loop("glide"), FLY = loop("fly"), HOVER = loop("hover"),
-            CHARGE = loop("charge"), PERCH = loop("perch_idle"), HEAL = loop("crystal_heal"),
-            STRAFE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name("fly")),
+    private static final software.bernie.geckolib.animation.RawAnimation SOAR = loop("soar"), FLY = loop("fly"), HOVER = loop("hover"),
+            FLY_LOOSE = loop("fly_loose"), FLY_LAZY = loop("fly_lazy"), PERCH = loop("perch_idle"), HEAL = loop("crystal_heal"),
+            // the wind-up telegraphs the charge before the dragon commits to it
+            CHARGE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge")),
+            REST = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled")),
+            WAKE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle")),
+
             LAND = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle")),
-            TAKEOFF = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name("fly")),
+
             BREATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle")),
             ROAR = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle")),
             DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death"));
+    /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
+    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
+    private static final software.bernie.geckolib.animation.RawAnimation[] STRAFES = new software.bernie.geckolib.animation.RawAnimation[3],
+            TAKEOFFS = new software.bernie.geckolib.animation.RawAnimation[3];
+    static {
+        for (int i = 0; i < 3; i++) {
+            STRAFES[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
+            TAKEOFFS[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
+        }
+    }
+
     /** Game time the dragon was reborn on the Heart, or -1 (synced once): it rises from the Heart before it flies. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Long> REBORN_AT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.LONG);
     private static final int REBORN_TICKS = 80;
+    /** Curled up on its perch while no one is near (synced; the client plays lie_down then rest_curled). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> RESTING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Client: ticks of wake_up still to play after resting ends. Server: ticks no player has been near. */
+    private int wakeTicks, aloneTicks;
+    /** wake_up's length (3.4 s): it stays sitting while it wakes, then roars. */
+    private static final int WAKE_TICKS = 68;
+    /** Server: ticks left of waking up before it attacks. */
+    private int waking;
     private static final software.bernie.geckolib.animation.RawAnimation RESUMMON =
             software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.cluster_dragon.resummon").thenLoop("animation.cluster_dragon.fly");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -52,18 +76,33 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (isDeadOrDying()) return DEATH;
         if (rebornTicks() < REBORN_TICKS) return RESUMMON;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return GLIDE;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFE;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return SOAR; // its circle over the Eyrie: a slow soar that rolls by itself
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFES[wingbeat()];
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
                 || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return HOVER;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return LAND;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFF;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return PERCH;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFFS[wingbeat()];
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? REST : wakeTicks > 0 ? WAKE : PERCH;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return BREATH;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return ROAR;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return CHARGE;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return DEATH;
-        return FLY;
+        int pick = wingbeat();
+        return pick == 0 ? FLY : pick == 1 ? FLY_LOOSE : FLY_LAZY;
+    }
+
+    /**
+     * Whether a crystal is healing it now. Vanilla points nearestCrystal at any crystal within 32 blocks, on the client
+     * too, whether or not it heals; the overlay drives head and chest, so it must play only while the beam mends a
+     * wound, or it holds the head in the healing pose through every other move near the pillars.
+     */
+    private boolean healing() {
+        return nearestCrystal != null && !nearestCrystal.isRemoved() && !isDeadOrDying() && getHealth() < getMaxHealth();
+    }
+
+    /** Ordinary flight: one of three wingbeats, changing every half minute or so, so it never reads as one loop. */
+    private int wingbeat() {
+        return (int) Math.floorMod((level().getGameTime() / 600) * 31 + getId(), 3L);
     }
 
     @Override
@@ -71,7 +110,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
         // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> nearestCrystal != null && !isDeadOrDying() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
+                state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
         for (String a : new String[] {"hurt", "shed_scale"})
@@ -88,6 +127,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(REBORN_AT, -1L);
+        builder.define(RESTING, false);
     }
 
     /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
@@ -257,6 +297,82 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             return;
         }
         if (level() instanceof ServerLevel server && dragonDeathTime == 0 && tickCount % EndOverhaulConfig.xpTrailInterval() == 0) trailXp(server);
+        if (level().isClientSide) {
+            if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
+            else if (wakeTicks > 0) wakeTicks--;
+            resting = entityData.get(RESTING);
+        } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS && tickCount % 20 == 0) restCycle();
+    }
+
+    /** Sits and curls up now, where it is (tests and the client tour); it stays down while no player is near. */
+    public void restNow() {
+        getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+        {
+            aloneTicks = EndOverhaulConfig.dragonRestAfter();
+            entityData.set(RESTING, true);
+        }
+    }
+
+    public boolean isResting() {
+        return entityData.get(RESTING);
+    }
+
+    /** Wakes a resting dragon: it uncurls where it lies (wake_up), then roars and takes up the fight. */
+    public void wake() {
+        if (level().isClientSide || !entityData.get(RESTING)) return;
+        entityData.set(RESTING, false);
+        aloneTicks = 0;
+        if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            waking = WAKE_TICKS;
+            playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.7F);
+        }
+    }
+
+    /** Anything a player does to it wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
+    @Override
+    public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
+        return super.hurt(part, source, amount);
+    }
+
+    @Override
+    public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
+        super.onCrystalDestroyed(crystal, pos, source);
+    }
+
+    /** Client: whether it was resting last tick. */
+    private boolean resting;
+
+    /**
+     * Left alone, the dragon goes home and sleeps: after {@code dragon.restAfter} ticks with no player within
+     * {@code dragon.wakeRadius} of its perch it lands there and curls up; a player coming near wakes it, and it takes
+     * off. Vanilla would circle the empty Eyrie forever.
+     */
+    private void restCycle() {
+        BlockPos o = getFightOrigin();
+        double r = EndOverhaulConfig.dragonWakeRadius();
+        boolean near = !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(r, 128, r),
+                p -> p.isAlive() && !p.isSpectator()).isEmpty();
+        aloneTicks = near ? 0 : aloneTicks + 20;
+        var phases = getPhaseManager();
+        var phase = phases.getCurrentPhase().getPhase();
+        if (waking > 0) {
+            if (phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) waking = 0;
+            else if ((waking -= 20) <= 0) phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING); // vanilla's roar, then the fight
+            else if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan)
+                scan.endoverhaul$setScanningTime(0);
+            return;
+        }
+        if (entityData.get(RESTING)) {
+            if (near || phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) wake();
+            else if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan)
+                scan.endoverhaul$setScanningTime(0); // keeps vanilla's scan from taking off
+            return;
+        }
+        if (near || aloneTicks < EndOverhaulConfig.dragonRestAfter()) return;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
+        else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) entityData.set(RESTING, true);
     }
 
     /** Flying over the Roost, the dragon trails XP: standing in the most dangerous part of the domain is paid for. */
@@ -285,6 +401,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         BlockPos o = getFightOrigin();
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
+        if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
     }
 
     @Override
@@ -294,5 +411,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
+        if (tag.getBoolean("Resting")) {
+            entityData.set(RESTING, true);
+            aloneTicks = EndOverhaulConfig.dragonRestAfter();
+        }
     }
 }

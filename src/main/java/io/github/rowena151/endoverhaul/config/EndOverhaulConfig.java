@@ -44,6 +44,7 @@ public final class EndOverhaulConfig {
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS;
+    private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
             DRAGON_SEEK_SECONDS;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
@@ -74,7 +75,7 @@ public final class EndOverhaulConfig {
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
-            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG;
+            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED;
@@ -269,6 +270,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
         DRAGON_SPAWN_HEIGHT = b.comment("A new dragon rises this many blocks above its perch.").defineInRange("spawnHeight", 60, 10, 200);
+        DRAGON_REST_AFTER = b.comment("Ticks with no player near before the dragon lands on its perch and curls up to rest.").defineInRange("restAfter", 900, 20, 72000);
+        DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
         b.pop();
@@ -505,7 +508,8 @@ public final class EndOverhaulConfig {
         BIOME_MARGIN = b.comment("Half-width of the First Margin band either side of a domain's edge.").defineInRange("marginWidth", 60, 0, 10000);
         BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
                 .defineInRange("deepWastes", 600, 1, 100000);
-        GROVE_FOG = b.comment("How far you can see inside a Chorus Grove, blocks (reduced visibility).").defineInRange("groveFogDistance", 48, 8, 1024);
+        GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). It thins to nothing groveHazeClear blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
+        GROVE_CLEAR = b.comment("Blocks above the ground beneath you at which the Chorus Grove haze is gone.").defineInRange("groveHazeClear", 24, 1, 256);
         SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
                 .defineInRange("crystalShelf", 400, 1, 100000);
         b.pop();
@@ -822,6 +826,9 @@ public final class EndOverhaulConfig {
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
     public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
+    public static int dragonRestAfter() { return safe(DRAGON_REST_AFTER, 900); }
+    /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
+    public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
@@ -982,7 +989,8 @@ public final class EndOverhaulConfig {
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
-    public static int groveFogDistance() { return safe(GROVE_FOG, 48); }
+    public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
+    public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
     public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
     public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }
