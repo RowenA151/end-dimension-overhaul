@@ -53,7 +53,7 @@ ${tb(['Change','Status'],[
 ['<b>Relays and the ender chest.</b> The Relay becomes its own store of single items, read from a new panel on the ender chest screen.',st('Planned')],
 ['<b>Void Drifter rework</b>, ridden like a large mount, and a stranger void-tear floor.',st('Planned')],
 ['<b>First villages get structures.</b> Lattice Gates inside villages and camps, and small village buildings.',st('Planned')],
-['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, fuel for that altar only.',st('Planned')],
+['<b>Feeding sculk.</b> A bottle of First Liquid poured near an XP Altar grows Seeped Sculk, one repair’s worth of fuel for the altar.',st('Planned')],
 ['<b>A breath layer you can see.</b> Two soft violet cloud sheets at the tide height over every living domain, seen from below and above. Grazers rise to graze it for long stretches, then rest packed at a nest.',st('Built')],
 ['<b>Frames return beside the real portal</b> at the ruin’s depth; potion clumps stack to 64; End Cities carry Ender Relays.',st('Built')],
 ['<b>The sky through a spyglass.</b> Lattice Gates spread up the sky by distance instead of bunching on the horizon, lights stay points through any spyglass, and Spyglass Improvements’ hotkey raises the Amethyst Spyglass.',st('Built')]])}`},
@@ -562,7 +562,7 @@ ${tb(['Farm','Output','Needs'],[
 <p class="lede">Rowen (Dec 15): the First don’t have potions or the things to use them. Their lands run on XP. The Wastes need more creatures, stranger ones, and rougher ground.</p>
 <ul>
 <li><b>No potions in First villages.</b> The Tender role becomes the Gatherer ${st('Planned')}.</li>
-<li><b>XP is their economy.</b> The well already takes Bottles o’ Enchanting for First Liquid. The Mender takes First Liquid; the Gatherer and the Onlooker make XP something you see moving through the Wastes.</li>
+<li><b>XP is their economy.</b> The well already takes Bottles o’ Enchanting for First Liquid. The proposed Mender takes First Liquid, itself bought with XP at the well; the Gatherer and the Onlooker make XP something you see moving through the Wastes.</li>
 <li>First Liquid stays: it is their own substance, not a potion.</li>
 </ul>
 <h3>Where the End Brewer goes ${st('Planned')}</h3>
@@ -593,7 +593,7 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Planned','A living slab of end st
 <p class="small">Considered and cut: the Hush, a column that silenced sound.</p>`},
 {ch:'wastes', title:'The Lith', html:`
 <h3>The Lith: a ferry you can schedule ${st('Planned')}</h3>
-${blk('worn-end-stone','Lith Mooring','Planned','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
+${blk('worn-end-stone','Lith Mooring','Planned','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a Lith: the end it is at, or last left, stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear or it is retargeted.')}
 ${blk('portal','Timetable by redstone','Planned','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
 ${blk('dragon-scale','Killable','Planned','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
@@ -824,7 +824,7 @@ ${tb(['Mod','What it gets','Status'],[
 ['<b>Jade</b>','Portal pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill level, Overcharge uses',st('Built')+' '+st('Planned')],
 ['<b>JEI</b> and <b>REI</b>','Every recipe (wood set, bale, charcoal, bone meal, Worn End Stone, Suspended stone) and info pages for drops, creatures, Guarded Vaults and both enchantments',st('Planned')],
 ['<b>Creative tab</b>','Everything the mod adds, grouped by biome',st('Planned')],
-['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass, and its zoom levels still show the sky network, with the Amethyst Spyglass and the plain one',st('Built')],
+['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass (from either hand or the inventory; sneaking still takes the vanilla one). Sky lights stay points through any zoom, and the plain spyglass names them too',st('Built')],
 ['<b>Aileron</b>','The Dragonwing Elytra works with its flight physics, Cloudskipper and Smokestack, and campfire launches',st('Later')],
 ['<b>Quark</b>','Check its End content, chorus, shulker and endermite tweaks and End generation against ours',st('Later')],
 ['<b>Create</b>','Processing recipes for our materials (crushing, milling, mixing) and mob-drop automation',st('Later')],
@@ -847,7 +847,7 @@ ${tb(['Mod','What it gets','Status'],[
 <h2>Next: the playtest, then the living End</h2>
 ${tb(['Step','Status'],[
 ['Playtest batch, done: fog, Eyrie Dragon, cities at the edge in amethyst, sky lights, Lattice aim, visible breath layer, Grazer nests',st('Built')],
-['Playtest batch, still to come: Roost hill, full portal, Relay redesign, Drifter rework',st('In progress')],
+['Playtest batch, still to come: Roost hill, full portal, Relay redesign, Drifter rework',st('Planned')],
 ['Decaying cities keep shulkers, cracked or Shellless; caged Brewer on ships',st('In progress')],
 ['Guarded Vaults in Domain Cities',st('In progress')],
 ['Overcharge, Homing and Pinning',st('In progress')],
