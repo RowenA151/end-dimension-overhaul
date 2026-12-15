@@ -72,6 +72,8 @@ public class BrewerGameTests {
         h.assertTrue(EndBrewer.brew(level, new ItemStack(Items.NETHER_WART)).isEmpty(), "Nether Wart brewed something (only the awkward base)");
         h.assertTrue(EndBrewer.brew(level, new ItemStack(Items.GLOWSTONE_DUST)).isEmpty(), "Glowstone alone brewed something");
         h.assertTrue(EndBrewer.brew(level, new ItemStack(Items.DIRT)).isEmpty(), "dirt brewed something");
+        h.assertTrue(EndBrewer.brew(level, new ItemStack(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_ITEM.get()))
+                .filter(p -> p.is(io.github.rowena151.endoverhaul.registry.ModPotions.POTION_DRIFTING)).isPresent(), "a Shelf Crystal is not Drifting (no Leaping base)");
         h.succeed();
     }
 

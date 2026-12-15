@@ -188,7 +188,8 @@ public class EndBrewer extends PathfinderMob {
 
     /**
      * What one {@code ingredient} brews, with no awkward base: the ingredient mixed into an Awkward Potion, or failing
-     * that into a Water Bottle; empty if neither takes it.
+     * that into a Water Bottle; failing both, into whichever plain vanilla potion turns it into one of the End's own
+     * (a Shelf Crystal makes Drifting, its recipe being Leaping and a Shelf Crystal). Empty if nothing takes it.
      */
     public static Optional<Holder<Potion>> brew(Level level, ItemStack ingredient) {
         var brewing = level.potionBrewing();
@@ -200,6 +201,19 @@ public class EndBrewer extends PathfinderMob {
             Optional<Holder<Potion>> p = out.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
             if (p.isPresent() && !p.get().is(base) && !p.get().is(Potions.AWKWARD) && !p.get().is(Potions.MUNDANE)
                     && !p.get().is(Potions.THICK)) return p;
+        }
+        // The End's own potions start from a brewed vanilla one: a Brewer needs no base for those either.
+        for (Holder<Potion> base : level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.POTION).holders().toList()) {
+            var key = base.unwrapKey().orElse(null);
+            if (key == null || !key.location().getNamespace().equals("minecraft")) continue;
+            String path = key.location().getPath();
+            if (path.startsWith("long_") || path.startsWith("strong_")) continue;
+            ItemStack in = PotionContents.createItemStack(Items.POTION, base);
+            if (!brewing.hasMix(in, ingredient)) continue;
+            ItemStack out = brewing.mix(ingredient, in);
+            if (!out.is(Items.POTION)) continue;
+            Optional<Holder<Potion>> p = out.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
+            if (p.isPresent() && p.get().unwrapKey().map(k -> k.location().getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID)).orElse(false)) return p;
         }
         return Optional.empty();
     }

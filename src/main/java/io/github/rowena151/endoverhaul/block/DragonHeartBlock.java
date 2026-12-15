@@ -35,12 +35,14 @@ public class DragonHeartBlock extends Block {
         super.onPlace(state, level, pos, old, moved);
         if (level instanceof net.minecraft.server.level.ServerLevel server)
             io.github.rowena151.endoverhaul.domain.HeartRegistry.get(server.getServer()).add(server.dimension().location().toString(), pos);
+        io.github.rowena151.endoverhaul.shelf.DriftFields.forgetPowered();
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!now.is(this) && level instanceof net.minecraft.server.level.ServerLevel server)
             io.github.rowena151.endoverhaul.domain.HeartRegistry.get(server.getServer()).remove(server.dimension().location().toString(), pos);
+        io.github.rowena151.endoverhaul.shelf.DriftFields.forgetPowered();
         super.onRemove(state, level, pos, now, moved);
     }
 

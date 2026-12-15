@@ -36,7 +36,8 @@
     "EyeOfEnderLandingMixin",
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
-    "PeeledProjectileMixin"
+    "PeeledProjectileMixin",
+    "MobEffectInstanceAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

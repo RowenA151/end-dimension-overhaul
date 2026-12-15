@@ -135,20 +135,16 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
-            data.putBoolean("Field", a.getBlockState().getValue(DriftCrystalBlock.NATURAL) && DriftFields.activeAt(a.getLevel(), a.getPosition()));
+            data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.holdsField(sl, a.getPosition(), a.getBlockState()));
         }
 
         @Override
         public boolean shouldRequestData(BlockAccessor a) {
-            return a.getBlockState().getValue(DriftCrystalBlock.NATURAL); // a placed crystal is a lamp: nothing to ask
+            return true; // a placed crystal holds a field when a Heart powers it
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            if (!a.getBlockState().getValue(DriftCrystalBlock.NATURAL)) {
-                t.add(Component.translatable("jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
-                return;
-            }
             if (!a.getServerData().contains("Field")) return;
             boolean field = a.getServerData().getBoolean("Field");
             t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
