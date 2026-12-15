@@ -143,7 +143,17 @@ A mod clash on Rowen's test install turned the End's sky deep violet and its end
 - **A rare deep-Wastes biome**, the far edge of the tonal gradient: violet sky and fog, and a darker, olive-tinted end stone variant as the ground. The strangest-looking place in the End, where the Onlooker and the Lith are most common. Needs the mod's sky renderer to take a per-biome tint, plus one retextured end stone block.
 - **A domain-state grade:** the sky shifts toward that violet when a domain has just died, before the First come back, then fades over days. It reads the domain's state at a glance with no UI, like the coral does.
 
-Either is cheap next to new creatures. Rowen's call; nothing's decided.
+- **First-sight** (Rowen's extension): an effect that lets the player see the End the way the First do. The world takes the violet grade, and things hidden from ordinary eyes show:
+  - **Source:** drinking a bottle of First Liquid gives 90 seconds (config). First Liquid is scarce and needed for Spatial Anchoring and the respawn anchor, so every look costs something real. A Bottled Void Mote released while you have it extends it.
+  - **What it shows:**
+    - **Void Motes are the lights of something bigger.** A drifting cluster of motes is the glowing tips of one tall, thin creature, the **Bearer**, walking slowly through the Wastes. Out of First-sight you see only its lights. In it you see the whole body, and that it walks toward the nearest First Liquid source, so following a Bearer is following the way to a well.
+    - **Lith lanes** show as faint lines between islands, so you can find a ferry's route before it arrives.
+    - **What an Onlooker holds** for you shows as a dim glow in the eye.
+    - **Dimensional Tears** show a glimpse of the Dead Lattice room they'd open, before you spend a Rift Gate on one.
+  - **Use:** finding things. Wells, lanes, which tear is worth framing, and whether an Onlooker still holds your XP. Nothing in First-sight is combat power.
+  - **Cost to build:** a client post-process tint, a client-only render of the Bearer's body around existing motes, and the reveal flags on a few renderers. No new server mob: the Bearer is the Mote cluster, drawn differently.
+
+All three are cheap next to new creatures. Rowen's call; nothing's decided.
 
 ## Void Kelp Forest (deep Wastes)
 
