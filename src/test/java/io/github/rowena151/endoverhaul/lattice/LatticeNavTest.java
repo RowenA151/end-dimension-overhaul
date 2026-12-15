@@ -149,4 +149,18 @@ class LatticeNavTest {
         var step = LatticeNav.step(s, entry, java.util.List.of(entry), P);
         assertFalse(Double.isNaN(step.state().x()), "aiming at the gate underfoot gave a NaN position");
     }
+    /** Smoke seed 4: a lock on a gate on the way held on after the look moved onto the far gate's constellation. */
+    @Test
+    void lookingInsideAnotherConstellationTakesTheLockFromAHeldNeighbour() {
+        var sky = LatticeSky.Params.DEFAULT;
+        var s = new LatticeNav.State(0, 0, 0, 1, 0, true, 0, 0);
+        // Two gates almost in a line: the near one is drawn wide, the far one small beside it.
+        var near = new LatticeGates.Gate(0, 0, 1_500, 20_000);
+        var far = new LatticeGates.Gate(0, 1, 4_000, 90_000);
+        var visible = java.util.List.of(near, far);
+        var cs = LatticeSky.constellations(0, 0, java.util.List.of(new int[] {near.x(), near.z()}, new int[] {far.x(), far.z()}), 0, 0, 0, 0, false, sky);
+        var c = cs.get(1).centre();
+        assertEquals(far, LatticeNav.aimSky(s, c.x(), c.y(), c.z(), visible, sky, 6, near));
+        assertEquals(far, LatticeNav.aimSky(s, c.x(), c.y(), c.z(), visible, sky, 6, null));
+    }
 }

@@ -56,7 +56,7 @@ public final class LatticeNav {
      * The gate whose constellation the gaze (a unit look vector, x east, y up, z south) rests on, as drawn in the sky:
      * the look within the constellation's own radius plus {@code aimDegrees} of its centre, the snuggest fit first.
      * The gate already locked ({@code held}) stays locked while the look stays within twice that margin, and is
-     * favoured over a neighbour unless the look sits squarely on that one, so a lock never flickers or drops on a
+     * favoured over a neighbour unless the look sits inside that one as drawn, so a lock never flickers or drops on a
      * glance. The gate underfoot and the entry before leaving it never lock. Null if none.
      */
     public static LatticeGates.Gate aimSky(State s, double lookX, double lookY, double lookZ, List<LatticeGates.Gate> visible, LatticeSky.Params sky,
@@ -80,8 +80,11 @@ public final class LatticeNav {
             boolean isHeld = held != null && held.x() == g.x() && held.z() == g.z();
             double reach = c.radiusDegrees() + aimDegrees * (isHeld ? 2 : 1);
             if (angle > reach) continue;
-            // The held lock wins ties and near-misses, but a look squarely at another constellation still takes it.
-            double fit = isHeld ? angle / reach - 0.5 : angle / reach;
+            // A look inside a constellation as drawn beats a near miss, and among overlapping ones the look nearer a
+            // centre (relative to its size) wins, so a small far constellation drawn over a wide near one can be picked.
+            // The held lock wins near-misses outright and close calls inside by a small margin, so it never flickers.
+            double fit = angle <= c.radiusDegrees() ? angle / Math.max(1e-6, c.radiusDegrees()) - 2 - (isHeld ? 0.1 : 0)
+                    : angle / reach - (isHeld ? 0.5 : 0);
             if (fit < bestFit) {
                 bestFit = fit;
                 best = g;
