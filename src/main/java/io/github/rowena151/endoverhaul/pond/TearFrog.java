@@ -266,4 +266,24 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
         getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(mate, true));
         getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(mate, false), 1.0F, 1));
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_FROG_STEP.get(), 0.15F, 1.0F);
+    }
 }

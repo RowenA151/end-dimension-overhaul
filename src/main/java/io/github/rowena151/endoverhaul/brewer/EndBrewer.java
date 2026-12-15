@@ -522,16 +522,16 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return state() == BREWING ? SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT : null;
+        return state() == BREWING ? io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_BREW.get() : null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.GLASS_HIT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.GLASS_BREAK;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_DEATH.get();
     }
 }

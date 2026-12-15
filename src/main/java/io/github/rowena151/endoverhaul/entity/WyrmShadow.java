@@ -90,4 +90,19 @@ public class WyrmShadow extends Phantom implements GeoEntity {
             remove(RemovalReason.KILLED);
         }
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_DEATH.get();
+    }
 }
