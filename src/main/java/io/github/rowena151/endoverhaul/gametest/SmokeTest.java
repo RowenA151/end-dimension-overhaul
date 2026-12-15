@@ -1427,6 +1427,21 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("rough terrain runs first in the Margin, Wastes, Shelf and deep Wastes, never in a domain's grove", () -> {
+            var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("rough_wastes"));
+            for (String b : new String[] {"first_margin", "end_wastes", "crystal_shelf", "void_kelp_forest", "chorus_grove"}) {
+                var biome = biomes.get(EndOverhaul.id(b));
+                require(biome != null, "no biome " + b);
+                var steps = biome.getGenerationSettings().features();
+                boolean first = !steps.isEmpty() && steps.get(0).size() > 0 && steps.get(0).get(0).is(key);
+                boolean any = steps.stream().anyMatch(set -> set.stream().anyMatch(f -> f.is(key)));
+                if (b.equals("chorus_grove")) require(!any, "the grove is roughened");
+                else require(first, b + " does not roughen its islands first");
+            }
+            var st = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.STATS;
+            EndOverhaul.LOGGER.info("SMOKE rough terrain so far: {} chunks sheared, {} stepped, {} craters, {} spires", st.get(0), st.get(1), st.get(2), st.get(3));
+        }));
         add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framed it opens a pocket room", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
             var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));
