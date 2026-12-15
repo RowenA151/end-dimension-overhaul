@@ -95,6 +95,8 @@ public final class ShelllessGameTests {
             h.assertFalse(pigB.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION), "a lost bullet still found its pig");
             h.assertTrue(moved[0] > 0.5, "the lost bullet dropped where it was fired (moved " + moved[0] + ")");
             lost.discard();
+            keeper.discard(); // left on the grid they would guard a neighbouring test's vault
+            loser.discard();
         });
     }
 }

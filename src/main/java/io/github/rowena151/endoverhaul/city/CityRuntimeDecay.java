@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * a city from one to the other at runtime"). Once its domain has been cleared for {@code cities.decayDays}, each
  * chunk of the city near a player crumbles the same way a Decaying City is built: the same seeded rolls, so the city
  * ends up as if it had generated decayed (purpur crumbles and falls away, lights go out). It happens once per chunk,
- * a few chunks at a time. Shulkers meet their fate through Destabilisation; vaults and the altar are left as they are.
+ * a few chunks at a time. Shulkers meet their fate through Destabilisation; Guarded Vaults turn to Cracked Vaults; the altar is left as it is.
  */
 public final class CityRuntimeDecay {
     private CityRuntimeDecay() {}
@@ -114,6 +114,15 @@ public final class CityRuntimeDecay {
         return out;
     }
 
+    /** A Guarded Vault left in a decaying city becomes a Cracked Vault that opens by hand; who already looted it stays looted. */
+    public static void crackVault(ServerLevel end, BlockPos q, BlockState s) {
+        var opened = end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v ? v.openedFor() : java.util.Set.<java.util.UUID>of();
+        end.removeBlockEntity(q);
+        end.setBlock(q, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, s.getValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING)), Block.UPDATE_ALL);
+        if (end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v) v.addOpened(opened);
+    }
+
     /** The decay processor's rules, applied in place, sparing what something hangs on. */
     private static int decayBox(ServerLevel end, BoundingBox box, boolean ship, java.util.Set<BlockPos> held) {
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
@@ -124,6 +133,11 @@ public final class CityRuntimeDecay {
         BlockState air = Blocks.AIR.defaultBlockState(), crumbled = ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
         for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             BlockState s = end.getBlockState(q);
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get())) { // a dead city's vault: the chains rust through (even with a shulker on it)
+                crackVault(end, q, s);
+                changed++;
+                continue;
+            }
             if (s.isAir() || held.contains(q)) continue;
             double r = CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 0);
             BlockState to = null;

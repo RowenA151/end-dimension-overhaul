@@ -39,7 +39,21 @@ public class CrackedVaultBlockEntity extends BlockEntity {
     private ResourceKey<LootTable> loot = DEFAULT_LOOT;
 
     public CrackedVaultBlockEntity(BlockPos pos, BlockState state) {
-        super(ModEnchanting.CRACKED_VAULT_ENTITY.get(), pos, state);
+        this(ModEnchanting.CRACKED_VAULT_ENTITY.get(), pos, state);
+    }
+
+    protected CrackedVaultBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    /** Players this vault already opened for (a decayed Guarded Vault hands its list to the Cracked Vault left in its place). */
+    public Set<UUID> openedFor() {
+        return Set.copyOf(opened);
+    }
+
+    public void addOpened(java.util.Collection<UUID> players) {
+        opened.addAll(players);
+        setChanged();
     }
 
     public void setLoot(ResourceKey<LootTable> loot) {

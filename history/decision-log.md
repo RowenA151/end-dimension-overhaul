@@ -848,3 +848,8 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Review: the first draft took any full solid block, so a sneak-use could turn an End Respawn Anchor or a diamond block into sculk; it is now an allow-list tag. Poured on grass or snow it soaks into the block beneath; each block grown fires a block-change game event (sculk sensors hear it).
 - Not done: sculk veins along the patch's edges (flair, no use).
 
+## 2026-12-15: Guarded Vault replaces the Shulker Shell lock (Rowen chose it in the v2 ecosystem review; the Custodian stays design-only)
+- Every Domain City vault is now a Guarded Vault: vault art with two chains across its face, chained shut while a shulker (a Shellless Shulker counts, so one that sheds is still a guard) lives within `cities.vaultGuardRadius` (12) of it. A right-click while sealed rattles the chains and says how many guards keep it. With none left the chains fall (checked once a second while sealed, and on every click) and it opens by hand, once for each player, ejecting the End City vault loot. No key and no screen; Shulker Shells go back to shulker boxes and Rift Gates.
+- The guards are counted live, not recorded at generation: a guard gone any other way (despawned, wandered off) no longer counts, so a vault never stays sealed for good. Nothing is decided while part of the area's entities are unloaded, so a half-loaded room can't open it early.
+- When a city decays at runtime its Guarded Vaults become Cracked Vaults, keeping the list of players already rewarded, so a sealed vault can never sit in a dead city with no way in.
+- Not built: the Custodian and the top vault (design only, per Rowen); Guarded Vaults in Dead Lattice rooms, caves and ruins (later, when those have guards).

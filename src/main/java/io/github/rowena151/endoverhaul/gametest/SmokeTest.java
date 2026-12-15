@@ -783,6 +783,8 @@ public final class SmokeTest {
                 EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);
                 require(changed > 50 && crumbled > 20, "the dead domain's city barely decayed: " + changed + " changed, " + crumbled + " crumbled");
                 require(again == 0, "a decayed chunk decayed again (" + again + " blocks)");
+                for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                    require(!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get()), "a Guarded Vault at " + q + " outlived its city's decay");
             } finally {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
@@ -850,12 +852,13 @@ public final class SmokeTest {
                             var brewers = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class, new net.minecraft.world.phys.AABB(q).inflate(alive ? 0 : 1, 1, alive ? 0 : 1));
                             require(brewers.size() == 1 && brewers.get(0).feral() != alive, "the Brewer's cage at " + q + " holds " + brewers.size() + " Brewers (" + (alive ? "caged" : "feral") + " expected)");
                         }
-                        else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) {
+                        else if (st.is(net.minecraft.world.level.block.Blocks.VAULT)) require(false, "a vanilla (shell-keyed) vault is left in the city at " + q);
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get())) {
                             vaults++;
-                            require(end.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
-                                    && vb.getConfig().keyItem().is(net.minecraft.world.item.Items.SHULKER_SHELL)
-                                    && vb.getConfig().lootTable().equals(io.github.rowena151.endoverhaul.city.EndCities.DOMAIN_VAULT_LOOT),
-                                    "the city vault at " + q + " is not shell-keyed with the End City loot");
+                            require(st.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the Guarded Vault at " + q + " generated open");
+                            require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity,
+                                    "the Guarded Vault at " + q + " has no block entity");
+                            require(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(end, q.immutable()) != 0, "the Guarded Vault at " + q + " has no shulker guarding it (it would open at once)");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) {
                             altars++;

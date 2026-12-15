@@ -161,8 +161,8 @@ public final class EndCities {
             net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("vault/end_city"));
 
     /**
-     * A city chest becomes a vault (docs/10, no screens in the End). A Domain City's is a vanilla vault opened with a
-     * Shulker Shell: the city's guardians carry its keys. A Decaying City's is a Cracked Vault: its lock is broken and
+     * A city chest becomes a vault (docs/10, no screens in the End). A Domain City's is a Guarded Vault, chained shut
+     * while the city's shulkers around it live; clear them and it opens by hand. A Decaying City's is a Cracked Vault: its lock is broken and
      * it opens by hand, once per player, with leaner loot.
      */
     public static void vault(ServerLevelAccessor level, BlockPos chest, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
@@ -175,11 +175,8 @@ public final class EndCities {
         level.getChunk(chest).removeBlockEntity(chest);
         level.setBlock(chest, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         if (state == CityState.DOMAIN) {
-            level.setBlock(chest, net.minecraft.world.level.block.Blocks.VAULT.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.VaultBlock.FACING, facing), 2);
-            if (level.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity v)
-                v.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(DOMAIN_VAULT_LOOT, 4.0, 4.5,
-                        new ItemStack(Items.SHULKER_SHELL), java.util.Optional.empty()));
+            level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
         } else {
             level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
