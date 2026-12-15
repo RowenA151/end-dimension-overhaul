@@ -91,6 +91,15 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return pick == 0 ? FLY : pick == 1 ? FLY_LOOSE : FLY_LAZY;
     }
 
+    /**
+     * Whether a crystal is healing it now. Vanilla points nearestCrystal at any crystal within 32 blocks, on the client
+     * too, whether or not it heals; the overlay drives head and chest, so it must play only while the beam mends a
+     * wound, or it holds the head in the healing pose through every other move near the pillars.
+     */
+    private boolean healing() {
+        return nearestCrystal != null && !nearestCrystal.isRemoved() && !isDeadOrDying() && getHealth() < getMaxHealth();
+    }
+
     /** Ordinary flight: one of three wingbeats, changing every half minute or so, so it never reads as one loop. */
     private int wingbeat() {
         return (int) Math.floorMod((level().getGameTime() / 600) * 31 + getId(), 3L);
@@ -101,7 +110,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
         // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> nearestCrystal != null && !isDeadOrDying() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
+                state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
         for (String a : new String[] {"hurt", "shed_scale"})
