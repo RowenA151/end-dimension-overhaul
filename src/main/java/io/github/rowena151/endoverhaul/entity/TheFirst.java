@@ -337,12 +337,14 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         entityData.set(CARRYING, carried > 0);
     }
 
-    /** A Gatherer that dies lets its orbs go where it fell. */
+    /** A Gatherer that dies, is sent away or turns Aberrant lets its orbs go where it stood. */
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
-        if (carried > 0) net.minecraft.world.entity.ExperienceOrb.award(level, position(), carried);
-        carry(0);
+    public void remove(RemovalReason reason) {
+        if (carried > 0 && reason.shouldDestroy() && level() instanceof ServerLevel sl) {
+            net.minecraft.world.entity.ExperienceOrb.award(sl, position(), carried);
+            carried = 0;
+        }
+        super.remove(reason);
     }
 
     /** A Wayfinder's walk: who it leads and to where (null when it leads no one), and for how long so far. */

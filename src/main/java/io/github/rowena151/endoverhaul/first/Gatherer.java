@@ -40,11 +40,41 @@ public final class Gatherer {
             }
     }
 
-    /** Whether {@code orb} is one a Gatherer may take now. */
+    /** Where players died lately, by level, with the game time: an orb there may be a death drop merged into another. */
+    private static final java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, java.util.List<long[]>> DEATHS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof Player p) || p.level().isClientSide()) return;
+        var list = DEATHS.computeIfAbsent(p.level().dimension(), k -> new java.util.concurrent.CopyOnWriteArrayList<>());
+        long now = p.level().getGameTime();
+        list.removeIf(d -> now - d[1] > 6000);
+        list.add(new long[] {p.blockPosition().asLong(), now});
+        // Orbs already lying there take the player's into themselves (vanilla merges them): they count as the drop too.
+        for (ExperienceOrb o : p.level().getEntitiesOfClass(ExperienceOrb.class, p.getBoundingBox().inflate(3)))
+            o.getPersistentData().putBoolean(DEATH_DROP, true);
+    }
+
+    private static boolean nearDeath(ServerLevel level, ExperienceOrb orb) {
+        var list = DEATHS.get(level.dimension());
+        if (list == null) return false;
+        long now = level.getGameTime();
+        for (long[] d : list)
+            if (now - d[1] <= 6000 && BlockPos.of(d[0]).distSqr(orb.blockPosition()) < 16) return true;
+        return false;
+    }
+
+    /** The orb's own age (it lives 6000 ticks; kept across saves, reset when orbs merge). */
+    public static int age(ExperienceOrb orb) {
+        return orb.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getShort("Age");
+    }
+
+    /** Whether {@code orb} is one a Gatherer may take now: lain a while, no player near, not a death drop, not in an active domain. */
     public static boolean stray(ServerLevel level, ExperienceOrb orb) {
         if (!orb.isAlive() || orb.getPersistentData().getBoolean(DEATH_DROP)) return false;
-        if (orb.tickCount < EndOverhaulConfig.gathererOrbAge()) return false;
-        return level.getNearestPlayer(orb, 8) == null;
+        if (age(orb) < EndOverhaulConfig.gathererOrbAge()) return false;
+        if (io.github.rowena151.endoverhaul.domain.Domains.isActive(level, orb.getX(), orb.getZ())) return false;
+        if (level.getNearestPlayer(orb, 8) != null) return false;
+        return !nearDeath(level, orb);
     }
 
     /** Looks for stray orbs, fetches them, carries them home and pours them into the well. */
@@ -52,7 +82,7 @@ public final class Gatherer {
         private final TheFirst f;
         @Nullable
         private ExperienceOrb orb;
-        private int cooldown, giveUp;
+        private int cooldown, giveUp, repath;
 
         public GatherGoal(TheFirst f) {
             this.f = f;
@@ -79,10 +109,12 @@ public final class Gatherer {
         @Override
         public void start() {
             giveUp = 1200;
+            repath = 0;
         }
 
         @Override
         public void stop() {
+            if (orb != null) cooldown = 200; // a failed fetch: a while before it looks again
             orb = null;
             f.getNavigation().stop();
         }
@@ -103,15 +135,26 @@ public final class Gatherer {
                 if (f.distanceToSqr(well) < 4.5 * 4.5) {
                     pour(sl, f, w);
                     giveUp = 0;
-                } else if (f.getNavigation().isDone()) f.getNavigation().moveTo(well.x, well.y + 1, well.z, 1.0);
+                } else if (f.getNavigation().isDone() && --repath <= 0) {
+                    repath = 20;
+                    f.getNavigation().moveTo(well.x, well.y + 1, well.z, 1.0);
+                }
                 return;
             }
             if (orb == null || !orb.isAlive()) return;
+            if (!stray(sl, orb)) { // a player came near it meanwhile: it's theirs
+                orb = null;
+                giveUp = 0;
+                return;
+            }
             f.getLookControl().setLookAt(orb);
             if (f.distanceToSqr(orb) < 2.0 * 2.0) {
                 take(sl, f, orb);
                 orb = null;
-            } else if (f.getNavigation().isDone()) f.getNavigation().moveTo(orb, 1.0);
+            } else if (f.getNavigation().isDone() && --repath <= 0) {
+                repath = 20;
+                if (!f.getNavigation().moveTo(orb, 1.0)) giveUp -= 200; // out of reach: it soon gives up on this one
+            }
         }
     }
 

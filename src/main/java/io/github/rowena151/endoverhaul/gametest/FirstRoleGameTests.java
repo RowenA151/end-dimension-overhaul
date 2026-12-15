@@ -137,10 +137,12 @@ public class FirstRoleGameTests {
         // A stray orb (old enough, no player near), and a death drop that is never taken.
         var orb = new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).x,
                 h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).y, h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).z, 7);
-        orb.tickCount = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gathererOrbAge() + 1;
+        var old = orb.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        old.putShort("Age", (short) (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gathererOrbAge() + 1));
+        orb.load(old);
         h.getLevel().addFreshEntity(orb);
         var drop = new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), orb.getX(), orb.getY(), orb.getZ() - 0.0, 5);
-        drop.tickCount = orb.tickCount;
+        drop.load(old);
         drop.getPersistentData().putBoolean(io.github.rowena151.endoverhaul.first.Gatherer.DEATH_DROP, true);
         h.assertFalse(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), drop), "a player's death drop counts as stray");
         h.assertTrue(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), orb), "an old orb with nobody near is not stray");
