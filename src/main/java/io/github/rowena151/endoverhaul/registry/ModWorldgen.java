@@ -34,6 +34,8 @@ public final class ModWorldgen {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearSpireFeature> TEAR_SPIRE =
+            FEATURES.register("tear_spire", () -> new io.github.rowena151.endoverhaul.worldgen.TearSpireFeature(io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.Config.CODEC));
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.VoidTendrilBlock> VOID_TENDRIL = BLOCKS.register("void_tendril",

@@ -27,7 +27,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "endoverhaul:tear_spire"
+    ],
     [],
     [
       "minecraft:chorus_plant"

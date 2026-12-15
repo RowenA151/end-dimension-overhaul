@@ -323,15 +323,45 @@ public final class SmokeTest {
             require(fuel >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.altarSculkCost(), "only " + fuel + " sculk around the altar at " + block);
         }));
 
-        add.accept(new Check("void tears ocean fills the End below y 0", () -> {
+        add.accept(new Check("void tears ocean fills the End below y 0, over an alien sea floor", () -> {
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-            for (int y : new int[] {-1, -20, -47}) {
+            for (int y : new int[] {-1, -20}) {
                 var fluid = end.getFluidState(new BlockPos(x, y, z));
                 require(fluid.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get()), "no void tears at y " + y + ": " + fluid);
             }
+            // The sea floor: tears down to it, then obsidian, amethyst or crying obsidian, somewhere above the bottom of the world.
+            int floor = Integer.MIN_VALUE;
+            for (int y = -21; y >= end.getMinBuildHeight(); y--) {
+                var st = end.getBlockState(new BlockPos(x, y, z));
+                if (st.getFluidState().is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get())) continue;
+                if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                        || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN) || st.getBlock() instanceof net.minecraft.world.level.block.AmethystClusterBlock) {
+                    floor = y;
+                    break;
+                }
+                require(false, "the sea at " + x + " " + z + " ends at y " + y + " in " + st + ", not on its floor");
+            }
+            require(floor > end.getMinBuildHeight(), "no sea floor under the tears at " + x + " " + z);
+            EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, 2, z)).isAir(), "ocean above y 0");
+            // Tear spires break the surface here and there: count needles standing 3 blocks above the tears.
+            int spires = 0;
+            for (int cx = -3; cx <= 3; cx++)
+                for (int cz = -3; cz <= 3; cz++) {
+                    var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
+                    boolean found = false;
+                    for (int bx = 0; bx < 16 && !found; bx++)
+                        for (int bz = 0; bz < 16 && !found; bz++) {
+                            var st = ch.getBlockState(new BlockPos(ch.getPos().getMinBlockX() + bx, 3, ch.getPos().getMinBlockZ() + bz));
+                            found = st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                                    || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+                        }
+                    if (found) spires++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 49 chunks near {} {}", spires, x, z);
+            require(spires > 0, "no tear spires break the sea near " + x + " " + z);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow,
