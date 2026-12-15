@@ -397,7 +397,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The network in the Overworld night sky.").push("sky");
-        SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 4096, 0, 65536);
+        SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 2000, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
         SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
                 .defineInRange("latticeHalfway", 48000, 100, 10000000);
@@ -468,7 +468,7 @@ public final class EndOverhaulConfig {
                 .defineEnum("communal", Choice.PRESET);
         RELAY_COMMUNAL_ITEMS = b.comment("Items a domain's communal Relay store holds, all kinds together (a Relay stores items, not stacks).").defineInRange("communalItems", 1728, 1, 1000000);
         RELAY_PERSONAL_ITEMS = b.comment("Items a player's own Relay store holds (the Relay panel beside their ender chest shows it).").defineInRange("personalItems", 1728, 1, 1000000);
-        RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 160, 0, 100000);
+        RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 256, 0, 100000);
         RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
         BUNDLE_STACKS = b.comment("The Ender Bundle puts items into its owner's own Relay store only while it holds fewer than this many; it can always take out.")
                 .defineInRange("bundleItems", 1152, 1, 1000000);
@@ -522,7 +522,7 @@ public final class EndOverhaulConfig {
         VILLAGE_MAX = b.comment("Most First in a village.").defineInRange("villageMax", 5, 0, 16);
         VILLAGE_CLEARANCE = b.comment("A village stands at least this many End blocks outside every domain (never inside or adjacent to one).").defineInRange("villageClearance", 256, 0, 100000);
         WAYFINDER_RANGE = b.comment("A village's Wayfinder stone points to the nearest Lattice Gate within this many End blocks (straight up if none).")
-                .defineInRange("wayfinderRange", 4096, 0, 100000);
+                .defineInRange("wayfinderRange", 64000, 0, 400000);
         WELL_REFILL = b.comment("Ticks a drained well takes to fill again (one in-game day).").defineInRange("wellRefillTicks", 24000, 20, 1000000);
         WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
         WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
@@ -786,7 +786,7 @@ public final class EndOverhaulConfig {
         CORAL_BREATH_GROWTH = b.comment("Coral a bottle of dragon's breath cultivates at once.").defineInRange("breathGrowth", 1, 0, 16);
         CORAL_MEMBRANE_GROWTH = b.comment("Coral a Phantom Membrane makes surge at once.").defineInRange("membraneGrowth", 3, 0, 16);
         CORAL_BLEACH = b.comment("Ticks after a domain dies before its coral starts to bleach, at the Eyrie (2 days).").defineInRange("bleachTicks", 48000, 0, 7200000);
-        CORAL_BLEACH_SPREAD = b.comment("Further ticks for the bleaching to reach the domain's edge: it spreads outward from the Eyrie.").defineInRange("bleachSpreadTicks", 6000, 0, 7200000);
+        CORAL_BLEACH_SPREAD = b.comment("Further ticks for the bleaching to reach the domain's edge: it spreads outward from the Eyrie.").defineInRange("bleachSpreadTicks", 24000, 0, 7200000);
         CORAL_CHANCE_CENTER = b.comment("Chance of a coral patch in a chunk at the Eyrie.").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
         CORAL_CHANCE_EDGE = b.comment("Chance of a coral patch in a chunk at the domain's edge.").defineInRange("patchChanceEdge", 0.04, 0.0, 1.0);
         CORAL_PATCH = b.comment("Most coral in one generated patch.").defineInRange("patchSize", 6, 1, 32);
@@ -852,6 +852,17 @@ public final class EndOverhaulConfig {
         SHADOW_CAT_RADIUS = b.comment("Blocks around a tamed cat where no shadow appears.").defineInRange("shadowCatRadius", 32, 0, 128);
         SHADOW_MEMBRANE = b.comment("Chance each Phantom Membrane a slain shadow would drop is kept.").defineInRange("shadowMembraneChance", 0.5, 0.0, 1.0);
         b.pop();
+        b.comment("Sound and music (docs/16).").push("sound");
+        HORN_ECHO = b.comment("A goat horn blown in the End echoes back through the void, lower and longer.").define("hornEcho", true);
+        HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
+        END_MUSIC = b.comment("Play the mod's End music: the domain theme in a living domain, sparse piano in the Wastes, its own track for a dragon",
+                "fight, and silence in a cleared domain and by a First village. Off: vanilla's End music everywhere.").define("endMusic", true);
+        DOMAIN_MUSIC_MIN = b.comment("Fewest ticks between plays of the domain theme (it is meant to be rare).").defineInRange("domainMusicMinDelay", 12000, 0, 720000);
+        DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
+        WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
+        WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
+        DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
+        b.pop();
         b.comment("Chorus Crawlers (bestiary sphere 2): insect-like colonies in Chorus Nests and Chorus Hives that grow chorus and stabilise it outside a domain.").push("crawler");
         CRAWLER_CAPACITY = b.comment("Crawlers a nest or hive holds.").defineInRange("hiveCapacity", 3, 1, 16);
         CRAWLER_HOP = b.comment("Farthest a Crawler phases in one hop, blocks (doubled in a Drift field, halved for a nymph); also how far from its hive it feeds.").defineInRange("hopRange", 8, 1, 32);
@@ -887,6 +898,9 @@ public final class EndOverhaulConfig {
         b.pop();
         STARTUP_SPEC = b.build();
     }
+
+    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC;
+    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
 
     private static volatile LatticeSettings latticeCache;
     private static volatile DimensionScale scaleCache;
@@ -958,7 +972,7 @@ public final class EndOverhaulConfig {
     public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
     public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
     public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
-    public static double keeperPullMax() { return safeD(KEEPER_PULL_MAX, 16.0); }
+    public static double keeperPullMax() { return Math.max(keeperPullMin(), safeD(KEEPER_PULL_MAX, 16.0)); }
     public static int keeperPullCooldown() { return safe(KEEPER_PULL_COOLDOWN, 100); }
     public static double keeperSweepRadius() { return safeD(KEEPER_SWEEP_RADIUS, 4.5); }
     public static double keeperSweepDamage() { return safeD(KEEPER_SWEEP_DAMAGE, 10.0); }
@@ -1111,7 +1125,7 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
-    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
+    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 2000); }
     public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
     public static int skyLatticeHalfway() { return safe(SKY_LATTICE_HALFWAY, 48000); }
     public static double skyHorizon() { return safeD(SKY_HORIZON, 8.0); }
@@ -1193,7 +1207,7 @@ public final class EndOverhaulConfig {
     public static boolean relayCommunal() { return choice(RELAY_COMMUNAL); }
     public static int relayCommunalItems() { return safe(RELAY_COMMUNAL_ITEMS, 1728); }
     public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
-    public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 160); }
+    public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
     public static boolean gateVillages() { return safeB(GATE_VILLAGES, true); }
@@ -1236,7 +1250,7 @@ public final class EndOverhaulConfig {
     public static int villageMin() { return safe(VILLAGE_MIN, 2); }
     public static int villageMax() { return Math.max(villageMin(), safe(VILLAGE_MAX, 5)); }
     public static int villageClearance() { return safe(VILLAGE_CLEARANCE, 256); }
-    public static int wayfinderRange() { return safe(WAYFINDER_RANGE, 4096); }
+    public static int wayfinderRange() { return safe(WAYFINDER_RANGE, 64000); }
     public static int wellRefillTicks() { return safe(WELL_REFILL, 24000); }
     public static int wellDrainMemoryTicks() { return safe(WELL_DRAIN_MEMORY, 72000); }
     public static int wellInsistentDrains() { return safe(WELL_INSISTENT, 2); }
@@ -1429,7 +1443,7 @@ public final class EndOverhaulConfig {
     public static double pondFrogChance() { return safeD(POND_FROG_CHANCE, 0.5); }
     public static int pondFrogCap() { return safe(POND_FROG_CAP, 4); }
     public static int pondFrogGroupMin() { return safe(POND_FROG_GROUP_MIN, 2); }
-    public static int pondFrogGroupMax() { return safe(POND_FROG_GROUP_MAX, 3); }
+    public static int pondFrogGroupMax() { return Math.max(pondFrogGroupMin(), safe(POND_FROG_GROUP_MAX, 3)); }
     public static double pondCubeChance() { return safeD(POND_CUBE_CHANCE, 0.25); }
     public static int pondCubeCap() { return safe(POND_CUBE_CAP, 2); }
     public static int pondMergeCap() { return safe(POND_MERGE_CAP, 4); }
@@ -1452,7 +1466,7 @@ public final class EndOverhaulConfig {
     public static int lithRegion() { return safe(LITH_REGION, 512); }
     public static int lithPerRegion() { return safe(LITH_PER_REGION, 3); }
     public static int lithMinGap() { return safe(LITH_MIN_GAP, 24); }
-    public static int lithMaxGap() { return safe(LITH_MAX_GAP, 160); }
+    public static int lithMaxGap() { return Math.max(lithMinGap(), safe(LITH_MAX_GAP, 160)); }
     public static int lithMaxClimb() { return safe(LITH_CLIMB, 24); }
     public static int lithHomeRange() { return safe(LITH_HOME, 256); }
     public static double lithSpeed() { return safeD(LITH_SPEED, 0.1); }
@@ -1485,7 +1499,7 @@ public final class EndOverhaulConfig {
     public static int coralBreathGrowth() { return safe(CORAL_BREATH_GROWTH, 1); }
     public static int coralMembraneGrowth() { return safe(CORAL_MEMBRANE_GROWTH, 3); }
     public static int coralBleachTicks() { return safe(CORAL_BLEACH, 48000); }
-    public static int coralBleachSpreadTicks() { return safe(CORAL_BLEACH_SPREAD, 6000); }
+    public static int coralBleachSpreadTicks() { return safe(CORAL_BLEACH_SPREAD, 24000); }
     public static double coralChanceCenter() { return safeD(CORAL_CHANCE_CENTER, 0.5); }
     public static double coralChanceEdge() { return safeD(CORAL_CHANCE_EDGE, 0.04); }
     public static int coralPatchSize() { return safe(CORAL_PATCH, 6); }
@@ -1525,13 +1539,13 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
-    public static int wyrmShedMax() { return safe(WYRM_SHED_MAX, 12000); }
+    public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }
     public static double wyrmBurstPush() { return safeD(WYRM_BURST_PUSH, 1.2); }
     public static int wyrmBurstCooldown() { return safe(WYRM_BURST_COOLDOWN, 100); }
     public static int wyrmSeekRange() { return safe(WYRM_SEEK, 32); }
     public static int wyrmHeightMin() { return safe(WYRM_HEIGHT_MIN, 10); }
-    public static int wyrmHeightMax() { return safe(WYRM_HEIGHT_MAX, 24); }
+    public static int wyrmHeightMax() { return Math.max(wyrmHeightMin(), safe(WYRM_HEIGHT_MAX, 24)); }
     public static int wyrmInterval() { return safe(WYRM_INTERVAL, 400); }
     public static int wyrmBaseCap() { return safe(WYRM_BASE_CAP, 1); }
     public static double wyrmCapPerDay() { return safeD(WYRM_PER_DAY, 0.25); }
@@ -1543,6 +1557,15 @@ public final class EndOverhaulConfig {
     public static int shadowRange() { return safe(SHADOW_RANGE, 48); }
     public static int shadowCatRadius() { return safe(SHADOW_CAT_RADIUS, 32); }
     public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
+
+    public static boolean hornEcho() { return safeB(HORN_ECHO, true); }
+    public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
+    public static int drifterCallInterval() { return safe(DRIFTER_CALL, 400); }
+    public static boolean endMusic() { return safeB(END_MUSIC, true); }
+    public static int domainMusicMinDelay() { return safe(DOMAIN_MUSIC_MIN, 12000); }
+    public static int domainMusicMaxDelay() { return Math.max(domainMusicMinDelay(), safe(DOMAIN_MUSIC_MAX, 36000)); }
+    public static int wastesMusicMinDelay() { return safe(WASTES_MUSIC_MIN, 24000); }
+    public static int wastesMusicMaxDelay() { return Math.max(wastesMusicMinDelay(), safe(WASTES_MUSIC_MAX, 48000)); }
     public static int crawlerHiveCapacity() { return safe(CRAWLER_CAPACITY, 3); }
     public static int crawlerHopRange() { return safe(CRAWLER_HOP, 8); }
     public static int crawlerFeedsToStabilise() { return safe(CRAWLER_FEEDS_STABILISE, 4); }

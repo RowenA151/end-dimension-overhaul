@@ -38,6 +38,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityDataProvider(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityDataProvider(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockDataProvider(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerEntityDataProvider(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
+        r.registerBlockDataProvider(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
     }
 
     @Override
@@ -45,6 +47,13 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(BrewerInfo.INSTANCE, EndBrewer.class);
         r.registerEntityComponent(GrazerInfo.INSTANCE, BreathGrazer.class);
         r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
+        r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
+        r.registerEntityComponent(JadeLines.FrogInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearFrog.class);
+        r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
+        r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {

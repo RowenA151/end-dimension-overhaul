@@ -259,6 +259,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
             crawler.setClimbing(false);
             crawler.playAction("leap");
             crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
+            crawler.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
     }
@@ -369,5 +370,25 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         super.readAdditionalSaveData(tag);
         hatchling = tag.getBoolean("Hatchling");
         grownIn = tag.getInt("GrownIn");
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_STEP.get(), 0.15F, 1.0F);
     }
 }

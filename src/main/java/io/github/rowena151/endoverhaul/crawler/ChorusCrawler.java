@@ -204,12 +204,12 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         if (best == null) return false;
         Vec3 from = position();
         playAction("hop");
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 0.3F, 1.5F);
+        level.playSound(null, from.x, from.y, from.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         teleportTo(best.x, best.y, best.z);
         setDeltaMovement(Vec3.ZERO);
         getNavigation().stop();
         level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(this));
-        level.playSound(null, best.x, best.y, best.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 0.3F, 1.5F);
+        level.playSound(null, best.x, best.y, best.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         hopCooldown = 10;
         return true;
     }
@@ -620,17 +620,17 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SILVERFISH_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SILVERFISH_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SILVERFISH_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_DEATH.get();
     }
 
     @Override

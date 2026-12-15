@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -277,8 +276,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         double fx = getX(), fy = getY(), fz = getZ();
         if (!randomTeleport(x, y, z, true)) return false;
         playAction("phase_in");
-        level().playSound(null, fx, fy, fz, SoundEvents.ENDERMAN_TELEPORT, getSoundSource(), 0.6F, 0.5F);
-        playSound(SoundEvents.ENDERMAN_TELEPORT, 0.6F, 0.5F);
+        level().playSound(null, fx, fy, fz, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.6F, 1.0F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), 0.6F, 1.0F);
         return true;
     }
 
@@ -417,22 +416,22 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENDERMAN_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDERMAN_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDERMAN_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_DEATH.get();
     }
 
     /** Speak once (the well answering). */
     public void speak() {
-        playSound(SoundEvents.ENDERMAN_AMBIENT, 1.0F, getVoicePitch());
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_AMBIENT.get(), 1.0F, getVoicePitch());
     }
 
     @Override

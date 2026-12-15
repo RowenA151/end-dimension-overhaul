@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -49,6 +48,9 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     public static final long GROW_TICKS = 24000;
 
     private int laneId;
+    /** Server: the dock state last tick, to hear it dock and cast off (not saved). */
+    @Nullable
+    private LithPath.Dock lastDock;
     /** Server: who brought it down, for the XP and drops when it crumbles at the end of its limp. */
     @Nullable
     private Player killer;
@@ -121,6 +123,14 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
 
     public int laneId() {
         return level().isClientSide ? entityData.get(DATA_LANE) : laneId;
+    }
+
+    /** Server: 0 drifting, 1 docked, 2 limping to shore, -1 no lane (for Jade). */
+    public int jadeState() {
+        LithLanes.Lane lane = lane();
+        if (lane == null || !(level() instanceof ServerLevel sl)) return -1;
+        if (lane.dying) return 2;
+        return state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE ? 0 : 1;
     }
 
     /** 0.3 to 1: a regrown Lith starts small and reaches full size over a day. */
@@ -221,6 +231,11 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             setMode(DYING);
         } else {
             LithPath.At st = state(lane, now);
+            // Docking and casting off are heard from the shore; the first tick after a load only notes where it is.
+            if (lastDock != null && st.dock() != lastDock)
+                playSound((st.dock() == LithPath.Dock.NONE ? io.github.rowena151.endoverhaul.registry.ModSounds.LITH_UNDOCK
+                        : io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DOCK).get(), 1.2F, 1.0F);
+            lastDock = st.dock();
             next = lane.point(st.along());
             setMode(st.dock() == LithPath.Dock.NONE ? DRIFTING : DOCKED);
             // Something built across the lane: it stops in front of it and waits. Not near the ends, where its box
@@ -238,7 +253,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         yBodyRot = yHeadRot = yaw;
         setDeltaMovement(Vec3.ZERO);
         if (tickCount % 80 == 0 && !position().equals(new Vec3(xo, yo, zo)))
-            playSound(SoundEvents.GRINDSTONE_USE, 0.35F, 0.5F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DRIFT.get(), 0.45F, 1.0F);
     }
 
     // ---- riders: two seats, like a boat ----
@@ -347,12 +362,12 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             lane.health = 1.0F;
             if (source.getEntity() instanceof Player p) killer = p;
             LithLanes.get(sl).changed();
-            playSound(SoundEvents.DEEPSLATE_BREAK, 1.5F, 0.5F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get(), 1.5F, 0.9F);
             return true;
         }
         boolean hit = super.hurt(source, amount);
         if (hit) {
-            playSound(SoundEvents.STONE_HIT, 1.0F, 0.6F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get(), 1.0F, 1.0F);
             if (!isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
             if (lane != null) {
                 lane.health = getHealth();
@@ -383,7 +398,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
                 // The lane counts it gone now, while its crumble plays: it waits to grow a new one.
                 if (getUUID().equals(lane.entity)) laneKilled((ServerLevel) level(), lane);
             }
-            playSound(SoundEvents.DEEPSLATE_BREAK, 2.0F, 0.4F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get(), 2.0F, 1.0F);
         }
         super.die(source);
     }
@@ -464,12 +479,12 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.STONE_HIT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.DEEPSLATE_BREAK;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get();
     }
 
     @Override
