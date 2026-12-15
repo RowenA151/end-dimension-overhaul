@@ -87,6 +87,14 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> POND_FROG_BIOMES, POND_CUBE_BIOMES;
     private static final List<String> DEFAULT_FROG_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:chorus_grove", "endoverhaul:crystal_shelf");
     private static final List<String> DEFAULT_CUBE_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest");
+    private static final ModConfigSpec.BooleanValue CAVES_ENABLED;
+    private static final ModConfigSpec.IntValue CAVES_MIN_Y, CAVES_MAX_Y, CAVES_ROOF, CAVES_FLOOR, CAVES_EDGE, CAVES_DECOR_TRIES, CAVES_DEEP_Y, CAVES_ROOF_REACH;
+    private static final ModConfigSpec.DoubleValue CAVES_MIN_HEIGHT, CAVES_FISSURE_SCALE, CAVES_FISSURE_WIDTH, CAVES_FISSURE_STRETCH, CAVES_FISSURE_SHARE,
+            CAVES_CHAMBER_SCALE, CAVES_CHAMBER_THRESHOLD, CAVES_ROUGHNESS, CAVES_EDGE_SOFTNESS, CAVES_POOL_CHANCE, CAVES_CARVING_CHANCE, CAVES_SAC_CHANCE;
+    private static final ModConfigSpec.IntValue CRAWLER_LIGHT, CRAWLER_INTERVAL, CRAWLER_RANGE, CRAWLER_TRIES, CRAWLER_CAP, CRAWLER_DEPTH, CRAWLER_BURST,
+            CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
+    private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
+            CRAWLER_HATCHLING_SCALE;
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
@@ -108,6 +116,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.IntValue BLOOM_RANGE, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
+    private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
+            CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
+            CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
+            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_SCAN_SAMPLES;
+    private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -122,6 +135,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
+    /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
+    private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
+    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
     private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
@@ -543,6 +559,13 @@ public final class EndOverhaulConfig {
         OFFER_SWING = b.comment("How far generosity moves the rarer answer's chance.").defineInRange("generositySwing", 0.15, 0.0, 1.0);
         FIRST_NIGHT = b.comment("Generosity added at night (Overworld time).").defineInRange("nightGenerosity", 0.3, -1.0, 1.0);
         FIRST_MOON = b.comment("Generosity from the moon: full adds this much, new takes it away.").defineInRange("moonGenerosity", 0.2, 0.0, 1.0);
+        WELLKEEPER_RADIUS = b.comment("A village's Wellkeeper keeps within this many blocks of its well.").defineInRange("wellkeeperRadius", 5, 1, 128);
+        KEEPER_QUIET = b.comment("Ticks a well stays quiet (offerings float back) after its Wellkeeper dies or turns Aberrant, before another First takes the role.")
+                .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
+        MOURNER_LEAD_RANGE = b.comment("With a Mourner this close, the other First wait for it to start the hunt of an Aberrant.").defineInRange("mournerLeadRange", 24, 0, 128);
+        ELDER_MIN_POPULATION = b.comment("Only villages of at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
+        ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
+        ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         b.pop();
         b.comment("End Respawn Anchor (docs/08)").push("anchor");
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
@@ -678,6 +701,55 @@ public final class EndOverhaulConfig {
         POND_FIELD_BOUNCE = b.comment("Jump multiplier for a Tear Cube inside a Drift field (on top of the field's own lower gravity).").defineInRange("fieldBounce", 1.3, 1.0, 4.0);
         POND_BREED_RANGE = b.comment("Blocks within which a Tear Frog fed Chorus Fruit looks for a mate.").defineInRange("breedRange", 8, 2, 32);
         b.pop();
+        b.comment("End caves (research/end-ecosystem-blocks-v2): fissures and chambers cut inside the big islands by the noise router, so",
+                "the surface keeps its look. Read while chunks generate; changing them only affects chunks not yet generated.").push("caves");
+        CAVES_ENABLED = b.comment("Cut caves into the big End islands.").define("enabled", true);
+        CAVES_MIN_HEIGHT = b.comment("An island counts as big enough here if its height value (0 at the shore, 80 on a full plateau) is at least this",
+                "everywhere within edgeMargin blocks. Small and ragged islands never reach it, so they stay solid.").defineInRange("minIslandHeight", 24.0, 0.0, 80.0);
+        CAVES_EDGE = b.comment("Blocks a cave keeps from where an island stops being big (see minIslandHeight).").defineInRange("edgeMargin", 24, 0, 128);
+        CAVES_ROOF = b.comment("Solid island a cave keeps over its highest block: the surface is never holed.").defineInRange("roofThickness", 10, 4, 40);
+        CAVES_FLOOR = b.comment("Solid island a cave keeps under its lowest block. Small, so a few cracks reach the island's underside.").defineInRange("floorThickness", 4, 1, 40);
+        CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -40, 120);
+        CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -40, 200);
+        CAVES_FISSURE_SCALE = b.comment("Blocks between fissures, roughly (bigger: fewer, longer fissures).").defineInRange("fissureScale", 44.0, 4.0, 512.0);
+        CAVES_FISSURE_WIDTH = b.comment("How wide a fissure is (about fissureWidth x fissureScale blocks).").defineInRange("fissureWidth", 0.055, 0.0, 0.5);
+        CAVES_FISSURE_STRETCH = b.comment("How much taller than long a fissure runs.").defineInRange("fissureStretch", 3.0, 0.5, 16.0);
+        CAVES_FISSURE_SHARE = b.comment("Share of a big island where fissures run at all.").defineInRange("fissureShare", 0.5, 0.0, 1.0);
+        CAVES_CHAMBER_SCALE = b.comment("Size of the rounded chambers, roughly in blocks.").defineInRange("chamberScale", 22.0, 4.0, 256.0);
+        CAVES_CHAMBER_THRESHOLD = b.comment("Higher: fewer, smaller chambers (0 to 1).").defineInRange("chamberThreshold", 0.62, 0.0, 1.0);
+        CAVES_ROUGHNESS = b.comment("How rough cave walls are (0 is smooth).").defineInRange("roughness", 0.45, 0.0, 2.0);
+        CAVES_EDGE_SOFTNESS = b.comment("How gradually caves pinch shut as they near their roof, floor or the island's edge.").defineInRange("edgeSoftness", 0.12, 0.01, 1.0);
+        CAVES_ROOF_REACH = b.comment("A spot counts as inside a cave only with a solid block at most this far above it (as well as being under the",
+                "top of its column), so the open void under an island's underside is not a cave. Used by cave decor, Seam Crawler spawns and Void Motes.")
+                .defineInRange("roofReach", 12, 1, 64);
+        CAVES_DECOR_TRIES = b.comment("Spots per chunk looked at for a cave's tear pool, carving or Crawler Sac.").defineInRange("decorTries", 24, 0, 256);
+        CAVES_DEEP_Y = b.comment("Chambers whose floor is at or below this Y count as deep: they hold void-tear pools and old First carvings.").defineInRange("deepY", 26, -40, 200);
+        CAVES_POOL_CHANCE = b.comment("Chance a deep chamber floor spot gets a small void-tear pool.").defineInRange("poolChance", 0.25, 0.0, 1.0);
+        CAVES_CARVING_CHANCE = b.comment("Chance a deep chamber wall spot gets an old First carving (end stone bricks; lore only, no sculk).").defineInRange("carvingChance", 0.06, 0.0, 1.0);
+        CAVES_SAC_CHANCE = b.comment("Chance a cave wall spot gets a Crawler Sac.").defineInRange("sacChance", 0.08, 0.0, 1.0);
+        b.pop();
+        b.comment("The Seam Crawler (bestiary sphere 2): a light-shy crawler of the End caves that drops string, and the Crawler Sacs that hatch it").push("seamCrawler");
+        CRAWLER_LIGHT = b.comment("Light level a Seam Crawler never enters (torches and Void Froglights make a cave safe).").defineInRange("lightLimit", 10, 1, 16);
+        CRAWLER_HEALTH = b.defineInRange("health", 16.0, 1.0, 1024.0);
+        CRAWLER_DAMAGE = b.defineInRange("attackDamage", 3.0, 0.0, 256.0);
+        CRAWLER_SPEED = b.defineInRange("movementSpeed", 0.3, 0.0, 2.0);
+        CRAWLER_BURST = b.comment("Ticks a Seam Crawler moves in one burst before it freezes.").defineInRange("burstTicks", 16, 1, 400);
+        CRAWLER_FREEZE = b.comment("Ticks it freezes between bursts (0: it never freezes).").defineInRange("freezeTicks", 10, 0, 400);
+        CRAWLER_DROP_REACH = b.comment("A crawler on a wall lets go and drops onto a target this many blocks to the side of it and at least 2 below.").defineInRange("dropReach", 3.0, 0.0, 16.0);
+        CRAWLER_SAFE_FALL = b.comment("Blocks a Seam Crawler falls before it takes fall damage.").defineInRange("safeFall", 8, 0, 64);
+        CRAWLER_FLEE_RANGE = b.comment("Blocks a crawler caught in bright light looks for darkness within.").defineInRange("fleeRange", 8, 2, 32);
+        CRAWLER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 200, 1, 72000);
+        CRAWLER_RANGE = b.comment("Blocks around a player where Seam Crawlers are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 40, 8, 128);
+        CRAWLER_TRIES = b.comment("Spots looked at per attempt for a dark cave floor.").defineInRange("spawnTries", 8, 1, 64);
+        CRAWLER_CAP = b.comment("Most Seam Crawlers within spawnRange of a player before no more spawn (0 turns natural spawns off; sacs still hatch).").defineInRange("spawnCap", 4, 0, 64);
+        CRAWLER_DEPTH = b.comment("A spawn spot must be at least this many blocks under the island's surface (End caves only, never the surface).").defineInRange("spawnDepth", 6, 1, 64);
+        CRAWLER_HATCH_CHANCE = b.comment("Chance a Crawler Sac hatches a Seam Crawler on each random tick while it is dark and a player is near.").defineInRange("hatchChance", 0.2, 0.0, 1.0);
+        CRAWLER_HATCH_RANGE = b.comment("A player must be within this many blocks of a sac for it to hatch.").defineInRange("hatchRange", 16, 1, 64);
+        CRAWLER_HATCH_CAP = b.comment("A sac doesn't hatch while this many Seam Crawlers are within 8 blocks of it.").defineInRange("hatchCap", 3, 0, 32);
+        CRAWLER_HATCHLING_HEALTH = b.comment("A hatchling's health (a frog's bite does 10, so frogs can eat it).").defineInRange("hatchlingHealth", 8.0, 1.0, 1024.0);
+        CRAWLER_HATCHLING_SCALE = b.comment("A hatchling's size next to a grown crawler.").defineInRange("hatchlingScale", 0.45, 0.1, 1.0);
+        CRAWLER_GROW = b.comment("Ticks a hatchling takes to grow up (frogs stop eating it then).").defineInRange("growTicks", 12000, 1, 1_000_000);
+        b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
         MITE_CRACK = b.comment("Added chance per crack stage (0 to 3) of the half crossed from: degrading gates draw more.").defineInRange("crackChance", 0.06, 0.0, 1.0);
@@ -787,6 +859,35 @@ public final class EndOverhaulConfig {
         SHADOW_RANGE = b.comment("Blocks around a player where Wyrms cast shadows and shadows are counted.").defineInRange("shadowRange", 48, 8, 128);
         SHADOW_CAT_RADIUS = b.comment("Blocks around a tamed cat where no shadow appears.").defineInRange("shadowCatRadius", 32, 0, 128);
         SHADOW_MEMBRANE = b.comment("Chance each Phantom Membrane a slain shadow would drop is kept.").defineInRange("shadowMembraneChance", 0.5, 0.0, 1.0);
+        b.pop();
+        b.comment("Chorus Crawlers (bestiary sphere 2): insect-like colonies in Chorus Nests and Chorus Hives that grow chorus and stabilise it outside a domain.").push("crawler");
+        CRAWLER_CAPACITY = b.comment("Crawlers a nest or hive holds.").defineInRange("hiveCapacity", 3, 1, 16);
+        CRAWLER_HOP = b.comment("Farthest a Crawler phases in one hop, blocks (doubled in a Drift field, halved for a nymph); also how far from its hive it feeds.").defineInRange("hopRange", 8, 1, 32);
+        CRAWLER_FEEDS_STABILISE = b.comment("Feeds on one chorus plant (outside stable space) that turn one more of its blocks, lowest first, into tended Stabilised Chorus.").defineInRange("feedsToStabilise", 4, 1, 1000);
+        CRAWLER_UNTENDED_DAYS = b.comment("Days after a Crawler last fed in a chunk that a Stabilised Chorus flower there still grows stabilised without a domain.").defineInRange("untendedDays", 3, 0, 1000);
+        CRAWLER_FILL_LEVELS = b.comment("Deposits that fill a hive (the hive's look changes at its top level, 5).").defineInRange("fillLevels", 5, 1, 5);
+        CRAWLER_SCATTER = b.comment("Ticks Crawlers stay away after a hive is sheared with them home and no lit campfire beneath it.").defineInRange("scatterTicks", 24000, 0, 720000);
+        CRAWLER_FIRST_RANGE = b.comment("Crawlers leave their hive when one of the First comes this close, blocks (0: never).").defineInRange("firstRange", 8, 0, 64);
+        CRAWLER_FEEDS_FULL = b.comment("Feeds that fill a Crawler, after which it goes home to deposit its load.").defineInRange("feedsToFill", 4, 1, 64);
+        CRAWLER_FEED_TICKS = b.comment("Ticks one feed takes, clinging to the plant.").defineInRange("feedTicks", 60, 1, 2400);
+        CRAWLER_FEED_INTERVAL = b.comment("Ticks a Crawler waits between feeds.").defineInRange("feedInterval", 100, 1, 24000);
+        CRAWLER_REST = b.comment("Ticks a Crawler stays in its hive before going out again.").defineInRange("restTicks", 600, 1, 72000);
+        CRAWLER_SHEAR_MIN = b.comment("Fewest fruit shears take from a full hive.").defineInRange("shearFruitMin", 2, 0, 64);
+        CRAWLER_SHEAR_MAX = b.comment("Most fruit shears take from a full hive.").defineInRange("shearFruitMax", 4, 0, 64);
+        CRAWLER_KILL_MIN = b.comment("Fewest fruit a full Crawler drops when killed.").defineInRange("killFruitMin", 1, 0, 64);
+        CRAWLER_KILL_MAX = b.comment("Most fruit a full Crawler drops when killed.").defineInRange("killFruitMax", 2, 0, 64);
+        CRAWLER_LITTER = b.comment("Chance a feed drops a Chorus Litter under the plant.").defineInRange("litterChance", 0.15, 0.0, 1.0);
+        CRAWLER_BOOST_TICKS = b.comment("Ticks a hive's Crawlers fill faster after a breath cloud drifts over it.").defineInRange("breathBoostTicks", 1200, 0, 72000);
+        CRAWLER_BOOST_FACTOR = b.comment("How much faster they fill then (each feed counts this many times).").defineInRange("breathBoostFactor", 2, 1, 16);
+        CRAWLER_NEST_PLAYER = b.comment("A natural nest lets its Crawlers out only while a player is within this many blocks.").defineInRange("nestPlayerRange", 32, 4, 128);
+        CRAWLER_NEST_REGROW = b.comment("Ticks an under-filled natural nest takes to gain a Crawler (a wild colony renews itself).").defineInRange("nestRegrowTicks", 24000, 20, 720000);
+        CRAWLER_NEST_MIN = b.comment("Fewest Crawlers in a nest when it generates.").defineInRange("nestCrawlersMin", 2, 0, 16);
+        CRAWLER_NEST_MAX = b.comment("Most Crawlers in a nest when it generates.").defineInRange("nestCrawlersMax", 3, 0, 16);
+        CRAWLER_DRAW_RANGE = b.comment("Blocks within which a crafted hive with room draws in nest-dwelling or homeless Crawlers.").defineInRange("hiveDrawRange", 16, 0, 64);
+        CRAWLER_NYMPH_TICKS = b.comment("Ticks a nymph stays near the hive before it works.").defineInRange("nymphTicks", 24000, 20, 720000);
+        CRAWLER_SCAN_SAMPLES = b.comment("Random spots a Crawler checks each time it looks for chorus to feed on (it doesn't scan the whole cube in reach).").defineInRange("scanSamples", 256, 1, 4096);
+        CRAWLER_NEST_GROVE = b.comment("Chance of a Chorus Nest in a Chorus Grove chunk with chorus (world gen).").defineInRange("nestChanceGrove", 0.2, 0.0, 1.0);
+        CRAWLER_NEST_WASTES = b.comment("The same chance in the rest of the End (world gen).").defineInRange("nestChanceWastes", 0.02, 0.0, 1.0);
         b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
@@ -1119,6 +1220,12 @@ public final class EndOverhaulConfig {
                 safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
                 safeD(SKY_MARKER_MAX, d.markerMax()), safe(SKY_FIELD, d.field()));
     }
+    public static int wellkeeperRadius() { return safe(WELLKEEPER_RADIUS, 5); }
+    public static int keeperQuietTicks() { return safe(KEEPER_QUIET, 24000); }
+    public static int mournerLeadRange() { return safe(MOURNER_LEAD_RANGE, 24); }
+    public static int elderMinPopulation() { return safe(ELDER_MIN_POPULATION, 5); }
+    public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
+    public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
     public static int firstFollowTicks() { return safe(FIRST_FOLLOW, 6); }
@@ -1280,6 +1387,47 @@ public final class EndOverhaulConfig {
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
+    public static boolean cavesEnabled() { return safeB(CAVES_ENABLED, true); }
+    public static double cavesMinIslandHeight() { return safeD(CAVES_MIN_HEIGHT, 24.0); }
+    public static int cavesEdgeMargin() { return safe(CAVES_EDGE, 24); }
+    public static int cavesRoof() { return safe(CAVES_ROOF, 10); }
+    public static int cavesFloor() { return safe(CAVES_FLOOR, 4); }
+    public static int cavesMinY() { return safe(CAVES_MIN_Y, 6); }
+    public static int cavesMaxY() { return safe(CAVES_MAX_Y, 50); }
+    public static double cavesFissureScale() { return safeD(CAVES_FISSURE_SCALE, 44.0); }
+    public static double cavesFissureWidth() { return safeD(CAVES_FISSURE_WIDTH, 0.055); }
+    public static double cavesFissureStretch() { return safeD(CAVES_FISSURE_STRETCH, 3.0); }
+    public static double cavesFissureShare() { return safeD(CAVES_FISSURE_SHARE, 0.5); }
+    public static double cavesChamberScale() { return safeD(CAVES_CHAMBER_SCALE, 22.0); }
+    public static double cavesChamberThreshold() { return safeD(CAVES_CHAMBER_THRESHOLD, 0.62); }
+    public static double cavesRoughness() { return safeD(CAVES_ROUGHNESS, 0.45); }
+    public static double cavesEdgeSoftness() { return safeD(CAVES_EDGE_SOFTNESS, 0.12); }
+    public static int cavesRoofReach() { return safe(CAVES_ROOF_REACH, 12); }
+    public static int cavesDecorTries() { return safe(CAVES_DECOR_TRIES, 24); }
+    public static int cavesDeepY() { return safe(CAVES_DEEP_Y, 26); }
+    public static double cavesPoolChance() { return safeD(CAVES_POOL_CHANCE, 0.25); }
+    public static double cavesCarvingChance() { return safeD(CAVES_CARVING_CHANCE, 0.06); }
+    public static double cavesSacChance() { return safeD(CAVES_SAC_CHANCE, 0.08); }
+    public static int crawlerLightLimit() { return safe(CRAWLER_LIGHT, 10); }
+    public static double crawlerHealth() { return safeD(CRAWLER_HEALTH, 16.0); }
+    public static double crawlerDamage() { return safeD(CRAWLER_DAMAGE, 3.0); }
+    public static double crawlerSpeed() { return safeD(CRAWLER_SPEED, 0.3); }
+    public static int crawlerBurstTicks() { return safe(CRAWLER_BURST, 16); }
+    public static int crawlerFreezeTicks() { return safe(CRAWLER_FREEZE, 10); }
+    public static double crawlerDropReach() { return safeD(CRAWLER_DROP_REACH, 3.0); }
+    public static int crawlerSafeFall() { return safe(CRAWLER_SAFE_FALL, 8); }
+    public static int crawlerFleeRange() { return safe(CRAWLER_FLEE_RANGE, 8); }
+    public static int crawlerSpawnInterval() { return safe(CRAWLER_INTERVAL, 200); }
+    public static int crawlerSpawnRange() { return safe(CRAWLER_RANGE, 40); }
+    public static int crawlerSpawnTries() { return safe(CRAWLER_TRIES, 8); }
+    public static int crawlerSpawnCap() { return safe(CRAWLER_CAP, 4); }
+    public static int crawlerSpawnDepth() { return safe(CRAWLER_DEPTH, 6); }
+    public static double crawlerHatchChance() { return safeD(CRAWLER_HATCH_CHANCE, 0.2); }
+    public static int crawlerHatchRange() { return safe(CRAWLER_HATCH_RANGE, 16); }
+    public static int crawlerHatchCap() { return safe(CRAWLER_HATCH_CAP, 3); }
+    public static double crawlerHatchlingHealth() { return safeD(CRAWLER_HATCHLING_HEALTH, 8.0); }
+    public static double crawlerHatchlingScale() { return safeD(CRAWLER_HATCHLING_SCALE, 0.45); }
+    public static int crawlerGrowTicks() { return safe(CRAWLER_GROW, 12000); }
     public static int pondInterval() { return safe(POND_INTERVAL, 200); }
     public static int pondRange() { return safe(POND_RANGE, 48); }
     public static int pondTries() { return safe(POND_TRIES, 8); }
@@ -1410,4 +1558,31 @@ public final class EndOverhaulConfig {
     public static int shadowRange() { return safe(SHADOW_RANGE, 48); }
     public static int shadowCatRadius() { return safe(SHADOW_CAT_RADIUS, 32); }
     public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
+    public static int crawlerHiveCapacity() { return safe(CRAWLER_CAPACITY, 3); }
+    public static int crawlerHopRange() { return safe(CRAWLER_HOP, 8); }
+    public static int crawlerFeedsToStabilise() { return safe(CRAWLER_FEEDS_STABILISE, 4); }
+    public static int crawlerUntendedDays() { return safe(CRAWLER_UNTENDED_DAYS, 3); }
+    public static int crawlerFillLevels() { return Math.min(5, safe(CRAWLER_FILL_LEVELS, 5)); }
+    public static int crawlerScatterTicks() { return safe(CRAWLER_SCATTER, 24000); }
+    public static int crawlerFirstRange() { return safe(CRAWLER_FIRST_RANGE, 8); }
+    public static int crawlerFeedsToFill() { return safe(CRAWLER_FEEDS_FULL, 4); }
+    public static int crawlerFeedTicks() { return safe(CRAWLER_FEED_TICKS, 60); }
+    public static int crawlerFeedInterval() { return safe(CRAWLER_FEED_INTERVAL, 100); }
+    public static int crawlerRestTicks() { return safe(CRAWLER_REST, 600); }
+    public static int crawlerShearMin() { return safe(CRAWLER_SHEAR_MIN, 2); }
+    public static int crawlerShearMax() { return Math.max(crawlerShearMin(), safe(CRAWLER_SHEAR_MAX, 4)); }
+    public static int crawlerKillMin() { return safe(CRAWLER_KILL_MIN, 1); }
+    public static int crawlerKillMax() { return Math.max(crawlerKillMin(), safe(CRAWLER_KILL_MAX, 2)); }
+    public static double crawlerLitterChance() { return safeD(CRAWLER_LITTER, 0.15); }
+    public static int crawlerBoostTicks() { return safe(CRAWLER_BOOST_TICKS, 1200); }
+    public static int crawlerBoostFactor() { return safe(CRAWLER_BOOST_FACTOR, 2); }
+    public static int crawlerNestPlayerRange() { return safe(CRAWLER_NEST_PLAYER, 32); }
+    public static int crawlerNestRegrowTicks() { return safe(CRAWLER_NEST_REGROW, 24000); }
+    public static int crawlerNestMin() { return safe(CRAWLER_NEST_MIN, 2); }
+    public static int crawlerNestMax() { return Math.max(crawlerNestMin(), safe(CRAWLER_NEST_MAX, 3)); }
+    public static int crawlerDrawRange() { return safe(CRAWLER_DRAW_RANGE, 16); }
+    public static int crawlerNymphTicks() { return safe(CRAWLER_NYMPH_TICKS, 24000); }
+    public static int crawlerScanSamples() { return safe(CRAWLER_SCAN_SAMPLES, 256); }
+    public static double crawlerNestChanceGrove() { return safeD(CRAWLER_NEST_GROVE, 0.2); }
+    public static double crawlerNestChanceWastes() { return safeD(CRAWLER_NEST_WASTES, 0.02); }
 }

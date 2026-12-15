@@ -51,6 +51,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
@@ -59,6 +60,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModChorus.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChorusWood.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
