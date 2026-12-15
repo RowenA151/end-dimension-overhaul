@@ -639,3 +639,6 @@ Decided by Claude on Rowen's instruction (reason after each)
 - A Peeled steps into a village well only when First are there to gather: not while the village is hidden after a shriek, nor when none are left (an uncounted Heart or a lost census used to pass).
 - The First remember which Aberrant they already mourned across a reload; a colonist remembers where it settled.
 - First Liquid fuelling the End Respawn Anchor alongside Bottled Void Motes is intended: the well's liquid is the First's own answer to death, the mote the finer one. Not stand-in code.
+
+## 2026-12-14: step 37p, the First are drawn to Dimensional Tears
+- When a First picks somewhere to wander, there's a `first.tearPull` (0.3) chance it heads for a spot two blocks off the face of the nearest loaded tear within `first.tearRange` (32), if there is ground to stand on there, it is within the First's bounds (a village First keeps to its well; a colonist to where it settled) and outside an active domain. So the First gather at tears without leaving home. Only loaded chunks are searched, and like any wander it only happens with a player near (vanilla stroll rule).

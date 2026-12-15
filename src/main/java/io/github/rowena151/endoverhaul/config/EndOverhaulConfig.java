@@ -100,7 +100,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
-    private static final ModConfigSpec.DoubleValue COLONY_CHANCE;
+    private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL;
+    private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
     private static final ModConfigSpec.IntValue SHELF_START;
@@ -445,6 +446,8 @@ public final class EndOverhaulConfig {
         FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
         FIRST_CAUGHT = b.comment("Domain checks in a row a First can spend held inside an active domain (leashed, or with nowhere to go) before it becomes an Aberrant Enderman.").defineInRange("caughtChecks", 3, 1, 100);
         FIRST_ABERRANT_MOURN = b.comment("Ticks the First stand in silence on first seeing an Aberrant, before they hunt it.").defineInRange("aberrantMournTicks", 100, 0, 1200);
+        FIRST_TEAR_PULL = b.comment("Chance that a First's wander heads to a Dimensional Tear in range instead of anywhere (0 turns the pull off).").defineInRange("tearPull", 0.3, 0.0, 1.0);
+        FIRST_TEAR_RANGE = b.comment("Blocks within which a First notices a Dimensional Tear.").defineInRange("tearRange", 32, 1, 128);
         COLONY_DAYS = b.comment("Days (24000 ticks) after a domain dies before the First begin to colonise it.").defineInRange("colonyDays", 3, 0, 1000);
         COLONY_INTERVAL = b.comment("Ticks between colonist rolls per player standing in a dead domain.").defineInRange("colonyInterval", 2400, 20, 240000);
         COLONY_CHANCE = b.comment("Chance per roll that a colonist First arrives (0 turns colonising off).").defineInRange("colonyChance", 0.5, 0.0, 1.0);
@@ -844,6 +847,8 @@ public final class EndOverhaulConfig {
     public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
     public static int peeledSuperchargeTicks() { return safe(PEELED_SUPERCHARGE, 6000); }
     public static int peeledOverflowBottles() { return safe(PEELED_OVERFLOW, 6); }
+    public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
+    public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int colonyDays() { return safe(COLONY_DAYS, 3); }
     public static int colonyInterval() { return safe(COLONY_INTERVAL, 2400); }
     public static double colonyChance() { return safeD(COLONY_CHANCE, 0.5); }

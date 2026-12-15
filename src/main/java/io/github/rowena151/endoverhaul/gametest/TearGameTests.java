@@ -144,4 +144,31 @@ public class TearGameTests {
         h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
         h.succeed();
     }
+
+    @GameTest(template = "empty5", batch = "first_tear")
+    public static void theFirstAreDrawnToATear(GameTestHelper h) {
+        tear(h);
+        // Ground on both sides of the tear's face, where a First would stand.
+        h.setBlock(new BlockPos(2, 0, 0), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(new BlockPos(2, 0, 4), net.minecraft.world.level.block.Blocks.STONE);
+        var f = h.spawn(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), new BlockPos(0, 1, 0));
+        f.setNoAi(true);
+        Vec3 to = f.towardTear(h.getLevel());
+        h.assertTrue(to != null, "the First noticed no tear");
+        Vec3 t = h.absoluteVec(Vec3.atBottomCenterOf(TEAR));
+        h.assertTrue(Math.abs(to.x - t.x) < 0.01 && Math.abs(Math.abs(to.z - t.z) - 2) < 0.01, "the First would stand at " + to + ", not beside the tear's face at " + t);
+        // Raised beside the tear's top block, it still heads for the ground by the tear's foot.
+        h.setBlock(new BlockPos(0, 1, 2), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(new BlockPos(0, 2, 2), net.minecraft.world.level.block.Blocks.STONE);
+        Vec3 high = h.absoluteVec(new Vec3(0.5, 3, 2.5));
+        f.moveTo(high.x, high.y, high.z);
+        Vec3 again = f.towardTear(h.getLevel());
+        h.assertTrue(again != null && Math.abs(again.y - t.y) < 0.01, "a raised First would stand at " + again + ", not at the tear's foot " + t.y);
+        // No ground there: no spot.
+        h.setBlock(new BlockPos(2, 0, 0), net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(new BlockPos(2, 0, 4), net.minecraft.world.level.block.Blocks.AIR);
+        h.assertTrue(f.towardTear(h.getLevel()) == null, "a First would stand over nothing beside the tear");
+        f.discard();
+        h.succeed();
+    }
 }

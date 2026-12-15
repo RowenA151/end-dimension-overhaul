@@ -37,7 +37,7 @@ _Placed feature · Inert · **Committed**_ — A vertical slash in reality that 
 **Behaviours**
 - Static; faint view of the other side.
 - Brief coordinate skip on walkthrough.
-- Attracts the First and Void Motes.
+- Attracts the First and Void Motes. (Built: motes gather at tears; the First wander to them, 37p.)
 
 | Input | Response |
 | --- | --- |
