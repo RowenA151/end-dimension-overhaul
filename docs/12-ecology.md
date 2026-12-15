@@ -13,7 +13,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The First | 1 | Source of First Liquid; the only sculk growers; the well is the exchange | Core |
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
-| End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Deferred |
+| End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Core |
 | Chorus Crawler | 2 | Cut (too whimsical for the End; large chorus trees are worldgen-only) | Cut |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it | Core |
@@ -22,7 +22,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Phantom Membrane | Core |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
-| Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Committed |
+| Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Trial Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |

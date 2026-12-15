@@ -19,8 +19,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -60,6 +58,13 @@ public final class Destabilisation {
                 if (!living.isAlive()) continue;
                 Fate fate = fates.get(BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).toString());
                 DomainRegistry.Entry dead = deadDomain(end, living.getX(), living.getZ());
+                if (dead == null && living instanceof Shulker shulker && !shulker.hasCustomName() && !shulker.isNoAi() && !shulker.isPassenger()
+                        && !Domains.isActive(end, living.getX(), living.getZ()) && !nearHeart(hearts, living.position())
+                        && end.random.nextDouble() < EndOverhaulConfig.shelllessWastesChance()) {
+                    // Out in the Wastes a shell stops making sense: now and then a shulker sheds it.
+                    io.github.rowena151.endoverhaul.shellless.Shedding.shed(end, shulker);
+                    continue;
+                }
                 if (dead == null || nearHeart(hearts, living.position())) {
                     // Not in a dead domain (alive, or never one: the Wastes), or sheltered by a Heart: unaffected.
                     update(end, living, fate, true, 0, now);
@@ -155,9 +160,9 @@ public final class Destabilisation {
                 else e.kill();
             }
             case SHED -> {
-                // The Shellless stand-in: the shell falls away and the creature fades.
-                if (e instanceof Shulker) e.spawnAtLocation(new ItemStack(Items.SHULKER_SHELL));
-                e.discard();
+                // The shell falls away cracked, and the soft body is left as a Shellless Shulker.
+                if (e instanceof Shulker s) io.github.rowena151.endoverhaul.shellless.Shedding.shed(level, s);
+                else e.discard();
             }
         }
     }
@@ -167,7 +172,8 @@ public final class Destabilisation {
         if (end.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(end.getServer());
         int s = l.settings().endScale();
-        Cluster c = l.nearestCluster(x / s, z / s);
+        // The same nearest-edge rule as Domains and the biomes, so "dead" and "active" never disagree near a border.
+        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / s, z / s);
         if (!c.inDomain(x / s, z / s)) return null;
         var entry = DomainRegistry.get(end.getServer()).peek(c.cell());
         return entry != null && entry.state() != DomainState.ACTIVE ? entry : null;
