@@ -29,7 +29,60 @@ import net.minecraft.world.phys.AABB;
  * alone, ignores eye contact, takes no blocks, and fights like an Enderman only when struck. Unlike an Enderman it can be
  * leashed; led to a First village's Void Well it steps in, and the well is supercharged.
  */
-public class Peeled extends EnderMan {
+public class Peeled extends EnderMan implements software.bernie.geckolib.animatable.GeoEntity {
+    private static final String MODEL = "peeled";
+    private static final software.bernie.geckolib.animation.RawAnimation IDLE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "idle"),
+            WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
+            RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
+            LED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "led"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    private int lastGlimpse = -20;
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> state.setAndContinue(basePose(state.isMoving()))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "provoked", "attack", "stretch_glimpse", "hurt"));
+    }
+
+    /** Dead, on a lead, running at what provoked it, walking, or standing. */
+    private software.bernie.geckolib.animation.RawAnimation basePose(boolean moving) {
+        if (isDeadOrDying()) return DEATH;
+        if (isLeashed()) return LED;
+        if (moving) return isCreepy() ? RUN : WALK;
+        return IDLE;
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    private void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    @Override
+    public void setTarget(@Nullable net.minecraft.world.entity.LivingEntity target) {
+        boolean fresh = target != null && getTarget() == null;
+        super.setTarget(target);
+        if (fresh) playAction("provoked");
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) playAction("attack");
+        return hit;
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive()) playAction("hurt");
+        return hit;
+    }
     public Peeled(EntityType<? extends Peeled> type, Level level) {
         super(type, level);
         xpReward = 10; // an Enderman gives 5
@@ -84,6 +137,11 @@ public class Peeled extends EnderMan {
     /** It no longer teleports: where an Enderman would blink away, the Peeled only half remembers how (a glimpse). */
     @Override
     protected boolean teleport() {
+        // At most once a second: vanilla may ask again and again in one tick.
+        if (tickCount - lastGlimpse >= 20) {
+            lastGlimpse = tickCount;
+            playAction("stretch_glimpse");
+        }
         return false;
     }
 
@@ -101,5 +159,16 @@ public class Peeled extends EnderMan {
     @Override
     public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
         return true; // placed by its own spawner, whose rules are the habitat
+    }
+
+    /** Ticks it lies dying: long enough for its death animation (2.2 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 44;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 }
