@@ -136,13 +136,12 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** Once the quiet is over, a member takes up the Wellkeeper's role. */
+    /** Once the quiet is over, a member takes up the Wellkeeper's role; any member with no role (from before roles) takes one. */
     public void promote(ServerLevel level) {
-        if (keeper != null || quiet(level.getGameTime())) return;
+        if (quiet(level.getGameTime())) return;
+        for (TheFirst f : first(level)) if (f.role() == io.github.rowena151.endoverhaul.first.FirstRole.NONE) assignRole(level, f);
+        if (keeper != null) return;
         List<TheFirst> fs = first(level);
-        boolean roled = false;
-        for (TheFirst f : fs) roled |= f.role() != io.github.rowena151.endoverhaul.first.FirstRole.NONE;
-        if (!roled) return; // a village from before roles: any First answers
         int i = io.github.rowena151.endoverhaul.first.FirstRole.successor(fs.stream().map(TheFirst::role).toList());
         if (i < 0) return;
         TheFirst next = fs.get(i);

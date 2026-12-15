@@ -116,7 +116,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         // Seen, not sensed through walls; never followed into an active domain.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                 io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
-                a -> (!(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())) && leadsHunt()));
+                a -> (!(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())) && leadsHunt(a)));
         goalSelector.addGoal(5, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -186,11 +186,14 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         }
     }
 
-    /** Whether this one may pick a fight with an Aberrant on its own: a Mourner leads, the rest follow it when one is near. */
-    private boolean leadsHunt() {
+    /**
+     * Whether this one may pick a fight with {@code a} on its own: a Mourner leads, and the rest wait for it while a
+     * Mourner near them can see that Aberrant (it will start the hunt and rally them). Struck by one, any First fights back.
+     */
+    private boolean leadsHunt(net.minecraft.world.entity.LivingEntity a) {
         if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER) return true;
         return level().getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(EndOverhaulConfig.mournerLeadRange()),
-                k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER).isEmpty();
+                k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER && k.hasLineOfSight(a)).isEmpty();
     }
 
     @Nullable
@@ -282,6 +285,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && getTarget() == null) setTarget(ab);
         // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
         if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
                 && !(attacker instanceof net.neoforged.neoforge.common.util.FakePlayer) && attacker.gameMode.getGameModeForPlayer().isSurvival() && heart() != null) {

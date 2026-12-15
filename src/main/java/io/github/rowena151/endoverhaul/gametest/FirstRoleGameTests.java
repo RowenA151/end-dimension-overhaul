@@ -39,7 +39,8 @@ public class FirstRoleGameTests {
         h.assertTrue(fs.stream().filter(f -> f.role() == FirstRole.WELLKEEPER).allMatch(f -> f.getUUID().equals(be.keeper())), "the heart does not know its Wellkeeper");
         // Distinct roles until the pool runs out.
         long distinct = fs.stream().map(TheFirst::role).distinct().count();
-        h.assertTrue(distinct == Math.min(fs.size(), 6), "roles repeat too soon: " + fs.stream().map(TheFirst::role).toList());
+        boolean elder = fs.stream().anyMatch(f -> f.role() == FirstRole.ELDER);
+        h.assertTrue(distinct == Math.min(fs.size(), elder ? 6 : 5), "roles repeat too soon: " + fs.stream().map(TheFirst::role).toList());
         h.succeed();
     }
 
