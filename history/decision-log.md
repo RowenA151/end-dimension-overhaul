@@ -142,7 +142,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - The ruin vault hands the Trial Key back along with its loot, and the loot always includes a Rift Gate. The key is the only thing that unchains the arrival room's lattice half, and the design says satellites supply the first gates.
 - A Rift Gate travels by pearl only; there is no walk-in surface. One pearl per traveler, and a leashed mob within 10 blocks follows for one more pearl.
 - "Moves" count placements after the first. Cracks show at one third, two thirds and the full limit (6 by default); the seventh placement drops a Broken Rift Gate.
-- The XP Altar spends levels and eight sculk blocks around it per repair, turning them to deepslate, so an altar runs dry unless the player feeds it sculk.
+- ~~The XP Altar spends levels and eight sculk blocks around it per repair~~ (superseded 2026-12-15: it spends sculk only, see "Seeped Sculk"), turning them to deepslate, so an altar runs dry unless the player feeds it sculk.
 - The Eyrie's lattice halves stand on purpur plinths in a ring 9 blocks out from the centre, one per satellite, each facing its satellite.
 - XP Altars generate on the Overworld surface for now; moving them to the deep dark waits for the M4 loot pass.
 
@@ -840,3 +840,11 @@ Decided by Claude on Rowen's instruction (reason after each)
 - Old worlds are out of scope: items in the old personal pool (the ender chest) simply stay in the ender chest; old communal pools (saved under `pools`) are not carried over.
 - Review fixes: the panel swallows releases and drags too (vanilla read a release over the panel as outside the window and threw the cursor's stack); it hides on a server without the mod and clears on logout; a click names the kind, not a position, so a store that changed under the panel can't hand out another kind; newest kind shown first; a creative shift-click hands over only what the pack has room for. A store refuses a shulker box or bundle with things inside it and holds at most 256 kinds, so its sync and save stay small; one entry that no longer reads (a removed mod's item) is dropped on load, not the whole store.
 - Known: JEI's item list can overlap the panel on narrow windows; an exclusion area comes with the JEI compat pass.
+
+## 2026-12-15: Seeped Sculk, First Liquid feeds the XP Altar (Rowen: "On XP alters and sculk we will need some better way to feed the sculk. One thought is a first wells liquid can create sculk.")
+- Use a bottle of First Liquid on a block within an XP Altar's reach (`altarRadius`, 6) and it grows Seeped Sculk on up to `altarSeepedPerBottle` (8, one repair's worth) connected, exposed blocks of plain ground (`#endoverhaul:seeps_into`: stone, deepslate, dirt, end stone, gravel, sand and the like; never ores, storage blocks, builds or an anchor) inside that reach, skipping spawn-protected ones,, spreading outward through the patch already there, so the next bottle carries on past it. The bottle comes back. Anywhere else nothing happens and the bottle is kept, so it can't spread sculk across the world.
+- Seeped Sculk is in `#endoverhaul:altar_fuel` and nothing else: it drops nothing (no loot table, so Silk Touch gets nothing either) and has no item, so it can't become End Respawn Anchor charges. It is vanilla sculk tinted First-violet (a block colour), mined fastest with a hoe.
+- The call the plan left open: the altar costs sculk only, no levels. The code always did; the decision-log line from M2 said "levels and sculk". First Liquid is already paid for in XP at the well (Bottle o' Enchanting offerings) or with the walk, so charging levels again at the altar would double the price.
+- Review: the first draft took any full solid block, so a sneak-use could turn an End Respawn Anchor or a diamond block into sculk; it is now an allow-list tag. Poured on grass or snow it soaks into the block beneath; each block grown fires a block-change game event (sculk sensors hear it).
+- Not done: sculk veins along the patch's edges (flair, no use).
+

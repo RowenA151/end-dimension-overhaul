@@ -77,8 +77,8 @@ public final class ModFirst {
             TYPES.register("first_village", () -> () -> io.github.rowena151.endoverhaul.structure.FirstVillageStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> VILLAGE_PIECE =
             PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstVillagePiece::new);
-    public static final DeferredItem<TooltipItem> FIRST_LIQUID = ITEMS.register("first_liquid",
-            () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.first.FirstLiquidItem> FIRST_LIQUID = ITEMS.register("first_liquid",
+            () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<TooltipItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
             () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<TooltipItem> ARCHITECTURAL_FRAGMENT = ITEMS.register("architectural_fragment",

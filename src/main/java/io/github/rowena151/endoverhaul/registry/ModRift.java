@@ -14,6 +14,7 @@ import io.github.rowena151.endoverhaul.structure.XpAltarStructure;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,6 +50,9 @@ public final class ModRift {
     public static final DeferredBlock<XpAltarBlock> XP_ALTAR = BLOCKS.register("xp_altar",
             () -> new XpAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops()
                     .strength(50.0F, 1200.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 6).pushReaction(PushReaction.BLOCK)));
+    /** Seeped Sculk: what First Liquid grows near an XP Altar. Altar fuel only: it drops nothing, even with Silk Touch. */
+    public static final DeferredBlock<Block> SEEPED_SCULK = BLOCKS.register("seeped_sculk",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.2F).sound(SoundType.SCULK).noLootTable()));
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
     @SuppressWarnings("DataFlowIssue")

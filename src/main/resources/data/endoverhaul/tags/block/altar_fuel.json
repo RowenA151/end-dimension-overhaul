@@ -1,6 +1,7 @@
 {
   "values": [
     "minecraft:sculk",
-    "minecraft:sculk_catalyst"
+    "minecraft:sculk_catalyst",
+    "endoverhaul:seeped_sculk"
   ]
 }
