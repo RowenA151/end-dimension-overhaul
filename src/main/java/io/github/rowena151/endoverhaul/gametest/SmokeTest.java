@@ -1094,6 +1094,13 @@ public final class SmokeTest {
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) portals++;
             require(portals == 6, "the gate at " + portal + " has " + portals + " portal blocks, not 6");
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gateVillages()) {
+                // The gate stands inside a First village: its well and Heart along the portal's plane, on the same floor.
+                BlockPos well = io.github.rowena151.endoverhaul.structure.LatticeGatePiece.villageCentre(portal, io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(home));
+                end.getChunk(well.getX() >> 4, well.getZ() >> 4);
+                require(end.getBlockState(well).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get()), "no First village's Heart at " + well + " by the gate");
+                require(end.getBlockState(well.east()).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get()), "no Void Well round the gate village's Heart");
+            }
             double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
             BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
             end.getChunk(stand.getX() >> 4, stand.getZ() >> 4);

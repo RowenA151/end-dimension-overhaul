@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:milling",
+  "ingredients": [
+    {
+      "item": "endoverhaul:bleached_domain_coral"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "minecraft:bone_meal"
+    },
+    {
+      "chance": 0.25,
+      "id": "minecraft:bone_meal"
+    }
+  ]
+}

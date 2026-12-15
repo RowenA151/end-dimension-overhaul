@@ -69,7 +69,7 @@ public final class RiftItems {
                 UUID id = UUID.randomUUID();
                 RiftNetwork.Loose tether = RiftRegistry.edit(level.getServer(), n -> n.create(id, RiftRegistry.place(level, pos)));
                 RiftGates.setHalf(level, pos, id, 0, 0, false);
-                level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.2F);
+                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.2F);
                 Player p = ctx.getPlayer();
                 ItemStack t = RiftGates.looseStack(tether, RiftNetwork.END);
                 if (p != null) {
@@ -102,7 +102,7 @@ public final class RiftItems {
                     return InteractionResult.FAIL;
                 }
                 RiftGates.setHalf(level, pos, d.pair(), d.side(), r.value().half(d.side()).moves(), r.value().chained());
-                level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 ctx.getItemInHand().shrink(1); // a Tether is unique, even in creative
             }
             return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
@@ -120,6 +120,7 @@ public final class RiftItems {
                 RiftNetwork.Place anchor = pair == null ? null : pair.half(1 - d.side()).placed();
                 severed.set(ModRift.SEVERED_BY.get(), anchor == null ? "" : anchor.x() + " " + anchor.y() + " " + anchor.z());
                 p.getInventory().setItem(slot, severed);
+                sl.playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_SEVER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             }
         }
 

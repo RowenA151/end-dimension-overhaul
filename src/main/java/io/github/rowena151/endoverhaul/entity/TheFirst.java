@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -51,6 +50,11 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     /** Its role in its village (markings, size and particles on the client; Jade names it). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> ROLE =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    /** A Gatherer's hands are full of orbs (a brighter shimmer). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> CARRYING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** XP a Gatherer carries to its well. */
+    private int carried;
     private static final net.minecraft.resources.ResourceLocation ELDER_PACE = io.github.rowena151.endoverhaul.EndOverhaul.id("elder_pace");
     /** Ticks still mourning (an Echo Shard in the well), and what it faces. */
     private int mourning;
@@ -100,6 +104,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         super.defineSynchedData(b);
         b.define(MOURNING, false);
         b.define(ROLE, (byte) 0);
+        b.define(CARRYING, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -111,6 +116,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
+        goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
+        goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
         // Seen, not sensed through walls; never followed into an active domain.
@@ -165,7 +172,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (!level().isClientSide || isDeadOrDying()) return;
         switch (role()) {
             case GATHERER -> {
-                if (random.nextInt(6) == 0) {
+                if (random.nextInt(entityData.get(CARRYING) ? 1 : 6) == 0) {
                     double side = random.nextBoolean() ? 1 : -1, yaw = Math.toRadians(yBodyRot);
                     double hx = getX() + Math.cos(yaw) * 0.5 * side, hz = getZ() + Math.sin(yaw) * 0.5 * side;
                     level().addParticle(net.minecraft.core.particles.ParticleTypes.COMPOSTER, hx + (random.nextDouble() - 0.5) * 0.3,
@@ -276,8 +283,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         double fx = getX(), fy = getY(), fz = getZ();
         if (!randomTeleport(x, y, z, true)) return false;
         playAction("phase_in");
-        level().playSound(null, fx, fy, fz, SoundEvents.ENDERMAN_TELEPORT, getSoundSource(), 0.6F, 0.5F);
-        playSound(SoundEvents.ENDERMAN_TELEPORT, 0.6F, 0.5F);
+        level().playSound(null, fx, fy, fz, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.6F, 1.0F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), 0.6F, 1.0F);
         return true;
     }
 
@@ -319,6 +326,95 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         getLookControl().setLookAt(p);
     }
 
+    public int carried() {
+        return carried;
+    }
+
+    /** What a Gatherer holds now: orbs' worth of XP, shown as a brighter shimmer at its hands. */
+    public void carry(int xp) {
+        carried = Math.max(0, xp);
+        entityData.set(CARRYING, carried > 0);
+    }
+
+    /** A Gatherer that dies, is sent away or turns Aberrant lets its orbs go where it stood. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (carried > 0 && reason.shouldDestroy() && level() instanceof ServerLevel sl) {
+            net.minecraft.world.entity.ExperienceOrb.award(sl, position(), carried);
+            carried = 0;
+        }
+        super.remove(reason);
+    }
+
+    /** A Wayfinder's walk: who it leads and to where (null when it leads no one), and for how long so far. */
+    @Nullable
+    private java.util.UUID escortPlayer;
+    @Nullable
+    private BlockPos escortTarget;
+    private int escortTicks;
+    /** Where it belonged before the walk (its well, or a colonist's settling place), and how far it roamed from it. */
+    @Nullable
+    private BlockPos escortHome;
+    private int escortRadius;
+
+    /** Leads {@code p} to {@code gate}: the well lets it go for the walk. */
+    public void escort(Player p, BlockPos gate) {
+        escortPlayer = p.getUUID();
+        escortTarget = gate;
+        escortTicks = 0;
+        escortHome = hasRestriction() ? getRestrictCenter() : null;
+        escortRadius = (int) getRestrictRadius();
+        clearRestriction();
+    }
+
+    /** Home: its well, or where it had settled before a walk. */
+    @Nullable
+    public BlockPos home() {
+        return well != null ? well : escortHome != null ? escortHome : hasRestriction() ? getRestrictCenter() : null;
+    }
+
+    public boolean escorting() {
+        return escortTarget != null;
+    }
+
+    @Nullable
+    public BlockPos escortTarget() {
+        return escortTarget;
+    }
+
+    @Nullable
+    public Player escortPlayer() {
+        return escortPlayer == null ? null : level().getPlayerByUUID(escortPlayer);
+    }
+
+    public int tickEscort() {
+        return ++escortTicks;
+    }
+
+    /** The walk is over: it belongs to its well again. */
+    public void endEscort() {
+        escortPlayer = null;
+        escortTarget = null;
+        escortTicks = 0;
+        if (well != null) setWell(well);
+        else if (escortHome != null) restrictTo(escortHome, escortRadius > 0 ? escortRadius : EndOverhaulConfig.firstWellRadius());
+        escortHome = null;
+    }
+
+    /** A Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER) {
+            var r = io.github.rowena151.endoverhaul.first.Mender.mend(this, player, hand);
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
+        if (role() == io.github.rowena151.endoverhaul.first.FirstRole.WAYFINDER) {
+            var r = io.github.rowena151.endoverhaul.first.Wayfinder.offer(this, player, hand);
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
+        return super.mobInteract(player, hand);
+    }
+
     /** They are not led away from their well. */
     @Override
     public boolean canBeLeashed() {
@@ -347,22 +443,22 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENDERMAN_AMBIENT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDERMAN_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDERMAN_DEATH;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_DEATH.get();
     }
 
     /** Speak once (the well answering). */
     public void speak() {
-        playSound(SoundEvents.ENDERMAN_AMBIENT, 1.0F, getVoicePitch());
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_AMBIENT.get(), 1.0F, getVoicePitch());
     }
 
     @Override
@@ -371,20 +467,38 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (well != null) tag.putLong("Well", well.asLong());
         tag.putInt("Mourning", mourning);
         tag.putString("Role", role().id());
+        if (carried > 0) tag.putInt("Carried", carried);
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
+        if (escortTarget != null) {
+            tag.putLong("EscortTarget", escortTarget.asLong());
+            if (escortPlayer != null) tag.putUUID("EscortPlayer", escortPlayer);
+            tag.putInt("EscortTicks", escortTicks);
+            if (escortHome != null) tag.putLong("EscortHome", escortHome.asLong());
+            tag.putInt("EscortRadius", escortRadius);
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Role")) setRole(io.github.rowena151.endoverhaul.first.FirstRole.byName(tag.getString("Role")));
+        carry(tag.getInt("Carried"));
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
         if (tag.hasUUID("Mourned")) mourned = tag.getUUID("Mourned");
         if (well == null && tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), EndOverhaulConfig.firstWellRadius());
+        if (tag.contains("EscortTarget")) {
+            // Mid-walk: it carries on (or, its player gone, ends the walk and phases home).
+            escortTarget = BlockPos.of(tag.getLong("EscortTarget"));
+            escortPlayer = tag.hasUUID("EscortPlayer") ? tag.getUUID("EscortPlayer") : null;
+            escortTicks = tag.getInt("EscortTicks");
+            escortHome = tag.contains("EscortHome") ? BlockPos.of(tag.getLong("EscortHome")) : null;
+            escortRadius = tag.getInt("EscortRadius");
+            clearRestriction();
+        }
     }
 
     /** Stands still, silent, facing what it mourns. */

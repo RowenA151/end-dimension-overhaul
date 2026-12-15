@@ -27,10 +27,13 @@ public class DragonwingElytraItem extends ElytraItem {
         super(props);
     }
 
-    /** Whether {@code e} is gliding on a working Dragonwing Elytra. */
+    /** Whether {@code e} is gliding on a working Dragonwing Elytra, worn on the chest or in Elytra Slot's back slot. */
     public static boolean glidingOn(LivingEntity e) {
+        if (!e.isFallFlying()) return false;
         ItemStack chest = e.getItemBySlot(EquipmentSlot.CHEST);
-        return e.isFallFlying() && chest.getItem() instanceof DragonwingElytraItem && ElytraItem.isFlyEnabled(chest);
+        // A working elytra on the chest is the one flying; otherwise an Elytra Slot back slot may be.
+        ItemStack wings = chest.canElytraFly(e) ? chest : io.github.rowena151.endoverhaul.compat.Trinkets.backDragonwing(e);
+        return wings.getItem() instanceof DragonwingElytraItem && ElytraItem.isFlyEnabled(wings);
     }
 
     @Override
