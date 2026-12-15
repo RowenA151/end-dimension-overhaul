@@ -64,6 +64,7 @@ public final class EndInfo {
             "chorus_pith",
             "chorus_litter",
             "chorus_bale",
+            "breathbloom",
             "aberrant_enderman_spawn_egg",
             "architectural_fragment",
             "bleached_domain_coral",

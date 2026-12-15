@@ -34,6 +34,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_SWALLOW = reg("well.swallow");
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_SURFACE = reg("well.surface");
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_PULSE = reg("well.pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATHBLOOM_OPEN = reg("block.breathbloom.open");
 
     // Creatures, blocks and items (the polish pass): each its own event and subtitle, so a resource pack can swap it.
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_FROG_AMBIENT = reg("entity.tear_frog.ambient");

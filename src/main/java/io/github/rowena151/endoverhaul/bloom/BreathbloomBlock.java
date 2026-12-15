@@ -1,0 +1,189 @@
+package io.github.rowena151.endoverhaul.bloom;
+
+import io.github.rowena151.endoverhaul.block.TooltipBlock;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Destabilisation;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Breathbloom (ecosystem v2, Chorus Grove): a scaly bud on Grove floors that opens and glows while a cluster dragon is
+ * within range, or over a placed Heart's zone. Open, a comparator beside it reads a signal that rises as the dragon
+ * nears (a dragon alarm), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
+ * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing.
+ * <p>
+ * The dragon finds blooms through their point of interest once a second ({@link Breathblooms}); an open bloom
+ * re-checks itself on a short scheduled tick and closes when the dragon has gone.
+ */
+public class BreathbloomBlock extends TooltipBlock {
+    public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    /** Spent: eaten by a Grazer, shut until its long scheduled tick comes round. */
+    public static final BooleanProperty SPENT = BooleanProperty.create("spent");
+    public static final IntegerProperty POWER = BlockStateProperties.POWER;
+    private static final VoxelShape CLOSED = Block.box(5, 0, 5, 11, 10, 11), OPENED = Block.box(2, 0, 2, 14, 8, 14);
+
+    public BreathbloomBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(OPEN, false).setValue(SPENT, false).setValue(POWER, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(OPEN, SPENT, POWER);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(OPEN) ? OPENED : CLOSED;
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return level.getBlockState(pos.below()).is(ModBloom.BREATHBLOOM_SOIL);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+        return dir == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
+    }
+
+    // ---- the dragon alarm ----
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return state.getValue(OPEN) ? state.getValue(POWER) : 0;
+    }
+
+    /** Comparator signal for a dragon {@code dist} blocks away: 15 on top of it, 1 at the edge of {@code range}, 0 past it. */
+    public static int signal(double dist, double range) {
+        if (range <= 0 || dist > range) return 0;
+        return Mth.clamp(1 + (int) Math.floor(14 * (1 - dist / range)), 1, 15);
+    }
+
+    /** The signal from the nearest living cluster dragon within range of {@code pos}, or 0. */
+    public static int dragonSignal(ServerLevel level, BlockPos pos) {
+        double r = EndOverhaulConfig.bloomRange();
+        Vec3 c = Vec3.atCenterOf(pos);
+        double best = Double.MAX_VALUE;
+        for (ClusterDragon d : level.getEntitiesOfClass(ClusterDragon.class, new AABB(pos).inflate(r), ClusterDragon::isAlive))
+            best = Math.min(best, d.position().distanceTo(c));
+        return best == Double.MAX_VALUE ? 0 : signal(best, r);
+    }
+
+    /** Opens (or re-reads) the bloom with {@code power}; schedules the re-check that closes it again. Spent blooms stay shut. */
+    public static void open(ServerLevel level, BlockPos pos, BlockState state, int power) {
+        if (state.getValue(SPENT)) return;
+        if (!state.getValue(OPEN)) {
+            level.playSound(null, pos, ModSounds.BREATHBLOOM_OPEN.get(), SoundSource.BLOCKS, 0.6F, 0.9F + level.random.nextFloat() * 0.3F);
+            level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0.0);
+        }
+        BlockState next = state.setValue(OPEN, true).setValue(POWER, power);
+        if (next != state) level.setBlock(pos, next, Block.UPDATE_ALL);
+        level.scheduleTick(pos, state.getBlock(), EndOverhaulConfig.bloomRecheckTicks());
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return !state.getValue(OPEN) && !state.getValue(SPENT);
+    }
+
+    /** Over a placed Heart's zone the bloom opens on its own (no dragon, so no alarm signal). */
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        if (Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos))) open(level, pos, state, 0);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        if (state.getValue(SPENT)) state = state.setValue(SPENT, false); // its day shut is over
+        int power = dragonSignal(level, pos);
+        boolean open = power > 0 || Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos));
+        if (open && feedGrazer(level, pos)) {
+            level.setBlock(pos, state.setValue(OPEN, false).setValue(POWER, 0).setValue(SPENT, true), Block.UPDATE_ALL);
+            level.scheduleTick(pos, this, EndOverhaulConfig.bloomSpentTicks());
+            return;
+        }
+        BlockState next = state.setValue(OPEN, open).setValue(POWER, open ? power : 0);
+        if (next != level.getBlockState(pos)) level.setBlock(pos, next, Block.UPDATE_ALL);
+        if (open) level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
+    }
+
+    /** An adult Breath Grazer over the open bloom eats it and comes into breeding mode; returns whether one did. */
+    public static boolean feedGrazer(ServerLevel level, BlockPos pos) {
+        double reach = EndOverhaulConfig.bloomGrazerReach();
+        for (BreathGrazer g : level.getEntitiesOfClass(BreathGrazer.class, new AABB(pos).inflate(reach, reach + 2, reach))) {
+            if (g.isBaby() || g.isInLove() || g.getAge() != 0 || !g.canFallInLove()) continue;
+            g.setInLove(null);
+            level.sendParticles(ParticleTypes.HEART, g.getX(), g.getY() + g.getBbHeight(), g.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+            level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.6F, 1.2F);
+            return true;
+        }
+        return false;
+    }
+
+    /** A bottle of dragon's breath on a bloom plants a new bud nearby; bone meal does nothing. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!held.is(Items.DRAGON_BREATH)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
+        BlockPos at = plantSpot(sl, pos, sl.random);
+        if (at == null) return ItemInteractionResult.FAIL;
+        sl.setBlock(at, defaultBlockState(), Block.UPDATE_ALL);
+        sl.sendParticles(ParticleTypes.DRAGON_BREATH, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
+        sl.playSound(null, at, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(Items.GLASS_BOTTLE)));
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    /** Free air over bloom soil within the plant radius (one up or down), or null after a few tries. */
+    static BlockPos plantSpot(ServerLevel level, BlockPos from, RandomSource r) {
+        int rad = EndOverhaulConfig.bloomPlantRadius();
+        BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
+        for (int i = 0; i < 16; i++) {
+            BlockPos col = from.offset(r.nextInt(2 * rad + 1) - rad, 0, r.nextInt(2 * rad + 1) - rad);
+            if (col.equals(from) || !level.isLoaded(col)) continue;
+            for (int dy = 1; dy >= -1; dy--) {
+                BlockPos q = col.above(dy);
+                if (level.getBlockState(q).isAir() && bud.canSurvive(level, q)) return q;
+            }
+        }
+        return null;
+    }
+}
