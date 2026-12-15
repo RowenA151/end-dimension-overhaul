@@ -60,7 +60,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS;
-    private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE;
+    private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS;
 
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
@@ -372,6 +372,9 @@ public final class EndOverhaulConfig {
         CITY_GATE_CLEARANCE = b.comment("No End City starts within this many End blocks of a Lattice Gate, so its towers never wall in or bury a gate (0 turns it off).")
                 .defineInRange("gateClearance", 160, 0, 1024);
         CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
+        CITY_RUNTIME_INTERVAL = b.comment("Ticks between checks for standing Domain Cities whose domain has been dead decayDays, near players (0 turns runtime decay off).").defineInRange("runtimeInterval", 200, 0, 72000);
+        CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
+        CITY_RUNTIME_RADIUS = b.comment("Chunks around each player in the End looked at per check.").defineInRange("runtimeRadius", 4, 0, 16);
         CITY_TEAR_POOLS = b.comment("Chance each 2x2 patch of a Decaying City's base floor has void tears seeping up through it (only where the floor holds them in).").defineInRange("tearPools", 0.12, 0.0, 1.0);
         b.pop();
 
@@ -987,6 +990,9 @@ public final class EndOverhaulConfig {
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static int cityGateClearance() { return safe(CITY_GATE_CLEARANCE, 160); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
+    public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
+    public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }
+    public static int cityRuntimeRadius() { return safe(CITY_RUNTIME_RADIUS, 4); }
     public static double cityTearPools() { return safeD(CITY_TEAR_POOLS, 0.12); }
     public static int stareTicks() { return safe(STARE_TICKS, 60); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
