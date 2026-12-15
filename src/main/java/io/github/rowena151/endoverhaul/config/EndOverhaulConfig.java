@@ -78,7 +78,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
-    private static final ModConfigSpec.BooleanValue CITY_ALTARS;
+    private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
@@ -521,6 +521,7 @@ public final class EndOverhaulConfig {
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
         CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
+        CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GATE_CLEARANCE = b.comment("No End City starts within this many End blocks of a Lattice Gate, so its towers never wall in or bury a gate (0 turns it off).")
                 .defineInRange("gateClearance", 160, 0, 1024);
@@ -1343,6 +1344,7 @@ public final class EndOverhaulConfig {
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
     public static double cityLightsLost() { return safeD(CITY_LIGHTS, 0.7); }
     public static boolean cityAltars() { return safeB(CITY_ALTARS, true); }
+    public static boolean cityTopVault() { return safeB(CITY_TOP_VAULT, true); }
     public static int moteInterval() { return safe(MOTE_INTERVAL, 60); }
     public static int moteCap() { return safe(MOTE_CAP, 8); }
     public static int moteRange() { return safe(MOTE_RANGE, 48); }

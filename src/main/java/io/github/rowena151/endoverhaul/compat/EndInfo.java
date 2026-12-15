@@ -37,6 +37,7 @@ public final class EndInfo {
             "void_altar",
             "guarded_vault",
             "cracked_vault",
+            "top_vault",
             "ender_relay",
             "ender_bundle",
             "end_respawn_anchor",
