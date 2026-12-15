@@ -38,7 +38,13 @@ public final class ClientTour {
     public static void registerIfEnabled() {
         if (!Boolean.getBoolean("endoverhaul.clientTour")) return;
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        // The terrain fog each shot was taken with, after every mod's say (receives cancelled events too).
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, (net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e) -> {
+            if (e.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) lastFog = e.getFarPlaneDistance();
+        });
     }
+
+    private static float lastFog;
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
@@ -53,7 +59,7 @@ public final class ClientTour {
         if (--timer > 0) return;
         Stop s = STOPS.get(index);
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
-                c -> EndOverhaul.LOGGER.info("TOUR {}", c.getString()));
+                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {})", c.getString(), lastFog, mc.options.getEffectiveRenderDistance() * 16));
         if (++index >= STOPS.size()) {
             EndOverhaul.LOGGER.info("TOUR DONE");
             mc.stop();
@@ -201,6 +207,12 @@ public final class ClientTour {
                 "execute in minecraft:the_end at @e[type=endoverhaul:cluster_dragon,limit=1] run summon minecraft:area_effect_cloud ~ ~-4 ~"
                         + " {Particle:{type:\"minecraft:dragon_breath\"},Radius:3.5f,Duration:600,WaitTime:0,RadiusPerTick:0f}",
                 end + "tp @s " + (perch[0] - 42.5) + " 110 " + (perch[1] - 42.5) + " facing " + perch[0] + " 80 " + perch[1]), 100));
+        // Rowen's report: fog in the Eyrie. Standing on the ground in the domain's chorus, then 40 blocks up.
+        STOPS.add(new Stop("fog-go", List.of("gamemode spectator @s", end + "tp @s " + (perch[0] - 60) + " 120 " + (perch[1] - 60)), 200));
+        STOPS.add(new Stop("fog-ground", List.of(end + "execute positioned " + (perch[0] - 60) + " 0 " + (perch[1] - 60)
+                + " positioned over motion_blocking run tp @s ~ ~1.6 ~ -45 5"), 80));
+        STOPS.add(new Stop("fog-above", List.of(end + "execute positioned " + (perch[0] - 60) + " 0 " + (perch[1] - 60)
+                + " positioned over motion_blocking run tp @s ~ ~40 ~ -45 5"), 60));
         // The dragon's model, held still: in flight from the side and from below, then perched.
         String dragonSel = "@e[type=endoverhaul:cluster_dragon,limit=1]";
         STOPS.add(new Stop("dragon-model-wake", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s",
