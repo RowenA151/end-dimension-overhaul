@@ -52,8 +52,11 @@ public final class FirstWell {
             return;
         }
         double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
-                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()));
-        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, !first.isEmpty(),
+                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
+                + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0); // an Elder: one step kinder
+        // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
+        boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));
+        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, heard,
                 EndOverhaulConfig.offerings());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
         if (xp && r == Offerings.Response.FIRST_LIQUID && heart != null) heart.bottleAnswered(level.getGameTime());
