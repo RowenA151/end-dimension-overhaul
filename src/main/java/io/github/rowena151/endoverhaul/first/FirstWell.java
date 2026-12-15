@@ -64,6 +64,7 @@ public final class FirstWell {
                 floatOut(level, pos, item);
             }
             default -> {
+                for (TheFirst f : first) f.playAction("offering");
                 stack.shrink(1);
                 if (stack.isEmpty()) item.discard();
                 else {
