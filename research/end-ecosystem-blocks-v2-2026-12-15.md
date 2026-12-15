@@ -210,19 +210,19 @@ _Sphere 2 · Passive · Proposed (reinstated 2026-12-15)_. Rowen brought it back
 ### The hive (Rowen's idea: "a hive like bees")
 - **Chorus Nest (natural):** a hollow knot of chorus husk that generates on chorus plants in Chorus Groves and, more rarely, in the Wastes, with 2 or 3 Crawlers inside. It's how players find them.
 - **Chorus Hive (crafted):** six Chorus Planks around three Popped Chorus Fruit. No new crafting material. Placed within 16 blocks of chorus, it draws in Crawlers from a nest or a wild colony nearby.
-- **Capacity:** 3 Crawlers (config). Like bees, they live in it and persist, which makes a hive one of the exceptions to the ethereal rule, along with leashed Grazers and tamed Drifters. Wild Crawlers with no hive fade like other ambient End creatures.
+- **Capacity:** 3 Crawlers (config). Like bees, they live in it and persist, which makes a hive one of the exceptions to the ethereal rule, along with leashed Grazers and tamed Drifters (docs/12 updated). A nest's Crawlers are stored in its block entity, never as saved entities: they come out only while a player is near and fade like other ambient End creatures if they wander off. Wild Crawlers with no hive fade too.
 - **Moving one:** Silk Touch takes a nest or hive with its Crawlers inside, as with bee nests.
 
 ### What a Crawler does all day
 Rowen offered four ideas, and they fit together as one cycle:
 1. **It fertilises chorus.** A Crawler leaves the hive, hops to a chorus plant in range, and feeds. Each feed counts as a growth step for a chorus flower on that plant, the way a bee grows crops. A hive makes chorus grow much faster.
-2. **It stabilises chorus.** Every few feeds (4, config) on the same plant, one block of it turns into Stabilised Chorus, working up from the base, flowers last. A plant that's fully converted keeps growing Stabilised Chorus with no domain, for as long as a hive tends it. Untended for 3 days (config), its flowers go back to growing wild chorus, though what's already grown stays stable. This is new: today Stabilised Chorus only grows inside an active domain or a Heart's zone.
+2. **It stabilises chorus.** Every few feeds (4, config) on the same plant, one block of it turns into Stabilised Chorus, working up from the base. Converted flowers come out ripe, since the built Stabilised flower grows a fixed candelabra from End Stone and can't continue a wild shape. New stable growth comes only from a chorus flower planted on End Stone within a hive's range: while the hive tends it, it grows as Stabilised Chorus with no domain. Untended for 3 days (config), it stops growing; it doesn't revert. This is new: today Stabilised Chorus only grows inside an active domain or a Heart's zone. Converted stems carry a `tended` state and drop plain Chorus Fruit when broken, so the only way to get Stabilised Chorus Fruit outside a domain is to shear the hive. Otherwise a converted wild plant could be chopped down for a pile of fruit.
 3. **It fills up.** Each feed fills the Crawler a little. Full, it swells and glows, hops home and deposits its load, which raises the hive's fill level (0 to 5, shown by the hive's texture, like a beehive's honey level).
 4. **It drops what it chews.** It drops Chorus Litter under the plants it feeds on now and then, so a hive keeps a carpet of litter around it for Vaulters to graze.
 
 ### Harvesting
-- **Full hive, shears:** 2 to 4 chorus fruit. They come out as **Stabilised Chorus Fruit** if the Crawlers fed on Stabilised Chorus (any plant they've converted, or any chorus in a domain), otherwise as plain Chorus Fruit. The hive drops to level 0. Reliable teleport fruit is the real reward, and it no longer needs a dragon alive.
-- **Calming:** harvest while Crawlers are home and they phase out and scatter to the nearest chorus, not coming back for a day (config). A lit campfire under the hive keeps them still, the same as for bees. Charcoal from Chorus Litter makes that campfire in the End.
+- **Full hive, shears:** 2 to 4 chorus fruit. They come out as **Stabilised Chorus Fruit** if the Crawlers filled up on Stabilised Chorus blocks, otherwise as plain Chorus Fruit. What counts is the block they fed on, not where the hive stands. The hive drops to level 0. Reliable teleport fruit is the real reward, and it no longer needs a dragon alive.
+- **Calming:** harvest while Crawlers are home and they phase out and scatter to the nearest chorus, not coming back for a day (config). A lit campfire under the hive keeps them calm, much as it keeps bees from getting angry. Charcoal from Chorus Litter makes that campfire in the End.
 - **Killing for the haul (Rowen's idea):** a full Crawler killed drops what it was carrying, 1 or 2 fruit of whichever kind it fed on, plus Chorus Litter. Killing an empty one gives litter only. It's a choice: the quick haul now, or the hive's steady output.
 
 ### Breeding and young
@@ -232,14 +232,14 @@ Rowen offered four ideas, and they fit together as one cycle:
 ### Ties to the rest of the ecosystem
 - **Chorus Litter and wood:** a hive is a litter source that doesn't need anyone to break chorus. Hives are crafted from Chorus Planks, and the campfire that calms them burns litter charcoal.
 - **Vaulters:** wild Vaulter herds graze under Crawler colonies, where the litter is. A player-made hive with a Vaulter pen beside it feeds and breeds them for free.
-- **Gravity:** inside a Drift field a Crawler's hop doubles (16 blocks) and it will tend chorus planted on Suspended End Stone, so a field can hold a floating chorus garden that a hive keeps stable.
+- **Gravity:** inside a Drift field a Crawler's hop doubles (16 blocks), so one hive covers the scattered chorus on Shelf islands. (Chorus can't root on Suspended End Stone, so there are no floating gardens without an extra End Stone tag; not proposed.)
 - **Breath Grazers:** Crawlers fill up twice as fast for a minute after a Grazer's breath cloud drifts over the hive. A Grazer pen beside the hive speeds it up, and that's one more reason to keep a herd.
-- **The First:** Crawlers are Sphere 2, corruption. They never settle within a First village's range, and they leave if a First comes within 8 blocks of the hive. The First's own chorus stays wild, which fits their bare lands. A Wellkeeper's well takes a Stabilised Chorus Fruit offering as a welcome gift: stable space without a dragon is something the First recognise.
+- **The First:** Crawlers are Sphere 2, corruption. They never settle within a First village's range, and they leave if a First comes within 8 blocks of the hive. The First's own chorus stays wild, which fits their bare lands.
 - **Endermen:** Endermen that pick up chorus never take a block a Crawler is feeding on.
-- **The dragon:** inside a domain chorus is already stable, so a hive there only speeds growth and fills twice as fast. Hives are worth most in the Wastes, which keeps them from being a domain-only farm.
+- **The dragon:** inside a domain, flowers planted on End Stone already grow stabilised, so a hive there mostly speeds growth (old wild chorus in a domain is still plain chorus until the hive converts it). Hives are worth most in the Wastes, which keeps them from being a domain-only farm.
 
 ### Why this isn't a repeat of other mobs
-Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain. The Brewer makes potions and the Ingestor makes potion ingredients. The Vaulter eats litter but doesn't make it. The Seam Crawler is a cave spider and makes string. The names are close, so the Seam Crawler could be renamed (for example, Seam Stalker) if that bothers Rowen.
+Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain. The Brewer makes potions. The Ingestor can also cultivate Stabilised Chorus Fruit, but only inside a domain and from a seed; the hive is the slow route out in the Wastes, so both stay. The Vaulter eats litter but doesn't make it. The Seam Crawler is a cave spider and makes string. The names are close, so the Seam Crawler could be renamed (for example, Seam Stalker) if that bothers Rowen.
 
 ### Config
 `crawler.hiveCapacity` 3, `crawler.hopRange` 8 (doubled in Drift fields), `crawler.feedsToStabilise` 4, `crawler.untendedDays` 3, `crawler.fillLevels` 5, `crawler.scatterTicks` 24000, `crawler.villageRange` (the village's own range), `crawler.nestChanceGrove` / `nestChanceWastes`.
@@ -247,7 +247,7 @@ Nothing else grows chorus, and nothing makes Stabilised Chorus outside a domain.
 ### Building it
 - A `ChorusHiveBlock` and `ChorusHiveBlockEntity` modelled on vanilla's `BeehiveBlock` and `BeehiveBlockEntity`: occupants are stored as NBT, released and taken back. Fill level is a block state.
 - Stabilising works by swapping chorus plant and chorus flower blocks for the existing `StabilisedChorusPlantBlock` and `StabilisedChorusFlowerBlock`, keeping their connections. The flower's domain check also passes for a flower tended within the last `untendedDays` (one timestamp on a chunk attachment, so there's no ticking per block).
-- Nests are a tree decorator on worldgen chorus, chunk-local and C2ME safe.
+- Nests are their own placed feature that runs after vanilla's chorus (`ChorusPlantFeature` has no tree decorators), staying inside the chunk being generated. Occupants go into block-entity NBT and no entities spawn during world gen, so it's C2ME safe.
 - Model: GeckoLib, with idle cling, feed, phase out and in, swollen state, and a nymph. Tooltip for the hive: "Chorus Crawlers live here. Shears when full."
 
 ## New mobs: the Tear Frog and the Tear Cube
