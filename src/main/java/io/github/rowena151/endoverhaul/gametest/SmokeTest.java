@@ -83,6 +83,35 @@ public final class SmokeTest {
             require(out == 0, "power " + out + " outside the domain");
             require(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(ow, new BlockPos(spawn.centerX(), 80, spawn.centerZ())) == 0, "power in the Overworld");
         }));
+        add.accept(new Check("Inside and near a domain the void-tear sea floor never breaks the surface: no shoals in the sea", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
+            var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
+            int sea = 0, shoals = 0, highestFloor = Integer.MIN_VALUE;
+            String shoalAt = "";
+            for (int k = 0; k < 12; k++) {
+                double a = k * Math.PI / 6, rr = rad * (k % 3 == 0 ? 0.7 : k % 3 == 1 ? 1.05 : 1.4);
+                var ch = end.getChunk((cx + (int) (Math.cos(a) * rr)) >> 4, (cz + (int) (Math.sin(a) * rr)) >> 4);
+                for (int bx = 0; bx < 16; bx += 3)
+                    for (int bz = 0; bz < 16; bz += 3) {
+                        int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                        var below = ch.getBlockState(new BlockPos(wx, -1, wz));
+                        var at = ch.getBlockState(new BlockPos(wx, 0, wz));
+                        if (below.is(tears)) {
+                            sea++;
+                            int y = -1;
+                            while (y > end.getMinBuildHeight() && ch.getBlockState(new BlockPos(wx, y, wz)).is(tears)) y--;
+                            highestFloor = Math.max(highestFloor, y);
+                        } else if (!below.isAir() && at.isAir()) { // solid ground at the surface with open air on it: a shoal
+                            shoals++;
+                            if (shoalAt.isEmpty()) shoalAt = wx + ",-1," + wz + " " + below;
+                        }
+                    }
+            }
+            require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
+            require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
+            require(highestFloor <= -8, "the sea floor rises to y " + highestFloor + " near the spawn domain");
+            EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns, highest floor y {}, no shoals", sea, highestFloor);
+        }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {
                 int y = top(end, s.x() * e, s.z() * e);

@@ -17,6 +17,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
+    private static final ModConfigSpec.BooleanValue VOID_SURFACE;
+    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -250,6 +252,9 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
+        VOID_SURFACE = b.comment("Draw the surface of the void-tear sea as a moving, unknowable surface like the End portal's, opaque from above (client side).",
+                "Off: the sea shows the floor through its tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
+        VOID_SURFACE_TINT = b.comment("How strongly the void-tear surface is washed toward the End's dark violet (0 = the bare portal look).").defineInRange("voidSurfaceTint", 0.45, 0.0, 1.0);
         b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
                 "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
         ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
@@ -1137,6 +1142,8 @@ public final class EndOverhaulConfig {
         return safeD(WASTES_DEBRIS_THRESHOLD, 0.0015);
     }
 
+    public static boolean voidSurface() { return safeB(VOID_SURFACE, true); }
+    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.45); }
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
     public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
     public static int bigSpireCell() { return safe(BIG_SPIRE_CELL, 192); }

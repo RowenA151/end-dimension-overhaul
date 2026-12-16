@@ -463,6 +463,13 @@ public final class ClientTour {
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
+        // Playtest 2026-12-16: the void-tear sea from above (an unknowable moving surface, no floor showing through), and
+        // the life of the spawn domain halfway out from its Eyrie.
+        STOPS.add(new Stop("look-void-floor", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
+                end + "tp @s " + (spire[0] - 40.5) + " 34 " + (spire[1] + 0.5) + " -90 40"), 260));
+        int lifeX = ex + c.domainRadius() * e / 2;
+        STOPS.add(new Stop("look-domain-life", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
+                "execute in minecraft:the_end positioned " + lifeX + " 0 " + ez + " positioned over motion_blocking_no_leaves run tp @s ~0.5 ~9 ~0.5 -90 30"), 260));
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
