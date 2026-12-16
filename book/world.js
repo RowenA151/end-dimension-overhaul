@@ -377,9 +377,9 @@ const BEASTS = {
   drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler', crawlerModel],
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
-  shellless:['Shellless Shulker', shelllessModel], dragon:['Ender Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
+  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter (proposed)', vaulterModel], custodian:['The Custodian (proposed)', custodianModel], onlooker:['The Onlooker (proposed)', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
@@ -546,7 +546,7 @@ SC.portal = () => {
   g.position.y = .5; s.add(g);
   const it1 = itemModel('tether'), it2 = itemModel('tuning-fork'); it1.position.set(-4.2,1.5,0); it2.position.set(4.2,1.5,0); s.add(it1, it2);
   let stage = 0, last = 0, dye = '#a77ba7';
-  const lab = ['New','Crack stage 1','Crack stage 2','Crack stage 3','Broken Portal'];
+  const lab = ['New','Crack stage 1','Crack stage 2','Crack stage 3','Broken Rift Gate'];
   return {scene:s, cam:{target:V3(0,.6,0), dist:13, el:.25, az:.5, min:6, max:30},
     labels:[{t:'Anchor (portal block)', p:V3(0,3.3,0)},{t:'Tether', p:V3(-4.2,3.1,0)},{t:'Tuning Fork', p:V3(4.2,3.1,0)}],
     act(a, v){
@@ -644,14 +644,14 @@ SC.lattice = () => {
     const g = new TH.Group(), pts = [], n = 4 + (r()*4|0);
     for (let i=0;i<n;i++) pts.push(V3((r()-.5)*60,(r()-.5)*60,(r()-.5)*30));
     const seg = []; for (let i=1;i<n;i++) seg.push(pts[i-1], pts[i]); if (n>4) seg.push(pts[0], pts[n-2]);
-    const col = '#c9d6ff';
+    const col = '#ffb840';
     g.add(new TH.LineSegments(new TH.BufferGeometry().setFromPoints(seg), new TH.LineBasicMaterial({color:col, transparent:true, opacity:.8})));
     g.add(new TH.Points(new TH.BufferGeometry().setFromPoints(pts), new TH.PointsMaterial({color:'#ffffff', size:4, sizeAttenuation:false})));
     const th = r()*Math.PI*2, ph = Math.acos(r()*1.6-.8), D = 150 + r()*110; g.position.set(Math.sin(ph)*Math.cos(th)*D, Math.cos(ph)*D, Math.sin(ph)*Math.sin(th)*D); g.lookAt(0,0,0); s.add(g); cons.push(g);
   }
   const home = new TH.Group(), hp = [V3(0,0,0),V3(14,9,0),V3(28,3,6),V3(18,-12,4),V3(4,-10,-4)];
-  home.add(new TH.LineLoop(new TH.BufferGeometry().setFromPoints(hp), new TH.LineBasicMaterial({color:'#f0b648'})));
-  home.add(new TH.Points(new TH.BufferGeometry().setFromPoints(hp), new TH.PointsMaterial({color:'#ffd27a', size:6, sizeAttenuation:false})));
+  home.add(new TH.LineLoop(new TH.BufferGeometry().setFromPoints(hp), new TH.LineBasicMaterial({color:'#59f2d9'})));
+  home.add(new TH.Points(new TH.BufferGeometry().setFromPoints(hp), new TH.PointsMaterial({color:'#b5fff2', size:6, sizeAttenuation:false})));
   home.position.set(-30,-30,-170); s.add(home);
   const eye = new TH.Group();
   const ring = new TH.Mesh(new TH.TorusGeometry(60,3,8,48), new TH.MeshBasicMaterial({color:'#1c1830'})); ring.scale.set(1.6,1,1); eye.add(ring);
@@ -673,7 +673,7 @@ SC.lattice = () => {
       cons.forEach(c => { c.position.addScaledVector(vel, -.08); });
       home.position.addScaledVector(vel, -.08);
       eye.position.set(0, 300, 0);
-      hud.t = `≈ ${Math.round(sp0*1024).toLocaleString()} End blocks a second`;
+      hud.t = sp0 > .02 ? 'Locked: speeding toward the gate' : 'Look at a constellation to lock it';
       L[1].p.copy(home.position).add(V3(14,12,0));
     }};
 };
@@ -695,8 +695,6 @@ SC.biomes = () => {
   island(vb,x-2,13,z+1,3.5,null,8,{inv:false}); island(vb,x+3,13,z-2,2.5,null,9);
   vb.build(s);
   const reach = [];
-  [x,z] = P(44,6.1); L.push(['Still Reaches',x,9,z]);
-  for (let i=0;i<6;i++){ const m = bx(s,x+(r()-.5)*10,3+r()*5,z+(r()-.5)*10,2+r()*2,1+r(),2+r()*2,'#e8e6f6',{op:.6}); m.userData.y0 = m.position.y; reach.push(m); }
   const grp = new TH.Group(); s.add(grp); grove.forEach(([gx,gz]) => chorusPlant(grp,gx,.5,gz,.6));
   for (const R of [14, 22, 33]){ const m = new TH.Mesh(new TH.RingGeometry(R-.15,R+.15,96), new TH.MeshBasicMaterial({color: R===22?'#c58cff':'#5b4f80', side:TH.DoubleSide, transparent:true, opacity:.6})); m.rotation.x = -Math.PI/2; m.position.y = -7; s.add(m); }
   return {scene:s, cam:{target:V3(4,0,4), dist:100, el:.6, az:3.6, min:30, max:170},
@@ -870,7 +868,7 @@ SC.film_void = () => {
       [3,'Fall in and you are not killed.'],
       [5.5,'You surface in the Overworld at End ÷ 8, often tens of thousands of blocks from home. That is the cost of the fall.'],
       [11,'A large Void Drifter carries you across instead. Riding it never triggers the transport.'],
-      [18,'Chorus Fruit on a Stick steers it, like a strider. This is the grounded player’s boat.'],
+      [18,'Ride it like a horse: steer with the keys, sprint, and hold jump for a leap that throws you ashore. This is the grounded player’s boat.'],
       [21.5,'Bottle the tears while you are in the End. Drinking one is a panic button back to spawn.']],
       cam(t){ return {p:kf([[0,-4,18,30],[4,6,8,30],[6,6,-28,28],[10,8,-30,26],[11.5,10,20,34],[18,26,22,30],[26,34,22,24]],t), t:kf([[0,4,8,0],[4,7,2,0],[6,5,-39,0],[10,5,-39,0],[11.5,12,4,-2],[18,24,4,-4],[26,32,10,-6]],t)}; }},
     update(T,dt,L){
@@ -924,16 +922,16 @@ SC.film_cross = () => {
     if (t < 25) return [kf([[21,64,48,0],[24.5,64,1,0]],t), false];
     return [V3(64,1,0), false];
   };
-  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*200000/1024)} of ~3:15 with Anchoring` : '';
-  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld', p:V3(-55,2,12)},{t:'End · coordinates × 8', p:V3(-55,26,12)},{t:'The Lattice', p:V3(-55,52,12)},{t:'Home', p:V3(-44,7,0)},{t:'First Hub', p:V3(-35.5,31.5,1)},{t:'Target · 200,000 blocks away', p:V3(66,5,0)},{t:'Way home', p:V3(-36,55,-2)}, hud],
+  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*17)} of ~0:17` : '';
+  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld', p:V3(-55,2,12)},{t:'End · coordinates × 8', p:V3(-55,26,12)},{t:'The Lattice', p:V3(-55,52,12)},{t:'Home', p:V3(-44,7,0)},{t:'Lattice Gate', p:V3(-35.5,31.5,1)},{t:'Target · 200,000 blocks away', p:V3(66,5,0)},{t:'Way home', p:V3(-36,55,-2)}, hud],
     film:{dur, steps:[
       [0,'The goal: a spot 200,000 blocks away in the Overworld. On foot that is about 13 hours.'],
       [4,'Drink a Potion of Dimensional Phase: up one dimension, coordinates × 8.'],
-      [7,'Walk to a First Hub in the Wastes. A Drifting Ender Eye points the way.'],
+      [7,'Walk to a Lattice Gate in a First village. A Drifting Ender Eye points the way, or a Wayfinder walks you there.'],
       [10,'Step through its fixed portal into the Lattice.'],
-      [12,'Look toward a constellation and space speeds up, to about 1,024 End blocks a second.'],
+      [12,'Look at a gate’s constellation until it locks, and space speeds that way: 200,000 blocks in about 17 seconds.'],
       [21,'Drink Spatial Anchoring: shift down while keeping your absolute X and Z.'],
-      [25,'You arrive at the true Overworld coordinates. About 3 minutes in the Lattice, instead of 26 without the potion or 13 hours on foot.']],
+      [25,'You arrive at the true Overworld coordinates: seconds in the Lattice instead of 13 hours on foot.']],
       cam(t){
         const [p] = path(t);
         if (t < 12) return {p:kf([[0,-30,20,48],[11,-28,36,46]],t), t:kf([[0,-40,8,0],[11,-38,34,0]],t)};
@@ -1025,7 +1023,7 @@ SC.sky = () => {
     const e = node(az,d,2.6,'#b77dff'); if (!k) labels.push({t:'Eyrie link', p:e.position.clone().multiplyScalar(.97)});
     for (let i=0;i<6;i++){ const a2 = az + (i-2.5)*.07, d2 = d + (r()-.5)*.12; const sN = node(a2,d2,1.1, i===4&&k===1 ? '#7ce08a' : i===2&&k===2 ? '#ff6b6b' : k===3 ? '#8a8696' : '#ffffff'); lines.push(e.position.clone(), sN.position.clone()); if (k===0&&i===1) labels.push({t:'Satellite links', p:sN.position.clone().multiplyScalar(.97)}); if (k===1&&i===4) labels.push({t:'Moved to the Overworld', p:sN.position.clone().multiplyScalar(.97)}); if (k===2&&i===2) labels.push({t:'Orphaned', p:sN.position.clone().multiplyScalar(.97)}); if (k===3&&i===0) labels.push({t:'Inside an active domain', p:sN.position.clone().multiplyScalar(.97)}); if (k===0&&i===5) fl.push(sN); }
   });
-  const hub = node(1.3,.9,4.2,'#f0b648'); labels.push({t:'First Hub', p:hub.position.clone().multiplyScalar(.97)});
+  const hub = node(1.3,.9,4.2,'#f0b648'); labels.push({t:'Lattice Gate', p:hub.position.clone().multiplyScalar(.97)});
   const z = node(0,0,1.6,'#ffffff'); labels.push({t:'Zenith: your position × 8', p:z.position.clone().multiplyScalar(.97)});
   labels.push({t:'Loose Tether (flickers)', p:fl[0].position.clone().multiplyScalar(.97)});
   s.add(new TH.LineSegments(new TH.BufferGeometry().setFromPoints(lines), new TH.LineBasicMaterial({color:'#9b8fd8', transparent:true, opacity:.35})));
@@ -1266,21 +1264,6 @@ SC.beh = () => {
       d.es.visible = t >= 19.5; d.es.position.set(1, 1 + Math.sin(T*2)*.15, -4); d.es.rotation.y = T;
       L[3].hide = t < 18; L[3].t = u < 1 ? 'Another Hollow, left alone' : 'An Echo Shard'; L[3].p.set(1, u < 1 ? 4.5 : 2.4, -4);
     }},
-    crawler:{name:'A Crawler plants a tree', build(g){
-      this.cr = [0,1,2,3].map(() => { const c = crawlerModel(); c.scale.setScalar(1.3); g.add(c); return c; });
-      this.p0 = chorusPlant(g,-4,.5,-2,.7); this.tree = chorusTree(); this.tree.position.set(3,.7,0); g.add(this.tree);
-      this.pl = person(); g.add(this.pl); this.pe = bx(g,0,0,0,.3,.3,.3,'#2b6f6a',{glow:1}); this.fl = burst(g,'#b48ee8');
-    }, film:{dur:20, steps:[[0,'Chorus Crawlers live in colonies on chorus, phasing between stalks in erratic flickers.'],[5,'Feed one an Ender Pearl.'],[7.5,'It digs in and plants itself, giving its life to the tree.'],[9,'A large chorus tree grows, with an amethyst core you can harvest like a geode.'],[15,'Tamed Crawlers fetch dropped items for their owner, and climb to harvest the tree.']],
-      cam:t => ({p:kf([[0,-2,7,13],[8,6,6,12],[14,8,9,14],[20,4,10,16]],t), t:kf([[0,-3,1,0],[8,3,1.5,0],[14,3,4,0],[20,1,3,0]],t)})},
-    upd(t,T,L){ const d = defs.crawler;
-      d.cr.forEach((c,i) => { const ph = Math.floor(T*1.3 + i*1.7), r = rng(ph*7+i); let p = V3(-4 + (r()-.5)*4, .7, -2 + (r()-.5)*4); if (i === 0){ p = t < 5 ? p : V3(3, .7 - Math.max(0,(t-7.5))*.4, 0); } if (i > 0 && t > 15) p = V3(3 + Math.cos(i*2+T)*1.2, .7 + ((T*.5 + i*.3) % 1)*5, Math.sin(i*2+T)*1.2); c.position.copy(p); c.visible = !(i===0 && t > 9); c.userData.anim(T); });
-      d.pl.position.set(8,1,3); d.pl.rotation.y = -1.8; d.pl.userData.walk(T,false);
-      d.pe.visible = t > 5 && t < 7; const u = Math.min(1,Math.max(0,(t-5)/1.8)); d.pe.position.set(8 - 5*u, 2.5 + Math.sin(u*Math.PI)*2 - u*1.6, 3 - 3*u);
-      const gro = Math.min(1, Math.max(0,(t-9)/4)); d.tree.scale.set(.3+gro*.7, Math.max(.01,gro), .3+gro*.7); d.tree.visible = t > 9;
-      showBurst(d.fl, V3(3,1.5,0), (t-8.8)/1);
-      L[0].hide = false; L[0].t = 'Chorus Crawler colony'; L[0].p.set(-4,3,-2);
-      L[1].hide = t < 11; L[1].t = 'Amethyst core'; L[1].p.set(3,3.2,0);
-    }},
     mites:{name:'Endermites at a portal', build(g){
       const pg = new TH.Group(); bx(pg,0,0,0,1.8,1.8,.35,C.pur); bx(pg,0,0,.02,1.35,1.35,.37,'#b77dff',{glow:1}); pg.position.set(0,1.9,0); g.add(pg);
       this.cr = Array.from({length:6}, (_,i) => { const c = bx(g,-.6+i*.25,1.9,.2,.08,.5,.02,'#1a1222'); c.rotation.z = i*.7; return c; });
@@ -1306,7 +1289,7 @@ SC.beh = () => {
       this.pl = person(); this.pl.position.set(3.5,1,1.5); this.pl.rotation.y = -2; g.add(this.pl);
       this.ing = itemModel('chorus',.05); g.add(this.ing); this.clump = bx(g,0,0,0,.45,.35,.45,'#e07fc2',{glow:1}); this.pot = itemModel('potion-shifting',.06); g.add(this.pot);
       this.f = firstModel(); this.f.position.set(-4,.5,-2); this.f.scale.setScalar(.75); this.f.userData.r0 = .8; g.add(this.f);
-    }, film:{dur:18, steps:[[0,'The End Brewer is a living brewing stand the First tend near their wells. No screen.'],[3,'Feed it a single ingredient. It skips the awkward-potion base entirely.'],[6,'It bubbles while it brews, and shows the potion’s effect as it goes.'],[10,'Right-click with an empty hand for a sticky potion clump, usable directly.'],[13.5,'Or bottle the clump for a potion with a longer duration. Brewers lead-link like llamas for a caravan.']],
+    }, film:{dur:18, steps:[[0,'The End Brewer is a living brewing stand grown in the End Cities’ brewing rooms. No screen.'],[3,'Feed it a single ingredient. It skips the awkward-potion base entirely.'],[6,'It bubbles while it brews, and shows the potion’s effect as it goes.'],[10,'Right-click with an empty hand for a sticky potion clump, usable directly.'],[13.5,'Or bottle the clump for a potion with a longer duration. Brewers lead-link like llamas for a caravan.']],
       cam:t => ({p:kf([[0,4,5,9],[18,5,5,8]],t), t:V3(1,2,.5)})},
     upd(t,T,L){ const d = defs.brewer;
       d.b.userData.anim(T * (t > 4.5 && t < 10 ? 2.5 : 1)); d.f.userData.anim(T);
@@ -1341,7 +1324,7 @@ SC.beh = () => {
       this.fs = [0,1].map(i => { const f = firstModel(); f.scale.setScalar(.75); f.position.set(i?4:-4,.5,i?-3:-3); f.userData.r0 = i ? -.9 : .9; g.add(f); return f; });
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
       this.out = [0,1,2].map(() => { const m = itemModel('first-liquid',.05); g.add(m); return m; });
-    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First village’s Void Well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: excess First Liquid for a short window. The only renewable source.']],
+    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First village’s Void Well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: a burst of extra First Liquid for a short window.']],
       cam:t => ({p:kf([[0,-6,8,14],[8,2,8,12],[18,3,9,12]],t), t:kf([[0,-4,2,2],[8,0,2,0],[18,0,3,0]],t)})},
     upd(t,T,L){ const d = defs.peeled;
       const pp = kf([[0,-9,.5,5],[3,-9,.5,5],[8,-2.5,.5,1.5],[10,0,.5,0]],t), hp = kf([[0,-7,1,6],[3,-7,1,6],[8,-.5,1,3]],t);
@@ -1403,7 +1386,7 @@ SC.intravel = () => {
       this.st = new TH.Group(); bx(this.st,0,0,0,.08,1.6,.08,'#8a5a34'); bx(this.st,0,.9,.25,.06,.06,.5,'#cfc9b0'); bx(this.st,0,.6,.5,.35,.35,.35,'#8a6e9a'); g.add(this.st);
       this.g2 = grazerModel(); this.g2.scale.setScalar(.6); g.add(this.g2);
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
-    }, cam:{t:V3(0,-5,0), d:50}, film:{dur:20, steps:[[0,'Grounded, with no elytra? The void-tear ocean is a road.'],[2,'Mount a large Void Drifter. Riding it never triggers the transport to the Overworld.'],[6,'Chorus Fruit on a Stick steers it, the way a carrot on a stick steers a pig or a fungus steers a strider.'],[11,'Anything leashed comes along. Drifters drift on currents, in natural lanes between islands.'],[16,'It works inside domains and across the Wastes alike.']],
+    }, cam:{t:V3(0,-5,0), d:50}, film:{dur:20, steps:[[0,'Grounded, with no elytra? The void-tear ocean is a road.'],[2,'Mount a large Void Drifter. Riding it never triggers the transport to the Overworld.'],[6,'Steer it with the keys like a horse; a Chorus Fruit on a Stick gives it a burst.'],[11,'Anything leashed comes along. Drifters drift on currents, in natural lanes between islands.'],[16,'It works inside domains and across the Wastes alike.']],
       cam:t => { const x = -18 + Math.min(1,Math.max(0,(t-2)/14))*36; return {p:V3(x-10, 2, 16), t:V3(x+4, -6, 0)}; }},
     upd(t,T,L){ const d = defs.drifter; const u = Math.min(1,Math.max(0,(t-2)/14)), x = -18 + u*36, z = Math.sin(u*Math.PI)*6 - u*3;
       d.d.position.set(x, -7.4, z); d.d.rotation.y = Math.PI/2 - Math.cos(u*Math.PI)*.3; d.d.userData.anim(T);
@@ -1439,14 +1422,14 @@ SC.intravel = () => {
       for (let x=33;x<=35;x++) for (let y=3;y<=9;y++) vb.add(x,y,0,'#f0b648',{glow:1});
       vb.build(g);
       this.e = itemModel('drifting-eye',.06); g.add(this.e); this.pl = person(); g.add(this.pl); this.m = moteModel(); this.m.position.set(28,4,4); this.m.scale.setScalar(2); g.add(this.m);
-    }, cam:{t:V3(5,3,0), d:62}, film:{dur:20, steps:[[0,'A Drifting Ender Eye comes from a Domain End City vault.'],[2,'Release it and it doesn’t shatter. It drifts toward the nearest First Hub, slowly enough to follow.'],[9,'In the Wastes you read the world too: Void Motes gather near First territory.'],[15,'The hub holds a fixed portal into the Lattice. It can be destroyed, sealing that way in for good.']],
+    }, cam:{t:V3(5,3,0), d:62}, film:{dur:20, steps:[[0,'A Drifting Ender Eye comes from a Domain End City vault.'],[2,'Release it and it doesn’t shatter. It drifts toward the nearest Lattice Gate, slowly enough to follow.'],[9,'In the Wastes you read the world too: Void Motes gather near First territory.'],[15,'The gate holds a fixed portal into the Lattice. It can be destroyed, sealing that way in for good.']],
       cam:t => { const x = -24 + Math.min(1,t/16)*52; return {p:V3(x-8, 10, 22), t:V3(x+8, 3, 0)}; }},
     upd(t,T,L){ const d = defs.eye; const u = Math.min(1, t/16), x = -24 + u*56;
       d.e.position.set(x+2, 4 + Math.sin(T*1.5)*.4, Math.sin(u*9)*1.5); d.e.rotation.y = T;
       const isl = [[-24,0,4],[-10,-1,-3],[4,1,3],[18,0,-4],[31,2,0]], k = Math.min(4, Math.floor(u*4.6)); const [ix,iy,iz] = isl[k]; d.pl.position.set(ix,iy+1,iz); d.pl.rotation.y = Math.PI/2; d.pl.userData.walk(T,false);
       d.m.userData.anim(T);
       L[0].hide = false; L[0].t = 'Drifting Ender Eye'; L[0].p.copy(d.e.position).add(V3(0,1.4,0));
-      L[1].hide = t < 13; L[1].t = 'First Hub'; L[1].p.set(34,12,0);
+      L[1].hide = t < 13; L[1].t = 'Lattice Gate'; L[1].p.set(34,12,0);
     }},
     wing:{name:'Dragonwing Elytra', build(g){
       const vb = new VB(); island(vb,-12,0,0,5,C.es,121); island(vb,12,0,-2,5,C.es,122); [[-10,2],[0,-6],[10,0]].forEach(([x,z]) => { for (let y=1;y<=2;y++) vb.add(x,y- (x===0?6:0),z,C.obs); vb.add(x,3-(x===0?6:0),z,C.pur); }); island(vb,0,-6,-6,2,C.es,123); vb.build(g);
@@ -1483,8 +1466,6 @@ SC.biome = () => {
       upd(t,T,L){ this.d.forEach((m,i) => { const a = T*.2 + i*2; m.position.set(Math.cos(a)*(8+i*3), -10 + i*1.5, Math.sin(a)*(8+i*3)); m.lookAt(Math.cos(a+.1)*(8+i*3), m.position.y, Math.sin(a+.1)*(8+i*3)); m.userData.anim(T); }); L[0].hide = false; L[0].t = 'Void Kelp Forest · deep Wastes'; L[0].p.set(0,4,0); L[1].hide = false; L[1].t = 'Void Drifters among the tendrils'; L[1].p.copy(this.d[0].position).add(V3(0,2,0)); }},
     crystal:{name:'Crystal Shelf', cam:{t:V3(0,4,0), d:36}, build(g){ const vb = new VB(), r = rng(6); island(vb,0,0,0,9,'#d6d0a8',5); for (let i=0;i<9;i++){ const x = Math.round((r()-.5)*12), z = Math.round((r()-.5)*12), h = 3 + (r()*7|0), lean = r()>.5?1:-1; for (let k=1;k<=h;k++) vb.add(x + (k>h/2?lean:0), k, z, i%2?'#9b6bff':'#c9a8ff',{glow:1}); } vb.build(g); this.fl = Array.from({length:10}, (_,i) => { const m = bx(g, (r()-.5)*10, 4 + r()*4, (r()-.5)*10, .8, .8, .8, i%3 ? C.es : '#c9a8ff', i%3 ? undefined : {glow:1}); m.userData.y = m.position.y; return m; }); },
       upd(t,T,L){ this.fl.forEach((m,i) => { m.position.y = m.userData.y + Math.sin(T*.6+i)*1.2; m.rotation.set(T*.2+i, T*.3, 0); }); L[0].hide = false; L[0].t = 'Crystal Shelf · outer Wastes'; L[0].p.set(0,12,0); L[1].hide = false; L[1].t = 'A low-gravity pocket'; L[1].p.copy(this.fl[0].position).add(V3(0,1.5,0)); }},
-    reaches:{name:'Still Reaches', cam:{t:V3(0,4,0), d:46}, build(g){ const r = rng(12); this.f = Array.from({length:8}, (_,i) => { const m = new TH.Mesh(new TH.SphereGeometry(1,12,8), new TH.MeshLambertMaterial({color:'#e8e6f6', transparent:true, opacity:.55})); m.scale.set(3+r()*3, 1.5+r()*1.5, 3+r()*3); m.position.set((r()-.5)*30, 3 + r()*10, (r()-.5)*30); m.userData.p = m.position.clone(); g.add(m); return m; }); const vb = new VB(); [[-6,0,4,3],[-1,1,6,2],[4,0,3,2.5]].forEach(([x,y,z,rad],i) => island(vb,x,y,z,rad,'#c8c6d8',50+i)); this.cl = new TH.Group(); vb.build(this.cl); g.add(this.cl); },
-      upd(t,T,L){ this.f.forEach((m,i) => { m.position.copy(m.userData.p); m.position.x += Math.sin(T*.1+i)*3; m.position.y += Math.sin(T*.15+i*2)*1; }); this.cl.position.set(Math.sin(T*.08)*4, Math.sin(T*.12), 0); L[0].hide = false; L[0].t = 'Still Reaches · slow, silent floating forms'; L[0].p.set(0,15,0); L[1].hide = false; L[1].t = 'A drifting island cluster'; L[1].p.copy(this.cl.position).add(V3(-1,4,5)); }},
     inverted:{name:'Inverted Shelf', cam:{t:V3(0,4,0), d:58}, build(g){ const vb = new VB(); for (let x=-12;x<=12;x++) for (let z=-12;z<=12;z++) if (Math.hypot(x,z) < 12.5 - hn(x,z,4)*2){ vb.add(x,18,z,C.es2); vb.add(x,19,z,C.es); } [[-5,17,2,4],[5,17,-3,3],[0,17,7,2.5]].forEach(([x,y,z,rad],i) => island(vb,x,y,z,rad,null,80+i)); vb.build(g); this.p = person(); this.p.rotation.z = Math.PI; this.p.position.set(-5,10.6,2); g.add(this.p); chorusPlant(g,5,6,-3,.6).rotation.z = Math.PI; },
       upd(t,T,L){ L[0].hide = false; L[0].t = 'Inverted Shelf · deep Wastes, rare'; L[0].p.set(0,21,0); L[1].hide = false; L[1].t = 'Gravity reversed: islands grow down from the ceiling'; L[1].p.set(-5,8.5,2); }}
   };
@@ -1531,7 +1512,7 @@ SC.struct = () => {
       vb.build(g);
       const p = new TH.Group(); bx(p,0,0,0,1.6,1.6,.3,C.pur); bx(p,0,0,.02,1.2,1.2,.32,'#1a1622',{flat:1}); bx(p,0,0,.2,1.5,.12,.05,'#6b6a75'); bx(p,0,0,.2,.12,1.5,.05,'#6b6a75'); p.position.set(-2.5,1.9,-3.4); g.add(p); },
       upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Chained portal half: use the Trial Key'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
-    hub:{name:'First Hub', cam:{t:V3(0,4,0), d:34}, build(g){ const vb = new VB();
+    hub:{name:'Lattice Gate', cam:{t:V3(0,4,0), d:34}, build(g){ const vb = new VB();
       island(vb,0,0,0,9,'#2a2238',41);
       for (let y=1;y<=8;y++){ vb.add(-3,y,0,'#1c2a34'); vb.add(3,y,0,'#1c2a34'); } for (let x=-3;x<=3;x++) vb.add(x,9,0,'#1c2a34');
       for (let x=-2;x<=2;x++) for (let y=1;y<=8;y++) vb.add(x,y,0,'#f0b648',{glow:1});
@@ -1544,14 +1525,14 @@ SC.struct = () => {
       for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ vb.add(x,1,z,'#3b5a3a'); if (Math.max(Math.abs(x),Math.abs(z))<2) vb.add(x,2,z,'#6a8a5a'); } vb.add(0,3,0,'#9ee35a',{glow:1});
       vb.build(g);
       this.bp = itemModel('broken-portal',.06); g.add(this.bp); this.orbs = Array.from({length:12}, () => bx(g,0,0,0,.25,.25,.25,'#c6ff6a',{glow:1})); },
-      upd(T,L){ const k = (T*.15) % 1; this.bp.position.set(0,5 + Math.sin(T)*.2,0); this.bp.rotation.y = T*.6; this.orbs.forEach((o,i) => { const u = ((T*.4 + i/12) % 1), a = i*2.4; o.position.set(Math.cos(a)*(5*(1-u)), 1 + u*4, Math.sin(a)*(5*(1-u))); }); L[0].hide = false; L[0].t = 'XP Altar · burns nearby sculk as fuel'; L[0].p.set(0,4,0); L[1].hide = false; L[1].t = 'A Broken Portal, being repaired'; L[1].p.set(0,6.6,0); }},
+      upd(T,L){ const k = (T*.15) % 1; this.bp.position.set(0,5 + Math.sin(T)*.2,0); this.bp.rotation.y = T*.6; this.orbs.forEach((o,i) => { const u = ((T*.4 + i/12) % 1), a = i*2.4; o.position.set(Math.cos(a)*(5*(1-u)), 1 + u*4, Math.sin(a)*(5*(1-u))); }); L[0].hide = false; L[0].t = 'XP Altar · burns nearby sculk as fuel'; L[0].p.set(0,4,0); L[1].hide = false; L[1].t = 'A Broken Rift Gate, being repaired'; L[1].p.set(0,6.6,0); }},
     relay:{name:'Ender Relay', cam:{t:V3(0,2,0), d:18}, build(g){ const vb = new VB();
       island(vb,0,0,0,6,C.es,61);
       for (let y=1;y<=3;y++) vb.add(0,y,0,C.pur); vb.add(0,4,0,'#2a1450',{glow:1}); for (const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x,1,z,C.pur2);
       vb.build(g); this.pl = person(); this.pl.position.set(2.5,1,1.5); this.pl.rotation.y = -2.1; g.add(this.pl);
       this.it = [itemModel('dragon-scale',.05), itemModel('breath',.05), itemModel('first-liquid',.05)]; this.it.forEach(i => g.add(i)); },
       upd(T,L){ const ph = (T*.3) % 3, k = Math.floor(ph), u = ph - k; this.it.forEach((it,i) => { it.visible = i === k; const a = V3(2.5,2.6,1.5), b = V3(0,4.8,0); it.position.lerpVectors(u < .5 ? a : b, u < .5 ? b : a, (u%.5)*2); it.rotation.y = T*2; }); this.pl.scale.y = u < .5 ? .85 : 1; this.pl.userData.walk(T,false); L[0].hide = false; L[0].t = u < .5 ? 'Crouch + right-click: deposit' : 'Right-click: take the latest back'; L[0].p.set(0,6.4,0); L[1].hide = false; L[1].t = 'In a domain, one shared pool of 27 stacks'; L[1].p.set(0,-1,4); }},
-    dead:{name:'Dead First Space', cam:{t:V3(0,3,0), d:30}, build(g){ const vb = new VB();
+    dead:{name:'The Dead Lattice', cam:{t:V3(0,3,0), d:30}, build(g){ const vb = new VB();
       for (let x=-6;x<=6;x++) for (let z=-6;z<=6;z++) if (Math.hypot(x,z) < 6.5) vb.add(x,0,z,'#3a3d44');
       for (let y=1;y<=7;y++){ vb.add(-3,y,0,'#2d3036'); vb.add(3,y,0,'#2d3036'); } for (let x=-3;x<=3;x++) vb.add(x,8,0,'#2d3036');
       for (let x=-2;x<=2;x++) for (let y=1;y<=7;y++) vb.add(x,y,0,'#1f6d73',{glow:1});
@@ -1711,12 +1692,12 @@ SC.vaults = () => {
       upd(T,L){ const k = (T*.25) % 6, dead = Math.min(3, Math.floor(k)); this.sh.forEach((m,i) => { m.visible = i >= dead; m.userData.anim(T+i); }); const open = dead >= 3;
         this.v.userData.ch.forEach((c,i) => { c.position.y = open ? -.6 - (k-3)*.2 : 0; c.visible = !open || k < 3.6; }); this.v.userData.glow.visible = open; this.loot.forEach((l,i) => { l.visible = open && k > 3.6; const u = Math.min(1,(k-3.6)*.8); l.position.set(i*.6 - .3, 1.6 + Math.sin(u*Math.PI)*1.5, -3.2 + u*2.5); l.rotation.y = T*2; });
         lab(L,0, open ? 'Last guard down: the chains fall and it opens, once per player' : `Sealed: ${3-dead} guard${3-dead===1?'':'s'} left; a click only rattles the chains`,0,3.2,-4); lab(L,1,'Guards: the shulkers placed in its room',this.sh[2].position.clone().add(V3(0,2,0))); L[1].hide = dead >= 3; }},
-    custodian:{name:'The Custodian', cam:{t:V3(0,12,0), d:24}, build(g){ const vb = new VB();
+    custodian:{name:'The Custodian (proposed)', cam:{t:V3(0,12,0), d:24}, build(g){ const vb = new VB();
       for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) for (let y=0;y<=12;y++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===3 || y===12) vb.add(x,y,z, y%4===0 ? '#c9b6c9' : C.pur); }
       for (const [x,z] of [[-3,-3],[3,-3],[-3,3],[3,3]]) for (let y=13;y<=14;y++) vb.add(x,y,z,C.pur2);
       vb.build(g); this.c = custodianModel(); this.c.position.set(-.5,12.5,.5); this.c.scale.setScalar(.8); g.add(this.c); this.v = vaultObj(g,2,13.1,-2); this.v.userData.glow.visible = false; },
       upd(T,L){ this.c.userData.anim(T);
-        lab(L,0,'The Custodian: a First the city set rigid; slow while watched, open when it lands from a blink',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'It walks the upper floors of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
+        lab(L,0,'Proposed: the Custodian, a First the city set rigid; slow while watched, open when it lands from a blink',-.5,18.2,.5); lab(L,1,'Top vault: its only guard is the Custodian',2,15,-2); lab(L,2,'It walks the upper floors of each Domain City’s tallest tower (shown open here)',0,6,3.5); lab(L,3,'Killed once per city',-.5,12.8,4); }},
     decaying:{name:'Decaying city vaults', cam:{t:V3(0,1.5,-1), d:30, el:.75}, build(g){ room(g, true); this.v = vaultObj(g,0,1.1,-4,{cracked:true}); this.v.userData.glow.visible = false;
       this.a = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); this.a.position.set(-3,.5,-1); g.add(this.a); this.b = shelllessModel(); this.b.position.set(3,.5,1); g.add(this.b);
       for (let i=0;i<6;i++) bx(g,3 + (i%3-1)*.5,.52,1 + (i>>1)*.3 - .4,.4,.02,.06,'#5a4a5a').rotation.y = i; },
@@ -1769,7 +1750,7 @@ SC.wastes = () => {
       const u = (Math.sin(T*.12)*.5 + .5), x = 33 + u*0; li.position.set(10 + u*10, -6, -14); li.userData.anim(T); rider.userData.walk(T,false);
       dr.forEach((m,i) => { m.position.set(li.position.x - 1 + i*2, -11, li.position.z + i); m.userData.anim(T); m.rotation.y = Math.PI/2; });
       lab(L,0,'Domain: smooth, stable space',-30,6,0); lab(L,1,'First Margin: rougher edges',-12,5,0); lab(L,2,'Wastes: sheared, stepped, spired',6,9,0); lab(L,3,'Deep Wastes: pocked, craters of void tears',26,7,-6);
-      lab(L,4,'The Onlooker shadows a Hollow and keeps stray XP',ol.position.clone().add(V3(0,3.6,0))); lab(L,5,'The Lith: a living ferry; Drifters follow its shadow',li.position.clone().add(V3(0,2.6,0))); }};
+      lab(L,4,'Proposed: the Onlooker shadows a Hollow and keeps stray XP',ol.position.clone().add(V3(0,3.6,0))); lab(L,5,'The Lith: a living ferry; Drifters follow its shadow',li.position.clone().add(V3(0,2.6,0))); }};
 };
 
 SC.changes = () => {
@@ -1831,8 +1812,16 @@ function mobSample(k, t){
   if (a[2] === 1 || b[2] === 1) return a[1].map((x,j) => x + (b[1][j] - x)*u);
   return a[1].map((x,j) => .5*(2*x + (-p0[j] + b[1][j])*u + (2*p0[j] - 5*x + 4*b[1][j] - p3[j])*u2 + (-p0[j] + 3*x - 3*b[1][j] + p3[j])*u3));
 }
+// A variant id 'base@v' draws base's model with creatures/base-v.png, and shows only the wearer's optional bones:
+// role_<v>_<n> on the First (none on a plain First), var_<v> on the Lith (var_grove when no variant is named).
+function mobShows(n, v){
+  if (n.startsWith('role_')) return !!v && n.startsWith(`role_${v}_`);
+  if (n.startsWith('var_')) return n === `var_${v || 'grove'}`;
+  return true;
+}
 function mobBuild(D, id, root){
-  const rad = TH.MathUtils.degToRad, tex = new TH.TextureLoader().load(`creatures/${id}.png`, () => views.forEach(v => v.dirty = true));
+  const [base, vr] = id.split('@');
+  const rad = TH.MathUtils.degToRad, tex = new TH.TextureLoader().load(`creatures/${vr ? base + '-' + vr : base}.png`, () => views.forEach(v => v.dirty = true));
   tex.magFilter = tex.minFilter = TH.NearestFilter; tex.generateMipmaps = false;
   const mat = new TH.MeshLambertMaterial({map:tex, alphaTest:.5, side:TH.DoubleSide});
   const matT = new TH.MeshLambertMaterial({map:tex, transparent:true, alphaTest:.02, depthWrite:false, side:TH.DoubleSide});
@@ -1844,7 +1833,7 @@ function mobBuild(D, id, root){
     g.position.set(b.o[0]-po[0], b.o[1]-po[1], b.o[2]-po[2]); g.rotation.set(rad(b.r[0]), rad(b.r[1]), rad(b.r[2]));
     bones[b.n] = g; rest[b.n] = {p:g.position.clone(), r:g.rotation.clone()};
   }
-  for (const b of D.bones) (b.p && bones[b.p] ? bones[b.p] : root).add(bones[b.n]);
+  for (const b of D.bones){ (b.p && bones[b.p] ? bones[b.p] : root).add(bones[b.n]); bones[b.n].visible = mobShows(b.n, vr); }
   for (const e of D.els){
     const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
     const geo = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
@@ -1860,7 +1849,7 @@ function mobBuild(D, id, root){
 }
 SC.mob = id => {
   const s = new TH.Scene(); lights(s, .72, .8);
-  const info = (window.MOBS || {})[id] || {anims:[]};
+  const info = (window.MOBS || {})[id.split('@')[0]] || {anims:[]};
   const holder = new TH.Group(), root = new TH.Group(); holder.rotation.y = Math.PI; root.scale.setScalar(1/16); holder.add(root); s.add(holder);
   const L = [{t:'Loading the model…', p:V3(0,0,0)}];
   let M = null, cur = null, t = 0;
@@ -1881,12 +1870,13 @@ SC.mob = id => {
     pick(k){ cur = k; t = 0; S.key = k; pose(); document.querySelectorAll(`[data-pickfor="${S.id}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); },
     act(a,k){ if (a === 'pick') S.pick(k); },
     update(T, dt){ if (!M) return; t += dt; pose(); }};
-  mobLoad(id, D => {
+  mobLoad(id.split('@')[0], D => {
     if (!D){ L[0].t = 'The model did not load. Reload the page to try again.'; views.forEach(v => v.dirty = true); return; }
     M = mobBuild(D, id, root); M.D = D; L[0].hide = true; pose();
     // frame the rest pose: centre the target, distance from the model's size
     const keep = cur; cur = null; pose(); holder.updateMatrixWorld(true);
-    const box = new TH.Box3().setFromObject(holder), c = box.getCenter(V3()), sz = box.getSize(V3()), r = sz.length()*.42 + .05;
+    const box = new TH.Box3(); holder.traverseVisible(o => { if (o.isMesh){ o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+    const c = box.getCenter(V3()), sz = box.getSize(V3()), r = sz.length()*.42 + .05;
     cur = keep; pose();
     S.cam.target = c; S.cam.dist = r*3.9; S.cam.min = r*1.2; S.cam.max = r*9;
     for (const v of views) if (v.S === S){ v.tgt.copy(c); v.dist = S.cam.dist; v.dirty = true; }

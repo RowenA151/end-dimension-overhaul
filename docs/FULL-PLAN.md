@@ -291,7 +291,7 @@ Dying in the End triggers void-tear return: the player goes to spawn and items d
 
 ### The End Respawn Anchor
 
-First-origin infrastructure, found at village entry points, mineable from First structures with a diamond pickaxe, obtainable as a rare offering response, and found uncharged in rare End structures. It is also craftable, at a price meant to be felt: a Creaking Heart in the centre (the part that remembers the player), four Echo Shards and four Crying Obsidian. Fuel is sculk blocks, raw XP, or Bottled Void Motes at low efficiency, which gives First villages ongoing utility.
+First-origin infrastructure, found at village entry points, mineable from First structures with a diamond pickaxe, obtainable as a rare offering response, and found uncharged in rare End structures. It is also craftable, at a price meant to be felt: a Recovery Compass in the centre (the part that remembers where you died; the Creaking Heart is not in 1.21.1), four Echo Shards and four Crying Obsidian. Fuel is sculk blocks, raw XP, or Bottled Void Motes at low efficiency, which gives First villages ongoing utility.
 
 When a player dies with a charged anchor as their active respawn point, all carried items are returned to the anchor's location and all remaining charges are consumed. An uncharged anchor protects nothing. Keeping it charged is an active resource decision. The anchor does not reset sleep timers.
 
@@ -641,7 +641,7 @@ Nothing in the design is open. Two ideas (First-sight and the violet grade) are 
 | Spatial Anchoring extended tier | Dropped |
 | Dead pocket contents and Ancient City placement | A small set of fixed cold First rooms; a side frame beside vanilla's central frame, never inside it; built last |
 | Void Shard to Prismarine | The Void Shard is cut |
-| End Respawn Anchor recipe | Creaking Heart, four Echo Shards, four Crying Obsidian |
+| End Respawn Anchor recipe | Recovery Compass, four Echo Shards, four Crying Obsidian (the Creaking Heart is not in 1.21.1) |
 | Large chorus trees | Worldgen-seeded in Chorus Groves; the reinstated Chorus Crawler does not plant them |
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
 | Sound design | See [Sound and music](16-sound.md) |
