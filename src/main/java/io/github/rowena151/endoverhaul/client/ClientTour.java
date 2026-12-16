@@ -409,6 +409,9 @@ public final class ClientTour {
         animRow("anim-shellless", ow1, "shellless_shulker", "", ox, anY, anZ + 32, 1.6, 2.0,
                 "idle", "walk", "run", "leap", "bite", "idle_look", "cling");
         animEnd("anim-shellless");
+        animRow("anim-tear-cube", ow1, "tear_cube", ",Size:1", ox, anY, anZ + 40, 2.0, 2.6,
+                "idle", "crouch", "hop", "fall", "land", "idle_wobble", "idle_settle");
+        animEnd("anim-tear-cube");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
