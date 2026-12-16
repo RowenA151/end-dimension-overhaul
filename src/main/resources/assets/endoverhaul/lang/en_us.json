@@ -684,7 +684,7 @@
   "info.endoverhaul.eyrie_vault": "The dragon's hoard, in obsidian and dragon-scale red. It stays sealed while the cluster's dragon lives; after that a Dragon Scale opens it, once for each player, and it gives the Eyrie's loot.",
   "block.endoverhaul.ruin_vault": "Ruin Vault",
   "tooltip.endoverhaul.ruin_vault": "A Threshold Ruin's vault: takes a Trial Key, once for each player",
-  "info.endoverhaul.ruin_vault": "The vault behind a Threshold Ruin's Keeper, in weathered verdigris. The Trial Key the Keeper drops opens it, once for each player; it holds the satellite's Cluster Chart.",
+  "info.endoverhaul.ruin_vault": "The vault behind a Threshold Ruin's Keeper: Void Slate bound with verdigris copper, a keyhole on its face. The Trial Key the Keeper drops opens it, once for each player; it holds the satellite's Cluster Chart.",
   "jade.endoverhaul.vault_opens.cracked_vault": "Opens by hand, once for each player",
   "jade.endoverhaul.vault_opens.guarded_vault": "Opens by hand once the shulkers guarding it are dead",
   "jade.endoverhaul.vault_opens.top_vault": "Opens by hand once its tower's guards are dead",

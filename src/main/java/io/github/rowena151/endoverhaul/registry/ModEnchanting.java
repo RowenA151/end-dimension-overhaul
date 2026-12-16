@@ -53,7 +53,7 @@ public final class ModEnchanting {
             () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable(),
                     ModItems.DRAGON_SCALE, io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> EYRIE_VAULT_ITEM = ITEMS.registerSimpleBlockItem(EYRIE_VAULT);
-    /** A Threshold Ruin's vault: a vanilla vault keyed to the Keeper's Trial Key, in weathered verdigris. */
+    /** A Threshold Ruin's vault: a vanilla vault keyed to the Keeper's Trial Key, in Void Slate bound with verdigris copper. */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.KeyedVaultBlock> RUIN_VAULT = BLOCKS.register("ruin_vault",
             () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable(),
                     ModItems.TRIAL_KEY, io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT));
