@@ -377,7 +377,7 @@ const BEASTS = {
   drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler', crawlerModel],
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
-  shellless:['Shellless Shulker', shelllessModel], dragon:['Ender Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
+  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
   tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter (proposed)', vaulterModel], custodian:['The Custodian (proposed)', custodianModel], onlooker:['The Onlooker (proposed)', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
@@ -546,7 +546,7 @@ SC.portal = () => {
   g.position.y = .5; s.add(g);
   const it1 = itemModel('tether'), it2 = itemModel('tuning-fork'); it1.position.set(-4.2,1.5,0); it2.position.set(4.2,1.5,0); s.add(it1, it2);
   let stage = 0, last = 0, dye = '#a77ba7';
-  const lab = ['New','Crack stage 1','Crack stage 2','Crack stage 3','Broken Portal'];
+  const lab = ['New','Crack stage 1','Crack stage 2','Crack stage 3','Broken Rift Gate'];
   return {scene:s, cam:{target:V3(0,.6,0), dist:13, el:.25, az:.5, min:6, max:30},
     labels:[{t:'Anchor (portal block)', p:V3(0,3.3,0)},{t:'Tether', p:V3(-4.2,3.1,0)},{t:'Tuning Fork', p:V3(4.2,3.1,0)}],
     act(a, v){
@@ -673,7 +673,7 @@ SC.lattice = () => {
       cons.forEach(c => { c.position.addScaledVector(vel, -.08); });
       home.position.addScaledVector(vel, -.08);
       eye.position.set(0, 300, 0);
-      hud.t = `≈ ${Math.round(sp0*1024).toLocaleString()} End blocks a second`;
+      hud.t = sp0 > .02 ? 'Locked: speeding toward the gate' : 'Look at a constellation to lock it';
       L[1].p.copy(home.position).add(V3(14,12,0));
     }};
 };
@@ -868,7 +868,7 @@ SC.film_void = () => {
       [3,'Fall in and you are not killed.'],
       [5.5,'You surface in the Overworld at End ÷ 8, often tens of thousands of blocks from home. That is the cost of the fall.'],
       [11,'A large Void Drifter carries you across instead. Riding it never triggers the transport.'],
-      [18,'Chorus Fruit on a Stick steers it, like a strider. This is the grounded player’s boat.'],
+      [18,'Ride it like a horse: steer with the keys, sprint, and hold jump for a leap that throws you ashore. This is the grounded player’s boat.'],
       [21.5,'Bottle the tears while you are in the End. Drinking one is a panic button back to spawn.']],
       cam(t){ return {p:kf([[0,-4,18,30],[4,6,8,30],[6,6,-28,28],[10,8,-30,26],[11.5,10,20,34],[18,26,22,30],[26,34,22,24]],t), t:kf([[0,4,8,0],[4,7,2,0],[6,5,-39,0],[10,5,-39,0],[11.5,12,4,-2],[18,24,4,-4],[26,32,10,-6]],t)}; }},
     update(T,dt,L){
@@ -922,14 +922,14 @@ SC.film_cross = () => {
     if (t < 25) return [kf([[21,64,48,0],[24.5,64,1,0]],t), false];
     return [V3(64,1,0), false];
   };
-  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*13)} of ~0:13` : '';
+  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*17)} of ~0:17` : '';
   return {scene:s, cam:{fov:50}, labels:[{t:'Overworld', p:V3(-55,2,12)},{t:'End · coordinates × 8', p:V3(-55,26,12)},{t:'The Lattice', p:V3(-55,52,12)},{t:'Home', p:V3(-44,7,0)},{t:'Lattice Gate', p:V3(-35.5,31.5,1)},{t:'Target · 200,000 blocks away', p:V3(66,5,0)},{t:'Way home', p:V3(-36,55,-2)}, hud],
     film:{dur, steps:[
       [0,'The goal: a spot 200,000 blocks away in the Overworld. On foot that is about 13 hours.'],
       [4,'Drink a Potion of Dimensional Phase: up one dimension, coordinates × 8.'],
       [7,'Walk to a Lattice Gate in a First village. A Drifting Ender Eye points the way, or a Wayfinder walks you there.'],
       [10,'Step through its fixed portal into the Lattice.'],
-      [12,'Look at a gate’s constellation until it locks, and space speeds that way: any distance in about 13 seconds.'],
+      [12,'Look at a gate’s constellation until it locks, and space speeds that way: 200,000 blocks in about 17 seconds.'],
       [21,'Drink Spatial Anchoring: shift down while keeping your absolute X and Z.'],
       [25,'You arrive at the true Overworld coordinates: seconds in the Lattice instead of 13 hours on foot.']],
       cam(t){
@@ -1264,21 +1264,6 @@ SC.beh = () => {
       d.es.visible = t >= 19.5; d.es.position.set(1, 1 + Math.sin(T*2)*.15, -4); d.es.rotation.y = T;
       L[3].hide = t < 18; L[3].t = u < 1 ? 'Another Hollow, left alone' : 'An Echo Shard'; L[3].p.set(1, u < 1 ? 4.5 : 2.4, -4);
     }},
-    crawler:{name:'A Crawler plants a tree', build(g){
-      this.cr = [0,1,2,3].map(() => { const c = crawlerModel(); c.scale.setScalar(1.3); g.add(c); return c; });
-      this.p0 = chorusPlant(g,-4,.5,-2,.7); this.tree = chorusTree(); this.tree.position.set(3,.7,0); g.add(this.tree);
-      this.pl = person(); g.add(this.pl); this.pe = bx(g,0,0,0,.3,.3,.3,'#2b6f6a',{glow:1}); this.fl = burst(g,'#b48ee8');
-    }, film:{dur:20, steps:[[0,'Chorus Crawlers live in colonies on chorus, phasing between stalks in erratic flickers.'],[5,'Feed one an Ender Pearl.'],[7.5,'It digs in and plants itself, giving its life to the tree.'],[9,'A large chorus tree grows, with an amethyst core you can harvest like a geode.'],[15,'Tamed Crawlers fetch dropped items for their owner, and climb to harvest the tree.']],
-      cam:t => ({p:kf([[0,-2,7,13],[8,6,6,12],[14,8,9,14],[20,4,10,16]],t), t:kf([[0,-3,1,0],[8,3,1.5,0],[14,3,4,0],[20,1,3,0]],t)})},
-    upd(t,T,L){ const d = defs.crawler;
-      d.cr.forEach((c,i) => { const ph = Math.floor(T*1.3 + i*1.7), r = rng(ph*7+i); let p = V3(-4 + (r()-.5)*4, .7, -2 + (r()-.5)*4); if (i === 0){ p = t < 5 ? p : V3(3, .7 - Math.max(0,(t-7.5))*.4, 0); } if (i > 0 && t > 15) p = V3(3 + Math.cos(i*2+T)*1.2, .7 + ((T*.5 + i*.3) % 1)*5, Math.sin(i*2+T)*1.2); c.position.copy(p); c.visible = !(i===0 && t > 9); c.userData.anim(T); });
-      d.pl.position.set(8,1,3); d.pl.rotation.y = -1.8; d.pl.userData.walk(T,false);
-      d.pe.visible = t > 5 && t < 7; const u = Math.min(1,Math.max(0,(t-5)/1.8)); d.pe.position.set(8 - 5*u, 2.5 + Math.sin(u*Math.PI)*2 - u*1.6, 3 - 3*u);
-      const gro = Math.min(1, Math.max(0,(t-9)/4)); d.tree.scale.set(.3+gro*.7, Math.max(.01,gro), .3+gro*.7); d.tree.visible = t > 9;
-      showBurst(d.fl, V3(3,1.5,0), (t-8.8)/1);
-      L[0].hide = false; L[0].t = 'Chorus Crawler colony'; L[0].p.set(-4,3,-2);
-      L[1].hide = t < 11; L[1].t = 'Amethyst core'; L[1].p.set(3,3.2,0);
-    }},
     mites:{name:'Endermites at a portal', build(g){
       const pg = new TH.Group(); bx(pg,0,0,0,1.8,1.8,.35,C.pur); bx(pg,0,0,.02,1.35,1.35,.37,'#b77dff',{glow:1}); pg.position.set(0,1.9,0); g.add(pg);
       this.cr = Array.from({length:6}, (_,i) => { const c = bx(g,-.6+i*.25,1.9,.2,.08,.5,.02,'#1a1222'); c.rotation.z = i*.7; return c; });
@@ -1304,7 +1289,7 @@ SC.beh = () => {
       this.pl = person(); this.pl.position.set(3.5,1,1.5); this.pl.rotation.y = -2; g.add(this.pl);
       this.ing = itemModel('chorus',.05); g.add(this.ing); this.clump = bx(g,0,0,0,.45,.35,.45,'#e07fc2',{glow:1}); this.pot = itemModel('potion-shifting',.06); g.add(this.pot);
       this.f = firstModel(); this.f.position.set(-4,.5,-2); this.f.scale.setScalar(.75); this.f.userData.r0 = .8; g.add(this.f);
-    }, film:{dur:18, steps:[[0,'The End Brewer is a living brewing stand the First tend near their wells. No screen.'],[3,'Feed it a single ingredient. It skips the awkward-potion base entirely.'],[6,'It bubbles while it brews, and shows the potion’s effect as it goes.'],[10,'Right-click with an empty hand for a sticky potion clump, usable directly.'],[13.5,'Or bottle the clump for a potion with a longer duration. Brewers lead-link like llamas for a caravan.']],
+    }, film:{dur:18, steps:[[0,'The End Brewer is a living brewing stand grown in the End Cities’ brewing rooms. No screen.'],[3,'Feed it a single ingredient. It skips the awkward-potion base entirely.'],[6,'It bubbles while it brews, and shows the potion’s effect as it goes.'],[10,'Right-click with an empty hand for a sticky potion clump, usable directly.'],[13.5,'Or bottle the clump for a potion with a longer duration. Brewers lead-link like llamas for a caravan.']],
       cam:t => ({p:kf([[0,4,5,9],[18,5,5,8]],t), t:V3(1,2,.5)})},
     upd(t,T,L){ const d = defs.brewer;
       d.b.userData.anim(T * (t > 4.5 && t < 10 ? 2.5 : 1)); d.f.userData.anim(T);
@@ -1339,7 +1324,7 @@ SC.beh = () => {
       this.fs = [0,1].map(i => { const f = firstModel(); f.scale.setScalar(.75); f.position.set(i?4:-4,.5,i?-3:-3); f.userData.r0 = i ? -.9 : .9; g.add(f); return f; });
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
       this.out = [0,1,2].map(() => { const m = itemModel('first-liquid',.05); g.add(m); return m; });
-    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First village’s Void Well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: excess First Liquid for a short window. The only renewable source.']],
+    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First village’s Void Well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: a burst of extra First Liquid for a short window.']],
       cam:t => ({p:kf([[0,-6,8,14],[8,2,8,12],[18,3,9,12]],t), t:kf([[0,-4,2,2],[8,0,2,0],[18,0,3,0]],t)})},
     upd(t,T,L){ const d = defs.peeled;
       const pp = kf([[0,-9,.5,5],[3,-9,.5,5],[8,-2.5,.5,1.5],[10,0,.5,0]],t), hp = kf([[0,-7,1,6],[3,-7,1,6],[8,-.5,1,3]],t);
@@ -1401,7 +1386,7 @@ SC.intravel = () => {
       this.st = new TH.Group(); bx(this.st,0,0,0,.08,1.6,.08,'#8a5a34'); bx(this.st,0,.9,.25,.06,.06,.5,'#cfc9b0'); bx(this.st,0,.6,.5,.35,.35,.35,'#8a6e9a'); g.add(this.st);
       this.g2 = grazerModel(); this.g2.scale.setScalar(.6); g.add(this.g2);
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
-    }, cam:{t:V3(0,-5,0), d:50}, film:{dur:20, steps:[[0,'Grounded, with no elytra? The void-tear ocean is a road.'],[2,'Mount a large Void Drifter. Riding it never triggers the transport to the Overworld.'],[6,'Chorus Fruit on a Stick steers it, the way a carrot on a stick steers a pig or a fungus steers a strider.'],[11,'Anything leashed comes along. Drifters drift on currents, in natural lanes between islands.'],[16,'It works inside domains and across the Wastes alike.']],
+    }, cam:{t:V3(0,-5,0), d:50}, film:{dur:20, steps:[[0,'Grounded, with no elytra? The void-tear ocean is a road.'],[2,'Mount a large Void Drifter. Riding it never triggers the transport to the Overworld.'],[6,'Steer it with the keys like a horse; a Chorus Fruit on a Stick gives it a burst.'],[11,'Anything leashed comes along. Drifters drift on currents, in natural lanes between islands.'],[16,'It works inside domains and across the Wastes alike.']],
       cam:t => { const x = -18 + Math.min(1,Math.max(0,(t-2)/14))*36; return {p:V3(x-10, 2, 16), t:V3(x+4, -6, 0)}; }},
     upd(t,T,L){ const d = defs.drifter; const u = Math.min(1,Math.max(0,(t-2)/14)), x = -18 + u*36, z = Math.sin(u*Math.PI)*6 - u*3;
       d.d.position.set(x, -7.4, z); d.d.rotation.y = Math.PI/2 - Math.cos(u*Math.PI)*.3; d.d.userData.anim(T);
@@ -1540,14 +1525,14 @@ SC.struct = () => {
       for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ vb.add(x,1,z,'#3b5a3a'); if (Math.max(Math.abs(x),Math.abs(z))<2) vb.add(x,2,z,'#6a8a5a'); } vb.add(0,3,0,'#9ee35a',{glow:1});
       vb.build(g);
       this.bp = itemModel('broken-portal',.06); g.add(this.bp); this.orbs = Array.from({length:12}, () => bx(g,0,0,0,.25,.25,.25,'#c6ff6a',{glow:1})); },
-      upd(T,L){ const k = (T*.15) % 1; this.bp.position.set(0,5 + Math.sin(T)*.2,0); this.bp.rotation.y = T*.6; this.orbs.forEach((o,i) => { const u = ((T*.4 + i/12) % 1), a = i*2.4; o.position.set(Math.cos(a)*(5*(1-u)), 1 + u*4, Math.sin(a)*(5*(1-u))); }); L[0].hide = false; L[0].t = 'XP Altar · burns nearby sculk as fuel'; L[0].p.set(0,4,0); L[1].hide = false; L[1].t = 'A Broken Portal, being repaired'; L[1].p.set(0,6.6,0); }},
+      upd(T,L){ const k = (T*.15) % 1; this.bp.position.set(0,5 + Math.sin(T)*.2,0); this.bp.rotation.y = T*.6; this.orbs.forEach((o,i) => { const u = ((T*.4 + i/12) % 1), a = i*2.4; o.position.set(Math.cos(a)*(5*(1-u)), 1 + u*4, Math.sin(a)*(5*(1-u))); }); L[0].hide = false; L[0].t = 'XP Altar · burns nearby sculk as fuel'; L[0].p.set(0,4,0); L[1].hide = false; L[1].t = 'A Broken Rift Gate, being repaired'; L[1].p.set(0,6.6,0); }},
     relay:{name:'Ender Relay', cam:{t:V3(0,2,0), d:18}, build(g){ const vb = new VB();
       island(vb,0,0,0,6,C.es,61);
       for (let y=1;y<=3;y++) vb.add(0,y,0,C.pur); vb.add(0,4,0,'#2a1450',{glow:1}); for (const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x,1,z,C.pur2);
       vb.build(g); this.pl = person(); this.pl.position.set(2.5,1,1.5); this.pl.rotation.y = -2.1; g.add(this.pl);
       this.it = [itemModel('dragon-scale',.05), itemModel('breath',.05), itemModel('first-liquid',.05)]; this.it.forEach(i => g.add(i)); },
       upd(T,L){ const ph = (T*.3) % 3, k = Math.floor(ph), u = ph - k; this.it.forEach((it,i) => { it.visible = i === k; const a = V3(2.5,2.6,1.5), b = V3(0,4.8,0); it.position.lerpVectors(u < .5 ? a : b, u < .5 ? b : a, (u%.5)*2); it.rotation.y = T*2; }); this.pl.scale.y = u < .5 ? .85 : 1; this.pl.userData.walk(T,false); L[0].hide = false; L[0].t = u < .5 ? 'Crouch + right-click: deposit' : 'Right-click: take the latest back'; L[0].p.set(0,6.4,0); L[1].hide = false; L[1].t = 'In a domain, one shared pool of 27 stacks'; L[1].p.set(0,-1,4); }},
-    dead:{name:'Dead First Space', cam:{t:V3(0,3,0), d:30}, build(g){ const vb = new VB();
+    dead:{name:'The Dead Lattice', cam:{t:V3(0,3,0), d:30}, build(g){ const vb = new VB();
       for (let x=-6;x<=6;x++) for (let z=-6;z<=6;z++) if (Math.hypot(x,z) < 6.5) vb.add(x,0,z,'#3a3d44');
       for (let y=1;y<=7;y++){ vb.add(-3,y,0,'#2d3036'); vb.add(3,y,0,'#2d3036'); } for (let x=-3;x<=3;x++) vb.add(x,8,0,'#2d3036');
       for (let x=-2;x<=2;x++) for (let y=1;y<=7;y++) vb.add(x,y,0,'#1f6d73',{glow:1});
@@ -1890,7 +1875,8 @@ SC.mob = id => {
     M = mobBuild(D, id, root); M.D = D; L[0].hide = true; pose();
     // frame the rest pose: centre the target, distance from the model's size
     const keep = cur; cur = null; pose(); holder.updateMatrixWorld(true);
-    const box = new TH.Box3().setFromObject(holder), c = box.getCenter(V3()), sz = box.getSize(V3()), r = sz.length()*.42 + .05;
+    const box = new TH.Box3(); holder.traverseVisible(o => { if (o.isMesh){ o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+    const c = box.getCenter(V3()), sz = box.getSize(V3()), r = sz.length()*.42 + .05;
     cur = keep; pose();
     S.cam.target = c; S.cam.dist = r*3.9; S.cam.min = r*1.2; S.cam.max = r*9;
     for (const v of views) if (v.S === S){ v.tgt.copy(c); v.dist = S.cam.dist; v.dirty = true; }

@@ -45,7 +45,7 @@ ${tb(['Area','What is in','Status'],[
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster with its own flight, patrols, perch cycle and rest; breath clouds, Chain Posts, the Roost, the dome, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, Guarded and top vaults, Void Enchantments, Overcharge, Homing and Pinning, caged Brewers, Relays and the Relay panel',st('Built')],
 ['<b>The First</b>','Villages around every Lattice Gate, six roles each with its own look, the Void Well and its offerings, Mender, Gatherer and Wayfinder services, Seeped Sculk',st('Built')],
-['<b>The living End</b>','Six biomes, End caves, rough Wastes, chorus trees and wood, hives, Breathblooms, coral fans, Tendril Pods, Shelf buds, gravity fields, Tear Frogs and Tear Cubes',st('Built')],
+['<b>The living End</b>','Five biomes, End caves, rough Wastes, chorus trees and wood, hives, Breathblooms, coral fans, Tendril Pods, Shelf buds, gravity fields, Tear Frogs and Tear Cubes',st('Built')],
 ['<b>Creatures</b>','Every creature on a finished GeckoLib model with its own animations and sounds',st('Built')],
 ['<b>Polish and compat</b>','Music and sound, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF',st('Built')]])}
 <h3>Not built</h3>
@@ -133,8 +133,8 @@ ${fig('cluster','An Overworld cluster: the main stronghold in the middle, satell
 <h2>The End is a shortcut only through its networks</h2>
 <p>Every dimension measures the same trip differently. One Overworld block is an eighth of a Nether block and eight End blocks, so walking the End is eight times slower than walking home. Its speed comes from what is built on top of it: Rift Gates for regional trips and the Lattice for crossing the world.</p>
 <h3>One trip of 200,000 Overworld blocks</h3>
-${lbars([['Walk the End (1.6M blocks)',6200,'~4.3 days'],['Walk the Overworld',774,'~13 h'],['Walk the Nether (25,000)',97,'~1.6 h'],['The Lattice, then Spatial Anchoring',.25,'~15 s',1],['A built Rift Gate pair',.05,'one pearl',1]])}
-<p class="small">Walking at about 4.3 blocks a second. In the Lattice a far gate is approached at up to its whole distance every 3 seconds (config cruiseSeconds), so a trip takes about 13 seconds however far it goes. Bars use a log scale so the short trips stay visible.</p>
+${lbars([['Walk the End (1.6M blocks)',6200,'~4.3 days'],['Walk the Overworld',774,'~13 h'],['Walk the Nether (25,000)',97,'~1.6 h'],['The Lattice, then Spatial Anchoring',.3,'~17 s',1],['A built Rift Gate pair',.05,'one pearl',1]])}
+<p class="small">Walking at about 4.3 blocks a second. In the Lattice a far gate is approached at up to its whole distance every 3 seconds (config cruiseSeconds), so a trip between neighbouring gates takes about 13 seconds and even the longest well under half a minute. Bars use a log scale so the short trips stay visible.</p>
 <p>The film opposite plays one trip in all three dimensions side by side. Press pause, drag the slider, or drag the scene to look around.</p>`},
 {ch:'travel', title:'Same trip, three dimensions', html:`
 ${film('film_walk','One 1,000-block Overworld trip walked in the Nether, the Overworld and the End, then made with a portal pair.')}`},
@@ -325,16 +325,16 @@ ${tb(['Offering','Usually','Sometimes'],[
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
 <h2>Cross 200,000 blocks by looking where you want to go</h2>
-<p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip takes about 13 seconds however far it goes. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
+<p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip to a neighbouring gate takes about 13 seconds and even the longest well under half a minute. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
 <h3>200,000 Overworld blocks</h3>
-${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.25,'~13 s']])}
+${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.4,'~23 s']])}
 <p class="small">The Lattice lands you at a gate in the End. Drink Spatial Anchoring there and you arrive at the true Overworld coordinates instead of an eighth of them: that is why the potion exists.</p>
 <p>Implementation: the player doesn’t move. They are parked in a tiny void dimension; a virtual position drives a skybox of constellations, and they are teleported once on arrival. Other travellers are not rendered.</p>`},
 
 {ch:'first', title:'The Lattice', html:`
 ${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space speeds up. Amber constellations are gates; the teal one is the way home.','', 'tall')}`},
 
-{ch:'void', title:'Dead First Space and the void', html:`
+{ch:'void', title:'The Dead Lattice and the void', html:`
 <h3>The Dead Lattice</h3>
 <p>Every vanilla Ancient City has a side frame beside its empty central frame, never inside it, left by the First fleeing toward the Deep Dark. Its portal leads to cold pockets of First geometry: no constellations, no Eye, remnant architecture, ambient lore, and a small chance of a ready Potion of Dimensional Phase. A dead end; it counts as End-tier, so shifting down lands near the city. A pair tuned with an ${I('echo-shard','Echo Shard')} makes a private void room of its own. A Dimensional Tear framed with a portal becomes a fixed pocket portal.</p>
 <h2>The void is an ocean, not a death</h2>
@@ -344,7 +344,7 @@ ${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space spee
 {ch:'potions', title:'Respawn and potions', html:`
 <h3>The End Respawn Anchor</h3>
 <div class="strip">${I('respawn-anchor','End Respawn Anchor')}${I('mote','Bottled Void Mote')}</div>
-<p>First-origin infrastructure: found at village entrances, mineable from First structures with a diamond pickaxe, a rare answer to a Nether Star at the well, and craftable at a price meant to be felt: a Creaking Heart, four Echo Shards and four Crying Obsidian. Fuel is sculk, raw XP, or Bottled Void Motes at low efficiency; Seeped Sculk doesn’t count.</p>
+<p>First-origin infrastructure: found at village entrances, mineable from First structures with a diamond pickaxe, a rare answer to a Nether Star at the well, and craftable at a price meant to be felt: a Recovery Compass, four Echo Shards and four Crying Obsidian. Fuel is sculk, raw XP, or Bottled Void Motes at low efficiency; Seeped Sculk doesn’t count.</p>
 <p>Die with a charged anchor as your respawn point and every carried item returns to the anchor, and all charges are spent. An uncharged anchor protects nothing. It doesn’t reset sleep timers.</p>
 <h2>Potions</h2>
 <p>Dimensional potions work on drinking, no portal needed. Splash, lingering and tipped-arrow versions all exist. Arrival is always a surface: in the Nether the nearest air pocket below Y 120, in the End the nearest island within 64 blocks or a small end-stone platform.</p>
@@ -464,7 +464,7 @@ ${fig('spheres','The three biospheres side by side: the First at their well; End
 </ul>
 <h3>The food web</h3>
 ${web([
-[I('dragon-head','Cluster dragon'),'flies over',I('breathbloom','Breathblooms open'),1],
+[I('dragon-head','Eyrie Dragon'),'flies over',I('breathbloom','Breathblooms open'),1],
 [I('breathbloom','Open bloom'),'fed to',I('breath','Grazers breed'),0],
 [I('breath','Grazer breath'),'grows',I('coral-fan','Coral and fans'),1],
 [I('bleached-fan','Bleached coral'),'grinds to',I('bone-meal','Bone Meal'),1],
@@ -576,7 +576,7 @@ ${tb(['Variant','Look'],[
 <p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
 <h3>First villages get buildings ${st('Built')}</h3>
-<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone whose End Rod points to the nearest Lattice Gate within 4,096 blocks, and low half-sunk shelters of end stone brick with open slab roofs. Every Lattice Gate stands inside a village, with its own camp of standing stones and sculk. No beds, farms or doors, since the First phase. Sculk veins run along their paths, and each First takes up the place that matches its role.</p>`},
+<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone whose End Rod points to the nearest Lattice Gate within 64,000 blocks, and low half-sunk shelters of end stone brick with open slab roofs. Every Lattice Gate stands inside a village, with its own camp of standing stones and sculk. No beds, farms or doors, since the First phase. Sculk veins run along their paths, and each First takes up the place that matches its role.</p>`},
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Built')}</h3>
 <p>Domains stay smooth. The Margin gets rougher edges. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>, the big ones built into the island’s own terrain. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. Ground under structures is left alone.</p>
@@ -591,7 +591,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['Tear Frog','None','Fed Chorus Fruit or Tendril Pods, two make a new frog outright: no frogspawn, no tadpoles'],
 ['Seam Crawler',st('Built'),'Hatchlings from Crawler Sacs in the dark are Tear Frog food'],
 ['End Brewer',st('Built'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
-['The First','None','Rowen (Dec 15): no young First. A Peeled led into a well comes out a full First, every time']])}
+['The First','None','Rowen (Dec 15): no young First. Proposed instead: a Peeled led into a well would come out a full First (see the maybes)']])}
 <p class="small">Tear Cubes have sizes, not babies. Shellless, Endermites, Motes and the Hollow don’t reproduce.</p>
 <h3>The Elder Wyrm ${st('Proposed')}</h3>
 <p>Not approved to build. A rare, larger Wyrm in old domains, the only ridable one: slow flight that hovers, for reaching the breath clouds, chorus crowns and Eyrie pillars while the dragon lives. Needs a living domain or a Heart’s zone. Tame it with Coral Dust while riding through a breath cloud; steer with a Breathbloom on a stick. It is the live-dragon path to the sky, as the Dragonwing Elytra is the kill path.</p>`},
@@ -755,7 +755,7 @@ ${ent('dragon','Eyrie Dragon, one per cluster','New entity, own model · Boss','
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
 <h3>Overworld</h3>
-${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The satellite miniboss: end stone and chains, one Eye for a head. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten.','Trial Key, Eye of Ender.')}
+${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The satellite miniboss: end stone and chains, one Eye for a head. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten.','Trial Key, 2 to 6 Chains, 4 to 10 End Stone.')}
 <h3>Placed features</h3>
 ${ent('post','Chain Post','Placed feature','Built','Drags fall-flying players down below the clouds. Breakable; the dragon flies out and puts it back.','1 to 3 Chains.')}
 ${ent('tear','Dimensional Tear','Placed feature','Built','A vertical slash with something faint behind it. Walking through skips your coordinates briefly. One within ~2,000 blocks means a village.','None.')}
@@ -795,7 +795,7 @@ ${fig('roles','The six roles side by side at a Void Well, left to right: Wellkee
 </ul>
 <p class="small">Pick one under the film to watch it.</p>`},
 {ch:'bestiary', title:'How they behave', html:`
-${pfilm('beh','Eight creature behaviours, each a short film. Pick one; drag to turn the camera.')}`},
+${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to turn the camera.')}`},
 
 {ch:'models', title:'Creature models', html:`
 <h2>Creature models</h2>
@@ -984,13 +984,13 @@ ${tb(['Vanilla','Now'],[
 ${tb(['Question','Decision'],[
 ['Cluster spacing','4,000 Overworld (32,000 End); 6,000 as a config option'],
 ['Endermen','Three seconds of staring before they take offence; a worn dragon head pacifies them'],
-['Destabilised timers','Grazers 5 minutes, Wyrms 1 day, coral 2 days, shulkers 7 days, cities 10 days'],
+['Destabilised timers','Grazers 5 minutes, Wyrms 1 day, Ingestors and coral 2 days, shulkers 7 days, cities 10 days'],
 ['Rift Gate recipe','Ships enabled: Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian'],
 ['Well Heart retaliation','A shriek: Darkness, the attacker phased away, the village gone for a day'],
 ['Dragonwing Elytra','864 durability, 4× drain in a domain, membrane and scale repair'],
 ['Dragon Scale upgrade','Anchored: never lost to the void'],
 ['Eyrie Vault loot','A Rift Gate pair and a Drifting Eye, plus two rolls'],
-['End Respawn Anchor','Creaking Heart, four Echo Shards, four Crying Obsidian'],
+['End Respawn Anchor','Recovery Compass, four Echo Shards, four Crying Obsidian'],
 ['Large chorus trees','World gen in Groves; the Chorus Crawler came back as a hive creature'],
 ['End power','Overcharge at spent Void Altars, plus Homing and Pinning; no ore, no gear tier'],
 ['The maybes','Settled Dec 15 and 16; see the maybes chapter'],

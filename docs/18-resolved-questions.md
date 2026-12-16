@@ -20,7 +20,7 @@ Nothing in the design is open. Two ideas (First-sight and the violet grade) are 
 | Spatial Anchoring extended tier | Dropped |
 | Dead pocket contents and Ancient City placement | A small set of fixed cold First rooms; a side frame beside vanilla's central frame, never inside it; built last |
 | Void Shard to Prismarine | The Void Shard is cut |
-| End Respawn Anchor recipe | Creaking Heart, four Echo Shards, four Crying Obsidian |
+| End Respawn Anchor recipe | Recovery Compass, four Echo Shards, four Crying Obsidian (the Creaking Heart is not in 1.21.1) |
 | Large chorus trees | Worldgen-seeded in Chorus Groves; the reinstated Chorus Crawler does not plant them |
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
 | Sound design | See [Sound and music](16-sound.md) |
