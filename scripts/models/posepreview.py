@@ -5,7 +5,7 @@ Draws each bone as a line from its pivot to its children's pivots (or a short st
 at a few times of a clip. Forward kinematics in geo space with animlib's JSON conventions (a bone's rotation applies
 X, then Y, then Z, about its pivot; +X swings a hanging limb back, +Y turns toward the model's right (-x), +Z swings
 a hanging limb's end toward -x). Usage:
-  python3 scripts/models/posepreview.py <model> <clip> [t1 t2 ...] [--out file.png]
+  python3 scripts/models/posepreview.py <model> <clip> [t1 t2 ...] [--out file.png] [--zoom 0.5]
 """
 import json, math, os, sys
 from PIL import Image, ImageDraw
@@ -133,11 +133,16 @@ def main():
         i = args.index('--out')
         out = args[i + 1]
         del args[i:i + 2]
+    zoom = 1.0
+    if '--zoom' in args:  # < 1 to fit long models (the dragon)
+        i = args.index('--zoom')
+        zoom = float(args[i + 1])
+        del args[i:i + 2]
     model, name, times = args[0], args[1], [float(x) for x in args[2:]] or [0.0]
     geo = json.load(open(os.path.join(A, 'geo', model + '.geo.json')))['minecraft:geometry'][0]
     clip = json.load(open(os.path.join(A, 'animations', model + '.animation.json')))['animations']['animation.%s.%s' % (model, name)]
     ys = [p[0][1] for p in world(geo, None, 0).values()]
-    scale = 230 / max(ys + [1])
+    scale = 230 / max(ys + [1]) * zoom
     tiles = [draw(world(geo, clip, t), scale=scale) for t in times]
     W = tiles[0].width
     sheet = Image.new('RGB', (W * min(2, len(tiles)), tiles[0].height * ((len(tiles) + 1) // 2)), (255, 255, 255))

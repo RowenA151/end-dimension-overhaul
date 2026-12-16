@@ -12,7 +12,7 @@ creature's idles on a timer (anim/IdleCycle, config animation.idleSlotTicks).
 """
 import math
 
-from animlib import TAU, add, base_of, bump, env, fresh, mul, over, sn, toward, write
+from animlib import TAU, add, base_of, bump, env, fresh, mul, over, sn, write
 
 
 def humanoid_look(L, e, yaw=40.0, period=None):
@@ -165,73 +165,12 @@ def tear_cube():
     return m, clips
 
 
-# ------------------------------------------------------------------ Cluster dragon at its perch
-def dragon():
-    m = "cluster_dragon"
-    perch = base_of(m, "perch_idle")
-    necks = ["neck_1", "neck_2", "neck_3", "neck_4"]
-    tails = ["tail_%d" % i for i in range(1, 9)] + ["tail_fin"]
-    clips = {}
-    L = 8.0
-    # Breathe: deep slow breaths, the chest heaving and the heart plates lifting with each, a puff at the jaw.
-    br = lambda t: 0.5 - 0.5 * math.cos(TAU * t / 4.0)
-    clips["perch_breathe"] = over(perch, L, {
-        "chest": {"scale": mul(lambda t: [1 + 0.05 * br(t), 1 + 0.04 * br(t), 1])},
-        "body": {"position": add(lambda t: [0, 0.6 * br(t), 0])},
-        "heart_plate_left": {"rotation": add(lambda t: [0, 0, -8 * br(t)])},
-        "heart_plate_right": {"rotation": add(lambda t: [0, 0, 8 * br(t)])},
-        "neck_1": {"rotation": add(lambda t: [-3 * br(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [-4 * br(t), 0, 0])},
-        "jaw": {"rotation": add(lambda t: [6 * bump(3.6, 0.5)(t % 4.0), 0, 0])}})
-    # Look around: the long neck swings round to one side, holds, sweeps to the other, the head cocked.
-    e = env(L, 0.15, 0.2)
-    look = lambda t: math.sin(TAU * t / L)
-    mods = {"head": {"rotation": add(lambda t: [-6 * e(t), 24 * look(t) * e(t), 10 * look(t) * e(t)])}}
-    for i, n in enumerate(necks):
-        mods[n] = {"rotation": add(lambda t, i=i: [-3 * e(t), (10 + 4 * i) * look(t) * e(t), 0])}
-    mods["body"] = {"rotation": add(lambda t: [0, 6 * look(t) * e(t), 0])}
-    clips["perch_look"] = over(perch, L, mods)
-    # Stretch wings: it lifts its wings and spreads them wide, holds, gives them a shake, folds them away.
-    e = env(L, 0.3, 0.3, start=0.5, end=7.0)
-    shake = lambda t: bump(4.6, 0.5)(t) * math.sin(TAU * t / 0.3)
-    clips["perch_wing_stretch"] = over(perch, L, {
-        "wing_arm_right": {"rotation": toward([-20, 20, 20], e)},
-        "wing_fore_right": {"rotation": lambda t, b: [x + (y - x) * e(t) + (6 * shake(t) if k == 2 else 0) for k, (x, y) in enumerate(zip(b, [0, 0, -10]))]},
-        "wing_tip_right": {"rotation": toward([0, 0, 12], e)},
-        "wing_arm_left": {"rotation": toward([-20, -20, -20], e)},
-        "wing_fore_left": {"rotation": lambda t, b: [x + (y - x) * e(t) - (6 * shake(t) if k == 2 else 0) for k, (x, y) in enumerate(zip(b, [0, 0, 10]))]},
-        "wing_tip_left": {"rotation": toward([0, 0, -12], e)},
-        "neck_1": {"rotation": add(lambda t: [-10 * e(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [-8 * e(t), 0, 0])},
-        "jaw": {"rotation": add(lambda t: [20 * bump(3.5, 0.8)(t), 0, 0])},
-        "body": {"position": add(lambda t: [0, 1.5 * e(t), 0]), "rotation": add(lambda t: [-6 * e(t), 0, 0])}})
-    # Tail sweep: a long lazy sweep of the tail across the perch and back, the fin flicking at the end.
-    e = env(L, 0.15, 0.25)
-    mods = {}
-    for i, n in enumerate(tails):
-        mods[n] = {"rotation": add(lambda t, i=i: [0, (6 + 2.2 * i) * e(t) * math.sin(TAU * t / L * 1.5 - 0.35 * i), 0])}
-    mods["head"] = {"rotation": add(lambda t: [0, -10 * e(t) * math.sin(TAU * t / L * 1.5), 0])}
-    clips["perch_tail_sweep"] = over(perch, L, mods)
-    # Roar (at its perch, a calm one): rears up, wings half open, a long roar to the sky; then settles.
-    L = 3.0
-    e = env(L, 0.2, 0.35)
-    clips["perch_roar"] = over(perch, L, {
-        "body": {"rotation": add(lambda t: [-16 * e(t), 0, 0]), "position": add(lambda t: [0, 3 * e(t), 0])},
-        "chest": {"scale": mul(lambda t: [1 + 0.06 * e(t), 1 + 0.06 * e(t), 1])},
-        "neck_1": {"rotation": add(lambda t: [-14 * e(t), 0, 0])},
-        "neck_2": {"rotation": add(lambda t: [-10 * e(t), 0, 0])},
-        "neck_3": {"rotation": add(lambda t: [-8 * e(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [-22 * e(t) + 2 * e(t) * sn(0.2, t), 0, 0])},
-        "jaw": {"rotation": add(lambda t: [44 * e(t), 0, 0])},
-        "wing_arm_right": {"rotation": toward([-30, 40, 34], lambda t: 0.6 * e(t))},
-        "wing_arm_left": {"rotation": toward([-30, -40, -34], lambda t: 0.6 * e(t))},
-        "foreleg_upper_right": {"rotation": add(lambda t: [-24 * e(t), 0, 0])},
-        "foreleg_upper_left": {"rotation": add(lambda t: [-24 * e(t), 0, 0])}}, loop=False, steps=48)
-    return m, clips
+# ------------------------------------------------------------------ Cluster Dragon
+# Cluster Dragon: scripts/models/cluster_dragon_anims.py
 
 
 def main():
-    for gen in (lith, seam_crawler, tear_cube, dragon):
+    for gen in (lith, seam_crawler, tear_cube):
         model, clips = gen()
         write(model, clips)
 
