@@ -16,7 +16,7 @@ import net.neoforged.neoforge.common.loot.LootModifier;
 /**
  * Broken chorus plant blocks drop Chorus Litter (vanilla chorus never random-ticks, so the break is the hook): a chance
  * from config, higher inside an active domain. A chorus farm is also a litter farm. Applied, by its conditions, to the
- * chorus plant loot tables (vanilla's and Stabilised Chorus's).
+ * chorus plant loot tables (vanilla's, Stabilised and Unstable Chorus's), each type's own litter.
  */
 public class ChorusLitterLoot extends LootModifier {
     public static final MapCodec<ChorusLitterLoot> CODEC = RecordCodecBuilder.mapCodec(i -> codecStart(i).apply(i, ChorusLitterLoot::new));
@@ -33,8 +33,11 @@ public class ChorusLitterLoot extends LootModifier {
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext ctx) {
         if (!ctx.hasParam(LootContextParams.ORIGIN)) return loot;
-        if (ctx.getRandom().nextDouble() < chance(ctx.getLevel(), ctx.getParam(LootContextParams.ORIGIN)))
-            loot.add(new ItemStack(ModChorusWood.CHORUS_LITTER_ITEM.get()));
+        if (ctx.getRandom().nextDouble() < chance(ctx.getLevel(), ctx.getParam(LootContextParams.ORIGIN))) {
+            // Each type drops its own litter.
+            ChorusType type = ctx.hasParam(LootContextParams.BLOCK_STATE) ? ChorusType.of(ctx.getParam(LootContextParams.BLOCK_STATE)) : null;
+            loot.add(new ItemStack(type == null ? ModChorusWood.CHORUS_LITTER_ITEM.get() : type.litter().asItem()));
+        }
         return loot;
     }
 
