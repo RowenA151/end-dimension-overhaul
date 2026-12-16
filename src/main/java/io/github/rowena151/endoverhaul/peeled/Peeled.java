@@ -31,9 +31,14 @@ import net.minecraft.world.phys.AABB;
  */
 public class Peeled extends EnderMan implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "peeled";
-    /** Standing: its idle, picking at its peeling arm, a twitch, a too-slow look round (T13a). */
-    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_pick", "idle_twitch", "idle_look");
+    /**
+     * Standing (scripts/models/peeled_anims.py): its unsteady idle, picking at its peeling arm, a twitch, a too-slow look
+     * round, scratching its peeling back, losing its balance, staring at a hand that half remembers the stretch-phase.
+     */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle",
+            "idle_pick", "idle_twitch", "idle_look", "idle_scratch", "idle_stumble", "idle_remember");
+    /** Blocks a second each locomotion clip's feet are made for (the clips plant their feet at these speeds). */
+    private static final double WALK_SPEED = 2.5, RUN_SPEED = 6.6, LED_SPEED = 1.1;
     private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
             RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
             LED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "led"),
@@ -44,7 +49,12 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> state.setAndContinue(basePose(state.isMoving()))));
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 5, state -> {
+            software.bernie.geckolib.animation.RawAnimation pose = basePose(state.isMoving());
+            double nominal = pose == WALK ? WALK_SPEED : pose == RUN ? RUN_SPEED : pose == LED ? LED_SPEED : 0;
+            state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 1.8F) : 1F);
+            return state.setAndContinue(pose);
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "provoked", "attack", "stretch_glimpse", "hurt"));
     }
 

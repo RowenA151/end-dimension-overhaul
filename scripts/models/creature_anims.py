@@ -165,39 +165,7 @@ def keeper():
 # Hollow: scripts/models/hollow_anims.py
 
 
-# ------------------------------------------------------------------ Peeled
-def peeled():
-    m = "peeled"
-    idle = base_of(m, "idle")
-    clips = {}
-    L = 8.0
-    # Pick: it scratches at the peeling skin of its forearm, the head bent to it.
-    e = env(L, 0.2, 0.25)
-    scr = lambda t: math.sin(TAU * t / 0.4)
-    clips["idle_pick"] = over(idle, L, {
-        "upper_arm_left": {"rotation": add(lambda t: [-36 * e(t), 0, 18 * e(t)])},
-        "forearm_left": {"rotation": add(lambda t: [-60 * e(t), 0, 0])},
-        "upper_arm_right": {"rotation": add(lambda t: [-44 * e(t), 0, -26 * e(t)])},
-        "forearm_right": {"rotation": add(lambda t: [-50 * e(t), 0, 0])},
-        "hand_left": {"rotation": add(lambda t: [12 * scr(t) * e(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [24 * e(t), 10 * e(t), 0])},
-        "peel_forearm_right": {"rotation": add(lambda t: [14 * e(t) * max(0.0, scr(t)), 0, 0])}})
-    # Twitch: still, then a violent twitch of the head and a shoulder, twice.
-    tw = lambda t: bump(2.5, 0.12)(t) + 0.8 * bump(5.4, 0.1)(t)
-    clips["idle_twitch"] = over(idle, L, {
-        "head": {"rotation": add(lambda t: [8 * tw(t), 0, 26 * tw(t)])},
-        "neck": {"rotation": add(lambda t: [0, 0, 10 * tw(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [0, 0, 18 * tw(t)])},
-        "jaw": {"rotation": add(lambda t: [14 * tw(t), 0, 0])},
-        "peel_back_1": {"rotation": add(lambda t: [-18 * tw(t), 0, 0])},
-        "peel_head": {"rotation": add(lambda t: [-20 * tw(t), 0, 0])}})
-    # Look: a slow, too-far turn of the head, the jaw slack.
-    e = env(L, 0.25, 0.25)
-    clips["idle_look"] = over(idle, L, {
-        "head": {"rotation": add(lambda t: [-4 * e(t), 64 * math.sin(TAU * t / L) * e(t), 8 * math.sin(TAU * t / L) * e(t)])},
-        "neck": {"rotation": add(lambda t: [0, 16 * math.sin(TAU * t / L) * e(t), 0])},
-        "jaw": {"rotation": add(lambda t: [10 * e(t), 0, 0])}})
-    return m, clips
+# Peeled: scripts/models/peeled_anims.py
 
 
 # ------------------------------------------------------------------ Void Mote
@@ -533,7 +501,7 @@ def dragon():
 
 
 def main():
-    for gen in (keeper, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (keeper, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
