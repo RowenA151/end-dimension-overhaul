@@ -229,6 +229,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
+    private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
+            VE_STEP_DURABILITY, VE_SIGHT_TICKS;
+    private static final ModConfigSpec.DoubleValue VE_BANE_DAMAGE, VE_SIGHT_DEGREES, VE_SIGHT_CONE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -643,6 +646,19 @@ public final class EndOverhaulConfig {
                 .defineEnum("overchargeMode", OverchargeMode.TEMPORARY);
         OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
         PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
+        b.pop();
+        b.comment("Void enchantments (T18): the rare, loot-only End enchantments (Voidstep, Starsight, Voidbane; Homing and Pinning count too), bound at any Void Altar.").push("voidEnchantments");
+        VE_BIND_LEVELS = b.comment("XP levels binding a Void enchantment book onto an item at a Void Altar costs (no anvil penalty; creative is free).").defineInRange("bindLevels", 3, 0, 50);
+        VE_STEP_BELOW = b.comment("Voidstep: blocks below the world's floor a falling wearer drops before the blink (the void hurts from 64 below).").defineInRange("voidstepBelow", 8, 0, 60);
+        VE_STEP_COOLDOWN = b.comment("Voidstep: ticks before the boots can blink again.").defineInRange("voidstepCooldownTicks", 3600, 20, 72000);
+        VE_STEP_RANGE = b.comment("Voidstep: the most blocks away the last ground stood on may be for the blink to go back to it.").defineInRange("voidstepRange", 64, 0, 512);
+        VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, blocks the wearer blinks straight up instead.").defineInRange("voidstepLift", 24, 0, 256);
+        VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
+        VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
+        VE_BANE_DAMAGE = b.comment("Voidbane: extra melee damage per level against End creatures (#endoverhaul:sensitive_to_voidbane). Smite is 2.5.").defineInRange("voidbaneDamagePerLevel", 2.5, 0.0, 20.0);
+        VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
+        VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
+        VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
@@ -1595,6 +1611,17 @@ public final class EndOverhaulConfig {
     public static double overchargeDecayingShare() { return safeD(OC_DECAYING, 0.5); }
     public static int permanentCap() { return safe(OC_PERMANENT_CAP, 2); }
     public static int pinningTicksPerLevel() { return safe(PIN_TICKS, 40); }
+    public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
+    public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
+    public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
+    public static int voidstepRange() { return safe(VE_STEP_RANGE, 64); }
+    public static int voidstepLift() { return safe(VE_STEP_LIFT, 24); }
+    public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
+    public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
+    public static double voidbaneDamagePerLevel() { return safeD(VE_BANE_DAMAGE, 2.5); }
+    public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
+    public static double starsightDegrees() { return safeD(VE_SIGHT_DEGREES, 3.0); }
+    public static double starsightConeDegrees() { return safeD(VE_SIGHT_CONE, 12.0); }
 
     public static OverchargeMode overchargeMode() {
         try {

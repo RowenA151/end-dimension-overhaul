@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 public final class EndReiPlugin implements REIClientPlugin {
     @Override
     public void registerDisplays(DisplayRegistry registry) {
-        for (EndInfo.Page p : EndInfo.pages())
+        for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess()))
             BuiltinClientPlugin.getInstance().registerInformation(EntryStacks.of(p.item()), p.item().getHoverName(), lines -> {
                 lines.add(p.text());
                 return lines;
