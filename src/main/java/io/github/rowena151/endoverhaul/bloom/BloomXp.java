@@ -1,0 +1,23 @@
+package io.github.rowena151.endoverhaul.bloom;
+
+/**
+ * When an open Breathbloom condenses an XP orb (pure; no Minecraft types). Each bloom has its own phase in the
+ * interval (from its position), and an orb is due on the re-check that crosses the next multiple of the interval, so a
+ * bloom gives one orb per interval however its re-checks fall and a bed of blooms doesn't pop all at once.
+ */
+public final class BloomXp {
+    private BloomXp() {}
+
+    /** Whether an orb is due on a re-check at {@code gameTime} that follows one {@code recheck} ticks earlier. */
+    public static boolean due(long gameTime, long recheck, long interval, long posKey) {
+        if (interval <= 0 || recheck <= 0) return false;
+        long phase = Math.floorMod(mix(posKey), interval);
+        return Math.floorDiv(gameTime + phase, interval) != Math.floorDiv(gameTime - recheck + phase, interval);
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
+        z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;
+        return z ^ (z >>> 33);
+    }
+}

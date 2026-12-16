@@ -151,7 +151,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
@@ -1069,6 +1069,8 @@ public final class EndOverhaulConfig {
         BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
+        BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
+        BLOOM_XP_AMOUNT = b.comment("XP in each orb an open bloom condenses; it drops under the bloom's soil when that space is open (a collector farm), else at the bloom.").defineInRange("xpAmount", 2, 1, 100);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
         GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.5, 0.0, 16.0);
         GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 14, 0, 64);
@@ -1995,6 +1997,8 @@ public final class EndOverhaulConfig {
     public static double bloomPatchChanceCenter() { return safeD(BLOOM_PATCH_CENTER, 0.5); }
     public static double bloomPatchChanceEdge() { return safeD(BLOOM_PATCH_EDGE, 0.12); }
     public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
+    public static int bloomXpTicks() { return safe(BLOOM_XP_TICKS, 2400); }
+    public static int bloomXpAmount() { return safe(BLOOM_XP_AMOUNT, 2); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }

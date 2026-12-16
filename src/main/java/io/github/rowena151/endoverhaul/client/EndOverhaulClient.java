@@ -49,6 +49,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), ThresholdKeeperRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
     }
 
     @SubscribeEvent

@@ -1,8 +1,161 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "credit": "End Overhaul (from the 2026-12-16 mock-ups; scripts/t8-flora-models.py)",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "side": "endoverhaul:block/rift_gate_side_2",
-    "top": "endoverhaul:block/rift_gate_top_chained",
-    "bottom": "minecraft:block/lodestone_top"
-  }
+    "s": "endoverhaul:block/rift_gate_core_side_2",
+    "t": "endoverhaul:block/rift_gate_core_top_2",
+    "particle": "endoverhaul:block/rift_gate_core_side_2",
+    "c": "endoverhaul:block/rift_gate_chains"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.03,
+        -0.03,
+        -0.03
+      ],
+      "to": [
+        16.03,
+        16.03,
+        16.03
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#c",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }

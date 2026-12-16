@@ -22,7 +22,11 @@ public final class EtfPack {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((AddPackFindersEvent e) -> {
-            if (e.getPackType() != PackType.CLIENT_RESOURCES || !ModList.get().isLoaded(MODID)) return;
+            if (e.getPackType() != PackType.CLIENT_RESOURCES) return;
+            // The 3D flora models are the default; this optional pack brings back the old flat sprites (T8).
+            e.addPackFinders(EndOverhaul.id("resourcepacks/flat_flora"), PackType.CLIENT_RESOURCES,
+                    Component.literal("End Overhaul: flat flora"), PackSource.BUILT_IN, false, Pack.Position.TOP);
+            if (!ModList.get().isLoaded(MODID)) return;
             e.addPackFinders(EndOverhaul.id("resourcepacks/etf_variants"), PackType.CLIENT_RESOURCES,
                     Component.literal("End Overhaul: mob variants"), PackSource.BUILT_IN, true, Pack.Position.TOP);
         });
