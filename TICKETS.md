@@ -37,7 +37,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | # | Ticket | Status |
 | --- | --- | --- |
 | T10 | **Grazer + Wyrm**: Grazer stays high and swoops to graze, drawn to flowers, breeds with a Breathbloom, colour variants (violet 80 / lavender 15 / rose-gold 5; Roost rose-gold 25; First Margin mostly lavender), many more animations (bob up/down, swoop, graze, puff particles). Wyrm: dynamic idles, curls up in small ground hollows to rest, swooping flight, passive until hit then a 1 s anger telegraph before turning hostile. | done #155 |
-| T11 | **Tear Frog + Chorus Crawler**: frog remodelled bulbous with sacks, eats Endermites (XP only), idle and active animations, check Tendril Pod / pool spawning. Crawler: teleports only over gaps > 3 or fleeing, climb animation, 6 s cling-and-chew harvest, 20 s weave to stabilise with a crack overlay that keeps progress, nests in pith-trunk hollows, only hive Crawlers stabilise (their own plant). | pr #158 |
+| T11 | **Tear Frog + Chorus Crawler**: frog remodelled bulbous with sacks, eats Endermites (XP only), idle and active animations, check Tendril Pod / pool spawning. Crawler: teleports only over gaps > 3 or fleeing, climb animation, 6 s cling-and-chew harvest, 20 s weave to stabilise with a crack overlay that keeps progress, nests in pith-trunk hollows, only hive Crawlers stabilise (their own plant). | done #158 |
 | T12 | **The Vaulter (Looper)**: chorus inchworm mount on the outer-island Grove; tamed with Driftberries while it is not looking at you; hold jump to charge (spine nubs light), full charge 5x jump; drops husk segments -> Chorus Bales; anims idle, walk, crouch/charge, leap, glide down, land, eat, sit. | done #159 |
 | T13a | **Animation overhaul, the rest**: distinct idle and active states and more clips for every other creature (Keeper, Drifter, First, Hollow, Peeled, Aberrant, Mote, Shellless, Lith, Brewer, Seam Crawler, Tear Cube, dragon at rest: stays at the nest, gets up now and then unless attacked). End Brewers spawn naturally in the Grove (few); Ingestor a very rare natural spawn. | done #160 |
 
@@ -53,7 +53,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | # | Ticket | Status |
 | --- | --- | --- |
 | T15 | **Gravity lift block** (domain- or XP-powered, carries players up/down a column; used by the Spire) and **End Rods** (End Rod light columns, rods mounted on Chain Posts / used as lift beacons). | done #152 |
-| T16 | **Overcharge**: trim-like shimmer and particles on overcharged tools; spent altars placed in POIs (cities, First villages, Spire) instead of at random; Golden Chorus Fruit (one-time overcharge of food or a potion). | todo |
+| T16 | **Overcharge**: trim-like shimmer and particles on overcharged tools; spent altars placed in POIs (cities, First villages, Spire) instead of at random; Golden Chorus Fruit (one-time overcharge of food or a potion). | done #161 |
 | T17 | **Mounts and handling**: End saddle (Chorus Saddle) for Drifter/Vaulter, mount smoothing/optimisation; End lead (Tether Lead: works across blinks, holds Drifters/Grazers); a Brewer cage that works. | todo |
 | T18 | **Void enchantments**: rare loot-only Void enchantments on books, applied at a Void Altar. Scope (Claude's call): three to start. | todo |
 | T19 | **Sounds and sculk**: updated End ambience and block/mob sounds for everything new; more sculk uses in First areas and a renewable sculk setup. | todo |

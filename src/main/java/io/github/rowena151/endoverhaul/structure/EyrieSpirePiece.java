@@ -93,5 +93,12 @@ public class EyrieSpirePiece extends BuildPiece {
             if (y == -1) foundation(x, -2, z, Blocks.END_STONE.defaultBlockState(), 24);
         }
         EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ); // set clips to this chunk
+        // Overcharge's point of interest: a spent Void Altar on the forecourt, by the east pylon, clear of the portal's
+        // lane to the steps. Full strength.
+        if (EndOverhaulConfig.spireOverchargeAltar() && inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()))
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), true);
     }
+
+    /** The forecourt's spent Void Altar (piece-local). */
+    public static final BlockPos ALTAR = new BlockPos(3, 0, -10);
 }

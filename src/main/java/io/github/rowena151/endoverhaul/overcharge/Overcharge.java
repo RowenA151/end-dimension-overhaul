@@ -65,7 +65,8 @@ public final class Overcharge {
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
         if (e.getLevel() instanceof ServerLevel sl && sl.getBlockEntity(e.getPos()) instanceof VoidAltarBlockEntity a)
-            p.displayClientMessage(a.charge(sl, p, e.getItemStack()), true);
+            p.displayClientMessage(GoldenChorus.takes(e.getItemStack()) ? GoldenChorus.overchargeAt(sl, p, e.getHand(), e.getPos())
+                    : a.charge(sl, p, e.getItemStack()), true);
     }
 
     @Nullable
@@ -177,7 +178,12 @@ public final class Overcharge {
     private static void tooltip(ItemTooltipEvent e) {
         Charge c = charge(e.getItemStack());
         if (c == null || c.uses() <= 0) return;
-        e.getToolTip().add(1, Component.translatable("tooltip.endoverhaul.overcharged", c.uses()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        // One line: the uses left of the full charge, and what the charge does.
+        Component line = Component.translatable("tooltip.endoverhaul.overcharged.label").withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(Component.literal(" " + c.uses() + "/" + c.full()).withStyle(ChatFormatting.GOLD))
+                .append(Component.translatable("tooltip.endoverhaul.overcharged.effect", EndOverhaulConfig.overchargeDepth(),
+                        Math.round(EndOverhaulConfig.overchargeBoost() * 100)).withStyle(ChatFormatting.DARK_PURPLE));
+        e.getToolTip().add(Math.min(1, e.getToolTip().size()), line);
     }
 
     /** Once a second: a charged item that is not its holder's one charge (charged again since, or passed on) is drained. */

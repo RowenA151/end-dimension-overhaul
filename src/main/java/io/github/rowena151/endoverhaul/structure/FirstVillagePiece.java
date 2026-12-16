@@ -155,7 +155,15 @@ public class FirstVillagePiece extends BuildPiece {
             int top = surface(ax, az);
             if (top > -100) set(ax, top + 1, az, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
         }
+        // Sometimes a spent Void Altar on the court, off the paths (Overcharge's point of interest). Last, so nothing
+        // grows over it.
+        if (inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ())
+                && rand(1300) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageOverchargeAltarChance())
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), false);
     }
+
+    /** The court's spent Void Altar (piece-local): on the paving ring, between two of the paths. */
+    public static final BlockPos ALTAR = new BlockPos(3, 1, -2);
 
     /** Piece-relative (x, z) of site {@code k}'s local (f outward, s sideways). */
     private int[] local(int k, int f, int s) {

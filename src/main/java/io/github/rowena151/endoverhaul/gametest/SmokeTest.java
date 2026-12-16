@@ -200,6 +200,11 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, vault.getCenter())
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "vault loot has no Cluster Chart: " + loot);
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
+                boolean altar = false;
+                for (BlockPos q : BlockPos.betweenClosed(vault.offset(-5, 0, -5), vault.offset(5, 0, 5))) altar |= spentWholeAltar(ow, q);
+                require(altar, "no spent full-strength Void Altar in the ruin's vault room near " + vault);
+            }
             // The stair (or its shaft) must open to the surface, not end under the ground.
             int ex = s.x() - 1, ez = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.FRAME_Z;
             ow.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
@@ -625,6 +630,10 @@ public final class SmokeTest {
                         "the lift column is blocked at y " + y);
             BlockPos chest = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.CHEST);
             require(end.getBlockState(chest).is(net.minecraft.world.level.block.Blocks.CHEST), "no chest in the lower tower at " + chest);
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOverchargeAltar()) {
+                BlockPos altar = origin.offset(io.github.rowena151.endoverhaul.structure.EyrieSpirePiece.ALTAR);
+                require(spentWholeAltar(end, altar), "no spent full-strength Void Altar on the forecourt at " + altar + ": " + end.getBlockState(altar));
+            }
             int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
             require(portal[1] < origin.getZ() && origin.getZ() < perch[1], "the Spire is not between the portal " + portal[1] + " and the perch " + perch[1]);
             for (var pl : io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(),
@@ -1140,7 +1149,7 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, tops = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0;
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, tops = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0, roomAltars = 0;
                     for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                         var st = end.getBlockState(q);
                         require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
@@ -1175,7 +1184,17 @@ public final class SmokeTest {
                             require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.TopVaultBlockEntity, "the top vault at " + q + " has no block entity");
                             require(io.github.rowena151.endoverhaul.block.TopVaultBlockEntity.topGuards(end, q.immutable()) != 0, "the top vault at " + q + " has no guard (it would open at once)");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
-                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) {
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)) {
+                            // A room's spent altar (Overcharge's point of interest, T16): beside a vault, whole in a Domain City.
+                            roomAltars++;
+                            boolean byVault = false;
+                            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                                byVault |= end.getBlockState(q.relative(d)).getBlock() instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlock
+                                        || end.getBlockState(q.relative(d)).hasProperty(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING);
+                            require(byVault, "the room altar at " + q + " stands by no vault");
+                            require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity ra && ra.whole() == alive,
+                                    "the room altar at " + q + " should " + (alive ? "" : "not ") + "charge at full strength");
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) {
                             altars++;
                             require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity va
                                     && va.rune().isPresent() == alive && !st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT),
@@ -1195,7 +1214,7 @@ public final class SmokeTest {
                     long crackedShells = shulkerList.stream().filter(io.github.rowena151.endoverhaul.shellless.CrackedShells::cracked).count();
                     require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
                             "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
-                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars, {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, rubble, pools, cages);
+                    EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars ({} room altars), {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, roomAltars, rubble, pools, cages);
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;
@@ -2540,6 +2559,13 @@ public final class SmokeTest {
     }
 
     /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
+    /** A spent Void Altar at {@code at} that Overcharges at full strength (a point-of-interest altar, T16). */
+    private static boolean spentWholeAltar(ServerLevel level, BlockPos at) {
+        var st = level.getBlockState(at);
+        return st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
+                && level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity a && a.whole();
+    }
+
     private static BlockPos eyrieVault(ServerLevel end, Cluster c, int e) {
         int[] s = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(c.centerX() * e, c.centerZ() * e,
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
