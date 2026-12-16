@@ -85,6 +85,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_AMBIENT = reg("entity.void_mote.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_HURT = reg("entity.void_mote.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_DEATH = reg("entity.void_mote.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUFFWISP_AMBIENT = reg("entity.puffwisp.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUFFWISP_HURT = reg("entity.puffwisp.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUFFWISP_POP = reg("entity.puffwisp.pop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUFFWISP_PULSE = reg("entity.puffwisp.pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_AMBIENT = reg("entity.shellless_shulker.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_HURT = reg("entity.shellless_shulker.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_DEATH = reg("entity.shellless_shulker.death");
