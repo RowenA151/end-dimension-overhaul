@@ -1102,7 +1102,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						-35,
+						35,
 						-35
 					],
 					"cubes": [
@@ -1282,7 +1282,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						35,
+						-35,
 						35
 					],
 					"cubes": [
@@ -1462,7 +1462,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						-10,
+						10,
 						-35
 					],
 					"cubes": [
@@ -1642,7 +1642,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						10,
+						-10,
 						35
 					],
 					"cubes": [
@@ -1822,7 +1822,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						15,
+						-15,
 						-35
 					],
 					"cubes": [
@@ -2002,7 +2002,7 @@
 					"parent": "thorax",
 					"rotation": [
 						0,
-						-15,
+						15,
 						35
 					],
 					"cubes": [
@@ -2182,7 +2182,7 @@
 					"parent": "abdomen",
 					"rotation": [
 						0,
-						40,
+						-40,
 						-35
 					],
 					"cubes": [
@@ -2362,7 +2362,7 @@
 					"parent": "abdomen",
 					"rotation": [
 						0,
-						-40,
+						40,
 						35
 					],
 					"cubes": [

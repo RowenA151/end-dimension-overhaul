@@ -93,6 +93,19 @@ public final class Anims {
         return gaitFor(speed, nominal, min, max);
     }
 
+    /** Dev only (the screenshot tour, -Dendoverhaul.clientTour): set once, read on every frame. */
+    private static final boolean TOUR = Boolean.getBoolean("endoverhaul.clientTour");
+
+    /**
+     * Dev only: in the screenshot tour, a creature named {@code anim:<clip>} plays that clip as its base pose, so a
+     * tour stop can show a walk or a climb on a NoAI creature. Null otherwise (always null outside the tour).
+     */
+    public static String tourPose(net.minecraft.world.entity.Entity e) {
+        if (!TOUR || !e.hasCustomName()) return null;
+        String n = e.getCustomName().getString();
+        return n.startsWith("anim:") ? n.substring(5) : null;
+    }
+
     /** The pure part of {@link #gait}: speed over nominal, clamped. */
     public static float gaitFor(double speed, double nominal, float min, float max) {
         if (nominal <= 0) return 1;
