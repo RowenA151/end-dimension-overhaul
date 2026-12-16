@@ -2037,11 +2037,12 @@ public final class SmokeTest {
                             require(nest.occupants() >= 1, "a Chorus Nest at " + be.getBlockPos() + " has no Crawlers");
                             if (end.getBlockState(be.getBlockPos()).getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.STALK)
                                     == io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.Stalk.NONE) {
-                                // A nest in a pith trunk's hollow (ChorusNestFeature.inTrunk): pith above and below, open
-                                // air at its side for its Crawlers. Valid, but not the offshoot this check looks for.
+                                // A nest in a pith trunk's hollow (ChorusNestFeature.inTrunk): pith above and below, a side
+                                // out of the trunk (air when the tree grew; later chorus may have grown into it). Valid, but
+                                // not the offshoot this check looks for.
                                 var pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
                                 boolean open = false;
-                                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) open |= end.isEmptyBlock(be.getBlockPos().relative(d));
+                                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) open |= !end.getBlockState(be.getBlockPos().relative(d)).is(pith);
                                 require(end.getBlockState(be.getBlockPos().above()).is(pith) && end.getBlockState(be.getBlockPos().below()).is(pith) && open,
                                         "a stalkless Chorus Nest at " + be.getBlockPos() + " is in no pith trunk's hollow");
                                 trunk = be.getBlockPos();
