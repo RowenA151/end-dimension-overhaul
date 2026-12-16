@@ -64,12 +64,22 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FLEEING = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.BOOLEAN);
     /** Each orb's growth stage (see {@link GrazerOrbs}), packed: what the client draws. */
     private static final EntityDataAccessor<Integer> DATA_ORBS = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
+    /** Its cosmetic colour ({@link GrazerVariants}); rolled by where it spawned, saved. */
+    private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
+    /** What its swoop is doing ({@link #MOTION_NONE} and on), for the animations. */
+    private static final EntityDataAccessor<Integer> DATA_MOTION = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
+    public static final int MOTION_NONE = 0, MOTION_SWOOP = 1, MOTION_GRAZE = 2, MOTION_RISE = 3;
     /** Ticks after an orb pops in which further hits from a player do nothing: one swing, one orb. */
     private static final int POP_GRACE = 10;
     /** The pop animation of each orb, in {@link GrazerOrbs} order. */
     private static final String[] POPS = {"pop_left", "pop_right", "pop_top"};
     private static final String ACTION = "action";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.breath_grazer.idle"),
+            HOVER_BOB = RawAnimation.begin().thenLoop("animation.breath_grazer.hover_bob"),
+            CRUISE = RawAnimation.begin().thenLoop("animation.breath_grazer.cruise"),
+            SWOOP = RawAnimation.begin().thenLoop("animation.breath_grazer.swoop"),
+            GRAZE = RawAnimation.begin().thenLoop("animation.breath_grazer.graze"),
+            RISE = RawAnimation.begin().thenLoop("animation.breath_grazer.rise"),
             DRIFT = RawAnimation.begin().thenLoop("animation.breath_grazer.drift"),
             REST = RawAnimation.begin().thenLoop("animation.breath_grazer.rest_drift"),
             FEED = RawAnimation.begin().thenLoop("animation.breath_grazer.feed"),
@@ -90,11 +100,129 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     /** Where the herd rests between grazes; set on its first tick in a living domain (a nearby herd's, if any). */
     @Nullable private BlockPos nest;
     @Nullable private Boolean layerOverride;
+    /** Ticks until it may swoop on a flower again. */
+    private int swoopCooldown = 100;
+    /** The last tick a goal steered it by hand (no idle bob over that). */
+    private int steeredTick = -100;
+    /** Each orb's own hitbox, in {@link GrazerOrbs} order. */
+    private final GrazerOrbPart[] parts;
 
     public BreathGrazer(EntityType<? extends BreathGrazer> type, Level level) {
         super(type, level);
         moveControl = new FlyingMoveControl(this, 10, true);
         setNoGravity(true);
+        parts = new GrazerOrbPart[GrazerOrbs.COUNT];
+        for (int i = 0; i < parts.length; i++) parts[i] = new GrazerOrbPart(this, i);
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1); // part ids follow the Grazer's, as the dragon's do
+    }
+
+    // ---- the orbs' own hitboxes ----
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public GrazerOrbPart[] getParts() {
+        return parts;
+    }
+
+    private void placeParts() {
+        if (parts == null) return;
+        for (int i = 0; i < parts.length; i++) {
+            GrazerOrbPart p = parts[i];
+            Vec3 o = orbPosition(i);
+            double h = p.getBbHeight() / 2;
+            p.xo = p.xOld = p.getX();
+            p.yo = p.yOld = p.getY();
+            p.zo = p.zOld = p.getZ();
+            p.setPos(o.x, o.y - h, o.z);
+        }
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        super.setPos(x, y, z);
+        placeParts();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        placeParts(); // after the body has turned this tick
+    }
+
+    @Override
+    public void refreshDimensions() {
+        super.refreshDimensions();
+        if (parts != null) for (GrazerOrbPart p : parts) p.refreshDimensions();
+    }
+
+    /**
+     * A hit on orb {@code i}'s own hitbox: a player's pops that orb (one swing, one orb; never the last), anything else
+     * hurts the body as usual.
+     */
+    public boolean hurtOrb(int i, DamageSource source, float amount) {
+        if (!level().isClientSide && isAlive() && !isBaby() && source.getEntity() instanceof Player player && !isInvulnerableTo(source)) {
+            if (tickCount - lastPopTick < POP_GRACE) return false;
+            if (intactOrbs() > 1 && popOrb(i, player.position())) return true;
+        }
+        return hurt(source, amount);
+    }
+
+    // ---- colour variants ----
+
+    public int variant() {
+        return GrazerVariants.clamp(entityData.get(DATA_VARIANT));
+    }
+
+    public void setVariant(int v) {
+        entityData.set(DATA_VARIANT, GrazerVariants.clamp(v));
+    }
+
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> FIRST_MARGIN =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("first_margin"));
+
+    /** Where it stands for the colour roll: near a domain's Roost (End only), in the First Margin, or anywhere else. */
+    public static GrazerVariants.Place placeAt(ServerLevel level, BlockPos pos) {
+        boolean roost = false;
+        if (level.dimension() == Level.END) {
+            var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer());
+            int e = l.settings().endScale();
+            var c = l.nearestCluster(pos.getX() / (double) e, pos.getZ() / (double) e);
+            int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+            double r = EndOverhaulConfig.grazerRoostRange();
+            roost = net.minecraft.util.Mth.lengthSquared(pos.getX() - perch[0], pos.getZ() - perch[1]) <= r * r;
+        }
+        return GrazerVariants.place(roost, level.getBiome(pos).is(FIRST_MARGIN));
+    }
+
+    /** A colour rolled for {@code place} from the config shares. */
+    public static int rollVariant(GrazerVariants.Place place, double r) {
+        return switch (place) {
+            case ROOST -> GrazerVariants.roll(r, EndOverhaulConfig.grazerGroveLavender(), EndOverhaulConfig.grazerRoostRoseGold());
+            case MARGIN -> GrazerVariants.roll(r, EndOverhaulConfig.grazerMarginLavender(), EndOverhaulConfig.grazerMarginRoseGold());
+            case GROVE -> GrazerVariants.roll(r, EndOverhaulConfig.grazerGroveLavender(), EndOverhaulConfig.grazerGroveRoseGold());
+        };
+    }
+
+    @Nullable
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType reason, @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        setVariant(rollVariant(placeAt(level.getLevel(), blockPosition()), random.nextDouble()));
+        return super.finalizeSpawn(level, difficulty, reason, data);
+    }
+
+    public int motion() {
+        return entityData.get(DATA_MOTION);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -117,6 +245,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         goalSelector.addGoal(1, new PanicGoal(this, 1.6));
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
         goalSelector.addGoal(3, new TemptGoal(this, 1.0, this::isFood, false));
+        goalSelector.addGoal(3, new SwoopGoal());
         goalSelector.addGoal(4, new LayerGoal());
         goalSelector.addGoal(4, new SeekBreathGoal());
         goalSelector.addGoal(5, new GrazeWanderGoal());
@@ -129,6 +258,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         b.define(DATA_FEEDING, false);
         b.define(DATA_FLEEING, false);
         b.define(DATA_ORBS, GrazerOrbs.ALL_INTACT);
+        b.define(DATA_VARIANT, GrazerVariants.VIOLET);
+        b.define(DATA_MOTION, MOTION_NONE);
     }
 
     public boolean isFeeding() {
@@ -177,6 +308,178 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         }
         // Now and then, at rest, it peeks about.
         if (!feeding && !fleeing && getDeltaMovement().lengthSqr() < 1.0E-3 && random.nextInt(600) == 0) triggerAnim(ACTION, "idle_peek");
+        // Idle in the air it bobs gently up and down.
+        // A set vertical speed, not a push each tick (which would build up), and never over a hand-steered flight.
+        if (!fleeing && !feeding && motion() == MOTION_NONE && getNavigation().isDone() && !isLeashed() && tickCount - steeredTick > 10) {
+            double bob = EndOverhaulConfig.grazerBob() * net.minecraft.util.Mth.cos((tickCount + getId() * 13) * 0.07F);
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(dm.x, net.minecraft.util.Mth.lerp(0.2, dm.y, bob), dm.z);
+        }
+        if (swoopCooldown > 0) swoopCooldown--;
+    }
+
+    /** Client: breath puffs from its mouth while it cruises, swoops and grazes. */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide || isDeadOrDying()) return;
+        int m = motion();
+        double speed = getDeltaMovement().length();
+        int every = m == MOTION_GRAZE || isFeeding() ? 4 : m != MOTION_NONE || speed > 0.12 ? 7 : 30;
+        if ((tickCount + getId()) % every != 0) return;
+        float rad = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+        double fx = -net.minecraft.util.Mth.sin(rad) * 1.0 * getScale(), fz = net.minecraft.util.Mth.cos(rad) * 1.0 * getScale();
+        level().addParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX() + fx, getY() + 0.55 * getScale(), getZ() + fz,
+                fx * 0.02 + (random.nextDouble() - 0.5) * 0.02, -0.01, fz * 0.02 + (random.nextDouble() - 0.5) * 0.02);
+    }
+
+    // ---- swooping on flowers ----
+
+    /** Whether the block at {@code pos} is a flower a Grazer is drawn to: a Breathbloom or a chorus flower. */
+    public static boolean flower(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get()) || state.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)
+                || state.is(io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_FLOWER.get())
+                || state.is(io.github.rowena151.endoverhaul.registry.ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+    }
+
+    /** The nearest flower within {@code grazerBehaviour.flowerRange}: Breathblooms by their POI, chorus flowers by a few column samples. */
+    @Nullable
+    public BlockPos findFlower(ServerLevel sl) {
+        int range = EndOverhaulConfig.grazerFlowerRange();
+        // Looked for from the ground under it: from the breath layer the blooms are far below, out of a 3D radius.
+        BlockPos under = new BlockPos(getBlockX(), sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()), getBlockZ());
+        BlockPos best = sl.getPoiManager().findClosest(h -> h.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_POI_TYPE.getKey()), under, range,
+                net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).orElse(null);
+        for (int i = 0; i < 12; i++) {
+            int x = getBlockX() + random.nextInt(2 * range + 1) - range, z = getBlockZ() + random.nextInt(2 * range + 1) - range;
+            if (!sl.hasChunk(x >> 4, z >> 4)) continue;
+            int top = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            for (int dy = 0; dy >= -1; dy--) {
+                BlockPos q = new BlockPos(x, top + dy, z);
+                if (flower(sl.getBlockState(q)) && (best == null || q.distSqr(blockPosition()) < best.distSqr(blockPosition()))) best = q;
+            }
+        }
+        return best != null && flower(sl.getBlockState(best)) && best.getY() < getY() - 2 ? best : null;
+    }
+
+    /** For tests: let it swoop at once. */
+    public void readyToSwoop() {
+        swoopCooldown = 0;
+    }
+
+    /**
+     * High in the air it watches for flowers below; now and then it swoops down on one, grazes over it a while (an open
+     * Breathbloom it hovers on feeds it, see BreathbloomBlock), and rises back to its cruising height.
+     */
+    private class SwoopGoal extends Goal {
+        @Nullable private BlockPos flower;
+        private int phase, ticks;
+        private double riseTo;
+
+        SwoopGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (swoopCooldown > 0 || isFeeding() || isLeashed() || isVehicle() || isBaby() || orbFleeTicks > 0 || fleeTicks > 0 || isInLove()) return false;
+            if (!(level() instanceof ServerLevel sl)) return false;
+            if (nest != null && !grazingLayer()) return false; // resting at the nest
+            swoopCooldown = 40; // look again in a while if nothing is found
+            flower = findFlower(sl);
+            return flower != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return phase >= 0 && !isLeashed() && fleeTicks <= 0 && orbFleeTicks <= 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            phase = MOTION_SWOOP;
+            ticks = 0;
+            riseTo = getY();
+            entityData.set(DATA_MOTION, MOTION_SWOOP);
+        }
+
+        @Override
+        public void stop() {
+            entityData.set(DATA_MOTION, MOTION_NONE);
+            int lo = EndOverhaulConfig.grazerSwoopMinTicks(), hi = Math.max(lo, EndOverhaulConfig.grazerSwoopMaxTicks());
+            swoopCooldown = lo + random.nextInt(hi - lo + 1);
+            phase = -1;
+            flower = null;
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel sl) || flower == null) {
+                phase = -1;
+                return;
+            }
+            ticks++;
+            Vec3 over = Vec3.atBottomCenterOf(flower).add(0, 1.2, 0);
+            switch (phase) {
+                case MOTION_SWOOP -> {
+                    if (!flower(sl.getBlockState(flower)) || ticks > 600) { // from the layer the dive is long
+                        toRise();
+                        return;
+                    }
+                    Vec3 to = over.subtract(position());
+                    double d = to.length();
+                    if (d < 1.2) {
+                        phase = MOTION_GRAZE;
+                        ticks = 0;
+                        entityData.set(DATA_MOTION, MOTION_GRAZE);
+                        return;
+                    }
+                    // Steeper and faster as it nears, then easing in over the flower.
+                    double speed = Math.min(EndOverhaulConfig.grazerSwoopSpeed(), 0.08 + d * 0.06);
+                    steer(to, speed, 0.2);
+                }
+                case MOTION_GRAZE -> {
+                    setDeltaMovement(getDeltaMovement().scale(0.6).add(over.subtract(position()).scale(0.05)));
+                    getLookControl().setLookAt(Vec3.atCenterOf(flower));
+                    if (ticks % 10 == 0) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, flower.getX() + 0.5, flower.getY() + 0.6, flower.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0.0);
+                    if (ticks >= EndOverhaulConfig.grazerGrazeTicks()) toRise();
+                }
+                case MOTION_RISE -> {
+                    Vec3 to = new Vec3(getX() + Math.sin(getId()) * 2, riseTo, getZ() + Math.cos(getId()) * 2).subtract(position());
+                    if (to.y < 1.0 || ticks > 160) {
+                        phase = -1;
+                        return;
+                    }
+                    steer(to, 0.3, 0.12);
+                }
+                default -> phase = -1;
+            }
+        }
+
+        private void toRise() {
+            int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
+            int lo = EndOverhaulConfig.grazerCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.grazerCruiseMax());
+            riseTo = Math.max(riseTo, ground + lo + random.nextInt(hi - lo + 1));
+            phase = MOTION_RISE;
+            ticks = 0;
+            entityData.set(DATA_MOTION, MOTION_RISE);
+        }
+
+        private void steer(Vec3 to, double speed, double ease) {
+            steeredTick = tickCount;
+            double d = to.length();
+            if (d < 1.0E-3) return;
+            setDeltaMovement(getDeltaMovement().lerp(to.scale(speed / d), ease));
+            float yaw = (float) (Math.atan2(to.z, to.x) * 180.0 / Math.PI) - 90.0F;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 8.0F));
+            yBodyRot = getYRot();
+        }
     }
 
     /** Always weightless: a summon or a saved entity's tag would otherwise switch gravity back on (Entity.load reads NoGravity). */
@@ -306,6 +609,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
                     aim = null;
                     return;
                 }
+                steeredTick = tickCount;
                 // Steered by hand: the flying move control climbs at a crawl. A slow, buoyant drift that eases in and out.
                 double speed = Math.min(aimSpeed * 0.3, d * 0.05);
                 Vec3 want = to.scale(speed / d);
@@ -360,7 +664,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
                 if (!level().getFluidState(new BlockPos((int) Math.floor(x), ground - 1, (int) Math.floor(z))).isEmpty()) continue;
                 if (level() instanceof ServerLevel sl && sl.dimension() == Level.END && !nourishing(sl, new Vec3(x, ground, z))) continue;
                 tx = x;
-                ty = ground + (nest != null ? 1 + random.nextInt(2) : 2 + random.nextInt(5));
+                int lo = EndOverhaulConfig.grazerCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.grazerCruiseMax());
+                // At the nest it rests low; otherwise it keeps high, at its cruising height.
+                ty = ground + (nest != null ? 1 + random.nextInt(2) : lo + random.nextInt(hi - lo + 1));
                 tz = z;
                 return true;
             }
@@ -374,7 +680,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public void start() {
-            getNavigation().moveTo(tx, ty, tz, 0.7);
+            getNavigation().moveTo(tx, ty, tz, nest != null ? 0.7 : 1.0);
         }
     }
 
@@ -495,6 +801,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         sl.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_POP.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + random.nextFloat() * 0.2F);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, at.x, at.y, at.z, 30, 0.2, 0.2, 0.2, 0.06);
         triggerAnim(ACTION, POPS[i]);
+        triggerAnim(FLINCH, "orb_flinch");
         setPersistenceRequired(); // harvested: someone's herd now, kept with its missing orbs
         if (intactOrbs() <= 1) {
             orbFleeTicks = EndOverhaulConfig.grazerFleeTicks();
@@ -538,6 +845,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public void tick() {
+            steeredTick = tickCount;
             // Steered by hand, like the rise to the layer: the flying move control is far too slow for a flight.
             double speed = EndOverhaulConfig.grazerFleeSpeed();
             setDeltaMovement(getDeltaMovement().lerp(new Vec3(awayX * speed, speed * 0.5, awayZ * speed), 0.2));
@@ -567,7 +875,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(Items.DRAGON_BREATH) || stack.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get());
+        // A Breathbloom (open or not) is what it breeds on; dragon's breath and Breath Gel still do too.
+        return stack.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_ITEM.get()) || stack.is(Items.DRAGON_BREATH)
+                || stack.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get());
     }
 
     /** It drifts in the End's dark, above the ground: no light or grass rule for its spawns (as for Drifters). */
@@ -586,8 +896,18 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
         BreathGrazer child = ModGrazers.BREATH_GRAZER.get().create(level);
-        if (child != null) child.setPersistenceRequired();
+        if (child != null) {
+            child.setPersistenceRequired();
+            // A calf takes either parent's colour.
+            child.setVariant(random.nextBoolean() || !(other instanceof BreathGrazer o) ? variant() : o.variant());
+        }
         return child;
+    }
+
+    @Override
+    public void setInLove(@Nullable Player player) {
+        super.setInLove(player);
+        if (!level().isClientSide) triggerAnim(ACTION, "breed");
     }
 
     // ---- ethereal ----
@@ -608,6 +928,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         super.addAdditionalSaveData(tag);
         tag.putIntArray("OrbRegrow", regrow);
         if (nest != null) tag.putLong("Nest", nest.asLong());
+        tag.putString("Variant", GrazerVariants.NAMES[variant()]);
     }
 
     @Override
@@ -619,6 +940,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         for (int i = 0; i < regrow.length; i++) regrow[i] = i < saved.length ? net.minecraft.util.Mth.clamp(saved[i], 0, most) : 0;
         syncOrbs();
         nest = tag.contains("Nest") ? BlockPos.of(tag.getLong("Nest")) : null;
+        String v = tag.getString("Variant");
+        for (int i = 0; i < GrazerVariants.COUNT; i++) if (GrazerVariants.NAMES[i].equals(v)) setVariant(i);
     }
 
     // ---- body ----
@@ -704,17 +1027,40 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "base", 8, state -> {
-            if (isDeadOrDying()) return state.setAndContinue(DEATH);
-            if (entityData.get(DATA_FLEEING)) return state.setAndContinue(FLEE);
-            if (isFeeding()) return state.setAndContinue(FEED);
-            if (state.isMoving()) return state.setAndContinue(DRIFT);
-            return state.setAndContinue(isLeashed() ? REST : IDLE);
-        }));
+        controllers.add(new AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose())));
         AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
-        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top"})
+        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed"})
             action.triggerableAnim(a, RawAnimation.begin().then("animation.breath_grazer." + a, software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
         controllers.add(action);
+        // The whole-body flinch when an orb pops: on the root bone only, so it plays over the orb's own pop.
+        AnimationController<BreathGrazer> flinch = new AnimationController<>(this, FLINCH, 2, state -> PlayState.STOP);
+        flinch.triggerableAnim("orb_flinch", RawAnimation.begin().then("animation.breath_grazer.orb_flinch", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
+        controllers.add(flinch);
+    }
+
+    private static final String FLINCH = "flinch";
+
+    /**
+     * Active states first (dying, fleeing, a swoop's dive, graze and climb, feeding in a cloud), then by speed: a fast
+     * cruise or a slow drift; still, it bobs in the air (rest drift on a lead or resting at its nest).
+     */
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (entityData.get(DATA_FLEEING)) return FLEE;
+        switch (motion()) {
+            case MOTION_SWOOP: return SWOOP;
+            case MOTION_GRAZE: return GRAZE;
+            case MOTION_RISE: return RISE;
+            default: break;
+        }
+        if (isFeeding()) return FEED;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double speed = Math.sqrt(dx * dx + dz * dz);
+        if (dy > 0.08 && speed < 0.15) return RISE;
+        if (speed > 0.14) return CRUISE;
+        if (speed > 0.02) return DRIFT;
+        if (isLeashed()) return REST;
+        return tickCount % 400 < 300 ? HOVER_BOB : IDLE;
     }
 
     @Override

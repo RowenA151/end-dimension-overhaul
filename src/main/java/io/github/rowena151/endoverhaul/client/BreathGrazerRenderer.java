@@ -52,8 +52,10 @@ public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
     }
 
     public static class Model extends GeoModel<BreathGrazer> {
+        /** One texture per colour, in {@link io.github.rowena151.endoverhaul.entity.GrazerVariants} order. */
+        private static final ResourceLocation[] TEXTURES = {EndOverhaul.id("textures/entity/breath_grazer.png"),
+                EndOverhaul.id("textures/entity/breath_grazer_lavender.png"), EndOverhaul.id("textures/entity/breath_grazer_rose_gold.png")};
         private static final ResourceLocation GEO = EndOverhaul.id("geo/breath_grazer.geo.json"),
-                TEXTURE = EndOverhaul.id("textures/entity/breath_grazer.png"),
                 ANIMATIONS = EndOverhaul.id("animations/breath_grazer.animation.json");
 
         @Override
@@ -63,7 +65,7 @@ public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
 
         @Override
         public ResourceLocation getTextureResource(BreathGrazer g) {
-            return TEXTURE;
+            return TEXTURES[g.variant()];
         }
 
         @Override
