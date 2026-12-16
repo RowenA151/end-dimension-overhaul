@@ -37,11 +37,11 @@ def planted(p):
         leg(p, name, 0.0)
 
 
-def lips(p, o, wob=0.0):
-    """The mouth open by o (0 shut, 1 wide, below 0 pursed); wob adds a loose flap, each lip on its own beat."""
+def lips(p, o, wob=0.0, t=0.0):
+    """The mouth open by o (0 shut, 1 wide, below 0 pursed); wob adds a loose flap, each lip on its own beat (a 5 Hz flutter: every loop here is a whole number of 0.2 s)."""
     for i, (name, sgn, axis) in enumerate((("lip_front", 1, 0), ("lip_back", -1, 0), ("lip_right", -1, 2), ("lip_left", 1, 2))):
         v = [0.0, 0.0, 0.0]
-        v[axis] = sgn * (OPEN * o + wob * math.sin(i * 1.7))
+        v[axis] = sgn * (OPEN * o + wob * (0.6 + 0.4 * math.sin(TAU * 5.0 * t + i * 1.7)))
         rot(p, name, *v)
 
 
@@ -77,7 +77,7 @@ def breathe(t, L):
     b = math.sin(TAU * t / L)
     b_late = math.sin(TAU * t / L - 0.7)
     sac(p, -0.025 * b, 0.4 * math.sin(TAU * t / L * 2), 0.8 * math.sin(TAU * t / L), 0, 0.6 * math.sin(TAU * t / L - 1.2), 0.7 * b_late)
-    lips(p, 0.05 + 0.05 * b_late, 3 * math.sin(TAU * t / L * 2))
+    lips(p, 0.05 + 0.05 * b_late, 3 * math.sin(TAU * t / L * 2), t)
     churn(p, t, L, 0.6)
     buds(p, t, L)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
@@ -99,7 +99,7 @@ def idle_look(t):
     rot(p, "liquid", 3 * e, -0.5 * turn, -1.5 * e)
     wob = settle(t, 6.4, 1.0, 1.8, 5.0)
     sac(p, 0.02 * wob, 2 * wob, 0, -3 * wob, 0, 0)
-    lips(p, 0.25 * e + 0.1 * window(t, 3.0, 3.3, 3.6, 4.0), 4 * e * math.sin(TAU * t / 0.7))
+    lips(p, 0.25 * e + 0.1 * window(t, 3.0, 3.3, 3.6, 4.0), 4 * e * math.sin(TAU * t / 0.7), t)
     buds(p, t, IL, 1 + e, perk=e)
     pos(p, "mouth", 0, 0.8 * e, -0.6 * e)
     return p
@@ -115,7 +115,7 @@ def idle_swirl(t):
     scl(p, "body", 1 + 0.03 * rip, 1 - 0.02 * rip, 1 - 0.03 * rip)
     scl(p, "liquid", 1 + 0.04 * e, 1 + 0.03 * rip, 1 + 0.04 * e)
     pos(p, "culture", 0, 2.0 * e * math.sin(TAU * t / 1.8), 0)
-    lips(p, 0.1 * e, 6 * rip)
+    lips(p, 0.1 * e, 6 * rip, t)
     return p
 
 
@@ -145,9 +145,9 @@ def idle_stamp(t):
     p["leg_front_right"] = {}
     leg(p, "leg_front_right", 1.0 * lift, 3.0 * lift)
     hit = settle(t, 3.35, 1.0, 2.6, 4.0)
-    sac(p, 0.05 * max(0.0, hit) - 0.02 * hit, 2 * shift, 2.5 * shift, -5 * hit, 4 * hit, 0)
+    sac(p, 0.05 * max(0.0, hit) - 0.02 * hit, -2 * shift, 2.5 * shift, -5 * hit, 4 * hit, 0)  # weight back and left, off the lifted front right
     pos(p, "body", 1.0 * shift, -0.6 * max(0.0, hit), 0.5 * shift)
-    lips(p, 0.05, 10 * settle(t, 3.45, 1.0, 3.0, 4.0))
+    lips(p, 0.05, 10 * settle(t, 3.45, 1.0, 3.0, 4.0), t)
     buds(p, t, IL, 1 + 3 * abs(settle(t, 3.5, 1.0, 3.0, 4.0)))
     return p
 
@@ -158,7 +158,7 @@ def idle_yawn(t):
     p = breathe(t, IL)
     g = sst(1.0, 3.4, t) * (1 - sst(4.4, 4.6, t))
     smack = settle(t, 4.6, 1.0, 3.2, 3.5)
-    lips(p, 1.25 * g - 0.1 * max(0.0, smack), 5 * smack)
+    lips(p, 1.25 * g - 0.1 * max(0.0, smack), 5 * smack, t)
     sac(p, -0.06 * g + 0.05 * smack, -4 * g, 0, 4 * smack, 0, 1.5 * g)
     pos(p, "mouth", 0, 2.0 * g, 0)
     buds(p, t, IL, 1 + 2 * abs(smack), perk=-1.5 * g)
@@ -210,14 +210,14 @@ def walk(t):
         leg(p, name, f, l)
     lx, lz, dip = state(t)
     pos(p, "body", 0.8 * lx, -0.5 * dip, 0.4 * lz)
-    rot(p, "body", 1.5 * lz, 0, -2.0 * lx)  # leans with its weight
+    rot(p, "body", -1.5 * lz, 0, 2.0 * lx)  # leans with its weight, over the planted feet
     lx2, lz2, dip2 = state(t - 0.18)
     lx3, lz3, dip3 = state(t - 0.32)
     scl(p, "body", 1 + 0.02 * dip2, 1 - 0.03 * dip2, 1 + 0.02 * dip2)
-    rot(p, "liquid", -2.5 * lz2, 0, 3.0 * lx2)
+    rot(p, "liquid", 2.5 * lz2, 0, -3.0 * lx2)  # the brew stays level a beat: tipped against the lean
     pos(p, "liquid", 0, -0.6 * dip2, 0)
-    lips(p, 0.05, 8 * dip3)
-    rot(p, "mouth", 1.5 * lz3, 0, -2 * lx3)
+    lips(p, 0.05, 8 * dip3, t)
+    rot(p, "mouth", -1.5 * lz3, 0, 2 * lx3)
     rot(p, "bud_right", 10 * dip3, 0, 0)
     rot(p, "bud_left", -8 * dip3, 0, 6 * dip3)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
@@ -239,7 +239,7 @@ def cultivate(t):
     churn(p, t, L, 1.4, 2)
     pos(p, "culture", 0, 1.5 * math.sin(TAU * t / L), 0)
     rot(p, "culture", 0, 40 * math.sin(TAU * t / L), 0)
-    lips(p, 0.15 + 0.12 * math.sin(TAU * t / (L / 2) - 1.0), 4 * pulse)
+    lips(p, 0.15 + 0.12 * math.sin(TAU * t / (L / 2) - 1.0), 4 * pulse, t)
     buds(p, t, L / 2, 1.6)
     return p
 
@@ -249,7 +249,7 @@ def feed(t):
     down through the brew, a wobble running out after."""
     p = {}
     o = sst(0.0, 0.35, t) * (1 - sst(0.75, 0.95, t)) - 0.08 * window(t, 0.9, 1.0, 1.2, 1.5)
-    lips(p, o, 6 * settle(t, 0.95, 1.0, 3.0, 4.0))
+    lips(p, o, 6 * settle(t, 0.95, 1.0, 3.0, 4.0), t)
     rise = window(t, 0.0, 0.35, 0.7, 0.95)
     pos(p, "mouth", 0, 2.2 * rise - 2.2 * window(t, 0.95, 1.1, 1.2, 1.6), 0)
     sw = window(t, 0.95, 1.1, 1.2, 1.6)
@@ -265,7 +265,7 @@ def give(t):
     p = {}
     heave = window(t, 0.0, 0.35, 0.45, 0.7)
     up = window(t, 0.3, 0.6, 0.7, 1.1)
-    lips(p, 0.85 * up, 5 * settle(t, 0.7, 1.0, 3.0, 4.0))
+    lips(p, 0.85 * up, 5 * settle(t, 0.7, 1.0, 3.0, 4.0), t)
     sac(p, 0.05 * heave - 0.06 * up, 0, 0, 0, 0, 3.0 * up)
     pos(p, "mouth", 0, 1.6 * up, 0)
     pos(p, "culture", 0, 4.0 * up, 0)
@@ -279,12 +279,12 @@ def pour(t):
     tip = sst(0.0, 0.45, t) * (1 - sst(1.1, 1.6, t))
     back = settle(t, 1.5, 1.0, 1.8, 4.0)
     for name, (x, z) in LEGS.items():
-        leg(p, name, (-2.5 if z < 0 else 1.0) * tip, 0.0)
+        leg(p, name, (2.5 if z < 0 else 0.0) * tip, 0.0)  # the front feet brace forward
     rot(p, "body", 24 * tip - 4 * back, 0, 0)
     pos(p, "body", 0, -1.2 * tip, -1.5 * tip)
     rot(p, "liquid", -8 * tip + 6 * back, 0, 0)
     pos(p, "liquid", 0, -5.5 * sst(0.4, 1.1, t) * (1 - sst(1.1, 1.6, t)), -1.5 * tip)
-    lips(p, 1.0 * tip, 4 * back)
+    lips(p, 1.0 * tip, 4 * back, t)
     return p
 
 
