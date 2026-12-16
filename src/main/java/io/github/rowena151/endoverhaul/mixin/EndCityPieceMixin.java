@@ -73,6 +73,7 @@ public abstract class EndCityPieceMixin implements CityPiece {
             TemplateStructurePiece piece = (TemplateStructurePiece) (Object) this;
             boolean top = EndCities.topVault(((TemplateStructurePieceAccessor) piece).endoverhaul$templateName(), pos, piece.templatePosition(), piece.placeSettings());
             EndCities.vault(level, pos.below(), city, box, top);
+            EndCities.roomAltar(level, pos.below(), box, city); // Overcharge's point of interest (T16)
             ci.cancel();
             return;
         }

@@ -58,6 +58,8 @@
   "client": [
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
-    "SpyglassImprovementsHotkeyMixin"
+    "SpyglassImprovementsHotkeyMixin",
+    "ItemRendererOverchargeMixin",
+    "HumanoidArmorOverchargeMixin"
   ]
 }

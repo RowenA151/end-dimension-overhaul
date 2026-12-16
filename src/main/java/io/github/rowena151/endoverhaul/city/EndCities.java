@@ -274,6 +274,29 @@ public final class EndCities {
         }
     }
 
+    /**
+     * Sometimes a spent Void Altar beside a city room's vault (an End City room as a point of interest for Overcharge):
+     * on the first open floor spot next to it, never in front of it, rolled from the seed. A Domain City's charges at
+     * full strength.
+     */
+    public static void roomAltar(ServerLevelAccessor level, BlockPos vault, net.minecraft.world.level.levelgen.structure.BoundingBox box, CityState state) {
+        if (state == null || !box.isInside(vault)) return;
+        long seed = level instanceof WorldGenLevel w ? w.getSeed() : level.getLevel().getSeed();
+        if (CityState.roll(seed, vault.getX(), vault.getY(), vault.getZ(), 5) >= EndOverhaulConfig.cityOverchargeAltarChance()) return;
+        var v = level.getBlockState(vault);
+        if (!v.hasProperty(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING)) return; // no vault went in
+        Direction front = v.getValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (d == front) continue;
+            BlockPos at = vault.relative(d);
+            if (!box.isInside(at)) continue;
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) continue;
+            if (!level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) continue;
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at, state == CityState.DOMAIN);
+            return;
+        }
+    }
+
     /** The base floor's middle, where each city's one-time altar stands (local to the base_floor template). */
     static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
 

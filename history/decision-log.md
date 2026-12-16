@@ -1350,6 +1350,26 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Jade: a crafted hive shows "Weaving: N%" or "No chorus plant to tend". Info pages for the frog, nest, hive and Crawler rewritten. Extension point for T14: ChorusCrawler.WORK_RATE (Ember Fall doubles work speed).
 - Tour stops frogs-crawler*: the three frog colours and a Crawler by a hive.
 
+### T16: Overcharge (shimmer, altars in points of interest, Golden Chorus Fruit)
+- Shimmer: an overcharged item draws its own glint pass in place of the enchantment glint. It uses vanilla's glint shaders, scrolling and additive blend over a violet-haze texture with violet and gold diagonal bands (`textures/misc/overcharge_glint_{item,entity}.png`, made by `scripts/t16-overcharge-textures.py`). It shows on items in the hand, in the GUI, on the ground and in frames (an `ItemRenderer` mixin), and on worn armour (a `HumanoidArmorLayer` mixin). A fruit-overcharged food or potion shimmers the same way. Claude's call: no new shader or trim pattern. A custom glint texture reads as "trim-like" and stays cheap, and resource packs can replace it.
+- Particles: now and then (`overchargeMore.heldParticleChance` 0.12 a tick, per hand) a gold or violet dust mote at the hand of any player within 32 blocks who holds an overcharged item. Client side only.
+- GUI: a one-pixel violet-to-gold charge bar under an overcharged item (above the durability bar when that shows), and a small gold pip on an overcharged food or potion. The tooltip is now one line: "Overcharged 48/64 · enchantments +N, N% stronger".
+- Altars in points of interest. There was no random placement to remove: spent altars only came from using a city's base-floor altar. Placed spent Void Altars (`VoidAltarBlockEntity.placeSpent`):
+  - End City rooms: beside a vault (a chest's place) with chance `cityAltarChance` 0.35, rolled from the seed, never in front of the vault. Domain City ones charge at full strength, Decaying ones at the Decaying share. Claude's call: vaults rather than brewing stands, because a vanilla city's brewing stands are only on its ship.
+  - First villages: on the court paving between two paths, chance `villageAltarChance` 0.5, Decaying share.
+  - Threshold Ruins: in the vault room's corner, chance `ruinAltarChance` 1.0, full strength.
+  - Eyrie Spire: on the forecourt by the east pylon, off the portal-to-steps lane (`spireAltar` true), full strength.
+  - "Full strength" is a new saved `whole` flag on the altar, so a runeless point-of-interest altar charges like a Domain City's.
+- Golden Chorus Fruit: shaped recipe, 8 gold ingots around a chorus fruit. Rare; 4 food, 1.2 saturation, always edible.
+  - Eaten, it blinks you along your look up to `goldenBlinkDistance` (8) blocks. It stops short of walls, has no random hop, and Pinned can cancel it (the chorus-teleport event). It also gives Absorption (`goldenAbsorptionTicks` 1200, amplifier 0) and a short cooldown (20 ticks).
+  - At an altar: sneak-use a spent altar holding a food or a potion with the fruit anywhere in the inventory. One item is split off and overcharged, and one fruit is used. It works once per item; an overcharged item refuses a second fruit. Tools still take XP and never a fruit.
+  - An overcharged food gives +`foodExtraSaturation` (6, capped at the food level) and `foodBonusEffect` (Regeneration, 200 ticks, amplifier 0).
+  - An overcharged potion's effects get +`potionAmplifier` (1) or x`potionDurationFactor` (1.5) duration, set by `potionBoost` (AMPLIFIER default). Instant and endless effects only grow in amplifier. The boosted potion keeps its old name, in gold (with no base potion it would read "Uncraftable"). Splash and lingering potions count as potions; tipped arrows do not.
+- Mob overcharging stays TBD: not built, per the ticket.
+- Tests: ConsumableBoostTest (unit). GoldenChorusGameTests: a potion is refused without a fruit, then overcharged once with Strength II, and a tool still takes XP; one bread of three is overcharged and gives the extra saturation and Regeneration; the fruit blinks forward short of a wall and gives Absorption; a point-of-interest altar is spent, keeps `whole` through a save, and charges in full while a plain one charges at the Decaying share. Smoke: the ruin and Spire altars exist and are whole; city room altars stand by a vault and are whole only in a Domain City (seed 20261214: 2 per city). Tour stops `overcharge-*`; shots in research/overcharge-2026-12-16/.
+- After CI: `anUnsteadiedHollowAtAWellStaysHollow` now has its own batch. T16's four new tests shifted the game-test grid, which put its Hollow within the steady range of `aReleasedMoteSteadiesAHollow`'s mote. That mote steadied it, and the test failed every run. GoldenChorusGameTests also take their mock players out of the player list when they finish.
+- Code review (high): no findings on T16's code. It raised seven points about planning text in TICKETS.md and earlier log entries, all outside T16's scope (T2, T6, T7, T12's spec against docs/19, T14's Hush freezing Endermen against T5, T18 against the built Void Enchantments). They are left for Rowen.
+
 ### T17: mounts and handling (Chorus Saddle, Tether Lead, a Brewer's Cage that works)
 - Saddles are not required to steer (the call asked for): Rowen's Vaulter was made saddle-free ("no saddle needed")
   and the large Drifter always was, so taking that away would undo accepted designs. The Chorus Saddle instead makes a
@@ -1395,6 +1415,3 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tour: the resting Vaulter on the `vaulter` deck and one large Drifter at `drifter` now wear saddles (checked: the seat
   and girth sit on the plate and the second segment).
 - Also: a duplicated `info.endoverhaul.driftberries` lang key is now one entry (the fuller text, with the dye recipe).
-- Test layout: `anUnsteadiedHollowAtAWellStaysHollow` moved to its own batch. With the new tests shifting the grid, a
-  mote released in a neighbouring Hollow test landed in range of it and steadied it beside its well (the Hollow was
-  restored, as it should be). The test, not the Hollow, was wrong.
