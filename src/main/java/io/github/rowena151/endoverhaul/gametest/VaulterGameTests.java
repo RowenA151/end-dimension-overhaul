@@ -90,6 +90,8 @@ public class VaulterGameTests {
         for (int i = 0; i < 60 && !v.isTame(); i++) p.interactOn(v, InteractionHand.MAIN_HAND);
         h.assertTrue(p.getMainHandItem().getCount() < 64, "it took no berry from behind");
         h.assertTrue(v.isTame() && v.isOwnedBy(p), "60 Driftberries fed from behind did not tame it (tameChance " + EndOverhaulConfig.vaulterTameChance() + ")");
+        var rider = h.getLevel().getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("a_patient_rider"));
+        h.assertTrue(rider != null && p.getAdvancements().getOrStartProgress(rider).isDone(), "taming a Vaulter did not earn A Patient Rider");
         h.succeed();
     }
 

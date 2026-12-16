@@ -109,6 +109,10 @@ public class TopVaultGameTests {
             h.assertTrue(((io.github.rowena151.endoverhaul.mixin.VaultServerDataInvoker) vault.getServerData()).endoverhaul$rewardedPlayers().contains(p.getUUID()),
                     vaults[i] + " did not count the player as rewarded");
             h.assertTrue(l.getBlockState(abs).is(vaults[i]), vaults[i] + " turned into another block");
+            // Opening the Eyrie Spire's vault earns its advancement (T22a); the Ruin vault's does not.
+            var hoard = l.getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("the_spires_hoard"));
+            h.assertTrue(hoard != null && p.getAdvancements().getOrStartProgress(hoard).isDone() == (i == 0),
+                    vaults[i] + ": The Spire's Hoard done = " + (hoard != null && p.getAdvancements().getOrStartProgress(hoard).isDone()));
         }
         h.succeed();
     }

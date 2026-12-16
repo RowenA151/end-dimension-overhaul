@@ -25,7 +25,13 @@ public final class ModPeeled {
     public static final DeferredHolder<EntityType<?>, EntityType<Peeled>> PEELED = ENTITIES.register("peeled",
             () -> EntityType.Builder.of(Peeled::new, MobCategory.MISC).sized(0.6F, 2.7F).eyeHeight(2.3F).passengerAttachments(2.4F).clientTrackingRange(8).build("peeled"));
     public static final DeferredItem<DeferredSpawnEggItem> PEELED_SPAWN_EGG = ITEMS.register("peeled_spawn_egg",
-            () -> new DeferredSpawnEggItem(PEELED, 0x2A2A2A, 0x8C8C8C, new net.minecraft.world.item.Item.Properties()));
+            () -> new DeferredSpawnEggItem(PEELED, 0x2A2A2A, 0x8C8C8C, new net.minecraft.world.item.Item.Properties()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines,
+                        net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.peeled_spawn_egg").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
 
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);

@@ -206,4 +206,19 @@ public class VoidEnchantGameTests {
         h.assertTrue(books > 20, "200 Eyrie Vault rolls gave only " + books + " rare Void books");
         h.succeed();
     }
+
+    /** Picking up a rare Void book earns "From the Void" (T22a); a Homing book does not. */
+    @GameTest(template = "empty5", batch = "void_enchants")
+    public static void aRareVoidBookEarnsFromTheVoid(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        var adv = h.getLevel().getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("from_the_void"));
+        h.assertTrue(adv != null, "no From the Void advancement");
+        p.getInventory().add(book(h, ResourceKey.create(Registries.ENCHANTMENT, io.github.rowena151.endoverhaul.EndOverhaul.id("homing")), 1));
+        p.inventoryMenu.broadcastChanges();
+        h.assertFalse(p.getAdvancements().getOrStartProgress(adv).isDone(), "a Homing book earned From the Void");
+        p.getInventory().add(book(h, RareVoidEnchants.STARSIGHT, 1));
+        p.inventoryMenu.broadcastChanges();
+        h.assertTrue(p.getAdvancements().getOrStartProgress(adv).isDone(), "a Starsight book did not earn From the Void");
+        h.succeed();
+    }
 }
