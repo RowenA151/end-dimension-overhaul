@@ -24,10 +24,11 @@ public final class FirstGrowth {
      */
     @Nullable
     public static BlockState over(BlockState s, long seed, int x, int y, int z, double obsidian, double crying) {
-        if (s.is(Blocks.PURPUR_STAIRS)) return Blocks.END_STONE_BRICK_STAIRS.withPropertiesOf(s);
-        if (s.is(Blocks.PURPUR_SLAB)) return Blocks.END_STONE_BRICK_SLAB.withPropertiesOf(s);
+        if (s.is(Blocks.PURPUR_STAIRS) || s.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_STAIRS.get())) return Blocks.END_STONE_BRICK_STAIRS.withPropertiesOf(s);
+        if (s.is(Blocks.PURPUR_SLAB) || s.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_SLAB.get())) return Blocks.END_STONE_BRICK_SLAB.withPropertiesOf(s);
         if (!s.is(Blocks.PURPUR_BLOCK) && !s.is(Blocks.PURPUR_PILLAR) && !s.is(Blocks.AMETHYST_BLOCK)
-                && !s.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) return null;
+                && !s.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())
+                && !s.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_PILLAR.get())) return null;
         double r = CityState.roll(seed, x, y, z, 8);
         if (r < crying) return Blocks.CRYING_OBSIDIAN.defaultBlockState();
         if (r < crying + obsidian) return Blocks.OBSIDIAN.defaultBlockState();

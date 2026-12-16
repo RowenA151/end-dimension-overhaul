@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/crumbled_purpur_3",
+    "top": "endoverhaul:block/crumbled_purpur_3",
+    "side": "endoverhaul:block/crumbled_purpur_3"
+  }
+}

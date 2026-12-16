@@ -21,6 +21,36 @@ public final class ModCities {
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.TooltipBlock> CRUMBLED_PURPUR = BLOCKS.register("crumbled_purpur",
             () -> new io.github.rowena151.endoverhaul.block.TooltipBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
                     .requiresCorrectToolForDrops().strength(1.0F, 4.0F).sound(SoundType.TUFF)));
+    // The purpur family's other shapes, crumbled: a decaying city's stairs, slabs and pillars wear down into these.
+    public static final DeferredBlock<net.minecraft.world.level.block.SlabBlock> CRUMBLED_PURPUR_SLAB = BLOCKS.register("crumbled_purpur_slab",
+            () -> new net.minecraft.world.level.block.SlabBlock(crumbled()));
+    public static final DeferredBlock<net.minecraft.world.level.block.StairBlock> CRUMBLED_PURPUR_STAIRS = BLOCKS.register("crumbled_purpur_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(CRUMBLED_PURPUR.get().defaultBlockState(), crumbled()));
+    public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> CRUMBLED_PURPUR_PILLAR = BLOCKS.register("crumbled_purpur_pillar",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(crumbled()));
+
+    private static BlockBehaviour.Properties crumbled() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).requiresCorrectToolForDrops().strength(1.0F, 4.0F).sound(SoundType.TUFF);
+    }
+
+    /** Crumbled Purpur in any of its shapes. */
+    public static boolean isCrumbled(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(CRUMBLED_PURPUR.get()) || s.is(CRUMBLED_PURPUR_SLAB.get()) || s.is(CRUMBLED_PURPUR_STAIRS.get()) || s.is(CRUMBLED_PURPUR_PILLAR.get());
+    }
+
+    /**
+     * What a purpur block of any shape crumbles into, keeping its shape and the way it faces: a pillar its axis, stairs
+     * and slabs their halves and corners. Null for anything that isn't purpur (a Domain City's amethyst pillars crumble
+     * into the plain block: amethyst has no axis to keep).
+     */
+    @javax.annotation.Nullable
+    public static net.minecraft.world.level.block.state.BlockState crumbledShape(net.minecraft.world.level.block.state.BlockState s) {
+        if (s.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) return CRUMBLED_PURPUR.get().defaultBlockState();
+        if (s.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) return CRUMBLED_PURPUR_PILLAR.get().withPropertiesOf(s);
+        if (s.is(net.minecraft.world.level.block.Blocks.PURPUR_STAIRS)) return CRUMBLED_PURPUR_STAIRS.get().withPropertiesOf(s);
+        if (s.is(net.minecraft.world.level.block.Blocks.PURPUR_SLAB)) return CRUMBLED_PURPUR_SLAB.get().withPropertiesOf(s);
+        return null;
+    }
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.FragmentRubbleBlock> FRAGMENT_RUBBLE = BLOCKS.register("fragment_rubble",
             () -> new io.github.rowena151.endoverhaul.block.FragmentRubbleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)

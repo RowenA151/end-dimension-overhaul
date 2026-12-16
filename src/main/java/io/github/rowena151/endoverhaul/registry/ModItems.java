@@ -59,6 +59,12 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.BlockItem> XP_ALTAR = ITEMS.registerSimpleBlockItem(ModRift.XP_ALTAR);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CHAIN_POST = ITEMS.registerSimpleBlockItem(ModDomain.CHAIN_POST);
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR = ITEMS.registerSimpleBlockItem(ModCities.CRUMBLED_PURPUR);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR_SLAB = ITEMS.register("crumbled_purpur_slab",
+            () -> new io.github.rowena151.endoverhaul.item.TooltipBlockItem(ModCities.CRUMBLED_PURPUR_SLAB.get(), new Item.Properties()));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR_STAIRS = ITEMS.register("crumbled_purpur_stairs",
+            () -> new io.github.rowena151.endoverhaul.item.TooltipBlockItem(ModCities.CRUMBLED_PURPUR_STAIRS.get(), new Item.Properties()));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CRUMBLED_PURPUR_PILLAR = ITEMS.register("crumbled_purpur_pillar",
+            () -> new io.github.rowena151.endoverhaul.item.TooltipBlockItem(ModCities.CRUMBLED_PURPUR_PILLAR.get(), new Item.Properties()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> FRAGMENT_RUBBLE = ITEMS.registerSimpleBlockItem(ModCities.FRAGMENT_RUBBLE);
 
     public static void register(IEventBus bus) {
@@ -84,6 +90,9 @@ public final class ModItems {
             }
             if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
                 e.accept(CRUMBLED_PURPUR.get());
+                e.accept(CRUMBLED_PURPUR_STAIRS.get());
+                e.accept(CRUMBLED_PURPUR_SLAB.get());
+                e.accept(CRUMBLED_PURPUR_PILLAR.get());
                 e.accept(FRAGMENT_RUBBLE.get());
             }
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
