@@ -51,6 +51,7 @@
     "DriftProjectileGravityMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
+    "SculkCatalystWellMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {
@@ -61,6 +62,7 @@
     "LocalPlayerWingsMixin",
     "SpyglassImprovementsHotkeyMixin",
     "ItemRendererOverchargeMixin",
-    "HumanoidArmorOverchargeMixin"
+    "HumanoidArmorOverchargeMixin",
+    "BiomeLoopHushMixin"
   ]
 }

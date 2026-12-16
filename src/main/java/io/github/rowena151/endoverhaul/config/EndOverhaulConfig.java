@@ -229,6 +229,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
+    private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
+            VE_STEP_DURABILITY, VE_SIGHT_TICKS;
+    private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -644,6 +647,18 @@ public final class EndOverhaulConfig {
         OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
         PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
         b.pop();
+        b.comment("Void enchantments (T18): the rare, loot-only End enchantments (Voidstep, Starsight, Voidbane; Homing and Pinning count too), bound at any Void Altar.").push("voidEnchantments");
+        VE_BIND_LEVELS = b.comment("XP levels binding a Void enchantment book onto an item at a Void Altar costs (no anvil penalty; creative is free).").defineInRange("bindLevels", 3, 0, 50);
+        VE_STEP_BELOW = b.comment("Voidstep: blocks below the world's floor a falling wearer drops before the blink (the void hurts from 64 below).").defineInRange("voidstepBelow", 8, 0, 60);
+        VE_STEP_COOLDOWN = b.comment("Voidstep: ticks before the boots can blink again.").defineInRange("voidstepCooldownTicks", 3600, 20, 72000);
+        VE_STEP_RANGE = b.comment("Voidstep: the most blocks away the last ground stood on may be for the blink to go back to it.").defineInRange("voidstepRange", 64, 0, 512);
+        VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
+        VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
+        VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
+        VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
+        VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
+        VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
+        b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
         OCM_CITY = b.comment("Chance each brewing room of an End City (where a Brewer's cage stands) also holds a spent Void Altar.").defineInRange("cityAltarChance", 0.35, 0.0, 1.0);
@@ -790,6 +805,17 @@ public final class EndOverhaulConfig {
         RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
+        b.pop();
+        b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
+                "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");
+        VILLAGE_CATALYST = b.comment("Chance a new First village has a Sculk Catalyst set in its well court.").defineInRange("villageCatalystChance", 1.0, 0.0, 1.0);
+        CATALYST_RADIUS = b.comment("A Sculk Catalyst within this many blocks of a well blooms with the XP its First pour in (Gatherers' orbs, answered Bottles o' Enchanting).").defineInRange("catalystRadius", 12, 1, 32);
+        CATALYST_PER_XP = b.comment("Sculk charge a catalyst takes for each XP point poured into the well (a mob's death gives its XP, as vanilla).").defineInRange("catalystChargePerXp", 1.0, 0.0, 10.0);
+        CATALYST_OFFERING = b.comment("Sculk charge an answered Bottle o' Enchanting gives the village's catalyst.").defineInRange("catalystOfferingCharge", 8, 0, 1000);
+        CATALYST_MAX = b.comment("Most sculk charge one pour gives a catalyst.").defineInRange("catalystMaxCharge", 200, 1, 1000);
+        SHRIEK_CALL_RADIUS = b.comment("A sculk shrieker within this many blocks of a well calls its Wellkeeper when it shrieks (0: never).").defineInRange("shriekCallRadius", 24, 0, 64);
+        SHRIEK_CALL_COOLDOWN = b.comment("Ticks before the same well's Wellkeeper answers another shriek.").defineInRange("shriekCallCooldown", 400, 0, 72000);
+        SHRIEK_CALL_WATCH = b.comment("Ticks a called Wellkeeper stands and watches whoever set the shrieker off.").defineInRange("shriekCallWatchTicks", 100, 0, 1200);
         b.pop();
         b.comment("End Respawn Anchor (docs/08)").push("anchor");
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
@@ -1230,6 +1256,13 @@ public final class EndOverhaulConfig {
         WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
         WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
+        WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
+        STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
+        EMBER_CRACKLE_CHANCE = b.comment("Chance a tick, in a full Ember Fall, of an ember crackling near you.").defineInRange("emberCrackleChance", 0.03, 0.0, 1.0);
+        SWARM_CHIME_CHANCE = b.comment("Chance a tick, in a full Mote Swarm, of a mote's chime.").defineInRange("swarmChimeChance", 0.02, 0.0, 1.0);
+        EYRIE_ADDITIONS_CHANCE = b.comment("Chance a second, on the Eyrie's own island (the Enhanced Grove) while its domain lives, of a far dragon sound,",
+                "wingbeats, a crystal hum or chains, on top of the grove's own bed. 0 turns it off.").defineInRange("eyrieAdditionsChance", 0.06, 0.0, 1.0);
+        EYRIE_ADDITIONS_DISTANCE = b.comment("How far off (blocks) the Eyrie's additions sound.").defineInRange("eyrieAdditionsDistance", 6.0, 0.0, 64.0);
         b.pop();
         b.comment("Wyrm eggs: two adult Wyrms sharing a large chorus tree in an old living domain lay an egg in its crown; no player breeding.").push("wyrmEggs");
         EGG_DOMAIN_DAYS = b.comment("Days a domain must have stood alive (since the world began, or its resummon) before Wyrms nest in it.").defineInRange("oldDomainDays", 5, 0, 10000);
@@ -1439,7 +1472,10 @@ public final class EndOverhaulConfig {
         STARTUP_SPEC = b.build();
     }
 
-    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC;
+    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC, WEATHER_SOUNDS;
+    private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;
+    private static final ModConfigSpec.IntValue CATALYST_RADIUS, CATALYST_OFFERING, CATALYST_MAX, SHRIEK_CALL_RADIUS, SHRIEK_CALL_COOLDOWN, SHRIEK_CALL_WATCH;
+    private static final ModConfigSpec.DoubleValue STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
     private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
 
     private static volatile LatticeSettings latticeCache;
@@ -1595,6 +1631,16 @@ public final class EndOverhaulConfig {
     public static double overchargeDecayingShare() { return safeD(OC_DECAYING, 0.5); }
     public static int permanentCap() { return safe(OC_PERMANENT_CAP, 2); }
     public static int pinningTicksPerLevel() { return safe(PIN_TICKS, 40); }
+    public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
+    public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
+    public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
+    public static int voidstepRange() { return safe(VE_STEP_RANGE, 64); }
+    public static int voidstepLift() { return safe(VE_STEP_LIFT, 48); }
+    public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
+    public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
+    public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
+    public static double starsightDegrees() { return safeD(VE_SIGHT_DEGREES, 3.0); }
+    public static double starsightConeDegrees() { return safeD(VE_SIGHT_CONE, 12.0); }
 
     public static OverchargeMode overchargeMode() {
         try {
@@ -2350,6 +2396,20 @@ public final class EndOverhaulConfig {
     public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
 
     public static boolean hornEcho() { return safeB(HORN_ECHO, true); }
+    public static double villageCatalystChance() { return safeD(VILLAGE_CATALYST, 1.0); }
+    public static int catalystRadius() { return safe(CATALYST_RADIUS, 12); }
+    public static double catalystChargePerXp() { return safeD(CATALYST_PER_XP, 1.0); }
+    public static int catalystOfferingCharge() { return safe(CATALYST_OFFERING, 8); }
+    public static int catalystMaxCharge() { return safe(CATALYST_MAX, 200); }
+    public static int shriekCallRadius() { return safe(SHRIEK_CALL_RADIUS, 24); }
+    public static int shriekCallCooldown() { return safe(SHRIEK_CALL_COOLDOWN, 400); }
+    public static int shriekCallWatchTicks() { return safe(SHRIEK_CALL_WATCH, 100); }
+    public static boolean weatherSounds() { return safeB(WEATHER_SOUNDS, true); }
+    public static double stormRumbleChance() { return safeD(STORM_RUMBLE_CHANCE, 0.008); }
+    public static double emberCrackleChance() { return safeD(EMBER_CRACKLE_CHANCE, 0.03); }
+    public static double swarmChimeChance() { return safeD(SWARM_CHIME_CHANCE, 0.02); }
+    public static double eyrieAdditionsChance() { return safeD(EYRIE_ADDITIONS_CHANCE, 0.06); }
+    public static double eyrieAdditionsDistance() { return safeD(EYRIE_ADDITIONS_DISTANCE, 6.0); }
     public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
     public static int drifterCallInterval() { return safe(DRIFTER_CALL, 400); }
     public static boolean endMusic() { return safeB(END_MUSIC, true); }

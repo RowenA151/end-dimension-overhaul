@@ -54,7 +54,7 @@ public final class EndJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration r) {
-        for (EndInfo.Page p : EndInfo.pages()) r.addItemStackInfo(p.item(), p.text());
+        for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess())) r.addItemStackInfo(p.item(), p.text());
     }
 
     @Override

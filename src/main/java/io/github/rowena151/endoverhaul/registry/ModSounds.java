@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.registry;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.SoundType;
+import net.neoforged.neoforge.common.util.DeferredSoundType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -124,6 +126,61 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIGHT = reg("music.end.fight");
     /** No sounds at all: chosen as the music of a silent zone, so the music timer keeps counting there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SILENCE = reg("music.end.silence");
+
+    // T19: the Ingestor's own voice, the Chorus Crawler's feet.
+    public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_AMBIENT = reg("entity.ingestor.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_HURT = reg("entity.ingestor.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_DEATH = reg("entity.ingestor.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_STEP = reg("entity.ingestor.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_STEP = reg("entity.chorus_crawler.step");
+
+    // T19: zone moods and beds (biome JSON), the Enhanced Grove's additions (sound/EyrieAmbience).
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DOMAIN_MOOD = reg("ambient.domain.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MARGIN_MOOD = reg("ambient.margin.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_MOOD = reg("ambient.wastes.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHELF_MOOD = reg("ambient.shelf.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_KELP_MOOD = reg("ambient.kelp.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MARGIN_LOOP = reg("ambient.margin.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHELF_LOOP = reg("ambient.shelf.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_KELP_LOOP = reg("ambient.kelp.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_EYRIE_ADDITIONS = reg("ambient.eyrie.additions");
+
+    // T19: weather (client/WeatherSounds).
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_LOOP = reg("weather.storm.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_RUMBLE = reg("weather.storm.rumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_HUSH_ONSET = reg("weather.hush.onset");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_EMBER_CRACKLE = reg("weather.ember.crackle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_SWARM_CHIME = reg("weather.swarm.chime");
+
+    // T19: the First's sculk.
+    public static final DeferredHolder<SoundEvent, SoundEvent> THE_FIRST_ANSWER = reg("entity.the_first.answer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CATALYST_WELL_BLOOM = reg("block.sculk_catalyst.well_bloom");
+
+    /**
+     * A block sound type of the mod's own: five events {@code block.<name>.break|step|place|hit|fall}, each one
+     * re-pitched vanilla sound in sounds.json (scripts/t19-sounds.py), so a resource pack can swap any of them.
+     */
+    private static SoundType blockSet(String name) {
+        String p = "block." + name + ".";
+        return new DeferredSoundType(1.0F, 1.0F, reg(p + "break"), reg(p + "step"), reg(p + "place"), reg(p + "hit"), reg(p + "fall"));
+    }
+
+    // T19: the new blocks' sound types.
+    public static final SoundType VOID_SLATE = blockSet("void_slate");
+    public static final SoundType POLISHED_VOID_SLATE = blockSet("polished_void_slate");
+    public static final SoundType VOID_SLATE_BRICKS = blockSet("void_slate_bricks");
+    public static final SoundType VOID_SLATE_TILES = blockSet("void_slate_tiles");
+    public static final SoundType CHORUS_LOAM = blockSet("chorus_loam");
+    public static final SoundType SCORCHED_END_STONE = blockSet("scorched_end_stone");
+    public static final SoundType BREATH_GEL = blockSet("breath_gel");
+    public static final SoundType LIFT_PAD = blockSet("lift_pad");
+    public static final SoundType PITH_JOINT = blockSet("pith_joint");
+    public static final SoundType DRIFTVINE = blockSet("driftvine");
+    public static final SoundType MOTE_LIGHT = blockSet("mote_light");
+    public static final SoundType BREWER_CAGE = blockSet("brewer_cage");
+    public static final SoundType SCALE_PILE = blockSet("scale_pile");
+    public static final SoundType CHORUS_LITTER = blockSet("chorus_litter");
+    public static final SoundType UNSTABLE_CHORUS = blockSet("unstable_chorus");
 
     public static void register(IEventBus bus) {
         SOUNDS.register(bus);

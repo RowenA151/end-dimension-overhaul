@@ -40,6 +40,11 @@ public final class WeatherClient {
     private static long lastGameTime = Long.MIN_VALUE;
     private static boolean hushed;
 
+    /** How loud a biome's ambient bed may be now: the Hush turns it down to nothing (T19). */
+    public static float bedVolume() {
+        return Mth.clamp(1.0F - factor(WeatherKind.HUSH) * 1.5F, 0.0F, 1.0F);
+    }
+
     /** 0..1: how strongly {@code k} shows here now. */
     public static float factor(WeatherKind k) {
         return shown[k.ordinal()];
@@ -74,6 +79,8 @@ public final class WeatherClient {
         // The Hush: no ambient sound, no weather, no music.
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
             if (factor(WeatherKind.HUSH) < 0.3F || e.getSound() == null) return;
+            // A biome's bed is turned down instead (BiomeLoopHushMixin): cancelling its start would leave it stuck silent.
+            if (e.getSound() instanceof net.minecraft.client.resources.sounds.BiomeAmbientSoundsHandler.LoopSoundInstance) return;
             SoundSource s = e.getSound().getSource();
             if (s == SoundSource.AMBIENT || s == SoundSource.MUSIC || s == SoundSource.WEATHER) e.setSound(null);
         });

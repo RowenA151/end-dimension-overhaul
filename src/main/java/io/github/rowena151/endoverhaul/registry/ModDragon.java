@@ -38,7 +38,7 @@ public final class ModDragon {
     /** T13: shed scales lying on the nest. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.dragon.ScalePileBlock> SCALE_PILE = BLOCKS.register("scale_pile",
             () -> new io.github.rowena151.endoverhaul.dragon.ScalePileBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(0.4F).sound(net.minecraft.world.level.block.SoundType.CHAIN)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(0.4F).sound(io.github.rowena151.endoverhaul.registry.ModSounds.SCALE_PILE)
                     .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> SCALE_PILE_ITEM = ITEMS.registerSimpleBlockItem(SCALE_PILE);
 

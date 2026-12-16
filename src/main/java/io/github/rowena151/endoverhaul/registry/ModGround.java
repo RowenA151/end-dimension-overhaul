@@ -62,9 +62,9 @@ public final class ModGround {
 
     // ---- the Grove's soils
     public static final DeferredBlock<GroveSoilBlock> CHORUS_LOAM = block("chorus_loam", () -> new GroveSoilBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.6F).sound(SoundType.ROOTED_DIRT)));
+            .mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.6F).sound(ModSounds.CHORUS_LOAM)));
     public static final DeferredBlock<GroveSoilBlock> PEBBLED_LOAM = block("pebbled_loam", () -> new GroveSoilBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.8F).sound(SoundType.ROOTED_DIRT)));
+            .mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.8F).sound(ModSounds.CHORUS_LOAM)));
     public static final DeferredBlock<GroveSoilBlock> CRUSTED_END_STONE = block("crusted_end_stone", () -> new GroveSoilBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(1.5F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
 
@@ -77,7 +77,11 @@ public final class ModGround {
 
     // ---- Void Slate, the End's deepslate
     private static BlockBehaviour.Properties slate(Block like) {
-        return BlockBehaviour.Properties.ofFullCopy(like).mapColor(MapColor.COLOR_BLACK);
+        // Deepslate's sounds, pitched down (T19): raw and cobbled, polished, bricks and tiles each keep their own.
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(like).getPath();
+        SoundType sound = id.startsWith("polished") ? ModSounds.POLISHED_VOID_SLATE : id.startsWith("deepslate_brick") ? ModSounds.VOID_SLATE_BRICKS
+                : id.startsWith("deepslate_tile") ? ModSounds.VOID_SLATE_TILES : ModSounds.VOID_SLATE;
+        return BlockBehaviour.Properties.ofFullCopy(like).mapColor(MapColor.COLOR_BLACK).sound(sound);
     }
 
     public static final DeferredBlock<RotatedPillarBlock> VOID_SLATE = block("void_slate", () -> new RotatedPillarBlock(slate(Blocks.DEEPSLATE)));
@@ -104,7 +108,7 @@ public final class ModGround {
 
     // ---- Scorched End Stone: End Stone blackened by dragon fire
     private static BlockBehaviour.Properties scorched(Block like) {
-        return BlockBehaviour.Properties.ofFullCopy(like).mapColor(MapColor.COLOR_BLACK);
+        return BlockBehaviour.Properties.ofFullCopy(like).mapColor(MapColor.COLOR_BLACK).sound(ModSounds.SCORCHED_END_STONE);
     }
 
     public static final DeferredBlock<Block> SCORCHED_END_STONE = block("scorched_end_stone", () -> new Block(scorched(Blocks.END_STONE)));
