@@ -147,7 +147,10 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     }
 
     private void setMode(int mode) {
-        if (mode() != mode) entityData.set(DATA_MODE, mode);
+        if (mode() == mode) return;
+        // leaving a shore it heaves itself up off it (an action over the drift it blends into)
+        if (mode() == DOCKED && mode == DRIFTING && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "undock");
+        entityData.set(DATA_MODE, mode);
     }
 
     // ---- model (GeckoLib) ----
@@ -170,12 +173,14 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
                 state -> state.setAndContinue(BREATHE)));
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
+            String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, tour));
             if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(CRUMBLE);
             if (mode() == DOCKED) return state.setAndContinue(DOCK);
             if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
             return state.setAndContinue(DRIFTS.pick(this));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock"));
     }
 
     @Override
@@ -320,6 +325,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         }
         placeParts();
         if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
+        if (io.github.rowena151.endoverhaul.anim.Anims.tourPose(this) != null) return; // a dev tour's laneless model
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {

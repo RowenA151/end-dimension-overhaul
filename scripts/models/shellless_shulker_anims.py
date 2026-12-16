@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shellless Shulker, animation pass: a shulker's soft body with no shell, on four stubby feet; quick, wet, wobbly.
 
-Run after creature_anims.py (which writes older versions of some of these clips): python3 scripts/models/shellless_shulker_anims.py
+Run: python3 scripts/models/shellless_shulker_anims.py
 Every clip below replaces the one of the same name.
 
 The body is jelly: a damped spring (gaitlib.jiggle) chases every move the body makes, and its lag squashes and
