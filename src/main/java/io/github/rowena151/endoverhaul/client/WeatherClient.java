@@ -35,6 +35,8 @@ public final class WeatherClient {
     private WeatherClient() {}
 
     private static final float[] shown = new float[WeatherKind.values().length];
+    /** 0..1: a Dragon Storm over a domain the player is outside of, seen from afar (the far sky only: no sound, no clock). */
+    private static float farStorm;
     /** The deck's own clock: runs faster in a Dragon Storm, so its clouds spiral in to the Roost faster. */
     private static double deckClock, deckRate = 1;
     private static long lastGameTime = Long.MIN_VALUE;
@@ -48,6 +50,11 @@ public final class WeatherClient {
     /** 0..1: how strongly {@code k} shows here now. */
     public static float factor(WeatherKind k) {
         return shown[k.ordinal()];
+    }
+
+    /** 0..1: how strongly a Dragon Storm shows in the sky, here or over a domain seen from outside it. */
+    static float stormSky() {
+        return Math.max(factor(WeatherKind.DRAGON_STORM), farStorm);
     }
 
     /** The deck's clock at {@code partial} (game ticks, quickened in a storm). */
@@ -74,6 +81,7 @@ public final class WeatherClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             DomainWeather.clientSync = DomainWeather.Sync.NONE;
             java.util.Arrays.fill(shown, 0);
+            farStorm = 0;
             hushed = false;
         });
         // The Hush: no ambient sound, no weather, no music.
@@ -98,8 +106,12 @@ public final class WeatherClient {
         long now = level.getGameTime();
         int fade = EndOverhaulConfig.weatherFadeTicks();
         float step = fade <= 0 ? 1.0F : 1.0F / Math.max(1, fade / 2);
+        // A storm told for a domain the player is outside of shows only in the far sky.
+        boolean away = s.radius() > 0 && Math.hypot(mc.player.getX() - s.x(), mc.player.getZ() - s.z()) > s.radius();
+        float far = end && away && s.weather() == WeatherKind.DRAGON_STORM ? (float) WeatherMath.intensity(now, s.start(), s.until(), fade) : 0.0F;
+        farStorm = far > farStorm ? Math.min(far, farStorm + step) : Math.max(far, farStorm - step);
         for (WeatherKind k : WeatherKind.values()) {
-            float want = end && s.weather() == k && k != WeatherKind.CLEAR ? (float) WeatherMath.intensity(now, s.start(), s.until(), fade) : 0.0F;
+            float want = end && !away && s.weather() == k && k != WeatherKind.CLEAR ? (float) WeatherMath.intensity(now, s.start(), s.until(), fade) : 0.0F;
             // the ramp eases it; leaving the domain (no ramp) fades it over half the fade
             shown[k.ordinal()] = want > shown[k.ordinal()] ? Math.min(want, shown[k.ordinal()] + step) : Math.max(want, shown[k.ordinal()] - step);
         }

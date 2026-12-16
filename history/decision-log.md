@@ -1686,3 +1686,26 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - Textures: five 16x16 items and four block textures drawn as character grids (bowl from vanilla's wood colours, meat/gel/berry/pod/chorus colours sampled from the mod's own textures).
 - Config (`dishes`): `jellyFloatingTicks` 200, `stewComfortTicks` 3600, `searedNourishmentTicks` 3600, `feastNourishmentTicks` 6000. Hunger and saturation are fixed on FD's tiers, like the mod's other foods.
 - Tests: `EndDishesGameTests` (each dish feeds the right amount and gives the bowl back, Floating from the jelly, Comfort/Nourishment exactly when FD is loaded; the feast serves four with bowls and clears to a dropped bowl; the stew/jelly recipes are crafting without FD and Cooking Pot with it; tags). `runGameTestServer` all 424 pass without FD and with `-PwithFD`; no recipe/tag load errors in either log.
+
+
+## 2026-12-16: the storm seen from afar (visual polish)
+
+- The Dragon Storm seen from a domain's edge or from outside it was a few faint puffs: the deck's cells are drawn only
+  within the deck's view (about 290 blocks at render distance 12), and the cells nearest the rim are the thinnest, so
+  from the rim the storm was empty sky. Now a far wall (client/BreathSky + pure `domain/StormWall`) draws the storm past
+  that view as big, wide cloud masses on a world-fixed grid whose spacing doubles with each band of distance (bands
+  cross-fade), out to `deckWallReach` (3000). A dark flat foot under each mass, heaps on it (most in a full storm, few
+  in calm air) on broad stems so nothing floats, heaped toward the heart over `deckWallHeapIn` (450) to
+  `deckWallHeight` (180). Only the crowns are lit (to `WALL_LIGHT` 0.9 of the deck's top colour); the far end fades
+  toward the fog colour (`deckWallHaze` 0.45). Patches of about 512 blocks flash together from inside
+  (`deckWallFlashChance` 0.12 per two seconds in the strongest storm) for the lightning flicker.
+- A mass past the deck's view is pulled in to it along its line of sight and drawn smaller to match (the sprites have
+  no fog and the far plane is near), looming a little larger than true by `deckWallLoom` (0.35). Same sprites, same
+  buffer and draw call as the deck: no extra draw calls; a few thousand quads.
+- The wall shows within `deckWallInner` (700) of the rim (fading in over its outer half) and outside the domain, and
+  not under a close fog (a grove's haze, the storm's own). Deep inside, the from-above and from-below views are
+  unchanged. `deckWallOpacity` 0 turns it off.
+- `domains.layerViewDistance` 512 -> 2048: the server now tells a player about a living domain's storm from 2048 blocks
+  outside its edge, so the wall is seen from afar. Worlds with a saved config keep their old value.
+- Tour stops `storm-wall` (Dragon Storm from 600 outside) and `storm-wall-edge` (from just inside the rim), after
+  `storm-calm` so the storm's quickened clock does not move the earlier shots. Test: `StormWallTest`.

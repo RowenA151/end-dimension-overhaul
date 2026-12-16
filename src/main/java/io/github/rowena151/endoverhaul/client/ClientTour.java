@@ -504,6 +504,13 @@ public final class ClientTour {
         STOPS.add(new Stop("storm-side", List.of(end + "tp @s " + (sx + dr - 40) + " 150 " + (sz + 30) + " facing " + sx + " 190 " + sz), 100));
         STOPS.add(new Stop("storm-outside", List.of(end + "tp @s " + (sx - dr - 160) + " 200 " + sz + " facing " + sx + " 180 " + sz), 100));
         STOPS.add(new Stop("storm-calm", List.of("time set 114000", end + "tp @s " + (sx - 520) + " 95 " + (sz - 380) + " facing " + (sx - 250) + " 230 " + (sz - 180)), 120));
+        // The far view in a Dragon Storm: the storm as a dark bank from well outside the domain, then from just inside its
+        // rim looking in (the wall past where the cells are drawn one by one). After the calm, so the storm's quickened
+        // clock does not move the shots before it.
+        String stormW = "endoverhaul weather " + c.cell().i() + " " + c.cell().j() + " ";
+        STOPS.add(new Stop("storm-wall", List.of("time set 18000", stormW + "dragon_storm 600", end + "tp @s " + (sx - dr - 600) + " 190 " + (sz + 50) + " facing " + sx + " 200 " + sz), 120));
+        STOPS.add(new Stop("storm-wall-edge", List.of(end + "tp @s " + (sx - dr + 60) + " 150 " + (sz - 60) + " facing " + sx + " 215 " + sz), 100));
+        STOPS.add(new Stop("storm-wall-clear", List.of(stormW + "clear 1"), 40));
         STOPS.add(new Stop("storm-done", List.of("time set 18000"), 5));
         // Rowen: Grazers rise to graze the breath layer for long stretches, then come down to rest packed at a nest.
         int[] nestAt = {perch[0] - 70, perch[1] - 70};
