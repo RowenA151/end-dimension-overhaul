@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:shellless_shulker"
+    "endoverhaul:shellless_shulker",
+    "endoverhaul:threshold_keeper"
   ]
 }
