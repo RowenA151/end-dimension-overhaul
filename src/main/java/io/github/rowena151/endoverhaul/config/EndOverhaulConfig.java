@@ -644,6 +644,25 @@ public final class EndOverhaulConfig {
         OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
         PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
         b.pop();
+        b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
+        OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
+        OCM_CITY = b.comment("Chance each brewing room of an End City (where a Brewer's cage stands) also holds a spent Void Altar.").defineInRange("cityAltarChance", 0.35, 0.0, 1.0);
+        OCM_VILLAGE = b.comment("Chance a First village has a spent Void Altar on its well court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
+        OCM_RUIN = b.comment("Chance a Threshold Ruin has a spent Void Altar in its vault room.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
+        OCM_SPIRE = b.comment("Whether the Eyrie Spire's forecourt holds a spent Void Altar.").define("spireAltar", true);
+        OCM_BLINK = b.comment("Most blocks eating a Golden Chorus Fruit blinks you along your look (to the furthest clear spot short of a wall).").defineInRange("goldenBlinkDistance", 8.0, 0.0, 32.0);
+        OCM_ABSORB_TICKS = b.comment("Ticks of Absorption from eating a Golden Chorus Fruit.").defineInRange("goldenAbsorptionTicks", 1200, 0, 72000);
+        OCM_ABSORB_AMP = b.comment("Absorption amplifier from a Golden Chorus Fruit (0 = Absorption I).").defineInRange("goldenAbsorptionAmplifier", 0, 0, 9);
+        OCM_COOLDOWN = b.comment("Ticks before another Golden Chorus Fruit can be eaten.").defineInRange("goldenCooldownTicks", 20, 0, 1200);
+        OCM_SATURATION = b.comment("Extra saturation an Overcharged food gives when eaten (capped at the food level, as in vanilla).").defineInRange("foodExtraSaturation", 6.0, 0.0, 20.0);
+        OCM_FOOD_EFFECT = b.comment("Bonus effect an Overcharged food gives when eaten (an effect id).").define("foodBonusEffect", "minecraft:regeneration");
+        OCM_FOOD_TICKS = b.comment("Ticks of the Overcharged food's bonus effect.").defineInRange("foodBonusTicks", 200, 0, 72000);
+        OCM_FOOD_AMP = b.comment("Amplifier of the Overcharged food's bonus effect (0 = level I).").defineInRange("foodBonusAmplifier", 0, 0, 9);
+        OCM_POTION = b.comment("What overcharging a potion does: AMPLIFIER raises each effect's level by potionAmplifier; DURATION stretches each lasting effect by potionDurationFactor (instant effects get the level instead).")
+                .defineEnum("potionBoost", PotionBoost.AMPLIFIER);
+        OCM_POTION_AMP = b.comment("Levels an Overcharged potion's effects gain in AMPLIFIER mode.").defineInRange("potionAmplifier", 1, 1, 5);
+        OCM_POTION_DUR = b.comment("Factor an Overcharged potion's lasting effects are stretched by in DURATION mode.").defineInRange("potionDurationFactor", 1.5, 1.0, 10.0);
+        b.pop();
 
         b.comment("Potion of Ascent: a launch above the cloud layer and phantom wings.").push("ascent");
         ASCENT_DURATION = b.comment("Ticks a standard Potion of Ascent lasts; charges scale it (half, double, triple).").defineInRange("duration", 1800, 100, 72000);
@@ -2396,4 +2415,44 @@ public final class EndOverhaulConfig {
     public static double vaulterChainCharge() { return safeD(VAULTER_CHAIN, 0.5); }
     public static double vaulterWildLeapChance() { return safeD(VAULTER_WILD_LEAP, 0.004); }
     public static int vaulterDismountSlowFall() { return safe(VAULTER_DISMOUNT_FALL, 80); }
+
+    /** What overcharging a potion with a Golden Chorus Fruit does (T16). */
+    public enum PotionBoost { AMPLIFIER, DURATION }
+
+    private static final ModConfigSpec.DoubleValue OCM_PARTICLES, OCM_CITY, OCM_VILLAGE, OCM_RUIN, OCM_BLINK, OCM_SATURATION, OCM_POTION_DUR;
+    private static final ModConfigSpec.IntValue OCM_ABSORB_TICKS, OCM_ABSORB_AMP, OCM_COOLDOWN, OCM_FOOD_TICKS, OCM_FOOD_AMP, OCM_POTION_AMP;
+    private static final ModConfigSpec.BooleanValue OCM_SPIRE;
+    private static final ModConfigSpec.ConfigValue<String> OCM_FOOD_EFFECT;
+    private static final ModConfigSpec.EnumValue<PotionBoost> OCM_POTION;
+
+    public static double overchargeParticleChance() { return safeD(OCM_PARTICLES, 0.12); }
+    public static double cityOverchargeAltarChance() { return safeD(OCM_CITY, 0.35); }
+    public static double villageOverchargeAltarChance() { return safeD(OCM_VILLAGE, 0.5); }
+    public static double ruinOverchargeAltarChance() { return safeD(OCM_RUIN, 1.0); }
+    public static boolean spireOverchargeAltar() { return safeB(OCM_SPIRE, true); }
+    public static double goldenBlinkDistance() { return safeD(OCM_BLINK, 8.0); }
+    public static int goldenAbsorptionTicks() { return safe(OCM_ABSORB_TICKS, 1200); }
+    public static int goldenAbsorptionAmplifier() { return safe(OCM_ABSORB_AMP, 0); }
+    public static int goldenCooldownTicks() { return safe(OCM_COOLDOWN, 20); }
+    public static double overchargedFoodSaturation() { return safeD(OCM_SATURATION, 6.0); }
+    public static int overchargedFoodTicks() { return safe(OCM_FOOD_TICKS, 200); }
+    public static int overchargedFoodAmplifier() { return safe(OCM_FOOD_AMP, 0); }
+    public static int overchargedPotionAmplifier() { return safe(OCM_POTION_AMP, 1); }
+    public static double overchargedPotionDuration() { return safeD(OCM_POTION_DUR, 1.5); }
+
+    public static String overchargedFoodEffect() {
+        try {
+            return OCM_FOOD_EFFECT.get();
+        } catch (IllegalStateException e) {
+            return "minecraft:regeneration";
+        }
+    }
+
+    public static PotionBoost overchargedPotionBoost() {
+        try {
+            return OCM_POTION.get();
+        } catch (IllegalStateException e) {
+            return PotionBoost.AMPLIFIER;
+        }
+    }
 }

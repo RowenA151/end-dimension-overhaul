@@ -28,6 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** The altar's rune: the enchantment a Domain City altar names, or none (worn away, a Decaying City's). */
 public class VoidAltarBlockEntity extends BlockEntity {
     private ResourceKey<Enchantment> rune;
+    /** A point-of-interest altar (Spire, ruin, a Domain City room): it charges at full strength with no rune. */
+    private boolean whole;
 
     public VoidAltarBlockEntity(BlockPos pos, BlockState state) {
         super(ModEnchanting.VOID_ALTAR_ENTITY.get(), pos, state);
@@ -37,6 +39,25 @@ public class VoidAltarBlockEntity extends BlockEntity {
         this.rune = rune;
         setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    public void setWhole(boolean whole) {
+        this.whole = whole;
+        setChanged();
+    }
+
+    public boolean whole() {
+        return whole;
+    }
+
+    /**
+     * Puts a spent altar (one that can Overcharge) at {@code pos} during structure placement. Any stale block entity
+     * is dropped first (a proto chunk keeps one), so the new one is fresh.
+     */
+    public static void placeSpent(net.minecraft.world.level.ServerLevelAccessor level, BlockPos pos, boolean whole) {
+        level.getChunk(pos).removeBlockEntity(pos);
+        level.setBlock(pos, ModEnchanting.VOID_ALTAR.get().defaultBlockState().setValue(VoidAltarBlock.SPENT, true), Block.UPDATE_CLIENTS);
+        if (whole && level.getBlockEntity(pos) instanceof VoidAltarBlockEntity a) a.setWhole(true);
     }
 
     /** The crystal's colour (RGB): the rune's enchantment, a worn rune's grey-violet, or a spent altar's dark. */
@@ -86,7 +107,7 @@ public class VoidAltarBlockEntity extends BlockEntity {
     /** A sneaking use on a spent altar: Overcharge (a Domain City's, its rune kept, at full strength). */
     public Component charge(ServerLevel level, Player player, ItemStack stack) {
         if (!getBlockState().getValue(VoidAltarBlock.SPENT)) return rune(getBlockState());
-        return io.github.rowena151.endoverhaul.overcharge.Overcharge.chargeAt(level, player, stack, rune != null, rune());
+        return io.github.rowena151.endoverhaul.overcharge.Overcharge.chargeAt(level, player, stack, rune != null || whole, rune());
     }
 
     /** One use: the named enchantment, or a weighted pick of what the item can take; then the altar is spent. */
@@ -142,6 +163,7 @@ public class VoidAltarBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (rune != null) tag.putString("rune", rune.location().toString());
+        if (whole) tag.putBoolean("whole", true);
     }
 
     @Override
@@ -149,5 +171,6 @@ public class VoidAltarBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         ResourceLocation id = tag.contains("rune") ? ResourceLocation.tryParse(tag.getString("rune")) : null;
         rune = id == null ? null : ResourceKey.create(Registries.ENCHANTMENT, id);
+        whole = tag.getBoolean("whole");
     }
 }
