@@ -45,7 +45,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 
 | # | Ticket | Status |
 | --- | --- | --- |
-| T13 | **Eyrie**: nest clears trees in a radius and lays Scorched/Worn stone and Loam; pillars pushed out; nest jigsaw (Scorched terraces up to the perch, pillar shards, scale piles on Worn End Stone, crystal cradle alcoves); Enhanced Grove on the main island (~2x trees/blooms/coral, more Grazers and nests); vault under the nest removed; the Eyrie Spire (forecourt with the 3x3 portal and pylons, Void Slate rock, octagonal lower tower, the break, floating leaning upper tower, gravity lift, vault pod with the Eyrie Vault, broken bridge to the perch, chorus overgrowth, debris, no guards). | todo |
+| T13 | **Eyrie**: nest clears trees in a radius and lays Scorched/Worn stone and Loam; pillars pushed out; nest jigsaw (Scorched terraces up to the perch, pillar shards, scale piles on Worn End Stone, crystal cradle alcoves); Enhanced Grove on the main island (~2x trees/blooms/coral, more Grazers and nests); vault under the nest removed; the Eyrie Spire (forecourt with the 3x3 portal and pylons, Void Slate rock, octagonal lower tower, the break, floating leaning upper tower, gravity lift, vault pod with the Eyrie Vault, broken bridge to the perch, chorus overgrowth, debris, no guards). | pr #157 |
 | T14 | **Domain weather**: weighted by domain age; Dragon Storm (clouds spiral to the Roost, purple lightning on pillars that scorches End Stone, dragon wakes and circles, blooms open, Grazers dive, Wyrms hide), Ember Fall (warm motes, faster growth, brighter coral, Crawlers 2x), Hush (fog lifts, Endermen freeze, dragon sleeps deep), Mote Swarm (night; rivers of motes through the trees, follow players a little; rarer in young domains). | todo |
 
 ## Wave 5: general list
