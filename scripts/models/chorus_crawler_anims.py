@@ -47,27 +47,32 @@ def clip(length, pose, legs=None, extra=None, steps=None, loop=True):
 
 def stand(length, pose, steps, taps=()):
     """Legs standing under a moving body (feet planted), with optional taps: (leg, start, duration, reach px) where a
-    foot lifts, reaches forward by `reach`, touches and comes back to its hold."""
+    foot lifts, reaches forward by `reach`, touches and comes back to its hold. A leg may tap more than once."""
+    import numpy as np
+    from gaitlib import ik, Table
     mods = legs_gait(rig, length, LEGS, [0] * 8, 1.0, steps, pose=pose, ground=GROUND, still=True)
+    by_leg = {}
     for leg, t0, dur, reach in taps:
-        k = legset(*leg) if isinstance(leg, tuple) else leg
-        from gaitlib import ik, Table
-        import numpy as np
+        by_leg.setdefault(legset(*leg), []).append((t0, dur, reach))
+    rest = rig.matrices({}, 0)
+    for k, its in by_leg.items():
         vals = {b: [] for b, _ in LEGS[k]}
         guess = [0.0, 0.0, 0.0]
-        rest = rig.matrices({}, 0)
         tipb = LEGS[k][-1][0]
         p0 = (rest[tipb] @ rig.tip(tipb))[:3].copy()
         p0[1] = GROUND
         for i in range(steps + 1):
             t = length * i / steps
-            w = (t - t0) / dur
-            h = math.sin(math.pi * w) if 0 < w < 1 else 0.0
-            f = math.sin(math.pi * w) ** 2 if 0 < w < 1 else 0.0
+            h = f = 0.0
+            for t0, dur, reach in its:
+                w = (t - t0) / dur
+                if 0 < w < 1:
+                    h += math.sin(math.pi * w)
+                    f += reach * math.sin(math.pi * w) ** 2
             override = {b: (ch.get("rotation", lambda t: (0, 0, 0))(t), ch.get("position", lambda t: (0, 0, 0))(t),
                             ch.get("scale", lambda t: (1, 1, 1))(t)) for b, ch in pose.items()}
             mats = rig.matrices({}, t, override)
-            target = np.array([p0[0], GROUND + 1.4 * h, p0[2] - reach * f])
+            target = np.array([p0[0], GROUND + 1.4 * h, p0[2] - f])
             sol = ik(rig, mats[rig.bones[LEGS[k][0][0]]["parent"]], LEGS[k], target, guess)
             guess = sol
             vals[LEGS[k][0][0]].append([0, sol[0], sol[1]])

@@ -106,6 +106,38 @@ public final class Anims {
         return n.startsWith("anim:") ? n.substring(5) : null;
     }
 
+    /**
+     * A base controller for creatures whose locomotion clips play at a changing speed ({@link #gait}). GeckoLib's own
+     * controller scales the whole time since the clip started by the current speed, so every change of speed jumps
+     * the clip (feet skip); this one re-anchors the start whenever the speed changes, so the clip time stays
+     * continuous and only its rate changes.
+     */
+    public static <T extends GeoAnimatable> AnimationController<T> gaitController(T owner, String name, int transitionTicks,
+            AnimationController.AnimationStateHandler<T> handler) {
+        return new AnimationController<>(owner, name, transitionTicks, handler) {
+            private double lastSpeed = 1;
+
+            @Override
+            protected double adjustTick(double tick) {
+                double speed = animationSpeedModifier.apply(animatable);
+                if (shouldResetTick) {
+                    lastSpeed = speed;
+                    return super.adjustTick(tick);
+                }
+                if (speed != lastSpeed && speed > 0) {
+                    tickOffset = tick - continuousOffset(tick - tickOffset, lastSpeed, speed);
+                    lastSpeed = speed;
+                }
+                return speed * Math.max(tick - tickOffset, 0);
+            }
+        };
+    }
+
+    /** The pure part of {@link #gaitController}: ticks since the start that give the same clip time at the new speed. */
+    public static double continuousOffset(double elapsed, double oldSpeed, double newSpeed) {
+        return oldSpeed * Math.max(elapsed, 0) / newSpeed;
+    }
+
     /** The pure part of {@link #gait}: speed over nominal, clamped. */
     public static float gaitFor(double speed, double nominal, float min, float max) {
         if (nominal <= 0) return 1;

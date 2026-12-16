@@ -668,7 +668,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 4, state -> {
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 4, state -> {
             state.setControllerSpeed(1);
             String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
             if (a == null) a = basePose(state.isMoving());
@@ -732,10 +732,10 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         super.remove(reason);
     }
 
-    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    /** Its death animation (1.2 s, after a 4-tick blend) plays out before it goes. */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 25 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 30 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
