@@ -135,4 +135,25 @@ class BreathDeckTest {
         }
         assertEquals(count - 1, BreathDeck.lanes(100, 0, reach, big, P)[1], "near the centre every lane is in reach");
     }
+
+    /** The build's early-out by life agrees with the full check by distance, cell for cell. */
+    @Test
+    void theLifeWindowPassesOverExactlyTheCellsOutOfReach() {
+        double radius = 4000;
+        for (double camR : new double[] {0, 30, 150, 900, 2500, 3990, 4300})
+            for (double reach : new double[] {120, 400}) {
+                double[] w = BreathDeck.lifeWindow(camR, reach, radius, P);
+                for (int i = 0; i < 2000; i++)
+                    for (double t : new double[] {0, 5555.5, 91234}) {
+                        double life = BreathDeck.life(9, i, t, P);
+                        double d = BreathDeck.distance(9, i, t, radius, P);
+                        boolean in = Math.abs(d - camR) <= reach;
+                        boolean kept = life >= w[0] - 1.0E-9 && life <= w[1] + 1.0E-9;
+                        if (Math.abs(Math.abs(d - camR) - reach) > 1.0E-6) assertEquals(in, kept, "cell " + i + " at " + d + " from " + camR);
+                    }
+            }
+        assertEquals(1, BreathDeck.lifeAt(P.eye(), radius, P), 1e-12);
+        assertEquals(0, BreathDeck.lifeAt(radius, radius, P), 1e-12);
+        assertEquals(0.3, BreathDeck.lifeAt(BreathDeck.radiusAt(0.3, radius, P), radius, P), 1e-9);
+    }
 }

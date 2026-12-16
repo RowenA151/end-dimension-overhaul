@@ -79,6 +79,29 @@ public final class BreathDeck {
         return radiusAt(turns - Math.floor(turns), radius, p);
     }
 
+    /** How far through its life (0 rim .. 1 eye) cell {@code index} is now: {@link #distance} before the curve, a few multiplies. */
+    public static double life(long seed, int index, double time, Params p) {
+        double turns = turns(mix(seed, index), time, p);
+        return turns - Math.floor(turns);
+    }
+
+    /**
+     * The lives {lo, hi} at which a cell is between {@code r - reach} and {@code r + reach} from the centre (the inverse of
+     * {@link #radiusAt}, which falls as life grows): a cell whose {@link #life} is outside it is out of reach, so a build
+     * can pass it over without working out where it is.
+     */
+    public static double[] lifeWindow(double r, double reach, double radius, Params p) {
+        return new double[] {lifeAt(Math.min(radius, r + reach), radius, p), lifeAt(r - reach, radius, p)};
+    }
+
+    /** The life at which a cell is {@code r} from the centre (1 at the eye or inside it, 0 at the rim or beyond). */
+    public static double lifeAt(double r, double radius, Params p) {
+        double eye = Math.min(Math.max(0, p.eye()), radius);
+        if (radius - eye < 1.0E-9 || r <= eye) return 1;
+        if (r >= radius) return 0;
+        return 1 - Math.pow((r - eye) / (radius - eye), 1 / Math.max(0.05, p.curve()));
+    }
+
     private static double turns(long id, double time, Params p) {
         double period = Math.max(20, p.cycle()) * (0.8 + 0.4 * unit(id, 1));
         return time / period + unit(id, 2);

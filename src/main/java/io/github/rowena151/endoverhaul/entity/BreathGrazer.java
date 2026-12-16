@@ -614,7 +614,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         int[] saved = tag.getIntArray("OrbRegrow");
-        for (int i = 0; i < regrow.length; i++) regrow[i] = i < saved.length ? Math.max(0, saved[i]) : 0;
+        // Clamped to the current regrow time: a timer saved under a longer config does not outlast it.
+        int most = Math.max(1, EndOverhaulConfig.grazerOrbRegrowTicks());
+        for (int i = 0; i < regrow.length; i++) regrow[i] = i < saved.length ? net.minecraft.util.Mth.clamp(saved[i], 0, most) : 0;
         syncOrbs();
         nest = tag.contains("Nest") ? BlockPos.of(tag.getLong("Nest")) : null;
     }

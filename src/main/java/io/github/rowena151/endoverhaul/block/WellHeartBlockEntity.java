@@ -264,7 +264,9 @@ public class WellHeartBlockEntity extends BlockEntity {
         if (keeper != null && !members.contains(keeper)) keeperLost(sl.getGameTime());
         int left = before - members.size();
         if (left > 0) population = Math.max(0, population - left);
-        for (int i = members.size(); i < population; i++) spawnOne(sl);
+        // Once a sweep for the nearest free spot finds none, there is no room: the rest wait for the next census.
+        for (int i = members.size(); i < population; i++)
+            if (!spawnOne(sl)) break;
         setChanged();
     }
 
@@ -283,18 +285,22 @@ public class WellHeartBlockEntity extends BlockEntity {
         quietUntil -= ticks;
     }
 
-    private void spawnOne(ServerLevel level) {
+    /** Spawns one First near the well, on a random spot or else the nearest free one; false if there was no room. */
+    private boolean spawnOne(ServerLevel level) {
         int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
         for (int tries = 0; tries < 12; tries++) {
             int x = worldPosition.getX() + level.random.nextInt(2 * r + 1) - r, z = worldPosition.getZ() + level.random.nextInt(2 * r + 1) - r;
-            if (spawnAt(level, x, z)) return;
+            if (spawnAt(level, x, z)) return true;
         }
         // Twelve random spots all taken or off the island: the nearest free one, ring by ring, so the census always
         // makes up its number when there is room for it (before, a village could stay one short until the next census).
-        for (int d = 3; d <= r; d++)
+        // The sweep reaches config first.spawnSweep blocks at most, and a census stops at the first that finds nothing.
+        int far = Math.min(r, EndOverhaulConfig.firstSpawnSweep());
+        for (int d = 3; d <= far; d++)
             for (int dx = -d; dx <= d; dx++)
                 for (int dz = -d; dz <= d; dz++)
-                    if ((Math.abs(dx) == d || Math.abs(dz) == d) && spawnAt(level, worldPosition.getX() + dx, worldPosition.getZ() + dz)) return;
+                    if ((Math.abs(dx) == d || Math.abs(dz) == d) && spawnAt(level, worldPosition.getX() + dx, worldPosition.getZ() + dz)) return true;
+        return false;
     }
 
     /** One of this village's First on the ground at column (x, z) near the well, if it fits there. */

@@ -152,10 +152,13 @@ public final class BreathSky {
         double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
         int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
         int all = BreathDeck.cells(radius, p);
+        // Near the centre every lane is in play: a cell's life alone (no curve, no cell) says whether it is in reach.
+        double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
         for (int k = lanes[0]; k <= lanes[1]; k++) {
             int i = all > 0 ? k % all : k;
+            double life = BreathDeck.life(seed, i, time, p);
+            if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
             if (fast && BreathDeck.unit(BreathDeck.mix(seed, i), 9) >= fastShare) continue; // Clouds: Fast draws fewer
-            if (Math.abs(BreathDeck.distance(seed, i, time, radius, p) - camR) > reach) continue;
             BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
             if (c.weight() <= 0.01) continue;
             double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;

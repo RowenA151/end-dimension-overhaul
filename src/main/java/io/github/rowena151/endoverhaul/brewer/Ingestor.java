@@ -132,9 +132,10 @@ public class Ingestor extends EndBrewer {
         }
         if (!held.is(SEEDS)) {
             // Playtest: anything but a seed was ignored without a word, so it seemed to accept nothing. It turns it down and says what it takes.
-            // (Not when the seed is in the other hand: that hand is tried next and feeds it.)
-            if (!level().isClientSide && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
-                    && !(hand == InteractionHand.MAIN_HAND && player.getOffhandItem().is(SEEDS))) {
+            // (Not when the seed is in the other hand: that hand is tried next and feeds it. Only the main hand turns things
+            // down, so one click is refused once: the off hand is tried after it, or after an empty main hand, which offered nothing.)
+            if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
+                    && !player.getOffhandItem().is(SEEDS)) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
                 level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
             }
