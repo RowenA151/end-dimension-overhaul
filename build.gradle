@@ -190,6 +190,12 @@ dependencies {
     // -PwithDnt: Dungeons and Taverns (a datapack in a mod jar, mod id mr_dungeons_andtaverns) in the dev runs, to check
     // its End structures stay out of our End. Pinned by Modrinth version id (v4.4.4+mod for NeoForge 1.21.1).
     if (project.hasProperty('withDnt')) localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
+    // -PwithMetalBundles: Metal Bundles (with its Puzzles Lib; Item Interactions is jar-in-jar) in the dev runs, to check
+    // the Ender Bundle's bundle recipe and that its click handling leaves the Ender Bundle alone. Data only: no API use.
+    if (project.hasProperty('withMetalBundles')) {
+        localRuntime "maven.modrinth:metal-bundles:mgj2i08c"   // v21.1.1-1.21.1-NeoForge
+        localRuntime "maven.modrinth:puzzles-lib:kmN5PWk9"     // v21.1.66, NeoForge 1.21.1
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

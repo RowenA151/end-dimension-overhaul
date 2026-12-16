@@ -527,6 +527,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Quark | Paranoia complements the Wastes, do not duplicate; check Ender Watcher's niche before finalising Enderman changes; End Blossom present by default; Quark frogs are the Froglight source |
 | Quark Oddities | Totem of Holding: no conflict now that the Tether is a normal item. Matrix Enchanting: altars and Void Enchantments go one above its ceiling |
 | Aileron | Chain Post range tuned against its flight ceiling, not vanilla's |
+| Metal Bundles | An empty Leather Bundle (or vanilla Bundle) crafts with an Echo Shard and a First fragment into the Ender Bundle, the recipe this doc first meant; filled bundles are refused so nothing inside is lost. Its click handling leaves the Ender Bundle alone |
 | Scout | Navigation overlap review; the sky and the Drifting Eye are distinct enough to coexist |
 | Supplementaries | Signposts label portal destinations; jars and pedestals may display First Liquid |
 | Death and inventory mods | No priority rules needed; recall handles loss |

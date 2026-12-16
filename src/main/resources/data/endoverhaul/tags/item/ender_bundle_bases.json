@@ -1,0 +1,6 @@
+{
+  "values": [
+    "minecraft:bundle",
+    { "id": "metalbundles:leather_bundle", "required": false }
+  ]
+}

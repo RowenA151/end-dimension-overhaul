@@ -1,6 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
+  "group": "endoverhaul:ender_bundle",
   "pattern": ["SFS", "HEH", "HHH"],
   "key": {
     "S": { "item": "minecraft:string" },
