@@ -74,8 +74,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private static final String ACTION = "action";
     private static final String MODEL = "threshold_keeper";
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_scan", "idle_chains", "idle_shift");
-    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle_guard", "idle_scan", "idle_chains", "idle_shift",
+                    "idle_keystone", "idle_vigil");
+    /**
+     * Blocks a second each gait's feet are planted at (scripts/models/threshold_keeper_anims.py: step / (stance * cycle)),
+     * so the clips play at the speed it really covers ground.
+     */
+    private static final double STRIDE_SPEED = 1.41, STALK_SPEED = 1.62, RUN_SPEED = 3.40;
+    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stride"),
             STALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stalk"),
             RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
             STANCE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "combat_stance"),
@@ -175,13 +181,22 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Base: dormant it holds the first frame of its rising (the `dormant` pose); dead, the fall. Awake with no one to
-        // fight it idles (scanning the hall, swinging its chains, shifting its weight) or walks; in a fight it holds a
+        // fight it idles (a guard's contrapposto; scanning the hall, gathering its chain, shifting its weight, looking at
+        // the keystone, sagging at its post and starting awake) or strides, its feet planted at the ground's speed; in a fight it holds a
         // crouched stance, stalks, and in the Bared Eye phase runs.
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> {
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 6, state -> {
+            state.setControllerSpeed(1F);
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+            if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, tour));
             if (syncedPhase() == DORMANT) return state.setAndContinue(DORMANT_POSE);
             boolean fighting = isAggressive();
-            if (state.isMoving()) return state.setAndContinue(!fighting ? WALK : syncedPhase() >= BARED ? RUN : STALK);
+            if (state.isMoving()) {
+                boolean run = fighting && syncedPhase() >= BARED;
+                double nominal = !fighting ? STRIDE_SPEED : run ? RUN_SPEED : STALK_SPEED;
+                state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 1.8F));
+                return state.setAndContinue(!fighting ? WALK : run ? RUN : STALK);
+            }
             return state.setAndContinue(fighting ? STANCE : IDLES.pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "vulnerable", "hurt",

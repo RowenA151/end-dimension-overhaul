@@ -730,6 +730,55 @@ public final class ClientTour {
                         if (pe.getNavigation().isDone()) pe.getNavigation().moveTo(pdx - 10.5, pdy + 1, pdz - 1.5, 0.8);
                 }));
         }
+        if (only != null && only.startsWith("anim-keeper")) {
+            // Animation pass: two awake Threshold Keepers held in each idle, four posed in the gaits and stance (named
+            // anim:<clip>), one-shots triggered on the pair, then one walking past, shot every two ticks.
+            int kx = ox - 110, ky = oy + 70, kz = oz + 60;
+            String kview = ow1 + "tp @s " + (kx + 0.5) + " " + (ky + 2.6) + " " + (kz - 6.0) + " 0 8";
+            String awake = "{NoAI:1b,PersistenceRequired:1b,Phase:1,Rotation:[%sf,0f]%s}";
+            STOPS.add(new Stop("anim-keeper-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", kview), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-keeper-idle-0", List.of("time set noon", "kill @e[type=endoverhaul:threshold_keeper]",
+                    ow1 + "fill " + (kx - 14) + " " + ky + " " + (kz - 10) + " " + (kx + 14) + " " + ky + " " + (kz + 6) + " minecraft:stone_bricks",
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx - 2.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "150", ""),
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx + 3.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "230", ""),
+                    kview), 100, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 5; n++) {
+                int k = n;
+                for (int f = 0; f < 3; f++)
+                    STOPS.add(new Stop("anim-keeper-idle-" + n + "-" + f, List.of(), f == 0 ? 60 : 40,
+                            () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            for (String a : List.of("slam", "glare", "phase_shift"))
+                for (int f = 0; f < 4; f++) {
+                    int ff = f;
+                    STOPS.add(new Stop("anim-keeper-" + a + "-" + f, List.of(), f == 0 ? 30 : 7, () -> {
+                        if (ff == 0) server.execute(() -> {
+                            for (var kp : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class,
+                                    new net.minecraft.world.phys.AABB(kx - 14, ky, kz - 10, kx + 14, ky + 6, kz + 6)))
+                                kp.triggerAnim("action", a);
+                        });
+                    }));
+                }
+            STOPS.add(new Stop("anim-keeper-clear", List.of("kill @e[type=endoverhaul:threshold_keeper]"), 100));
+            STOPS.add(new Stop("anim-keeper-gaits", List.of("kill @e[type=item]",
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx - 6.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "90", ",CustomName:'\"anim:stride\"'"),
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx - 2.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "90", ",CustomName:'\"anim:stalk\"'"),
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx + 2.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "90", ",CustomName:'\"anim:run\"'"),
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx + 6.0) + " " + (ky + 1) + " " + (kz + 0.5) + " " + String.format(awake, "150", ",CustomName:'\"anim:combat_stance\"'"),
+                    ow1 + "tp @s " + (kx + 0.5) + " " + (ky + 2.0) + " " + (kz - 8.0) + " 0 5"), 100, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+            for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-keeper-gaits-" + n, List.of(), 3));
+            STOPS.add(new Stop("anim-keeper-clear-2", List.of("kill @e[type=endoverhaul:threshold_keeper]"), 100));
+            STOPS.add(new Stop("anim-keeper-walk-go", List.of("kill @e[type=item]",
+                    ow1 + "summon endoverhaul:threshold_keeper " + (kx + 5.5) + " " + (ky + 1) + " " + (kz - 1.5) + " {PersistenceRequired:1b,Phase:1,Rotation:[90f,0f],Tags:[\"tourwalker\"]}",
+                    ow1 + "tp @s " + (kx + 0.5) + " " + (ky + 2.0) + " " + (kz - 8.0) + " 0 5"), 20));
+            for (int n = 0; n < 24; n++)
+                STOPS.add(new Stop("anim-keeper-walk-" + n, List.of(), 2, () -> server.execute(() -> {
+                    for (var kp : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class,
+                            new net.minecraft.world.phys.AABB(kx - 14, ky, kz - 10, kx + 14, ky + 6, kz + 6), x -> x.getTags().contains("tourwalker")))
+                        if (kp.getNavigation().isDone()) kp.getNavigation().moveTo(kx - 12.5, ky + 1, kz - 1.5, 0.8);
+                })));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
