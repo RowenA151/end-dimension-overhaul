@@ -221,18 +221,18 @@ public class BrewerGameTests {
             h.succeed();
         });
     }
-    /** Rowen: a Brewer fed a lot of Dragon's Breath where breath hangs grows into an Ingestor; elsewhere it refuses. */
+    /** Rowen: a Brewer fed Breath Gel where breath hangs grows into an Ingestor (T9: was Dragon's Breath); elsewhere it refuses. */
     @GameTest(template = "empty5", batch = "ingestor_grow", timeoutTicks = 100)
     public static void breathGrowsABrewerIntoAnIngestor(GameTestHelper h) {
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
         b.setNoAi(true);
         ServerPlayer p = player(h);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH, 64));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 64));
         p.interactOn(b, InteractionHand.MAIN_HAND);
         h.assertTrue(b.breathFed() == 0 && p.getMainHandItem().getCount() == 64, "a Brewer outside any domain took breath");
         EndBrewer.BREATHY_FOR_TESTS.set(true);
         try {
-            int need = EndOverhaulConfig.ingestorBreath();
+            int need = EndOverhaulConfig.ingestorGel();
             for (int i = 0; i < need - 1; i++) p.interactOn(b, InteractionHand.MAIN_HAND);
             h.assertTrue(b.isAlive() && b.breathFed() == need - 1 && b.renderScale() > 1.5F, "it did not swell with each bottle");
             p.interactOn(b, InteractionHand.MAIN_HAND);
@@ -242,7 +242,7 @@ public class BrewerGameTests {
         h.assertTrue(b.isRemoved(), "the Brewer did not grow");
         var grown = h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class, b.getBoundingBox().inflate(4));
         h.assertTrue(grown.size() == 1 && grown.get(0).isPersistenceRequired(), "no Ingestor where the Brewer stood");
-        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == EndOverhaulConfig.ingestorBreath(), "the empty bottles were not handed back");
+        h.assertTrue(p.getMainHandItem().getCount() == 64 - EndOverhaulConfig.ingestorGel(), "the gel was not used up one per feed");
         grown.get(0).discard();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
