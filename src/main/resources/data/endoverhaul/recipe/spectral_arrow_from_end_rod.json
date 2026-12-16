@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " A ",
+    "ARA",
+    " A "
+  ],
+  "key": {
+    "A": {"item": "minecraft:arrow"},
+    "R": {"item": "minecraft:end_rod"}
+  },
+  "result": {"id": "minecraft:spectral_arrow", "count": 4}
+}

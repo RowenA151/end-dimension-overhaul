@@ -31,6 +31,27 @@ import net.minecraft.world.phys.Vec3;
 public final class Wayfinder {
     private Wayfinder() {}
 
+    /** The side a Wayfinder stone's rod points to reach (dx, dz) away, by the larger axis (ties go east or west). */
+    public static net.minecraft.core.Direction pointing(int dx, int dz) {
+        return Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+    }
+
+    /** The nearest Lattice Gate to (x, z) within {@code first.wayfinderRange}, skipping any closer than {@code ignoreWithin}; null if none. Pure lattice maths. */
+    @Nullable
+    public static LatticeGates.Gate nearestGate(long seed, int x, int z, double ignoreWithin) {
+        LatticeGates.Gate best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LatticeGates.Gate g : EndLattice.gates(seed).near(x, z, EndOverhaulConfig.wayfinderRange())) {
+            double d = g.distance(x, z);
+            if (d >= ignoreWithin && d < bestD) {
+                best = g;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
     /** A player used something on a Wayfinder: PASS unless it is a Bottled Void Mote. */
     public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);

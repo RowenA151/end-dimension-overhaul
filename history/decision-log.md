@@ -1603,3 +1603,40 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Lit pixels of the on/ejecting textures are repeated on a thin full-bright overlay (NeoForge `block_light`/`sky_light` 15), so each glow colour shows in the dark. The vanilla vault cage (`template_vault`'s inner faces) is kept so a keyed vault's display item still shows through its window. Vault logic, block entities and block states are unchanged; every state (sealed/unsealed; inactive/active/unlocking/ejecting, ominous too) has its model.
 - Claude's calls: the extras stay model elements (no renderer); the Eyrie horns overhang the block by up to 4 px sideways and the Top finials stand 4 px above it, which is fine for vaults that stand alone. The Ruin Vault's info page says Void Slate and verdigris now. No config keys (art only).
 - Tour: `scripts/tour.sh vp-vaults` sets all five side by side resting, open/active and ejecting (ticks frozen so the states hold) and shoots them from 3, 10 and 25 blocks.
+
+## 2026-12-16: End rod uses
+Rowen's queued ask "add more uses for End rods". Before this, a rod was a light in structures, the Lift Pad's recipe and
+range (rods on its sides), and the light columns (three stacked rods soften falls). Calls made by Claude, all inside
+existing systems, no new item or block (`lift/EndRodUses`, config section `endRods`):
+- **Wayfinder stones.** An End Rod placed on crying obsidian over obsidian in the End, directly or with a purpur pillar
+  between (the First's Wayfinder stone as built in every village, so re-placing a village rod works too), swings to point at the nearest Lattice Gate within `first.wayfinderRange`, by the larger axis,
+  as a village's stone does; straight up if none is in reach. The action bar says which way and how far ("The rod swings
+  east: a Lattice Gate 12,400 blocks that way"), with a chime. Gates closer than `endRods.wayfinderIgnoreWithin` (96)
+  are passed over, so a stone built at a gate points on to the next one. Only on placement (no ticking; break and
+  replace to re-read). Off with `wayfinderStones`. The village pointing maths moved to `Wayfinder.pointing` and
+  `Wayfinder.nearestGate`, shared by both village builders and the rod.
+- **Mote perches.** A Void Mote looks for an End Rod within `motePerchRange` (6; a flattened box, half as tall) every
+  `motePerchCheckTicks` (100). It takes the rod's tip as its home, drifts within `motePerchRoam` (1.5) of it, does not
+  fade and does not despawn while the rod stands; breaking the rod lets it go (it then ages as before), and so does
+  setting `motePerchRange` to 0. At most
+  `motesPerRod` (3) to a rod. Swarm motes keep following their player. Released (bottled) motes perch too, which makes
+  them lasting living lights; a perched released mote does not keep a well receptive (that is counted at release).
+  Why: rods near a First well hold the motes you want to bottle (Wayfinder offerings, Mote Lights).
+- **Puffwisp roosts.** A wild Puffwisp starting a drift keeps to the nearest End Rod within `puffwispLureRange` (10)
+  sideways and `puffwispLureDepth` (20) below it (it cruises 6-18 blocks over the ground, so a rod on a deck must be
+  found from up there), looking at most every `puffwispRoostCheckTicks` (100) while it has none:
+  its drift targets stay within `puffwispRoostRadius` (3) sideways and 1.5 to `puffwispRoostHeight` (4) blocks over the
+  rod. A leashed one follows its lead as before. Why: a rod post keeps Puffwisps, and their Floating aura, over a
+  landing or a sky base without a lead each. The roost is not saved; it is found again on the next drift.
+- **Spectral arrows.** Four arrows round an End Rod make four Spectral Arrows (shaped, a plus). The End has no
+  glowstone; the rod's light makes the mark. Not a new material.
+- The vanilla End Rod gets one tooltip line saying the above in short.
+- Left out (log only): End Rods on Chain Posts (TICKETS T15's summary line). Grounding already lands players unhurt, and
+  a rod that weakened a post would undercut the domain's flight rule; breaking posts is the existing answer. Rift Gate
+  repair by rods also left out: the crack limit is deliberate.
+- Fix found on the way: a `/summon`ed Void Mote sank through the ground (the summon's NBT has no NoGravity tag, which
+  turned its gravity back on, and motes have no physics). A mote now always has no gravity.
+- Tests: `EndRodGameTests` (stone points as the lattice says and plain stone does not count; a mote perches, holds its
+  age, lets go when the rod breaks; one rod holds `motesPerRod`; a Puffwisp roosts and its drift targets stay in the
+  roost box, and lets go when the rod breaks; the spectral arrow recipe). Tour stops `endrods*` (before: the same scene
+  with `endRods` turned off).

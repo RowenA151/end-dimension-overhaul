@@ -37,9 +37,7 @@ public class LatticeGateStructure extends Structure {
                 var next = EndLattice.gates(seed).near(centre.getX(), centre.getZ(), EndOverhaulConfig.wayfinderRange()).stream()
                         .filter(o -> o.x() != g.x() || o.z() != g.z()).findFirst();
                 if (next.isPresent()) {
-                    int dx = next.get().x() - centre.getX(), dz = next.get().z() - centre.getZ();
-                    gateDir = (Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
-                            : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH)).get2DDataValue();
+                    gateDir = io.github.rowena151.endoverhaul.first.Wayfinder.pointing(next.get().x() - centre.getX(), next.get().z() - centre.getZ()).get2DDataValue();
                 }
                 b.addPiece(new FirstVillagePiece(centre, seed, sites, gateDir));
             });
