@@ -146,6 +146,7 @@
   "sky.endoverhaul.satellite": "A satellite link",
   "sky.endoverhaul.eyrie": "An Eyrie link",
   "sky.endoverhaul.lattice": "A Lattice Gate",
+  "sky.endoverhaul.lattice.home": "The way home",
   "sky.endoverhaul.sift": "A link tuned to the Sift",
   "sky.endoverhaul.tinted": "%s, %s",
   "sky.endoverhaul.tint.overworld": "set in the Overworld",

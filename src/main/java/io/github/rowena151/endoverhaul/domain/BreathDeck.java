@@ -1,0 +1,216 @@
+package io.github.rowena151.endoverhaul.domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The breath storm over a living domain as bodies of cloud, pure (no Minecraft types): the deck is a fixed number of
+ * storm cells, each a stack of chunky boxes. Every cell is seeded at the domain's rim, drifts in toward the centre on
+ * a slight spiral, grows as it goes and thins to nothing at the eye over the Eyrie, then is seeded again at the rim
+ * somewhere else. Where a cell is depends only on the world's time, so the sky is the same after a rejoin and for
+ * every player.
+ */
+public final class BreathDeck {
+    private BreathDeck() {}
+
+    /**
+     * The deck's numbers (config {@code domain.deck*}).
+     *
+     * @param spacing  blocks between storm cells in a full storm (their count is the domain's area over spacing²)
+     * @param maxCells most cells over one domain
+     * @param cycle    ticks a cell takes from the rim to the eye (each cell's own is within a fifth of it)
+     * @param curve    1 = the same speed all the way in; below 1 a cell speeds up as it nears the eye
+     * @param spiral   sideways speed as a share of the inward speed
+     * @param eye      radius of the clear eye at the centre, blocks
+     * @param eyeFade  a cell thins out over this many blocks before the eye
+     * @param rimFade  a cell gathers over this many blocks in from the rim
+     * @param calm     the storm's strength at the lowest tide (0 = clear sky, 1 = always a full storm)
+     */
+    public record Params(double spacing, int maxCells, double cycle, double curve, double spiral, double eye, double eyeFade, double rimFade, double calm) {
+        public static final Params DEFAULT = new Params(56, 80000, 24000, 0.6, 0.35, 40, 90, 110, 0.25);
+    }
+
+    /** How many storm cells hang over a domain of this radius. */
+    public static int cells(double radius, Params p) {
+        double s = Math.max(8, p.spacing());
+        return (int) Math.max(0, Math.min(p.maxCells(), Math.round(Math.PI * radius * radius / (s * s))));
+    }
+
+    /** The storm's strength (0..1) for a tide of {@code tide} (0 lowest, 1 highest): never below the calm floor. */
+    public static double strength(double tide, Params p) {
+        double c = clamp(p.calm());
+        return c + (1 - c) * clamp(tide);
+    }
+
+    /**
+     * A storm cell at one moment: where it is from the domain's centre (blocks), how far through its life (0 at the
+     * rim, 1 at the eye), how much of it is there (0..1: gathering at the rim, thinning at the eye, and fewer cells in
+     * calm air) and the seed of its shape for this trip.
+     */
+    public record Cell(double x, double z, double life, double weight, long shape) {
+        public double distance() {
+            return Math.hypot(x, z);
+        }
+    }
+
+    /**
+     * Cell {@code index} of the domain seeded {@code seed}, at world time {@code time} (ticks, fractions welcome). Each
+     * cell keeps to its own lane: it sets out from the rim at its index's share of the full turn (give or take most of a
+     * lane, a new jitter every trip), so cells near a given bearing are a run of indices ({@link #lanes}).
+     */
+    public static Cell cell(long seed, int index, double time, double radius, double strength, Params p) {
+        long id = mix(seed, index);
+        double turns = turns(id, time, p);
+        double trip = Math.floor(turns), life = turns - trip;
+        long shape = mix(id, (long) trip);
+        double r = radiusAt(life, radius, p);
+        double eye = Math.min(Math.max(0, p.eye()), radius);
+        int count = Math.max(1, cells(radius, p));
+        // A constant pitch: sideways speed is always the same share of the inward speed, which is a logarithmic spiral.
+        double angle = (index + 0.5 + 0.8 * (unit(shape, 3) - 0.5)) / count * Math.PI * 2 + p.spiral() * Math.log(Math.max(1, radius) / Math.max(1, r));
+        double weight = smooth((radius - r) / Math.max(1, p.rimFade())) * smooth((r - eye) / Math.max(1, p.eyeFade()))
+                * clamp((0.25 + 0.75 * clamp(strength) - unit(id, 4) * 0.92) / 0.08);
+        return new Cell(Math.cos(angle) * r, Math.sin(angle) * r, life, weight, shape);
+    }
+
+    /** Where cell {@code index} is from the centre now, without the rest of {@link #cell} (a cheap first check). */
+    public static double distance(long seed, int index, double time, double radius, Params p) {
+        double turns = turns(mix(seed, index), time, p);
+        return radiusAt(turns - Math.floor(turns), radius, p);
+    }
+
+    private static double turns(long id, double time, Params p) {
+        double period = Math.max(20, p.cycle()) * (0.8 + 0.4 * unit(id, 1));
+        return time / period + unit(id, 2);
+    }
+
+    /**
+     * The cells that may be within {@code reach} blocks of a point {@code r} from the centre at bearing {@code bearing}
+     * (radians, as atan2(z, x)): a run of lanes {from, to} (to may pass the count: take indices modulo it), or every
+     * cell when the point is near the centre.
+     */
+    public static int[] lanes(double r, double bearing, double reach, double radius, Params p) {
+        int count = cells(radius, p);
+        double lo = Math.max(1, r - reach), hi = Math.min(radius, r + reach);
+        if (count <= 0 || r - reach < Math.max(1, p.eye())) return new int[] {0, count - 1};
+        double half = Math.asin(Math.min(1, reach / r));
+        double s1 = p.spiral() * Math.log(Math.max(1, radius) / lo), s2 = p.spiral() * Math.log(Math.max(1, radius) / Math.max(lo, hi));
+        double from = bearing - half - Math.max(s1, s2), to = bearing + half - Math.min(s1, s2);
+        double per = count / (Math.PI * 2);
+        int a = (int) Math.floor(from * per) - 1, b = (int) Math.ceil(to * per) + 1;
+        if (b - a + 1 >= count) return new int[] {0, count - 1};
+        int start = Math.floorMod(a, count);
+        return new int[] {start, start + (b - a)};
+    }
+
+    /** Distance from the centre at {@code life} (0 rim .. 1 eye). */
+    public static double radiusAt(double life, double radius, Params p) {
+        double eye = Math.min(Math.max(0, p.eye()), radius);
+        return eye + (radius - eye) * Math.pow(1 - clamp(life), Math.max(0.05, p.curve()));
+    }
+
+    /**
+     * The deck's drift at a point (x, z from the centre), blocks a tick: inward plus the spiral's sideways share, for a
+     * cell of the mean cycle. Zero at the centre and beyond the rim.
+     */
+    public static double[] drift(double x, double z, double radius, Params p) {
+        double r = Math.hypot(x, z), eye = Math.min(Math.max(0, p.eye()), radius);
+        if (r < 1.0E-6 || r >= radius || radius - eye < 1.0E-6) return new double[] {0, 0};
+        double c = Math.max(0.05, p.curve());
+        double u = Math.max(1.0E-3, (r - eye) / (radius - eye));
+        double inward = c * (radius - eye) * Math.pow(u, (c - 1) / c) / Math.max(20, p.cycle());
+        double side = inward * p.spiral();
+        double nx = x / r, nz = z / r;
+        // Inward along -n; the angle grows as the cell comes in, which is +(-nz, nx).
+        return new double[] {-nx * inward - nz * side, -nz * inward + nx * side};
+    }
+
+    /**
+     * One box of a cell: its centre (x, z from the cell's centre), its bottom ({@code y} from the deck's height) and
+     * its size; cores are the solid body, the rest thin wisps round the edge; {@code shade} varies box to box.
+     */
+    public record Box(double x, double y, double z, double sx, double sy, double sz, boolean core, float shade) {}
+
+    /**
+     * The boxes of a cell: flat slabs for its base, lumps on them, a tower over the thickest part in a strong storm,
+     * and wisps at the fringe. {@code grow} (0..1) is how far it has gathered: a young cell is small and flat.
+     */
+    public static List<Box> shape(long seed, double grow, double strength) {
+        List<Box> out = new ArrayList<>(14);
+        double g = clamp(grow), st = clamp(strength), size = 0.5 + 0.5 * g;
+        int k = 0;
+        int slabs = 2 + (int) (unit(seed, 10) * 2);
+        for (int j = 0; j < slabs; j++, k += 8) {
+            out.add(new Box((unit(seed, 20 + k) - 0.5) * 34 * size, Math.round((unit(seed, 21 + k) - 0.5) * 4), (unit(seed, 22 + k) - 0.5) * 34 * size,
+                    even((30 + 30 * unit(seed, 23 + k)) * size), even(4 + 4 * unit(seed, 24 + k) * size), even((30 + 30 * unit(seed, 25 + k)) * size),
+                    true, (float) unit(seed, 26 + k)));
+        }
+        int lumps = (int) Math.round((3 + (int) (unit(seed, 11) * 3)) * (0.4 + 0.6 * st));
+        for (int j = 0; j < lumps; j++, k += 8) {
+            out.add(new Box((unit(seed, 20 + k) - 0.5) * 44 * size, 2 + Math.round(unit(seed, 21 + k) * 4 * size), (unit(seed, 22 + k) - 0.5) * 44 * size,
+                    even((14 + 18 * unit(seed, 23 + k)) * size), even((6 + 10 * unit(seed, 24 + k)) * size * (0.6 + 0.6 * st)), even((14 + 18 * unit(seed, 25 + k)) * size),
+                    true, (float) unit(seed, 26 + k)));
+        }
+        if (st * g > 0.4) {
+            int floors = 1 + (int) (unit(seed, 12) * 2.99 * st);
+            double tx = (unit(seed, 13) - 0.5) * 20 * size, tz = (unit(seed, 14) - 0.5) * 20 * size, y = 6 * size;
+            for (int j = 0; j < floors; j++, k += 8) {
+                double h = even((10 + 14 * unit(seed, 24 + k)) * st * (0.5 + g));
+                out.add(new Box(tx + (unit(seed, 20 + k) - 0.5) * 8, Math.round(y), tz + (unit(seed, 22 + k) - 0.5) * 8,
+                        even((22 - 5 * j + 8 * unit(seed, 23 + k)) * size), h, even((22 - 5 * j + 8 * unit(seed, 25 + k)) * size), true, (float) unit(seed, 26 + k)));
+                y += h * 0.8;
+            }
+        }
+        int wisps = 3 + (int) (unit(seed, 15) * 3);
+        for (int j = 0; j < wisps; j++, k += 8) {
+            double a = unit(seed, 20 + k) * Math.PI * 2, d = (26 + 22 * unit(seed, 21 + k)) * size;
+            out.add(new Box(Math.cos(a) * d, Math.round((unit(seed, 22 + k) - 0.5) * 6), Math.sin(a) * d,
+                    even((8 + 16 * unit(seed, 23 + k)) * size), 2, even((8 + 16 * unit(seed, 25 + k)) * size), false, (float) unit(seed, 26 + k)));
+        }
+        return out;
+    }
+
+    /**
+     * How bright a cell's inner glow is now (0..1): now and then, and only in a strong storm, a cell lights from
+     * inside in two or three quick pulses.
+     */
+    public static double flash(long seed, int index, double time, double strength, double chance) {
+        double strong = clamp((strength - 0.7) / 0.3);
+        if (strong <= 0) return 0;
+        long slot = (long) Math.floor(time / 40.0);
+        long h = mix(mix(seed, index), slot ^ 0x5F1A5EEDL);
+        if (unit(h, 1) >= chance * strong) return 0;
+        double t = time / 40.0 - slot;
+        if (t > 0.6) return 0;
+        return Math.max(0, Math.sin(t / 0.6 * Math.PI * (2 + (int) (unit(h, 2) * 2)))) * (1 - t / 0.6);
+    }
+
+    /** Sizes in whole pairs of blocks, so the bodies stay chunky. */
+    private static double even(double v) {
+        return Math.max(2, Math.round(v / 2) * 2);
+    }
+
+    private static double clamp(double v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    private static double smooth(double v) {
+        double t = clamp(v);
+        return t * t * (3 - 2 * t);
+    }
+
+    public static long mix(long a, long b) {
+        long h = a * 0x9E3779B97F4A7C15L ^ b * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        return h ^ (h >>> 29);
+    }
+
+    public static double unit(long seed, int k) {
+        long h = seed + k * 0x94D049BB133111EBL;
+        h ^= h >>> 33;
+        h *= 0xff51afd7ed558ccdL;
+        h ^= h >>> 33;
+        return (h >>> 11) * 0x1.0p-53;
+    }
+}

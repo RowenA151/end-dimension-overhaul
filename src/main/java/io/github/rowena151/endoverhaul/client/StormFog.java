@@ -12,7 +12,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The breath storm's violet fog, drawn only inside a storm the server announced ({@link BreathStormFog}) and only while
- * it hangs: it gathers and clears with the storm and thins out at its edge, so it never lingers anywhere else.
+ * it hangs: it gathers and clears with the storm and thins out at its edge, so it never lingers anywhere else. The same
+ * fog, thinner, hangs inside the cloud deck of a living domain's storm ({@link BreathSky}).
  */
 public final class StormFog {
     private StormFog() {}
@@ -52,10 +53,16 @@ public final class StormFog {
         var level = Minecraft.getInstance().level;
         var storms = BreathStormFog.clientStorms;
         // the player's own config can turn the fog off for them (kill.breathStormFog in their copy of the file)
-        if (level == null || storms.isEmpty() || level.dimension() != Level.END || !EndOverhaulConfig.breathStormFog()) return null;
+        if (level == null || level.dimension() != Level.END || !EndOverhaulConfig.breathStormFog()) return null;
         long now = level.getGameTime();
         Thick best = null;
         float bestFar = Float.MAX_VALUE;
+        // Inside the living storm's deck (BreathSky) the same violet haze closes in, so a body is never seen from within.
+        float haze = EndOverhaulConfig.deckFogDistance() > 0 ? BreathSky.haze(eye) : 0.0F;
+        if (haze > 0.001F) {
+            bestFar = StormFogCurve.blend(1024.0F, EndOverhaulConfig.deckFogDistance(), haze);
+            best = new Thick(haze, EndOverhaulConfig.deckFogDistance());
+        }
         for (BreathStormFog.ClientStorm s : storms) {
             float k = s.strength(eye.x, eye.y, eye.z, now);
             if (k <= 0.001F) continue;

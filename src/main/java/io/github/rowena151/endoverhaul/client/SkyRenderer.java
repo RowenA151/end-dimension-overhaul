@@ -26,7 +26,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /**
  * The network in the Overworld night sky (docs/06): drawn just after vanilla's sky, fading with daylight and rain like
@@ -63,10 +62,12 @@ public final class SkyRenderer {
         Lens lens = lens();
         double ex = camX * g.viewerScale(), ez = camZ * g.viewerScale();
         if (g == cachedGraph && lens.equals(cachedLens) && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
+        // The glass only adds lights (further out, low on the horizon; merges split) and hides other kinds: positions come
+        // from the same halfway distances either way, so no light ever moves when a spyglass is held or raised.
         double range = lens.amethyst ? EndOverhaulConfig.skyAmethystRange() : 1.0;
         double merge = Math.toRadians(g.mergeDegrees()) * (lens.amethyst ? EndOverhaulConfig.skyAmethystMerge() : 1.0);
         List<SkyGraph.Node> nodes = lens.kind == null ? g.nodes() : g.nodes().stream().filter(n -> n.kind() == lens.kind).toList();
-        cached = SkyMath.lights(nodes, ex, ez, g.halfway() * range, g.latticeHalfway() * range, g.horizon(), merge);
+        cached = SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon() * range, merge);
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;
@@ -107,6 +108,18 @@ public final class SkyRenderer {
         return !(camera.getEntity() instanceof LivingEntity l && (l.hasEffect(MobEffects.BLINDNESS) || l.hasEffect(MobEffects.DARKNESS)));
     }
 
+    /** Ticks the view has been through a spyglass (names fade in over the first few). */
+    private static int scopedTicks;
+
+    /**
+     * How zoomed the view is, from the projection itself (so vanilla's spyglass and any zoom mod's agree): 1 at a 70°
+     * field of view, smaller zoomed in.
+     */
+    static float zoom(Matrix4f projection) {
+        float tanHalf = 1.0F / Math.max(1.0E-4F, projection.m11());
+        return tanHalf / (float) Math.tan(Math.toRadians(35));
+    }
+
     private static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         Minecraft mc = Minecraft.getInstance();
@@ -117,10 +130,13 @@ public final class SkyRenderer {
         var cam = e.getCamera().getPosition();
         List<SkyMath.Light> lights = lights(cam.x, cam.z);
         if (lights.isEmpty()) return;
-        float scale = (float) EndOverhaulConfig.skyLightScale();
-        // Through a spyglass (and further still with a zoom mod) a light would swell to a block filling the glass: keep
-        // it a point, shrinking with the zoom (a third at vanilla's zoom, less still zoomed further).
-        if (mc.player != null && mc.player.isScoping()) scale *= Mth.clamp(mc.player.getFieldOfViewModifier() * 3.3F, 0.1F, 1.0F);
+        boolean scoped = mc.player != null && mc.player.isScoping();
+        float zoom = zoom(e.getProjectionMatrix());
+        // Through a spyglass (and further still with a zoom mod) a star would swell to a blot filling the glass: keep it
+        // nearly a point, shrinking with the zoom. Only sizes change with the zoom, never where anything is.
+        float scale = (float) EndOverhaulConfig.skyLightScale() * Mth.clamp(zoom * 3.3F, 0.1F, 1.0F);
+        SkyMath.Figure fig = EndOverhaulConfig.skyFigure();
+        float lines = (float) (scoped ? EndOverhaulConfig.skyFigureScopedLines() : EndOverhaulConfig.skyFigureLines());
         double time = mc.level.getGameTime() + partial;
         Matrix4f pose = e.getModelViewMatrix();
         RenderSystem.enableBlend();
@@ -128,40 +144,77 @@ public final class SkyRenderer {
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         for (SkyMath.Light l : lights) {
             float[] c = SkyMath.colour(l.kind(), l.tint());
-            float a = bright * c[3];
+            float a = bright * c[3] * SkyMath.nearness(l.reach(), fig);
             if (l.flicker()) {
                 // Each loose light stutters on its own phase, seeded from where it is.
                 double p = (l.seed() & 0xffff) / 65536.0 * Math.PI * 2;
                 a *= 0.35F + 0.65F * (float) Math.abs(Math.sin(time * 0.31 + p) * Math.sin(time * 0.07 + p * 3));
             }
-            float size = SkyMath.size(l.kind(), l.count(), scale);
-            // A soft halo under a bright core, so a light reads as more than a star.
-            quad(b, pose, l.dir(), size * 2.2F, c, a * 0.25F);
-            quad(b, pose, l.dir(), size, c, a);
+            boolean held = spied != null && spied.seed() == l.seed();
+            float size = SkyMath.size(l.kind(), l.count(), scale) * 0.7F;
+            float[] pale = {c[0] + (1 - c[0]) * 0.55F, c[1] + (1 - c[1]) * 0.55F, c[2] + (1 - c[2]) * 0.55F};
+            SkyMath.Star[] stars = SkyMath.figure(l, SkyMath.figureDegrees(l.kind(), l.reach(), fig), fig);
+            for (int i = 0; i < stars.length; i++) {
+                SkyMath.Star s = stars[i];
+                SkyMath.Dir d = s.dir();
+                if (s.link() >= 0) {
+                    SkyMath.Dir t = stars[s.link()].dir();
+                    SkyDraw.line(b, pose, d.x(), d.y(), d.z(), t.x(), t.y(), t.z(), 0.045F * Math.max(0.35F, zoom * 3.3F) * (held ? 1.4F : 1.0F), c,
+                            a * lines * (held ? 1.8F : 1.0F));
+                }
+                float tw = 0.8F + 0.2F * (float) Math.sin(time * 0.09 + i * 2.1 + (l.seed() & 0xff));
+                float r = size * s.size();
+                SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), r * 3.0F, c, a * 0.22F * tw, 10);
+                SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), r, i == 0 ? c : pale, a * tw, 8);
+                if (i == 0) SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), r * 0.4F, WHITE, a * 0.9F, 6);
+            }
         }
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+        if (scoped) names(e, lights, bright, zoom, fig);
     }
 
-    private static void quad(BufferBuilder b, Matrix4f pose, SkyMath.Dir d, float size, float[] c, float a) {
-        float dist = 100.0F;
-        Vector3f n = new Vector3f((float) d.x(), (float) d.y(), (float) d.z());
-        Vector3f centre = new Vector3f(n).mul(dist);
-        Vector3f up = Math.abs(n.y) > 0.99F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
-        Vector3f u = new Vector3f(up).cross(n).normalize().mul(size);
-        Vector3f v = new Vector3f(n).cross(u).normalize().mul(size);
-        float r = c[0], g = c[1], bl = c[2];
-        b.addVertex(pose, centre.x - u.x - v.x, centre.y - u.y - v.y, centre.z - u.z - v.z).setColor(r, g, bl, a);
-        b.addVertex(pose, centre.x - u.x + v.x, centre.y - u.y + v.y, centre.z - u.z + v.z).setColor(r, g, bl, a);
-        b.addVertex(pose, centre.x + u.x + v.x, centre.y + u.y + v.y, centre.z + u.z + v.z).setColor(r, g, bl, a);
-        b.addVertex(pose, centre.x + u.x - v.x, centre.y + u.y - v.y, centre.z + u.z - v.z).setColor(r, g, bl, a);
+    private static final float[] WHITE = {1.0F, 0.97F, 0.92F};
+
+    /** Through a spyglass, the constellations in view are named under their figures, fading in; the one held on most. */
+    private static void names(RenderLevelStageEvent e, List<SkyMath.Light> lights, float bright, float zoom, SkyMath.Figure fig) {
+        Minecraft mc = Minecraft.getInstance();
+        var look = mc.player.getViewVector(1.0F);
+        SkyMath.Dir view = new SkyMath.Dir(look.x, look.y, look.z);
+        double cone = Math.atan(zoom * Math.tan(Math.toRadians(35)));
+        float in = Mth.clamp(scopedTicks / 12.0F, 0.0F, 1.0F);
+        var buffers = mc.renderBuffers().bufferSource();
+        for (SkyMath.Light l : lights) {
+            double off = view.angleTo(l.dir());
+            if (off > cone) continue;
+            boolean held = spied != null && spied.seed() == l.seed();
+            float a = bright * in * (held ? 0.95F : 0.55F) * (float) Mth.clamp((cone - off) / (cone * 0.4), 0.0, 1.0);
+            float[] c = SkyMath.colour(l.kind(), l.tint());
+            int rgb = ((int) (Math.min(1, c[0] * 0.5F + 0.5F) * 255) << 16) | ((int) (Math.min(1, c[1] * 0.5F + 0.5F) * 255) << 8) | (int) (Math.min(1, c[2] * 0.5F + 0.5F) * 255);
+            double radius = SkyMath.figureDegrees(l.kind(), l.reach(), fig);
+            float height = (float) (Math.tan(cone) * SkyDraw.DIST * 0.045);
+            SkyDraw.name(e.getModelViewMatrix(), e.getCamera(), buffers, l.dir().x(), l.dir().y(), l.dir().z(), radius * 1.15 + Math.toDegrees(cone) * 0.03,
+                    name(l), height, rgb, a);
+        }
+        buffers.endBatch();
+    }
+
+    /** What a light is called: its kind, its state, how many it stands for. */
+    private static Component name(SkyMath.Light l) {
+        Component name = Component.translatable(SkyMath.nameKey(l.kind()));
+        if (l.tint() != SkyGraph.Tint.NONE) name = Component.translatable("sky.endoverhaul.tinted", name,
+                Component.translatable("sky.endoverhaul.tint." + l.tint().name().toLowerCase(java.util.Locale.ROOT)));
+        if (l.count() > 1) name = Component.translatable("sky.endoverhaul.many", name, l.count());
+        return name;
     }
 
     /** Held on a light through a spyglass for a moment, the light is named on the action bar. */
@@ -173,8 +226,10 @@ public final class SkyRenderer {
                 || !mc.level.canSeeSky(net.minecraft.core.BlockPos.containing(mc.player.getEyePosition()))) {
             spyTicks = 0;
             spied = null;
+            scopedTicks = 0;
             return;
         }
+        scopedTicks++;
         var look = mc.player.getViewVector(1.0F);
         SkyMath.Dir view = new SkyMath.Dir(look.x, look.y, look.z);
         double threshold = Math.toRadians(EndOverhaulConfig.skySpyglassDegrees());
@@ -203,13 +258,7 @@ public final class SkyRenderer {
         }
         int hold = lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks();
         if (++spyTicks == hold) {
-            SkyMath.Light l = spied;
-            String key = "sky.endoverhaul." + l.kind().name().toLowerCase(java.util.Locale.ROOT);
-            Component name = Component.translatable(key);
-            if (l.tint() != SkyGraph.Tint.NONE) name = Component.translatable("sky.endoverhaul.tinted", name,
-                    Component.translatable("sky.endoverhaul.tint." + l.tint().name().toLowerCase(java.util.Locale.ROOT)));
-            if (l.count() > 1) name = Component.translatable("sky.endoverhaul.many", name, l.count());
-            mc.gui.setOverlayMessage(name, false);
+            mc.gui.setOverlayMessage(name(spied), false);
         }
     }
 }

@@ -19,6 +19,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM;
+    private static final ModConfigSpec.BooleanValue DECK;
+    private static final ModConfigSpec.IntValue DECK_FOG_NEAR;
+    private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
+    private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -82,6 +86,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
+    private static final ModConfigSpec.IntValue SKY_FIGURE_MIN, SKY_FIGURE_MAX;
+    private static final ModConfigSpec.DoubleValue SKY_FIGURE_DEGREES, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
@@ -446,6 +452,24 @@ public final class EndOverhaulConfig {
         DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
         DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
+                .define("deck", true);
+        DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
+        DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
+        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre.").defineInRange("deckCycle", 24000, 200, 480000);
+        DECK_CURVE = b.comment("1: a cell drifts in at one speed; lower: it speeds up as it nears the centre (and the deck is evener).").defineInRange("deckCurve", 0.6, 0.1, 1.0);
+        DECK_SPIRAL = b.comment("A cell's sideways speed as a share of its inward speed (0: straight in).").defineInRange("deckSpiral", 0.35, -2.0, 2.0);
+        DECK_EYE = b.comment("Radius of the clear eye at the storm's centre, blocks.").defineInRange("deckEye", 40, 0, 1024);
+        DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the eye.").defineInRange("deckEyeFade", 90, 1, 1024);
+        DECK_RIM_FADE = b.comment("A cell gathers over this many blocks in from the rim.").defineInRange("deckRimFade", 110, 1, 1024);
+        DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.25, 0.0, 1.0);
+        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited to 1.5 times the render distance, and never under 256).").defineInRange("deckView", 640, 64, 2048);
+        DECK_FOG_NEAR = b.comment("Where the fog ends nearer than this (a grove's haze, a storm's), the storm is drawn only a little past it, blocks.").defineInRange("deckFogNear", 120, 0, 1024);
+        DECK_REBUILD = b.comment("Ticks between rebuilds of the storm's mesh (it glides in between).").defineInRange("deckRebuildTicks", 3, 1, 40);
+        DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
+        DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
+        DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.97, 0.05, 1.0);
+        DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -524,10 +548,17 @@ public final class EndOverhaulConfig {
         SKY_MERGE = b.comment("Lights closer than this many degrees merge into one.").defineInRange("mergeDegrees", 2.0, 0.0, 20.0);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, the halfway distance is this many times as far, so distant lights lift off the horizon.").defineInRange("amethystRange", 2.0, 1.0, 16.0);
-        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, lights merge within this share of the usual angle.").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
+        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
+        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, lights merge within this share of the usual angle (a merge keeps its lead's place, so the others only appear).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
+        SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
+        SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
+        SKY_FIGURE_DEGREES = b.comment("Radius of a constellation at its kind's halfway distance, degrees (an Eyrie's; others are a little smaller, a Lattice Gate's larger; nearer is larger).")
+                .defineInRange("figureDegrees", 2.4, 0.2, 20.0);
+        SKY_FIGURE_LINES = b.comment("Opacity of the lines joining a constellation's stars to the naked eye.").defineInRange("figureLines", 0.22, 0.0, 1.0);
+        SKY_FIGURE_SCOPED_LINES = b.comment("Opacity of those lines through a spyglass (the one held on is brighter still).").defineInRange("figureScopedLines", 0.4, 0.0, 1.0);
+        SKY_FIGURE_NEAR = b.comment("How much brighter a constellation overhead is than one at its halfway distance (and dimmer one far off).").defineInRange("figureNear", 0.35, 0.0, 1.0);
         b.pop();
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
@@ -1325,6 +1356,20 @@ public final class EndOverhaulConfig {
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
     public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
     public static int domeCurve() { return safe(DOME_CURVE, 48); }
+    public static boolean deck() { return safeB(DECK, true); }
+    public static io.github.rowena151.endoverhaul.domain.BreathDeck.Params deckParams() {
+        var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;
+        return new io.github.rowena151.endoverhaul.domain.BreathDeck.Params(safeD(DECK_SPACING, d.spacing()), safe(DECK_MAX_CELLS, d.maxCells()), safe(DECK_CYCLE, (int) d.cycle()),
+                safeD(DECK_CURVE, d.curve()), safeD(DECK_SPIRAL, d.spiral()), safe(DECK_EYE, (int) d.eye()), safe(DECK_EYE_FADE, (int) d.eyeFade()),
+                safe(DECK_RIM_FADE, (int) d.rimFade()), safeD(DECK_CALM, d.calm()));
+    }
+    public static int deckView() { return safe(DECK_VIEW, 640); }
+    public static int deckFogNear() { return safe(DECK_FOG_NEAR, 120); }
+    public static int deckRebuildTicks() { return safe(DECK_REBUILD, 3); }
+    public static double deckFastShare() { return safeD(DECK_FAST, 0.5); }
+    public static double deckFlashChance() { return safeD(DECK_FLASH, 0.05); }
+    public static double deckOpacity() { return safeD(DECK_OPACITY, 0.97); }
+    public static int deckFogDistance() { return safe(DECK_FOG, 96); }
     public static int dragonChargeWindup() { return safe(DRAGON_CHARGE_WINDUP, 28); }
     public static int dragonStrafeAim() { return safe(DRAGON_STRAFE_AIM, 20); }
     public static int dragonPerchMin() { return safe(DRAGON_PERCH_MIN, 6000); }
@@ -1396,6 +1441,13 @@ public final class EndOverhaulConfig {
     public static double skyAmethystMerge() { return safeD(SKY_AMETHYST_MERGE, 0.5); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
     public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
+    public static io.github.rowena151.endoverhaul.sky.SkyMath.Figure skyFigure() {
+        var d = io.github.rowena151.endoverhaul.sky.SkyMath.Figure.DEFAULT;
+        return new io.github.rowena151.endoverhaul.sky.SkyMath.Figure(safe(SKY_FIGURE_MIN, d.minStars()), safe(SKY_FIGURE_MAX, d.maxStars()),
+                safeD(SKY_FIGURE_DEGREES, d.degrees()), safeD(SKY_FIGURE_NEAR, d.near()));
+    }
+    public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
+    public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
     public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
