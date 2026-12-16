@@ -42,6 +42,12 @@ public class GoldenChorusGameTests {
         return p;
     }
 
+    /** Mock players stay in the player list otherwise, and a far-off player despawns other tests' wild mobs. */
+    private static void done(GameTestHelper h, ServerPlayer... players) {
+        for (ServerPlayer p : players) h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
     private static BlockPos spentAltar(GameTestHelper h, BlockPos rel) {
         h.setBlock(rel, ModEnchanting.VOID_ALTAR.get().defaultBlockState().setValue(VoidAltarBlock.SPENT, true));
         return h.absolutePos(rel);
@@ -88,7 +94,7 @@ public class GoldenChorusGameTests {
         sneakUse(p, altar);
         h.assertTrue(Overcharge.charged(p.getMainHandItem()) && count(p, ModOvercharge.GOLDEN_CHORUS_FRUIT.get()) == 1,
                 "a tool was not charged from levels, or took a fruit");
-        h.succeed();
+        done(h, p);
     }
 
     @GameTest(template = "empty5", batch = "golden_chorus")
@@ -115,7 +121,7 @@ public class GoldenChorusGameTests {
         h.assertTrue(Math.abs(p.getFoodData().getSaturationLevel() - want) < 0.01, "saturation " + p.getFoodData().getSaturationLevel() + ", wanted " + want);
         if (EndOverhaulConfig.overchargedFoodTicks() > 0 && "minecraft:regeneration".equals(EndOverhaulConfig.overchargedFoodEffect()))
             h.assertTrue(p.hasEffect(MobEffects.REGENERATION), "no Regeneration from the overcharged bread");
-        h.succeed();
+        done(h, p);
     }
 
     @GameTest(template = "empty5", batch = "golden_chorus")
@@ -138,7 +144,7 @@ public class GoldenChorusGameTests {
         h.assertTrue(Math.abs(p.getZ() - start.z) < 0.01, "the blink was not straight along the look");
         h.assertTrue(p.hasEffect(MobEffects.ABSORPTION) || EndOverhaulConfig.goldenAbsorptionTicks() <= 0, "no Absorption from the fruit");
         h.assertTrue(fruit.getCount() == 1, "eating did not use the fruit");
-        h.succeed();
+        done(h, p);
     }
 
     @GameTest(template = "empty5", batch = "golden_chorus")
@@ -168,6 +174,6 @@ public class GoldenChorusGameTests {
         ((VoidAltarBlockEntity) h.getLevel().getBlockEntity(plainAt)).charge(h.getLevel(), q, axe);
         int want = Charge.uses(cap, cap, EndOverhaulConfig.overchargeUses(), EndOverhaulConfig.overchargeDecayingShare());
         h.assertTrue(Overcharge.charge(axe) != null && Overcharge.charge(axe).uses() == want, "a plain spent altar did not charge at the Decaying share");
-        h.succeed();
+        done(h, p, q);
     }
 }
