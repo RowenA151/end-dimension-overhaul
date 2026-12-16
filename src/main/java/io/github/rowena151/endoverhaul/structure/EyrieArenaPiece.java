@@ -121,6 +121,9 @@ public class EyrieArenaPiece extends BuildPiece {
      * ground within {@code ground.scorchedRadius} of the perch, in rings ({@link io.github.rowena151.endoverhaul.ground.GroundMath#scorched}).
      * Only End Stone under open air turns, so the dais and anything built stay as they are.
      */
+    /** How far above the dais and how far down the scorched-ring scan looks for ground. */
+    private static final int SCORCH_SCAN_UP = 4, SCORCH_SCAN_DOWN = 64;
+
     private void scorchRings() {
         int radius = Math.min(EndOverhaulConfig.scorchedRadius(), EndOverhaulConfig.pillarRing() + 6);
         BlockState scorched = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get().defaultBlockState();
@@ -130,9 +133,9 @@ public class EyrieArenaPiece extends BuildPiece {
                 if (d <= 6 || !io.github.rowena151.endoverhaul.ground.GroundMath.scorched(d, radius, EndOverhaulConfig.scorchedRingPeriod(),
                         EndOverhaulConfig.scorchedRingShare(), io.github.rowena151.endoverhaul.ground.GroundMath.unit(seed, x, 3, z))) continue;
                 if (!inClip(x, 0, z)) continue;
-                BlockPos top = at(x, 0, z);
-                int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, top.getX(), top.getZ()) - 1;
-                BlockPos p = new BlockPos(top.getX(), y, top.getZ());
+                // Scan down for the ground: the _WG heightmaps do not see the hill this piece has just raised.
+                BlockPos.MutableBlockPos p = at(x, SCORCH_SCAN_UP, z).mutable();
+                for (int k = 0; k < SCORCH_SCAN_DOWN && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
                 if (level().getBlockState(p).is(Blocks.END_STONE) && level().getBlockState(p.above()).isAir()) level().setBlock(p, scorched, 2);
             }
     }

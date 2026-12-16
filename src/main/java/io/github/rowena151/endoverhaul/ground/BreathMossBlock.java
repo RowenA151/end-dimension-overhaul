@@ -55,6 +55,8 @@ public class BreathMossBlock extends TooltipBlock implements BonemealableBlock {
         if (random.nextDouble() >= chance * EndOverhaulConfig.mossCoralBoost()) return; // the most it could be
         if (random.nextDouble() * EndOverhaulConfig.mossCoralBoost() >= 1 && !coralNear(level, pos)) return; // no coral: the plain chance
         BlockPos q = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
+        // On its own it creeps only within a living domain; bone meal spreads it anywhere.
+        if (io.github.rowena151.endoverhaul.domain.Domains.livingAt(level, q.getX() + 0.5, q.getZ() + 0.5) == null) return;
         spreadTo(level, q);
     }
 

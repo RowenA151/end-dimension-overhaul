@@ -1127,3 +1127,9 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - `runSmokeTest` takes `-PsmokePort=N` so local smoke runs can sit side by side. The smoke test now checks that grove soil lies near the Eyrie and not outside the domain, and that Void Slate lies under the islands.
 - Claude's call: runtime checks that wanted plain End Stone now take the `end_ground` tag, so they keep working on the Grove's new soils: stabilised chorus rooting and growth, crawler tending, Domain Coral footing, the stabilised chorus feature, and where The First's colonies spawn. Chain Posts (worldgen and the replant on resummon) also stand on Breath Moss and Scorched End Stone. Without this the posts near the perch were never replanted, since the ground there is now scorched or loam.
 - The smoke check on seed 20261214 found grove soil in 580/2753/0 columns (centre, edge, outside) and Void Slate under 0/513/256 of them. Near the Eyrie the land is shelves 2 to 5 blocks thick, too thin for a slate core.
+- Review fixes:
+  - A fireball scorches only End Stone open to the air, so it never uproots chorus or coral, and it scorches nothing when mobGriefing is off.
+  - Moss creeps by itself only inside a living domain; bone meal spreads it anywhere.
+  - The First's sculk trail also takes the Grove soils.
+  - The perch's scorched rings find their ground by scanning down, since the `_WG` heightmap misses the Eyrie hill.
+- Old worlds: `breath_moss` keeps its id but is now a full block. Existing Groves will show raised moss lumps where carpets were, and blooms or sprouts rooted in End Stone pop at their next update. Claude's call: no remap or data fixer while the mod is pre-release, so playtests of T6 want a fresh End.

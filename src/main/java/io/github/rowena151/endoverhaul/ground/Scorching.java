@@ -20,17 +20,22 @@ public final class Scorching {
 
     private static void onImpact(ProjectileImpactEvent e) {
         if (!(e.getProjectile() instanceof DragonFireball ball) || !(ball.level() instanceof ServerLevel level)) return;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, ball.getOwner())) return; // mobGriefing off: no marks
         scorch(level, e.getRayTraceResult().getLocation());
     }
 
-    /** Turns the End Stone within {@code fireballScorchRadius} of {@code at} to Scorched End Stone; returns how many. */
+    /**
+     * Turns the open End Stone (air above it, so nothing rooted in it is uprooted) within {@code fireballScorchRadius} of
+     * {@code at} to Scorched End Stone; returns how many.
+     */
     public static int scorch(ServerLevel level, Vec3 at) {
         double r = EndOverhaulConfig.fireballScorchRadius();
         if (r <= 0) return 0;
         int n = 0, ri = (int) Math.ceil(r);
         BlockPos c = BlockPos.containing(at);
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-ri, -ri, -ri), c.offset(ri, ri, ri))) {
-            if (p.getCenter().distanceToSqr(at) > r * r || !level.getBlockState(p).is(Blocks.END_STONE)) continue;
+            if (p.getCenter().distanceToSqr(at) > r * r || !level.getBlockState(p).is(Blocks.END_STONE)
+                    || !level.getBlockState(p.above()).isAir()) continue;
             level.setBlockAndUpdate(p, ModGround.SCORCHED_END_STONE.get().defaultBlockState());
             n++;
         }
