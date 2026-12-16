@@ -38,7 +38,6 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -306,7 +305,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "puffwisp";
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl", "idle_twirl", "idle_stretch", "idle_sink");
     private static final RawAnimation DRIFT = Anims.loop(MODEL, "drift");
     private static final RawAnimation TETHERED = Anims.loop(MODEL, "tethered");
     private static final RawAnimation POP = Anims.hold(MODEL, "pop");
@@ -314,14 +313,25 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Resting: one of its idles. Active: on a lead it is pulled taut; moving, it leans into its way, tendrils streaming.
-        controllers.add(new AnimationController<>(this, "base", 6, state -> {
-            if (isDeadOrDying()) return state.setAndContinue(POP);
-            if (isLeashed()) return state.setAndContinue(TETHERED);
-            double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
-            return state.setAndContinue(dx * dx + dy * dy + dz * dz > 0.0004 ? DRIFT : IDLES.pick(this));
+        // Resting: one of its idles. Active: on a lead it is pulled taut; moving, it swims like a jellyfish, a stroke of
+        // the sac at a time, as fast as it goes (the drift made for ~1.5 blocks/s).
+        controllers.add(Anims.gaitController(this, "base", 6, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : 1.0F);
+            return state.setAndContinue(pose);
         }));
         controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed"));
+    }
+
+    /** Client: swimming along (on above 0.5 blocks/s, off below 0.3, so it doesn't flicker between clips). */
+    private boolean swimming;
+
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return POP;
+        if (isLeashed()) return TETHERED;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, sp = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        swimming = swimming ? sp > 0.015 : sp > 0.025;
+        return swimming ? DRIFT : IDLES.pick(this);
     }
 
     @Override
