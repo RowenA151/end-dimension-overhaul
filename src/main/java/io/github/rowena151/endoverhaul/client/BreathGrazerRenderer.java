@@ -1,11 +1,18 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.entity.GrazerOrbs;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.util.RenderUtil;
 
 /** The Breath Grazer's final model (GeckoLib, v5). */
 public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
@@ -17,6 +24,31 @@ public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
     @Override
     protected float getDeathMaxRotation(BreathGrazer grazer) {
         return 0.0F; // it sinks by its own death animation
+    }
+
+    /** The model's three orb bones, in {@link GrazerOrbs} order. */
+    private static final String[] ORB_BONES = {"sac_left", "sac_right", "sac_top"};
+
+    /**
+     * A popped orb is drawn as a shrivelled stump on the end of its tether, and swells back as it regrows. Scaled on
+     * the pose stack about the bone's pivot, not on the bone: the baked model is shared by every Grazer.
+     */
+    @Override
+    public void renderRecursively(PoseStack pose, BreathGrazer grazer, GeoBone bone, RenderType type, MultiBufferSource buffers, VertexConsumer buffer,
+            boolean isReRender, float partialTick, int light, int overlay, int colour) {
+        float scale = 1.0F;
+        for (int i = 0; i < ORB_BONES.length; i++)
+            if (ORB_BONES[i].equals(bone.getName())) scale = GrazerOrbs.scale(grazer.orbStage(i));
+        if (scale >= 1.0F) {
+            super.renderRecursively(pose, grazer, bone, type, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+            return;
+        }
+        pose.pushPose();
+        RenderUtil.translateToPivotPoint(pose, bone);
+        pose.scale(scale, scale, scale);
+        RenderUtil.translateAwayFromPivotPoint(pose, bone);
+        super.renderRecursively(pose, grazer, bone, type, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        pose.popPose();
     }
 
     public static class Model extends GeoModel<BreathGrazer> {

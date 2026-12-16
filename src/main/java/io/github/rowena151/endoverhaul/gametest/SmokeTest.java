@@ -1614,7 +1614,7 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
-        add.accept(new Check("A ridden Void Drifter crosses the void tears without the tears carrying its rider home, and Drifters spawn on the tears", () -> {
+        add.accept(new Check("A ridden Void Drifter crosses the void tears without the tears carrying its rider home (unless it takes them under), and Drifters spawn on the tears", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "drifter_rider"), false);
             var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
             var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
@@ -1665,6 +1665,16 @@ public final class SmokeTest {
                 end.getBlockState(top).entityInside(end, top, fp);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() != end);
                 require(fp.level() != end, "a dismounted player in the tears stayed in the End");
+                // Back on the Drifter, but taken under: the tears spare a rider on its back, not one below the surface.
+                fp.teleportTo(end, top.getX() + 0.5, top.getY() + 3, top.getZ() + 0.5, 0, 0);
+                fp.hasChangedDimension();
+                require(fp.level() == end && fp.startRiding(d, true), "could not remount the Drifter after coming back");
+                d.setPos(top.getX() + 0.5, top.getY() - 6, top.getZ() + 0.5);
+                fp.setPos(d.getX(), d.getY() + 1, d.getZ());
+                require(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(fp), "a rider 5 blocks under the tears is not submerged");
+                end.getBlockState(top.below(5)).entityInside(end, top.below(5), d); // the mount's touch is the one the server sees
+                server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() != end);
+                require(fp.level() != end, "a rider taken under the tears on a Drifter stayed in the End");
             } finally {
                 if (d != null) d.discard();
                 server.getPlayerList().remove(fp);

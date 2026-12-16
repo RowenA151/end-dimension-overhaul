@@ -101,6 +101,69 @@ public class DrifterGameTests {
         });
     }
 
+    /** A full charge is a launch: about leapPower up and leapForward along the heading, and nothing that falls hurts. */
+    @GameTest(template = "empty5")
+    public static void aFullChargeLaunchesARiddenDrifterInATrueLeap(GameTestHelper h) {
+        // One block of tears in a glass tray, so there is air above to leap into (the test has a ceiling).
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || z == 0 || x == 4 || z == 4;
+                h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.GLASS);
+                h.setBlock(new BlockPos(x, 1, z), wall ? net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() : ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+            }
+        VoidDrifter d = drifter(h, true, 1.5);
+        d.setNoAi(true);
+        d.noPhysics = true; // 4 blocks wide, it would sit wedged in the walls of any test template: the arc, not collisions, is tested
+        ServerPlayer p = survivor(h);
+        p.moveTo(d.position().add(0, 1, 0));
+        p.startRiding(d, true);
+        double power = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapPower(), forward = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapForward();
+        var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward);
+        h.assertTrue(arc.height() >= 12 && arc.distance() >= 30, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
+        var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4);
+        h.assertTrue(tap.height() < arc.height() / 3, "a tap leaps as high as a full charge");
+        double y0 = d.getY();
+        d.handleStartJump(100); // what the rider's client tells the server: the sound and the burst
+        d.onPlayerJump(100);
+        d.steer(Vec3.ZERO); // the rider's client drives a ridden Drifter; here by hand
+        Vec3 v = d.getDeltaMovement();
+        h.assertTrue(v.y > power - 0.1, "a full charge launched it up at only " + v.y);
+        h.assertTrue(v.z > forward * 0.9 && Math.abs(v.x) < 0.01, "a full charge launched it along its heading at only " + v);
+        h.assertTrue(d.getY() > y0 + 1.0, "the launch did not lift it: " + y0 + " to " + d.getY());
+        h.assertFalse(d.canJump(), "a Drifter in the air can leap again");
+        for (int i = 0; i < 3; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(d.fallDistance == 0 && !d.causeFallDamage(20, 1, h.getLevel().damageSources().fall()), "a leaping Drifter would take fall damage");
+        p.stopRiding();
+        d.discard();
+        h.succeed();
+    }
+
+    /** It floats like a boat: pushed under, it comes straight back up, and the tears do not spare a rider it took under. */
+    @GameTest(template = "empty5")
+    public static void aRiddenDrifterNeverStaysUnderTheTearsAndASubmergedRiderIsNotSpared(GameTestHelper h) {
+        pool(h);
+        VoidDrifter d = drifter(h, true, 1.2); // at the bottom of the pool, far under its float line
+        d.setNoAi(true);
+        d.noPhysics = true; // 4 blocks wide, it is wedged under the pool's glass rim: the float, not collisions, is tested
+        ServerPlayer p = survivor(h);
+        p.moveTo(d.position().add(0, 0.2, 0));
+        p.startRiding(d, true);
+        double surface = d.tearsSurface();
+        h.assertTrue(!Double.isNaN(surface) && surface > d.getY() + 2, "a Drifter under the tears does not find their surface: " + surface);
+        p.setPos(d.getX(), d.getY() + 0.2, d.getZ());
+        h.assertTrue(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(p), "a rider with their head under the tears does not count as submerged");
+        for (int i = 0; i < 12; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(Math.abs(d.getY() - (surface - 0.35)) < 0.3, "after 12 ticks a Drifter pushed under sits at " + d.getY() + ", the surface is " + surface);
+        // Diving is not a thing it does: no input takes it down from its float line.
+        for (int i = 0; i < 10; i++) d.steer(new Vec3(0, -1, 1));
+        h.assertTrue(d.getY() > surface - 0.7, "a steered Drifter dived to " + d.getY());
+        p.setPos(d.getX(), d.getY() + 1.2, d.getZ());
+        h.assertFalse(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(p), "a rider on a floating Drifter counts as submerged");
+        p.stopRiding();
+        d.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void aDrifterInTheTearsIsNotOverLand(GameTestHelper h) {
         pool(h);

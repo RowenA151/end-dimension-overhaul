@@ -54,6 +54,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_AMBIENT = reg("entity.breath_grazer.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_HURT = reg("entity.breath_grazer.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_DEATH = reg("entity.breath_grazer.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_POP = reg("entity.breath_grazer.pop");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_AMBIENT = reg("entity.wyrm.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_HURT = reg("entity.wyrm.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_DEATH = reg("entity.wyrm.death");
