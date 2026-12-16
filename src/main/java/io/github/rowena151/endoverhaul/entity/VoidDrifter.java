@@ -167,7 +167,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (loveTicks > 0) loveTicks--;
         if (level().isClientSide) {
             stranded = Double.isNaN(tearsSurface());
-            inAir = leaping || (!onGround() && !isInFluidType() && Math.abs(getY() - yo) > 0.12);
+            // Latched: once out of the tears and moving fast it stays in the air (through the slow top of a leap) until it
+            // is back in the tears or on the ground. (Only the rider's client knows `leaping`.)
+            if (onGround() || isInFluidType()) inAir = leaping;
+            else if (leaping || Math.abs(getY() - yo) > 0.12) inAir = true;
             falling = inAir && getY() - yo < -0.02;
             // A turn held a moment plays its curling turn clip (with hysteresis, so it doesn't flicker in and out).
             turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.35F;
