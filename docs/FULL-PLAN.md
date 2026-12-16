@@ -167,7 +167,7 @@ Crystal tempering (an item in a pillar-top cradle, raised one enchantment level 
 | Dragon Heart | One per kill. Required to resummon and not consumed by it. A spare heart placed anywhere projects a \~48-block mini-domain: breath, Grazer survival, coral, stabilised chorus, and it restores Destabilised creatures that reach it | Accepted |
 | Dragon Head | Guaranteed drop; the Enderman pacification item becomes a boss reward rather than a lucky ship find | Accepted |
 | Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each) | Built (37q) |
-| The Eyrie Vault | Under the perch; the dragon sits on its hoard. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair and one Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and Dragon Scales | Accepted |
+| The Eyrie Vault | In the vault pod at the top of the Eyrie Spire (moved from under the perch on 2026-12-16), keyed to a Dragon Scale. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair and one Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and Dragon Scales | Accepted |
 | Dragon Scales | 4–8 per kill | Accepted |
 | The breath storm | The Roost's storm and atmosphere collapse inward. For minutes the Eyrie is thick with bottleable clouds; older domains collapse harder | Accepted |
 | XP | Vanilla's pattern: a large sum for a cluster's first kill, a small one on repeats | Accepted |
@@ -180,7 +180,7 @@ When the domain clears, the registry applies one status effect, Destabilised, to
 | Creature | Grace (in-game time) | Then |
 | --- | --- | --- |
 | Breath Grazers | 5 minutes | Die |
-| Wyrms | 1 day | Fall, scattering their last membranes |
+| Wyrms | 1 day | Fall, scattering their last scales |
 | Shulkers | 7 days | Shed their shell and become Shellless; this is how a Domain City becomes a Decaying City |
 | Domain Coral | 2 days, front moving outward from the Eyrie | Bleaches |
 | Chain Posts | Immediate | Go inert and crumble |
@@ -193,6 +193,14 @@ Like a strider walking back into lava, anything still alive recovers if the doma
 Place the Dragon Heart on the perch pedestal and End Crystals on the obsidian pillars. The heart stays on the pedestal. The dragon is reborn, the domain re-enables, the storm returns, un-travelled links re-chain (links travelled in both directions never shut off), Destabilised creatures recover, and any First who colonised the former domain convert to Aberrant Endermen. A cluster whose heart lies on the pedestal is a cluster anyone can revive; a cluster whose heart someone pocketed is one person's decision. Hearts are farmable through the kill-and-resummon loop at the price of four crystals, the fight, and another round of decay per heart.
 
 The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of Ender it becomes the Draconic Compass pointing at the nearest living dragon, and held in the offhand it pulses faster as you approach one. A dragon pet is out of scope.
+
+### Built (2026-12-16, overnight build)
+
+- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; the bedrock post stays as the perch and the Heart's pedestal.
+- The nest (T13): trees cleared round the perch, Scorched End Stone terraces with a stair up to the perch, pillar shards, Scale Piles on Worn End Stone, crystal cradles (an amethyst cluster between End Rods, never a crystal that would heal the dragon). The pillars stand further out with a gap facing the Eyrie Spire. Dragon fireballs scorch End Stone.
+- The dragon at rest (T13, T13a): unprovoked it sits curled on its perch, stirs, stretches and roars at the sky now and then, gets up quietly to fly its circle or patrol and lands again. A player's hit, a crystal a player breaks, or a step onto the dais wakes it into the fight; it calms after a minute without provocation.
+- Weather (T14): a Dragon Storm wakes it to circle, and its lightning strikes the pillars; in a Hush it sleeps deep and shrugs off the first few hits.
+- The Eyrie Vault opens with a Dragon Scale once the dragon is dead, as before; opening it earns The Spire's Hoard.
 
 ## The portal network
 
@@ -229,6 +237,13 @@ A link travelled in both directions never shuts off again, whatever happens to t
 As the server unlocks portals, lights appear in the Overworld night sky: a live map of the whole network, the same for every player, from the viewer's position. Angular position is compass direction in the End; elevation is distance, with the zenith at the viewer's own Overworld position × 8 (nearby links high, distant ones toward the horizon). Portals in tuned dimensions project to End space (Overworld × 8, Nether × 64). Nodes within about 2° merge. Satellite links are small dim white, Eyrie links medium purple, Lattice Gates large amber, Sift-tuned links pink. State is colour: green tint moved to the Overworld, dim grey inside an active domain, red tint orphaned, flickering for a loose Tether. A spyglass zooms to a light and may reveal its type; the amethyst-enhanced spyglass filters by type and extends range (built, 37s).
 
 The server sends each player the raw graph and the client renders it in a custom Overworld sky layer drawn after the stars, respecting rain, moon and daylight; the graph updates about once a minute and on unlock, move or destroy events. The End sky does not show the network; inside, you navigate by the Chart.
+
+### Built (2026-12-16, overnight build)
+
+- End frames travel to their pair (T2): a satellite's arrival frame and its Threshold Ruin's frame, the Eyrie portal and its cluster's main stronghold portal room. Going through lights the pair, and you arrive standing on one of its frame blocks, facing away from the opening.
+- The Eyrie portal is a 3x3 vanilla End frame, always lit, in the forecourt of the Eyrie Spire (T13), between its pylons.
+- The Rift Gate is a single block with End-portal stars in the centre of each face (T8); world gen floats it like a crystal inside a small decorative shrine.
+- The Tether Lead (T17) keeps a leashed creature with you through a blink and past ten blocks.
 
 ## The First and the Lattice
 
@@ -327,6 +342,13 @@ The recipe is the First's ecology with no text: a domain (stabilised chorus), a 
 
 Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then a second Phantom Membrane. On drinking the player is launched to the cloud layer (at its current tide) plus 40 blocks in whatever dimension they are in, temporary phantom wings deploy (a fall-flying flag, not a fake elytra, so armour stays on), and fall damage is negated for the duration. In a domain this is the fast route above the Chain Posts' reach rather than a separate bypass; descending below the cloud layer re-enters grounding. When Ascent ends while airborne, Slow Falling applies until touchdown. Charge modifiers extend duration rather than coordinates. Wyrms shedding membrane make it self-sustaining for End settlers, and Coral Dust extends it.
 
+### Built (2026-12-16, overnight build)
+
+- Floating (T9): Awkward Potion + Breath Gel brews Floating (3:00); Redstone extends it (8:00), Glowstone makes Floating II (1:30). Floating lowers gravity by 45% a level and cancels fall damage, and it ends Levitation. A Puffwisp gives it to everything near it (T20).
+- Wyrm Scale (T9) brews Slow Falling from an Awkward Potion as Phantom Membrane does; the Potion of Ascent still takes a Phantom Membrane (a scale crafts into one).
+- Golden Chorus Fruit (T16): with one in your inventory, sneak-use a spent Void Altar while holding a potion to overcharge it once (a level up by default, or longer, `overchargeMore.potionBoost`). The boosted potion keeps its name, in gold.
+- Every End potion has a name in all four forms (bottle, splash, lingering, arrow) and its brewing steps show in JEI, REI and EMI (they are vanilla brewing mixes).
+
 ## End Cities, loot and storage
 
 ### The No-GUI rule
@@ -345,6 +367,8 @@ Diamond armour and weapons, iron and other basic materials are removed; players 
 
 A Void Enchantment is a physical item for a specific enchantment at a specific level. Right-click it on a held item and that enchantment goes one level above max; the book step is gone because vanilla anvils clamp above-max levels. An allow-list keeps it to enchantments where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing) and excludes binary ones (Mending, Silk Touch, Infinity, Channeling). Both city types hold a one-time enchanting altar on the same code path: in a Domain City the altar's rune and crystal colour say which enchantment it applies, in a Decaying City the effect is randomised from a weighted pool. One use each. The ceiling is always one above vanilla max, or one above a modded ceiling if a mod raises it, so the altar is always the top option. The repeatable source of power past max is Overcharge at a spent Void Altar; crystal tempering, the earlier answer, was cut on 2026-12-15.
 
+Void enchantments (2026-12-16, T18) are the End's own enchantments: the rare three (Voidstep, boots: a fall into the open void blinks you back to the last ground; Starsight, helmets and spyglasses: the sky's lights read by eye with their distance; Voidbane, swords and axes: extra damage to End creatures) plus Homing and Pinning. They come only as enchanted books from End vaults (the Eyrie Vault most often), never the table or a villager, and any Void Altar, spent or not, binds one onto the item in the other hand for a few levels without spending the altar. Anvils take them too.
+
 Smithing templates: End trim templates ship. The End upgrade is Anchored (built, 37r), applied with a Dragon Scale and the Anchored template on any tool, weapon or armour piece. An Anchored item cannot be lost to the End: dropped into void tears or the void it floats at the surface instead of vanishing, and it never despawns in the End. It adds no combat stats, so the kill's reward stays an object rather than a power spike.
 
 ### Ender Relay and Ender Bundle
@@ -354,6 +378,12 @@ The Ender Relay is a naturally generated structure in the Wastes and at village 
 The personal store is its own storage, apart from the ender chest. An ender chest a player places opens its usual grid with a Relay panel on the right (Rowen's 2026-12-15 call, the one deliberate exception to the no-screen rule): click a kind to take a stack to the cursor, shift-click to send it to the inventory, click with an item held to store it.
 
 The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Echo Shard and a First architectural fragment, drawing on the same personal store as out-of-domain Relays, with limited capacity and no access to a domain's communal pool. The First used similar resonant containers between their wells. Built in step 37 (crafted rabbit hide and string around the Echo Shard and fragment, since the vanilla Bundle is feature-flagged in 1.21.1; it holds up to `relay.bundleItems` (1152) items of the store).
+
+### Built (2026-12-16, overnight build)
+
+- Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Ruin vault rooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
+- The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a chest (`chests/eyrie_spire`) and the Shulker Boxes the design places on its balcony and in its rooms.
+- Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp).
 
 ## Biomes
 
@@ -370,11 +400,19 @@ Biomes follow a distance-from-domain rule rather than noise, which makes the wor
 
 Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, alive dimension, and the End's outer Wastes should be emptier, not cuter. Gravity is done with bounded field volumes saved with the generated island group, never a biome-wide rule: an entity inside the volume gets reduced or reversed gravity, outside it nothing changes. Gravity biomes stay out of domains. Within a domain the world behaves predictably; the esoteric biomes are rewards for the open void, they are the most engine-hostile item in the design, and none of them block a playable build. Some deep-Wastes biomes hold Lattice Gate portals embedded in terrain.
 
+### Built (2026-12-16, overnight build)
+
+- Ground (T6): the Chorus Grove fades from End Stone through Crusted End Stone and Pebbled Loam into Chorus Loam, with Breath Moss (the only soil for Breathblooms and Grove Sprouts) and its carpet; Void Slate lies under the islands; Scorched End Stone rings the Roost.
+- Chorus (T7): three chorus types. Unstable chorus (hot pink to near-black) grows at domain edges and through dead domains; pith trees come in two shapes per type, with Pith Joints and hanging Driftvine. Tear pools (T11) sit on flat island tops in the Grove, the Wastes, the Margin and the Shelf.
+- The Eyrie (T13): the nest is cleared and terraced in Scorched End Stone, the pillars stand further out, and the main island is an Enhanced Grove (about twice the trees, blooms and coral, more Grazers and Wyrm nests). The Eyrie Spire stands between the arrival portal and the perch.
+- Domain weather (T14), rolled per living domain and weighted by its age: Dragon Storm (the clouds spiral to the Roost, purple lightning scorches pillars and ground, the dragon wakes and circles), Ember Fall (warm motes, faster growth, Crawlers work twice as fast; likelier on the Eyrie's island), Hush (the fog lifts, sound drops away, the dragon sleeps deep; Endermen are left as vanilla has them) and Mote Swarm (night only, rivers of motes through the trees). `/endoverhaul weather` reads and forces it.
+- Creatures by zone: Vaulters (T12) in the Chorus Grove; Puffwisps (T20) over the Wastes, the Crystal Shelf and the Grove's edge; a few feral Brewers, rarely an Ingestor, in the Grove (T13a).
+
 ## Ecology
 
 The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and an ecology grew for that stability, which degrades without it. Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
 
-The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, Brewers, the First, and Chorus Crawlers living in a crafted hive.
+The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, tamed Vaulters, leashed or fed Puffwisps, Brewers, the First, and Chorus Crawlers living in a crafted hive.
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
@@ -387,13 +425,14 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Built |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it (designed 2026-12-15: and a full First steps out) | Core |
-| Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with averted eyes and Popped Chorus Fruit | Designed, not scheduled |
+| Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
+| Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Designed, not scheduled |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Designed, not scheduled |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop | Core |
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |
-| Wyrm | 3 | Wingless lesser draconic; sheds Phantom Membrane | Core |
+| Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
@@ -405,9 +444,19 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Mined under domain islands; nothing teleports within 6 blocks of it; no ore, no ingot | Designed, not scheduled |
 
-The four rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15. Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
+The three rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15 (the Vaulter, the fourth, was built on 2026-12-16). Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
 
 Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; a large Drifter is ridden like a horse (sprint, and a charged leap that throws its rider ashore when it comes down over land), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+
+### Built (2026-12-16, overnight build)
+
+- Breath Grazer (T10): cruises 10-18 blocks up and swoops onto Breathblooms and chorus flowers to graze; breeds on a Breathbloom; violet, lavender and rare rose-gold colours (more rose-gold near the Roost, mostly lavender on the Margin); each orb has its own hitbox. Its bulbs give Breath Gel (T9), never Dragon's Breath; Grazer Flank is its meat.
+- Wyrm (T10, T9): idles, rests curled in one- or two-block ground hollows, swoops; struck, it gives a one-second warning, then bites for a while. Sheds and drops Wyrm Scales and bones instead of Phantom Membrane. The Wyrm Shadow still drops membrane now and then.
+- Tear Frog and Chorus Crawler (T11): the frog is remodelled with glowing sacs and eats Endermites (experience only). Crawlers walk and climb, phasing only over gaps or when fleeing; they chew a chorus block for six seconds and weave the lowest block of their hive's plant into Stabilised Chorus over twenty seconds. Only Crawlers of a crafted hive stabilise; wild nests, now also in pith-tree trunks, only speed growth.
+- Vaulter (T12): the Looper. Hold jump to arch and charge (spine nubs light), a full charge leaps five jumps high and glides about 20 blocks; no fall damage. Drops Husk Segments (four make a Chorus Bale).
+- Every other creature (T13a) has idle variations and active states; wild Brewers turn up in the Grove.
+- Mounts (T17): the Chorus Saddle (optional by default) makes a Drifter or Vaulter handle better; the Tether Lead holds across blinks and pulls Drifters and Grazers after you; a Brewer's Cage carries a Brewer and lets you use it through the bars.
+- Puffwisp (T20): Claude's balloon mob. Floating for everything round it and Floating II for whoever holds its lead; a pulse lifts small creatures; breeds on Breath Gel.
 
 ## Lore
 
@@ -604,6 +653,14 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
 - Music: the domain theme (low strings), the Wastes piano and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and the First's margin are silent (the music timer keeps running there, so leaving doesn't start a track at once), and a domain or Wastes track plays out when you leave its zone; `sound.endMusic` off gives vanilla's End music. Replace the three files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.
+
+### Built (2026-12-16, T19)
+
+- The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each, re-pitched vanilla): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
+- Each zone has its own mood sound, the Margin, Shelf and Kelp Forest a low bed, richer additions and a few ambient particles; the Wastes stay near silent. The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
+- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
+- `scripts/t19-sounds.py` writes these into sounds.json and lang, checking every vanilla event it names.
+- The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (breeze air, a pulse, a puffer-fish pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
 
 ## The Sift
 

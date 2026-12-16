@@ -26,7 +26,13 @@ public final class ModShellless {
             () -> EntityType.Builder.of(ShelllessShulker::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.3F).clientTrackingRange(8)
                     .build("shellless_shulker"));
     public static final DeferredItem<DeferredSpawnEggItem> SHELLLESS_SPAWN_EGG = ITEMS.register("shellless_shulker_spawn_egg",
-            () -> new DeferredSpawnEggItem(SHELLLESS, 0xE8DCA8, 0x946794, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(SHELLLESS, 0xE8DCA8, 0x946794, new Item.Properties()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines,
+                        net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.shellless_shulker_spawn_egg").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
     public static final DeferredItem<Item> CRACKED_SHELL = ITEMS.register("cracked_shulker_shell", () -> new TooltipItem(new Item.Properties()));
 
     public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =

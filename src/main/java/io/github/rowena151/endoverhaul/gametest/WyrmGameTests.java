@@ -171,4 +171,16 @@ public class WyrmGameTests {
         }
         h.succeed();
     }
+
+    /** A Wyrm Shadow from its spawn egg is a shadow too: tagged, half a phantom's health, smaller (T22a). */
+    @GameTest(template = "empty5", batch = "wyrm_shadow")
+    public static void aWyrmShadowFromItsEggIsAShadow(GameTestHelper h) {
+        Phantom ph = ModWyrms.WYRM_SHADOW.get().spawn(h.getLevel(), h.absolutePos(new BlockPos(2, 3, 2)), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG);
+        h.assertTrue(ph != null, "the egg spawned nothing");
+        h.assertTrue(ph.getTags().contains(WyrmShadows.TAG), "an egg's shadow is not tagged");
+        h.assertTrue(ph.getMaxHealth() == 10.0F && ph.getHealth() == 10.0F, "an egg's shadow has " + ph.getMaxHealth() + " health, not half a phantom's");
+        h.assertTrue(ph.getScale() < 1.0F, "an egg's shadow is not smaller than a phantom");
+        ph.discard();
+        h.succeed();
+    }
 }

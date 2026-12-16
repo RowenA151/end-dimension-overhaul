@@ -63,6 +63,8 @@ public final class EyrieGameTests {
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             top = Math.max(top, BlockPos.getY(e.getKey()));
             h.assertFalse(e.getValue().is(Blocks.SPAWNER) || e.getValue().is(Blocks.TRIAL_SPAWNER), "a spawner in the Spire");
+            // T22c: no shulker boxes to carry off before the fight.
+            h.assertFalse(e.getValue().is(net.minecraft.tags.BlockTags.SHULKER_BOXES), "a shulker box in the Spire");
         }
         h.assertTrue(top >= 40 && top <= 50, "the Spire is " + top + " high, not about 45");
         for (int x = SpireBlueprint.PORTAL_DX - 1; x <= SpireBlueprint.PORTAL_DX + 3; x++)

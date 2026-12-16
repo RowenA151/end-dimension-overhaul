@@ -53,6 +53,8 @@ public class PuffwispGameTests {
         w.aura();
         var g = far.getEffect(ModMaterials.FLOATING);
         h.assertTrue(g != null && g.getAmplifier() == EndOverhaulConfig.puffwispLeashAmplifier(), "its lead holder did not get the stronger Floating");
+        var adv = h.getLevel().getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("lighter_than_air"));
+        h.assertTrue(adv != null && far.getAdvancements().getOrStartProgress(adv).isDone(), "leading a Puffwisp did not earn Lighter than Air");
         h.assertTrue(far.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.08 * 0.5,
                 "the lead holder's gravity is " + far.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY));
         w.dropLeash(true, false);

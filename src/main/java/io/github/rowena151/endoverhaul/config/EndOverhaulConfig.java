@@ -90,6 +90,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.DoubleValue SKY_VISIT_RADIUS;
+    private static final ModConfigSpec.BooleanValue SKY_RENAME_VISIT;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue SKY_FIGURE_MIN, SKY_FIGURE_MAX;
@@ -176,8 +177,8 @@ public final class EndOverhaulConfig {
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
             CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES,
-            CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, POND_MITE_XP, TEAR_POOL_DEPTH;
-    private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
+            CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, CRAWLER_STUCK_LAST, POND_MITE_XP, TEAR_POOL_DEPTH;
+    private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
@@ -356,20 +357,20 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Threshold Keeper, the satellite ruin's guardian. Times are in ticks.").push("keeper");
-        KEEPER_HEALTH = b.defineInRange("health", 120.0, 1.0, 2048.0);
-        KEEPER_ATTACK = b.defineInRange("attackDamage", 12.0, 0.0, 256.0);
-        KEEPER_ARMOR = b.defineInRange("armor", 8.0, 0.0, 30.0);
-        KEEPER_SPEED = b.defineInRange("movementSpeed", 0.22, 0.0, 2.0);
+        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
+        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
+        KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
+        KEEPER_SPEED = b.comment("Its movement speed (a zombie is 0.23).").defineInRange("movementSpeed", 0.22, 0.0, 2.0);
         KEEPER_LEASH = b.comment("How far the Keeper strays from its hall.").defineInRange("leashRadius", 10, 1, 64);
         KEEPER_PULL_MIN = b.comment("Chain pull reaches targets between pullMinRange and pullMaxRange blocks.").defineInRange("pullMinRange", 6.0, 0.0, 64.0);
-        KEEPER_PULL_MAX = b.defineInRange("pullMaxRange", 16.0, 0.0, 64.0);
-        KEEPER_PULL_COOLDOWN = b.defineInRange("pullCooldown", 100, 0, 6000);
+        KEEPER_PULL_MAX = b.comment("Farthest reach of the chain pull.").defineInRange("pullMaxRange", 16.0, 0.0, 64.0);
+        KEEPER_PULL_COOLDOWN = b.comment("Ticks between chain pulls.").defineInRange("pullCooldown", 100, 0, 6000);
         KEEPER_SWEEP_RADIUS = b.comment("Telegraphed ground sweep.").defineInRange("sweepRadius", 4.5, 0.5, 32.0);
-        KEEPER_SWEEP_DAMAGE = b.defineInRange("sweepDamage", 10.0, 0.0, 256.0);
-        KEEPER_SWEEP_WINDUP = b.defineInRange("sweepWindup", 24, 0, 600);
-        KEEPER_SWEEP_COOLDOWN = b.defineInRange("sweepCooldown", 160, 0, 6000);
+        KEEPER_SWEEP_DAMAGE = b.comment("Damage of the ground sweep.").defineInRange("sweepDamage", 10.0, 0.0, 256.0);
+        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands.").defineInRange("sweepWindup", 24, 0, 600);
+        KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
-        KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
+        KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
         KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
                 .defineInRange("bossBarRange", 24, 4, 128);
         KEEPER_AWAKEN_RANGE = b.comment("The Keeper stands dormant at its post until a player comes this close or hurts it.")
@@ -380,14 +381,14 @@ public final class EndOverhaulConfig {
         KEEPER_SHIFT_TICKS = b.comment("Invulnerable pause when it changes phase.").defineInRange("phaseShiftTicks", 20, 0, 400);
         KEEPER_PROJECTILE_MULT = b.comment("Projectiles do this share of their damage except while the Keeper is exposed.")
                 .defineInRange("projectileDamageMultiplier", 0.5, 0.0, 1.0);
-        KEEPER_SLAM_RADIUS = b.defineInRange("slamRadius", 5.0, 0.5, 32.0);
-        KEEPER_SLAM_DAMAGE = b.defineInRange("slamDamage", 9.0, 0.0, 256.0);
-        KEEPER_SLAM_WINDUP = b.defineInRange("slamWindup", 20, 0, 600);
-        KEEPER_SLAM_COOLDOWN = b.defineInRange("slamCooldown", 140, 0, 6000);
+        KEEPER_SLAM_RADIUS = b.comment("Chain Slam (phase 2): radius of the shockwave.").defineInRange("slamRadius", 5.0, 0.5, 32.0);
+        KEEPER_SLAM_DAMAGE = b.comment("Damage of the Chain Slam.").defineInRange("slamDamage", 9.0, 0.0, 256.0);
+        KEEPER_SLAM_WINDUP = b.comment("Ticks the slam is telegraphed before it lands.").defineInRange("slamWindup", 20, 0, 600);
+        KEEPER_SLAM_COOLDOWN = b.comment("Ticks between slams.").defineInRange("slamCooldown", 140, 0, 6000);
         KEEPER_GLARE_RANGE = b.comment("The Eye's Glare: a charged beam that only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
-        KEEPER_GLARE_DAMAGE = b.defineInRange("glareDamage", 8.0, 0.0, 256.0);
-        KEEPER_GLARE_WINDUP = b.defineInRange("glareWindup", 30, 0, 600);
-        KEEPER_GLARE_COOLDOWN = b.defineInRange("glareCooldown", 120, 0, 6000);
+        KEEPER_GLARE_DAMAGE = b.comment("Damage of the Glare.").defineInRange("glareDamage", 8.0, 0.0, 256.0);
+        KEEPER_GLARE_WINDUP = b.comment("Ticks the Glare charges before it fires.").defineInRange("glareWindup", 30, 0, 600);
+        KEEPER_GLARE_COOLDOWN = b.comment("Ticks between Glares.").defineInRange("glareCooldown", 120, 0, 6000);
         KEEPER_P3_SPEED = b.comment("Movement speed multiplier once the Eye is bared.").defineInRange("phase3SpeedMultiplier", 1.25, 1.0, 4.0);
         KEEPER_RESET_TICKS = b.comment("With no target in its hall for this long it walks home and heals to the top of its current phase.")
                 .defineInRange("resetTicks", 200, 20, 12000);
@@ -597,6 +598,7 @@ public final class EndOverhaulConfig {
         SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, the lights it adds past the horizon merge among themselves within this share of the usual angle (the lights seen by eye stay as they are).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
+        SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off, or visitRadius 0: anyone may name any light.").define("renameNeedsVisit", true);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
         SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
@@ -1036,9 +1038,9 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Seam Crawler (bestiary sphere 2): a light-shy crawler of the End caves that drops string, and the Crawler Sacs that hatch it").push("seamCrawler");
         CRAWLER_LIGHT = b.comment("Light level a Seam Crawler never enters (torches and Void Froglights make a cave safe).").defineInRange("lightLimit", 10, 1, 16);
-        CRAWLER_HEALTH = b.defineInRange("health", 16.0, 1.0, 1024.0);
-        CRAWLER_DAMAGE = b.defineInRange("attackDamage", 3.0, 0.0, 256.0);
-        CRAWLER_SPEED = b.defineInRange("movementSpeed", 0.3, 0.0, 2.0);
+        CRAWLER_HEALTH = b.comment("A Seam Crawler's health points.").defineInRange("health", 16.0, 1.0, 1024.0);
+        CRAWLER_DAMAGE = b.comment("Damage of its bite.").defineInRange("attackDamage", 3.0, 0.0, 256.0);
+        CRAWLER_SPEED = b.comment("Its movement speed while it moves.").defineInRange("movementSpeed", 0.3, 0.0, 2.0);
         CRAWLER_BURST = b.comment("Ticks a Seam Crawler moves in one burst before it freezes.").defineInRange("burstTicks", 16, 1, 400);
         CRAWLER_FREEZE = b.comment("Ticks it freezes between bursts (0: it never freezes).").defineInRange("freezeTicks", 10, 0, 400);
         CRAWLER_DROP_REACH = b.comment("A crawler on a wall lets go and drops onto a target this many blocks to the side of it and at least 2 below.").defineInRange("dropReach", 3.0, 0.0, 16.0);
@@ -1314,6 +1316,8 @@ public final class EndOverhaulConfig {
         CRAWLER_TEND_RANGE = b.comment("Blocks round a crafted hive within which it picks the one chorus plant it tends (the nearest).").defineInRange("tendRange", 8, 1, 32);
         CRAWLER_TELEPORT_GAP = b.comment("Crawlers walk and climb along chorus; they phase (teleport) only across a gap wider than this many blocks that they can't walk, or when fleeing.").defineInRange("teleportGap", 3.0, 0.0, 32.0);
         CRAWLER_STUCK_TICKS = b.comment("Ticks a walking Crawler may make no headway before it phases instead (if the gap allows).").defineInRange("stuckTicks", 60, 1, 1200);
+        CRAWLER_STUCK_RISE = b.comment("Blocks above its feet a spot must stand for a Crawler stuck within teleportGap of it to phase up there (a sheer rise, a hanging nest); a gap that narrow on the level or below it never phases over.").defineInRange("stuckRise", 1.2, 0.5, 16.0);
+        CRAWLER_STUCK_LAST = b.comment("Ticks a Crawler may make no headway at all before it phases anyway, even over a gap no wider than teleportGap (a last resort, so a spot it can never walk to does not hold it for good).").defineInRange("stuckLastResortTicks", 400, 1, 72000);
         CRAWLER_TRUNK_NEST = b.comment("Chance a generated pith tree's trunk holds a Chorus Nest in a hollow (world gen).").defineInRange("trunkNestChance", 0.3, 0.0, 1.0);
         CRAWLER_UNTENDED_DAYS = b.comment("Days after a Crawler last fed in a chunk that a Stabilised Chorus flower there still grows stabilised without a domain.").defineInRange("untendedDays", 3, 0, 1000);
         CRAWLER_FILL_LEVELS = b.comment("Deposits that fill a hive (the hive's look changes at its top level, 5).").defineInRange("fillLevels", 5, 1, 5);
@@ -1423,6 +1427,9 @@ public final class EndOverhaulConfig {
         VAULTER_CHAIN = b.comment("Share of a full charge it starts with when it lands with jump still held (chained leaps).").defineInRange("chainCharge", 0.5, 0.0, 1.0);
         VAULTER_WILD_LEAP = b.comment("Chance a tick that a wild Vaulter on open ground charges a leap of its own (only toward a landing it can reach).").defineInRange("wildLeapChance", 0.004, 0.0, 1.0);
         VAULTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Vaulter in the air.").defineInRange("dismountSlowFallTicks", 80, 0, 1200);
+        VAULTER_DRIFT_FORWARD = b.comment("Forward speed of a leap taken inside a Drift field, as a multiple of a normal one; with the field's low gravity a leap then carries about twice as far (docs/19).").defineInRange("driftLeapForward", 1.4, 0.1, 8.0);
+        VAULTER_RETURN = b.comment("Ticks after a tamed Vaulter falls into the void (or the void tears) before it comes back, without its rider, to the last ground it stood on (docs/19); 0: it is lost like any mob.").defineInRange("returnTicks", 1200, 0, 72000);
+        VAULTER_TEARS_LOST = b.comment("Ticks a tamed Vaulter can flounder in the void tears before it counts as fallen and makes for its last ground.").defineInRange("tearsLostTicks", 60, 1, 72000);
         b.pop();
         b.comment("Mounts and handling (T17): the Chorus Saddle, how the Void Drifter and the Vaulter turn, and riders' falls.").push("mounts");
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
@@ -1439,6 +1446,7 @@ public final class EndOverhaulConfig {
         TETHER_BREAK = b.comment("Blocks from its holder past which a Tether Lead snaps anyway (a holder who teleported further, or a creature with nowhere to land).").defineInRange("breakDistance", 64.0, 10.0, 1024.0);
         TETHER_RADIUS = b.comment("Blocks round the holder searched for a spot for a blinking creature to land on.").defineInRange("blinkRadius", 3, 1, 8);
         TETHER_TRIES = b.comment("Spots tried round the holder before a blink gives up for this tick.").defineInRange("blinkTries", 16, 1, 128);
+        TETHER_WATER_RADIUS = b.comment("Blocks round the holder searched for water or the tears for a tethered creature that lives in them (a Void Drifter, a fish); with none in reach it stays where it is, held, rather than blink onto land and dry out.").defineInRange("waterSearchRadius", 8, 1, 24);
         b.pop();
         b.comment("Domain weather (T14): each living domain has its own weather, rolled by the server and weighted by the domain's age (young: since the world began or its resummon). Dragon Storm, Ember Fall, Hush, and the night's Mote Swarm.").push("weather");
         WX_ON = b.comment("Whether domains have weather at all.").define("enabled", true);
@@ -1847,6 +1855,7 @@ public final class EndOverhaulConfig {
     public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
     public static double skyVisitRadius() { return safeD(SKY_VISIT_RADIUS, 32.0); }
+    public static boolean skyRenameNeedsVisit() { return safeB(SKY_RENAME_VISIT, true); }
     public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 2.0); }
     public static double skyAmethystMerge() { return safeD(SKY_AMETHYST_MERGE, 0.5); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
@@ -2487,6 +2496,8 @@ public final class EndOverhaulConfig {
     public static int crawlerWeaveTicks() { return safe(CRAWLER_WEAVE_TICKS, 400); }
     public static int crawlerTendRange() { return safe(CRAWLER_TEND_RANGE, 8); }
     public static double crawlerTeleportGap() { return safeD(CRAWLER_TELEPORT_GAP, 3.0); }
+    public static double crawlerStuckRise() { return safeD(CRAWLER_STUCK_RISE, 1.2); }
+    public static int crawlerStuckLastResortTicks() { return Math.max(crawlerStuckTicks(), safe(CRAWLER_STUCK_LAST, 400)); }
     public static int crawlerStuckTicks() { return safe(CRAWLER_STUCK_TICKS, 60); }
     public static double crawlerTrunkNestChance() { return safeD(CRAWLER_TRUNK_NEST, 0.3); }
     public static int pondEndermiteXp() { return safe(POND_MITE_XP, 3); }
@@ -2561,8 +2572,8 @@ public final class EndOverhaulConfig {
     public static double groveIngestorChance() { return safeD(GB_INGESTOR, 0.02); }
 
     private static final ModConfigSpec.DoubleValue VAULTER_HEALTH, VAULTER_SPEED, VAULTER_TAME, VAULTER_STARE_RANGE, VAULTER_STARE_CONE, VAULTER_FACE_CONE,
-            VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP;
-    private static final ModConfigSpec.IntValue VAULTER_INTERVAL, VAULTER_RANGE, VAULTER_CAP, VAULTER_HERD_MIN, VAULTER_HERD_MAX, VAULTER_CHARGE, VAULTER_DISMOUNT_FALL, VAULTER_SPOOK;
+            VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP, VAULTER_DRIFT_FORWARD;
+    private static final ModConfigSpec.IntValue VAULTER_INTERVAL, VAULTER_RANGE, VAULTER_CAP, VAULTER_HERD_MIN, VAULTER_HERD_MAX, VAULTER_CHARGE, VAULTER_DISMOUNT_FALL, VAULTER_SPOOK, VAULTER_RETURN, VAULTER_TEARS_LOST;
 
     public static double vaulterHealth() { return safeD(VAULTER_HEALTH, 30.0); }
     public static double vaulterSpeed() { return safeD(VAULTER_SPEED, 0.2); }
@@ -2584,6 +2595,9 @@ public final class EndOverhaulConfig {
     public static double vaulterChainCharge() { return safeD(VAULTER_CHAIN, 0.5); }
     public static double vaulterWildLeapChance() { return safeD(VAULTER_WILD_LEAP, 0.004); }
     public static int vaulterDismountSlowFall() { return safe(VAULTER_DISMOUNT_FALL, 80); }
+    public static double vaulterDriftLeapForward() { return safeD(VAULTER_DRIFT_FORWARD, 1.4); }
+    public static int vaulterReturnTicks() { return safe(VAULTER_RETURN, 1200); }
+    public static int vaulterTearsLostTicks() { return safe(VAULTER_TEARS_LOST, 60); }
 
     private static final ModConfigSpec.BooleanValue WX_ON;
     private static final ModConfigSpec.IntValue WX_CHECK, WX_STORM_MIN, WX_STORM_MAX, WX_STORM_COOL, WX_EMBER_MIN, WX_EMBER_MAX, WX_EMBER_COOL, WX_HUSH_MIN, WX_HUSH_MAX,
@@ -2641,7 +2655,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue MOUNT_SADDLE_REQUIRED;
     private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
             TETHER_FOLLOW, TETHER_BREAK;
-    private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES;
+    private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES, TETHER_WATER_RADIUS;
 
     public static boolean saddleRequired() { return safeB(MOUNT_SADDLE_REQUIRED, false); }
     public static double saddleSpeedMultiplier() { return safeD(MOUNT_SADDLE_SPEED, 1.15); }
@@ -2655,6 +2669,7 @@ public final class EndOverhaulConfig {
     public static double tetherBreakDistance() { return Math.max(tetherFollowDistance(), safeD(TETHER_BREAK, 64.0)); }
     public static int tetherBlinkRadius() { return safe(TETHER_RADIUS, 3); }
     public static int tetherBlinkTries() { return safe(TETHER_TRIES, 16); }
+    public static int tetherWaterSearchRadius() { return safe(TETHER_WATER_RADIUS, 8); }
 
     /** What overcharging a potion with a Golden Chorus Fruit does (T16). */
     public enum PotionBoost { AMPLIFIER, DURATION }

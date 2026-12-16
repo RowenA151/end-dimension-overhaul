@@ -263,7 +263,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     /**
      * Walks and climbs toward {@code to}. It phases only when the way is a gap wider than {@code crawler.teleportGap}:
      * no path reaches the spot (or it has made no headway for {@code crawler.stuckTicks}) and the spot is further off
-     * than the gap. Public for tests.
+     * than the gap; stuck below a sheer rise (more than {@code crawler.stuckRise} up) it phases too. Public for tests.
      */
     public void moveToward(ServerLevel level, Vec3 to) {
         BlockPos goal = BlockPos.containing(to);
@@ -281,10 +281,16 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
             stuckTicks = 0;
             lastGoalDist = d;
         } else stuckTicks++;
-        // A gap: no way on foot to a spot further off than teleportGap, or no headway at all for stuckTicks (a drop or
-        // a sheer rise it can't climb, such as a nest hanging in the air).
+        // A gap: no way on foot to a spot further off than teleportGap, or no headway at all for stuckTicks across a
+        // gap that wide or up a sheer rise it can't climb (a nest hanging in the air). Stuck at a gap of teleportGap or
+        // less on the level or below, it does not phase (T22c): it keeps trying on foot.
         boolean stuck = stuckTicks >= EndOverhaulConfig.crawlerStuckTicks();
-        if (hopCooldown <= 0 && (stuck || !walkable && d > EndOverhaulConfig.crawlerTeleportGap())) {
+        boolean far = d > EndOverhaulConfig.crawlerTeleportGap();
+        boolean rise = to.y - getY() > EndOverhaulConfig.crawlerStuckRise();
+        // A last resort, long after: stuck for stuckLastResortTicks it phases even over a narrow gap, so a spot it can
+        // never walk to does not hold it for good.
+        boolean hopeless = stuckTicks >= EndOverhaulConfig.crawlerStuckLastResortTicks();
+        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || !walkable && far)) {
             if (hopTo(level, to)) return;
             hopCooldown = 10;
         }

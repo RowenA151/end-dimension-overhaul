@@ -51,6 +51,15 @@ public class WyrmShadow extends Phantom implements GeoEntity {
     }
 
     /** A shadow is the End's only phantom: its slayer gets the phantom's lines in Monster Hunter and Monsters Hunted. */
+    /** However it spawns (a spawn egg too), it is a Wyrm's shadow: tagged, smaller, half the health and bite (T22a). */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType type, @javax.annotation.Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, type, data);
+        WyrmShadows.shade(this);
+        return out;
+    }
+
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {

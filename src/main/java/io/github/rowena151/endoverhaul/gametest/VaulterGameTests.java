@@ -90,6 +90,8 @@ public class VaulterGameTests {
         for (int i = 0; i < 60 && !v.isTame(); i++) p.interactOn(v, InteractionHand.MAIN_HAND);
         h.assertTrue(p.getMainHandItem().getCount() < 64, "it took no berry from behind");
         h.assertTrue(v.isTame() && v.isOwnedBy(p), "60 Driftberries fed from behind did not tame it (tameChance " + EndOverhaulConfig.vaulterTameChance() + ")");
+        var rider = h.getLevel().getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("a_patient_rider"));
+        h.assertTrue(rider != null && p.getAdvancements().getOrStartProgress(rider).isDone(), "taming a Vaulter did not earn A Patient Rider");
         h.succeed();
     }
 
@@ -195,6 +197,75 @@ public class VaulterGameTests {
             h.assertTrue(v.phase() == Vaulter.RISING, "letting go did not leap (phase " + v.phase() + ")");
             p.stopRiding();
             v.discard();
+            h.succeed();
+        });
+    }
+
+    /** T22c (docs/19): inside a Drift field a leap goes out faster, so with the field's low gravity it carries about twice as far. */
+    @GameTest(template = "empty5", timeoutTicks = 40)
+    public static void aLeapInADriftFieldGoesOutFaster(GameTestHelper h) {
+        floor(h);
+        Vaulter plain = vaulter(h, 1.0, true), drift = vaulter(h, 1.0, true);
+        var g = drift.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
+        g.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(io.github.rowena151.endoverhaul.shelf.DriftFields.MODIFIER,
+                EndOverhaulConfig.shelfGravity() - 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        h.assertTrue(drift.inDriftField() && !plain.inDriftField(), "the field's gravity is not seen");
+        plain.leap(1.0);
+        drift.leap(1.0);
+        double a = plain.getDeltaMovement().horizontalDistance(), b = drift.getDeltaMovement().horizontalDistance();
+        h.assertTrue(Math.abs(b - a * EndOverhaulConfig.vaulterDriftLeapForward()) < 1.0E-3, "a leap in a field went out at " + b + ", a plain one at " + a);
+        // With the field's gravity, the leap carries about twice as far as on plain ground.
+        double up = VaulterLeap.up(1.0, EndOverhaulConfig.vaulterLeapMultiple());
+        double far = flatDistance(up, b, EndOverhaulConfig.shelfGravity()), near = flatDistance(up, a, 1.0);
+        h.assertTrue(far > near * 1.7 && far < near * 2.6, "a field leap carries " + far + " blocks, a plain one " + near);
+        plain.discard();
+        drift.discard();
+        h.succeed();
+    }
+
+    /** A leap's distance over level ground at {@code gravity} times normal (the Vaulter's own drag and glide). */
+    private static double flatDistance(double up, double forward, double gravity) {
+        double y = 0, x = 0;
+        for (int t = 0; t < 4000; t++) {
+            if (up < 0 && y + up <= 0) break;
+            y += up;
+            x += forward;
+            up = VaulterLeap.glide((up - VaulterLeap.GRAVITY * gravity) * VaulterLeap.VERTICAL_DRAG, EndOverhaulConfig.vaulterGlideFallSpeed());
+            forward *= EndOverhaulConfig.vaulterAirDrag();
+        }
+        return x;
+    }
+
+    /** T22c (docs/19): a tamed Vaulter that falls into the void comes back, without its rider, to the last ground it stood on. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aTamedVaulterThatFallsIntoTheVoidComesBackToItsLastGround(GameTestHelper h) {
+        floor(h);
+        Vaulter v = vaulter(h, 1.0, false);
+        v.setTame(true, false);
+        v.setOrderedToSit(true);
+        Vaulter wild = vaulter(h, 1.0, true);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 1, 2.5));
+        h.runAfterDelay(25, () -> {
+            BlockPos ground = v.blockPosition();
+            p.startRiding(v, true);
+            // Thrown off over the void and falling out of the world.
+            Vec3 drop = h.absoluteVec(new Vec3(2.5, -40, 2.5));
+            v.teleportTo(drop.x, drop.y, drop.z);
+            h.assertFalse(v.hurt(v.damageSources().fellOutOfWorld(), 4.0F), "the void hurt a tamed Vaulter");
+            int left = v.returningTicks();
+            h.assertTrue(left == EndOverhaulConfig.vaulterReturnTicks(), "it is not on its way back: " + left);
+            h.assertTrue(p.getVehicle() == null, "its rider went with it");
+            h.assertTrue(v.isInvisible() && v.blockPosition().equals(ground), "it is not away on its last ground: " + v.blockPosition() + " vs " + ground);
+            h.assertTrue(v.mobInteract(p, InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "it can be used while away");
+            for (int i = 0; i < left; i++) v.tick();
+            h.assertTrue(v.returningTicks() == 0 && !v.isInvisible() && !v.isNoAi() && v.blockPosition().equals(ground), "it did not come back: " + v.blockPosition());
+            // A wild one is not kept.
+            float before = wild.getHealth();
+            wild.invulnerableTime = 0;
+            h.assertTrue(wild.hurt(wild.damageSources().fellOutOfWorld(), 4.0F) && wild.getHealth() < before && wild.returningTicks() == 0, "the void spared a wild Vaulter");
+            v.discard();
+            wild.discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
     }
