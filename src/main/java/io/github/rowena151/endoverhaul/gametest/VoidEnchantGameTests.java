@@ -145,6 +145,13 @@ public class VoidEnchantGameTests {
         p.teleportTo(stand.getX() + 6.5, floor, stand.getZ() + 0.5);
         p.setDeltaMovement(0, -1.5, 0);
         h.assertTrue(!RareVoidEnchants.voidstep(p), "Voidstep blinked again inside its rest");
+        // With no ground known, it lifts the wearer over the floor with Slow Falling, and rests only that long.
+        RareVoidEnchants.forget(p.getUUID());
+        p.teleportTo(stand.getX() + 6.5, floor, stand.getZ() + 0.5);
+        h.assertTrue(RareVoidEnchants.voidstep(p), "Voidstep did not lift a wearer with no ground to go back to");
+        int lifted = h.getLevel().getMinBuildHeight() + EndOverhaulConfig.voidstepLift();
+        h.assertTrue(Math.abs(p.getY() - lifted) < 0.01 && p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING),
+                "lifted to " + p.getY() + " (want " + lifted + ") or no Slow Falling");
         // Plain boots do nothing.
         RareVoidEnchants.forget(p.getUUID());
         p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
@@ -167,12 +174,12 @@ public class VoidEnchantGameTests {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.enchant(ench(h, RareVoidEnchants.VOIDBANE), 3);
         p.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        float manHp = man.getHealth(), pigHp = pig.getHealth();
-        man.hurt(p.damageSources().playerAttack(p), 4.0F);
-        pig.hurt(p.damageSources().playerAttack(p), 4.0F);
-        float want = 4.0F + (float) (EndOverhaulConfig.voidbaneDamagePerLevel() * 3);
-        h.assertTrue(Math.abs(manHp - man.getHealth() - want) < 0.01F, "the Enderman lost " + (manHp - man.getHealth()) + ", not " + want);
-        h.assertTrue(Math.abs(pigHp - pig.getHealth() - 4.0F) < 0.01F, "the pig took Voidbane's extra damage");
+        // The bonus is the enchantment's own damage effect, as Smite's is (so the attack's charge scales it).
+        var src = p.damageSources().playerAttack(p);
+        float onMan = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(h.getLevel(), sword, man, src, 4.0F);
+        float onPig = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(h.getLevel(), sword, pig, src, 4.0F);
+        h.assertTrue(Math.abs(onMan - 11.5F) < 0.01F, "Voidbane III on an Enderman: " + onMan + ", not 11.5");
+        h.assertTrue(Math.abs(onPig - 4.0F) < 0.01F, "the pig took Voidbane's extra damage");
         man.discard();
         pig.discard();
         h.getLevel().getServer().getPlayerList().remove(p);

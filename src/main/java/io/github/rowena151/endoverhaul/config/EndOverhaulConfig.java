@@ -231,7 +231,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
-    private static final ModConfigSpec.DoubleValue VE_BANE_DAMAGE, VE_SIGHT_DEGREES, VE_SIGHT_CONE;
+    private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -652,10 +652,9 @@ public final class EndOverhaulConfig {
         VE_STEP_BELOW = b.comment("Voidstep: blocks below the world's floor a falling wearer drops before the blink (the void hurts from 64 below).").defineInRange("voidstepBelow", 8, 0, 60);
         VE_STEP_COOLDOWN = b.comment("Voidstep: ticks before the boots can blink again.").defineInRange("voidstepCooldownTicks", 3600, 20, 72000);
         VE_STEP_RANGE = b.comment("Voidstep: the most blocks away the last ground stood on may be for the blink to go back to it.").defineInRange("voidstepRange", 64, 0, 512);
-        VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, blocks the wearer blinks straight up instead.").defineInRange("voidstepLift", 24, 0, 256);
+        VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
         VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
         VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
-        VE_BANE_DAMAGE = b.comment("Voidbane: extra melee damage per level against End creatures (#endoverhaul:sensitive_to_voidbane). Smite is 2.5.").defineInRange("voidbaneDamagePerLevel", 2.5, 0.0, 20.0);
         VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
         VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
         VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
@@ -1615,10 +1614,9 @@ public final class EndOverhaulConfig {
     public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
     public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
     public static int voidstepRange() { return safe(VE_STEP_RANGE, 64); }
-    public static int voidstepLift() { return safe(VE_STEP_LIFT, 24); }
+    public static int voidstepLift() { return safe(VE_STEP_LIFT, 48); }
     public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
     public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
-    public static double voidbaneDamagePerLevel() { return safeD(VE_BANE_DAMAGE, 2.5); }
     public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
     public static double starsightDegrees() { return safeD(VE_SIGHT_DEGREES, 3.0); }
     public static double starsightConeDegrees() { return safeD(VE_SIGHT_CONE, 12.0); }

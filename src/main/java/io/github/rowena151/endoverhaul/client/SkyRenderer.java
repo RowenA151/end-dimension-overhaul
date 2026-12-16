@@ -315,9 +315,10 @@ public final class SkyRenderer {
         if (++spyTicks == hold) {
             // Read: its name is known from now on (and with a named Name Tag in the other hand, the server renames it).
             long id = spied.id();
-            if (!SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
+            // Only a raised spyglass scans (and renames, with a Name Tag): a Starsight glance only reads.
+            if (scoping && !SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
             var conn = mc.getConnection();
-            if (conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE))
+            if (scoping && conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE))
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id));
             if (sight) {
                 // Starsight: the distance too, in End blocks from where the viewer stands in the End's frame.

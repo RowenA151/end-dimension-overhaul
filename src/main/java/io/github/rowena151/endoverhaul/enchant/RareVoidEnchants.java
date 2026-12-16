@@ -28,8 +28,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -37,14 +37,16 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * The rare Void enchantments (T18), loot-only (End vaults), bound at a Void Altar ({@link VoidBinding}):
  * <ul>
- * <li><b>Voidstep</b> (boots): a wearer falling {@code voidstepBelow} blocks under the world's floor blinks back to the
- * last ground they stood on (within {@code voidstepRange}), or else straight up {@code voidstepLift} with Slow Falling.
- * Then the boots rest for {@code voidstepCooldownTicks} and lose {@code voidstepDurability}. Void tears still take
+ * <li><b>Voidstep</b> (boots): a wearer {@code voidstepBelow} blocks under the world's floor blinks back to the last
+ * ground they stood on (within {@code voidstepRange}, with room to stand), then the boots rest for
+ * {@code voidstepCooldownTicks}. With no such ground it lifts them to {@code voidstepLift} above the floor with Slow
+ * Falling and rests only as long as that lasts, so it can catch them again. Each blink costs {@code voidstepDurability}. Void tears still take
  * you to the Overworld: that fall is the End's design, and Voidstep only answers the open void below it.</li>
  * <li><b>Starsight</b> (helmet, spyglass): sky lights are read by eye, name and distance, without a spyglass scan
  * (client side, {@code client/SkyRenderer}).</li>
- * <li><b>Voidbane</b> (swords, axes; I to III): {@code voidbaneDamagePerLevel} more melee damage against End creatures,
- * a Smite for the End, exclusive with Sharpness. Dragons are left out.</li>
+ * <li><b>Voidbane</b> (swords, axes; I to III): 2.5 more melee damage per level against End creatures
+ * ({@code #endoverhaul:sensitive_to_voidbane}), a Smite for the End, exclusive with Sharpness; dragons are left out. All
+ * data: a {@code minecraft:damage} effect in its JSON, as Smite's is, so it scales with the attack's charge.</li>
  * </ul>
  */
 public final class RareVoidEnchants {
@@ -64,7 +66,6 @@ public final class RareVoidEnchants {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(RareVoidEnchants::tick);
-        NeoForge.EVENT_BUS.addListener(RareVoidEnchants::bane);
         NeoForge.EVENT_BUS.addListener(RareVoidEnchants::tooltip);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             GROUND.remove(e.getEntity().getUUID());
@@ -86,14 +87,14 @@ public final class RareVoidEnchants {
                 GROUND.put(p.getUUID(), new Ground(level.dimension(), below.above()));
             return false;
         }
-        if (p.getY() >= level.getMinBuildHeight() - EndOverhaulConfig.voidstepBelow() || p.getDeltaMovement().y >= 0 || p.getAbilities().flying)
+        // No motion test: a passenger's server-side motion reads zero, and nothing this deep gets out on its own.
+        if (p.getY() >= level.getMinBuildHeight() - EndOverhaulConfig.voidstepBelow() || p.getAbilities().flying || p.isFallFlying())
             return false;
         ItemStack boots = p.getItemBySlot(EquipmentSlot.FEET);
         if (EndEnchants.level(level, VOIDSTEP, boots) <= 0) return false;
         long now = level.getGameTime();
         Long ready = READY.get(p.getUUID());
         if (ready != null && now < ready) return false;
-        READY.put(p.getUUID(), now + EndOverhaulConfig.voidstepCooldownTicks());
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.1);
         if (p.isPassenger()) p.stopRiding();
@@ -101,13 +102,19 @@ public final class RareVoidEnchants {
         int range = EndOverhaulConfig.voidstepRange();
         boolean back = g != null && g.dim() == level.dimension()
                 && Math.hypot(g.pos().getX() + 0.5 - p.getX(), g.pos().getZ() + 0.5 - p.getZ()) <= range
-                && level.getBlockState(g.pos().below()).isFaceSturdy(level, g.pos().below(), net.minecraft.core.Direction.UP);
+                && level.getBlockState(g.pos().below()).isFaceSturdy(level, g.pos().below(), net.minecraft.core.Direction.UP)
+                && level.noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(g.pos())));
         p.setDeltaMovement(0, 0, 0);
-        if (back) p.teleportTo(g.pos().getX() + 0.5, g.pos().getY(), g.pos().getZ() + 0.5);
-        else {
-            p.teleportTo(p.getX(), p.getY() + EndOverhaulConfig.voidstepLift(), p.getZ());
+        if (back) {
+            p.teleportTo(g.pos().getX() + 0.5, g.pos().getY(), g.pos().getZ() + 0.5);
+            READY.put(p.getUUID(), now + EndOverhaulConfig.voidstepCooldownTicks());
+        } else {
+            // Up to a fixed height over the floor, not a step up: Slow Falling then gives time to pearl or build out,
+            // and the boots rest only that long, so a second fall is caught too (each blink still wears them).
+            p.teleportTo(p.getX(), Math.min(level.getMaxBuildHeight() - 2, level.getMinBuildHeight() + EndOverhaulConfig.voidstepLift()), p.getZ());
             int slow = EndOverhaulConfig.voidstepSlowFallTicks();
             if (slow > 0) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, slow, 0, false, true, true));
+            READY.put(p.getUUID(), now + Math.max(20, slow));
         }
         p.resetFallDistance();
         p.hurtMarked = true;
@@ -123,16 +130,6 @@ public final class RareVoidEnchants {
     public static void forget(UUID player) {
         GROUND.remove(player);
         READY.remove(player);
-    }
-
-    private static void bane(LivingIncomingDamageEvent e) {
-        var src = e.getSource();
-        // A melee blow: the attacker's own hit with the weapon it holds.
-        if (!(src.getEntity() instanceof LivingEntity a) || src.getDirectEntity() != a || !e.getEntity().getType().is(VOIDBANE_TARGETS)) return;
-        ItemStack weapon = src.getWeaponItem();
-        if (weapon == null || weapon.isEmpty()) return;
-        int lvl = EndEnchants.level(a.level(), VOIDBANE, weapon);
-        if (lvl > 0) e.setAmount(e.getAmount() + (float) (EndOverhaulConfig.voidbaneDamagePerLevel() * lvl));
     }
 
     /** A Void enchantment's book says, in one line, where it goes. */

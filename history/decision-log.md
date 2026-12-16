@@ -1435,16 +1435,22 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   the new three are `#endoverhaul:void_rare`.
 - The rare three (Claude's call, data-driven enchantment JSON, behaviour in `enchant/RareVoidEnchants`):
   - **Voidstep** (boots, I): falling `voidstepBelow` (8) blocks under the world's floor, the wearer blinks back to the
-    last solid ground they stood on (within `voidstepRange` 64, same dimension), else straight up `voidstepLift` (24) with
-    Slow Falling (`voidstepSlowFallTicks` 300). Rest `voidstepCooldownTicks` (3600, 3 min), `voidstepDurability` (20) wear.
+    last solid ground they stood on (within `voidstepRange` 64, same dimension, room to stand), then rests
+    `voidstepCooldownTicks` (3600, 3 min). With no such ground it lifts them to `voidstepLift` (48) above the world's floor
+    with Slow Falling (`voidstepSlowFallTicks` 300) and rests only that long, so it can catch them again. Each blink
+    costs `voidstepDurability` (20). No falling-motion test (a passenger's server motion reads zero); not while flying
+    or gliding.
     Void tears still carry you to the Overworld (that fall is the design); Voidstep only answers the open void.
   - **Starsight** (helmets, spyglasses, I): the Overworld sky's lights read by eye. Lights within
     `starsightConeDegrees` (12) of the look are named under their figures, even unscanned ones ("without scanning");
     holding the look `starsightTicks` (10) within `starsightDegrees` (3) puts name and distance (End blocks) on the
-    action bar and counts as a scan. On a spyglass: the same read, faster, with the distance.
-  - **Voidbane** (swords, axes, I-III): +`voidbaneDamagePerLevel` (2.5, Smite's) melee damage against
+    action bar. A glance never counts as a scan (so a Name Tag in hand can't rename lights by a look); a raised spyglass
+    still scans. On a spyglass: the same read, faster, with the distance.
+  - **Voidbane** (swords, axes, I-III): +2.5 per level (Smite's) melee damage against
     `#endoverhaul:sensitive_to_voidbane` (Endermen, Endermites, shulkers, Aberrants, Peeled, Seam Crawlers, Shellless,
-    Tear Cubes, Wyrms, Ingestors; never dragons). Exclusive with Sharpness/Smite/Bane.
+    Tear Cubes, Wyrms, Ingestors; never dragons). Exclusive with Sharpness/Smite/Bane. A `minecraft:damage` effect in its
+    JSON, as Smite's is, so it scales with the attack's charge and never lands on Thorns; its number lives in the datapack,
+    not the config (the one exception, for correct vanilla scaling).
   - Dropped from the suggested set: Tidebound (an item lost to the void comes back), because the Anchored upgrade
     already does exactly that, and Homing covers drops. Voidbane took its place.
 - Loot only: none of the five is in the enchanting-table, tradeable, random-loot or mob/trade-equipment tags (game test).
@@ -1461,3 +1467,7 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   JSON has one). No Jade line (nothing new to look at). Config section `voidEnchantments`.
 - Tests: VoidEnchantGameTests (no table/villager tags; altar binding from the off hand on a rune altar, refusals,
   levels; Voidstep back to ground and its rest; Voidbane on an Enderman vs a pig; Eyrie Vault rolls give rare books).
+- Code review (high): six findings, all fixed: Starsight glances could rename lights with a Name Tag in hand (now no
+  scan without a spyglass); Voidbane ignored attack charge and hit on Thorns (now data-driven); Voidstep's upward lift
+  could not save anyone (now a fixed height with a short rest), passengers were never caught (motion test dropped), and
+  a blink back could land inside a block (room checked).
