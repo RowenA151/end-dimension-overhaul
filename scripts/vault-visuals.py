@@ -534,8 +534,8 @@ def posts():
 
 
 def chains():
-    return [box('chain', (0, 4, -0.75), (16, 7, -0.75), {'north': face('#chain', (0, 0, 16, 3)), 'south': face('#chain', (0, 0, 16, 3))}),
-            box('chain', (0, 10, -0.75), (16, 13, -0.75), {'north': face('#chain', (0, 0, 16, 3)), 'south': face('#chain', (0, 0, 16, 3))})]
+    return [box('chain', (0, 4, -0.75), (16, 7, -0.75), {'north': face('#chain', (0, 0, 3, 16), rot=90), 'south': face('#chain', (0, 0, 3, 16), rot=90)}),
+            box('chain', (0, 10, -0.75), (16, 13, -0.75), {'north': face('#chain', (0, 0, 3, 16), rot=90), 'south': face('#chain', (0, 0, 3, 16), rot=90)})]
 
 
 def crown():

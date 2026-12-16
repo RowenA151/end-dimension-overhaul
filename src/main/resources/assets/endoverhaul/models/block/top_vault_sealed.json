@@ -781,19 +781,21 @@
           "uv": [
             0,
             0,
-            16,
-            3
+            3,
+            16
           ],
-          "texture": "#chain"
+          "texture": "#chain",
+          "rotation": 90
         },
         "south": {
           "uv": [
             0,
             0,
-            16,
-            3
+            3,
+            16
           ],
-          "texture": "#chain"
+          "texture": "#chain",
+          "rotation": 90
         }
       }
     },
@@ -814,19 +816,21 @@
           "uv": [
             0,
             0,
-            16,
-            3
+            3,
+            16
           ],
-          "texture": "#chain"
+          "texture": "#chain",
+          "rotation": 90
         },
         "south": {
           "uv": [
             0,
             0,
-            16,
-            3
+            3,
+            16
           ],
-          "texture": "#chain"
+          "texture": "#chain",
+          "rotation": 90
         }
       }
     }
