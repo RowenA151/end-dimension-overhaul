@@ -119,40 +119,7 @@ def lith():
 
 
 # ------------------------------------------------------------------ End Brewer and Ingestor
-def brewer():
-    m = "end_brewer"
-    idle, walk = base_of(m, "idle"), base_of(m, "walk")
-    clips = {}
-    L = 8.0
-    # Look: its bulb of a head lifts and turns, one way, the other.
-    e = env(L, 0.2, 0.25)
-    clips["idle_look"] = over(idle, L, {
-        "head": {"rotation": add(lambda t: [-10 * e(t), 40 * math.sin(TAU * t / L) * e(t), 0])},
-        "neck": {"rotation": add(lambda t: [-6 * e(t), 10 * math.sin(TAU * t / L) * e(t), 0])}})
-    # Stir: it dips an arm into its own bowl and stirs, the liquid swirling after it.
-    e = env(L, 0.2, 0.25)
-    st = lambda t: math.sin(TAU * t / 1.6)
-    clips["idle_stir"] = over(idle, L, {
-        "arm_right": {"rotation": add(lambda t: [-20 * e(t) + 10 * st(t) * e(t), 0, -40 * e(t) + 8 * math.cos(TAU * t / 1.6) * e(t)])},
-        "liquid": {"rotation": add(lambda t: [0, 180 * (1 - math.cos(math.pi * t / L)), 0])},
-        "head": {"rotation": add(lambda t: [20 * e(t), 0, 0])},
-        "body": {"rotation": add(lambda t: [0, 0, -3 * e(t)])}})
-    # Bubble: it burbles: a rush of bubbles and a little hop of its feet.
-    e = env(L, 0.15, 0.4, start=2.0, end=5.0)
-    mods = {"body": {"position": add(lambda t: [0, 0.4 * e(t) * abs(sn(0.6, t)), 0])},
-            "liquid": {"scale": mul(lambda t: [1, 1 + 0.08 * e(t), 1])},
-            "head": {"rotation": add(lambda t: [-8 * e(t), 0, 4 * e(t) * sn(0.6, t)])}}
-    for k in range(1, 5):
-        mods["bubble_%d" % k] = {"scale": mul(lambda t: [1 + 0.5 * e(t)] * 3)}
-    clips["idle_bubble"] = over(idle, L, mods)
-    # Flee: a feral one running: the walk twice as fast, tipped forward, arms flung back.
-    L = 0.6
-    clips["flee"] = over(walk, L, {
-        "body": {"rotation": add(lambda t: [10, 0, 0])},
-        "arm_right": {"rotation": add(lambda t: [30, 0, 20])},
-        "arm_left": {"rotation": add(lambda t: [30, 0, -20])},
-        "head": {"rotation": add(lambda t: [-10, 0, 0])}}, rate=2.0)
-    return m, clips
+# End Brewer: scripts/models/end_brewer_anims.py
 
 
 def ingestor():
@@ -337,7 +304,7 @@ def dragon():
 
 
 def main():
-    for gen in (shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (shellless, lith, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
