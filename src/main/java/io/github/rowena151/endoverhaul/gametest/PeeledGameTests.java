@@ -57,6 +57,7 @@ public class PeeledGameTests {
     public static void aLeashedPeeledStepsIntoAVillageWellAndFillsIt(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         heart.settle(h.getLevel());
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         heart.count(h.getLevel());
         h.assertTrue(!heart.first(h.getLevel()).isEmpty(), "the test well has no First");
         h.assertTrue(heart.drain(h.getLevel()) && !heart.full(), "could not empty the well first");

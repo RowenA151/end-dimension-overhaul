@@ -137,6 +137,8 @@ public final class SmokeTest {
                             int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
                             int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                             if (top < 8) continue;
+                            // Just past a big domain's edge can lie inside its neighbour's (seed 1): outside means outside every domain.
+                            if (ring == 2 && io.github.rowena151.endoverhaul.lattice.EndZones.pastEdge(l, wx / (double) e, wz / (double) e) <= 0) continue;
                             land[ring]++;
                             if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
                             for (int y = top; y > top - 3; y--) {
