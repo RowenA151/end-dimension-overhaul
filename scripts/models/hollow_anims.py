@@ -35,7 +35,7 @@ def hang(t, L, loose=0.0, tight=0.0):
     p = {}
     P = L / 2  # the body's slow wave: two in a loop
     bob = wave(t, P)
-    pos(p, "root", 0, 0.9 * bob * k, 0)
+    pos(p, "root", 0, 3.0 - 1.5 * tight + 0.9 * bob * k, 0)
     for b, a, lag in (("pelvis", 2.0, 0.0), ("torso", 2.5, 0.5), ("chest", 2.5, 1.0), ("neck", 2.0, 1.5), ("head", 3.0, 2.0)):
         rot(p, b, a * wave(t, P, -lag) * k, 0, 1.6 * wave(t, L, -lag + 0.7) * k)
     rot(p, "head", 10 * k + 2 * loop_noise(t, L, 2), 6 * loop_noise(t, L, 3) * k, 0)
@@ -52,7 +52,7 @@ def hang(t, L, loose=0.0, tight=0.0):
     rot(p, "tabard_front", 6 * wave(t, P, -1.2) * k, 0, 3 * wave(t, L, -1.0) * k)
     rot(p, "tabard_back", 8 * wave(t, P, -1.4) * k, 0, 3 * wave(t, L, -1.2) * k)
     # the halo turns slowly and tilts; its shards drift apart and back
-    rot(p, "halo", 8 * wave(t, L, 0.4) * k, 360 * t / L, 4 * wave(t, P) * k)
+    rot(p, "halo", 8 * wave(t, L, 0.4) * k, 35 * wave(t, L), 4 * wave(t, P) * k)
     for i, h in enumerate(HALOS):
         pos(p, h, 0.5 * wave(t, P, i * 1.6) * (1 + loose), 0.6 * wave(t, P, i * 1.6 + 1) * (1 + 2 * loose), 0)
     flakes(p, t, L, spread=1 + 1.5 * loose - 0.6 * tight)
@@ -70,7 +70,7 @@ def flakes(p, t, L, spread=1.0):
         r = (1.2 + 0.4 * (i % 4)) * spread
         a = TAU * n * t / L + i * 2.1
         pos(p, f, r * math.cos(a), (0.8 + 0.3 * (i % 3)) * spread * math.sin(a * 0.5 + i) if n % 2 == 0 else 0.9 * spread * wave(t, L, i), r * math.sin(a))
-        rot(p, f, 360 * n * t / L * (1 if i % 2 else -1), 360 * t / L * (2 if i % 3 else 1), 0)
+        rot(p, f, 50 * wave(t, L / n, i) * (1 if i % 2 else -1), 70 * wave(t, L, 2 * i), 0)
 
 
 def part(p, t, L, w):
@@ -109,10 +109,14 @@ def drift(t):
     return hang(t, DL)
 
 
-def over_drift(extra, L=18.0, a=0.18, r=0.22):
+def over_drift(extra, a=0.18, r=0.22):
+    """A variation, played once inside one idle slot (Anims.idles; the 10 s default): 9 s, with its motion written on
+    an 18 s timeline run at double speed."""
+    L = DL
+
     def f(t):
         e = window(t, 0, a * L, (1 - r) * L, L)
-        return merge(hang(t, DL), extra(t, e, L))
+        return merge(hang(t, DL), extra(2 * t, e, 2 * L))
     return f
 
 
@@ -189,11 +193,11 @@ def remember(t, e, L):
 
 
 def turn_about(t, e, L):
-    """A slow turn about in the air, the body leading and the limbs swinging after it; one full turn."""
+    """A slow turn about in the air to look the other way, the body leading and the limbs swinging after it, and back."""
     p = {}
-    turn = sst(1.5, 16.5, t)
-    rot(p, "root", 0, 360 * turn, 0)
-    spin = math.sin(math.pi * clamp01((t - 1.5) / 15.0))  # the speed of the turn, 0..1..0
+    turn = window(t, 1.5, 8.0, 10.0, 16.5)
+    rot(p, "root", 0, 110 * turn, 0)
+    spin = math.sin(math.pi * clamp01((t - 1.5) / 6.5)) - math.sin(math.pi * clamp01((t - 10.0) / 6.5))  # turning speed
     for side, s in SIDES:
         rot(p, "upper_arm_" + side, 0, 0, s * 14 * spin)
         rot(p, "forearm_" + side, 0, 0, s * 8 * spin)
@@ -224,7 +228,7 @@ def restore(t):
     sh = settle(t, 1.0, 1, 4, 3)
     rot(p, "chest", 3 * sh, 0, 2 * sh)
     rot(p, "head", -10 * arrive(t, 1.2, 1.8, 0.2) * (1 - sst(2.2, 2.6, t)), 0, 0)
-    rot(p, "halo", 0, 360 * sst(0.3, 2.4, t), 0)
+    rot(p, "halo", 0, 70 * window(t, 0.3, 1.2, 1.6, 2.5), 0)
     for side, s in SIDES:
         rot(p, "upper_arm_" + side, -10 * window(t, 0.2, 0.6, 1.0, 1.6), 0, s * 10 * window(t, 0.2, 0.6, 1.0, 1.6))
     return p
@@ -258,8 +262,8 @@ def fade_away(t):
 
 def hurt(t):
     """Struck: it flinches back and comes apart at the joints for an instant, the flakes bursting out; then it drifts
-    back together with a wobble."""
-    p = {}
+    back together with a wobble. Over the drift (it replaces the base pose on every bone it keys)."""
+    p = hang(t, DL)
     j = math.exp(-((t - 0.06) / 0.07) ** 2)
     rot(p, "torso", -10 * j + 3 * settle(t, 0.15, 1, 2, 5), 0, 0)
     rot(p, "head", 12 * math.exp(-((t - 0.04) / 0.04) ** 2) - 10 * math.exp(-((t - 0.14) / 0.07) ** 2), 0, 0)
@@ -293,11 +297,11 @@ def death(t):
 def main():
     c = {}
     c["drift"] = clip(DL, drift)
-    c["drift_reach"] = clip(18.0, over_drift(reach))
-    c["drift_look"] = clip(18.0, over_drift(look_back))
-    c["drift_curl"] = clip(18.0, over_drift(curl))
-    c["drift_remember"] = clip(18.0, over_drift(remember))
-    c["drift_turn"] = clip(18.0, over_drift(turn_about))
+    c["drift_reach"] = clip(DL, over_drift(reach))
+    c["drift_look"] = clip(DL, over_drift(look_back))
+    c["drift_curl"] = clip(DL, over_drift(curl))
+    c["drift_remember"] = clip(DL, over_drift(remember))
+    c["drift_turn"] = clip(DL, over_drift(turn_about))
     c["drift_loose"] = clip(DL, loose)
     c["steady"] = clip(8.0, steady)
     c["restore"] = clip(2.6, restore, loop=False, fps=24)

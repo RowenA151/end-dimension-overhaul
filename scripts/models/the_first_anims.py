@@ -166,7 +166,7 @@ def consider_extra(t, e):
 def halo_extra(t, e):
     """It tips its head back to watch its halo turn, which quickens and tilts."""
     p = {}
-    rot(p, "halo", 8 * e * wave(t, IL / 2), 360 * sst(0.5, 7.5, t), 0)
+    rot(p, "halo", 8 * e * wave(t, IL / 2), 70 * e * wave(t, IL), 0)
     rot(p, "head", -16 * e, 0, 10 * e * wave(t, IL / 2))
     rot(p, "neck", -6 * e, 0, 0)
     rot(p, "chest", -2 * e, 0, 0)
@@ -582,7 +582,7 @@ def walk_pose(t, k):
         rot(st, "foot_" + side, -k["bent"], 0, 0)
         rot(st, "upper_arm_" + side, -k["reach_arms"], 0, 0)
         rot(st, "hand_" + side, -k["reach_arms"] * 0.3, 0, 0)
-    rot(st, "halo", 0, 360 * k.get("halo_spin", 0) * t / 2.6, 0)
+    rot(st, "halo", 0, 40 * k.get("halo_spin", 0) * wave(t, 2.6), 0)
     for i, h in enumerate(HALOS):
         pos(st, h, 0, 0.35 * wave(t, 1.3, i * 1.4), 0)
     return merge(p, st, breath(t, 1.3, 0.6))
@@ -641,7 +641,7 @@ def offering(t):
     rot(p, "head", 8 * gather - 8 * opn + 16 * bow, 0, 0)
     rot(p, "torso", 6 * bow, 0, 0)
     lift = sst(0.9, 1.8, t) * (1 - sst(2.6, 3.4, t))
-    rot(p, "halo", 0, 360 * sst(0.9, 3.0, t), 0)
+    rot(p, "halo", 0, 90 * window(t, 0.9, 1.8, 2.4, 3.3), 0)
     for i, h in enumerate(HALOS):
         pos(p, h, 0, 1.6 * lift, 0)
     return p
