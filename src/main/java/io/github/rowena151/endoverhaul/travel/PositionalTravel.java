@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
@@ -37,25 +38,37 @@ public final class PositionalTravel {
         return from.dimension() == Level.END ? Level.OVERWORLD : Level.END;
     }
 
-    /** The transition for an End frame (vanilla stronghold portal or a Threshold frame) at {@code pos}. */
+    /**
+     * The transition for an End frame (vanilla stronghold portal or a Threshold frame) at {@code pos}. A player goes to
+     * the frame's pair on the other side (a Threshold Ruin's frame and its satellite's arrival frame; a stronghold's
+     * portal and its cluster's Eyrie portal), lights it whatever Eyes it holds, and stands on one of its frame blocks.
+     */
     public static DimensionTransition frame(ServerLevel from, Entity entity, BlockPos pos) {
         ServerLevel to = from.getServer().getLevel(frameTarget(from));
         if (to == null) return null;
+        boolean pair = entity instanceof ServerPlayer && EndOverhaulConfig.lightPairs();
         if (from.dimension() == Level.OVERWORLD && to.dimension() == Level.END) {
             // A frame always belongs to one lattice point: a Threshold frame to its satellite, a stronghold's portal to
             // its cluster's Eyrie. Land there, however far the portal room sits from the stronghold's center.
             ClusterLattice l = EndLattice.get(to.getServer());
             int e = l.settings().endScale();
             boolean threshold = from.getBlockState(pos).getBlock() instanceof io.github.rowena151.endoverhaul.block.ThresholdPortalBlock;
-            int x, z;
+            int x, z, fx, fz;
             if (threshold) {
                 Satellite s = l.nearestSatellite(pos.getX(), pos.getZ());
-                x = s.x() * e;
-                z = s.z() * e;
+                x = fx = s.x() * e;
+                z = fz = s.z() * e;
             } else {
                 Cluster c = l.nearestCluster(pos.getX(), pos.getZ());
                 x = c.centerX() * e;
                 z = c.centerZ() * e;
+                int[] corner = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(c, e);
+                fx = corner[0];
+                fz = corner[1];
+            }
+            if (pair) {
+                DimensionTransition onFrame = arriveOnPair(to, PortalFrame.find(to, fx, fz, EndOverhaulConfig.pairSearch(), null), new BlockPos(x, 0, z), entity);
+                if (onFrame != null) return onFrame;
             }
             BlockPos land = landing(to, x, z);
             return new DimensionTransition(to, Vec3.atBottomCenterOf(land), Vec3.ZERO, Direction.WEST.toYRot(), entity.getXRot(),
@@ -63,16 +76,71 @@ public final class PositionalTravel {
         }
         DimensionTransition t = to(from, to, entity, entity.position(), 1.0, true).orElse(null);
         if (t != null && entity instanceof ServerPlayer && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
-            // Back through a frame: come out beside the Overworld frame it pairs with (a Threshold Ruin's, deep
-            // underground), not on the surface above it. Players only: the search loads chunks, and items or mobs
-            // dropping through would repeat it every time.
+            // Back through a frame: come out on the Overworld frame it pairs with (a Threshold Ruin's, deep underground;
+            // the stronghold's portal room), not on the surface above it. Players only: the search loads chunks, and
+            // items or mobs dropping through would repeat it every time.
             BlockPos at = BlockPos.containing(t.pos());
+            if (pair) {
+                DimensionTransition onFrame = arriveOnPair(to, overworldPair(from, to, pos, at), at, entity);
+                if (onFrame != null) return onFrame;
+            }
             BlockPos beside = besideFrame(to, at.getX(), at.getZ(), EndOverhaulConfig.frameReturnSearch());
             if (beside != null)
                 return new DimensionTransition(to, Vec3.atBottomCenterOf(beside), Vec3.ZERO, t.yRot(), t.xRot(),
                         DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
         }
         return t;
+    }
+
+    /** Lights {@code f} and stands the traveller on one of its frame blocks (nearest {@code prefer}); null if it can't. */
+    private static DimensionTransition arriveOnPair(ServerLevel to, PortalFrame f, BlockPos prefer, Entity entity) {
+        if (f == null) return null;
+        BlockPos on = f.standOn(to, prefer);
+        if (on == null) return null;
+        f.light(to);
+        return new DimensionTransition(to, PortalFrame.feet(on), Vec3.ZERO, f.side(on).toYRot(), entity.getXRot(),
+                DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+    }
+
+    /**
+     * The Overworld frame paired with the End frame at {@code pos}: a satellite's arrival frame pairs with its Threshold
+     * Ruin's frame (on the satellite point), an Eyrie portal with its stronghold's portal room; any other frame with the
+     * frame nearest its mapped point {@code mapped}. Null if there is none to find.
+     */
+    public static PortalFrame overworldPair(ServerLevel end, ServerLevel ow, BlockPos pos, BlockPos mapped) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        int e = l.settings().endScale();
+        Cluster c = l.nearestCluster(pos.getX() / (double) e, pos.getZ() / (double) e);
+        Satellite s = l.nearestSatellite(pos.getX() / (double) e, pos.getZ() / (double) e);
+        int[] eyrie = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(c, e);
+        long reach = (long) EndOverhaulConfig.pairReach() * EndOverhaulConfig.pairReach();
+        long dE = sq(eyrie[0] - pos.getX()) + sq(eyrie[1] - pos.getZ()), dS = sq(s.x() * e - pos.getX()) + sq(s.z() * e - pos.getZ());
+        int search = EndOverhaulConfig.frameReturnSearch();
+        if (dS <= reach && dS <= dE) {
+            PortalFrame f = PortalFrame.find(ow, s.x(), s.z(), search, null);
+            if (f != null) return f;
+        } else if (dE <= reach) {
+            BoundingBox room = strongholdPortalRoom(ow, c);
+            if (room != null) {
+                var mid = room.getCenter();
+                int r = Math.max(room.getXSpan(), room.getZSpan()) / 2 + 1;
+                PortalFrame f = PortalFrame.find(ow, mid.getX(), mid.getZ(), r, room);
+                if (f != null) return f;
+            }
+        }
+        return search > 0 ? PortalFrame.find(ow, mapped.getX(), mapped.getZ(), search, null) : null;
+    }
+
+    /** The portal room of cluster {@code c}'s main stronghold (its start is in the cluster centre's chunk), or null. */
+    public static BoundingBox strongholdPortalRoom(ServerLevel ow, Cluster c) {
+        var stronghold = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
+        if (stronghold == null) return null;
+        var start = ow.getChunk(c.centerX() >> 4, c.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
+        if (start == null || !start.isValid()) return null;
+        for (var piece : start.getPieces())
+            if (piece instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom) return piece.getBoundingBox();
+        return null;
     }
 
     /**
@@ -212,7 +280,7 @@ public final class PositionalTravel {
         if (top <= Math.max(level.getMinBuildHeight(), 0)) return null;
         BlockState ground = c.getBlockState(new BlockPos(x, top, z));
         if (!ground.isSolid() || !ground.getFluidState().isEmpty()) return null;
-        // Never into a lit exit portal (an Eyrie's bowl): the arrival would bounce straight back out.
+        // Never into a lit portal: the arrival would bounce straight back out.
         if (c.getBlockState(new BlockPos(x, top + 1, z)).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock) return null;
         return new BlockPos(x, top + 1, z);
     }

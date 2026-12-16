@@ -37,7 +37,7 @@ public class ArrivalRoomPiece extends BuildPiece {
     private static final BlockState BRICKS = Blocks.END_STONE_BRICKS.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    /** The Eyrie's room: just the lit return frame, no broken frame or chained portal half. */
+    /** The Eyrie's room: its 3x3 portal ({@link EyriePortal}) and the ring of chained halves, no broken frame. */
     private final boolean eyrie;
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
@@ -75,6 +75,7 @@ public class ArrivalRoomPiece extends BuildPiece {
         fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
         fill(-R, 0, -R, R, 0, R, BRICKS);
         fill(-R, 1, -R, R, 6, R, AIR);
+        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
         // Ruined walls, 1–3 high with gaps.
         for (int i = -R; i <= R; i++) {
             for (int[] w : new int[][] {{i, -R}, {i, R}, {-R, i}, {R, i}}) {
@@ -82,16 +83,20 @@ public class ArrivalRoomPiece extends BuildPiece {
                 if (h > 0) fill(w[0], 1, w[1], w[0], h, w[1], (w[0] + w[1]) % 3 == 0 ? Blocks.PURPUR_PILLAR.defaultBlockState() : BRICKS);
             }
         }
-        // Return frame, lit: opening corner two blocks east of the arrival point.
-        BlockPos corner = new BlockPos(2, 1, -1);
-        List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
-        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
-        for (int i = 0; i < ring.size(); i++) {
-            BlockPos r = ring.get(i);
-            boolean socket = i % 2 == 0;
-            set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
+        if (eyrie) {
+            // The Eyrie's portal: a 3x3 End frame, always lit (where it stands is EyriePortal's to say).
+            EyriePortal.build(this::set, EyriePortal.CORNER_DX, 1, EyriePortal.CORNER_DZ);
+        } else {
+            // Return frame, lit: opening corner two blocks east of the arrival point.
+            BlockPos corner = new BlockPos(2, 1, -1);
+            List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
+            for (int i = 0; i < ring.size(); i++) {
+                BlockPos r = ring.get(i);
+                boolean socket = i % 2 == 0;
+                set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
+            }
+            for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
         }
-        for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
         set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         if (eyrie) {
