@@ -44,7 +44,9 @@
     "FrogCanEatMixin",
     "DragonStrafeTelegraphMixin",
     "DragonHoverAccessor",
-    "DriftProjectileGravityMixin"
+    "DriftProjectileGravityMixin",
+    "ServerGamePacketListenerAccessor",
+    "LithMoveCheckMixin"
   ],
   "injectors": {
     "defaultRequire": 1
