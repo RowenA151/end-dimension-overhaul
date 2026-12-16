@@ -128,10 +128,13 @@ public final class EyrieRewards {
         if (end.dimension() != Level.END || !isVault(end.getBlockState(pos))) return false;
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
-        // The arena belongs to the cluster whose center is perchOffset north of its perch.
-        Cluster c = l.nearestCluster(pos.getX() / (double) e, (pos.getZ() - EndOverhaulConfig.perchOffset()) / (double) e);
+        // The vault belongs to the nearest cluster: it sits in the Eyrie Spire's pod (T13), or under the perch in worlds
+        // made before the Spire.
+        Cluster c = l.nearestCluster(pos.getX() / (double) e, pos.getZ() / (double) e);
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())) return false;
+        int[] spire = EyrieLayout.spire(c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.spireOffset());
+        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())
+                && !DragonArena.inRoost(pos.getX(), pos.getZ(), spire[0], spire[1], EyrieLayout.SPIRE_REACH)) return false;
         return DomainRegistry.get(end.getServer()).touch(c.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
     }
 

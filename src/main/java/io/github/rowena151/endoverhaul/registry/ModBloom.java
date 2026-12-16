@@ -56,6 +56,10 @@ public final class ModBloom {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>,
             net.minecraft.world.level.levelgen.placement.PlacementModifierType<io.github.rowena151.endoverhaul.bloom.DomainLushnessFilter>> DOMAIN_LUSHNESS =
             PLACEMENT_MODIFIERS.register("domain_lushness", () -> () -> io.github.rowena151.endoverhaul.bloom.DomainLushnessFilter.CODEC);
+    /** T13: no chorus in a perch's nest or under the Eyrie Spire. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>,
+            net.minecraft.world.level.levelgen.placement.PlacementModifierType<io.github.rowena151.endoverhaul.worldgen.EyrieClearFilter>> EYRIE_CLEAR =
+            PLACEMENT_MODIFIERS.register("eyrie_clear", () -> () -> io.github.rowena151.endoverhaul.worldgen.EyrieClearFilter.CODEC);
     /** Breath Moss: a full block of glowing moss, the only ground blooms and sprouts root in (see BreathMossBlock). */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.ground.BreathMossBlock> BREATH_MOSS = BLOCKS.register("breath_moss",
             () -> new io.github.rowena151.endoverhaul.ground.BreathMossBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F)

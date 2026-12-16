@@ -407,7 +407,7 @@ public final class EndOverhaulConfig {
         PERCH_RISE = b.comment("The perch stands on a hill of end stone this many blocks above the ground around it (0: on the ground).")
                 .defineInRange("perchRise", 16, 0, 22);
         PILLAR_COUNT = b.comment("Obsidian pillars with End Crystals around the perch.").defineInRange("pillarCount", 10, 0, 20);
-        PILLAR_RING = b.comment("Radius of the pillar ring around the perch.").defineInRange("pillarRing", 30, 16, 40);
+        PILLAR_RING = b.comment("Radius of the pillar ring around the perch (pushed out from 30 in T13, so the pillars stand off the nest's hill).").defineInRange("pillarRingRadius", 38, 16, 64);
         ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
@@ -1182,6 +1182,28 @@ public final class EndOverhaulConfig {
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
+        b.comment("The Eyrie (T13): the nest round the perch, the Eyrie Spire, the Enhanced Grove and the dragon at rest.").push("eyrie");
+        NEST_RADIUS = b.comment("Blocks round the perch kept clear of trees, chorus and grove flora, where the nest's own ground lies instead (world gen).").defineInRange("nestClearRadius", 26, 0, 96);
+        PILLAR_GAP = b.comment("Degrees of the pillar ring left open toward the Eyrie centre, where the Spire and its bridge look at the perch.").defineInRange("pillarGapDegrees", 80.0, 0.0, 180.0);
+        NEST_SHARDS = b.comment("Fallen pillar shards lying round the nest.").defineInRange("pillarShards", 4, 0, 16);
+        NEST_PILES = b.comment("Shed-scale piles on Worn End Stone round the nest.").defineInRange("scalePiles", 7, 0, 32);
+        NEST_CRADLES = b.comment("Crystal cradle alcoves cut into the nest's terraces.").defineInRange("cradleAlcoves", 4, 0, 12);
+        NEST_TERRACE = b.comment("Blocks of rise between the Roost's terraces of Scorched End Stone.").defineInRange("terraceStep", 3, 1, 8);
+        SPIRE = b.comment("Whether the Eyrie Spire (and its forecourt with the Eyrie portal) generates.").define("spire", true);
+        SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
+        SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
+        GROVE_RADIUS = b.comment("Blocks round the Eyrie centre that are the Enhanced Grove (the Eyrie's own island).").defineInRange("enhancedGroveRadius", 180, 0, 1000);
+        GROVE_FACTOR = b.comment("How many times as many pith trees, Breathbloom patches and Domain Coral patches the Enhanced Grove grows.").defineInRange("enhancedGroveFactor", 2.0, 1.0, 8.0);
+        GROVE_GRAZERS = b.comment("How many times as many Breath Grazers the Enhanced Grove holds (their cap).").defineInRange("enhancedGrazerFactor", 1.5, 1.0, 8.0);
+        GROVE_NESTS = b.comment("Extra Wyrm nests allowed in an area of the Enhanced Grove (added to wyrmEggs.areaCap).").defineInRange("enhancedWyrmNests", 1, 0, 8);
+        AT_REST = b.comment("The dragon at rest: unprovoked, it sits on its perch most of the time and now and then flies a circle and comes back.").define("dragonAtRest", true);
+        SIT_MIN = b.comment("Fewest ticks a calm dragon sits on its perch between flights.").defineInRange("sitMinTicks", 3600, 100, 72000);
+        SIT_MAX = b.comment("Most ticks a calm dragon sits on its perch between flights.").defineInRange("sitMaxTicks", 7200, 100, 72000);
+        FLIGHT_MIN = b.comment("Fewest ticks a calm dragon's flight lasts before it lands again.").defineInRange("flightMinTicks", 600, 100, 72000);
+        FLIGHT_MAX = b.comment("Most ticks a calm dragon's flight lasts.").defineInRange("flightMaxTicks", 1200, 100, 72000);
+        CALM_AFTER = b.comment("Ticks after the last provocation (a player's hit, a crystal broken, a trespass on the dais) before the dragon is calm again.").defineInRange("calmAfterTicks", 1200, 20, 72000);
+        TRESPASS = b.comment("A player within this many blocks of the perch post provokes the dragon (0: only attacks do).").defineInRange("trespassRadius", 7, 0, 32);
+        b.pop();
         b.comment("Gravity Lift (general list): the Lift Pad's column of End Rod light, and End Rod light columns.").push("lift");
         LIFT_REACH = b.comment("Blocks a Lift Pad's column reaches up before End Rods are added (it stops early at a block or another pad).").defineInRange("reach", 24, 1, 256);
         LIFT_PER_ROD = b.comment("Extra blocks of reach for each End Rod set on a Lift Pad's sides (pointing away from it).").defineInRange("reachPerRod", 8, 0, 64);
@@ -1429,7 +1451,7 @@ public final class EndOverhaulConfig {
     public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
     public static int perchRise() { return safe(PERCH_RISE, 16); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
-    public static int pillarRing() { return safe(PILLAR_RING, 30); }
+    public static int pillarRing() { return safe(PILLAR_RING, 38); }
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
     public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
@@ -2107,4 +2129,30 @@ public final class EndOverhaulConfig {
     public static int rodColumnMin() { return safe(ROD_COLUMN_MIN, 3); }
     public static double rodColumnMaxFall() { return safeD(ROD_COLUMN_FALL, 0.18); }
     public static double rodColumnRadius() { return safeD(ROD_COLUMN_RADIUS, 1.0); }
+
+    private static final ModConfigSpec.IntValue NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, GROVE_RADIUS, GROVE_NESTS,
+            SIT_MIN, SIT_MAX, FLIGHT_MIN, FLIGHT_MAX, CALM_AFTER, TRESPASS;
+    private static final ModConfigSpec.DoubleValue PILLAR_GAP, GROVE_FACTOR, GROVE_GRAZERS;
+    private static final ModConfigSpec.BooleanValue SPIRE, AT_REST;
+
+    public static int nestClearRadius() { return safe(NEST_RADIUS, 26); }
+    public static double pillarGapDegrees() { return safeD(PILLAR_GAP, 80.0); }
+    public static int nestPillarShards() { return safe(NEST_SHARDS, 4); }
+    public static int nestScalePiles() { return safe(NEST_PILES, 7); }
+    public static int nestCradleAlcoves() { return safe(NEST_CRADLES, 4); }
+    public static int nestTerraceStep() { return safe(NEST_TERRACE, 3); }
+    public static boolean spire() { return safeB(SPIRE, true); }
+    public static int spireOffset() { return safe(SPIRE_OFFSET, 18); }
+    public static int spireDebris() { return safe(SPIRE_DEBRIS, 14); }
+    public static int enhancedGroveRadius() { return safe(GROVE_RADIUS, 180); }
+    public static double enhancedGroveFactor() { return safeD(GROVE_FACTOR, 2.0); }
+    public static double enhancedGrazerFactor() { return safeD(GROVE_GRAZERS, 1.5); }
+    public static int enhancedWyrmNests() { return safe(GROVE_NESTS, 1); }
+    public static boolean dragonAtRest() { return safeB(AT_REST, true); }
+    public static int dragonSitMin() { return safe(SIT_MIN, 3600); }
+    public static int dragonSitMax() { return Math.max(dragonSitMin(), safe(SIT_MAX, 7200)); }
+    public static int dragonFlightMin() { return safe(FLIGHT_MIN, 600); }
+    public static int dragonFlightMax() { return Math.max(dragonFlightMin(), safe(FLIGHT_MAX, 1200)); }
+    public static int dragonCalmAfter() { return safe(CALM_AFTER, 1200); }
+    public static int dragonTrespassRadius() { return safe(TRESPASS, 7); }
 }

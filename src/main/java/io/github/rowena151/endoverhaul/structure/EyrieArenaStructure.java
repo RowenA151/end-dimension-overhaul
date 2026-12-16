@@ -34,7 +34,7 @@ public class EyrieArenaStructure extends Structure {
         // The perch stands up high on its hill (Rowen: "the dragons roost should maybe be up high on some sort of generated hill").
         int rise = EndOverhaulConfig.perchRise();
         int y = ground + rise;
-        List<DragonArena.Pillar> pillars = DragonArena.pillars(ctx.seed(), c.cell(), EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing());
+        List<DragonArena.Pillar> pillars = DragonArena.pillars(ctx.seed(), c.cell(), EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
         int[] bases = new int[pillars.size()];
         for (int i = 0; i < bases.length; i++) {
             int g = height(ctx, perch[0] + pillars.get(i).dx(), perch[1] + pillars.get(i).dz());

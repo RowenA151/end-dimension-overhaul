@@ -51,7 +51,7 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         for (int t = 0; t < 48; t++) {
             int x = x0 + 2 + r.nextInt(12), z = z0 + 2 + r.nextInt(12);
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (top <= level.getMinBuildHeight() + 2) continue;
+            if (top <= level.getMinBuildHeight() + 2 || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             // Down the column to a chorus root: a stem standing on End Stone or a tree's wood.
             for (int y = top; y > top - 32 && y > level.getMinBuildHeight(); y--) {
                 p.set(x, y, z);

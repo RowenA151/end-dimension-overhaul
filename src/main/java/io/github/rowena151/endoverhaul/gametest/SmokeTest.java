@@ -524,7 +524,7 @@ public final class SmokeTest {
             // The server has not ticked yet: let the pillars' chunks finish loading their entities (the crystals) before
             // counting, so the count doesn't depend on which checks ran first.
             var pillarChunks = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing())
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees())
                     .stream().map(p -> net.minecraft.world.level.ChunkPos.asLong((perch[0] + p.dx()) >> 4, (perch[1] + p.dz()) >> 4)).distinct().toList();
             var em = ((io.github.rowena151.endoverhaul.mixin.ServerLevelEntitiesAccessor) end).endoverhaul$entityManager();
             long deadline = System.currentTimeMillis() + 10000;
@@ -596,9 +596,31 @@ public final class SmokeTest {
             require(made <= max, made + " clouds settled, over the cap " + max);
             for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
         }));
-        add.accept(new Check("the Eyrie Vault sits sealed under the perch, keyed to a Dragon Scale", () -> {
+        add.accept(new Check("the Eyrie Spire stands between the portal and the perch, off the hill and out of the pillar ring, its lift spanning the break", () -> {
             BlockPos v = eyrieVault(end, spawn, e);
-            require(v != null, "no vault under the spawn cluster's perch");
+            require(v != null, "no Eyrie Vault in the Spire's pod");
+            BlockPos origin = v.subtract(io.github.rowena151.endoverhaul.structure.SpireBlueprint.VAULT);
+            int[] sp = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(spawn.centerX() * e, spawn.centerZ() * e,
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+            require(origin.getX() == sp[0] && origin.getZ() == sp[1], "the vault at " + v + " is not where the Spire centred at " + sp[0] + "," + sp[1] + " puts it");
+            var pad = io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD.get();
+            BlockPos lower = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.LOWER_PAD), upper = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.UPPER_PAD);
+            require(end.getBlockState(lower).is(pad) && end.getBlockState(upper).is(pad), "lift pads missing: " + end.getBlockState(lower) + " / " + end.getBlockState(upper));
+            for (int y = lower.getY() + 1; y < upper.getY(); y++)
+                require(end.getBlockState(new BlockPos(lower.getX(), y, lower.getZ())).getCollisionShape(end, new BlockPos(lower.getX(), y, lower.getZ())).isEmpty(),
+                        "the lift column is blocked at y " + y);
+            BlockPos chest = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.CHEST);
+            require(end.getBlockState(chest).is(net.minecraft.world.level.block.Blocks.CHEST), "no chest in the lower tower at " + chest);
+            int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
+            require(portal[1] < origin.getZ() && origin.getZ() < perch[1], "the Spire is not between the portal " + portal[1] + " and the perch " + perch[1]);
+            for (var pl : io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees()))
+                require(Math.hypot(perch[0] + pl.dx() - origin.getX(), perch[1] + pl.dz() - origin.getZ()) > 14, "a pillar stands at the Spire: " + pl);
+            EndOverhaul.LOGGER.info("SMOKE Eyrie Spire at {}, vault {}, portal corner {},{}, perch {},{}", origin, v, portal[0], portal[1], perch[0], perch[1]);
+        }));
+        add.accept(new Check("the Eyrie Vault sits sealed in the Spire's pod, keyed to a Dragon Scale", () -> {
+            BlockPos v = eyrieVault(end, spawn, e);
+            require(v != null, "no Eyrie Vault in the Spire's pod");
             require(end.getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vb
                     && vb.getConfig().keyItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())
                     && vb.getConfig().lootTable().equals(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT), "vault at " + v + " is not keyed to a scale");
@@ -849,7 +871,7 @@ public final class SmokeTest {
                 }
             }
             var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing());
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
             int need = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.resummonCrystals();
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "the fight's own crystals paid for a resummon");
             java.util.function.BiFunction<Integer, Integer, net.minecraft.world.entity.boss.enderdragon.EndCrystal> place = (pi, off) -> {
@@ -2480,7 +2502,8 @@ public final class SmokeTest {
 
     /** End portal blocks in the Eyrie's 3x3 portal around End point (x, z) (see EyriePortal). */
     private static int eyriePortals(ServerLevel end, int x, int z) {
-        int cx = x + io.github.rowena151.endoverhaul.structure.EyriePortal.CORNER_DX, cz = z + io.github.rowena151.endoverhaul.structure.EyriePortal.CORNER_DZ;
+        int[] o = io.github.rowena151.endoverhaul.structure.EyriePortal.offset();
+        int cx = x + o[0], cz = z + o[1];
         end.getChunk(cx >> 4, cz >> 4, ChunkStatus.FULL, true);
         end.getChunk((cx + 2) >> 4, (cz + 2) >> 4, ChunkStatus.FULL, true);
         int portals = 0;
@@ -2499,16 +2522,17 @@ public final class SmokeTest {
         return n;
     }
 
-    /** The vault under cluster c's perch, or null. */
+    /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
     private static BlockPos eyrieVault(ServerLevel end, Cluster c, int e) {
-        int[] p = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
-        int top = top(end, p[0], p[1]);
-        for (int y = top; y > top - 20; y--)
-            for (int dx = -3; dx <= 3; dx++)
-                for (int dz = -3; dz <= 3; dz++) {
-                    BlockPos q = new BlockPos(p[0] + dx, y, p[1] + dz);
-                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get())) return q;
-                }
+        int[] s = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(c.centerX() * e, c.centerZ() * e,
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+        for (int dx = -16; dx <= 16; dx += 16)
+            for (int dz = -16; dz <= 16; dz += 16) end.getChunk((s[0] + dx) >> 4, (s[1] + dz) >> 4, ChunkStatus.FULL, true);
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int dx = -16; dx <= 16; dx++)
+            for (int dz = -16; dz <= 16; dz++)
+                for (int y = end.getMinBuildHeight(); y < end.getMaxBuildHeight(); y++)
+                    if (end.getBlockState(q.set(s[0] + dx, y, s[1] + dz)).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get())) return q.immutable();
         return null;
     }
 

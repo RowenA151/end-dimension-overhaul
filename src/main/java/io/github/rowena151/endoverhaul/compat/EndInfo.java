@@ -149,7 +149,8 @@ public final class EndInfo {
             "seam_crawler_spawn_egg",
             "crawler_sac",
             "wyrm_egg",
-            "lift_pad"
+            "lift_pad",
+            "scale_pile"
     };
 
     /** Every item id with a page (for tests). */

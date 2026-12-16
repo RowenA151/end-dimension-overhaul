@@ -768,5 +768,8 @@
   "jade.endoverhaul.lift.xp": "Stored XP: %s",
   "jade.endoverhaul.lift.column": "Column: %s blocks",
   "jade.endoverhaul.lift.off": "Unpowered: crouch-use with an empty hand to feed it a level",
-  "config.jade.plugin_endoverhaul.lift_pad": "Lift Pad"
+  "config.jade.plugin_endoverhaul.lift_pad": "Lift Pad",
+  "block.endoverhaul.scale_pile": "Scale Pile",
+  "tooltip.endoverhaul.scale_pile": "Shed dragon scales from the nest; only Silk Touch takes them, and they give no Dragon Scales.",
+  "info.endoverhaul.scale_pile": "Scale Piles lie on Worn End Stone round a dragon's nest, where it rests and sheds. They are decoration: only Silk Touch takes one, and they give no Dragon Scales (those come from the dragon itself). Stack up to three layers by placing more on one."
 }

@@ -34,7 +34,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
         if (!c.inDomain(x, z)) return false;
         double d = c.distance(x, z) / Math.max(1, c.domainRadius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 11)
-                < ChainPostFeature.chance(d, EndOverhaulConfig.coralChanceCenter(), EndOverhaulConfig.coralChanceEdge());
+                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.coralChanceCenter(), EndOverhaulConfig.coralChanceEdge());
     }
 
     @Override
@@ -56,7 +56,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 BlockPos at = new BlockPos(x, y, z);
-                if (!level.getBlockState(at).isAir() || !DomainCoralBlock.ground(level.getBlockState(at.below()))) continue;
+                if (!level.getBlockState(at).isAir() || !DomainCoralBlock.ground(level.getBlockState(at.below())) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
                 // Each coral inside the domain itself, or it would bleach at its first tick.
                 double bx = (x + 0.5) / e, bz = (z + 0.5) / e;
                 if (!l.nearestCluster(bx, bz).inDomain(bx, bz)) continue;
@@ -86,7 +86,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
             int x = px + r.nextInt(7) - 3, z = pz + r.nextInt(7) - 3;
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             BlockPos at = new BlockPos(x, top - 1 - r.nextInt(4), z);
-            if (!sameChunk(at, centre) || !level.getBlockState(at).isAir() || !inDomain(l, e, at)) continue;
+            if (!sameChunk(at, centre) || !level.getBlockState(at).isAir() || !inDomain(l, e, at) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockState s = wall.setValue(DomainCoralWallFanBlock.FACING, d);
                 if (sameChunk(at.relative(d.getOpposite()), centre) && s.canSurvive(level, at)) {

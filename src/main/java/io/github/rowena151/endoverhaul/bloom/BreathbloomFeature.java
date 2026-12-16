@@ -41,7 +41,9 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
         double x = (x0 + 8.5) / e, z = (z0 + 8.5) / e;
         Cluster c = EndZones.domainCluster(l, x, z); // the domain as Domains.livingAt sees it
         double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
-        if (r.nextDouble() >= ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge())) return false;
+        // The Enhanced Grove (T13): denser on the Eyrie's own island.
+        double chance = io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), x0 + 8.5, z0 + 8.5) * ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge());
+        if (r.nextDouble() >= Math.min(1.0, chance)) return false;
         // In a living domain the buds stand open from the start, with the power of where they stand (the tide's
         // lift comes with their first check); in a dead one they are set shut.
         DomainRegistry.Entry entry = DomainRegistry.viewOf(c.cell());
@@ -53,7 +55,7 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos p = new BlockPos(bx, y, bz);
-            if (!level.getBlockState(p).isAir()) continue;
+            if (!level.getBlockState(p).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), bx, bz)) continue;
             // Blooms root only in Breath Moss: a wild bloom brings its bed of moss with it.
             BlockState under = level.getBlockState(p.below());
             if (under.is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_REPLACEABLE))

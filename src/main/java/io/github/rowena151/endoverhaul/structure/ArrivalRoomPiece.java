@@ -72,6 +72,12 @@ public class ArrivalRoomPiece extends BuildPiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         begin(level, box);
+        // With the Eyrie Spire the Eyrie has no room: its portal stands in the Spire's forecourt, and only the ring of
+        // chained halves is left here.
+        if (eyrie && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) {
+            halves();
+            return;
+        }
         fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
         fill(-R, 0, -R, R, 0, R, BRICKS);
         fill(-R, 1, -R, R, 6, R, AIR);
@@ -100,20 +106,7 @@ public class ArrivalRoomPiece extends BuildPiece {
         set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         if (eyrie) {
-            // One chained half per satellite, in a ring facing it: the hub every keyed satellite links into.
-            ClusterLattice l = EndLattice.forSeed(seed);
-            int e = l.settings().endScale();
-            Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
-            for (Satellite s : c.satellites()) {
-                int[] xz = RiftLattice.eyrieHalf(c, s, e);
-                int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
-                // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
-                fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
-                fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
-                fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
-                latticeHalf(dx, 1, dz, s, 1);
-                fill(dx, 2, dz, dx, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
-            }
+            halves();
             return;
         }
         // Broken frame in the south-west corner.
@@ -128,5 +121,22 @@ public class ArrivalRoomPiece extends BuildPiece {
         latticeHalf(RiftLattice.SAT_DX, 1, RiftLattice.SAT_DZ, s, 0);
         fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, RiftLattice.SAT_DZ,
                 Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+    }
+
+    /** One chained half per satellite, in a ring facing it: the hub every keyed satellite links into. */
+    private void halves() {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
+        for (Satellite s : c.satellites()) {
+            int[] xz = RiftLattice.eyrieHalf(c, s, e);
+            int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
+            // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
+            fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
+            fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
+            fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
+            latticeHalf(dx, 1, dz, s, 1);
+            fill(dx, 2, dz, dx, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+        }
     }
 }
