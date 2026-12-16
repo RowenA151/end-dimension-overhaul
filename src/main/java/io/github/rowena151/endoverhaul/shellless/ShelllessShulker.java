@@ -62,9 +62,10 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     /** Still on the ground: its idle, rearing up to look about, curled tight, a shiver (T13a). */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL_NAME, "idle", "idle_look", "idle_curl", "idle_shiver");
-    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL_NAME, "walk"),
-            CLING = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL_NAME, "cling"),
-            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL_NAME, "death");
+    /** The gaits' own speeds at controller speed 1 (scripts/models/shellless_shulker_anims.py prints them). */
+    private static final double WALK_BPS = 3.12, RUN_BPS = 6.63;
+    /** Client side: whether it is running (a bound) rather than trotting, with hysteresis. */
+    private boolean running;
 
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
@@ -233,15 +234,37 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
 
     private static final String MODEL = "shellless_shulker";
     /** The length of the death animation: it plays out before the body goes. */
-    private static final int DEATH_TICKS = 32;
+    private static final int DEATH_TICKS = 34;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 4,
-                state -> state.setAndContinue(isDeadOrDying() ? DEATH : entityData.get(DATA_LODGED) ? CLING : state.isMoving() ? WALK : IDLES.pick(this))));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 4, state -> {
+            state.setControllerSpeed(1);
+            String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (a == null) a = basePose(state.isMoving());
+            if (a == null) return state.setAndContinue(IDLES.pick(this));
+            // Its feet are planted: a gait plays at the speed its feet need for how fast it goes over the ground.
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / Math.max(0.1, getScale());
+            if ("walk".equals(a)) state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS, 0.35F, 1.7F));
+            else if ("run".equals(a)) state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F));
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL_NAME, a));
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "bite", "emerge", "hurt"));
+    }
+
+    /** The base clip now, or null for an idle (client side, from the base controller every frame). */
+    private String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        if (entityData.get(DATA_LODGED)) return "cling";
+        double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / Math.max(0.1, getScale());
+        if (!moving && ground < 0.1) {
+            running = false;
+            return null;
+        }
+        running = ground > (running ? 4.4 : 5.2);
+        return running ? "run" : "walk";
     }
 
     @Override

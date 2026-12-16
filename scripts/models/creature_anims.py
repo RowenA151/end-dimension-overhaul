@@ -39,48 +39,6 @@ def humanoid_look(L, e, yaw=40.0, period=None):
 # Void Mote: scripts/models/void_mote.py
 
 
-# ------------------------------------------------------------------ Shellless Shulker
-def shellless():
-    m = "shellless_shulker"
-    idle = base_of(m, "idle")
-    feet = ["foot_front_right", "foot_front_left", "foot_back_right", "foot_back_left"]
-    clips = {}
-    L = 8.0
-    # Look: rears up on its back feet and peers about, the dome turning.
-    e = env(L, 0.2, 0.25)
-    clips["idle_look"] = over(idle, L, {
-        "body": {"rotation": add(lambda t: [-16 * e(t), 0, 0]), "position": add(lambda t: [0, 0.8 * e(t), 0])},
-        "dome": {"rotation": add(lambda t: [0, 30 * math.sin(TAU * t / 4.0) * e(t), 0])},
-        "foot_front_right": {"rotation": add(lambda t: [-30 * e(t), 0, 0])},
-        "foot_front_left": {"rotation": add(lambda t: [-30 * e(t), 0, 0])},
-        "tail": {"rotation": add(lambda t: [8 * e(t), 0, 0])}})
-    # Curl: it tucks in against the cold, flattened, tail wrapped round, shivering a little.
-    e = env(L, 0.25, 0.25)
-    clips["idle_curl"] = over(idle, L, {
-        "body": {"scale": mul(lambda t: [1 + 0.1 * e(t), 1 - 0.18 * e(t), 1 + 0.06 * e(t)]),
-                 "rotation": add(lambda t: [0, 0, 1.5 * e(t) * sn(0.25, t)])},
-        "dome": {"rotation": add(lambda t: [10 * e(t), 0, 0])},
-        "tail": {"rotation": add(lambda t: [0, 60 * e(t), 0])},
-        **{f: {"rotation": add(lambda t: [0, 0, 0]), "scale": mul(lambda t: [1, 1 - 0.4 * e(t), 1])} for f in feet}})
-    # Shiver: a wet-dog shake that runs from the dome to the tail.
-    e = env(L, 0.1, 0.4, start=3.0, end=5.0)
-    clips["idle_shiver"] = over(idle, L, {
-        "body": {"rotation": add(lambda t: [0, 14 * e(t) * sn(0.2, t), 6 * e(t) * sn(0.2, t, 1)])},
-        "dome": {"rotation": add(lambda t: [0, -10 * e(t) * sn(0.2, t, 0.6), 0])},
-        "tail": {"rotation": add(lambda t: [0, 30 * e(t) * sn(0.2, t, -1.2), 0])}})
-    # Cling: lodged in a Lith, gripping tight, flattened against it.
-    L = 4.0
-    clips["cling"] = over(idle, L, {
-        "body": {"scale": mul(lambda t: [1.08, 0.86, 1.08]), "rotation": add(lambda t: [6, 0, 0])},
-        "dome": {"rotation": add(lambda t: [8 + 3 * sn(L / 2, t), 0, 0])},
-        "tail": {"rotation": add(lambda t: [0, 0, 0])},
-        "foot_front_right": {"rotation": add(lambda t: [24, 0, -20])},
-        "foot_front_left": {"rotation": add(lambda t: [24, 0, 20])},
-        "foot_back_right": {"rotation": add(lambda t: [-24, 0, -20])},
-        "foot_back_left": {"rotation": add(lambda t: [-24, 0, 20])}})
-    return m, clips
-
-
 # ------------------------------------------------------------------ Lith
 def lith():
     m = "lith"
@@ -273,7 +231,7 @@ def dragon():
 
 
 def main():
-    for gen in (shellless, lith, seam_crawler, tear_cube, dragon):
+    for gen in (lith, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
