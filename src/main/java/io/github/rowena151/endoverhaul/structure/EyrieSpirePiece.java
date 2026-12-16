@@ -92,8 +92,6 @@ public class EyrieSpirePiece extends BuildPiece {
             if (y == 0 && SpireBlueprint.oct(x, z, SpireBlueprint.ROCK + 1)) foundation(x, -1, z, ModGround.VOID_SLATE.get().defaultBlockState(), 24);
             if (y == -1) foundation(x, -2, z, Blocks.END_STONE.defaultBlockState(), 24);
         }
-        if (inClip(SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ) || inClip(SpireBlueprint.PORTAL_DX + 2, 0, SpireBlueprint.PORTAL_DZ + 2)
-                || inClip(SpireBlueprint.PORTAL_DX - 1, 0, SpireBlueprint.PORTAL_DZ - 1) || inClip(SpireBlueprint.PORTAL_DX + 3, 0, SpireBlueprint.PORTAL_DZ + 3))
-            EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ);
+        EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ); // set clips to this chunk
     }
 }

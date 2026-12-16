@@ -45,6 +45,13 @@ public final class EyrieRewards {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EyrieRewards::sealedVault);
+        // The dragon's body breaks what it flies through (vanilla checkWalls); never the Eyrie Spire, which stands
+        // under its circle beside the perch.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent e) -> {
+            if (e.getEntity() instanceof ClusterDragon && e.getEntity().level() instanceof ServerLevel level
+                    && io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), e.getPos().getX(), e.getPos().getZ()))
+                e.setCanceled(true);
+        });
         // The kill's XP is paid on the perch by drop(), first kill or not; vanilla's death-animation XP would add 500 more.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent e) -> {
             if (e.getEntity() instanceof ClusterDragon) e.setDroppedExperience(0);
