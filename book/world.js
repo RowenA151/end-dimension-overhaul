@@ -1220,7 +1220,7 @@ SC.beh = () => {
       this.puffs = Array.from({length:24}, () => bx(g,0,0,0,.4,.4,.4,'#ff9ae6',{glow:1,op:.8}));
       this.pl = person(); g.add(this.pl); this.bot = itemModel('breath',.06); g.add(this.bot);
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
-    }, film:{dur:18, steps:[[0,'Breath Grazers drift through the breath clouds, mouths open, filtering the air.'],[5,'A herd exhales more than it takes in: denser breath trails behind them.'],[9,'Right-click one with a glass bottle for concentrated breath, worth several bottles, without killing anything.'],[13,'Put one on a lead to keep a farm. Outside an active domain or a Heart’s zone it sickens and dies.']],
+    }, film:{dur:18, steps:[[0,'Breath Grazers drift through the breath clouds, mouths open, filtering the air.'],[5,'A herd exhales more than it takes in: denser breath trails behind them.'],[9,'Hit one of its orbs and it pops into Breath Gel; the orb grows back while the Grazer feeds.'],[13,'Put one on a lead to keep a farm. Outside an active domain or a Heart’s zone it sickens and dies.']],
       cam:t => ({p:kf([[0,0,14,22],[9,8,9,12],[18,4,12,18]],t), t:kf([[0,0,7,0],[9,4,6,2],[18,2,5,2]],t)})},
     upd(t,T,L){ const d = defs.grazer;
       d.gz.forEach((g,i) => { const a = T*.25 + i*2.1, r = 6 + i; g.position.set(Math.cos(a)*r, 6.5 + Math.sin(T+i)*.4, Math.sin(a)*r); g.rotation.y = -a; g.userData.anim(T); if (t > 12.5 && i === 0) g.position.set(5 + Math.sin(T*.5)*.5, 5, 3); });
@@ -1515,7 +1515,7 @@ SC.struct = () => {
       this.h = itemModel('dragon-heart',.07); this.h.position.set(0,3.6,0); g.add(this.h);
       this.v = bx(g,0,-3,0,1.2,1.2,1.2,'#d8cf8a',{glow:1}); this.vg = bx(g,0,-3,0,2,2,2,'#ffe9a0',{glow:1,op:.2,add:1});
       this.c = [0,1,2,3,4,5].map(i => { const a = i/6*6.28, h = 7+(i%3)*2; return bx(g, Math.round(Math.cos(a)*7), h+2, Math.round(Math.sin(a)*7), .8,.8,.8,'#ff7ad9',{glow:1}); }); },
-      upd(T,L){ this.h.rotation.y = T; this.c.forEach((m,i) => m.rotation.set(T+i,T*1.3,0)); this.vg.scale.setScalar(1 + Math.sin(T*2)*.1); L[0].hide = false; L[0].t = 'The perch: the Heart stays on the pedestal'; L[0].p.set(0,5.4,0); L[1].hide = false; L[1].t = 'Eyrie Vault under the perch: opens once per player'; L[1].p.set(0,-1,2.5); L[2].hide = false; L[2].t = 'Pillar-top cradles under the crystals'; L[2].p.copy(this.c[0].position).add(V3(0,1.4,0)); }},
+      upd(T,L){ this.h.rotation.y = T; this.c.forEach((m,i) => m.rotation.set(T+i,T*1.3,0)); this.vg.scale.setScalar(1 + Math.sin(T*2)*.1); L[0].hide = false; L[0].t = 'The perch: the Heart stays on the pedestal'; L[0].p.set(0,5.4,0); L[1].hide = false; L[1].t = 'Eyrie Vault (now in the Spire’s pod): opens once per player'; L[1].p.set(0,-1,2.5); L[2].hide = false; L[2].t = 'Pillar-top cradles under the crystals'; L[2].p.copy(this.c[0].position).add(V3(0,1.4,0)); }},
     arrival:{name:'Arrival room', cam:{t:V3(0,1,0), d:32}, build(g){ const vb = new VB();
       island(vb,0,0,0,8,C.es,31);
       for (let x=-4;x<=4;x++) for (let z=-4;z<=4;z++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===4 && !(z===4 && Math.abs(x)<2)) for (let y=1;y<=4;y++) vb.add(x,y,z, y===4?C.pur2:C.pur); }

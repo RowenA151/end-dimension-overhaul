@@ -47,7 +47,7 @@ ${tb(['Area','What is in','Status'],[
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Villages around every Lattice Gate, six roles each with its own look, the Void Well, a Sculk Catalyst fed by the well, shriekers that call the Wellkeeper, Mender, Gatherer and Wayfinder, Seeped Sculk',st('Built')],
 ['<b>The living End</b>','Five biomes, End caves, Grove soils and Void Slate, three chorus types, pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that condense XP, coral fans, tear pools, gravity fields',st('Built')],
-['<b>Creatures</b>','Twenty creature models, every one with idle variations and active states, plus the Puffwisp and the Vaulter, new this round',st('Built')],
+['<b>Creatures</b>','Twenty creature models, the Vaulter and Puffwisp new this round; all but the Wyrm-shadow have idle variations and active states',st('Built')],
 ['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF',st('Built')]])}
 <h3>Not built</h3>
 ${tb(['What','Status'],[
@@ -271,7 +271,7 @@ ${tb(['Service','How',''],[
 ['Falling XP','Trails XP orbs while flying over the Roost',st('Built')],
 [I('dragon-scale')+' Dragon Scales','One per perch cycle (5–8 min); an hour matches a kill',st('Built')],
 ['The Roost','Full density, the storm, breath to bottle',st('Built')],
-['Breathblooms','Open and glow as it passes overhead',st('Built')],
+['Breathblooms','Open and glow across the living domain, brightest near the Eyrie',st('Built')],
 ['Heal-spill XP','Each crystal heal spills XP',st('Planned')],
 ['Farms','Grazers, Wyrm Scales and eggs, coral, intact Domain Cities, Breathbloom XP',st('Built')]])}`},
 
@@ -536,7 +536,7 @@ ${fig('spheres','The three biospheres side by side: the First at their well; End
 </ul>
 <h3>The food web</h3>
 ${web([
-[I('dragon-head','Eyrie Dragon'),'flies over',I('breathbloom','Breathblooms open'),1],
+[I('dragon-head','A living domain'),'keeps open',I('breathbloom','Breathblooms'),1],
 [I('breathbloom','Open bloom'),'fed to',I('breath','Grazers breed'),0],
 [I('breathbloom','Open bloom'),'condenses',I('xp-orb','XP every 2 min'),1],
 [I('breath','Grazer orbs'),'pop into',I('breath-gel','Breath Gel'),1],
@@ -557,14 +557,14 @@ ${web([
 [I('mote','Stray XP'),'carried by',I('first-liquid','The Gatherer, to the well'),1],
 [I('amethyst','Drift field'),'grows',I('shelf-bud','Shelf Crystal Buds'),1]])}`},
 {ch:'ecosystem', title:'The new blocks in 3D', html:`
-${pfig('blocks','The new blocks and flora where they live. Pick one: the chorus wood, Breathblooms waking as the dragon passes, coral fans and bone meal, dragon-proof Worn End Stone, the Shelf, the Kelp Forest’s tendrils, and the frog-and-cube pools.')}`},
+${pfig('blocks','The new blocks and flora where they live. Pick one: the chorus wood, Breathblooms waking (the old trigger; blooms now open across a living domain), coral fans and bone meal, dragon-proof Worn End Stone, the Shelf, the Kelp Forest’s tendrils, and the frog-and-cube pools.')}`},
 {ch:'ecosystem', title:'Chorus Grove', html:`
 <h3>${BI('grove')} Chorus Grove, inside domains</h3>
 ${blk('chorus-litter','Chorus Litter','Built','Carpet of half-popped fruit under chorus. Breaking any chorus plant drops it, so a chorus farm is a litter farm. Burns like a stick and composts. Chorus Crawlers drop it as they feed.')}
 ${blk('chorus-hive','Chorus Nest and Chorus Hive','Built','Nests grow on chorus and in hollows in pith-tree trunks, with 2 or 3 Chorus Crawlers inside. Wild Crawlers only speed plain chorus. A crafted hive (six Chorus Planks around three Popped Chorus Fruit) tends one chorus plant: every four feeds a Crawler spends 20 seconds weaving its lowest block into Stabilised Chorus, the crack showing its progress, even outside a domain. Crawlers chew a stalk for 6 seconds to feed, and fill the hive (levels 0 to 5). Shear a full hive for 2 to 4 fruit. A campfire under it keeps them calm.')}
 ${blk('chorus-bale','Chorus Bale and Planks','Built','Nine litter press into a bale; a bale makes four Chorus Planks, or smelts to charcoal. The End’s renewable wood and torch fuel.')}
 ${blk('chorus-pith','Chorus Pith','Built','The trunk of the pith trees (next page). A full wood set: log, stripped, planks, stairs, slab, fence, gate, door, trapdoor, button, plate. No signs (they open a screen).')}
-${blk('breathbloom','Breathbloom','Built','A 3D scaly bud that opens and glows (light 6) when its dragon comes within 48 blocks, also over a placed Heart, and roots only in Breath Moss. While open it condenses a small XP orb every 2 minutes, dropped under its soil if there is space there, so a bloom bed over a collector is an XP farm. A comparator reads it as a dragon alarm. It breeds Grazers and makes magenta dye.')}
+${blk('breathbloom','Breathbloom','Built','A 3D scaly bud that is open and glows (light 6) wherever its domain lives, also over a placed Heart, and roots only in Breath Moss. While open it condenses a small XP orb every 2 minutes, dropped under its soil if there is space there, so a bloom bed over a collector is an XP farm. Its power runs from 15 at the domain’s centre to 1 at the edge, so a comparator beside it points toward the Eyrie; a Dragon Storm opens every bloom fully. It breeds Grazers and makes magenta dye.')}
 ${blk('coral-fan','Domain Coral fans','Built','3D coral and floor and wall fans. Living fans glow (light 4), craft into Coral Dust, and two make pink dye. Breath Moss spreads four times as fast near coral.')}
 ${blk('bone-meal','Bleached coral → Bone Meal','Built','Coral bleaches out of a domain or when it clears. A bleached fan or block crafts into three Bone Meal: the End’s only bone meal.')}
 ${blk('worn-end-stone','Worn End Stone','Built','Stonecutter, 1:1 from end stone. Dragon- and wither-proof, and no mob spawns on it: the block for living inside a domain. It also frames a Lith Mooring.')}`},
@@ -593,7 +593,7 @@ ${shots([['pith-trees','Great and fork trees of each kind'],['pith-joint-driftvi
 <h3>New materials, all from creatures ${st('Built')}</h3>
 ${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into now, in place of the Breath Bulb. Grazers give no Dragon’s Breath any more. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
 ${blk('potion-ascent','Potion of Floating','Built','Awkward Potion + Breath Gel: 45% less gravity a level and no fall damage, 3 minutes (8 with redstone, Floating II with glowstone). It ends Levitation.')}
-${blk('gel-block','Breath Gel Block','Built','Nine gel. A soft pink jelly that glows, cancels all fall damage and bounces you back up at most of your landing speed; sneak to land without a bounce.')}
+${blk('gel-block','Breath Gel Block','Built','Nine gel. A soft pink jelly that glows, cancels all fall damage and bounces you back up at about 60% of your landing speed; sneak to land without a bounce.')}
 ${blk('grazer-flank','Grazer Flank','Built','Raw or cooked like mutton, one or two from a Grazer. The End now has meat.')}
 ${blk('wyrm-scale','Wyrm Scale','Built','Iridescent; what Wyrms shed and drop (with a few bones) instead of Phantom Membrane. One crafts into Phantom Membrane, four into leather, and it brews Slow Falling.')}
 ${blk('golden-chorus','Golden Chorus Fruit','Built','Eight gold around a chorus fruit. Eaten, it blinks you up to 8 blocks along your look and gives Absorption. At a spent altar it overcharges one food or potion (see End gear).')}
@@ -644,7 +644,7 @@ ${tb(['Farm','Output','Needs'],[
 <li><b>Puffwisps</b> lower the gravity of everything near them and lift small animals when they pulse.</li>
 <li><b>The First</b> welcome bleached coral (a domain died; their space came back) and recoil from Breathblooms and living coral.</li>
 <li><b>Void Drifters</b> follow and breed on Tendril Pods.</li>
-<li><b>The dragon</b> opens Breathblooms and cannot break Worn End Stone.</li>
+<li><b>The dragon</b> keeps Breathblooms open while it lives, and cannot break Worn End Stone.</li>
 </ul>
 <p class="small">Food stays thin on purpose: the End is a place you bring food to, but Tendril Pods mean you won’t starve on a long trip.</p>`},
 {ch:'wastes', title:'The First’s lands run on XP', html:`
@@ -656,7 +656,7 @@ ${tb(['Farm','Output','Needs'],[
 <li>First Liquid stays: it is their own substance, not a potion.</li>
 </ul>
 <h3>Where the End Brewer lives ${st('Built')}</h3>
-<p>A city creature (Rowen, Dec 15). Brewers grew in the cities’ brewing rooms from spilled potions and void tears. They stand caged in Domain Cities, where the ship’s brewing stand is now a caged Brewer, and run feral in Decaying Cities. A few feral ones also wander the Chorus Grove (Dec 16). A Brewer brews twice as fast inside a living domain, and one grown huge on dragon’s breath becomes the Ingestor.</p>`},
+<p>A city creature (Rowen, Dec 15). Brewers grew in the cities’ brewing rooms from spilled potions and void tears. They stand caged in Domain Cities, where the ship’s brewing stand is now a caged Brewer, and run feral in Decaying Cities. A few feral ones also wander the Chorus Grove (Dec 16). A Brewer brews twice as fast inside a living domain, and one grown huge on Breath Gel becomes the Ingestor.</p>`},
 {ch:'wastes', title:'Brewers and the Ingestor', html:`
 <h3>Brewer handling ${st('Built')}</h3>
 <ul>
@@ -665,7 +665,7 @@ ${tb(['Farm','Output','Needs'],[
 <li><b>In a living domain</b> a Brewer brews twice as fast. Feral ones flee; a lead or Chorus Fruit calms one.</li>
 <li><b>Carrying one:</b> the Brewer’s Cage is craftable (iron bars over purpur slabs). Use an empty one on a calm Brewer and it goes into the item whole, brew and all; set it down anywhere and use it through the bars.</li>
 </ul>
-${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','A Brewer grown huge on dragon’s breath: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts, and a rare one wanders the Grove; a Brewer in a living domain or a Heart’s zone fed 8 Breath Gel grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
+${ent('ingestor','The Ingestor','Sphere 3 · Passive','Built','A Brewer grown huge on Breath Gel: three blocks of dark violet churning sac on short legs. A few wild ones live near old Roosts, and a rare one wanders the Grove; a Brewer in a living domain or a Heart’s zone fed 8 Breath Gel grows into one. It no longer brews: seed it with one ingredient (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Void Tears, Shelf Crystal) and it grows a new copy every day, up to 8. Too big to leash. When the domain clears it shrinks back into a Brewer.','What it holds, and Brewer Residue.')}`},
 {ch:'wastes', title:'The Lith', html:`
 ${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end stone, 5 blocks across, carrying two riders on a lane between islands. Void Drifters follow its shadow along the lane, and a Shellless Shulker that reaches one crawls into a pit and uses it as a shell. Rowen called it “a fantastic idea”.','End stone, its variant’s blocks and a lot of XP.')}
 <h3>Strange interactions</h3>
@@ -853,7 +853,7 @@ ${ent('hollow','The Hollow','Creature · Passive','Built','A First that lost its
 
 {ch:'bestiary', title:'Sphere 2 · The Corruption', html:`
 <h3>Sphere 2 · The Corruption</h3>
-${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, ridden like a horse: steer with the keys, sprint, hold jump for a charged leap that throws you ashore. No saddle; a Chorus Fruit on a Stick still gives a burst. Catch small ones in a bucket. Lured and bred with Tendril Pods or Chorus Fruit, and it follows a Lith’s shadow.','Nothing.')}
+${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, ridden like a horse: steer with the keys, sprint, hold jump for a charged leap that throws you ashore. No saddle needed (a Chorus Saddle makes it faster and quicker to turn); a Chorus Fruit on a Stick still gives a burst. Catch small ones in a bucket. Lured and bred with Tendril Pods or Chorus Fruit, and it follows a Lith’s shadow.','Nothing.')}
 ${ent('crawler','Chorus Crawler','Creature · Passive','Built','Brought back by Rowen (Dec 15) as a colony animal that works chorus like bees work flowers. Hand-sized, many-legged, it walks and climbs the stalks and only phases over real gaps or when it flees. It clings and chews to feed, and hive Crawlers weave their plant into Stabilised Chorus. Not tameable and fetches nothing.','Killed full: 1 or 2 fruit of what it fed on, plus Chorus Litter.')}
 ${ent('peeled','The Peeled','Enderman variant · Conditional','Built','An Enderman alone in the deep Wastes, unwinding toward First. Leashed to a well, it steps in and supercharges it.','High XP, Echo Shard chance, Sculk Sensor.')}
 ${ent('aberrant','Aberrant Enderman','Enderman variant · Hostile','Built','A First caught in a resummoned domain. Other First mourn it, then hunt it.','Standard Enderman drops.')}
@@ -866,7 +866,8 @@ ${ent('grazer','Breath Grazer','Creature · Passive','Built','Slow, mouth always
 ${ent('wyrm','Wyrm','Creature · Conditional','Built','Wingless lesser draconics drifting at mid-height, looking round, stretching, preening, swooping low now and then, and curling up in small ground hollows to rest. Too close and they puff breath and move off. Hit one and it warns for a second, then hunts and bites for half a minute. They shed Wyrm Scales.','Wyrm Scales and a few bones on kill.')}
 ${ent('shadow','Wyrm-shadow Phantom','Phantom variant · Hostile','Built','Shadows cast by Wyrms; no insomnia needed. Weaker swoops. Tamed cats keep them away.','Phantom Membrane, reduced.')}
 ${ent('shellless','Shellless Shulker','Shulker variant · Hostile','Built','What a shulker becomes when space stops being reliable. Faster, no levitation bullet. Decaying Cities place them, beside shulkers with cracked shells.','Cracked Shulker Shell; two make a whole one.')}
-${ent('dragon','Eyrie Dragon, one per cluster','New entity, own model · Boss','Built','One per Eyrie. Circles its Roost, flies patrols over its domain, replants Chain Posts, telegraphs its charge and fireball, roars at elytra, and rests curled on its perch hill when alone. Its death clears the domain and lights every link. Calm until provoked: it rests on its perch, gets up to look round, and circles through a storm.','Heart, Head, Wings, 4–8 Scales, the Eyrie Vault; the egg on a first kill.')}`},
+${ent('dragon','Eyrie Dragon, one per cluster','New entity, own model · Boss','Built','One per Eyrie. Circles its Roost, flies patrols over its domain, replants Chain Posts, telegraphs its charge and fireball, roars at elytra, and rests curled on its perch hill. Its death clears the domain and lights every link. Calm until provoked: it rests on its perch, gets up to look round, and circles through a storm.','Heart, Head, Wings, 4–8 Scales, the Eyrie Vault; the egg on a first kill.')}
+${shots([['wyrm-curled','A Wyrm curled up in a hollow to rest']],1)}`},
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
 <h3>Overworld</h3>
@@ -927,7 +928,7 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 <p class="small">Twenty models, all in the mod. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
 {ch:'models', title:'The animation overhaul', html:`
 <h2>Every creature got new animations</h2>
-<p>On Dec 16 every creature but one got new clips: idle variations that take turns on a timer (the same on every player’s screen, no syncing), and active states for what it is doing. 82 clips were added across 17 existing models, and the Vaulter and Puffwisp arrived with 20 of their own.</p>
+<p>On Dec 16 every creature but one got new clips: idle variations that take turns on a timer (the same on every player’s screen, no syncing), and active states for what it is doing. 79 clips were added across 17 existing models, and the Vaulter and Puffwisp arrived with 20 of their own.</p>
 ${tb(['Creature','Clips','New on Dec 16'],[
 ['Threshold Keeper','9 → 18','idle scan, idle chains, idle shift, combat stance, stalk, run, slam, glare, phase shift'],
 ['Wyrm','8 → 18','look around, stretch, preen, tail flick, curl, wake, swoop, anger, hunt, bite'],
@@ -952,7 +953,7 @@ ${tb(['Creature','Clips','New on Dec 16'],[
 ['Puffwisp','new, 9','idle, idle pulse, idle curl, drift, tethered, pulse, breed, hurt, pop'],
 ['Wyrm-shadow','8, unchanged','It is a Phantom variant and kept its clips'],
 ['Aberrant Enderman','code only','four idles, a lurching walk and reaching arms on the vanilla Enderman model']])}
-<p class="small">Old clips that only existed in the files now play too: the Keeper’s slam and glare have their own telegraphs, the Hollow’s restore and fade away, the First’s attack and convert. Transitions blend over 3 to 8 ticks.</p>`},
+<p class="small">Old clips that only existed in the files now play too: the Hollow’s restore and fade away, the First’s attack and convert. The Keeper’s slam and glare finally have telegraphs of their own (new clips). Transitions blend over 3 to 8 ticks.</p>`},
 mobPage('the-first', 'The First', 'Sphere 1 · Origin', 'Limbs reach toward where it is going before the body follows. Watch <i>stretch walk</i>, <i>mourn</i>, the <i>offering</i> at a well, and <i>phase out</i> and back. New: three idles (<i>halo</i>, <i>sway</i>, <i>hands</i>) and <i>stalk</i>, when it hunts an Aberrant. The next six pages show the same model in each role’s pieces and colours.', 'https://claude.ai/artifact/A2djQbxrTYnoGmPQ3CkMQH'),
 mobPage('the-first@wellkeeper', 'The First: Wellkeeper', 'Sphere 1 · Origin · role', 'The tallest, carrying a bowl of First Liquid. Offerings only count while it stands at the well; if it dies or turns Aberrant, the well is quiet for a day.'),
 mobPage('the-first@mender', 'The First: Mender', 'Sphere 1 · Origin · role', 'Hands stained crying-obsidian purple. For one bottle of First Liquid it mends a Broken Rift Gate.'),
@@ -1099,7 +1100,7 @@ ${tb(['Setting','Private (default)','Public'],[
 {ch:'build', title:'After the milestones', html:`
 <h2>After the milestones</h2>
 ${tb(['Batch','What it added','Status'],[
-['First playtest (Dec 15)','No fight fog, grove haze lifted, fuller islands, the Lattice in seconds, the Eyrie Dragon’s look and rest, cities at the domain edge in amethyst, the Roost on a hill, the full-size exit portal, the Relay panel, Drifter riding, the alien void-tear sea, the sky through a spyglass',st('Built')],
+['First playtest (Dec 15)','No fight fog, grove haze lifted, fuller islands, the Lattice in seconds, the Eyrie Dragon’s look and rest, cities at the domain edge in amethyst, the Roost on a hill, the full-size exit portal (removed Dec 16), the Relay panel, Drifter riding, the alien void-tear sea, the sky through a spyglass',st('Built')],
 ['Cities and gear','Caged and feral Brewers, the Ingestor, Guarded and top vaults, cracked and Shellless shulkers, First architecture over decaying purpur, Overcharge, Homing, Pinning',st('Built')],
 ['The living End','Chorus trees and wood, hives, Breathblooms, coral fans, Kelp Forest tendrils and pods, Shelf buds, Suspended End Stone, gravity fields and potions, Tear Frogs and Tear Cubes, End caves and Seam Crawlers, rough Wastes and spires, sculk recession, the Lith',st('Built')],
 ['The dragon','Flight with banking and telegraphed attacks, patrols, perch cycle, posts replanted in person, breath trail, storm fog, Wyrm eggs',st('Built')],
@@ -1127,7 +1128,7 @@ ${tb(['Item','Why','Status'],[
 ['The dragon’s exit portal and the vault under the perch','Rowen: “the nest is not a portal”. The way home is the Spire’s 3×3 portal; the vault moved to the Spire.',st('Dropped')],
 ['Tidebound','The Anchored upgrade already returns what falls into the void; Voidbane took its place.',st('Dropped')],
 ['Rift Squall','Cut from the weather list.',st('Dropped')],
-['Spatial Anchoring’s extended tier, the Hush, phased Enderman movement','No job the rest of the design needed; reasons in the decision log.',st('Dropped')]])}
+['Spatial Anchoring’s extended tier, the Hush column (the name now belongs to a weather), phased Enderman movement','No job the rest of the design needed; reasons in the decision log.',st('Dropped')]])}
 <h3>What replaced vanilla</h3>
 ${tb(['Vanilla','Now'],[
 ['Ender Dragon and the origin fight','An Eyrie Dragon and its own fight in every cluster'],
