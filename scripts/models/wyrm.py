@@ -104,33 +104,51 @@ def swoop():
 
 
 # ------------------------------------------------------------------ resting in its nook
-CURL_YAW = [0, 55, 55, 52, 46, 42, 40]
-CURL_PITCH = [0, 0, 0, 0, 10, 10, 6]
-CURL_TIP, CURL_NECK, CURL_HEAD = (16, 35, 28), (-12, -55, 0), (32, -35, 0)
+# The curl, joint by joint (body_1 .. body_7): an even bend all round, easing off toward the tail so the thin end
+# spirals out round the outside of the ring instead of into it, the tail sinking to lie on the ground.
+CURL_YAW = [0, 54, 54, 52, 50, 44, 34]
+CURL_PITCH = [0, 0, 0, 0, -3, -5, -6]
+CURL_TIP, CURL_NECK, CURL_HEAD = (-6, 40, 0), (-12, -40, 0), (15, -30, -45)
+CURL_ROOT = (-6.1, -4.3, 7.8)  # the root sunk so the belly lies on the ground, and shifted to centre the ring on the nook
+CURL_LEG = 85  # legs folded back flat under the belly
+CURL_SCALE = (0.8, 1, 0.82)  # back scales drawn in so they follow the ring
+# Each joint's knuckle (wyrm_knuckles.py) turns back by half its segment's bend, bisecting the joint.
+KNUCKLES = [(bone, bone + "_knuckle") for bone in BODY[1:] + ["neck"]]
+
+
+def knuckled(b):
+    """Adds the knuckle of every bent joint in b: the joint's bend halved, the other way."""
+    for bone, kn in KNUCKLES:
+        if bone in b and "rotation" in b[bone]:
+            f = b[bone]["rotation"]
+            b[kn] = {"rotation": lambda t, f=f: [-0.5 * v for v in f(t)]}
+    return b
 
 
 def curl_pose():
-    """T22d's curl: the thick body coiled round in a ring, the thin tail spiralling up over the coil's far side with its
-    fin on edge, the head tucked on top, chin down; it breathes slowly, the tail tip twitching in its sleep."""
+    """Asleep in its nook: the body laid round in one smooth ring on the ground (centred on the nook, each joint's
+    knuckle filling the outside of its bend), the thin tail wrapped round the outside of it, the head laid on its cheek
+    over the front of the coil with its horns swept back along it; back scales drawn in flat, frills, whiskers and legs
+    folded flat. It breathes slowly, the tail tip twitching in its sleep."""
     L = 4.0
-    b = {"root": {"position": lambda t: [0, -2.0, 0]}}
+    b = {"root": {"position": lambda t: list(CURL_ROOT)}}
     for i, bone in enumerate(BODY[:7]):
-        b[bone] = {"rotation": lambda t, i=i: [CURL_PITCH[i] + 1.2 * sn(L, t, i * 0.3), CURL_YAW[i] + 1.0 * sn(L, t, i * 0.3), 0]}
-    b["tail_tip"] = {"rotation": lambda t: [CURL_TIP[0], CURL_TIP[1] + 4 * sn(L * 2, t) + 3 * bump(2.6, 0.12)(t), CURL_TIP[2]]}
+        b[bone] = {"rotation": lambda t, i=i: [CURL_PITCH[i] + 0.8 * sn(L, t, i * 0.3), CURL_YAW[i] + 0.6 * sn(L, t, i * 0.3), 0]}
+    b["tail_tip"] = {"rotation": lambda t: [CURL_TIP[0], CURL_TIP[1] + 3 * sn(L * 2, t) + 3 * bump(2.6, 0.12)(t), CURL_TIP[2]]}
     b["neck"] = {"rotation": lambda t: list(CURL_NECK)}
-    b["head"] = {"rotation": lambda t: [CURL_HEAD[0] + 2 * sn(L, t), CURL_HEAD[1], 0]}
+    b["head"] = {"rotation": lambda t: [CURL_HEAD[0] + 1.5 * sn(L, t), CURL_HEAD[1], CURL_HEAD[2]]}
     b["throat"] = {"scale": lambda t: [1, 1 + 0.1 * (0.5 + 0.5 * sn(L, t)), 1]}
     b["jaw"] = {"rotation": lambda t: [0, 0, 0]}
     for leg, foot, _ in LEGS:
-        b[leg] = {"rotation": lambda t: [-70, 0, 0]}
+        b[leg] = {"rotation": lambda t: [CURL_LEG, 0, 0]}
         b[foot] = {"rotation": lambda t: [0, 0, 0]}
-    for i in range(1, 8):
-        b["back_scale_%d" % i] = {"rotation": lambda t, i=i: [-6 + 4 * sn(L, t, i * 0.4), 0, 0]}
-    b["cheek_frill_right"] = {"rotation": lambda t: [0, 16, 0]}
-    b["cheek_frill_left"] = {"rotation": lambda t: [0, -16, 0]}
-    b["whisker_right"] = {"rotation": lambda t: [10, 0, 6]}
-    b["whisker_left"] = {"rotation": lambda t: [10, 0, -6]}
-    return L, b
+    for i in range(0, 8):
+        b["back_scale_%d" % i] = {"rotation": lambda t, i=i: [-8 + 1.5 * sn(L, t, i * 0.4), 0, 0], "scale": lambda t: list(CURL_SCALE)}
+    b["cheek_frill_right"] = {"rotation": lambda t: [0, 24, 0]}
+    b["cheek_frill_left"] = {"rotation": lambda t: [0, -24, 0]}
+    b["whisker_right"] = {"rotation": lambda t: [0, 70, 0]}
+    b["whisker_left"] = {"rotation": lambda t: [0, -70, 0]}
+    return L, knuckled(b)
 
 
 def curl():
@@ -167,34 +185,47 @@ def coil():
         f = b[leg]["rotation"]
         b[leg] = {"rotation": lambda t, f=f: [f(t)[0] - 60 * reach(t), 0, 0]}
     rp = b["root"]["position"]
-    b["root"]["position"] = lambda t: [0, rp(t)[1] - 0.8 * touch(t), 0]
+    b["root"]["position"] = lambda t: [rp(t)[0], rp(t)[1] - 0.8 * touch(t), rp(t)[2]]
     return clip(L, b, loop=False)
 
 
 def wake():
     """Uncoiling from the curl: a long stretch out of it, a shake that runs down the body, then a push off with the legs
-    up into the air (the curl's pose at its start, rest at its end)."""
+    up into the air (the curl's first frame at its start, rest at its end)."""
     L = 1.6
     CL, cb = curl_pose()
+    c0 = lambda bone, ch="rotation": cb[bone][ch](0.0)  # the curl's first frame
     def ease(u):
         u = min(1.0, max(0.0, u))
         return u * u * (3 - 2 * u)
     out = lambda t, d=0.0: 1 - ease((t - d) / 0.9)
     shake = lambda t, d=0.0: math.exp(-max(0.0, t - 0.7 - d) * 3.5) * math.sin(TAU * (t - 0.7 - d) * 3.0) if t > 0.7 + d else 0.0
     push = bump(1.15, 0.2)
-    b = {"root": {"position": lambda t: [0, -2.0 * out(t) + 1.2 * push(t), 0]}}
+    r0 = c0("root", "position")
+    b = {"root": {"position": lambda t: [r0[0] * out(t), r0[1] * out(t) + 1.2 * push(t), r0[2] * out(t)]}}
     for i, bone in enumerate(BODY[:7]):
-        b[bone] = {"rotation": lambda t, i=i: [CURL_PITCH[i] * out(t, 0.05 * i), CURL_YAW[i] * out(t, 0.05 * i) + 9 * shake(t, 0.05 * i), 0]}
-    b["tail_tip"] = {"rotation": lambda t: [CURL_TIP[0] * out(t, 0.4), CURL_TIP[1] * out(t, 0.4) + 14 * shake(t, 0.4), CURL_TIP[2] * out(t, 0.4)]}
-    b["neck"] = {"rotation": lambda t: [CURL_NECK[0] * out(t) - 14 * bump(0.55, 0.3)(t), CURL_NECK[1] * out(t), 0]}
-    b["head"] = {"rotation": lambda t: [CURL_HEAD[0] * out(t), CURL_HEAD[1] * out(t), 12 * shake(t)]}
+        v = c0(bone)
+        b[bone] = {"rotation": lambda t, i=i, v=v: [v[0] * out(t, 0.05 * i), v[1] * out(t, 0.05 * i) + 9 * shake(t, 0.05 * i), v[2] * out(t, 0.05 * i)]}
+    tip = c0("tail_tip")
+    b["tail_tip"] = {"rotation": lambda t: [tip[0] * out(t, 0.4), tip[1] * out(t, 0.4) + 14 * shake(t, 0.4), tip[2] * out(t, 0.4)]}
+    nk, hd = c0("neck"), c0("head")
+    b["neck"] = {"rotation": lambda t: [nk[0] * out(t) - 14 * bump(0.55, 0.3)(t), nk[1] * out(t), nk[2] * out(t)]}
+    b["head"] = {"rotation": lambda t: [hd[0] * out(t), hd[1] * out(t), hd[2] * out(t) + 12 * shake(t)]}
     b["jaw"] = {"rotation": lambda t: [26 * bump(0.5, 0.3)(t), 0, 0]}
     for leg, foot, _ in LEGS:
-        lx = TUCK[leg.split("_")[0]][0]
-        b[leg] = {"rotation": lambda t, lx=lx: [-70 * out(t, 0.2) + 25 * push(t) + lx * 0.75 * ease((t - 1.25) / 0.35), 0, 0]}
-    for i in range(1, 8):
-        b["back_scale_%d" % i] = {"rotation": lambda t, i=i: [-6 * out(t) - 20 * abs(shake(t, 0.05 * i)), 0, 0]}
-    return clip(L, b, loop=False)
+        lx, l0 = TUCK[leg.split("_")[0]][0], c0(leg)[0]
+        b[leg] = {"rotation": lambda t, lx=lx, l0=l0: [l0 * out(t, 0.2) + 25 * push(t) + lx * 0.75 * ease((t - 1.25) / 0.35), 0, 0]}
+    for i in range(0, 8):
+        v, sc = c0("back_scale_%d" % i), c0("back_scale_%d" % i, "scale")
+        b["back_scale_%d" % i] = {"rotation": lambda t, i=i, v=v: [v[0] * out(t) - 20 * abs(shake(t, 0.05 * i)), 0, 0],
+                                  "scale": lambda t, sc=sc: [1 + (x - 1) * out(t) for x in sc]}
+    # Everything else the curl holds (frills, whiskers, throat) lets go with the body.
+    for bone, chans in cb.items():
+        for ch, f in chans.items():
+            if ch not in b.get(bone, {}):
+                v, rest = f(0.0), (1.0 if ch == "scale" else 0.0)
+                b.setdefault(bone, {})[ch] = lambda t, v=v, rest=rest: [rest + (x - rest) * out(t) for x in v]
+    return clip(L, knuckled(b), loop=False)
 
 
 # ------------------------------------------------------------------ hover idles (one-shot actions over hover)
