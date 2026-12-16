@@ -369,6 +369,9 @@ public final class ClientTour {
         STOPS.add(new Stop("anim-chorus-crawler-stem", List.of(ow1 + "fill " + (ox + 4) + " " + (anY + 1) + " " + anZ + " " + (ox + 4) + " " + (anY + 3) + " " + anZ + " minecraft:chorus_plant",
                 ow1 + "tp @s " + (ox + 5.0) + " " + (anY + 1.8) + " " + (anZ - 1.6) + " 0 15"), 30));
         animEnd("anim-chorus-crawler");
+        animRow("anim-tear-frog", ow1, "tear_frog", ",colour:\"violet\"", ox, anY, anZ + 8, 1.8, 2.4,
+                "idle", "walk", "hop_fast", "leap", "croak", "tongue", "idle_settle");
+        animEnd("anim-tear-frog");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",

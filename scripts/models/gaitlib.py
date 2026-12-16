@@ -34,12 +34,13 @@ def step_shape(u, duty, lift):
     return -0.5 + smooth(w), lift * math.sin(math.pi * w ** 0.85) ** 1.2
 
 
-def ik(rig, parent, chain, target, guess, iters=20, limit=80.0):
+def ik(rig, parent, chain, target, guess, iters=20, limit=80.0, point=None):
     """Joint values for a leg (see _ik); falls back to a fresh start from the rest pose when the warm start ends far
-    off or bent past `limit` degrees, and keeps whichever lands closer."""
+    off or bent past `limit` degrees, and keeps whichever lands closer. point: the foot, as a point in the last bone's
+    unposed space (default: the outer end of its first cube, Rig.tip)."""
     best = None
     for g in (guess, [0.0] * len(guess)):
-        sol, err = _ik(rig, parent, chain, target, g, iters, limit)
+        sol, err = _ik(rig, parent, chain, target, g, iters, limit, point)
         if best is None or err < best[1]:
             best = (sol, err)
         if err < 0.02:
@@ -47,11 +48,11 @@ def ik(rig, parent, chain, target, guess, iters=20, limit=80.0):
     return best[0]
 
 
-def _ik(rig, parent, chain, target, guess, iters, limit):
+def _ik(rig, parent, chain, target, guess, iters, limit, point=None):
     """Joint values for a leg: chain = [(bone, [axis indices it may turn]), ...] root first (the last bone's tip is
     the foot); guess: flat list of degrees, one per free axis. Returns the solved list (damped Newton steps)."""
     tip_bone = chain[-1][0]
-    tip = rig.tip(tip_bone)
+    tip = rig.tip(tip_bone) if point is None else np.array([point[0], point[1], point[2], 1.0])
 
     def foot(p):
         m, k = parent, 0
@@ -164,3 +165,51 @@ def legs_gait(rig, length, legs, phases, duty, steps, pose=None, stride=0.0, tur
 def speed_bps(length, duty, stride):
     """Blocks per second a cycle covers: the stride (px) per stance, over the stance time."""
     return stride / 16.0 / (duty * length)
+
+
+def jiggle(drive, length, freq, damping, steps_per_s=600, cycles=4):
+    """Secondary motion that closes as a loop: a damped spring (freq Hz, damping ratio) chasing drive(t) over a clip of
+    `length` seconds, run for a few cycles until it settles; returns fn(t) -> how far the spring lags (spring - drive),
+    from its last cycle. Feed it a body's height and use the lag to stretch a jelly sac, swing a tail, etc."""
+    w = 2 * math.pi * freq
+    n = int(length * steps_per_s)
+    dt = length / n
+    x, v = drive(0.0), 0.0
+    out = []
+    for c in range(cycles):
+        for i in range(n):
+            t = i * dt
+            a = w * w * (drive(t) - x) - 2 * damping * w * v
+            v += a * dt
+            x += v * dt
+            if c == cycles - 1:
+                out.append(x - drive(t))
+    out.append(out[0])
+
+    def f(t):
+        u = (t % length) / dt if length else 0
+        i = int(u)
+        if i >= n:
+            return out[n]
+        return out[i] + (out[i + 1] - out[i]) * (u - i)
+    return f
+
+
+def jiggle_once(drive, length, freq, damping, steps_per_s=600):
+    """As jiggle, for a one-shot clip: the spring starts at rest on drive(0) and runs once."""
+    w = 2 * math.pi * freq
+    n = int(length * steps_per_s)
+    dt = length / n
+    x, v = drive(0.0), 0.0
+    out = []
+    for i in range(n + 1):
+        t = i * dt
+        out.append(x - drive(t))
+        a = w * w * (drive(t) - x) - 2 * damping * w * v
+        v += a * dt
+        x += v * dt
+
+    def f(t):
+        i = max(0, min(n, int(round(t / dt))))
+        return out[i]
+    return f
