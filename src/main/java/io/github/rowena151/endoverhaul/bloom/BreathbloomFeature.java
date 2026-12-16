@@ -39,7 +39,7 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
                 EndOverhaulConfig.shelfStart()) != EndZones.Zone.GROVE) return false;
         int e = l.settings().endScale();
         double x = (x0 + 8.5) / e, z = (z0 + 8.5) / e;
-        Cluster c = l.nearestCluster(x, z);
+        Cluster c = EndZones.domainCluster(l, x, z); // the domain as Domains.livingAt sees it
         double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
         if (r.nextDouble() >= ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge())) return false;
         // In a living domain the buds stand open from the start, with the power of where they stand (the tide's

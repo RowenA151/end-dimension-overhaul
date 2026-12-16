@@ -15,8 +15,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * The ground cover of a living domain: patches of Breath Moss and Grove Sprouts on its End Stone, as many as the
- * domain's lushness at the chunk allows ({@link GroveLushness}: full at the Eyrie, thin at the edge, none outside).
- * Uses only the chunk being decorated and the lattice's pure maths, so it is thread safe.
+ * domain's lushness at the chunk allows ({@link GroveLushness}: full at the Eyrie, thin at the edge, none outside, none in a dead domain).
+ * Uses only the chunk being decorated, the lattice's pure maths and the domain registry's world-gen view, so it is thread safe.
  */
 public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     public GroveCoverFeature() {
@@ -30,7 +30,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int x0 = (o.getX() >> 4) << 4, z0 = (o.getZ() >> 4) << 4;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
-        double lush = GroveLushness.at(l, x0 + 8, z0 + 8);
+        double lush = GroveLushness.living(l, x0 + 8, z0 + 8);
         if (lush <= 0) return false;
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), sprout = ModBloom.GROVE_SPROUT.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
