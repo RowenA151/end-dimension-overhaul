@@ -128,9 +128,12 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         }
         // Shies from someone who comes right up to it (now and then, not at every step they take).
         if (startleCooldown > 0) startleCooldown--;
-        else if (!fading && tickCount > 20) {
-            Player near = level().getNearestPlayer(this, STARTLE_RANGE);
-            if (near != null && !near.isSpectator()) {
+        else if (!fading && tickCount > RELEASE_ANIM_TICK + 30) { // not over its rise out of a bottle (released, 1.2 s)
+            // by the player's eyes: a mote hangs about head height, where someone comes face to face with it
+            double r2 = STARTLE_RANGE * STARTLE_RANGE;
+            Player near = level().getNearestPlayer(getX(), getY(), getZ(), STARTLE_RANGE + 2,
+                    p -> !p.isSpectator() && p.getEyePosition().distanceToSqr(position()) < r2);
+            if (near != null) {
                 triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "startle");
                 startleCooldown = 100;
             }

@@ -28,9 +28,11 @@ public final class LifeLayer {
     private static final DataTicket<LifeState> STATE = new DataTicket<>("endoverhaul_life", LifeState.class);
 
     public static <T extends GeoAnimatable> void apply(GeoModel<T> model, T animatable, long instanceId, AnimationState<T> state, String name) {
-        if (!(animatable instanceof Entity e) || !EndOverhaulConfig.animLife()) return;
+        if (!(animatable instanceof Entity e)) return;
         LifeProfile profile = Lives.get(name);
         if (profile == null) return;
+        boolean on = EndOverhaulConfig.animLife();
+        if (!on && profile.spins.isEmpty()) return; // with the layer off, only spins (part of how it looks) still run
         AnimatableManager<T> manager = animatable.getAnimatableInstanceCache().getManagerForId(instanceId);
         LifeState life = manager.getData(STATE);
         if (life == null || life.profile() != profile) {
@@ -50,7 +52,7 @@ public final class LifeLayer {
         // wrapped so a float keeps millisecond steps on long-lived mobs (the state restarts its springs at the wrap)
         LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F, e.getUUID().hashCode(), yaw, fwd, side, (float) vy, headYaw, headPitch,
                 living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround());
-        Map<String, float[]> offsets = life.update(in, (float) EndOverhaulConfig.animLifeStrength());
+        Map<String, float[]> offsets = on ? life.update(in, (float) EndOverhaulConfig.animLifeStrength()) : life.updateSpins(in);
         for (Map.Entry<String, float[]> en : offsets.entrySet()) {
             float[] o = en.getValue();
             model.getBone(en.getKey()).ifPresent(b -> {

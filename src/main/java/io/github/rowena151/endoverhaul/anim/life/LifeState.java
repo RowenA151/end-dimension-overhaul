@@ -16,6 +16,7 @@ public final class LifeState {
             life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring();
     private final Spring[][] chainTurn, chainPitch;
     private float lastTime = Float.NaN, lastYaw, breathPhase, lastForward;
+    private float[] spinPhase;
 
     public LifeState(LifeProfile profile) {
         this.profile = profile;
@@ -149,11 +150,7 @@ public final class LifeState {
             if (a != 0) of(t.bone())[axis(t.axis())] += t.amp() * a * k;
         }
 
-        // spins: steady turns on the creature's clock (a per-creature start angle, so two never turn in step)
-        for (LifeProfile.Spin sp : profile.spins) {
-            float start = ((in.seed() ^ sp.bone().hashCode()) & 0xFFFF) * (360F / 0x10000);
-            of(sp.bone())[axis(sp.axis())] += spinAngle(in.time(), sp.speed(), start);
-        }
+        spins(in, dt);
         return offsets;
     }
 
@@ -171,9 +168,39 @@ public final class LifeState {
         return a.ordinal();
     }
 
-    /** A steady turn's angle at {@code time} seconds, kept within 0..360 (a whole turn looks the same as none). */
-    static float spinAngle(float time, float degreesPerSecond, float start) {
-        float a = (float) ((start + (double) time * degreesPerSecond) % 360.0);
+    /**
+     * Spins only (for when the rest of the layer is turned off: a spin is part of how the creature looks, not extra
+     * life). Same clock as {@link #update}; call one or the other each frame.
+     */
+    public Map<String, float[]> updateSpins(LifeInput in) {
+        float dt = Float.isNaN(lastTime) || in.time() < lastTime || in.time() - lastTime > 1.0F ? 0 : in.time() - lastTime;
+        lastTime = in.time();
+        offsets.values().forEach(LifeState::clear);
+        spins(in, dt);
+        return offsets;
+    }
+
+    /**
+     * Steady turns: each spin's angle advances by its speed over the frame (a per-creature start angle, so two never
+     * turn in step). Kept as a phase, not worked out from the time, so the time's wrap (and a pause) never jumps it.
+     */
+    private void spins(LifeInput in, float dt) {
+        if (profile.spins.isEmpty()) return;
+        if (spinPhase == null) {
+            spinPhase = new float[profile.spins.size()];
+            for (int i = 0; i < spinPhase.length; i++)
+                spinPhase[i] = ((in.seed() ^ profile.spins.get(i).bone().hashCode()) & 0xFFFF) * (360F / 0x10000);
+        }
+        for (int i = 0; i < spinPhase.length; i++) {
+            LifeProfile.Spin sp = profile.spins.get(i);
+            spinPhase[i] = spinStep(spinPhase[i], sp.speed(), dt);
+            of(sp.bone())[axis(sp.axis())] += spinPhase[i];
+        }
+    }
+
+    /** A spin's angle after {@code dt} seconds more, kept within 0..360 (a whole turn looks the same as none). */
+    static float spinStep(float angle, float degreesPerSecond, float dt) {
+        float a = (angle + degreesPerSecond * dt) % 360F;
         return a < 0 ? a + 360 : a;
     }
 

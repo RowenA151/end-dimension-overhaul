@@ -37,12 +37,22 @@ class LifeLayerTest {
     }
 
     @Test
-    void spinsTurnSteadilyWithinOneTurn() {
-        assertEquals(30, LifeState.spinAngle(0.5F, 60, 0), 1e-3);
-        assertEquals(350, LifeState.spinAngle(0.5F, -60, 20), 1e-3); // backwards wraps into 0..360
-        float a = LifeState.spinAngle(1000.25F, 75, 10); // late in a long life: still in range and still advancing
-        assertTrue(a >= 0 && a < 360, "out of range: " + a);
-        assertEquals((a + 75 * 0.1F) % 360, LifeState.spinAngle(1000.35F, 75, 10), 0.05);
+    void spinsTurnSteadilyWithinOneTurnAndNeverJumpAtTheWrap() {
+        assertEquals(30, LifeState.spinStep(0, 60, 0.5F), 1e-3);
+        assertEquals(350, LifeState.spinStep(20, -60, 0.5F), 1e-3); // backwards wraps into 0..360
+        assertEquals(10, LifeState.spinStep(350, 40, 0.5F), 1e-3);
+        LifeProfile p = LifeProfile.of("test").spin("lattice", LifeProfile.Axis.Y, 70).build();
+        LifeState st = new LifeState(p);
+        float before = 0, after = 0;
+        for (int i = 0; i <= 10; i++) before = st.update(input(1199.5F + i * 0.05F), 1).get("lattice")[1];
+        after = st.update(input(0.05F), 1).get("lattice")[1]; // the clock wrapped (LifeLayer wraps it every 1200 s)
+        assertEquals(before, after, 1e-3, "a spin jumped when the clock wrapped");
+        float next = st.update(input(0.1F), 1).get("lattice")[1];
+        assertEquals((before + 70 * 0.05F) % 360, next, 1e-2);
+    }
+
+    private static LifeInput input(float time) {
+        return new LifeInput(time, 7, 0, 0, 0, 0, 0, 0, true, false, false);
     }
 
     @Test
