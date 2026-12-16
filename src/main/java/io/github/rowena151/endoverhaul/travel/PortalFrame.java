@@ -89,10 +89,15 @@ public record PortalFrame(BlockPos corner, int size) {
     }
 
     /**
-     * Lights the frame, Eyes or not: every socket gets its Eye and the whole opening fills with portal. Returns whether
-     * anything changed.
+     * Lights the frame, Eyes or not: every socket gets its Eye and the whole opening fills with portal. An opening holding
+     * anything but air or other replaceable blocks is not lit. Returns whether anything changed.
      */
     public boolean light(Level level) {
+        // An opening someone has filled (a chest, a wall) is left alone: the frame stays dark rather than eat it.
+        for (BlockPos o : opening()) {
+            BlockState s = level.getBlockState(o);
+            if (!isPortal(s) && !s.canBeReplaced()) return false;
+        }
         boolean changed = false;
         for (BlockPos r : ring()) {
             BlockState s = level.getBlockState(r);

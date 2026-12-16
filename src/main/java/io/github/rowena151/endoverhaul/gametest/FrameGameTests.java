@@ -103,6 +103,30 @@ public final class FrameGameTests {
         h.succeed();
     }
 
+    /** A pair whose opening someone filled is not lit over their blocks (the chest stays); the arrival still stands on the frame. */
+    @GameTest(template = "empty5")
+    public static void aFilledOpeningIsNotLitOver(GameTestHelper h) {
+        ServerLevel ow = h.getLevel();
+        ServerLevel end = ow.getServer().getLevel(Level.END);
+        var rel = new io.github.rowena151.endoverhaul.travel.PortalFrame(new BlockPos(1, 1, 1), 3);
+        for (BlockPos r : rel.ring()) h.setBlock(r, Blocks.END_PORTAL_FRAME.defaultBlockState());
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.CHEST);
+        var p = h.makeMockServerPlayerInLevel();
+        try {
+            BlockPos mid = h.absolutePos(new BlockPos(2, 1, 2));
+            p.moveTo(mid.getX() * 8 + 0.5, 60, mid.getZ() * 8 + 0.5);
+            DimensionTransition t = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, p, new BlockPos(mid.getX() * 8, 60, mid.getZ() * 8));
+            h.assertTrue(t != null && t.newLevel() == ow, "not back to the Overworld");
+            h.assertBlockPresent(Blocks.CHEST, new BlockPos(2, 1, 2));
+            var abs = new io.github.rowena151.endoverhaul.travel.PortalFrame(h.absolutePos(rel.corner()), 3);
+            h.assertFalse(abs.lit(ow), "lit over the chest");
+            h.assertTrue(abs.ring().contains(BlockPos.containing(t.pos()).below()), "not standing on the frame: " + t.pos());
+        } finally {
+            ow.getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+
     /** The Eyrie portal is a 3x3 End frame built lit, its vanilla frames facing the opening (vanilla's own pattern matches it). */
     @GameTest(template = "empty5")
     public static void theEyriePortalIsALitThreeByThree(GameTestHelper h) {

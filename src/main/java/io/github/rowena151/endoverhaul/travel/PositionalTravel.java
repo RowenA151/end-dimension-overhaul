@@ -75,13 +75,15 @@ public final class PositionalTravel {
                     DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
         }
         DimensionTransition t = to(from, to, entity, entity.position(), 1.0, true).orElse(null);
-        if (t != null && pair && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
+        if (t != null && entity instanceof ServerPlayer && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
             // Back through a frame: come out on the Overworld frame it pairs with (a Threshold Ruin's, deep underground;
             // the stronghold's portal room), not on the surface above it. Players only: the search loads chunks, and
             // items or mobs dropping through would repeat it every time.
             BlockPos at = BlockPos.containing(t.pos());
-            DimensionTransition onFrame = arriveOnPair(to, overworldPair(from, to, pos, at), at, entity);
-            if (onFrame != null) return onFrame;
+            if (pair) {
+                DimensionTransition onFrame = arriveOnPair(to, overworldPair(from, to, pos, at), at, entity);
+                if (onFrame != null) return onFrame;
+            }
             BlockPos beside = besideFrame(to, at.getX(), at.getZ(), EndOverhaulConfig.frameReturnSearch());
             if (beside != null)
                 return new DimensionTransition(to, Vec3.atBottomCenterOf(beside), Vec3.ZERO, t.yRot(), t.xRot(),
