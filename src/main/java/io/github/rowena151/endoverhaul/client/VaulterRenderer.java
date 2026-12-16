@@ -32,9 +32,9 @@ public class VaulterRenderer extends GeoEntityRenderer<Vaulter> {
     public VaulterRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("vaulter") {
             @Override
-            public void setCustomAnimations(Vaulter v, long instanceId, AnimationState<Vaulter> state) {
-                super.setCustomAnimations(v, instanceId, state);
-                // The charge clip holds the full arch; drawn part way, it is that pose scaled by the charge.
+            protected void beforeLife(Vaulter v, AnimationState<Vaulter> state) {
+                // The charge clip holds the full arch; drawn part way, it is that pose scaled by the charge (before the
+                // life layer, so its look and sway are not scaled with it).
                 if (v.phase() != Vaulter.GROUND || v.charge() <= 0 || v.isInSittingPose()) return;
                 float k = v.arch(state.getPartialTick());
                 for (String name : ARCH_BONES)

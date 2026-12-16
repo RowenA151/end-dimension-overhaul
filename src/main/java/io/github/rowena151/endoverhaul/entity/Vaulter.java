@@ -64,8 +64,12 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     /** Nubs on its spine (the model's charge meter). */
     public static final int NUBS = 7;
     public static final byte GROUND = 0, RISING = 1, GLIDING = 2;
-    private static final RawAnimation IDLE = Anims.loop(MODEL, "idle"), WALK = Anims.loop(MODEL, "walk"), CHARGE = Anims.hold(MODEL, "charge"),
+    private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), CHARGE = Anims.loop(MODEL, "charge"),
             LEAP = Anims.hold(MODEL, "leap"), GLIDE = Anims.loop(MODEL, "glide"), SIT = Anims.loop(MODEL, "sit"), DEATH = Anims.hold(MODEL, "death");
+
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_rear", "idle_stretch", "idle_roll");
+    /** The walk clip's ground at controller speed 1 (scripts/models/vaulter_anims.py prints it): its ends hold at this. */
+    private static final double WALK_BPS = 1.07;
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_PHASE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BYTE);
@@ -200,18 +204,37 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // The charge clip is the full arch; the renderer scales it by arch(), so it builds as the nubs light.
-        controllers.add(new AnimationController<>(this, "base", 4, state -> state.setAndContinue(basePose(state.isMoving()))));
+        controllers.add(Anims.gaitController(this, "base", 5, state -> {
+            String pose = Anims.tourPose(this);
+            if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
+            RawAnimation a = basePose();
+            // The inchworm's ends hold the ground: play the loop at the pace the body covers (a calf is half size).
+            state.setControllerSpeed(a == WALK ? Anims.gaitFor(Math.hypot(getX() - xo, getZ() - zo) * 20, WALK_BPS * (isBaby() ? 0.5 : 1), 0.5F, 2.2F)
+                    : a == null && isBaby() ? 1.25F : 1);
+            return state.setAndContinue(a != null ? a : IDLES.pick(this));
+        }));
         controllers.add(Anims.actions(this, MODEL, "land", "eat", "refuse", "hurt"));
     }
 
-    private RawAnimation basePose(boolean moving) {
+    /** The base clip now, or null for one of its idles. */
+    private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         byte phase = phase();
         if (phase == RISING) return LEAP;
         if (phase == GLIDING) return GLIDE;
         if (charge() > 0) return CHARGE;
         if (isInSittingPose()) return SIT;
-        return moving ? WALK : IDLE;
+        // By ground covered alone: pushing at a wall it must not inch on the spot (the loop slides its root).
+        return Math.hypot(getX() - xo, getZ() - zo) * 20 > 0.1 ? WALK : null; // null: an idle
+    }
+
+    /** Its death animation (1.4 s, after a 5-tick blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 33 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override

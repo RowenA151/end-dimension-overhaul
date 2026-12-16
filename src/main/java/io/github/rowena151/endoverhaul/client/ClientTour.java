@@ -372,6 +372,9 @@ public final class ClientTour {
         animRow("anim-tear-frog", ow1, "tear_frog", ",colour:\"violet\"", ox, anY, anZ + 8, 1.8, 2.4,
                 "idle", "walk", "hop_fast", "leap", "croak", "tongue", "idle_settle");
         animEnd("anim-tear-frog");
+        animRow("anim-vaulter", ow1, "vaulter", "", ox, anY, anZ + 16, 5.0, 6.0,
+                "idle", "walk", "charge", "leap", "glide", "idle_rear");
+        animEnd("anim-vaulter");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
