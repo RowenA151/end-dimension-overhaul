@@ -13,3 +13,6 @@ Republish it with every file in this folder, `creatures/` included.
   (`role_<v>_*` on the First, `var_<v>` on the Lith; a plain `mob:the-first` hides every role piece and `mob:lith` shows
   `var_grove`). The First's six role textures are copied in as `creatures/the-first-<role>.png` from
   `textures/entity/the_first_<role>.png`; copy them again when they change.
+- `shots/`: in-game screenshots (JPEG, cut from the client tour's contact sheets and research/ shots), shown with the
+  `shots([[file, caption], ...])` helper in `content.js`. Regenerating `creatures/` also copies the variant textures the
+  pages use: `breath-grazer-rose_gold.png`, `breath-grazer-lavender.png`, `tear-frog-teal.png`, `tear-frog-pale.png`.
