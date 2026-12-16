@@ -271,11 +271,6 @@ function chorusPlant(g, x, y, z, s){
   const h = new TH.Group(); h.position.set(x,y,z); vb.build(h,s); g.add(h); return h;
 }
 // ---------- ecosystem additions (2026-12-15 plan): new creatures ----------
-function legJ(parent, x, y, z, up, low, col, w=.16){
-  const t = new TH.Group(); t.position.set(x,y,z); bx(t,0,-up/2,0,w,up,w,col); parent.add(t);
-  const k = new TH.Group(); k.position.set(0,-up,0); bx(k,0,-low/2,0,w*.75,low,w*.75,col); bx(k,0,-low,.06,w*1.1,.1,w*1.6,col); t.add(k);
-  return [t,k];
-}
 function vaulterModel(){
   // 2026-12-16: the Looper (Rowen: "Maybe F"). A chorus inchworm that arches and snaps straight; spine nubs are the charge meter
   const g = new TH.Group(), n = 11, A='#6f4f7a', B='#8a5f96', segs = [], nubs = [];
