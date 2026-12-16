@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:void_slate",
+    "endoverhaul:crusted_end_stone",
+    "endoverhaul:scorched_end_stone"
+  ]
+}
