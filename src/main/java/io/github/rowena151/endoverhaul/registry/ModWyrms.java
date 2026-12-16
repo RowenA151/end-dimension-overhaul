@@ -45,6 +45,15 @@ public final class ModWyrms {
                 }
             });
 
+    /** The Wyrm Shadow's egg (T22a: every creature a player meets has one). */
+    public static final DeferredItem<DeferredSpawnEggItem> WYRM_SHADOW_SPAWN_EGG = ITEMS.register("wyrm_shadow_spawn_egg",
+            () -> new DeferredSpawnEggItem(WYRM_SHADOW, 0x120C20, 0x9B6BD8, new Item.Properties()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.endoverhaul.wyrm_shadow_spawn_egg").withStyle(ChatFormatting.GRAY));
+                }
+            });
+
     /** Laid by Wyrms in a large chorus tree's crown; breaking it gives nothing, Silk Touch moves it (its loot table). */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.entity.WyrmEggBlock> WYRM_EGG = BLOCKS.register("wyrm_egg",
             () -> new io.github.rowena151.endoverhaul.entity.WyrmEggBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

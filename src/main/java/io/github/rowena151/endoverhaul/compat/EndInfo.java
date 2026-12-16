@@ -183,6 +183,7 @@ public final class EndInfo {
             "lift_pad",
             "scale_pile",
             "vaulter_spawn_egg",
+            "wyrm_shadow_spawn_egg",
             "husk_segment",
             "chorus_saddle",
             "tether_lead"

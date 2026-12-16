@@ -357,20 +357,20 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Threshold Keeper, the satellite ruin's guardian. Times are in ticks.").push("keeper");
-        KEEPER_HEALTH = b.defineInRange("health", 120.0, 1.0, 2048.0);
-        KEEPER_ATTACK = b.defineInRange("attackDamage", 12.0, 0.0, 256.0);
-        KEEPER_ARMOR = b.defineInRange("armor", 8.0, 0.0, 30.0);
-        KEEPER_SPEED = b.defineInRange("movementSpeed", 0.22, 0.0, 2.0);
+        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
+        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
+        KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
+        KEEPER_SPEED = b.comment("Its movement speed (a zombie is 0.23).").defineInRange("movementSpeed", 0.22, 0.0, 2.0);
         KEEPER_LEASH = b.comment("How far the Keeper strays from its hall.").defineInRange("leashRadius", 10, 1, 64);
         KEEPER_PULL_MIN = b.comment("Chain pull reaches targets between pullMinRange and pullMaxRange blocks.").defineInRange("pullMinRange", 6.0, 0.0, 64.0);
-        KEEPER_PULL_MAX = b.defineInRange("pullMaxRange", 16.0, 0.0, 64.0);
-        KEEPER_PULL_COOLDOWN = b.defineInRange("pullCooldown", 100, 0, 6000);
+        KEEPER_PULL_MAX = b.comment("Farthest reach of the chain pull.").defineInRange("pullMaxRange", 16.0, 0.0, 64.0);
+        KEEPER_PULL_COOLDOWN = b.comment("Ticks between chain pulls.").defineInRange("pullCooldown", 100, 0, 6000);
         KEEPER_SWEEP_RADIUS = b.comment("Telegraphed ground sweep.").defineInRange("sweepRadius", 4.5, 0.5, 32.0);
-        KEEPER_SWEEP_DAMAGE = b.defineInRange("sweepDamage", 10.0, 0.0, 256.0);
-        KEEPER_SWEEP_WINDUP = b.defineInRange("sweepWindup", 24, 0, 600);
-        KEEPER_SWEEP_COOLDOWN = b.defineInRange("sweepCooldown", 160, 0, 6000);
+        KEEPER_SWEEP_DAMAGE = b.comment("Damage of the ground sweep.").defineInRange("sweepDamage", 10.0, 0.0, 256.0);
+        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands.").defineInRange("sweepWindup", 24, 0, 600);
+        KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
-        KEEPER_VULNERABLE_MULT = b.defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
+        KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
         KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
                 .defineInRange("bossBarRange", 24, 4, 128);
         KEEPER_AWAKEN_RANGE = b.comment("The Keeper stands dormant at its post until a player comes this close or hurts it.")
@@ -381,14 +381,14 @@ public final class EndOverhaulConfig {
         KEEPER_SHIFT_TICKS = b.comment("Invulnerable pause when it changes phase.").defineInRange("phaseShiftTicks", 20, 0, 400);
         KEEPER_PROJECTILE_MULT = b.comment("Projectiles do this share of their damage except while the Keeper is exposed.")
                 .defineInRange("projectileDamageMultiplier", 0.5, 0.0, 1.0);
-        KEEPER_SLAM_RADIUS = b.defineInRange("slamRadius", 5.0, 0.5, 32.0);
-        KEEPER_SLAM_DAMAGE = b.defineInRange("slamDamage", 9.0, 0.0, 256.0);
-        KEEPER_SLAM_WINDUP = b.defineInRange("slamWindup", 20, 0, 600);
-        KEEPER_SLAM_COOLDOWN = b.defineInRange("slamCooldown", 140, 0, 6000);
+        KEEPER_SLAM_RADIUS = b.comment("Chain Slam (phase 2): radius of the shockwave.").defineInRange("slamRadius", 5.0, 0.5, 32.0);
+        KEEPER_SLAM_DAMAGE = b.comment("Damage of the Chain Slam.").defineInRange("slamDamage", 9.0, 0.0, 256.0);
+        KEEPER_SLAM_WINDUP = b.comment("Ticks the slam is telegraphed before it lands.").defineInRange("slamWindup", 20, 0, 600);
+        KEEPER_SLAM_COOLDOWN = b.comment("Ticks between slams.").defineInRange("slamCooldown", 140, 0, 6000);
         KEEPER_GLARE_RANGE = b.comment("The Eye's Glare: a charged beam that only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
-        KEEPER_GLARE_DAMAGE = b.defineInRange("glareDamage", 8.0, 0.0, 256.0);
-        KEEPER_GLARE_WINDUP = b.defineInRange("glareWindup", 30, 0, 600);
-        KEEPER_GLARE_COOLDOWN = b.defineInRange("glareCooldown", 120, 0, 6000);
+        KEEPER_GLARE_DAMAGE = b.comment("Damage of the Glare.").defineInRange("glareDamage", 8.0, 0.0, 256.0);
+        KEEPER_GLARE_WINDUP = b.comment("Ticks the Glare charges before it fires.").defineInRange("glareWindup", 30, 0, 600);
+        KEEPER_GLARE_COOLDOWN = b.comment("Ticks between Glares.").defineInRange("glareCooldown", 120, 0, 6000);
         KEEPER_P3_SPEED = b.comment("Movement speed multiplier once the Eye is bared.").defineInRange("phase3SpeedMultiplier", 1.25, 1.0, 4.0);
         KEEPER_RESET_TICKS = b.comment("With no target in its hall for this long it walks home and heals to the top of its current phase.")
                 .defineInRange("resetTicks", 200, 20, 12000);
@@ -1038,9 +1038,9 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Seam Crawler (bestiary sphere 2): a light-shy crawler of the End caves that drops string, and the Crawler Sacs that hatch it").push("seamCrawler");
         CRAWLER_LIGHT = b.comment("Light level a Seam Crawler never enters (torches and Void Froglights make a cave safe).").defineInRange("lightLimit", 10, 1, 16);
-        CRAWLER_HEALTH = b.defineInRange("health", 16.0, 1.0, 1024.0);
-        CRAWLER_DAMAGE = b.defineInRange("attackDamage", 3.0, 0.0, 256.0);
-        CRAWLER_SPEED = b.defineInRange("movementSpeed", 0.3, 0.0, 2.0);
+        CRAWLER_HEALTH = b.comment("A Seam Crawler's health points.").defineInRange("health", 16.0, 1.0, 1024.0);
+        CRAWLER_DAMAGE = b.comment("Damage of its bite.").defineInRange("attackDamage", 3.0, 0.0, 256.0);
+        CRAWLER_SPEED = b.comment("Its movement speed while it moves.").defineInRange("movementSpeed", 0.3, 0.0, 2.0);
         CRAWLER_BURST = b.comment("Ticks a Seam Crawler moves in one burst before it freezes.").defineInRange("burstTicks", 16, 1, 400);
         CRAWLER_FREEZE = b.comment("Ticks it freezes between bursts (0: it never freezes).").defineInRange("freezeTicks", 10, 0, 400);
         CRAWLER_DROP_REACH = b.comment("A crawler on a wall lets go and drops onto a target this many blocks to the side of it and at least 2 below.").defineInRange("dropReach", 3.0, 0.0, 16.0);
