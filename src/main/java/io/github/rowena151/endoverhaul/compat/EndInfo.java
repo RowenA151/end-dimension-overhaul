@@ -181,7 +181,9 @@ public final class EndInfo {
             "lift_pad",
             "scale_pile",
             "vaulter_spawn_egg",
-            "husk_segment"
+            "husk_segment",
+            "chorus_saddle",
+            "tether_lead"
     };
 
     /** Every item id with a page (for tests). */

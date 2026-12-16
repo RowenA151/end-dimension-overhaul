@@ -1368,6 +1368,22 @@ public final class EndOverhaulConfig {
         VAULTER_WILD_LEAP = b.comment("Chance a tick that a wild Vaulter on open ground charges a leap of its own (only toward a landing it can reach).").defineInRange("wildLeapChance", 0.004, 0.0, 1.0);
         VAULTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Vaulter in the air.").defineInRange("dismountSlowFallTicks", 80, 0, 1200);
         b.pop();
+        b.comment("Mounts and handling (T17): the Chorus Saddle, how the Void Drifter and the Vaulter turn, and riders' falls.").push("mounts");
+        MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
+        MOUNT_SADDLE_SPEED = b.comment("Speed of a saddled mount, as a multiple of its unsaddled speed.").defineInRange("saddleSpeedMultiplier", 1.15, 0.1, 4.0);
+        MOUNT_SADDLE_TURN = b.comment("Turn rate of a saddled mount, as a multiple of its unsaddled turn rate.").defineInRange("saddleTurnMultiplier", 1.5, 0.1, 4.0);
+        MOUNT_TURN_EASE = b.comment("Share of the angle left to the rider's heading a mount turns through each tick (capped by its turn rate), so a turn eases out rather than stopping dead.").defineInRange("turnEase", 0.35, 0.01, 1.0);
+        MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
+        MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
+        MOUNT_DRIFTER_PITCH = b.comment("Share of the rider's pitch a ridden Void Drifter tips its nose to.").defineInRange("drifterPitchShare", 0.5, 0.0, 1.0);
+        MOUNT_DRIFTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Void Drifter in the middle of a leap.").defineInRange("drifterDismountSlowFallTicks", 60, 0, 1200);
+        b.pop();
+        b.comment("The Tether Lead (T17): an End lead that holds through blinks, long low-gravity drifts and the void.").push("tetherLead");
+        TETHER_FOLLOW = b.comment("Blocks from its holder past which a tethered creature blinks to the holder's side, Enderman-style (a vanilla lead snaps at 10).").defineInRange("followDistance", 12.0, 10.0, 256.0);
+        TETHER_BREAK = b.comment("Blocks from its holder past which a Tether Lead snaps anyway (a holder who teleported further, or a creature with nowhere to land).").defineInRange("breakDistance", 64.0, 10.0, 1024.0);
+        TETHER_RADIUS = b.comment("Blocks round the holder searched for a spot for a blinking creature to land on.").defineInRange("blinkRadius", 3, 1, 8);
+        TETHER_TRIES = b.comment("Spots tried round the holder before a blink gives up for this tick.").defineInRange("blinkTries", 16, 1, 128);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -2415,6 +2431,26 @@ public final class EndOverhaulConfig {
     public static double vaulterChainCharge() { return safeD(VAULTER_CHAIN, 0.5); }
     public static double vaulterWildLeapChance() { return safeD(VAULTER_WILD_LEAP, 0.004); }
     public static int vaulterDismountSlowFall() { return safe(VAULTER_DISMOUNT_FALL, 80); }
+
+    // ---- mounts, tetherLead (T17) ----
+
+    private static final ModConfigSpec.BooleanValue MOUNT_SADDLE_REQUIRED;
+    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
+            TETHER_FOLLOW, TETHER_BREAK;
+    private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES;
+
+    public static boolean saddleRequired() { return safeB(MOUNT_SADDLE_REQUIRED, false); }
+    public static double saddleSpeedMultiplier() { return safeD(MOUNT_SADDLE_SPEED, 1.15); }
+    public static double saddleTurnMultiplier() { return safeD(MOUNT_SADDLE_TURN, 1.5); }
+    public static double mountTurnEase() { return safeD(MOUNT_TURN_EASE, 0.35); }
+    public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
+    public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }
+    public static double drifterPitchShare() { return safeD(MOUNT_DRIFTER_PITCH, 0.5); }
+    public static int drifterDismountSlowFall() { return safe(MOUNT_DRIFTER_DISMOUNT_FALL, 60); }
+    public static double tetherFollowDistance() { return safeD(TETHER_FOLLOW, 12.0); }
+    public static double tetherBreakDistance() { return Math.max(tetherFollowDistance(), safeD(TETHER_BREAK, 64.0)); }
+    public static int tetherBlinkRadius() { return safe(TETHER_RADIUS, 3); }
+    public static int tetherBlinkTries() { return safe(TETHER_TRIES, 16); }
 
     /** What overcharging a potion with a Golden Chorus Fruit does (T16). */
     public enum PotionBoost { AMPLIFIER, DURATION }

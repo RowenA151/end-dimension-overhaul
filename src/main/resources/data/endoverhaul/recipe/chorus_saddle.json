@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "item": "endoverhaul:husk_segment"
+    },
+    "S": [
+      {
+        "item": "endoverhaul:wyrm_scale"
+      },
+      {
+        "item": "minecraft:leather"
+      }
+    ]
+  },
+  "pattern": [
+    "HHH",
+    "S S"
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:chorus_saddle"
+  }
+}

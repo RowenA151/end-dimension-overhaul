@@ -52,7 +52,9 @@ public final class ModBrewer {
             () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_MAGENTA).requiresCorrectToolForDrops().strength(3.0F, 6.0F)
                     .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
-    public static final DeferredItem<net.minecraft.world.item.BlockItem> BREWER_CAGE_ITEM = ITEMS.registerSimpleBlockItem(BREWER_CAGE);
+    /** The cage as an item (T17): empty, it catches a calm Brewer; holding one, it places the cage with the Brewer in it. */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BrewerCageItem> BREWER_CAGE_ITEM = ITEMS.register("brewer_cage",
+            () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageItem(BREWER_CAGE.get(), new Item.Properties().stacksTo(16)));
 
     public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
     public static final DeferredItem<Item> BREWER_RESIDUE = ITEMS.register("brewer_residue", () -> new TooltipItem(new Item.Properties()));

@@ -45,6 +45,7 @@ public class VaulterRenderer extends GeoEntityRenderer<Vaulter> {
             }
         });
         addRenderLayer(new NubLayer(this));
+        addRenderLayer(new SaddleLayer<>(this, "vaulter"));
         shadowRadius = 0.9F;
     }
 
