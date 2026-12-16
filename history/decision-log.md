@@ -1213,6 +1213,18 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Litter palette (Claude's call: built from litter, as the doc's open question was answered): for each type a Chorus Litter Block (4 litter), Litter Bricks (4 blocks -> 4), and brick stairs, slab and wall (crafting and stonecutter). Hoe for the block, pickaxe for bricks (no tool needed). 15 blocks, all with tooltips and info pages.
 - Not done here: a Jade line (none fits better than the block name), and no smoke run (the new world gen is in existing features plus one per-chunk feature using the same lattice/registry views as the Grove's). Chorus Crawler hives treat Unstable Chorus as any chorus stem (they stabilise it); T11 may want to change that.
 
+### T9: Materials (Breath Gel, Floating, Grazer Flank, Wyrm Scale, dyes, paper)
+- Breath Gel (`breath_gel`) replaces the Breath Bulb outright: Grazer orbs, Grazer death drops, Grazer breeding food and the Brewer's feed are all Breath Gel. The old `breath_bulb` item, its texture and its bulb + bottle -> Dragon's Breath recipe are gone (no remap: nothing was released). Grazers give no Dragon's Breath in any way (game test).
+- Floating (`endoverhaul:floating`, own 18x18 icon): gravity -45% per level (attribute modifier, ADD_MULTIPLIED_TOTAL) and no fall damage (FALL_DAMAGE_MULTIPLIER -1). Claude's call: Levitation can't be applied while Floating, and Floating ends any Levitation already running (next tick, so the effect map isn't changed mid-iteration). The attribute amounts are fixed at registration (attribute modifiers are built once), so they are not config values. Potions: awkward + gel -> Floating 3:00; + redstone -> 8:00; + glowstone -> Floating II 1:30.
+- Breath Gel Block (9 gel <-> block): translucent pink, instabreak, honey sounds, light `materials.gelBlockLight` (10), cancels all fall damage, and bounces at `materials.gelBlockBounce` (0.6) of the landing speed (x0.8 for items and other non-living things); sneaking lands without a bounce, like slime.
+- Brewer -> Ingestor: fed Breath Gel, `brewer.ingestorGel` (8). The config key `brewer.ingestorBreath` (16, Dragon's Breath) is renamed, not kept: an old config's value is dropped and the default used. The Brewer no longer hands back a glass bottle. Its swell is 0.1125 per feed capped at 2x (about 1.9x at the default 8; drawn on the client, so not from config).
+- Grazer Flank: raw 2 hunger / 0.3 saturation, cooked 6 / 0.8 (mutton's values); smelting, smoking and campfire. 1..2 per Grazer (+ looting), cooked if it died on fire. Tagged as meat (`c:foods/raw_meat`, `c:foods/cooked_meat`, `minecraft:meat`).
+- Wyrm Scale (`wyrm_scale`, iridescent): Wyrms shed it and drop 1..2 when killed by a player (+ looting) in place of Phantom Membrane, plus 0..2 bones. 1 scale -> 1 Phantom Membrane (crafting); 2x2 scales -> 1 leather. Claude's calls: awkward + scale brews Slow Falling (as membrane does), and Domain Coral takes a scale where it took membrane.
+- Dyes: Breathbloom -> magenta, Driftberries -> light blue, Cobbled Void Slate -> black, living Domain Coral Fan -> pink. Claude's call: the pink dye takes 2 fans for 2 dye, since 1 fan already crafts into Coral Dust.
+- Breath Moss Carpet as Glow Ink Sac: item frame + carpet -> Glow Item Frame; right-click on a written sign makes it glow (same rules as the sac: the sign needs text, not waxed, sneak skips; `MaterialEvents`, using the sac's own sign logic).
+- Paper: 3 Chorus Litter of any type (the `endoverhaul:chorus_litter` tag) in a row -> 3 paper.
+- Info pages for every new item, extra lines on the dye sources, carpet and litter pages; Jade shows "Breath Gel: n/8" on a feeding Brewer. Textures from `scripts/t9-material-textures.py`, data from `scripts/t9-material-data.py`.
+
 ### T10: Breath Grazer and Wyrm behaviour and animations
 - Grazer behaviour: wanders at a cruising height (`grazerBehaviour.cruiseMin/Max`, 10-18 above the ground) instead of
   2-6; every `swoopMinTicks`-`swoopMaxTicks` (400-1200) it looks for a flower within `flowerRange` (24): Breathblooms
@@ -1220,7 +1232,7 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   puffs), then rises back to cruising height. Swoops happen from the breath layer too; never while it rests at its nest,
   flees, is leashed or in love. An open Breathbloom it hovers on still feeds it (existing BreathbloomBlock rule).
 - Grazer bob: idle in the air it bobs (`bob` 0.012) on top of the new `hover_bob` clip.
-- Breeding: a Breathbloom item (open or not) is now its breeding food. Call: dragon's breath and Breath Bulbs keep
+- Breeding: a Breathbloom item (open or not) is now its breeding food. Call: dragon's breath and Breath Gel (T9's bulb replacement) keep
   working, so nothing that worked breaks (T9 owns the bulb/gel side).
 - Colours: synced and saved (`Variant`: violet / lavender / rose_gold), rolled in finalizeSpawn: Grove and elsewhere
   80/15/5, near the Roost (within `roostRange` 160 of a cluster's perch, any biome) rose-gold 25, First Margin 85%

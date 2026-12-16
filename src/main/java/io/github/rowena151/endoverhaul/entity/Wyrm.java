@@ -447,9 +447,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         return lo + random.nextInt(hi - lo + 1);
     }
 
-    /** Sheds one scale: Phantom Membrane, let go a little below the body to drift down. Public for tests. */
+    /** Sheds one Wyrm Scale (which crafts into Phantom Membrane), let go a little below the body to drift down. Public for tests. */
     public void shed(ServerLevel level) {
-        var item = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() - 0.3, getZ(), new ItemStack(Items.PHANTOM_MEMBRANE));
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() - 0.3, getZ(), new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get()));
         item.setDeltaMovement((random.nextDouble() - 0.5) * 0.1, -0.02, (random.nextDouble() - 0.5) * 0.1);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);

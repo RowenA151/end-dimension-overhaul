@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slime_block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "endoverhaul:block/breath_gel_block",
+    "texture": "endoverhaul:block/breath_gel_block"
+  }
+}

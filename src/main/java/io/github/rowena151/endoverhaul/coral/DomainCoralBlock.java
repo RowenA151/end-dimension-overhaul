@@ -172,7 +172,7 @@ public class DomainCoralBlock extends TooltipBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        boolean breath = held.is(Items.DRAGON_BREATH), membrane = held.is(Items.PHANTOM_MEMBRANE);
+        boolean breath = held.is(Items.DRAGON_BREATH), membrane = held.is(Items.PHANTOM_MEMBRANE) || held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get());
         if (!living || (!breath && !membrane)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
         if (!fed(sl, pos)) {

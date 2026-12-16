@@ -53,7 +53,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * The Breath Grazer (bestiary sphere 3): a slow, open-mouthed filter feeder of an active domain. It drifts to the
  * breath clouds and feeds in them, and a feeding Grazer now and then breathes out a fresh cloud: a herd makes more
  * breath than it takes, the clearest reason to leave a dragon alive. It trails three orbs of gathered breath on
- * tethers: a player's hit pops one, which drops a Breath Bulb and grows back in time (one at a time, and only where
+ * tethers: a player's hit pops one, which drops a Breath Gel and grows back in time (one at a time, and only where
  * the Grazer is fed); with two gone it flees, and its last orb is never taken, so harvesting does not kill it. A
  * bottle of dragon's breath or a bulb breeds them; a lead keeps them. Outside an
  * active domain or a Heart's zone they don't feed, and in a dead domain their Destabilised fate (config) kills them.
@@ -786,7 +786,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     }
 
     /**
-     * Pops orb {@code i}: it drops a Breath Bulb and starts to grow back. With only one orb left the Grazer flees from
+     * Pops orb {@code i}: it drops a Breath Gel and starts to grow back. With only one orb left the Grazer flees from
      * {@code from}. False if that orb is not whole, or it is the last one (never taken).
      */
     public boolean popOrb(int i, @Nullable Vec3 from) {
@@ -795,7 +795,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         regrow[i] = Math.max(1, EndOverhaulConfig.grazerOrbRegrowTicks());
         syncOrbs();
         lastPopTick = tickCount;
-        net.minecraft.world.entity.item.ItemEntity bulb = new net.minecraft.world.entity.item.ItemEntity(sl, at.x, at.y, at.z, new ItemStack(ModGrazers.BREATH_BULB.get()));
+        net.minecraft.world.entity.item.ItemEntity bulb = new net.minecraft.world.entity.item.ItemEntity(sl, at.x, at.y, at.z, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()));
         bulb.setDefaultPickUpDelay();
         sl.addFreshEntity(bulb);
         sl.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_POP.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + random.nextFloat() * 0.2F);
@@ -875,8 +875,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        // A Breathbloom (open or not) is what it breeds on; dragon's breath and its own bulbs still do too.
-        return stack.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_ITEM.get()) || stack.is(Items.DRAGON_BREATH) || stack.is(ModGrazers.BREATH_BULB.get());
+        // A Breathbloom (open or not) is what it breeds on; dragon's breath and Breath Gel still do too.
+        return stack.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_ITEM.get()) || stack.is(Items.DRAGON_BREATH)
+                || stack.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get());
     }
 
     /** It drifts in the End's dark, above the ground: no light or grass rule for its spawns (as for Drifters). */
@@ -962,12 +963,12 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         return hit;
     }
 
-    /** Whatever orbs it still had fall as Breath Bulbs (its loot table is empty). */
+    /** Whatever orbs it still had fall as Breath Gel (its loot table is empty). */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         if (isBaby()) return;
-        for (int i = 0; i < GrazerOrbs.COUNT; i++) if (regrow[i] == 0) spawnAtLocation(ModGrazers.BREATH_BULB.get());
+        for (int i = 0; i < GrazerOrbs.COUNT; i++) if (regrow[i] == 0) spawnAtLocation(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get());
     }
 
     @Override
