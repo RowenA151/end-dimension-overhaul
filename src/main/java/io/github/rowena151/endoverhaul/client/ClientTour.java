@@ -290,6 +290,22 @@ public final class ClientTour {
         STOPS.add(new Stop("flora-models-gates", List.of(ow1 + "tp @s " + (ox + 19.5) + " " + (floraY + 3.4) + " " + (oz - 16.8) + " 0 25"), 40));
         STOPS.add(new Stop("flora-models-post", List.of(ow1 + "tp @s " + (ox + 18.5) + " " + (floraY + 2.2) + " " + (oz - 15.5) + " 60 10"), 40));
         STOPS.add(new Stop("flora-models-close", List.of(ow1 + "tp @s " + (ox + 4.0) + " " + (floraY + 2.0) + " " + (oz - 16.5) + " 0 20"), 40));
+        // T10: the three Grazer colours side by side, and a Wyrm curled in a hollow (stone deck in the sky, noon).
+        int cy = gy + 20;
+        String sumG = ow1 + "summon endoverhaul:breath_grazer ";
+        long nookAt = new BlockPos(ox + 12, cy + 1, oz - 14).asLong();
+        STOPS.add(new Stop("creatures-variants-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 3) + " " + (oz - 21.5) + " 0 10"), 100));
+        STOPS.add(new Stop("creatures-variants", List.of("time set noon",
+                ow1 + "fill " + (ox) + " " + cy + " " + (oz - 18) + " " + (ox + 15) + " " + cy + " " + (oz - 10) + " minecraft:end_stone",
+                ow1 + "fill " + (ox + 11) + " " + (cy + 1) + " " + (oz - 15) + " " + (ox + 13) + " " + (cy + 1) + " " + (oz - 13) + " minecraft:end_stone",
+                ow1 + "setblock " + (ox + 12) + " " + (cy + 1) + " " + (oz - 14) + " minecraft:air",
+                ow1 + "setblock " + (ox + 12) + " " + (cy + 1) + " " + (oz - 15) + " minecraft:air",
+                sumG + (ox + 2.5) + " " + (cy + 2) + " " + (oz - 14.5) + " {PersistenceRequired:1b,NoAI:1b,Variant:\"violet\",Rotation:[200f,0f]}",
+                sumG + (ox + 5.5) + " " + (cy + 2) + " " + (oz - 14.5) + " {PersistenceRequired:1b,NoAI:1b,Variant:\"lavender\",Rotation:[180f,0f]}",
+                sumG + (ox + 8.5) + " " + (cy + 2) + " " + (oz - 14.5) + " {PersistenceRequired:1b,NoAI:1b,Variant:\"rose_gold\",Rotation:[160f,0f]}",
+                ow1 + "summon endoverhaul:wyrm " + (ox + 12.5) + " " + (cy + 1) + " " + (oz - 13.5) + " {PersistenceRequired:1b,NoAI:1b,Nook:" + nookAt + "L,RestTicks:99999}",
+                ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 3) + " " + (oz - 21.5) + " 0 10"), 100));
+        STOPS.add(new Stop("creatures-variants-wyrm", List.of(ow1 + "tp @s " + (ox + 12.5) + " " + (cy + 3.5) + " " + (oz - 17.0) + " 0 45"), 40));
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",

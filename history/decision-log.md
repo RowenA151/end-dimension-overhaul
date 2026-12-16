@@ -1199,3 +1199,36 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tests: BloomXpTest (unit), FloraGameTests (orb under the soil / at the foot; shrine leaves the gate floating with its
   chain column clear). Smoke 69/69 (seed 20261214). Tour stops `flora-models*` (screenshots checked: models, star
   windows, chain cross, shrines on a satellite and around the Eyrie).
+
+### T10: Breath Grazer and Wyrm behaviour and animations
+- Grazer behaviour: wanders at a cruising height (`grazerBehaviour.cruiseMin/Max`, 10-18 above the ground) instead of
+  2-6; every `swoopMinTicks`-`swoopMaxTicks` (400-1200) it looks for a flower within `flowerRange` (24): Breathblooms
+  by their POI, chorus flowers by a few column samples. It swoops down (dive), grazes over it for `grazeTicks` (100,
+  puffs), then rises back to cruising height. Swoops happen from the breath layer too; never while it rests at its nest,
+  flees, is leashed or in love. An open Breathbloom it hovers on still feeds it (existing BreathbloomBlock rule).
+- Grazer bob: idle in the air it bobs (`bob` 0.012) on top of the new `hover_bob` clip.
+- Breeding: a Breathbloom item (open or not) is now its breeding food. Call: dragon's breath and Breath Bulbs keep
+  working, so nothing that worked breaks (T9 owns the bulb/gel side).
+- Colours: synced and saved (`Variant`: violet / lavender / rose_gold), rolled in finalizeSpawn: Grove and elsewhere
+  80/15/5, near the Roost (within `roostRange` 160 of a cluster's perch, any biome) rose-gold 25, First Margin 85%
+  lavender, 5% rose-gold. All shares are config values. A calf takes either parent's colour. The textures are the
+  recoloured ones from the QA folder.
+- Orbs: each orb now has its own real hitbox (GrazerOrbPart, a PartEntity like the dragon's and the Lith's;
+  `orbHitbox` 0.6). A hit on it pops that orb; a stump can't be hit, so the swing goes to the body. The body keeps the
+  old aim-based choice for hits that land on it.
+- Grazer clips (new, by `scripts/models/grazer_wyrm_anims.py`): hover_bob, cruise, swoop, graze, rise, orb_flinch (on
+  its own root-only controller, over the pop clip) and breed (played when it comes into love). Base state: flee > swoop/
+  graze/rise > feed > cruise/drift by speed > rest (leashed) > hover_bob/idle. Client breath puffs from the mouth while
+  it cruises, swoops and grazes. Every old clip name is kept.
+- Wyrm: states calm / curled / warning / angry (synced). Idles while hovering (`wyrmBehaviour.idleChance`): look_around,
+  stretch, preen, tail_flick. Rest: every `restCheckTicks` (400), with `restChance` (0.25), it finds the nearest one- or
+  two-block hollow in the ground within `nookRange` (12) (pure WyrmNook rule: open cell with ground and 3+ walls, or a
+  1x2 trench). It flies in and curls up (`curl` clip, a 0.9x0.55 hitbox) for `restMinTicks`-`restMaxTicks` (1200-3600),
+  saved, then wakes (`wake`). Swoops: `swoopChance` (0.25) of drifts dive low and fast (`swoop` clip on descent).
+- Wyrm anger: struck by a living attacker (never creative/spectator), it wakes, stops and plays `anger` for
+  `angerTicks` (20 = 1 s), then turns angry: it chases (`hunt` clip) and bites (`bite`, `attackDamage` 4,
+  `attackCooldown` 24) for `aggroTicks` (600), or until the target is gone, dead, 48+ blocks off or creative. No bites
+  on players in Peaceful. Its push-off burst, shedding and nesting pause while it is angry.
+- Not touched: drops and loot (T9). Tests: GrazerVariantsTest and WyrmNookTest (unit), CreatureBehaviourGameTests
+  (Breathbloom breeding, colour save and inheritance, orb hitboxes, the 1 s warning before it attacks, curling up in a
+  hollow and waking when struck). Tour stops `creatures-variants*`.
