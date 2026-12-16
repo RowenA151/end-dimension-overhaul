@@ -93,9 +93,9 @@ def climb():
     return clip(L, b)
 
 
-# ------------------------------------------------------------------ idles (glide variations, 12 s: one idle slot)
+# ------------------------------------------------------------------ idles (glide variations, within one 10 s idle slot)
 GL = 2.4
-VL = 12.0  # five glide cycles: each variation ends where the glide begins
+VL = 9.6  # four glide cycles: each variation ends where the glide begins, its gesture over by ~8.5 s
 
 
 def var(mods):

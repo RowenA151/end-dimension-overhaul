@@ -32,11 +32,22 @@ public class WyrmShadow extends Phantom implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 6, state -> {
             RawAnimation pose = basePose();
-            // the beats follow its speed (the glide made for ~5 blocks/s, the dive for ~10)
-            state.setControllerSpeed(pose == DEATH ? 1.0F : pose == SWOOP ? Anims.gait(this, 10.0, 0.8F, 1.4F) : Anims.gait(this, 5.0, 0.75F, 1.4F));
+            state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt"));
+    }
+
+    /**
+     * The beats follow its speed through the air, the climb and dive included (it flies with gravity off but is not
+     * NoGravity): the glide, circles and climb made for ~5 blocks/s, the dive for ~10; the death and the glide's
+     * variations (idles, sized to an idle slot) at their own pace.
+     */
+    private float poseSpeed(RawAnimation pose) {
+        if (pose == DEATH || (pose != GLIDES.clips().get(0) && GLIDES.clips().contains(pose))) return 1.0F;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20;
+        return pose == SWOOP ? Anims.gaitFor(speed, 10.0, 0.8F, 1.4F) : Anims.gaitFor(speed, 5.0, 0.75F, 1.4F);
     }
 
     /** Client: its turn rate (degrees a tick, smoothed; + to the right) and which way it is circling (0 straight). */
