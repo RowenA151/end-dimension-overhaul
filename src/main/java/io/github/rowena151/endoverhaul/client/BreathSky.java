@@ -140,8 +140,10 @@ public final class BreathSky {
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
         double fastShare = EndOverhaulConfig.deckFastShare();
-        // Fade where the terrain's own fog ends (a grove's haze, a storm's), so no body stands out of the fog.
-        float limit = Math.min(view, Math.max(48.0F, RenderSystem.getShaderFogEnd() * 1.5F));
+                // Only a close fog (a grove's haze, a storm's) pulls the deck in; the End's ordinary fog does not, so the deck
+        // reads across the sky like vanilla's clouds and fades softly with distance instead.
+        float fogEnd = RenderSystem.getShaderFogEnd();
+        float limit = fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
         float opacity = (float) EndOverhaulConfig.deckOpacity();
         double flashChance = EndOverhaulConfig.deckFlashChance();
         double tall = thickness(strength);
@@ -167,7 +169,7 @@ public final class BreathSky {
                 if (fast && !box.core()) continue;
                 double bx = wx + box.x(), bz = wz + box.z(), by = base + box.y() - cam.y;
                 double d = Math.sqrt(bx * bx + bz * bz + (by + box.sy() / 2) * (by + box.sy() / 2) * 0.25);
-                float fade = (float) Mth.clamp((limit - d) / (limit * 0.4), 0.0, 1.0);
+                float fade = (float) Mth.clamp((limit - d) / (limit * 0.25), 0.0, 1.0);
                 float a = (float) c.weight() * fade * (box.core() ? opacity : opacity * (0.28F + 0.22F * box.shade()));
                 if (a < 0.012F) continue;
                 if ((n + 1) * 12 > boxes.length) {

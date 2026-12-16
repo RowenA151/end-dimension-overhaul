@@ -27,7 +27,7 @@ public final class BreathDeck {
      * @param calm     the storm's strength at the lowest tide (0 = clear sky, 1 = always a full storm)
      */
     public record Params(double spacing, int maxCells, double cycle, double curve, double spiral, double eye, double eyeFade, double rimFade, double calm) {
-        public static final Params DEFAULT = new Params(80, 40000, 24000, 0.6, 0.35, 40, 90, 110, 0.4);
+        public static final Params DEFAULT = new Params(56, 80000, 24000, 0.6, 0.35, 40, 90, 110, 0.25);
     }
 
     /** How many storm cells hang over a domain of this radius. */

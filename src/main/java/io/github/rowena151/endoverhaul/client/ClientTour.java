@@ -282,16 +282,14 @@ public final class ClientTour {
         // near the eye, from above, from the side at the dome's edge and from outside; then the calm of the new moon.
         int sx = c.centerX() * e, sz = c.centerZ() * e;
         STOPS.add(new Stop("storm-below", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "gamemode spectator @s",
-                "effect clear @s", "time set 18000", end + "execute positioned " + (sx - 170) + " 0 " + (sz - 120)
-                        + " positioned over motion_blocking run tp @s ~ ~2 ~ facing " + sx + " 260 " + sz), 200));
+                "effect clear @s", "time set 18000", end + "tp @s " + (sx - 520) + " 95 " + (sz - 380) + " facing " + (sx - 250) + " 230 " + (sz - 180)), 200));
         STOPS.add(new Stop("storm-below-later", List.of(), 100));
         STOPS.add(new Stop("storm-eye", List.of(end + "tp @s " + (sx - 60) + " 110 " + (sz - 30) + " facing " + sx + " 230 " + sz), 80));
-        STOPS.add(new Stop("storm-above", List.of(end + "tp @s " + (sx - 230) + " 290 " + (sz - 160) + " facing " + sx + " 170 " + sz), 80));
-        STOPS.add(new Stop("storm-inside", List.of(end + "tp @s " + (sx - 150) + " 185 " + (sz + 90) + " facing " + sx + " 185 " + sz), 60));
+        STOPS.add(new Stop("storm-above", List.of(end + "tp @s " + (sx - 700) + " 300 " + (sz - 500) + " facing " + (sx - 300) + " 170 " + (sz - 200)), 80));
+        STOPS.add(new Stop("storm-inside", List.of(end + "tp @s " + (sx - 900) + " 185 " + (sz + 400) + " facing " + sx + " 185 " + sz), 60));
         STOPS.add(new Stop("storm-side", List.of(end + "tp @s " + (sx + dr - 40) + " 150 " + (sz + 30) + " facing " + sx + " 190 " + sz), 100));
         STOPS.add(new Stop("storm-outside", List.of(end + "tp @s " + (sx - dr - 160) + " 200 " + sz + " facing " + sx + " 180 " + sz), 100));
-        STOPS.add(new Stop("storm-calm", List.of("time set 114000", end + "execute positioned " + (sx - 170) + " 0 " + (sz - 120)
-                + " positioned over motion_blocking run tp @s ~ ~2 ~ facing " + sx + " 260 " + sz), 120));
+        STOPS.add(new Stop("storm-calm", List.of("time set 114000", end + "tp @s " + (sx - 520) + " 95 " + (sz - 380) + " facing " + (sx - 250) + " 230 " + (sz - 180)), 120));
         STOPS.add(new Stop("storm-done", List.of("time set 18000"), 5));
         // Rowen: Grazers rise to graze the breath layer for long stretches, then come down to rest packed at a nest.
         int[] nestAt = {perch[0] - 70, perch[1] - 70};
