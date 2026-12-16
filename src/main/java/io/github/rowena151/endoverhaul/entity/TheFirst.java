@@ -36,14 +36,44 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TheFirst extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "the_first";
-    /** At rest: its idle, weighing something (consider), watching its halo, swaying, studying its hands (T13a). */
-    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "consider", "idle_halo", "idle_sway", "idle_hands");
+    /**
+     * At rest (scripts/models/the_first_anims.py): its idle (a deep contrapposto, slow breath), shifting its weight,
+     * a glance over its shoulder, weighing something (consider), watching its halo, swaying, studying its hands,
+     * reaching with arms that lengthen; and two mannerisms of its role's own.
+     */
+    private static final String[] SHARED_IDLES = {"idle_shift", "idle_glance", "consider", "idle_halo", "idle_sway", "idle_hands", "idle_reach"};
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles[] IDLES = new io.github.rowena151.endoverhaul.anim.Anims.Idles[
+            io.github.rowena151.endoverhaul.first.FirstRole.values().length];
+
+    static {
+        for (io.github.rowena151.endoverhaul.first.FirstRole r : io.github.rowena151.endoverhaul.first.FirstRole.values())
+            IDLES[r.ordinal()] = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", roleIdles(r));
+    }
+
+    /** The idle variations of a role: the shared ones and its own two (the Wellkeeper's vessel and watch, ...). */
+    static String[] roleIdles(io.github.rowena151.endoverhaul.first.FirstRole r) {
+        String[] own = switch (r) {
+            case WELLKEEPER -> new String[] {"idle_wellkeeper_vessel", "idle_wellkeeper_watch"};
+            case MENDER -> new String[] {"idle_mender_brace", "idle_mender_lens"};
+            case GATHERER -> new String[] {"idle_gatherer_basket", "idle_gatherer_forage"};
+            case WAYFINDER -> new String[] {"idle_wayfinder_lantern", "idle_wayfinder_point"};
+            case MOURNER -> new String[] {"idle_mourner_vigil", "idle_mourner_grieve"};
+            case ELDER -> new String[] {"idle_elder_tendrils", "idle_elder_rest"};
+            default -> new String[0];
+        };
+        String[] all = java.util.Arrays.copyOf(SHARED_IDLES, SHARED_IDLES.length + own.length);
+        System.arraycopy(own, 0, all, SHARED_IDLES.length, own.length);
+        return all;
+    }
+
     private static final software.bernie.geckolib.animation.RawAnimation STALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stalk"),
             WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stretch_walk"),
+            WALK_ELDER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stretch_walk_elder"),
             MOURN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "mourn"),
             LISTEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "listen"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    /** Ticks a stride takes in the walk clips (two strides a loop); the clips' dash sits at this stride tick. */
+    private static final int CLIP_STRIDE = 26, CLIP_DASH = 21;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Mourning shows on the client too (the bowed pose, no flicker). */
@@ -78,7 +108,12 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose(state.isMoving()))));
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 8, state -> {
+            software.bernie.geckolib.animation.RawAnimation pose = basePose(state.isMoving());
+            state.setControllerSpeed(pose == WALK || pose == STALK || pose == WALK_ELDER
+                    ? strideSpeed((io.github.rowena151.endoverhaul.anim.GaitController<?>) state.getController(), state.getPartialTick()) : 1F);
+            return state.setAndContinue(pose);
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "phase_in", "flicker", "attack", "convert"));
     }
 
@@ -86,9 +121,22 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     private software.bernie.geckolib.animation.RawAnimation basePose(boolean moving) {
         if (isDeadOrDying()) return DEATH;
         if (mourning()) return MOURN;
-        if (moving) return isAggressive() ? STALK : WALK;
+        if (moving) return isAggressive() ? STALK : role() == io.github.rowena151.endoverhaul.first.FirstRole.ELDER ? WALK_ELDER : WALK;
         if (level().getNearestPlayer(this, 5.0) != null) return LISTEN;
-        return IDLES.pick(this);
+        return IDLES[role().ordinal()].pick(this);
+    }
+
+    /**
+     * The walk clip's speed that keeps its strides on the server's stretch-phase clock ({@link #reachPhase}): its slow
+     * reach and fast dash then land where the body really creeps and slides. Assumes the default reach and follow ticks
+     * (the clips are made for 20 + 6); other settings just drift out of step.
+     */
+    private float strideSpeed(io.github.rowena151.endoverhaul.anim.GaitController<?> c, float partialTick) {
+        int cycle = EndOverhaulConfig.firstReachTicks() + EndOverhaulConfig.firstFollowTicks();
+        // the stride tick the server is at now, moved so its follow lands on the clip's dash (the client draws a mob's
+        // moves a couple of ticks after the server makes them)
+        double target = (level().getGameTime() + getId()) % cycle + (double) partialTick - EndOverhaulConfig.firstReachTicks() + CLIP_DASH - 2;
+        return io.github.rowena151.endoverhaul.anim.ClipClock.lockTo(c.clipTicks(), target, CLIP_STRIDE, 0.08F, 0.5F);
     }
 
     @Override

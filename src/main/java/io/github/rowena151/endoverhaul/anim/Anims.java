@@ -51,6 +51,8 @@ public final class Anims {
 
         /** The idle {@code e} plays now (client side; the same on every client, see {@link IdleCycle}). */
         public RawAnimation pick(net.minecraft.world.entity.Entity e) {
+            int forced = forcedIdle;
+            if (forced >= 0) return clips[Math.min(forced, clips.length - 1)];
             return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length,
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleSlotTicks(),
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];
@@ -64,6 +66,12 @@ public final class Anims {
             return java.util.List.of(clips);
         }
     }
+
+    /**
+     * Dev only (client tour, screenshots): every creature plays its idle number {@code n} (0 the main one, then its
+     * variations in order, the last one for a number past the end) instead of its timed pick; -1 for the normal pick.
+     */
+    public static volatile int forcedIdle = -1;
 
     /** Looping idles: {@code main} and its variations. */
     public static Idles idles(String model, String main, String... variations) {

@@ -637,6 +637,41 @@ public final class ClientTour {
             STOPS.add(new Stop("roles-back", List.of(ow1 + "tp @s " + (rx + 0.5) + " " + (ry + 3) + " " + (rz + 9.5) + " 180 5"), 60));
             STOPS.add(new Stop("roles-small", List.of(ow1 + "tp @s " + (rx + 0.3) + " " + (ry + 1.5) + " " + (rz - 6.0) + " 0 10"), 60));
         }
+        if (only != null && only.startsWith("anim-first")) {
+            // Animation pass: every First role in a row on a deck, held in each idle in turn (Anims.forcedIdle), then one
+            // walking past in its stretch-phase stride, shot every three ticks.
+            int ax0 = ox - 70, ay0 = oy + 70, az0 = oz;
+            String[] roles = {"none", "wellkeeper", "mender", "gatherer", "wayfinder", "mourner", "elder"};
+            List<String> build = new ArrayList<>(List.of("time set noon", "kill @e[type=endoverhaul:the_first]",
+                    ow1 + "fill " + (ax0 - 12) + " " + ay0 + " " + (az0 - 8) + " " + (ax0 + 12) + " " + ay0 + " " + (az0 + 6) + " minecraft:end_stone"));
+            for (int i = 0; i < roles.length; i++)
+                build.add(ow1 + "summon endoverhaul:the_first " + (ax0 - 9 + i * 3 + 0.5) + " " + (ay0 + 1) + " " + (az0 + 0.5)
+                        + " {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Role:\"" + roles[i] + "\"}");
+            String view = ow1 + "tp @s " + (ax0 + 0.5) + " " + (ay0 + 2.6) + " " + (az0 - 9.5) + " 0 6";
+            build.add(view);
+            STOPS.add(new Stop("anim-first-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", view), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-first-idle-0", build, 100, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 9; n++) {
+                int k = n;
+                STOPS.add(new Stop("anim-first-idle-" + n, List.of(), 50, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            STOPS.add(new Stop("anim-first-close-left", List.of(ow1 + "tp @s " + (ax0 - 4.5) + " " + (ay0 + 2.4) + " " + (az0 - 5.0) + " 0 5"), 30,
+                    () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 8));
+            STOPS.add(new Stop("anim-first-close-right", List.of(ow1 + "tp @s " + (ax0 + 5.5) + " " + (ay0 + 2.4) + " " + (az0 - 5.0) + " 0 5"), 30));
+            STOPS.add(new Stop("anim-first-close-right-9", List.of(), 50, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 9));
+            STOPS.add(new Stop("anim-first-walk-go", List.of("kill @e[type=endoverhaul:the_first]",
+                    ow1 + "summon endoverhaul:the_first " + (ax0 - 10.5) + " " + (ay0 + 1) + " " + (az0 - 2.5) + " {PersistenceRequired:1b,Rotation:[-90f,0f],Tags:[\"tourwalker\"]}",
+                    ow1 + "tp @s " + (ax0 + 0.5) + " " + (ay0 + 2.6) + " " + (az0 - 12.5) + " 0 6"), 20,
+                    () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+            for (int n = 0; n < 24; n++)
+                STOPS.add(new Stop("anim-first-walk-" + n, List.of(), 3, () -> {
+                    var lvl = server.overworld();
+                    for (var f : lvl.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.TheFirst.class,
+                            new net.minecraft.world.phys.AABB(ax0 - 14, ay0, az0 - 10, ax0 + 14, ay0 + 6, az0 + 8), x -> x.getTags().contains("tourwalker")))
+                        if (f.getNavigation().isDone()) f.getNavigation().moveTo(ax0 + 10.5, ay0 + 1, az0 - 2.5, 1.0);
+                }));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
