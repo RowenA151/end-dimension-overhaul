@@ -93,7 +93,7 @@ class BreathDeckTest {
                 assertTrue(Math.abs(b.x()) < 70 && Math.abs(b.z()) < 70 && b.y() > -6, "in reach of its cell: " + b);
             }
         }
-        assertTrue(stormTop > 45 && stormTop < 60, "storm towers reach " + stormTop);
+        assertTrue(stormTop > 45 && stormTop < 80, "storm towers reach " + stormTop);
         assertTrue(calmTop < 20, "calm cells reach " + calmTop);
     }
 

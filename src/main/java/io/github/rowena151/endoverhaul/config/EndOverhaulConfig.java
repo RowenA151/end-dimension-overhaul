@@ -83,6 +83,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
+    private static final ModConfigSpec.IntValue SKY_FIGURE_MIN, SKY_FIGURE_MAX;
+    private static final ModConfigSpec.DoubleValue SKY_FIGURE_DEGREES, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
@@ -535,10 +537,17 @@ public final class EndOverhaulConfig {
         SKY_MERGE = b.comment("Lights closer than this many degrees merge into one.").defineInRange("mergeDegrees", 2.0, 0.0, 20.0);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, the halfway distance is this many times as far, so distant lights lift off the horizon.").defineInRange("amethystRange", 2.0, 1.0, 16.0);
-        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, lights merge within this share of the usual angle.").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
+        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
+        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, lights merge within this share of the usual angle (a merge keeps its lead's place, so the others only appear).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
+        SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
+        SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
+        SKY_FIGURE_DEGREES = b.comment("Radius of a constellation at its kind's halfway distance, degrees (an Eyrie's; others are a little smaller, a Lattice Gate's larger; nearer is larger).")
+                .defineInRange("figureDegrees", 2.4, 0.2, 20.0);
+        SKY_FIGURE_LINES = b.comment("Opacity of the lines joining a constellation's stars to the naked eye.").defineInRange("figureLines", 0.14, 0.0, 1.0);
+        SKY_FIGURE_SCOPED_LINES = b.comment("Opacity of those lines through a spyglass (the one held on is brighter still).").defineInRange("figureScopedLines", 0.4, 0.0, 1.0);
+        SKY_FIGURE_NEAR = b.comment("How much brighter a constellation overhead is than one at its halfway distance (and dimmer one far off).").defineInRange("figureNear", 0.35, 0.0, 1.0);
         b.pop();
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
@@ -1402,6 +1411,13 @@ public final class EndOverhaulConfig {
     public static double skyAmethystMerge() { return safeD(SKY_AMETHYST_MERGE, 0.5); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
     public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
+    public static io.github.rowena151.endoverhaul.sky.SkyMath.Figure skyFigure() {
+        var d = io.github.rowena151.endoverhaul.sky.SkyMath.Figure.DEFAULT;
+        return new io.github.rowena151.endoverhaul.sky.SkyMath.Figure(safe(SKY_FIGURE_MIN, d.minStars()), safe(SKY_FIGURE_MAX, d.maxStars()),
+                safeD(SKY_FIGURE_DEGREES, d.degrees()), safeD(SKY_FIGURE_NEAR, d.near()));
+    }
+    public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.14); }
+    public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
     public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
