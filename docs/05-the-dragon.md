@@ -25,7 +25,7 @@ Crystal tempering (an item in a pillar-top cradle, raised one enchantment level 
 | Dragon Heart | One per kill. Required to resummon and not consumed by it. A spare heart placed anywhere projects a \~48-block mini-domain: breath, Grazer survival, coral, stabilised chorus, and it restores Destabilised creatures that reach it | Accepted |
 | Dragon Head | Guaranteed drop; the Enderman pacification item becomes a boss reward rather than a lucky ship find | Accepted |
 | Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each) | Built (37q) |
-| The Eyrie Vault | Under the perch; the dragon sits on its hoard. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair and one Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and Dragon Scales | Accepted |
+| The Eyrie Vault | In the vault pod at the top of the Eyrie Spire (moved from under the perch on 2026-12-16), keyed to a Dragon Scale. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair and one Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and Dragon Scales | Accepted |
 | Dragon Scales | 4–8 per kill | Accepted |
 | The breath storm | The Roost's storm and atmosphere collapse inward. For minutes the Eyrie is thick with bottleable clouds; older domains collapse harder | Accepted |
 | XP | Vanilla's pattern: a large sum for a cluster's first kill, a small one on repeats | Accepted |
@@ -38,7 +38,7 @@ When the domain clears, the registry applies one status effect, Destabilised, to
 | Creature | Grace (in-game time) | Then |
 | --- | --- | --- |
 | Breath Grazers | 5 minutes | Die |
-| Wyrms | 1 day | Fall, scattering their last membranes |
+| Wyrms | 1 day | Fall, scattering their last scales |
 | Shulkers | 7 days | Shed their shell and become Shellless; this is how a Domain City becomes a Decaying City |
 | Domain Coral | 2 days, front moving outward from the Eyrie | Bleaches |
 | Chain Posts | Immediate | Go inert and crumble |
@@ -51,3 +51,11 @@ Like a strider walking back into lava, anything still alive recovers if the doma
 Place the Dragon Heart on the perch pedestal and End Crystals on the obsidian pillars. The heart stays on the pedestal. The dragon is reborn, the domain re-enables, the storm returns, un-travelled links re-chain (links travelled in both directions never shut off), Destabilised creatures recover, and any First who colonised the former domain convert to Aberrant Endermen. A cluster whose heart lies on the pedestal is a cluster anyone can revive; a cluster whose heart someone pocketed is one person's decision. Hearts are farmable through the kill-and-resummon loop at the price of four crystals, the fight, and another round of decay per heart.
 
 The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of Ender it becomes the Draconic Compass pointing at the nearest living dragon, and held in the offhand it pulses faster as you approach one. A dragon pet is out of scope.
+
+## Built (2026-12-16, overnight build)
+
+- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; the bedrock post stays as the perch and the Heart's pedestal.
+- The nest (T13): trees cleared round the perch, Scorched End Stone terraces with a stair up to the perch, pillar shards, Scale Piles on Worn End Stone, crystal cradles (an amethyst cluster between End Rods, never a crystal that would heal the dragon). The pillars stand further out with a gap facing the Eyrie Spire. Dragon fireballs scorch End Stone.
+- The dragon at rest (T13, T13a): unprovoked it sits curled on its perch, stirs, stretches and roars at the sky now and then, gets up quietly to fly its circle or patrol and lands again. A player's hit, a crystal a player breaks, or a step onto the dais wakes it into the fight; it calms after a minute without provocation.
+- Weather (T14): a Dragon Storm wakes it to circle, and its lightning strikes the pillars; in a Hush it sleeps deep and shrugs off the first few hits.
+- The Eyrie Vault opens with a Dragon Scale once the dragon is dead, as before; opening it earns The Spire's Hoard.

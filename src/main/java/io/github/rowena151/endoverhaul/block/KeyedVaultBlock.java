@@ -65,4 +65,17 @@ public class KeyedVaultBlock extends VaultBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.endoverhaul." + BuiltInRegistries.BLOCK.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
     }
+
+    /** Opening the Eyrie Spire's vault earns "The Spire's Hoard" (T22a). */
+    @Override
+    public net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        boolean wasActive = state.getValue(STATE) == net.minecraft.world.level.block.entity.vault.VaultState.ACTIVE;
+        net.minecraft.world.ItemInteractionResult r = super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (wasActive && player instanceof net.minecraft.server.level.ServerPlayer sp
+                && level.getBlockState(pos).getValue(STATE) == net.minecraft.world.level.block.entity.vault.VaultState.UNLOCKING
+                && BuiltInRegistries.BLOCK.getKey(this).getPath().equals("eyrie_vault"))
+            io.github.rowena151.endoverhaul.ModAdvancements.award(sp, "the_spires_hoard");
+        return r;
+    }
 }

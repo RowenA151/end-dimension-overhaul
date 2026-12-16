@@ -63,5 +63,6 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 
 | # | Ticket | Status |
 | --- | --- | --- |
-| T21 | Smoke workflow on main after waves 1-2 and again at the end; fix what fails. | pr #167 |
+| T21 | Smoke workflow on main after waves 1-2 and again at the end; fix what fails. | done #167 |
+| T22a | Coverage sweep of the whole mod: lang, tooltips, info pages, creative tab, models, loot tables, tool tags, spawn eggs, Jade lines, config comments, advancements for the new content; coverage game tests and a lang unit test; docs/ synced and FULL-PLAN.md regenerated. | pr #168 |
 | T22 | Sweep: info pages, Jade lines, JEI/EMI, sounds, lang, recipes and loot for everything new; review sweep of existing systems; final zip to `/mnt/project-files/end-mod-builds/`. | todo |

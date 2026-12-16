@@ -29,3 +29,9 @@ The Ender Relay is a naturally generated structure in the Wastes and at village 
 The personal store is its own storage, apart from the ender chest. An ender chest a player places opens its usual grid with a Relay panel on the right (Rowen's 2026-12-15 call, the one deliberate exception to the no-screen rule): click a kind to take a stack to the cursor, shift-click to send it to the inventory, click with an item held to store it.
 
 The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Echo Shard and a First architectural fragment, drawing on the same personal store as out-of-domain Relays, with limited capacity and no access to a domain's communal pool. The First used similar resonant containers between their wells. Built in step 37 (crafted rabbit hide and string around the Echo Shard and fragment, since the vanilla Bundle is feature-flagged in 1.21.1; it holds up to `relay.bundleItems` (1152) items of the store).
+
+## Built (2026-12-16, overnight build)
+
+- Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Ruin vault rooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
+- The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a chest (`chests/eyrie_spire`) and the Shulker Boxes the design places on its balcony and in its rooms.
+- Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp).

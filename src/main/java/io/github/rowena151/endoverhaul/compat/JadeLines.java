@@ -294,4 +294,42 @@ final class JadeLines {
             return EndOverhaul.id("lift_pad");
         }
     }
+
+    /** A Wyrm (T10): calm, resting curled in a hollow, warning, or angry. Its state is synced. */
+    enum WyrmInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Wyrm w)) return;
+            grey(t, switch (w.state()) {
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_CURLED -> "wyrm.curled";
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_WARNING -> "wyrm.warning";
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_ANGRY -> "wyrm.angry";
+                default -> "wyrm.calm";
+            });
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm");
+        }
+    }
+
+    /** A Void Altar (docs/10, T18): one overcharge left, or spent (it still binds Void enchantments). */
+    enum AltarInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT))
+                grey(t, s.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT) ? "void_altar.spent" : "void_altar.ready");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("void_altar");
+        }
+    }
 }
