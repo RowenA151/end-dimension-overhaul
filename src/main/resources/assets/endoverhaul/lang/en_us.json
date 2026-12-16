@@ -363,7 +363,8 @@
   "enchantment.endoverhaul.pinning": "Pinning",
   "enchantment.endoverhaul.pinning.desc": "Hits stop teleporting for a moment.",
   "effect.endoverhaul.pinned": "Pinned",
-  "tooltip.endoverhaul.overcharged": "Overcharged: %s uses left",
+  "tooltip.endoverhaul.overcharged.label": "Overcharged",
+  "tooltip.endoverhaul.overcharged.effect": " · enchantments +%s, %s%% stronger",
   "message.endoverhaul.overcharge.item": "Only one tool, weapon or armour piece takes a charge",
   "message.endoverhaul.overcharge.already": "Already Overcharged: %s uses left",
   "message.endoverhaul.overcharge.levels": "The spent altar wants experience levels",
@@ -384,7 +385,7 @@
   "info.endoverhaul.void_well": "The heart of a First village. Throw an offering in and the First answer if they are near. A glass bottle drains it in one go; it refills over a day.",
   "info.endoverhaul.amethyst_spyglass": "Reads the sky further than a plain spyglass: Lattice Gates and the lights of the End lift off the horizon. Sneak and use it to choose which lights it shows. Hold any spyglass on a light to read its name (an unread light is an Unknown light); once you have been to its place, the name says what and where it is too. Hold a spyglass on a light with a named Name Tag in your other hand to give it that name, for everyone; the tag is kept.",
   "info.endoverhaul.void_enchantment": "Found in End City vaults and the Eyrie Vault. Hold it in your main hand with an item in your off hand and use it to enchant that item with its one enchantment.",
-  "info.endoverhaul.void_altar": "Found in End Cities. Use it once with an item in your main hand: it lays an enchantment on the item one level past its usual limit (a Domain City's altar names its rune's enchantment; a decaying one picks). A spent altar can then Overcharge an item: sneak and use it, with levels to spend, for a temporary boost.",
+  "info.endoverhaul.void_altar": "Found in End Cities. Use it once with an item in your main hand: it lays an enchantment on the item one level past its usual limit (a Domain City's altar names its rune's enchantment; a decaying one picks). A spent altar can then Overcharge an item: sneak and use it, with levels to spend, for a temporary boost. Spent altars also stand in End City rooms, First villages, the Eyrie Spire forecourt and Threshold Ruin vaults. With a Golden Chorus Fruit in your inventory, sneak-use one with a food or a potion to overcharge it once.",
   "info.endoverhaul.guarded_vault": "A Domain City's vault, sealed with chains. It opens when every shulker guarding it nearby is dead, once for each player. When the city decays it cracks open.",
   "info.endoverhaul.cracked_vault": "A vault whose lock is broken: it opens by hand, once for each visitor.",
   "info.endoverhaul.ender_relay": "Found in domains, in the Wastes and in Overworld villages. Crouch and use to store your held stack; use to take the latest kind back. Inside a living domain every Relay shares one store. Elsewhere it is your own, which you can also reach from an ender chest's Relay panel.",
@@ -886,5 +887,13 @@
   "jade.endoverhaul.vaulter.wild": "Wild: feed it Driftberries where it can't see you looking",
   "jade.endoverhaul.vaulter.tame": "Tamed: hold jump while riding to charge a leap",
   "jade.endoverhaul.vaulter.sitting": "Staying put",
-  "config.jade.plugin_endoverhaul.vaulter": "Vaulter"
+  "config.jade.plugin_endoverhaul.vaulter": "Vaulter",
+  "item.endoverhaul.golden_chorus_fruit": "Golden Chorus Fruit",
+  "tooltip.endoverhaul.golden_chorus_fruit": "Eat for a short steady blink and Absorption; at a spent Void Altar it overcharges a food or potion",
+  "tooltip.endoverhaul.overcharged_food": "Overcharged: more saturation and a bonus effect",
+  "tooltip.endoverhaul.overcharged_potion": "Overcharged: stronger effects",
+  "message.endoverhaul.golden_chorus.already": "That is already overcharged",
+  "message.endoverhaul.golden_chorus.needed": "A Golden Chorus Fruit is needed to overcharge food or potions",
+  "message.endoverhaul.golden_chorus.done": "Overcharged %s",
+  "info.endoverhaul.golden_chorus_fruit": "Crafted from a chorus fruit ringed by eight gold ingots. Eating it gives a short blink in the direction you look (it stops before walls) and a few hearts of Absorption. Hold a food or a potion and sneak-use a spent Void Altar with the fruit in your inventory: the fruit is used up and one item is overcharged. Overcharged food fills more and gives a bonus effect; an overcharged potion is stronger or lasts longer."
 }

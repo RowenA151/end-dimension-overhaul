@@ -182,6 +182,14 @@ public final class ClientTour {
         STOPS.add(new Stop("keeper-close", List.of("execute in minecraft:overworld positioned " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5)
                 + " as @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..48] at @s run tp @p ^ ^1 ^7 facing entity @s eyes"), 60));
         STOPS.add(new Stop("vault", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 120));
+        // Overcharge (T16): the shimmer on a held tool, an overcharged potion, worn armour, and the vault room's spent altar.
+        STOPS.add(new Stop("overcharge-altar", List.of("gamemode creative @s",
+                ow1 + "tp @s " + (ox + 9.5) + " " + (oy + 1) + " " + (oz + 33.5) + " facing " + (ox + 14.5) + " " + (oy + 1.5) + " " + (oz + 33.5)), 60,
+                () -> overchargeKit(mc, net.minecraft.client.CameraType.FIRST_PERSON)));
+        STOPS.add(new Stop("overcharge-hand", List.of(ow1 + "tp @s ~ ~ ~ ~ 35"), 40, () -> overchargeKit(mc, net.minecraft.client.CameraType.FIRST_PERSON)));
+        STOPS.add(new Stop("overcharge-armour", List.of(), 60, () -> overchargeKit(mc, net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
+        STOPS.add(new Stop("overcharge-done", List.of("clear @s", "gamemode spectator @s"), 5,
+                () -> mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON))));
         STOPS.add(new Stop("frame-room", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 4) + " " + (oz + 39) + " 0 40"), 120));
         int ax = s.x() * e, az = s.z() * e;
         STOPS.add(new Stop("arrival-room", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (ax - 5.5) + " 90 " + (az - 7.5) + " -35 30"), 260));
@@ -806,6 +814,31 @@ public final class ClientTour {
         String in = "execute in endoverhaul:dead_lattice run tp @s ~ ~ ~ ";
         STOPS.add(new Stop("dead-room-door", List.of(in + "180 5"), 60));
         STOPS.add(new Stop("dead-mural", List.of("execute in endoverhaul:dead_lattice run tp @s ~ ~1 ~10 0 -12"), 60));
+    }
+
+    /** Charged gear on the tourist (server side), and the camera to look at it with. */
+    private static void overchargeKit(Minecraft mc, net.minecraft.client.CameraType camera) {
+        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(tourist);
+        if (p == null) return;
+        long id = 7;
+        p.setData(io.github.rowena151.endoverhaul.registry.ModOvercharge.CHARGE_ID, id);
+        java.util.function.Function<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> charged = item -> {
+            var st = new net.minecraft.world.item.ItemStack(item);
+            st.set(io.github.rowena151.endoverhaul.registry.ModOvercharge.CHARGE.get(),
+                    new io.github.rowena151.endoverhaul.overcharge.Charge(48, 64, id, java.util.Optional.empty(), true, java.util.Optional.empty()));
+            st.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            return st;
+        };
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, charged.apply(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+        var potion = net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+        io.github.rowena151.endoverhaul.overcharge.GoldenChorus.apply(potion);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, potion);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, charged.apply(net.minecraft.world.item.Items.IRON_HELMET));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charged.apply(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, charged.apply(net.minecraft.world.item.Items.NETHERITE_LEGGINGS));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_BOOTS));
+        p.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModOvercharge.GOLDEN_CHORUS_FRUIT.get(), 3));
+        mc.execute(() -> mc.options.setCameraType(camera));
     }
 
     private static int gateY(ServerLevel level, int x, int z) {

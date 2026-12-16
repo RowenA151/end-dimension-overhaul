@@ -35,6 +35,7 @@ public final class EndInfo {
             "amethyst_spyglass",
             "void_enchantment",
             "void_altar",
+            "golden_chorus_fruit",
             "guarded_vault",
             "cracked_vault",
             "top_vault",

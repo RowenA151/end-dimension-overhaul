@@ -159,7 +159,13 @@ public class ThresholdRuinPiece extends BuildPiece {
         }
         set(8, 4, 32, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN));
         set(14, 4, 32, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN));
+        // Overcharge's point of interest: a spent Void Altar in the vault room's corner, at full strength.
+        if (inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()) && rand(200) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance())
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level(), at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), true);
     }
+
+    /** The vault room's spent Void Altar (piece-local), beside the east end rod. */
+    public static final BlockPos ALTAR = new BlockPos(14, 1, 33);
 
     private void frameRoom() {
         room(6, 0, 37, 16, 7, 47, BRICKS, AIR);
