@@ -1397,6 +1397,8 @@ public final class EndOverhaulConfig {
         b.comment("Creature animation (T13a): idle variations and the dragon's stirring at its perch.").push("animation");
         ANIM_SLOT = b.comment("Ticks each pick of a creature's idle lasts before it may change to another (each creature changes at its own moment).").defineInRange("idleSlotTicks", 200, 20, 12000);
         ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
+        ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
+        ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
         STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
         STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
@@ -2568,6 +2570,10 @@ public final class EndOverhaulConfig {
     private static ModConfigSpec.BooleanValue GB_ON;
     public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
+    private static ModConfigSpec.BooleanValue ANIM_LIFE;
+    private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH;
+    public static boolean animLife() { return safeB(ANIM_LIFE, true); }
+    public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }
     public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
     public static int dragonStirMin() { return safe(STIR_MIN, 300); }
     public static int dragonStirMax() { return Math.max(dragonStirMin(), safe(STIR_MAX, 700)); }

@@ -39,5 +39,11 @@ public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> 
         public ResourceLocation getAnimationResource(ThresholdKeeper keeper) {
             return ANIMATIONS;
         }
+
+        @Override
+        public void setCustomAnimations(ThresholdKeeper e, long instanceId, software.bernie.geckolib.animation.AnimationState<ThresholdKeeper> state) {
+            super.setCustomAnimations(e, instanceId, state);
+            LifeLayer.apply(this, e, instanceId, state, "threshold_keeper");
+        }
     }
 }
