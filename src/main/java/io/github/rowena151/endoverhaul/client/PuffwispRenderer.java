@@ -24,6 +24,16 @@ public class PuffwispRenderer extends GeoEntityRenderer<Puffwisp> {
         if (!isReRender && wisp.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
     }
 
+    /** Block light the sac never drops below: a gas lantern, faintly lit from within, not a grey box in the End's dark. */
+    private static final int SELF_LIGHT = 9;
+
+    @Override
+    public void render(Puffwisp wisp, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        int lit = net.minecraft.client.renderer.LightTexture.pack(Math.max(SELF_LIGHT, net.minecraft.client.renderer.LightTexture.block(light)),
+                net.minecraft.client.renderer.LightTexture.sky(light));
+        super.render(wisp, yaw, partialTick, pose, buffers, lit);
+    }
+
     @Override
     protected float getShadowRadius(Puffwisp wisp) {
         return wisp.isBaby() ? 0.1F : 0.2F;

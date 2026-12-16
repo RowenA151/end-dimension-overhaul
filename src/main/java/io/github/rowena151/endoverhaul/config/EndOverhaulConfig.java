@@ -1356,6 +1356,7 @@ public final class EndOverhaulConfig {
         SPIRE = b.comment("Whether the Eyrie Spire (and its forecourt with the Eyrie portal) generates.").define("spire", true);
         SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
         SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
+        SPIRE_CHORUS_MARGIN = b.comment("Extra blocks round the Spire's footprint where wild chorus does not root (a chorus plant sprawls up to 8 blocks), so the tower is not hidden in it (world gen).").defineInRange("spireChorusMargin", 8, 0, 32);
         GROVE_RADIUS = b.comment("Blocks round the Eyrie centre that are the Enhanced Grove (the Eyrie's own island).").defineInRange("enhancedGroveRadius", 180, 0, 1000);
         GROVE_FACTOR = b.comment("How many times as many pith trees, Breathbloom patches and Domain Coral patches the Enhanced Grove grows.").defineInRange("enhancedGroveFactor", 2.0, 1.0, 8.0);
         GROVE_GRAZERS = b.comment("How many times as many Breath Grazers the Enhanced Grove holds (their cap).").defineInRange("enhancedGrazerFactor", 1.5, 1.0, 8.0);
@@ -2515,7 +2516,7 @@ public final class EndOverhaulConfig {
     public static double rodColumnMaxFall() { return safeD(ROD_COLUMN_FALL, 0.18); }
     public static double rodColumnRadius() { return safeD(ROD_COLUMN_RADIUS, 1.0); }
 
-    private static final ModConfigSpec.IntValue NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, GROVE_RADIUS, GROVE_NESTS,
+    private static final ModConfigSpec.IntValue NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, SPIRE_CHORUS_MARGIN, GROVE_RADIUS, GROVE_NESTS,
             SIT_MIN, SIT_MAX, FLIGHT_MIN, FLIGHT_MAX, CALM_AFTER, TRESPASS;
     private static final ModConfigSpec.DoubleValue PILLAR_GAP, GROVE_FACTOR, GROVE_GRAZERS;
     private static final ModConfigSpec.BooleanValue SPIRE, AT_REST;
@@ -2529,6 +2530,7 @@ public final class EndOverhaulConfig {
     public static boolean spire() { return safeB(SPIRE, true); }
     public static int spireOffset() { return safe(SPIRE_OFFSET, 18); }
     public static int spireDebris() { return safe(SPIRE_DEBRIS, 14); }
+    public static int spireChorusMargin() { return safe(SPIRE_CHORUS_MARGIN, 8); }
     public static int enhancedGroveRadius() { return safe(GROVE_RADIUS, 180); }
     public static double enhancedGroveFactor() { return safeD(GROVE_FACTOR, 2.0); }
     public static double enhancedGrazerFactor() { return safeD(GROVE_GRAZERS, 1.5); }

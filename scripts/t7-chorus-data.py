@@ -247,6 +247,7 @@ def main():
     # --- Pith Joint. ---
     joint = r(os.path.join(MOCK, 'pith_joint.json'))
     joint['textures']['particle'] = '#s'
+    joint = {'parent': 'minecraft:block/block', **joint}  # block/block's display: in hand and on the ground, a block's size
     bm('pith_joint', joint)
     bs('pith_joint', {'variants': {'': {'model': f'{M}:block/pith_joint'}}})
     im('pith_joint', {'parent': f'{M}:block/pith_joint'})

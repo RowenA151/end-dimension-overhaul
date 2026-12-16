@@ -393,6 +393,30 @@ public final class ClientTour {
                 end + "tp @s " + (sp[0] - 24.5) + " " + (spy + 26) + " " + (sp[1] - 8.5) + " facing " + (sp[0] - 10) + " " + (spy + 20) + " " + (sp[1] + 3)), 160));
         STOPS.add(new Stop("spire-from-perch", List.of(spireSetup,
                 end + "tp @s " + (perch[0] + 0.5) + " " + (spy + 30) + " " + (perch[1] + 24.5) + " facing " + sp[0] + " " + (spy + 18) + " " + sp[1]), 160));
+        // T22b: from the 3x3 portal in the forecourt (where a player arrives), with and without night vision.
+        int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(c, e);
+        endLevel.getChunk(portal[0] >> 4, portal[1] >> 4, ChunkStatus.FULL, true);
+        int py = endLevel.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, portal[0] + 1, portal[1] + 1);
+        String fromPortal = end + "tp @s " + (portal[0] + 1.5) + " " + (py + 1.6) + " " + (portal[1] + 1.5) + " facing " + sp[0] + " " + (spy + 16) + " " + sp[1];
+        STOPS.add(new Stop("spire-from-portal", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", fromPortal), 120, () -> {
+            // Log the chorus rooted round the Spire: in its footprint (the Spire's own pith-root chorus), and in the
+            // chorus margin round it (wild chorus, which should be next to none).
+            int inFoot = 0, inMargin = 0, m = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireChorusMargin();
+            for (int dx = -14 - m; dx <= 14 + m; dx++)
+                for (int dz = -24 - m; dz <= 18 + m; dz++)
+                    for (int y = spy - 20; y < spy + 10; y++) {
+                        var st = endLevel.getBlockState(new BlockPos(sp[0] + dx, y, sp[1] + dz));
+                        if (!st.is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT)) continue;
+                        var below = endLevel.getBlockState(new BlockPos(sp[0] + dx, y - 1, sp[1] + dz));
+                        if (below.is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) || below.isAir()) continue; // only roots
+                        if (Math.abs(dx) <= 14 && dz >= -24 && dz <= 18) inFoot++;
+                        else inMargin++;
+                    }
+            EndOverhaul.LOGGER.info("TOUR spire chorus roots: {} in the footprint, {} in the {}-block margin", inFoot, inMargin, m);
+        }));
+        STOPS.add(new Stop("spire-from-portal-dark", List.of("effect clear @s minecraft:night_vision", fromPortal), 60));
+        STOPS.add(new Stop("spire-from-perch-dark", List.of(end + "tp @s " + (perch[0] + 0.5) + " " + (spy + 30) + " " + (perch[1] + 24.5)
+                + " facing " + sp[0] + " " + (spy + 18) + " " + sp[1]), 80));
         // Visibility in a fight without night vision: the dragon and a breath cloud from 60 blocks out.
         STOPS.add(new Stop("dragon-fog", List.of(wake, "effect clear @s minecraft:night_vision",
                 "execute in minecraft:the_end at @e[type=endoverhaul:cluster_dragon,limit=1] run summon minecraft:area_effect_cloud ~ ~-4 ~"
@@ -613,6 +637,7 @@ public final class ClientTour {
             STOPS.add(new Stop("roles-back", List.of(ow1 + "tp @s " + (rx + 0.5) + " " + (ry + 3) + " " + (rz + 9.5) + " 180 5"), 60));
             STOPS.add(new Stop("roles-small", List.of(ow1 + "tp @s " + (rx + 0.3) + " " + (ry + 1.5) + " " + (rz - 6.0) + " 0 10"), 60));
         }
+        if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);

@@ -50,7 +50,7 @@ public class StabilisedChorusFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos ground = new BlockPos(x, y - 1, z);
-            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
+            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(level.getSeed(), x, z)) continue;
             if (!level.getBlockState(ground).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
             if (StabilisedChorusFlowerBlock.generate(level, ground)) return true;
         }
