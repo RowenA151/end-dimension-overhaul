@@ -131,7 +131,7 @@ public class PuffwispGameTests {
         w.setPersistenceRequired();
         Vec3 start = w.position();
         h.succeedWhen(() -> {
-            h.assertTrue(w.position().distanceTo(start) > 1.5, "it has drifted only " + w.position().distanceTo(start) + " by tick " + h.getTick() + " at " + w.position() + " from " + start + " speed " + w.getSpeed() + " zza " + w.zza + " yya " + w.yya + " dm " + w.getDeltaMovement() + " wanted " + w.getMoveControl().hasWanted() + " fly " + w.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED));
+            h.assertTrue(w.position().distanceTo(start) > 1.5, "it has drifted only " + w.position().distanceTo(start) + " by tick " + h.getTick());
             w.discard();
         });
     }
