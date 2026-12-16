@@ -158,6 +158,7 @@ public final class EndOverhaulConfig {
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
     private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
+    private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH;
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, FORK_HEIGHT_MIN, FORK_HEIGHT_MAX, FORK_LEAN_EVERY, TREE_BRANCHES, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, FORK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
@@ -1150,6 +1151,13 @@ public final class EndOverhaulConfig {
         b.comment("End materials (T9): Breath Gel and its block.").push("materials");
         GEL_BLOCK_LIGHT = b.comment("Light from a Breath Gel Block.").defineInRange("gelBlockLight", 10, 0, 15);
         GEL_BLOCK_BOUNCE = b.comment("A Breath Gel Block throws you back up at this share of your landing speed (slime: 1.0).").defineInRange("gelBlockBounce", 0.6, 0.0, 1.0);
+        b.pop();
+        b.comment("End dishes: Grazer Stew, Driftberry Jelly, Seared Grazer Flank and the Breath-Glazed Grazer feast. Comfort and",
+                "Nourishment are Farmer's Delight's effects and are given only when it is installed (STARTUP: read at launch).").push("dishes");
+        DISH_JELLY_FLOAT = b.comment("Ticks of Floating from a bowl of Driftberry Jelly (200 = 10 s).").defineInRange("jellyFloatingTicks", 200, 1, 12000);
+        DISH_STEW_COMFORT = b.comment("Ticks of Comfort from Grazer Stew (3600, as Farmer's Delight's stews).").defineInRange("stewComfortTicks", 3600, 1, 72000);
+        DISH_SEARED_NOURISH = b.comment("Ticks of Nourishment from Seared Grazer Flank (3600, as Farmer's Delight's plated meals).").defineInRange("searedNourishmentTicks", 3600, 1, 72000);
+        DISH_FEAST_NOURISH = b.comment("Ticks of Nourishment from a serving of Breath-Glazed Grazer (6000, as Farmer's Delight's feasts).").defineInRange("feastNourishmentTicks", 6000, 1, 72000);
         b.pop();
         b.comment("Chorus types (T7): plain, stable and unstable chorus, harvesting by hand, Grove Sprouts, pith-tree shapes and Driftvine.").push("chorus");
         HARVEST_RESET = b.comment("Age a ripe chorus bud is set back to when its fruit is picked by hand (vanilla chorus at 4 may climb a little before ripening again; 0-4).").defineInRange("harvestResetAge", 4, 0, 4);
@@ -2362,6 +2370,10 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
     public static int gelBlockLight() { return safe(GEL_BLOCK_LIGHT, 10); }
+    public static int jellyFloatingTicks() { return safe(DISH_JELLY_FLOAT, 200); }
+    public static int stewComfortTicks() { return safe(DISH_STEW_COMFORT, 3600); }
+    public static int searedNourishmentTicks() { return safe(DISH_SEARED_NOURISH, 3600); }
+    public static int feastNourishmentTicks() { return safe(DISH_FEAST_NOURISH, 6000); }
     public static double gelBlockBounce() { return safeD(GEL_BLOCK_BOUNCE, 0.6); }
     public static int harvestResetAge() { return safe(HARVEST_RESET, 4); }
     public static int harvestFruitMin() { return safe(HARVEST_MIN, 1); }

@@ -36,6 +36,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Aileron | Chain Post range tuned against its flight ceiling, not vanilla's |
 | Metal Bundles | An empty Leather Bundle (or vanilla Bundle) crafts with an Echo Shard and a First fragment into the Ender Bundle, the recipe this doc first meant; filled bundles are refused so nothing inside is lost. Its click handling leaves the Ender Bundle alone |
 | Spelunkery | Its chisel and blast miner spare the End's set pieces; its grindstone polishes Void Slate and wears End Stone into Worn End Stone; salt burns Tear Cubes and Shellless; Breath Gel makes glowsticks. Nothing of it generates in the End |
+| Farmer's Delight | Optional. End dishes (Grazer Stew and Driftberry Jelly from its Cooking Pot, Seared Grazer Flank, the Breath-Glazed Grazer feast) carry its Comfort and Nourishment; Grazer meat, Driftberries and Tendril Pods join its ingredient tags; chorus wood and Breathblooms go on its cutting board. Without it the dishes are crafted and give no Farmer's Delight effects |
 | Scout | Navigation overlap review; the sky and the Drifting Eye are distinct enough to coexist |
 | Supplementaries | Signposts label portal destinations; jars and pedestals may display First Liquid |
 | Death and inventory mods | No priority rules needed; recall handles loss |
