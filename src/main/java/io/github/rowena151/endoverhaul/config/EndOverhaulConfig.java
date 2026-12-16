@@ -41,6 +41,9 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue STEPPING_STONE_SPACING;
     public static final ModConfigSpec.DoubleValue SMALL_DEBRIS_SHARE;
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
+    private static final ModConfigSpec.BooleanValue LIGHT_PAIRS;
+    private static final ModConfigSpec.IntValue PAIR_SEARCH;
+    private static final ModConfigSpec.IntValue PAIR_REACH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
     private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN, BIG_SPIRES;
@@ -304,6 +307,12 @@ public final class EndOverhaulConfig {
                 .defineInRange("endLandingSearchRadius", 64, 0, 512);
         FRAME_RETURN_SEARCH = b.comment("Leaving the End by a frame, come out beside a lit Overworld frame within this many blocks of the mapped point, at any depth (0 = always the surface).")
                 .defineInRange("frameReturnSearch", 24, 0, 32);
+        LIGHT_PAIRS = b.comment("Going through a frame lights its pair on the other side (Eyes set, opening filled) and you arrive standing on one of that frame's blocks.")
+                .define("lightPairs", true);
+        PAIR_SEARCH = b.comment("Arriving in the End by a frame, look this far (End blocks) around the Eyrie portal or satellite point for the frame to arrive on.")
+                .defineInRange("pairSearch", 12, 0, 32);
+        PAIR_REACH = b.comment("An End frame within this many End blocks of an Eyrie portal or satellite point is that point's frame, paired with its stronghold or Threshold Ruin.")
+                .defineInRange("pairReach", 48, 0, 512);
         FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
                 .defineInRange("frameSnapDistance", 1024, 0, 16_384);
         END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")
@@ -1227,6 +1236,9 @@ public final class EndOverhaulConfig {
     public static int roughCraterDepth() { return safe(ROUGH_CRATER_DEPTH, 4); }
 
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
+    public static boolean lightPairs() { return safeB(LIGHT_PAIRS, true); }
+    public static int pairSearch() { return safe(PAIR_SEARCH, 12); }
+    public static int pairReach() { return safe(PAIR_REACH, 48); }
 
     public static int endLandingSearchRadius() { return safe(END_SEARCH_RADIUS, 64); }
     public static int frameSnapDistance() { return safe(FRAME_SNAP, 1024); }
