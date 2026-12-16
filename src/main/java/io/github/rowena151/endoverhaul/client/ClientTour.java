@@ -306,6 +306,22 @@ public final class ClientTour {
                 ow1 + "summon endoverhaul:wyrm " + (ox + 12.5) + " " + (cy + 1) + " " + (oz - 13.5) + " {PersistenceRequired:1b,NoAI:1b,Nook:" + nookAt + "L,RestTicks:99999}",
                 ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 3) + " " + (oz - 21.5) + " 0 10"), 100));
         STOPS.add(new Stop("creatures-variants-wyrm", List.of(ow1 + "tp @s " + (ox + 12.5) + " " + (cy + 3.5) + " " + (oz - 17.0) + " 0 45"), 40));
+        // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
+        int fz = oz - 30;
+        String sumF = ow1 + "summon endoverhaul:tear_frog ";
+        STOPS.add(new Stop("frogs-crawler-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
+        STOPS.add(new Stop("frogs-crawler", List.of("time set noon",
+                ow1 + "fill " + ox + " " + cy + " " + (fz - 2) + " " + (ox + 12) + " " + cy + " " + (fz + 4) + " minecraft:end_stone",
+                sumF + (ox + 2.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"violet\",Rotation:[200f,0f]}",
+                sumF + (ox + 4.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"teal\",Rotation:[150f,0f]}",
+                sumF + (ox + 6.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"pale\",Rotation:[180f,0f]}",
+                ow1 + "fill " + (ox + 9) + " " + (cy + 1) + " " + (fz + 1) + " " + (ox + 9) + " " + (cy + 3) + " " + (fz + 1) + " minecraft:chorus_plant",
+                ow1 + "setblock " + (ox + 9) + " " + (cy + 4) + " " + (fz + 1) + " minecraft:chorus_flower[age=5]",
+                ow1 + "setblock " + (ox + 10) + " " + (cy + 2) + " " + (fz + 1) + " endoverhaul:chorus_hive",
+                ow1 + "summon endoverhaul:chorus_crawler " + (ox + 8.6) + " " + (cy + 1) + " " + (fz + 0.6) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[160f,0f]}",
+                ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
+        STOPS.add(new Stop("frogs-crawler-close", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (cy + 2.6) + " " + (fz - 1.0) + " 0 50"), 200));
+        STOPS.add(new Stop("frogs-crawler-hive", List.of(ow1 + "tp @s " + (ox + 8.0) + " " + (cy + 2.2) + " " + (fz - 1.5) + " 20 20"), 40));
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",

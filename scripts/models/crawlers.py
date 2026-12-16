@@ -89,14 +89,62 @@ def chorus(skin, tex):
     a.wave('antenna_left', 'rotation', (10, 0, 0), cycles=2)
     a.wave('antenna_right', 'rotation', (10, 0, 0), cycles=2, phase=0.5)
 
-    a = m.anim('climb', 0.6)
+    # T11: climbing a stalk: the body upright against it, legs reaching up in pairs and gripping, the abdomen swaying.
+    a = m.anim('climb', 0.7)
     for i in range(4):
         for s in (1, -1):
             nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
             ph = 0.5 * ((i + (0 if s > 0 else 1)) % 2)
-            a.wave(f'{nm}_1', 'rotation', (0, 18, -12 * s), phase=ph)
-    a.rot('body', (0, (-60, 0, 0)), (0.6, (-60, 0, 0)))
-    a.pos('body', (0, (0, 2, -1)), (0.6, (0, 2, -1)))
+            a.wave(f'{nm}_1', 'rotation', (0, 26, -16 * s), phase=ph, base=(0, 0, -18 * s))
+            a.wave(f'{nm}_2', 'rotation', (0, 0, 18 * s), phase=ph + 0.25, base=(0, 0, 20 * s))
+    a.rot('body', (0, (-80, 0, 0)), (0.7, (-80, 0, 0)))
+    a.pos('body', (0, (0, 2.5, -1.5)), (0.7, (0, 2.5, -1.5)))
+    a.wave('body', 'position', (0, 0.3, 0), cycles=2, base=(0, 2.5, -1.5))
+    a.wave('abdomen', 'rotation', (0, 8, 0), phase=0.25)
+    a.wave('head', 'rotation', (6, 0, 0), cycles=2, base=(10, 0, 0))
+    a.wave('antenna_left', 'rotation', (12, 8, 0), cycles=2)
+    a.wave('antenna_right', 'rotation', (12, -8, 0), cycles=2, phase=0.5)
+
+    # T11: the cling-and-chew harvest: legs splayed and gripping, head down into the plant, mandibles working fast.
+    a = m.anim('chew', 0.8)
+    for i in range(4):
+        for s in (1, -1):
+            nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
+            a.rot(f'{nm}_1', (0, (0, 0, -22 * s)), (0.8, (0, 0, -22 * s)))
+            a.wave(f'{nm}_2', 'rotation', (0, 0, 4 * s), cycles=2, phase=0.1 * i, base=(0, 0, 25 * s))
+    a.wave('head', 'rotation', (9, 0, 0), cycles=4, base=(30, 0, 0))
+    a.wave('mandible_left', 'rotation', (0, 30, 0), cycles=8, base=(0, 12, 0))
+    a.wave('mandible_right', 'rotation', (0, -30, 0), cycles=8, base=(0, -12, 0))
+    a.wave('body', 'rotation', (3, 0, 0), cycles=4, base=(14, 0, 0))
+    a.wave('abdomen', 'scale', (0.04, 0.07, 0.04), cycles=4, base=(1, 1, 1))
+    a.wave('antenna_left', 'rotation', (6, 0, 0), cycles=4, base=(25, 0, 0))
+    a.wave('antenna_right', 'rotation', (6, 0, 0), cycles=4, phase=0.5, base=(25, 0, 0))
+
+    # T11: the slow weave that settles a block: the abdomen curled under, front legs drawing threads in turn.
+    a = m.anim('weave', 2.4)
+    a.rot('body', (0, (18, 0, 0)), (2.4, (18, 0, 0)))
+    a.wave('abdomen', 'rotation', (6, 10, 0), base=(-30, 0, 0))
+    a.wave('abdomen_swell', 'scale', (0.05, 0.05, 0.05), cycles=2, base=(1, 1, 1))
+    for i, s in ((1, 1), (1, -1), (2, 1), (2, -1)):
+        nm = f'leg_{"left" if s > 0 else "right"}_{i}'
+        ph = 0.0 if (i + (s > 0)) % 2 else 0.5
+        a.wave(f'{nm}_1', 'rotation', (0, 30, 20 * s), phase=ph, base=(0, -10, 10 * s))
+        a.wave(f'{nm}_2', 'rotation', (0, 0, -25 * s), phase=ph + 0.2)
+    for i in (3, 4):
+        for s in (1, -1):
+            nm = f'leg_{"left" if s > 0 else "right"}_{i}'
+            a.rot(f'{nm}_1', (0, (0, 0, -15 * s)), (2.4, (0, 0, -15 * s)))
+    a.wave('head', 'rotation', (4, 8, 0), base=(20, 0, 0))
+    a.wave('antenna_left', 'rotation', (4, 0, 0), cycles=2, base=(-20, 0, 0))
+    a.wave('antenna_right', 'rotation', (4, 0, 0), cycles=2, phase=0.5, base=(-20, 0, 0))
+
+    # T11: an idle moment: it grooms its antennae with its front legs.
+    a = m.anim('groom', 1.6, loop=False)
+    for s, side in ((1, 'left'), (-1, 'right')):
+        a.rot(f'leg_{side}_1_1', (0, (0, 0, 0)), (0.3, (0, -40, 45 * s)), (0.6, (0, -30, 55 * s)), (0.9, (0, -40, 45 * s)),
+              (1.2, (0, -30, 55 * s)), (1.6, (0, 0, 0)))
+        a.rot(f'antenna_{side}', (0, (0, 0, 0)), (0.3, (40, 0, 0)), (1.2, (40, 0, 0)), (1.6, (0, 0, 0)))
+    a.rot('head', (0, (0, 0, 0)), (0.3, (25, 0, 0)), (1.2, (25, 0, 0)), (1.6, (0, 0, 0)))
 
     a = m.anim('tend', 1.2)
     a.rot('head', (0, (25, 0, 0)), (1.2, (25, 0, 0)))

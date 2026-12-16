@@ -68,38 +68,114 @@ public class CrawlerGameTests {
     }
 
     @GameTest(template = "empty5", batch = "crawler_tend")
-    public static void aCrawlerSettlesTendedChorusOutsideADomain(GameTestHelper h) {
+    public static void aWildCrawlerNeverStabilisesChorus(GameTestHelper h) {
         floor(h);
         chorus(h);
         ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
         try {
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
-            BlockState root = h.getBlockState(ROOT);
-            h.assertTrue(root.is(ModChorus.STABILISED_CHORUS_PLANT.get()) && root.getValue(StabilisedChorusPlantBlock.TENDED),
-                    "the root was not settled into tended Stabilised Chorus: " + root);
-            // The rest of the plant still stands on its settled root.
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise() * 3; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT);
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
             h.assertBlockPresent(Blocks.CHORUS_FLOWER, ROOT.above(2));
-            // Another round settles the next block up.
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
-            h.assertBlockPresent(ModChorus.STABILISED_CHORUS_PLANT.get(), ROOT.above());
-            // A tended stem drops plain fruit, never Stabilised.
-            for (int i = 0; i < 40; i++)
-                for (ItemStack s : Block.getDrops(root, h.getLevel(), h.absolutePos(ROOT), null))
-                    h.assertFalse(s.is(ModItems.STABILISED_CHORUS_FRUIT.get()), "a tended stem dropped Stabilised Chorus Fruit");
             h.assertTrue(c.load() > 0, "feeding did not fill the Crawler");
-            // The third round settles the flower: ripe, tended, and it drops a plain Chorus Flower, never a Stabilised one.
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
-            BlockState flower = h.getBlockState(ROOT.above(2));
-            h.assertTrue(flower.is(ModChorus.STABILISED_CHORUS_FLOWER.get()) && flower.getValue(StabilisedChorusFlowerBlock.TENDED),
-                    "the flower was not settled into a tended Stabilised flower: " + flower);
-            Player breaker = h.makeMockPlayer(GameType.SURVIVAL);
-            List<ItemStack> drops = Block.getDrops(flower, h.getLevel(), h.absolutePos(ROOT.above(2)), null, breaker, ItemStack.EMPTY);
-            h.assertTrue(drops.size() == 1 && drops.get(0).is(Items.CHORUS_FLOWER), "a tended flower dropped " + drops);
+            // A wild Crawler works plain chorus only: not Stabilised, never unstable.
+            h.assertFalse(c.canFeedOn(ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState()), "a wild Crawler feeds on Stabilised Chorus");
+            h.assertFalse(c.canFeedOn(ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState()), "a wild Crawler feeds on unstable chorus");
         } finally {
             untend(h);
         }
         h.succeed();
+    }
+
+    /** T11: a crafted hive's Crawlers weave the plant it tends, lowest block first, and the weave's progress is kept. */
+    @GameTest(template = "empty5", batch = "crawler_weave")
+    public static void aHiveCrawlerWeavesItsHivesPlantAndProgressIsKept(GameTestHelper h) {
+        floor(h);
+        chorus(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4);
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        ChorusCrawler a = crawler(h, new BlockPos(1, 1, 2)), b = crawler(h, new BlockPos(3, 1, 2));
+        a.setHive(h.absolutePos(hivePos), true);
+        b.setHive(h.absolutePos(hivePos), true);
+        try {
+            h.assertTrue(h.absolutePos(ROOT).equals(hive.tendedRoot(h.getLevel())), "the hive does not tend the plant beside it");
+            h.assertFalse(hive.weaveDue(), "a weave is due before any feed");
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) a.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT); // feeding alone settles nothing
+            h.assertTrue(hive.weaveDue(), "the hive's feeds did not make a weave due");
+            BlockPos target = hive.weaveTarget(h.getLevel());
+            h.assertTrue(h.absolutePos(ROOT).equals(target), "the weave does not start at the root: " + target);
+            int need = EndOverhaulConfig.crawlerWeaveTicks();
+            for (int i = 0; i < need / 2; i++) h.assertFalse(a.weaveTick(h.getLevel(), hive, target), "the weave finished early");
+            // Interrupted: the other Crawler carries on from where the first stopped.
+            h.assertTrue(hive.weaveProgress(target) == need / 2, "the weave's progress was not kept: " + hive.weaveProgress(target));
+            boolean done = false;
+            for (int i = 0; i < need && !done; i++) done = b.weaveTick(h.getLevel(), hive, target);
+            h.assertTrue(done && hive.weaveProgress(target) == 0, "the second Crawler did not finish the weave");
+            BlockState root = h.getBlockState(ROOT);
+            h.assertTrue(root.is(ModChorus.STABILISED_CHORUS_PLANT.get()) && root.getValue(StabilisedChorusPlantBlock.TENDED),
+                    "the root was not woven into tended Stabilised Chorus: " + root);
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
+            h.assertFalse(hive.weaveDue(), "the feed count did not start over");
+            // A tended stem drops plain fruit, never Stabilised.
+            for (int i = 0; i < 40; i++)
+                for (ItemStack s : Block.getDrops(root, h.getLevel(), h.absolutePos(ROOT), null))
+                    h.assertFalse(s.is(ModItems.STABILISED_CHORUS_FRUIT.get()), "a tended stem dropped Stabilised Chorus Fruit");
+            // A hive Crawler also feeds on the Stabilised block now.
+            h.assertTrue(a.canFeedOn(root), "a hive Crawler won't feed on Stabilised Chorus");
+        } finally {
+            untend(h);
+        }
+        h.succeed();
+    }
+
+    /** T11: a hive never weaves unstable chorus, and weaves only its own plant. */
+    @GameTest(template = "empty5", batch = "crawler_weave_unstable")
+    public static void aHiveNeverWeavesUnstableChorusOrAnotherPlant(GameTestHelper h) {
+        floor(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4);
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        // Unstable chorus right by the hive, plain chorus further off.
+        h.setBlock(new BlockPos(3, 1, 3), ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState());
+        h.setBlock(new BlockPos(0, 1, 0), Blocks.CHORUS_PLANT.defaultBlockState());
+        h.setBlock(new BlockPos(0, 2, 0), Blocks.CHORUS_PLANT.defaultBlockState());
+        h.setBlock(new BlockPos(2, 1, 0), Blocks.CHORUS_PLANT.defaultBlockState());
+        ChorusCrawler c = crawler(h, new BlockPos(2, 1, 2));
+        c.setHive(h.absolutePos(hivePos), true);
+        try {
+            h.assertFalse(c.canFeedOn(ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState()), "a hive Crawler feeds on unstable chorus");
+            h.assertFalse(c.feed(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3))), "a feed on unstable chorus counted");
+            BlockPos root = hive.tendedRoot(h.getLevel());
+            h.assertTrue(root != null && !h.getLevel().getBlockState(root).is(ModChorus.UNSTABLE_CHORUS_PLANT.get()), "the hive tends unstable chorus: " + root);
+            hive.tend(h.absolutePos(new BlockPos(2, 1, 0)));
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) c.feed(h.getLevel(), h.absolutePos(new BlockPos(0, 2, 0)));
+            h.assertTrue(h.absolutePos(new BlockPos(2, 1, 0)).equals(hive.weaveTarget(h.getLevel())), "the weave is not on the hive's own plant");
+            for (int i = 0; i <= EndOverhaulConfig.crawlerWeaveTicks(); i++) c.weaveTick(h.getLevel(), hive, h.absolutePos(new BlockPos(2, 1, 0)));
+            h.assertBlockPresent(ModChorus.STABILISED_CHORUS_PLANT.get(), new BlockPos(2, 1, 0));
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, new BlockPos(0, 1, 0));
+            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), new BlockPos(3, 1, 3));
+            // Even asked directly, a weave won't touch unstable chorus.
+            h.assertFalse(hive.weave(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3)), 100000), "a weave took unstable chorus");
+            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), new BlockPos(3, 1, 3));
+        } finally {
+            untend(h);
+        }
+        h.succeed();
+    }
+
+    /** T11: a short way on open ground it walks; it doesn't phase. */
+    @GameTest(template = "empty5", batch = "crawler_walk", timeoutTicks = 160)
+    public static void aCrawlerWalksAShortWayInsteadOfPhasing(GameTestHelper h) {
+        floor(h);
+        ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3)));
+        h.onEachTick(() -> c.moveToward(h.getLevel(), to));
+        h.succeedWhen(() -> {
+            h.assertTrue(c.hops() == 0, "it phased " + c.hops() + " times for a walk of four blocks");
+            h.assertTrue(c.position().distanceTo(to) < 1.2, "it has not walked there yet");
+        });
     }
 
     @GameTest(template = "empty5", batch = "crawler_domain")
@@ -109,8 +185,13 @@ public class CrawlerGameTests {
         try {
             floor(h);
             chorus(h);
+            BlockPos hivePos = new BlockPos(4, 1, 4);
+            h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+            ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
             ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
+            c.setHive(h.absolutePos(hivePos), true);
             for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise() * 2; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            h.assertTrue(hive.weaveDue() && hive.weaveTarget(h.getLevel()) == null, "a hive in stable space has a block to weave");
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT);
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
         } finally {
