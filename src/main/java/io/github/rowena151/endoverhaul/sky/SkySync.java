@@ -40,9 +40,9 @@ public final class SkySync {
      * The graph and the settings the client needs to draw it the way the server sees it: the Overworld-to-End scale,
      * the halfway distances, the horizon and the merge angle (so a client's own config cannot disagree with the server's).
      */
-    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double horizon, double mergeDegrees)
-            implements CustomPacketPayload {
-        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 8.0, 2.0);
+    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double horizon, double mergeDegrees,
+            long nameSeed) implements CustomPacketPayload {
+        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 8.0, 2.0, 0L);
         public static final Type<Graph> TYPE = new Type<>(EndOverhaul.id("sky_graph"));
         public static final StreamCodec<FriendlyByteBuf, Graph> STREAM_CODEC = StreamCodec.of((buf, g) -> {
             buf.writeDouble(g.viewerScale());
@@ -50,15 +50,18 @@ public final class SkySync {
             buf.writeDouble(g.latticeHalfway());
             buf.writeDouble(g.horizon());
             buf.writeDouble(g.mergeDegrees());
+            buf.writeLong(g.nameSeed());
             buf.writeVarInt(g.nodes().size());
             for (SkyGraph.Node n : g.nodes()) {
                 // Floats: a light millions of blocks out moves by a few blocks at most, far below a pixel of sky.
                 buf.writeFloat((float) n.x());
                 buf.writeFloat((float) n.z());
                 buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x10 : 0));
+                buf.writeLong(n.id());
             }
         }, buf -> {
             double scale = buf.readDouble(), halfway = buf.readDouble(), lattice = buf.readDouble(), horizon = buf.readDouble(), merge = buf.readDouble();
+            long nameSeed = buf.readLong();
             int size = Math.min(buf.readVarInt(), 65536);
             List<SkyGraph.Node> nodes = new ArrayList<>(size);
             SkyGraph.Kind[] kinds = SkyGraph.Kind.values();
@@ -66,9 +69,9 @@ public final class SkySync {
             for (int i = 0; i < size; i++) {
                 double x = buf.readFloat(), z = buf.readFloat();
                 int b = buf.readByte();
-                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 3) % tints.length], (b & 0x10) != 0));
+                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 3) % tints.length], (b & 0x10) != 0, buf.readLong()));
             }
-            return new Graph(List.copyOf(nodes), scale, halfway, lattice, horizon, merge);
+            return new Graph(List.copyOf(nodes), scale, halfway, lattice, horizon, merge, nameSeed);
         });
 
         @Override
@@ -79,38 +82,62 @@ public final class SkySync {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
-                .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload));
+                .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload)
+                .playToClient(SkyLore.Known.TYPE, SkyLore.Known.STREAM_CODEC, (payload, ctx) -> clientKnown = payload)
+                .playToServer(SkyLore.Scan.TYPE, SkyLore.Scan.STREAM_CODEC, (payload, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer p) SkyLore.scanned(p, payload.id());
+                }));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (e.getServer().getTickCount() % 20 == 0) tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && canReceive(p)) PacketDistributor.sendToPlayer(p, payload(graph(p.server)));
+            if (e.getEntity() instanceof ServerPlayer p && canReceive(p)) {
+                PacketDistributor.sendToPlayer(p, payload(p.server, graph(p.server)));
+                SkyLore.send(p);
+            }
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             lastSent = null;
+            showing = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
             warnedCap = false;
         });
     }
 
+    /** On the client: the names players gave lights, and what this player has scanned and visited. */
+    public static volatile SkyLore.Known clientKnown = SkyLore.Known.EMPTY;
+
+    /** Ids of the lights last sent (a scan of anything else is ignored). */
+    private static it.unimi.dsi.fastutil.longs.LongSet showing = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
+    static boolean showing(long id) {
+        return showing.contains(id);
+    }
+
     /** The graph as it stands. */
     public static List<SkyGraph.Node> graph(MinecraftServer server) {
-        List<SkyGraph.Node> nodes = rifts(server);
+        return placed(server).stream().map(SkyGraph.Placed::node).toList();
+    }
+
+    /** The graph as it stands, with where each light really is. */
+    public static List<SkyGraph.Placed> placed(MinecraftServer server) {
+        List<SkyGraph.Placed> nodes = rifts(server);
         // Lattice Gates someone has passed through, large and amber, after the network's own lights.
         int max = EndOverhaulConfig.skyMaxNodes();
         if (nodes.size() >= max) return nodes;
-        List<SkyGraph.Node> out = new ArrayList<>(nodes);
+        List<SkyGraph.Placed> out = new ArrayList<>(nodes);
         for (int[] g : io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server).lit()) {
             if (out.size() >= max) break;
-            out.add(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false));
+            out.add(new SkyGraph.Placed(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false),
+                    io.github.rowena151.endoverhaul.scale.DimensionScale.END, g[0] + 0.5, g[1] + 0.5));
         }
         return List.copyOf(out);
     }
 
-    private static List<SkyGraph.Node> rifts(MinecraftServer server) {
+    private static List<SkyGraph.Placed> rifts(MinecraftServer server) {
         ClusterLattice l = EndLattice.get(server);
         int e = l.settings().endScale();
         DomainRegistry domains = DomainRegistry.get(server);
-        return SkyGraph.build(RiftRegistry.network(server), EndOverhaulConfig.scale(), (x, z) -> l.domainAt(x / e, z / e)
+        return SkyGraph.buildPlaced(RiftRegistry.network(server), EndOverhaulConfig.scale(), (x, z) -> l.domainAt(x / e, z / e)
                 .map(c -> {
                     DomainRegistry.Entry entry = domains.peek(c.cell());
                     return entry == null || entry.state() == DomainState.ACTIVE;
@@ -133,22 +160,27 @@ public final class SkySync {
     }
 
     /** The graph with the server's sky settings. */
-    public static Graph payload(List<SkyGraph.Node> nodes) {
+    public static Graph payload(MinecraftServer server, List<SkyGraph.Node> nodes) {
         double scale = EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
         return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyLatticeHalfway(), EndOverhaulConfig.skyHorizon(),
-                EndOverhaulConfig.skyMergeDegrees());
+                EndOverhaulConfig.skyMergeDegrees(), SkyNames.nameSeed(server.getWorldData().worldGenOptions().seed()));
     }
 
     /** Sends the graph to everyone if it changed since the last send; returns whether it sent. */
     public static boolean tick(MinecraftServer server) {
-        List<SkyGraph.Node> now = graph(server);
+        List<SkyGraph.Placed> placed = placed(server);
+        SkyLore.visits(server, placed);
+        List<SkyGraph.Node> now = placed.stream().map(SkyGraph.Placed::node).toList();
         if (now.equals(lastSent)) return false;
         lastSent = now;
+        it.unimi.dsi.fastutil.longs.LongSet ids = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (SkyGraph.Node n : now) ids.add(n.id());
+        showing = ids;
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
             EndOverhaul.LOGGER.warn("The sky shows only the first {} sky lights (lit Rift Gate halves and Lattice Gates, sky.maxNodes); the rest stay dark", now.size());
         }
-        Graph g = payload(now);
+        Graph g = payload(server, now);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (canReceive(p)) PacketDistributor.sendToPlayer(p, g);
         return true;
     }
