@@ -55,12 +55,14 @@ def crust(seed, plates, squash):
         return math.hypot(torus(x, p[0]), torus(y, p[1]) / squash)
 
     px = [[None] * 16 for _ in range(16)]
+    owner = [[None] * 16 for _ in range(16)]
     for y in range(16):
         for x in range(16):
             cx, cy = x + .5, y + .5
             ds = sorted((dist(cx, cy, p), i) for i, p in enumerate(pts))
             edge = ds[1][0] - ds[0][0]
             i = ds[0][1]
+            owner[y][x] = i
             if edge < 1.0:
                 # Wide seam: dark core, a lighter plum rim.
                 px[y][x] = SEAM[0 if edge < .4 else 1 if edge < .75 else 2]
@@ -79,15 +81,17 @@ def crust(seed, plates, squash):
     for i, p in enumerate(pts):
         ang = R.uniform(0, 2 * math.pi)
         dx, dy = math.cos(ang), math.sin(ang) * squash
-        path = []
-        for k in range(12):
-            gx, gy = int(p[0] + dx * k) % 16, int(p[1] + dy * k) % 16
-            if px[gy][gx] in SEAM:
+        path, hit = [], False
+        for k in range(48):
+            # Half-pixel steps so a diagonal ray can't hop over a seam into the next plate.
+            gx, gy = int(p[0] + dx * k * .5) % 16, int(p[1] + dy * k * .5) % 16
+            if px[gy][gx] in SEAM or owner[gy][gx] != i:
+                hit = True
                 break
             if not path or path[-1] != (gx, gy):
                 path.append((gx, gy))
-        for (gx, gy), c in zip(reversed(path), [SEAM[1], SEAM[2], PLATE[0]]):
-            if len(path) >= 4:
+        if hit and len(path) >= 4:
+            for (gx, gy), c in zip(reversed(path), [SEAM[1], SEAM[2], PLATE[0]]):
                 px[gy][gx] = c
     # A glint of glaze on each plate's lit shoulder.
     for i, p in enumerate(pts):
