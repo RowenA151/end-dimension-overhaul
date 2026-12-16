@@ -139,11 +139,15 @@ def over_rest(L, b, loop=True):
 
 
 # ------------------------------------------------------------------ idle variations (over the hand-made idle)
+# Each is 12 s (three of the base idle's 4 s loops), its gesture over by 8.5 s: the game holds an idle pick for a slot of
+# 10 s (config animation.idleSlotTicks), so a slot never ends part way through a gesture, and never starts it twice.
+IDLE_LEN = 12.0
+DENSE = int(IDLE_LEN * 30)  # 30 keys a second: the trembles and nibbles run at up to 7 Hz
 def idle_stretch(idle):
     """A big lazy stretch and yawn: it sinks and folds its wings in (anticipation), then spreads them up and out as far as
     they go, trembling, the tail curling up, head thrown back and mouth gaping, eyes shut; lets go with a droop past rest
     and a shake that runs out along the tethers."""
-    L = 8.0
+    L = IDLE_LEN
     dip = bump(1.5, 0.55)
     reach = env(L, 0.10, 0.30, start=1.7, end=5.1)
     right = env(L, 0.12, 0.30, start=1.85, end=5.2)  # the right wing a beat behind
@@ -168,13 +172,13 @@ def idle_stretch(idle):
         "tether_top_a": {"rotation": add(lambda t: [6 * shake(t - 0.15) - 4 * reach(t), 0, 0])},
         "tether_left_b": {"rotation": add(lambda t: [7 * shake(t - 0.3), 0, 0])},
         "tether_right_b": {"rotation": add(lambda t: [7 * shake(t - 0.4), 0, 0])},
-        "tether_top_b": {"rotation": add(lambda t: [8 * shake(t - 0.35), 0, 0])}})
+        "tether_top_b": {"rotation": add(lambda t: [8 * shake(t - 0.35), 0, 0])}}, steps=DENSE)
 
 
 def idle_preen(idle):
     """Preening an orb: the head swings round and down to its left orb, which it tugs forward on its tether and nibbles
     (the orb squashing under each nip); a glance up halfway, as if it heard something, then back to work."""
-    L = 8.0
+    L = IDLE_LEN
     turn = env(L, 0.22, 0.25, start=0.6, end=7.0)
     nibble = lambda t: max(0.0, math.sin(TAU * t * 1.6)) ** 2 * (1 - bump(4.1, 0.6)(t))
     glance = bump(4.1, 0.55)
@@ -189,13 +193,13 @@ def idle_preen(idle):
         "wing_left": {"rotation": add(lambda t: [0, 0, 6 * turn(t)])},
         "wing_right": {"rotation": add(lambda t: [0, 0, 4 * turn(t)])},
         "tail": {"rotation": add(lambda t: [0, -8 * turn(t), 0])},
-        "tail_end": {"rotation": add(lambda t: [0, -10 * turn(t), 0])}})
+        "tail_end": {"rotation": add(lambda t: [0, -10 * turn(t), 0])}}, steps=DENSE)
 
 
 def idle_loll(idle):
     """Lolling: it lets itself roll lazily over onto its right side and hangs there, the high wing sculling slowly and the
     low one hanging, its head righting itself to keep level; then it rolls back past upright and settles."""
-    L = 8.0
+    L = IDLE_LEN
     roll = env(L, 0.28, 0.25, start=0.5, end=6.4)
     back = bump(6.8, 0.6)  # the overshoot past upright
     scull = lambda t: math.sin(TAU * t / 1.6)
@@ -213,7 +217,7 @@ def idle_loll(idle):
         "tether_left_a": {"rotation": add(lambda t: [0, 0, 18 * roll(t) - 5 * back(t)])},
         "tether_right_a": {"rotation": add(lambda t: [0, 0, 14 * roll(t) - 4 * back(t)])},
         "tether_top_a": {"rotation": add(lambda t: [0, 0, 24 * roll(t) - 6 * back(t)])},
-        "tether_top_b": {"rotation": add(lambda t: [0, 0, 8 * roll(t) - 4 * back(t - 0.2)])}})
+        "tether_top_b": {"rotation": add(lambda t: [0, 0, 8 * roll(t) - 4 * back(t - 0.2)])}}, steps=DENSE)
 
 
 # ------------------------------------------------------------------ actions

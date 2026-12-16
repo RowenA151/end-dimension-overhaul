@@ -345,8 +345,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide || isDeadOrDying()) return;
-        // A turn held a moment plays its banking turn clip (with hysteresis, so it doesn't flicker in and out).
-        turnRate += (net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO) - turnRate) * 0.3F;
+        // A turn held a moment plays its banking turn clip (with hysteresis, so it doesn't flicker in and out). From its
+        // yaw, which the client has lerped by now (yBodyRot only follows later in the tick, in tickHeadTurn).
+        turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.3F;
         if (Math.abs(turnRate) > 2.5F) turning = turnRate > 0 ? 1 : -1;
         else if (Math.abs(turnRate) < 1.0F || Math.signum(turnRate) != turning) turning = 0;
         int m = motion();
@@ -1073,13 +1074,14 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     /**
      * How fast a pose plays: the wingbeat clips at the speed matched to how fast it flies (each clip was made for the
-     * blocks per second given here), and a calf's idles a little quicker and bouncier.
+     * blocks per second given here), and a calf's plain hover a little quicker and bouncier.
      */
     private float poseSpeed(RawAnimation pose) {
         if (pose == CRUISE) return Anims.gait(this, 3.5, 0.8F, 1.5F);
         if (pose == DRIFT) return Anims.gait(this, 1.2, 0.7F, 1.4F);
         if (pose == FLEE) return Anims.gait(this, 5.0, 0.85F, 1.5F);
-        return isBaby() && pose != DEATH ? 1.25F : 1.0F;
+        // a calf: its plain hover idles only (the variations are timed to the idle slot)
+        return isBaby() && (pose == IDLES.clips().get(0) || pose == IDLES.clips().get(1)) ? 1.25F : 1.0F;
     }
 
     private static final String FLINCH = "flinch";

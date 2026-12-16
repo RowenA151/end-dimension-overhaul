@@ -59,6 +59,9 @@ final class AnimFlyTour {
         // Cruising round a wide circle, watched from the circle's middle (side on).
         sink.add("anim-fly-grazer-cruise", List.of(), 60, () -> circle(server, x, y + 12, z + 20, 7, 3.5, 1, false));
         sink.add("anim-fly-grazer-cruise-2", List.of(), 9, null);
+        // Turning on the spot (5 degrees a tick), watched from in front and a little below: its turn clip.
+        sink.add("anim-fly-grazer-turn", List.of(), 50, () -> circle(server, x, y + 12, z + 20, 0, 5, 1, false));
+        sink.add("anim-fly-grazer-turn-2", List.of(), 30, null);
         sink.add("anim-fly-grazer-done", List.of("kill @e[type=endoverhaul:breath_grazer]"), 5, () -> circler = null);
     }
 
@@ -100,7 +103,7 @@ final class AnimFlyTour {
     private static void fly(MinecraftServer server) {
         Entity en = circler;
         if (en == null || en.isRemoved()) return;
-        double omega = speed / radius * 180 / Math.PI / 20; // degrees per tick
+        double omega = radius <= 0 ? speed : speed / radius * 180 / Math.PI / 20; // degrees per tick (radius 0: turning on the spot at `speed` degrees a tick)
         float yaw = flyYaw += (float) (dir * omega);
         double rad = Math.toRadians(yaw);
         // The circle's centre lies to its right in a right turn (left in a left turn): pos = centre + r * dir * (cos, sin).
@@ -113,7 +116,7 @@ final class AnimFlyTour {
         en.moveTo(px, cy, pz, yaw, 0);
         var p = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
         if (p == null) return;
-        Vec3 eye = chase ? new Vec3(px, cy + 1.0, pz).subtract(fwd.scale(5)) : new Vec3(cx, cy + 1.0, cz);
+        Vec3 eye = chase ? new Vec3(px, cy + 1.0, pz).subtract(fwd.scale(5)) : radius <= 0 ? new Vec3(cx, cy, cz - 6) : new Vec3(cx, cy + 1.0, cz);
         double lx = px - eye.x, ly = cy + 0.6 - eye.y, lz = pz - eye.z;
         float vyaw = (float) (Math.toDegrees(Math.atan2(lz, lx)) - 90), vpitch = (float) -Math.toDegrees(Math.atan2(ly, Math.sqrt(lx * lx + lz * lz)));
         p.teleportTo(server.overworld(), eye.x, eye.y, eye.z, vyaw, vpitch);
