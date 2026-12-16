@@ -375,6 +375,9 @@ public final class ClientTour {
         animRow("anim-vaulter", ow1, "vaulter", "", ox, anY, anZ + 16, 5.0, 6.0,
                 "idle", "walk", "charge", "leap", "glide", "idle_rear");
         animEnd("anim-vaulter");
+        animRow("anim-seam-crawler", ow1, "seam_crawler", "", ox, anY, anZ + 24, 2.6, 3.2,
+                "idle", "walk", "stalk", "freeze", "climb", "attack", "idle_groom");
+        animEnd("anim-seam-crawler");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",

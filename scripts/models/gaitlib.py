@@ -36,14 +36,14 @@ def step_shape(u, duty, lift):
 
 def ik(rig, parent, chain, target, guess, iters=20, limit=80.0, point=None):
     """Joint values for a leg (see _ik); falls back to a fresh start from the rest pose when the warm start ends far
-    off or bent past `limit` degrees, and keeps whichever lands closer. point: the foot, as a point in the last bone's
+    off (over 0.25 px) or bent past `limit` degrees, and keeps whichever lands closer. point: the foot, as a point in the last bone's
     unposed space (default: the outer end of its first cube, Rig.tip)."""
     best = None
     for g in (guess, [0.0] * len(guess)):
         sol, err = _ik(rig, parent, chain, target, g, iters, limit, point)
         if best is None or err < best[1]:
             best = (sol, err)
-        if err < 0.02:
+        if err < 0.25:  # near enough from the warm start: keep its branch (a fresh start may flip the knee)
             break
     return best[0]
 
@@ -213,3 +213,43 @@ def jiggle_once(drive, length, freq, damping, steps_per_s=600):
         i = max(0, min(n, int(round(t / dt))))
         return out[i]
     return f
+
+
+def stand_legs(rig, legs, length, pose, steps, ground, taps=()):
+    """Legs standing under a moving body (feet planted on their rest points at `ground`), with taps: (leg index,
+    start s, duration s, reach px) where a foot lifts, reaches forward by `reach`, touches and comes back. A leg may tap
+    more than once. Returns animlib mods for every leg bone (as legs_gait)."""
+    mods = legs_gait(rig, length, legs, [0] * len(legs), 1.0, steps, pose=pose, ground=ground, still=True)
+    by_leg = {}
+    for k, t0, dur, reach in taps:
+        by_leg.setdefault(k, []).append((t0, dur, reach))
+    rest = rest_feet(rig, legs, ground)
+    for k, its in by_leg.items():
+        leg = legs[k]
+        vals = {b: [] for b, _ in leg}
+        guess = [0.0] * sum(len(a) for _, a in leg)
+        for i in range(steps + 1):
+            t = length * i / steps
+            h = f = 0.0
+            for t0, dur, reach in its:
+                w = (t - t0) / dur
+                if 0 < w < 1:
+                    h += math.sin(math.pi * w)
+                    f += reach * math.sin(math.pi * w) ** 2
+            override = {b: (ch.get("rotation", lambda t: (0, 0, 0))(t), ch.get("position", lambda t: (0, 0, 0))(t),
+                            ch.get("scale", lambda t: (1, 1, 1))(t)) for b, ch in (pose or {}).items()}
+            mats = rig.matrices({}, t, override)
+            target = np.array([rest[k][0], ground + 1.4 * h, rest[k][2] - f])
+            sol = ik(rig, mats[rig.bones[leg[0][0]]["parent"]], leg, target, guess)
+            guess = sol
+            j = 0
+            for b, axes in leg:
+                v = [0.0, 0.0, 0.0]
+                for n, a in enumerate(axes):
+                    v[a] = sol[j + n]
+                j += len(axes)
+                vals[b].append(v)
+        for b, v in vals.items():
+            tab = Table(length, v)
+            mods[b] = {"rotation": (lambda tab: lambda t, base: [x + y for x, y in zip(base, tab(t))])(tab)}
+    return mods
