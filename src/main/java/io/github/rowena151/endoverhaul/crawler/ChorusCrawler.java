@@ -51,24 +51,41 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Chorus Crawler (bestiary sphere 2): a hand-sized, many-legged colony insect that works chorus the way bees work
- * flowers. It lives in a Chorus Nest or a crafted Chorus Hive, flickers out to chorus in short hops, and feeds: each
- * feed grows a flower on the plant a step, tends the chunk, now and then drops Chorus Litter, and every few feeds on
- * one plant outside stable space turns its lowest block into tended Stabilised Chorus. Full, it swells, hops home and
- * deposits. It can't be tamed and ignores players. Two fed a Chorus Flower each make a nymph.
+ * flowers. It lives in a Chorus Nest or a crafted Chorus Hive, walks and climbs along the stalks (it phases only across
+ * a gap it can't walk, wider than {@code crawler.teleportGap}, or when fleeing), and feeds: it clings to the plant and
+ * chews for {@code crawler.feedTicks} (a crack-like overlay fills on the block; the progress is kept if it is
+ * interrupted), then grows a flower on the plant a step, tends the chunk and now and then drops Chorus Litter. Wild
+ * nest Crawlers work only plain chorus and never stabilise it. A crafted hive's Crawlers also weave: every
+ * {@code crawler.feedsToStabilise} feeds one of them spends {@code crawler.weaveTicks} turning the lowest plain block
+ * of the plant their hive tends into tended Stabilised Chorus (never unstable chorus, never another plant). Full, it
+ * swells, goes home and deposits. It can't be tamed and ignores players. Two fed a Chorus Flower each make a nymph.
  * Ethereal: only those living in a crafted hive (or bred, or named) are saved.
  */
 public class ChorusCrawler extends Animal implements software.bernie.geckolib.animatable.GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FULL = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_WEAVING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
 
     @Nullable private BlockPos hive;
     /** The hive's dimension: a Crawler that changes dimension forgets it. */
     @Nullable private ResourceKey<Level> hiveDim;
     private boolean hiveCrafted;
-    private int load, stableFeeds, rootFeeds, feedCooldown, hopCooldown;
+    private int load, stableFeeds, feedCooldown, hopCooldown;
     @Nullable private BlockPos lastRoot;
     private long scatterUntil;
+    /** The block it was chewing and how far along it was: an interrupted feed picks up where it left off. */
+    @Nullable private BlockPos chewing;
+    private int chewTicks;
+    /** Walking: where to, whether a path reaches it, and how long it has made no headway. */
+    @Nullable private BlockPos walkGoal;
+    private boolean walkable;
+    private int stuckTicks, repathTicks;
+    private double lastGoalDist;
+    /** Block whose crack overlay it is showing, to clear it when it stops. */
+    @Nullable private BlockPos cracking;
+    /** How many times it has phased (for tests). */
+    private int hops;
 
     public ChorusCrawler(EntityType<? extends ChorusCrawler> type, Level level) {
         super(type, level);
@@ -89,7 +106,8 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         goalSelector.addGoal(1, new BreedGoal(this, 1.0));
         goalSelector.addGoal(2, new TemptGoal(this, 1.0, this::isFood, false));
         goalSelector.addGoal(3, new HomeGoal());
-        goalSelector.addGoal(4, new FeedGoal());
+        goalSelector.addGoal(4, new WeaveGoal());
+        goalSelector.addGoal(5, new FeedGoal());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -100,6 +118,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         b.define(DATA_FULL, false);
         b.define(DATA_CLIMBING, false);
         b.define(DATA_FEEDING, false);
+        b.define(DATA_WEAVING, false);
     }
 
     // ---- state ----
@@ -111,6 +130,31 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     public boolean isFeeding() {
         return entityData.get(DATA_FEEDING);
     }
+
+    public boolean isWeaving() {
+        return entityData.get(DATA_WEAVING);
+    }
+
+    /** Lives in a crafted hive: the only Crawlers that weave chorus into Stabilised Chorus. */
+    public boolean hiveDweller() {
+        return hive != null && hiveCrafted;
+    }
+
+    /** Phases so far (tests check that it walks short ways). */
+    public int hops() {
+        return hops;
+    }
+
+    /**
+     * How fast it works (chewing and weaving progress per tick). 1 normally; a weather or another effect may raise it
+     * (the extension point for domain weather, T14).
+     */
+    public int workRate() {
+        return Math.max(1, WORK_RATE.applyAsInt(this));
+    }
+
+    /** Extra work speed by place and time; replaced by domain weather (Ember Fall: 2). */
+    public static java.util.function.ToIntFunction<ChorusCrawler> WORK_RATE = c -> 1;
 
     /** Whether most of its load was fed on Stabilised Chorus. */
     public boolean stableLoad() {
@@ -211,15 +255,71 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(this));
         level.playSound(null, best.x, best.y, best.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         hopCooldown = 10;
+        hops++;
+        walkGoal = null;
         return true;
     }
 
-    /** Hops (or walks, once close) toward {@code to}. */
-    private void moveToward(ServerLevel level, Vec3 to) {
-        if (hopCooldown > 0) return;
-        if (position().distanceTo(to) > 3 && hopTo(level, to)) return;
-        if (position().distanceTo(to) <= 3 && !hopTo(level, to)) getNavigation().moveTo(to.x, to.y, to.z, 1.0);
-        hopCooldown = 10;
+    /**
+     * Walks and climbs toward {@code to}. It phases only when the way is a gap wider than {@code crawler.teleportGap}:
+     * no path reaches the spot (or it has made no headway for {@code crawler.stuckTicks}) and the spot is further off
+     * than the gap. Public for tests.
+     */
+    public void moveToward(ServerLevel level, Vec3 to) {
+        BlockPos goal = BlockPos.containing(to);
+        double d = position().distanceTo(to);
+        if (!goal.equals(walkGoal)) {
+            // A path is only found from the ground: in the air or on a stalk (climbing) it judges once it stands again.
+            boolean footing = onGround();
+            net.minecraft.world.level.pathfinder.Path path = footing ? getNavigation().createPath(goal, 0) : null;
+            walkGoal = footing ? goal : null;
+            walkable = path == null ? !footing : path.canReach();
+            stuckTicks = 0;
+            repathTicks = 0;
+            lastGoalDist = d;
+        } else if (d < lastGoalDist - 0.05) {
+            stuckTicks = 0;
+            lastGoalDist = d;
+        } else stuckTicks++;
+        // A gap: no way on foot to a spot further off than teleportGap, or no headway at all for stuckTicks (a drop or
+        // a sheer rise it can't climb, such as a nest hanging in the air).
+        boolean stuck = stuckTicks >= EndOverhaulConfig.crawlerStuckTicks();
+        if (hopCooldown <= 0 && (stuck || !walkable && d > EndOverhaulConfig.crawlerTeleportGap())) {
+            if (hopTo(level, to)) return;
+            hopCooldown = 10;
+        }
+        if (--repathTicks <= 0) {
+            getNavigation().moveTo(to.x, to.y, to.z, 1.0);
+            repathTicks = 20;
+        }
+    }
+
+    /** Shows (or with {@code progress} below 0 clears) the crack overlay on {@code pos} to players near. */
+    private void crack(ServerLevel level, @Nullable BlockPos pos, int progress) {
+        if (cracking != null && (pos == null || !cracking.equals(pos) || progress < 0)) {
+            level.destroyBlockProgress(getId(), cracking, -1);
+            cracking = null;
+        }
+        if (pos == null || progress < 0) return;
+        cracking = pos.immutable();
+        level.destroyBlockProgress(getId(), pos, Math.min(9, progress));
+    }
+
+    /** Fruit bits round the block it chews, in its type's colour. */
+    private void chewBits(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        ItemStack fruit = new ItemStack(Tending.isStabilised(s) ? ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT);
+        Vec3 c = Vec3.atCenterOf(pos).add(position().subtract(Vec3.atCenterOf(pos)).normalize().scale(0.45));
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, fruit),
+                c.x, c.y, c.z, 3, 0.12, 0.12, 0.12, 0.04);
+    }
+
+    /** Pale threads of the weave. */
+    private void weaveBits(ServerLevel level, BlockPos pos) {
+        Vec3 c = Vec3.atCenterOf(pos);
+        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.62F, 0.86F, 1.0F), 0.7F),
+                c.x, c.y, c.z, 2, 0.35, 0.35, 0.35, 0.0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
     }
 
     // ---- feeding ----
@@ -230,17 +330,17 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
      */
     public boolean feed(ServerLevel level, BlockPos pos) {
         BlockState fed = level.getBlockState(pos);
-        if (!Tending.isChorus(fed)) return false;
+        if (!canFeedOn(fed)) return false;
         boolean stable = Tending.isStabilised(fed);
         List<BlockPos> plant = Tending.plant(level, pos, 512);
         BlockPos root = Tending.root(plant);
         Tending.tend(level, pos);
         Tending.tend(level, root);
-        // A growth step for one of its flowers.
+        // A growth step for one of its flowers (a wild Crawler's for plain chorus only; never unstable).
         List<BlockPos> flowers = new ArrayList<>();
         for (BlockPos p : plant) {
             BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof ChorusFlowerBlock && s.getValue(ChorusFlowerBlock.AGE) < 5) flowers.add(p);
+            if (s.getBlock() instanceof ChorusFlowerBlock && s.getValue(ChorusFlowerBlock.AGE) < 5 && canFeedOn(s)) flowers.add(p);
         }
         if (!flowers.isEmpty()) {
             BlockPos f = flowers.get(random.nextInt(flowers.size()));
@@ -249,13 +349,9 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
                 if (StabilisedChorusFlowerBlock.fed(level, f)) StabilisedChorusFlowerBlock.grow(level, f, s.getValue(ChorusFlowerBlock.AGE));
             } else s.randomTick(level, f, random);
         }
-        // Stabilising, root first, only where the place itself isn't stable.
-        rootFeeds = root.equals(lastRoot) ? rootFeeds + 1 : 1;
         lastRoot = root;
-        if (rootFeeds >= EndOverhaulConfig.crawlerFeedsToStabilise()) {
-            rootFeeds = 0;
-            if (!Tending.stableSpace(level, root)) Tending.stabiliseOne(level, plant);
-        }
+        // A crafted hive's feeds count toward its Crawlers' next weave (wild ones never stabilise).
+        if (hiveDweller() && hiveBlockEntity() instanceof ChorusHiveBlockEntity h) h.countFeed();
         if (random.nextDouble() < EndOverhaulConfig.crawlerLitterChance()) dropLitter(level, root);
         // Filling, faster while a breath cloud's passing lingers on its hive.
         int gain = hiveBlockEntity() instanceof ChorusHiveBlockEntity h && h.boosted() ? EndOverhaulConfig.crawlerBoostFactor() : 1;
@@ -264,6 +360,11 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         if (load >= EndOverhaulConfig.crawlerFeedsToFill()) entityData.set(DATA_FULL, true);
         level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.NEUTRAL, 0.3F, 1.6F);
         return true;
+    }
+
+    /** What it feeds on: plain chorus in the wild; a crafted hive's Crawlers also Stabilised. Never unstable chorus. */
+    public boolean canFeedOn(BlockState s) {
+        return Tending.isChorus(s) && !Tending.isUnstable(s) && (hiveDweller() || Tending.isPlain(s));
     }
 
     /** A Chorus Litter on the ground by the plant's root, or loose if there's no room for one. */
@@ -293,16 +394,19 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         int r = (int) Math.ceil(hopRange());
         BlockPos me = blockPosition();
         BlockPos center = hive != null && !scattered() && level.isLoaded(hive) && hive.closerThan(me, 2 * r) ? hive : me;
-        // Keep at the plant it was working, while it still has ordinary chorus or growing flowers.
+        // An interrupted feed first: it goes back to the block it was chewing.
+        if (chewing != null && chewing.closerThan(center, r + 1) && level.isLoaded(chewing) && canFeedOn(level.getBlockState(chewing))
+                && openSide(level, chewing) != null) return chewing;
+        // Keep at the plant it was working, while it still has chorus it feeds on.
         if (lastRoot != null && lastRoot.closerThan(center, r + 1) && level.isLoaded(lastRoot) && Tending.isChorus(level.getBlockState(lastRoot))) {
             List<BlockPos> plant = Tending.plant(level, lastRoot, 512);
             BlockPos pick = plant.get(random.nextInt(plant.size()));
-            if (openSide(level, pick) != null) return pick;
+            if (canFeedOn(level.getBlockState(pick)) && openSide(level, pick) != null) return pick;
         }
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int i = EndOverhaulConfig.crawlerScanSamples(); i > 0; i--) {
             q.setWithOffset(center, random.nextInt(2 * r + 1) - r, random.nextInt(2 * r + 1) - r, random.nextInt(2 * r + 1) - r);
-            if (level.isLoaded(q) && Tending.isChorus(level.getBlockState(q)) && openSide(level, q) != null) return q.immutable();
+            if (level.isLoaded(q) && canFeedOn(level.getBlockState(q)) && openSide(level, q) != null) return q.immutable();
         }
         return null;
     }
@@ -318,7 +422,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     private class FeedGoal extends Goal {
         @Nullable private BlockPos target;
-        private int ticks, feeding;
+        private int ticks;
 
         FeedGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -334,19 +438,19 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
         @Override
         public boolean canContinueToUse() {
-            return target != null && ticks < 400 && level().isLoaded(target) && Tending.isChorus(level().getBlockState(target)) && !isFull();
+            return target != null && ticks < 400 + EndOverhaulConfig.crawlerFeedTicks() && level().isLoaded(target) && canFeedOn(level().getBlockState(target)) && !isFull();
         }
 
         @Override
         public void start() {
             ticks = 0;
-            feeding = 0;
         }
 
         @Override
         public void stop() {
             target = null;
             entityData.set(DATA_FEEDING, false);
+            if (level() instanceof ServerLevel sl) crack(sl, null, -1);
             feedCooldown = EndOverhaulConfig.crawlerFeedInterval();
         }
 
@@ -363,19 +467,124 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
             getLookControl().setLookAt(c.x, c.y, c.z);
             if (distanceToSqr(c) > 2.2 * 2.2) {
                 entityData.set(DATA_FEEDING, false);
+                crack(sl, null, -1);
                 BlockPos side = openSide(sl, target);
                 if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
                 return;
             }
-            // Clinging to the plant while it feeds.
+            // Clinging to the plant, chewing: the crack fills as it goes, and bits of fruit fly.
+            if (!target.equals(chewing)) {
+                chewing = target;
+                chewTicks = 0;
+            }
             entityData.set(DATA_FEEDING, true);
             setDeltaMovement(Vec3.ZERO);
             getNavigation().stop();
-            if (++feeding >= EndOverhaulConfig.crawlerFeedTicks()) {
+            chewTicks += workRate();
+            int need = EndOverhaulConfig.crawlerFeedTicks();
+            crack(sl, target, chewTicks * 10 / Math.max(1, need));
+            if ((tickCount + getId()) % 8 == 0) chewBits(sl, target);
+            if ((tickCount + getId()) % 24 == 0) sl.playSound(null, target, SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.15F, 1.8F);
+            if (chewTicks >= need) {
+                crack(sl, null, -1);
                 feed(sl, target);
+                chewing = null;
+                chewTicks = 0;
                 target = null;
             }
         }
+    }
+
+    /**
+     * A crafted hive's weave: when its Crawlers have fed {@code crawler.feedsToStabilise} times since the last, one of
+     * them goes to the lowest plain block of the plant the hive tends and weaves it for {@code crawler.weaveTicks} into
+     * tended Stabilised Chorus. The progress lives in the hive, so an interrupted weave is carried on.
+     */
+    private class WeaveGoal extends Goal {
+        @Nullable private BlockPos target;
+        private int ticks;
+
+        WeaveGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Nullable
+        private ChorusHiveBlockEntity home() {
+            return hiveDweller() && hiveBlockEntity() instanceof ChorusHiveBlockEntity h ? h : null;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isBaby() || isFull() || isInLove() || scattered() || (tickCount + getId()) % 20 != 0 || !(level() instanceof ServerLevel sl)) return false;
+            ChorusHiveBlockEntity h = home();
+            if (h == null || !h.weaveDue() || !h.claimWeave(sl, getId())) return false;
+            target = h.weaveTarget(sl);
+            if (target != null && openSide(sl, target) != null) return true;
+            h.releaseWeave(getId());
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            ChorusHiveBlockEntity h = home();
+            return target != null && h != null && ticks < 600 + EndOverhaulConfig.crawlerWeaveTicks() && level().isLoaded(target)
+                    && Tending.isPlain(level().getBlockState(target)) && h.weaveDue() && level() instanceof ServerLevel sl && h.claimWeave(sl, getId());
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            ChorusHiveBlockEntity h = home();
+            if (h != null) h.releaseWeave(getId());
+            entityData.set(DATA_WEAVING, false);
+            if (level() instanceof ServerLevel sl) crack(sl, null, -1);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            ChorusHiveBlockEntity h = home();
+            if (!(level() instanceof ServerLevel sl) || target == null || h == null) return;
+            ticks++;
+            Vec3 c = Vec3.atCenterOf(target);
+            getLookControl().setLookAt(c.x, c.y, c.z);
+            if (distanceToSqr(c) > 2.2 * 2.2) {
+                entityData.set(DATA_WEAVING, false);
+                crack(sl, null, -1);
+                BlockPos side = openSide(sl, target);
+                if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
+                return;
+            }
+            entityData.set(DATA_WEAVING, true);
+            setDeltaMovement(Vec3.ZERO);
+            getNavigation().stop();
+            if (weaveTick(sl, h, target)) target = null;
+        }
+    }
+
+    /**
+     * One tick of weaving {@code pos} for {@code hive}: progress, the crack overlay, threads. Returns whether the weave
+     * finished (the block is now Stabilised Chorus). Public for tests.
+     */
+    public boolean weaveTick(ServerLevel level, ChorusHiveBlockEntity hive, BlockPos pos) {
+        boolean done = hive.weave(level, pos, workRate());
+        if (done) {
+            crack(level, null, -1);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.6F, 1.3F);
+            return true;
+        }
+        crack(level, pos, hive.weaveProgress(pos) * 10 / Math.max(1, EndOverhaulConfig.crawlerWeaveTicks()));
+        if ((tickCount + getId()) % 6 == 0) weaveBits(level, pos);
+        return false;
     }
 
     /** Home when full (or a nymph that has strayed, or a nest-dweller with nobody about): hops back and goes in. */
@@ -454,10 +663,10 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
-            String a = isDeadOrDying() ? "death" : isFeeding() ? "tend" : onClimbable() && !onGround() ? "climb" : state.isMoving() ? "walk" : "idle";
+            String a = isDeadOrDying() ? "death" : isWeaving() ? "weave" : isFeeding() ? "chew" : onClimbable() && !onGround() ? "climb" : state.isMoving() ? "walk" : "idle";
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom"));
     }
 
     @Override
@@ -467,6 +676,12 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (level() instanceof ServerLevel sl) crack(sl, null, -1);
+        super.remove(reason);
     }
 
     /** Its death animation (1 s, after a short blend) plays out before it goes. */
@@ -485,7 +700,7 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     @Override
     public boolean isNoGravity() {
-        return isFeeding() || super.isNoGravity();
+        return isFeeding() || isWeaving() || super.isNoGravity();
     }
 
     @Override
@@ -493,6 +708,8 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         super.customServerAiStep();
         if (feedCooldown > 0) feedCooldown--;
         if (hopCooldown > 0) hopCooldown--;
+        // An idle moment now and then: it grooms its antennae.
+        if (!isFeeding() && !isWeaving() && getNavigation().isDone() && random.nextInt(400) == 0) playAction("groom");
         // Too far from home, or in another dimension: it forgets the hive (and never loads chunks looking for it).
         if (hive != null && ((hiveDim != null && !hiveDim.equals(level().dimension())) || !hive.closerThan(blockPosition(), FORGET_RANGE))) forgetHive();
         if (!(level() instanceof ServerLevel sl) || (tickCount + getId()) % 100 != 0) return;
@@ -585,8 +802,11 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         }
         tag.putInt("Load", load);
         tag.putInt("StableFeeds", stableFeeds);
-        tag.putInt("RootFeeds", rootFeeds);
         if (lastRoot != null) tag.putLong("LastRoot", lastRoot.asLong());
+        if (chewing != null) {
+            tag.putLong("Chewing", chewing.asLong());
+            tag.putInt("ChewTicks", chewTicks);
+        }
         tag.putLong("ScatterUntil", scatterUntil);
     }
 
@@ -599,7 +819,8 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         hiveDim = dim == null ? null : ResourceKey.create(Registries.DIMENSION, dim);
         load = tag.getInt("Load");
         stableFeeds = tag.getInt("StableFeeds");
-        rootFeeds = tag.getInt("RootFeeds");
+        chewing = tag.contains("Chewing") ? BlockPos.of(tag.getLong("Chewing")) : null;
+        chewTicks = tag.getInt("ChewTicks");
         lastRoot = tag.contains("LastRoot") ? BlockPos.of(tag.getLong("LastRoot")) : null;
         scatterUntil = tag.getLong("ScatterUntil");
         entityData.set(DATA_FULL, load >= EndOverhaulConfig.crawlerFeedsToFill());

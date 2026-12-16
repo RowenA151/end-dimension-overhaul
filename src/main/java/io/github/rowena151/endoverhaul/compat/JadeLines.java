@@ -108,6 +108,13 @@ final class JadeLines {
             if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity hive)) return;
             data.putInt("Crawlers", hive.occupants());
             data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerHiveCapacity());
+            // A crafted hive: whether it tends a plant, and how far the weave under way has got (T11).
+            if (!hive.natural() && a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+                net.minecraft.core.BlockPos target = hive.weaveTarget(sl);
+                data.putBoolean("Tends", hive.tendedRoot(sl) != null);
+                if (target != null && hive.weaveProgress(target) > 0)
+                    data.putInt("Weave", hive.weaveProgress(target) * 100 / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerWeaveTicks()));
+            }
         }
 
         @Override
@@ -117,6 +124,8 @@ final class JadeLines {
             BlockState s = a.getBlockState();
             if (s.hasProperty(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL) && s.getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL))
                 grey(t, "hive.full");
+            if (d.contains("Weave")) grey(t, "hive.weave", d.getInt("Weave"));
+            else if (d.contains("Tends") && !d.getBoolean("Tends")) grey(t, "hive.no_plant");
         }
 
         @Override

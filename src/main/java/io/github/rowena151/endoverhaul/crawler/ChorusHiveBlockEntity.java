@@ -5,8 +5,10 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +36,8 @@ import net.minecraft.world.phys.AABB;
 /**
  * A Chorus Nest's or Chorus Hive's Crawlers, kept as entity NBT like a beehive's bees (and in the same item component,
  * so Silk Touch carries them), plus what they brought home: how many of its deposits were fed on Stabilised Chorus,
- * and until when a breath cloud's passing makes its Crawlers fill faster.
+ * and until when a breath cloud's passing makes its Crawlers fill faster. A crafted hive also keeps the one chorus
+ * plant it tends and the progress of its Crawlers' weaves on it (a wild nest tends nothing and never stabilises).
  */
 public class ChorusHiveBlockEntity extends BlockEntity {
     private static final List<String> IGNORED = List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime", "FallDistance",
@@ -57,6 +60,13 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     private int stableDeposits;
     private long boostUntil;
     private long lastRegrow;
+    /** A crafted hive's own plant (its lowest block): the only chorus its Crawlers weave into Stabilised Chorus. */
+    @Nullable private BlockPos tendedRoot;
+    private long lastTendScan = -1000L;
+    /** Feeds by its Crawlers since the last weave finished. */
+    private int feedsSinceWeave;
+    /** Weave progress (ticks) by block, kept when a weaver is interrupted so the next one carries on. */
+    private final Map<BlockPos, Integer> weaves = new HashMap<>();
 
     public ChorusHiveBlockEntity(BlockPos pos, BlockState state) {
         super(ModCrawlers.HIVE_BE.get(), pos, state);
@@ -152,6 +162,119 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         level.setBlock(worldPosition, ChorusHiveBlock.withFill(getBlockState(), 0), Block.UPDATE_ALL);
         setChanged();
         return stable;
+    }
+
+    // ---- the plant a crafted hive tends, and its weaves ----
+
+    /**
+     * The root of the one plant this crafted hive tends: kept while it stands, else the nearest chorus plant (not
+     * unstable) whose root lies within {@code crawler.tendRange}. Null for a wild nest, or with no plant in reach.
+     * Looks for a new one at most once every 5 s.
+     */
+    @Nullable
+    public BlockPos tendedRoot(ServerLevel level) {
+        if (natural()) return null;
+        if (tendedRoot != null && level.isLoaded(tendedRoot)) {
+            BlockState s = level.getBlockState(tendedRoot);
+            if (Tending.isChorus(s) && !Tending.isUnstable(s)) return tendedRoot;
+        }
+        long now = level.getGameTime();
+        if (tendedRoot != null && !level.isLoaded(tendedRoot)) return null;
+        if (now - lastTendScan < 100) return null;
+        lastTendScan = now;
+        tendedRoot = null;
+        int r = EndOverhaulConfig.crawlerTendRange();
+        double best = Double.MAX_VALUE;
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (BlockPos q : BlockPos.betweenClosed(worldPosition.offset(-r, -r, -r), worldPosition.offset(r, r, r))) {
+            if (!level.isLoaded(q)) continue;
+            BlockState s = level.getBlockState(q);
+            if (!Tending.isChorus(s) || Tending.isUnstable(s) || seen.contains(q)) continue;
+            List<BlockPos> plant = Tending.plant(level, q.immutable(), 512);
+            seen.addAll(plant);
+            BlockPos root = Tending.root(plant);
+            if (Tending.isUnstable(level.getBlockState(root)) || !root.closerThan(worldPosition, r + 0.5)) continue;
+            double d = root.distSqr(worldPosition);
+            if (d < best) {
+                best = d;
+                tendedRoot = root.immutable();
+            }
+        }
+        setChanged();
+        return tendedRoot;
+    }
+
+    /** For tests and the info pages: tend this plant (its root). */
+    public void tend(BlockPos root) {
+        tendedRoot = root.immutable();
+        setChanged();
+    }
+
+    /** The one Crawler weaving now (by entity id) and until when its claim holds unless renewed. Not saved. */
+    private int weaver = -1;
+    private long weaverUntil;
+
+    /** Claims (or renews) the hive's weave for Crawler {@code id}: one weaves at a time. False if another holds it. */
+    public boolean claimWeave(ServerLevel level, int id) {
+        long now = level.getGameTime();
+        if (weaver != id && weaver != -1 && now < weaverUntil) return false;
+        weaver = id;
+        weaverUntil = now + 40;
+        return true;
+    }
+
+    public void releaseWeave(int id) {
+        if (weaver == id) weaver = -1;
+    }
+
+    /** One feed by one of its Crawlers, toward the next weave. */
+    public void countFeed() {
+        feedsSinceWeave++;
+        setChanged();
+    }
+
+    /** Whether its Crawlers have fed enough since the last weave to weave again. */
+    public boolean weaveDue() {
+        return !natural() && feedsSinceWeave >= EndOverhaulConfig.crawlerFeedsToStabilise();
+    }
+
+    /**
+     * The block its Crawlers weave next: the lowest plain block of the plant it tends, outside stable space (a domain or a
+     * Heart's zone already grows chorus stabilised). A block with weave progress is finished first. Null if none.
+     */
+    @Nullable
+    public BlockPos weaveTarget(ServerLevel level) {
+        BlockPos root = tendedRoot(level);
+        if (root == null || Tending.stableSpace(level, root)) return null;
+        List<BlockPos> plant = Tending.plant(level, root, 512);
+        for (BlockPos p : plant) if (weaves.containsKey(p) && Tending.isPlain(level.getBlockState(p))) return p;
+        return Tending.nextToStabilise(level, plant);
+    }
+
+    public int weaveProgress(BlockPos pos) {
+        return weaves.getOrDefault(pos, 0);
+    }
+
+    /**
+     * Adds {@code ticks} of weaving to {@code pos} (one of the tended plant's plain blocks). Once it reaches
+     * {@code crawler.weaveTicks} the block turns to tended Stabilised Chorus and the count of feeds starts over.
+     * Returns whether the weave finished.
+     */
+    public boolean weave(ServerLevel level, BlockPos pos, int ticks) {
+        if (!Tending.isPlain(level.getBlockState(pos))) {
+            weaves.remove(pos);
+            return false;
+        }
+        int done = weaves.getOrDefault(pos, 0) + ticks;
+        setChanged();
+        if (done < EndOverhaulConfig.crawlerWeaveTicks()) {
+            weaves.put(pos.immutable(), done);
+            return false;
+        }
+        weaves.remove(pos);
+        feedsSinceWeave = 0;
+        Tending.tend(level, pos);
+        return Tending.stabilise(level, pos);
     }
 
     /** Lets every Crawler out at once; {@code scatter} sends them off for a while ({@code crawler.scatterTicks}). */
@@ -284,6 +407,11 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         stableDeposits = tag.getInt("StableDeposits");
         boostUntil = tag.getLong("BoostUntil");
         lastRegrow = tag.getLong("LastRegrow");
+        tendedRoot = tag.contains("TendedRoot") ? BlockPos.of(tag.getLong("TendedRoot")) : null;
+        feedsSinceWeave = tag.getInt("FeedsSinceWeave");
+        weaves.clear();
+        long[] w = tag.getLongArray("Weaves");
+        for (int i = 0; i + 1 < w.length; i += 2) weaves.put(BlockPos.of(w[i]), (int) w[i + 1]);
     }
 
     @Override
@@ -293,6 +421,17 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         tag.putInt("StableDeposits", stableDeposits);
         tag.putLong("BoostUntil", boostUntil);
         tag.putLong("LastRegrow", lastRegrow);
+        if (tendedRoot != null) tag.putLong("TendedRoot", tendedRoot.asLong());
+        tag.putInt("FeedsSinceWeave", feedsSinceWeave);
+        if (!weaves.isEmpty()) {
+            long[] w = new long[weaves.size() * 2];
+            int i = 0;
+            for (Map.Entry<BlockPos, Integer> e : weaves.entrySet()) {
+                w[i++] = e.getKey().asLong();
+                w[i++] = e.getValue();
+            }
+            tag.putLongArray("Weaves", w);
+        }
     }
 
     // Silk Touch carries the Crawlers in the item, as a bee nest carries its bees, and the count of Stabilised deposits with the fill.

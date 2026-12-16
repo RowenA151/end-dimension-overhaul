@@ -1583,6 +1583,9 @@ public final class SmokeTest {
             }
             var st = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.STATS;
             EndOverhaul.LOGGER.info("SMOKE rough terrain so far: {} chunks sheared, {} stepped, {} craters, {} spires", st.get(0), st.get(1), st.get(2), st.get(3));
+            EndOverhaul.LOGGER.info("SMOKE standalone tear pools so far (T11), by zone {}: {}; nests in pith trunks: {}",
+                    java.util.Arrays.toString(io.github.rowena151.endoverhaul.lattice.EndZones.Zone.values()), io.github.rowena151.endoverhaul.worldgen.TearPoolFeature.STATS,
+                    io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.TRUNK_NESTS.get());
         }));
         add.accept(new Check("a big spire is part of its Wastes island's terrain, and no structure starts near it", () -> {
             var bl = EndLattice.get(server);
