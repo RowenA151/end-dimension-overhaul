@@ -63,7 +63,8 @@ class GrazerOrbsTest {
         assertEquals(GrazerOrbs.TOP, GrazerOrbs.nearest(orbs, new boolean[] {false, true, true}, new double[] {1.2, 1, 3}, new double[] {0, 0, -1}));
         // A missile: nearest the point it struck. An orb behind the attacker's back is not "on the line".
         assertEquals(GrazerOrbs.TOP, GrazerOrbs.nearest(orbs, all, new double[] {0, 1.5, -1.5}, null));
-        assertEquals(GrazerOrbs.RIGHT, GrazerOrbs.nearest(orbs, all, new double[] {-1, 1, -3}, new double[] {0, 0, -1}));
+        // Standing by the right orb and looking straight away from the top one: the top orb lies on the line, but behind.
+        assertEquals(GrazerOrbs.RIGHT, GrazerOrbs.nearest(orbs, all, new double[] {-0.6, 1.0, -0.6}, new double[] {-0.6, -0.3, 0.7}));
         assertEquals(-1, GrazerOrbs.nearest(orbs, new boolean[3], new double[] {0, 0, 0}, null));
     }
 }

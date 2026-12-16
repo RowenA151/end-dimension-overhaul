@@ -573,8 +573,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         rider.setDeltaMovement(-Mth.sin(rad) * speed, 0.45, Mth.cos(rad) * speed);
         rider.hurtMarked = true; // send the throw to the rider's client
         rider.resetFallDistance();
-        // Thrown from a Drifter's back a few blocks up: a moment of slow falling so the landing doesn't hurt.
-        rider.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 30, 0, false, false, true));
+        // Thrown from a Drifter's back, maybe from the top of a full leap: slow falling long enough to come down from
+        // there (it sinks at under half a block a tick), so the landing doesn't hurt.
+        rider.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 60, 0, false, false, true));
     }
 
     @Override

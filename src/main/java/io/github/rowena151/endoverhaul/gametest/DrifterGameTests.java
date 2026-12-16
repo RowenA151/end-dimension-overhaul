@@ -113,6 +113,7 @@ public class DrifterGameTests {
             }
         VoidDrifter d = drifter(h, true, 1.5);
         d.setNoAi(true);
+        d.noPhysics = true; // 4 blocks wide, it would sit wedged in the walls of any test template: the arc, not collisions, is tested
         ServerPlayer p = survivor(h);
         p.moveTo(d.position().add(0, 1, 0));
         p.startRiding(d, true);
@@ -143,6 +144,7 @@ public class DrifterGameTests {
         pool(h);
         VoidDrifter d = drifter(h, true, 1.2); // at the bottom of the pool, far under its float line
         d.setNoAi(true);
+        d.noPhysics = true; // 4 blocks wide, it is wedged under the pool's glass rim: the float, not collisions, is tested
         ServerPlayer p = survivor(h);
         p.moveTo(d.position().add(0, 0.2, 0));
         p.startRiding(d, true);
