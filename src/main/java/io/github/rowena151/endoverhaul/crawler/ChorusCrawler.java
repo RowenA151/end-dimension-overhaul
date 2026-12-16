@@ -269,9 +269,9 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         BlockPos goal = BlockPos.containing(to);
         double d = position().distanceTo(to);
         if (!goal.equals(walkGoal)) {
-            // A path is only found from footing: in the air (mid-fall, just let go) it waits to land before judging.
-            net.minecraft.world.level.pathfinder.Path path = onGround() || onClimbable() ? getNavigation().createPath(goal, 0) : null;
-            boolean footing = onGround() || onClimbable();
+            // A path is only found from the ground: in the air or on a stalk (climbing) it judges once it stands again.
+            boolean footing = onGround();
+            net.minecraft.world.level.pathfinder.Path path = footing ? getNavigation().createPath(goal, 0) : null;
             walkGoal = footing ? goal : null;
             walkable = path == null ? !footing : path.canReach();
             stuckTicks = 0;
@@ -281,10 +281,14 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
             stuckTicks = 0;
             lastGoalDist = d;
         } else stuckTicks++;
-        if (d > EndOverhaulConfig.crawlerTeleportGap() && (!walkable || stuckTicks >= EndOverhaulConfig.crawlerStuckTicks())) {
-            if (hopCooldown <= 0 && hopTo(level, to)) return;
+        // A gap: no way on foot to a spot further off than teleportGap, or no headway at all for stuckTicks (a drop or
+        // a sheer rise it can't climb, such as a nest hanging in the air).
+        boolean stuck = stuckTicks >= EndOverhaulConfig.crawlerStuckTicks();
+        if (hopCooldown <= 0 && (stuck || !walkable && d > EndOverhaulConfig.crawlerTeleportGap())) {
+            if (hopTo(level, to)) return;
+            hopCooldown = 10;
         }
-        if (--repathTicks <= 0 || getNavigation().isDone()) {
+        if (--repathTicks <= 0) {
             getNavigation().moveTo(to.x, to.y, to.z, 1.0);
             repathTicks = 20;
         }
@@ -440,10 +444,6 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         @Override
         public void start() {
             ticks = 0;
-            if (!target.equals(chewing)) {
-                chewing = target;
-                chewTicks = 0;
-            }
         }
 
         @Override
@@ -473,6 +473,10 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
                 return;
             }
             // Clinging to the plant, chewing: the crack fills as it goes, and bits of fruit fly.
+            if (!target.equals(chewing)) {
+                chewing = target;
+                chewTicks = 0;
+            }
             entityData.set(DATA_FEEDING, true);
             setDeltaMovement(Vec3.ZERO);
             getNavigation().stop();
@@ -513,16 +517,18 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         public boolean canUse() {
             if (isBaby() || isFull() || isInLove() || scattered() || (tickCount + getId()) % 20 != 0 || !(level() instanceof ServerLevel sl)) return false;
             ChorusHiveBlockEntity h = home();
-            if (h == null || !h.weaveDue()) return false;
+            if (h == null || !h.weaveDue() || !h.claimWeave(sl, getId())) return false;
             target = h.weaveTarget(sl);
-            return target != null && openSide(sl, target) != null;
+            if (target != null && openSide(sl, target) != null) return true;
+            h.releaseWeave(getId());
+            return false;
         }
 
         @Override
         public boolean canContinueToUse() {
             ChorusHiveBlockEntity h = home();
             return target != null && h != null && ticks < 600 + EndOverhaulConfig.crawlerWeaveTicks() && level().isLoaded(target)
-                    && Tending.isPlain(level().getBlockState(target)) && h.weaveDue();
+                    && Tending.isPlain(level().getBlockState(target)) && h.weaveDue() && level() instanceof ServerLevel sl && h.claimWeave(sl, getId());
         }
 
         @Override
@@ -533,6 +539,8 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         @Override
         public void stop() {
             target = null;
+            ChorusHiveBlockEntity h = home();
+            if (h != null) h.releaseWeave(getId());
             entityData.set(DATA_WEAVING, false);
             if (level() instanceof ServerLevel sl) crack(sl, null, -1);
         }

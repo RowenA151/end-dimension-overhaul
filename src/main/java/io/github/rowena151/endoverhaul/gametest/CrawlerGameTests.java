@@ -106,6 +106,11 @@ public class CrawlerGameTests {
             h.assertTrue(hive.weaveDue(), "the hive's feeds did not make a weave due");
             BlockPos target = hive.weaveTarget(h.getLevel());
             h.assertTrue(h.absolutePos(ROOT).equals(target), "the weave does not start at the root: " + target);
+            // One Crawler weaves at a time.
+            h.assertTrue(hive.claimWeave(h.getLevel(), a.getId()) && !hive.claimWeave(h.getLevel(), b.getId()), "two Crawlers claimed one weave");
+            hive.releaseWeave(a.getId());
+            h.assertTrue(hive.claimWeave(h.getLevel(), b.getId()), "a released weave could not be taken up");
+            hive.releaseWeave(b.getId());
             int need = EndOverhaulConfig.crawlerWeaveTicks();
             for (int i = 0; i < need / 2; i++) h.assertFalse(a.weaveTick(h.getLevel(), hive, target), "the weave finished early");
             // Interrupted: the other Crawler carries on from where the first stopped.

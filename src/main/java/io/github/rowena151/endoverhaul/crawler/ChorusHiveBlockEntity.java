@@ -210,6 +210,23 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** The one Crawler weaving now (by entity id) and until when its claim holds unless renewed. Not saved. */
+    private int weaver = -1;
+    private long weaverUntil;
+
+    /** Claims (or renews) the hive's weave for Crawler {@code id}: one weaves at a time. False if another holds it. */
+    public boolean claimWeave(ServerLevel level, int id) {
+        long now = level.getGameTime();
+        if (weaver != id && weaver != -1 && now < weaverUntil) return false;
+        weaver = id;
+        weaverUntil = now + 40;
+        return true;
+    }
+
+    public void releaseWeave(int id) {
+        if (weaver == id) weaver = -1;
+    }
+
     /** One feed by one of its Crawlers, toward the next weave. */
     public void countFeed() {
         feedsSinceWeave++;
