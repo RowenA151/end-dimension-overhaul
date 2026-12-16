@@ -47,18 +47,21 @@ public class FirstVillageStructure extends Structure {
             if (h <= floor || Math.abs(h - y) > 3) return Optional.empty();
         }
         BlockPos center = new BlockPos(x, y, z); // the well's surface is level with the ground
-        // The role sites: a side has one where the ground under its whole footprint is dry and within 3 of the well's.
+        // The role sites: a side has one where the ground under its whole footprint is dry and near the well's level.
+        // A site's level is the ground at its door (the column just outside it, toward the well), so the building's
+        // floor meets the ground there; the rest of its footprint may fall away up to 3 (a foundation fills under it)
+        // but rise no more than 1 (it is never dug into a slope).
         int[] sites = new int[4];
         int[][] out = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
         for (int k = 0; k < 4; k++) {
             int cx = x + out[k][0] * FirstVillagePiece.SITE, cz = z + out[k][1] * FirstVillagePiece.SITE;
-            int h = ground(ctx, cx, cz);
+            int h = ground(ctx, cx - out[k][0] * 3, cz - out[k][1] * 3);
             boolean ok = h > floor && Math.abs(h - y) <= 3;
-            for (int[] d : new int[][] {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}}) {
+            for (int[] d : new int[][] {{0, 0}, {-2, -2}, {-2, 2}, {2, -2}, {2, 2}}) {
                 int hh = ground(ctx, cx + d[0], cz + d[1]);
-                if (hh <= floor || Math.abs(hh - h) > 3) ok = false;
+                if (hh <= floor || hh - h > 1 || h - hh > 3) ok = false;
             }
-            sites[k] = ok ? h - y + 1 : FirstVillagePiece.NO_SITE; // the ground's first air, relative to the well's surface
+            sites[k] = ok ? h - y + 1 : FirstVillagePiece.NO_SITE; // the first air over the ground at the door, relative to the well's surface
         }
         // The Wayfinder points to the nearest Lattice Gate within wayfinderRange, by its larger axis.
         int gateDir = -1;

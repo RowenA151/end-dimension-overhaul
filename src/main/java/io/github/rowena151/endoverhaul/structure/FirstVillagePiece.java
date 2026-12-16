@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModLith;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -21,8 +22,14 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * three or four leaning obsidian stones, sculk grown where the First have stood, and up to four low places for the
  * First's roles out on the cardinal sides (Rowen: "The first villages still need some form of structures"): a Mender's
  * alcove with a crying-obsidian bench, a Gatherer's niche where the gathered orbs glow, a Wayfinder's marker stone
- * pointing to the nearest Lattice Gate, and a bare shelter. Low carved end stone and obsidian, half sunk into the
- * island; no beds, no farms and no doors, since the First phase.
+ * pointing to the nearest Lattice Gate, and a bare shelter.
+ * <p>
+ * Every building stands on the surface (Rowen: "First structures appear to generate in the ground"): its floor is the
+ * ground's own top block at the door, the sill is level with the ground outside, and a foundation fills down to the
+ * island where the ground falls away. They are built of what the End gives the First (Rowen: "more end based blocks"):
+ * end stone bricks, purpur taken from the cities, Worn End Stone floors, amethyst, obsidian and crying obsidian, end
+ * rods, and the bleached coral they welcome. No wood (none grows in the Wastes) and no living domain coral, which they
+ * recoil from. No beds, no farms and no doors, since the First phase.
  */
 public class FirstVillagePiece extends BuildPiece {
     public static final int R = 16;
@@ -34,14 +41,14 @@ public class FirstVillagePiece extends BuildPiece {
     /** East, south, west, north: the outward direction of each site. */
     private static final int[][] OUT = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
 
-    /** Each side's ground at its site, relative to the well's surface, or {@link #NO_SITE}. */
+    /** Each side's first air over the ground at its building's door, relative to the well's surface, or {@link #NO_SITE}. */
     private final int[] sites;
     /** The direction to the nearest Lattice Gate (a horizontal {@link Direction} 2D value), or -1 if none is near. */
     private final int gateDir;
 
     public FirstVillagePiece(BlockPos center, long seed, int[] sites, int gateDir) {
         super(ModFirst.VILLAGE_PIECE.get(), center, seed,
-                new BoundingBox(center.getX() - R, center.getY() - 8, center.getZ() - R, center.getX() + R, center.getY() + 8, center.getZ() + R));
+                new BoundingBox(center.getX() - R, center.getY() - 12, center.getZ() - R, center.getX() + R, center.getY() + 12, center.getZ() + R));
         this.sites = sites;
         this.gateDir = gateDir;
     }
@@ -98,7 +105,9 @@ public class FirstVillagePiece extends BuildPiece {
                 double d = Math.sqrt(x * x + z * z);
                 if (d <= 2.9 || d > 3.9 || Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
                 fill(x, -2, z, x, -1, z, Blocks.END_STONE.defaultBlockState());
-                set(x, 0, z, (rand(800 + x * 17 + z) < 0.15 ? Blocks.END_STONE : Blocks.END_STONE_BRICKS).defaultBlockState());
+                double pave = rand(800 + x * 17 + z);
+                set(x, 0, z, pave < 0.12 ? Blocks.END_STONE.defaultBlockState() : pave < 0.34 ? Blocks.PURPUR_BLOCK.defaultBlockState()
+                        : pave < 0.5 ? ModLith.WORN_END_STONE.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState());
                 fill(x, 1, z, x, 3, z, Blocks.AIR.defaultBlockState());
             }
         BlockPos heart = at(0, 0, 0);
@@ -159,53 +168,86 @@ public class FirstVillagePiece extends BuildPiece {
         set(p[0], y, p[1], state);
     }
 
+    /** The floor of site {@code k}'s building, relative to the well's surface: the ground's own top block at its door. */
+    public static int floorY(int site) {
+        return site - 1;
+    }
+
     /**
-     * A low shelter, 5×5, its floor sunk a block below the ground ({@code g} is the ground's first air, so the floor
-     * is at g - 2 and the doorway steps down one block), walls of end
-     * stone bricks with obsidian corners, an open doorway facing the well and a slab roof open to the sky at its middle.
+     * A low shelter, 5×5, standing on the surface: {@code g} is the first air over the ground at its door, so the floor
+     * is the ground's top block (g - 1), the sill is level with the ground outside, and a foundation fills down under
+     * it. Obsidian-footed purpur pillars at the corners, walls of end stone bricks patched with purpur and Worn End
+     * Stone, a Worn End Stone floor round an amethyst block, an open doorway facing the well under a purpur lintel, a
+     * slab roof open to the sky at its middle, and an End Rod on each corner beside the door.
      */
     private void shelter(int k, int g, int role) {
         BlockState bricks = Blocks.END_STONE_BRICKS.defaultBlockState(), stone = Blocks.END_STONE.defaultBlockState(),
                 obsidian = Blocks.OBSIDIAN.defaultBlockState(), air = Blocks.AIR.defaultBlockState(),
-                slab = Blocks.END_STONE_BRICK_SLAB.defaultBlockState();
+                slab = Blocks.END_STONE_BRICK_SLAB.defaultBlockState(), purpur = Blocks.PURPUR_BLOCK.defaultBlockState(),
+                pillar = Blocks.PURPUR_PILLAR.defaultBlockState(), purpurSlab = Blocks.PURPUR_SLAB.defaultBlockState(),
+                worn = ModLith.WORN_END_STONE.get().defaultBlockState();
         for (int f = -2; f <= 2; f++)
             for (int s = -2; s <= 2; s++) {
-                for (int y = g - 5; y <= g - 3; y++) lset(k, f, y, s, stone);
-                lset(k, f, g - 2, s, bricks);
                 boolean corner = Math.abs(f) == 2 && Math.abs(s) == 2, wall = Math.abs(f) == 2 || Math.abs(s) == 2;
-                for (int y = g - 1; y <= g + 1; y++) lset(k, f, y, s, corner ? obsidian : wall ? (rand(1000 + k * 97 + f * 13 + s * 7 + y) < 0.12 ? air : bricks) : air);
-                lset(k, f, g + 2, s, corner ? obsidian : f == 0 && s == 0 ? air : slab);
-                for (int y = g + 3; y <= g + 4; y++) lset(k, f, y, s, air);
+                int[] p = local(k, f, s);
+                foundation(p[0], g - 2, p[1], wall ? bricks : stone, 8);
+                lset(k, f, g - 1, s, corner ? obsidian : wall ? bricks : f == 0 && s == 0 ? Blocks.AMETHYST_BLOCK.defaultBlockState()
+                        : rand(1200 + k * 97 + f * 13 + s * 7) < 0.3 ? purpur : worn);
+                for (int y = g; y <= g + 3; y++) {
+                    BlockState st = air;
+                    if (corner) st = y == g ? obsidian : pillar;
+                    else if (wall) {
+                        double roll = rand(1000 + k * 97 + f * 13 + s * 7 + y);
+                        st = roll < 0.1 ? air : roll < 0.3 ? purpur : roll < 0.4 ? worn : bricks;
+                    }
+                    lset(k, f, y, s, st);
+                }
+                lset(k, f, g + 4, s, corner ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : f == 0 && s == 0 ? air : wall ? slab : purpurSlab);
+                for (int y = g + 5; y <= g + 6; y++) lset(k, f, y, s, air);
             }
-        for (int y = g - 1; y <= g + 1; y++) lset(k, -2, y, 0, air); // the way in, facing the well: no door
-        // A step up to it where the ground outside falls away.
-        for (int y = g - 3; y <= g - 1; y++) lset(k, -3, y, 0, y == g - 1 ? bricks : stone);
-        for (int y = g; y <= g + 1; y++) lset(k, -3, y, 0, air);
+        // The way in, facing the well: no door, the sill level with the ground outside, a purpur lintel over it.
+        for (int y = g; y <= g + 2; y++) lset(k, -2, y, 0, air);
+        lset(k, -2, g + 3, 0, pillar.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, OUT[k][0] != 0 ? Direction.Axis.Z : Direction.Axis.X));
+        int[] step = local(k, -3, 0);
+        foundation(step[0], g - 1, step[1], bricks, 6); // where the ground outside falls away
+        for (int y = g; y <= g + 2; y++) lset(k, -3, y, 0, air);
+        for (int s = -2; s <= 2; s += 4) lset(k, -2, g + 5, s, Blocks.END_ROD.defaultBlockState());
         switch (role) {
             case MENDER -> {
-                // The Mender's bench along the back wall.
-                for (int s = -1; s <= 1; s++) lset(k, 1, g - 1, s, Blocks.CRYING_OBSIDIAN.defaultBlockState());
+                // The Mender's bench along the back wall, a crystal growing on it.
+                for (int s = -1; s <= 1; s++) lset(k, 1, g, s, Blocks.CRYING_OBSIDIAN.defaultBlockState());
+                lset(k, 1, g + 1, 0, Blocks.AMETHYST_CLUSTER.defaultBlockState());
             }
             case GATHERER -> {
                 // Gathered orbs glow in the back wall; the floor is grown over where they are tended.
-                for (int s = -1; s <= 1; s++) lset(k, 2, g, s, Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState());
+                for (int s = -1; s <= 1; s++) lset(k, 2, g + 1, s, Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState());
                 for (int f = -1; f <= 1; f++)
-                    for (int s = -1; s <= 1; s++) if (rand(1100 + f * 5 + s) < 0.6) lset(k, f, g - 2, s, Blocks.SCULK.defaultBlockState());
+                    for (int s = -1; s <= 1; s++) if (rand(1100 + f * 5 + s) < 0.6) lset(k, f, g - 1, s, Blocks.SCULK.defaultBlockState());
             }
             default -> {
+                // A bare shelter keeps what the First welcome: bleached coral, set in end stone at the back.
+                for (int s = -1; s <= 1; s += 2) {
+                    lset(k, 1, g - 1, s, stone);
+                    lset(k, 1, g, s, io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL.get().defaultBlockState());
+                }
             }
         }
     }
 
-    /** The Wayfinder's marker: an obsidian stone on a brick footing, an End Rod on top pointing to the nearest Lattice Gate (up, if none is near). */
+    /**
+     * The Wayfinder's marker, on the surface: a footing of bricks and purpur in the ground's top layer, then an obsidian
+     * stone, a purpur pillar, crying obsidian and an End Rod pointing to the nearest Lattice Gate (up, if none is near).
+     */
     private void wayfinder(int k, int g) {
         for (int f = -1; f <= 1; f++)
             for (int s = -1; s <= 1; s++) {
-                for (int y = g - 4; y <= g - 2; y++) lset(k, f, y, s, Blocks.END_STONE.defaultBlockState());
-                lset(k, f, g - 1, s, Blocks.END_STONE_BRICKS.defaultBlockState());
+                int[] p = local(k, f, s);
+                foundation(p[0], g - 2, p[1], Blocks.END_STONE.defaultBlockState(), 8);
+                lset(k, f, g - 1, s, (f == 0 || s == 0 ? Blocks.END_STONE_BRICKS : Blocks.PURPUR_BLOCK).defaultBlockState());
                 for (int y = g; y <= g + 4; y++) lset(k, f, y, s, Blocks.AIR.defaultBlockState());
             }
-        for (int y = g; y <= g + 1; y++) lset(k, 0, y, 0, Blocks.OBSIDIAN.defaultBlockState());
+        lset(k, 0, g, 0, Blocks.OBSIDIAN.defaultBlockState());
+        lset(k, 0, g + 1, 0, Blocks.PURPUR_PILLAR.defaultBlockState());
         lset(k, 0, g + 2, 0, Blocks.CRYING_OBSIDIAN.defaultBlockState());
         Direction to = gateDir < 0 ? Direction.UP : Direction.from2DDataValue(gateDir);
         lset(k, 0, g + 3, 0, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, to));

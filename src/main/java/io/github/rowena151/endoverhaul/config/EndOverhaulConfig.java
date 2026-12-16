@@ -176,7 +176,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.DoubleValue CITY_FIRST_GROWTH, CITY_FIRST_OBSIDIAN, CITY_FIRST_CRYING, CITY_FIRST_VEINS;
-    private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS;
+    private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS, SHELF_SMALL_ISLAND;
+    private static final ModConfigSpec.DoubleValue SHELF_CRUST_SMALL, SHELF_CRUST_LARGE, SHELF_HANG_CHANCE;
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
@@ -714,6 +715,10 @@ public final class EndOverhaulConfig {
         SHELF_HEART_SCALE = b.comment("A Heart-powered crystal's field radius, as a fraction of fieldRadius.").defineInRange("heartFieldScale", 0.5, 0.1, 1.0);
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
+        SHELF_SMALL_ISLAND = b.comment("A Shelf island with at most this many land columns in a chunk (of 256) counts as small and is crusted most heavily (world gen).").defineInRange("smallIslandColumns", 110, 0, 256);
+        SHELF_CRUST_SMALL = b.comment("Share of a small Shelf island's top that is crusted with Shelf Crystal (world gen).").defineInRange("crustShareSmall", 0.55, 0.0, 1.0);
+        SHELF_CRUST_LARGE = b.comment("Share of the top crusted where a whole chunk is Shelf land; chunks between ease from the small share to this.").defineInRange("crustShareLarge", 0.22, 0.0, 1.0);
+        SHELF_HANG_CHANCE = b.comment("Chance a Shelf island column grows a tooth of Shelf Crystal from its underside (doubled on a small island; world gen).").defineInRange("hangChance", 0.12, 0.0, 0.5);
         SHELF_BUD_GROWTH = b.comment("Chance per random tick that a Shelf Crystal Bud inside a natural Drift field grows a stage (outside one it never grows).").defineInRange("budGrowthChance", 0.2, 0.0, 1.0);
         SHELF_BUD_CHANCE = b.comment("Chance each open face of a crystal spire gets a Shelf Crystal Bud (world gen).").defineInRange("budChance", 0.04, 0.0, 1.0);
         SHELF_CLUSTER_DROPS = b.comment("Shelf Crystal blocks a full Shelf Crystal Cluster drops when mined without Silk Touch.").defineInRange("clusterDrops", 1, 0, 64);
@@ -1518,6 +1523,10 @@ public final class EndOverhaulConfig {
     public static double heartFieldScale() { return safeD(SHELF_HEART_SCALE, 0.5); }
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
+    public static int shelfSmallIsland() { return safe(SHELF_SMALL_ISLAND, 110); }
+    public static double shelfCrustSmall() { return safeD(SHELF_CRUST_SMALL, 0.55); }
+    public static double shelfCrustLarge() { return safeD(SHELF_CRUST_LARGE, 0.22); }
+    public static double shelfHangChance() { return safeD(SHELF_HANG_CHANCE, 0.12); }
     public static double shelfBudGrowth() { return safeD(SHELF_BUD_GROWTH, 0.2); }
     public static double shelfBudChance() { return safeD(SHELF_BUD_CHANCE, 0.04); }
     public static int shelfClusterDrops() { return safe(SHELF_CLUSTER_DROPS, 1); }
