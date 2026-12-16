@@ -125,6 +125,8 @@ public final class EndOverhaulConfig {
             CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
     private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
             CRAWLER_HATCHLING_SCALE;
+    private static final ModConfigSpec.DoubleValue LITH_SWAY, LITH_TURN;
+    private static final ModConfigSpec.IntValue LITH_SWAY_PERIOD, LITH_EGG_LANE;
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
@@ -876,6 +878,10 @@ public final class EndOverhaulConfig {
         LITH_OTHER_DAMAGE = b.comment("Share of damage a Lith takes from anything but a pickaxe.").defineInRange("otherDamage", 0.2, 0.0, 1.0);
         LITH_REGROW = b.comment("In-game days before a lane whose Lith died grows a new one (it starts small and reaches full size over a day).").defineInRange("regrowDays", 5.0, 0.0, 100.0);
         LITH_VIEW = b.comment("Blocks from a player within which a lane's Lith is put down.").defineInRange("viewRange", 112, 32, 512);
+        LITH_SWAY = b.comment("Degrees a crossing Lith sways either side of its lane's heading (none near the ends; 0 holds it straight).").defineInRange("swayDegrees", 6.0, 0.0, 45.0);
+        LITH_SWAY_PERIOD = b.comment("Ticks for one full sway, side to side and back.").defineInRange("swayPeriod", 300, 20, 24000);
+        LITH_TURN = b.comment("Most degrees a Lith turns in a tick (a redrawn lane turns it round gradually).").defineInRange("turnRate", 1.5, 0.1, 180.0);
+        LITH_EGG_LANE = b.comment("Length in blocks of the lane a Lith from a spawn egg or /summon makes for itself, the way the nearest player faces.").defineInRange("eggLaneLength", 32, 4, 256);
         b.pop();
         b.comment("The Tear Frog and the Tear Cube (bestiary sphere 2): the pair at the void-tear pools; a frog that eats a small cube leaves a Void Froglight").push("tearPond");
         POND_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 200, 1, 72000);
@@ -1833,6 +1839,10 @@ public final class EndOverhaulConfig {
     public static double lithOtherDamage() { return safeD(LITH_OTHER_DAMAGE, 0.2); }
     public static double lithRegrowDays() { return safeD(LITH_REGROW, 5.0); }
     public static int lithViewRange() { return safe(LITH_VIEW, 112); }
+    public static double lithSwayDegrees() { return safeD(LITH_SWAY, 6.0); }
+    public static int lithSwayPeriod() { return safe(LITH_SWAY_PERIOD, 300); }
+    public static double lithTurnRate() { return safeD(LITH_TURN, 1.5); }
+    public static int lithEggLaneLength() { return safe(LITH_EGG_LANE, 32); }
     public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }

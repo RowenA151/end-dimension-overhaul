@@ -113,6 +113,7 @@ public final class EndInfo {
             "void_tendril",
             "well_heart",
             "worn_end_stone",
+            "lith_spawn_egg",
             "wyrm_spawn_egg",
             "chorus_nest",
             "chorus_hive",
