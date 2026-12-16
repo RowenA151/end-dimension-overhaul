@@ -135,7 +135,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         int cycle = EndOverhaulConfig.firstReachTicks() + EndOverhaulConfig.firstFollowTicks();
         // the stride tick the server is at now, moved so its follow lands on the clip's dash (the client draws a mob's
         // moves a couple of ticks after the server makes them)
-        double target = (level().getGameTime() + getId() + partialTick) % cycle - EndOverhaulConfig.firstReachTicks() + CLIP_DASH - 2;
+        double target = (level().getGameTime() + getId()) % cycle + (double) partialTick - EndOverhaulConfig.firstReachTicks() + CLIP_DASH - 2;
         return io.github.rowena151.endoverhaul.anim.ClipClock.lockTo(c.clipTicks(), target, CLIP_STRIDE, 0.08F, 0.5F);
     }
 

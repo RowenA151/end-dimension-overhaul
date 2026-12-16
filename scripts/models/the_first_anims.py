@@ -627,8 +627,8 @@ def mourn(t):
 
 def offering(t):
     """An offering accepted: it draws its hands to its chest, then opens them out and up, palms up, presenting; a bow;
-    the halo lifts and turns; and back, the arms floating down last."""
-    p = idle(t)
+    the halo lifts and turns; and back, the arms floating down last. Upper body only: it may play over a walk."""
+    p = {}
     gather = window(t, 0.1, 0.7, 0.8, 1.3)
     opn = arrive(t, 0.9, 1.6, 0.1) * (1 - sst(2.5, 3.3, t))
     bow = math.sin(math.pi * clamp01((t - 1.4) / 1.2)) ** 2
