@@ -1090,3 +1090,9 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Rowen saw the tripod sketch, asked for more options, and was sent two sheets of four (research/maybes-2026-12-16/): A Tripod, B Husk Stag, C Shell Strider, D Leaper Mite, then E Coil, F Looper, G Haunch, H Flap Ray.
 - After the first sheet: "move away from that leg design". No Vaulter stands on thin Enderman legs.
 - After the second: "Maybe F". The plan's Vaulter is now the Looper: a fat chorus inchworm that pulls into a high arch and snaps straight, with end-rod nubs along its spine as the charge meter. A lean, not a final pick. The leap numbers, taming, habitat and job are unchanged. Still design only.
+
+## 2026-12-16: overnight ecosystem build (Rowen: "do everything ... don't ask me ... COOK")
+- Rowen asked at 10:04Z for everything in "End Ecosystem: Adjustments and Additions" plus the animation overhaul and anything left undone, without being asked. The ask supersedes the doc's "planning only, don't start" note on the general fixes list. Tickets are in TICKETS.md; each PR adds its own calls below this heading.
+- Left out on purpose: the tabled integrations (Spelunkery, Field Guide, Dungeons and Taverns, Farmer's Delight extras, Metal Bundles), dragon variants and the three undefined domain biomes (parked), Ore (Rowen: not now), Rift Squall (cut).
+- Open questions in the doc answered by Claude: three chorus types (plain, stable, unstable), each with its own fruit, sprout, litter and two pith-tree shapes; "two variants per type" = two tree shapes; the full block palette is built from chorus litter (the pith wood set already exists); the Enhanced Grove keeps the name "Enhanced Grove" and adds nothing new, only density (Rowen: "don't go too crazy"). Both transition blocks Rowen kept (Pebbled Loam, Crusted End Stone) are built.
+- Breath Gel amounts: a Brewer grows into an Ingestor on 8 Breath Gel (the doc's "amount TBD").
