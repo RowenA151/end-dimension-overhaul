@@ -77,6 +77,7 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 16 | [Sound and music](docs/16-sound.md) | Zone ambience, signature sounds, mixing rules |
 | 17 | [The Sift](docs/17-the-sift.md) | How the plan uses Mojang's 2027 dimension |
 | 18 | [Resolved questions](docs/18-resolved-questions.md) | Every former open question and its final answer |
+| 19 | [The maybes, reworked](docs/19-maybes-reworked.md) | Rowen's 2026-12-15 verdicts: tempering cut, the Vaulter, Pinstone, the Custodian and the Onlooker redesigned, First-sight parked for more design |
 
 ## Bestiary
 

@@ -1,0 +1,234 @@
+# The maybes, reworked
+
+_Part of the [End Dimension Overhaul design](../README.md). Rowen's verdicts of 2026-12-15 on the ideas the plan had left as maybes, and the designs that answer them._
+
+Everything on this page is design only. Rowen (2026-12-15): "Don't start on ideas only." Nothing here is queued with a build thread, and nothing here is built. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
+
+| Idea | Verdict | Where it stands now |
+| --- | --- | --- |
+| Crystal tempering | Cut | Removed from the plan. See below |
+| First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
+| A young First from a Peeled | Changed | A Peeled led into a Void Well comes out a full First |
+| The Vaulter (leaping mount) | Brought back, redesigned | A three-legged End animal, nothing like a deer |
+| An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is |
+| The Custodian | Reworked | A creature: a First the city finished corrupting |
+| The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
+| The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |
+| The Inverted Shelf | Unchanged | Still deferred; its specifics get a mock-up later |
+
+## Cut: crystal tempering
+
+The idea was a cradle on each pillar top: put an item in it, hurt the dragon, and the healing beam raises one enchantment a level above max while the crystal shatters. Rowen: the idea is interesting, but as gameplay it would be bad. It asks a player to park their best item on top of a pillar in the middle of a fight and then hurt a dragon on purpose, and it rewards them with something the plan already hands out twice.
+
+Nothing takes its place, because nothing needs to:
+
+- One level above max comes from Void Enchantments and the city altars ([End Cities, loot and storage](10-end-cities-loot-storage.md)).
+- Repeatable power past max comes from Overcharge at spent Void Altars.
+- Crystals still heal the dragon, and each heal still spills XP around its pillar ([The dragon](05-the-dragon.md)). That is the living dragon's crystal service on its own.
+
+Tempering was never built, so there is no code to remove.
+
+## A Peeled led into a Void Well becomes a First
+
+The Peeled is an Enderman unwinding back toward what it used to be. The well finishes the job.
+
+- **What happens:** lead a Peeled to a village's Void Well as today. The First gather and turn to watch, it steps in, and a moment later a First steps out: full grown, with nothing young or unsteady about it. It joins that village for good.
+- **Every time, not a chance.** The earlier option was a young First about one time in four. Rowen's call is a full First, and a rule that always holds is easier to learn than a roll.
+- **The supercharge stays.** The well still overflows for its five minutes, as built. The supercharge is what the player gets; the new First is what the End gets.
+- **Roles:** the new First takes its role the way any new villager does (the built order: Wellkeeper first, then the role pool, then repeats), and looks the part. One exception: a First that arrives this way never rolls for Elder, so leading Peeled in is not a way to farm generous offerings.
+- **A village has a ceiling:** eight First (`peeled.villageCap`). At the ceiling the Peeled still steps in and the well still supercharges, but nothing steps out. Villages generate with two to five, so every village has room for at least three. The ceiling is for Peeled only: a restored Hollow is always taken in, as built.
+- **Why it matters:** a village could already grow by one when a player restored a Hollow at its well. This is the second way, and the one a player can go looking for: a village that lost members to a hunt or a careless player can be rebuilt, slowly, one Peeled at a time.
+- **Unchanged:** a Peeled only steps into a well whose village still has First in it. An empty village stays empty.
+- **Change to built code:** small. `Peeled` already removes itself at the well; the village census and role assignment already exist. The new part is spawning one First at the well through the join the restored Hollow already uses, and the step-out animation (the First's existing arrival animation fits).
+
+## The Vaulter (leaping mount)
+
+_Sphere 2 · Passive, tameable · Designed, not scheduled_
+
+Rowen cut the first Vaulter for its look: it was a gaunt deer, and a deer is an Overworld animal with the colours changed. The job was good. This version keeps the job and starts the body again from things only the End has.
+
+**Look.** Three legs and no head. A tall, narrow body shaped like a closed seed, plated in the dull violet of chorus husk, carried two blocks up on three thin black legs jointed twice: an Enderman's limbs. No neck, no tail, no fur, no face. From the top of the body rises one pale crest like an end rod, dark at rest. It walks the way a tripod walks, one leg arriving at a time, and it stands perfectly still between steps. To leap it folds all three legs flat against its body, drops to a block high, and snaps them straight. About three blocks tall standing. The rider sits on the slope of the shell behind the crest. No saddle.
+
+**Why it reads as the End.** Every part is borrowed from something a player already knows from there: Enderman legs, chorus husk, an end rod. Nothing is borrowed from a horse, a deer or a goat.
+
+**Habitat.** The Wastes and the First Margin, in herds of two to four, on the tops of islands. They browse chorus at island edges and move on by leaping. Never in the deep Wastes, where the gaps are too wide for them.
+
+**The leap.**
+- Hold jump to charge, release to go: up to 24 blocks forward and 8 up at full charge (`vaulter.leapForward`, `vaulter.leapUp`). Twice as far inside a Drift field.
+- **The crest is the charge meter.** It lights from the base upward as the charge builds, and it is fully lit at full charge. No bar on the screen.
+- **It will not jump to its death.** If no landing is in range along the way it faces, the crest stays dark and it refuses. A dark crest at a cliff edge means "not from here".
+- No fall damage for it or its rider, from any height.
+- Land with jump still held and the next charge starts half full, so a good rider chains leaps across a broken island.
+- On the flat it walks at about a horse's walking pace. The leap is how it covers ground.
+
+**Taming.** It bolts, one leap away, from anything that looks straight at it within 16 blocks: the Enderman's rule turned inside out. Walk up to it looking somewhere else, or wearing a carved pumpkin or a dragon head, and offer it Popped Chorus Fruit. After a few it lowers its body to the ground for you. A tamed Vaulter no longer minds being looked at, stays where you leave it, takes a lead, and is kept like a tamed Drifter (the ethereal rule does not fade it).
+
+**Breeding.** Popped Chorus Fruit for two tamed ones. The young has the same shape at half size, its crest unlit until it grows. It cannot be ridden for a day.
+
+**What it tells you for free.** A wild herd only takes gaps it can clear. Watching where a herd crosses shows a route a tamed one can follow.
+
+**If it falls.** A tamed Vaulter knocked into the void tears comes back to the last island it stood on after a minute (`vaulter.returnTicks`), without its rider. Losing a mount to one shulker bullet would make nobody want one.
+
+**Its job, and nobody else's.** Rowen's rule is no two mounts that do nearly the same thing.
+
+| Mount | Where it works | What it cannot do |
+| --- | --- | --- |
+| Void Drifter | The void-tear ocean, long range, low down | Climb onto or cross the islands |
+| Lith | Fixed lanes between islands, to a timetable | Go where no lane goes, or go quickly |
+| Elder Wyrm (proposed) | Straight up, inside a living domain | Leave the domain |
+| **Vaulter** | Island tops: across gaps up to 24 blocks, up cliffs, shears and spires | Cross open ocean, or fly |
+
+The End is eight times slower to cross on foot, and the rough Wastes terrain (built) made its islands harder to walk. The Vaulter is the End's answer to a horse, for ground a horse could not manage. It works inside a domain too: a leap is not flight, so Chain Posts do not ground it.
+
+**Drops.** Nothing. It is not livestock.
+
+**Uses for a useless item.** Popped Chorus Fruit has had one job in vanilla, purpur. Taming and breeding give it a second.
+
+**Building it, when it is scheduled.** The steering and charged leap reuse the ridden Drifter's code (PR 108). The landing check is a short arc trace done on the server when the charge starts and again at release. It needs its own GeckoLib model: three legs with a fold pose, a crouch, a leap, a landing and the crest's lit stages as a texture strip.
+
+## Pinstone (something to mine)
+
+_Block · Designed, not scheduled_
+
+Rowen's call on an End ore is a hard no: nothing that upgrades diamond or netherite, no ingot, no gear tier. But something worth mining is wanted. Pinstone is a rock. You mine it, it drops itself, and it is useful the moment you put it down. There is no ore block, no smelting, no ingot, and no item made from it.
+
+**What it is.** Dragons hold space still wherever they roost. Under an island that has had a dragon over it for ages, some of the stone has taken that stillness in. Pinstone is end stone that stopped moving in a way the rest of the End never quite does.
+
+**Look.** Dense, matte stone in a dark steel violet, with a fine straight grain. Everything else in the End glints or drifts; this does neither. The tell is around it: portal particles, grit and spores near Pinstone hang where they are instead of drifting. It says what it is by being the one still thing in the room.
+
+**Where.** In veins of three to nine blocks in the End caves under islands. Thickest under a cluster's central island and its near satellites, thinner toward the domain's edge, rare in the Wastes, absent in the deep Wastes. Getting a lot of it means mining under a dragon's own island. World gen places it by distance from the cluster centre, which is fixed at world creation, so the pass stays thread safe and never reads the live domain.
+
+**Mining.** An iron pickaxe or better. About as slow as deepslate. It drops itself. Fortune does nothing, because there is nothing to multiply.
+
+**What it does.** Nothing teleports within 6 blocks of a Pinstone block (`pinstone.radius`), in or out. It uses the Pinned effect that the Pinning enchantment already applies, as a field around a block instead of a hit from a weapon. Several blocks overlap to cover a larger space. A redstone signal switches a block's field off.
+
+| Who or what | Inside the field |
+| --- | --- |
+| Endermen, Aberrants | Cannot teleport in, out or away. They still walk in |
+| Shulkers | Cannot teleport when hurt, so they stay put (and do not duplicate) |
+| Tear Cubes | Their shove does nothing |
+| Chorus Crawlers | Walk instead of hopping; a hive works at half speed |
+| The Custodian | Cannot blink (see below) |
+| The Onlooker | Cannot blink away when hit |
+| Ender Pearls | Thrown out of the field: the pearl lands, the thrower stays. Thrown in from outside: the same. A pearl thrown through a Rift Gate frame is using the door and still works |
+| Chorus Fruit, Stabilised Chorus Fruit | Plain food. No teleport |
+| Rift Gates, Lattice Gates, End frames, void tears | Unaffected. Portals are doors, not teleports |
+| Potions of Dimensional Phase and Spatial Anchoring | Unaffected. A shift between dimensions is a door too |
+| Tethers | Recall still works: a Rift Gate's own rule always wins |
+
+**Uses.**
+- **An Enderman-proof room.** A few blocks in the walls and nothing blinks into your base, in the End or at home.
+- **Farms.** Endermen that cannot leave, shulkers that hold still. Both become simple to build around.
+- **A safe floor at an edge.** Tear Cubes and stray pearls cannot move you off it.
+- **Server bases.** Nobody pearls through a Pinstone wall.
+- **A way to fight the Custodian** that trades speed for safety.
+
+**The First want nothing to do with it.** Stability is what unmade them. Pinstone thrown into a Void Well is a recoil offering (it joins `#endoverhaul:first_recoil_offerings`). A First will not walk within a Pinstone field, and one caught inside stops flickering and leaves by the shortest way. Nothing punishes the player for it beyond the First staying away, so a village can be walled out by accident and fixed by moving a block.
+
+**Why this and not something else.** It adds one block and no crafting material, which is as close to Rowen's tenets as something minable can get. It gives the End caves a reason to be dug, it rewards going under a living domain, and it makes the Pinning idea something players can build with. Considered and passed over: lodestone veins (they would make Rift Gates cheap, and the price is deliberate), pearl nodes (they would undercut Endermen and the Endermite's Eye of Ender loop), and a stone that gives XP when mined (sculk already does that, and it would be a farm of nothing).
+
+**A second mineral, if one is ever wanted.** Twinstone: a seam that breaks into bonded pairs, one item until placed, like a Rift Gate pair. Two placed halves share a redstone signal across any distance in the same dimension. It is very useful to redstone players and little use to anyone else, so it stays a note rather than a proposal.
+
+**Building it, when it is scheduled.** One block, one world-gen feature in the cave pass, and a saved-data index of placed Pinstone per chunk so the teleport event check is a lookup rather than a block scan.
+
+## The Custodian (a First the city finished corrupting)
+
+_Sphere 2, found in Sphere 3 · Hostile · Designed, not scheduled_
+
+The earlier Custodian was a construct of purpur and shulker shells standing beside a vault. Rowen liked the idea but wanted a creature, perhaps a hostile evolution or the full corruption of a First. This is that.
+
+**What it is.** When the dragons came, most of the First caught inside a domain lost their shape and stood up as Endermen. A few would not leave the cities they had just built. Stable space did not unmake those: it set them. A Custodian is a First that the city finished. Where an Enderman is a First that came loose, a Custodian is one that locked. It is the far end of the corruption, past the Aberrant and past the Enderman, and it is still doing the last thing it meant to do, which is keeping the vault.
+
+**Look.** A First's frame, tall and too long in the limb, gone rigid. Purpur-coloured plates have grown over it the way coral grows over a wreck, and its joints are sealed with the same pale mortar as the city walls. Its head is tipped to one side and fixed there. One forearm has thickened into a slab like a purpur pillar. Violet light leaks from between the plates just before it moves. It still reaches the way the First do, limbs first, but where a First's body follows softly, the Custodian's arrives with a crack.
+
+**Where.** One in each Domain End City, in the tallest tower. It is a creature, so it does not stand at the vault: it walks the tower's upper floors on a slow round, stops at the top vault, stops at the windows, and puts fallen purpur back (a small animation, nothing is really placed). Shulkers do not fire on it. Endermen in the city keep off its floor. It is saved with the city and never fades.
+
+**Temper.** It ignores a player in the streets and the lower floors. It turns hostile when one comes onto its floors or opens anything in its tower, and it will not follow anyone out of the city. It cannot be worn down from somewhere it will not go: while whoever is hurting it is off its floors or out of its reach, its plates stay shut and it heals what it loses.
+
+**How it fights: one rule.** Keep your eyes on it and it is slow and armoured. Look away and it is on you, and open.
+
+- **Watched** (a player's crosshair on it, within 32 blocks): it walks, slowly. Its plates are shut and it takes 30% damage. Its slab hits hard at arm's length and throws you back, and that is all it can do.
+- **Unwatched** (you turn, or put a wall between you): it blinks. Its limbs arrive beside you first, then the body. For one and a half seconds after it lands its plates stand open with the violet showing, and it takes full damage. Then they shut and it swings.
+- So the brave way to fight it is to look away on purpose, turn back as it lands, hit it while it is open, and step out of its reach. The careful way is to never look away and wear it down through the plates. The Enderman taught every player not to look. This teaches the opposite, in the building the Endermen's makers built.
+- **Pinning and Pinstone:** a Pinned Custodian cannot blink, and neither can one standing in a Pinstone field. It is reduced to the slow walk, and its plates never open. Safer, and three times as long.
+- **Two players:** one watches while the other works. That is the intended easy mode.
+- Indoors, under a ceiling, with no levitation and nothing that throws you off the tower.
+
+**Not a boss.** Rowen does not love boss fights, and this still is not one: no boss bar, no phases, no arena, no music change. It has 80 health (`custodian.health`) and one rule.
+
+**Reward.** The top vault opens for each player once its Custodian is dead. Unlike an ordinary Guarded Vault, which counts the guards near it, the top vault reads a flag saved with the city, so luring the Custodian away opens nothing. The city's best table and a guaranteed Void Enchantment, as before. The Custodian itself drops only XP. Killed, it stays dead.
+
+**When the domain dies.** A construct would crumble. A creature gets a better end. Without the dragon holding space still, the Custodian starts to come loose: over the city's ten days of decay its plates fall away, and at the end of them it walks out of the tower as a Peeled. The top vault cracks open with the city's other vaults, as already planned. And a Peeled can be led to a Void Well, where it steps in and a First steps out.
+
+So the kill-or-keep argument gets one more side. Kill the Custodian for the vault while the dragon lives, or kill the dragon, wait out the decay, take the cracked vault for nothing, and walk what the Custodian has become back to a well. Like a Hollow steadied and led to a well, it is something a player can take the whole way home, and it has further to come than anything else in the End.
+
+**Decaying cities** have none. Theirs came loose long ago; some of the Peeled alone in the Wastes are what is left of them.
+
+**Never made, only found.** No Enderman or Aberrant turns into one, however long it stays in a domain. Custodians are the First who stayed: one to a living city, and none is ever replaced.
+
+**Building it, when it is scheduled.** The watched test is the Enderman's stare check reversed, which the mod already adjusts for the stare threshold. The blink reuses the First's limbs-first arrival. The loosening is a timer computed from the domain's clear tick, like every other Destabilised timer. It needs its own model, built on the First's rig so the shared movements match.
+
+## The Onlooker (seen often, and worth finding)
+
+_Sphere 1 · Passive · Designed, not scheduled_
+
+The first Onlooker was rare, kept its distance, and helped only a player who happened to die in front of one. Rowen: it seemed rare and not very useful. This version is a regular sight in the Wastes and does four things worth knowing about.
+
+**Look.** Unchanged: one eye about two blocks across, a violet iris, a pupil that is a hole into the void, no body, a thin trail of fading lines behind it, a lid that never closes.
+
+**How many.** Common, not rare. From most islands in the Wastes one is in view, high up; most of the time one is within about 128 blocks of a player there. In the deep Wastes they drift in twos and threes. Still never inside a domain, and still never near a First village. At most two near one player, four in the deep Wastes (`onlooker.cap`, `onlooker.deepCap`).
+
+**One sight between them.** What one Onlooker has seen, all of them have seen. This is the change that makes the rest work: whatever an Onlooker keeps for you, any Onlooker anywhere in the End can give back.
+
+**1. It keeps XP for you.**
+- Sneak and hold its gaze for three seconds, within 32 blocks, and it starts to draw your levels, about two a second, for as long as you keep looking (`onlooker.gazeTicks`, `onlooker.gazeRange`).
+- Hold its gaze the same three seconds without sneaking and it pays you back at the same rate until you look away or the ledger is empty. A glance does nothing either way.
+- The ledger is yours alone and holds up to 50 levels' worth (`onlooker.ledgerCap`, counted in points so it is exact). No fee either way.
+- It is the Relay's counterpart: the Relay keeps your items through death, the Onlooker keeps your XP. Between them a player can walk into the Wastes carrying nothing they are afraid to lose.
+
+**2. It covers your death.** Die within its sight (48 blocks, with a clear line to it) and your whole XP bar goes to your ledger, not just the few levels vanilla would have dropped on the ground. Collect it from any Onlooker. Whatever does not fit under the cap is lost as usual. With keepInventory on there is nothing to keep, so nothing changes.
+
+**3. It warns you.** An Onlooker watching you looks at you. When something hostile comes within 16 blocks of you, it looks at that instead. An eye that was on you and is now staring past your shoulder is the warning. No sound, no screen, and it works for anyone who learns to glance up.
+
+**4. It can be kept nearby.** An Onlooker stays within 32 blocks of the last place a player paid into it, for a day (`onlooker.lingerTicks`), and each payment starts the day again. A player who pays in a level now and then keeps one over an outpost, and what that buys is the bank at the door, the death cover, the warning, and ground with no Endermen on it: an Enderman an Onlooker looks at turns and walks away, as before.
+
+**Still true from the first design.**
+- **Stray XP:** orbs that fall in its view with no player within 8 blocks drift up into the eye. That pool belongs to the one eye, not to the shared sight. Hit it and it blinks 16 blocks away and spills a quarter; kill it and the rest pours out.
+- **Killing one steals nothing.** Ledgers live in the shared sight, so they outlast any single eye.
+- **It shadows a Hollow** when one is in range, ahead of watching any player, so an Onlooker drifting in a straight line is a lead to a Hollow.
+- **The First and the Onlooker** never look at each other. Gatherers work near villages and Onlookers keep away from them, so they never go for the same orb.
+- **Drops:** stray XP only.
+
+**What it replaces in the earlier design.** The per-eye ledger, and the rule that an eye holding someone's XP never fades. With a shared sight, single eyes can come and go under the ethereal rule like everything else; only an eye a player is keeping nearby persists, for its day.
+
+**Building it, when it is scheduled.** Ledgers are saved data keyed by player. The gaze test is the stare check the Enderman and the Custodian use. The warning look is a target swap on an existing look controller. One GeckoLib model: the iris and pupil on separate bones so it can track, and the trail as a few fading segments.
+
+## Unchanged: the Elder Wyrm and the Inverted Shelf
+
+- **The Elder Wyrm** stays as proposed in the ecosystem writeup: a rare ridable Wyrm for slow vertical flight inside a living domain. The Vaulter does not overlap it; the table above shows why.
+- **The Inverted Shelf** stays deferred ([Biomes](11-biomes.md)). Rowen wants its specifics mocked up before anything else is decided, and that happens later.
+
+## Ideas to expand on
+
+Ideas Rowen likes that are not yet worth building as written. Each needs more design before it can be useful. They stay here until someone does that work.
+
+### First-sight
+
+An effect that lets a player see the End the way the First do: the world takes a violet grade, and things hidden from ordinary eyes show. As proposed, a bottle of First Liquid gave 90 seconds, and it showed four things: the tall body under a cluster of Void Motes (the Bearer), Lith lanes, whether an Onlooker held your XP, and a glimpse through a Dimensional Tear.
+
+Rowen: interesting, but it needs more development to be useful. The honest state of it:
+
+- **The price is wrong for what it shows.** First Liquid is the scarcest thing in the End and is wanted for Spatial Anchoring and the respawn anchor. Ninety seconds of looking around does not compete with either.
+- **Two of its four sights have gone.** The shared ledger means an Onlooker never needs checking, and Lith lanes are now set at a Mooring.
+- **Nothing exists only in First-sight.** Everything it showed was a hint about something a player could find anyway.
+
+What it needs before it is worth a build step:
+
+- **Things that are only there when you can see them.** The First's architecture is phased and impossible. First-sight is the natural way to make that real: paths, doors and rooms in First ruins and the Dead Lattice that are solid only to someone who can see them. That would make it a key, not a torch.
+- **A source that fits how often it is needed.** Either a cheap repeatable one (a way the First lend it to you at a well, or something worn) or a rare one with a long duration. Not a scarce potion with a short one.
+- **A decision on the Bearer.** A whole creature that exists only in this view is the best single image in the idea. It needs a reason to follow it that a compass or an Onlooker does not already give.
+- **A check against the stare rules.** Seeing as the First see should change how Endermen, Custodians, Vaulters and Onlookers treat your gaze, or it should be said plainly that it does not.
+
+### The violet grade
+
+A mod clash on Rowen's test install turned the End's sky deep violet and its end stone dark olive, with chorus and crystal reading cold teal against it, and it looked good. It is the look First-sight would use, so it waits with First-sight. Two other uses were proposed and are parked with it, not cut: a rare deep-Wastes biome in that grade, and a sky that shifts violet for a few days after a domain dies. Either could be built without First-sight if Rowen wants the look sooner; both need the sky renderer to take a tint per biome or per domain state.

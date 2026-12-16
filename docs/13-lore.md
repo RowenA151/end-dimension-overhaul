@@ -26,7 +26,7 @@ The builders. Overworld people found Eyes of Ender and learned where they pointe
 | Phantom Membrane repairs elytra | End material repairing End material |
 | Chorus fruit teleports | Dimensional permeability; stabilised in a domain, it teleports with intent |
 | Piglins zombify in the Overworld | The First convert inside a resummoned domain |
-| The dragon egg, End crystals | Trophy and compass; the crystals heal the dragon and, through a cradle, temper what you put beneath them |
+| The dragon egg, End crystals | Trophy and compass; the crystals heal the dragon, and each heal spills XP around its pillar |
 | End gateways | Replaced by the Eyrie's links, the same promise made physical |
 | The End Poem | Plays on a player's first passage through an Eyrie link after a kill; its long dream reads better in an End you live in |
 

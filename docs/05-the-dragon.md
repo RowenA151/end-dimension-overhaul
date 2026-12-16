@@ -13,9 +13,10 @@ The design goal is that a server argues about whether to kill it. The living dra
 | Falling XP | While flying inside the Roost the dragon trails XP orbs. Standing in the most dangerous part of the domain is paid for | Accepted |
 | Dragon Scales | Shed one per perch cycle (every 5–8 minutes). 30–60 minutes of farming matches a kill's drop | Accepted |
 | The Roost | Sphere 3 at full density, the storm, breath thick enough to bottle by walking | Accepted |
-| Crystal tempering | A cradle on each pillar top. Place an item, hurt the dragon; when it heals from that crystal the beam runs through the item and raises one enchantment a level above max. The crystal shatters with its vanilla explosion and damages the dragon. One temper per item; crystals are craftable so it repeats | Accepted |
 | Heal-spill XP | Each crystal heal spills XP around the pillar | Accepted |
 | Farms | Breath Grazers, Wyrm scales, Domain Coral, intact Domain End Cities | Accepted |
+
+Crystal tempering (an item in a pillar-top cradle, raised one enchantment level by the healing beam) was cut on 2026-12-15: interesting on paper, bad to play. Void Enchantments and Overcharge already cover power past max. See [The maybes, reworked](19-maybes-reworked.md).
 
 ## What the kill gives
 

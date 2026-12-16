@@ -14,6 +14,8 @@ Every new or changed entity in the End Dimension Overhaul, one entry each: what 
 | Overworld | [overworld.md](overworld.md) | Threshold Keeper (Core) |
 | Placed features | [placed-features.md](placed-features.md) | Chain Post (Core), Dimensional Tear, Well Heart, Domain Coral, Stabilised Chorus (all Committed) |
 
+Designed on 2026-12-15 and not yet scheduled, so not yet given entries here: the Vaulter (leaping mount), the Custodian (a fully corrupted First) and the reworked Onlooker. Their full designs are in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
+
 Vanilla-derived entries (Endermite, the Enderman and Phantom variants, Shellless Shulker, the dragon) reuse the vanilla model with a texture or behaviour change.
 
 Note: the dragon entry predates the 2026-09-30 live-or-kill design, which made the **Dragon Heart** (not the egg) the resummon key. Where they differ, [docs/05-the-dragon.md](../docs/05-the-dragon.md) wins.
