@@ -1045,7 +1045,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     /** Breath streams from its jaws down to the new post, and the post rings as it is driven in. */
     private void replantCue(ServerLevel end, BlockPos post) {
-        playAction("replant"); // the neck curls down to the post and the jaws open on the breath
+        // the neck curls down to the post and the jaws open on the breath; the clip holds the flight neck, so only
+        // in flight (on its perch the neck would jump to the flight pose and back)
+        if (flyingPose()) playAction("replant");
         Vec3 from = new Vec3(head.getX(), head.getY(0.5), head.getZ()), to = Vec3.atCenterOf(post);
         int steps = Mth.clamp((int) (from.distanceTo(to) / 1.5), 8, 64);
         for (net.minecraft.server.level.ServerPlayer p : end.players()) {
