@@ -148,7 +148,10 @@ public final class DomainWeather extends SavedData {
 
     // ---- sync ----
 
-    /** What a client is told: the weather of the domain its player stands in, its times, the domain, and its perch. */
+    /**
+     * What a client is told: the weather of the domain its player stands in, its times, the domain, and its perch; or,
+     * for a player outside every domain, a Dragon Storm over the domain whose storm is seen from there.
+     */
     public record Sync(int kind, long start, long until, int x, int z, int radius, int perchX, int perchZ) implements CustomPacketPayload {
         public static final Sync NONE = new Sync(0, 0, 0, 0, 0, 0, 0, 0);
         public static final Type<Sync> TYPE = new Type<>(EndOverhaul.id("domain_weather"));
@@ -195,10 +198,15 @@ public final class DomainWeather extends SavedData {
     private static Sync syncFor(ServerLevel end, DomainWeather data, ServerPlayer p, long now, boolean night) {
         if (!EndOverhaulConfig.weatherEnabled() || end.dimension() != Level.END) return Sync.NONE;
         Cluster c = Domains.livingAt(end, p.getX(), p.getZ());
+        // Outside every domain, a Dragon Storm over the one whose storm can be seen from here is told too (only that:
+        // its storm bank is seen from afar, its other weathers are not). The client knows by the domain's radius that
+        // the player is outside it, and uses it for the far sky only.
+        boolean outside = c == null;
+        if (outside) c = Domains.layerNear(end, p.getX(), p.getZ());
         if (c == null) return Sync.NONE;
         WeatherMath.State s = data.state(c.cell());
         WeatherKind k = active(s, now, night);
-        if (k == WeatherKind.CLEAR) return Sync.NONE;
+        if (k == WeatherKind.CLEAR || outside && k != WeatherKind.DRAGON_STORM) return Sync.NONE;
         int[] layer = Domains.layerOf(end, c);
         int e = EndLattice.get(end.getServer()).settings().endScale();
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());

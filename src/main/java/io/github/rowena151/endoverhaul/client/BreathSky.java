@@ -47,9 +47,10 @@ public final class BreathSky {
      * centre (relative to where the camera stood), radius, base colour r g b (how high in the deck), alpha, glow, the
      * sprite (0..3), the world-y spread of its shading, how much wider than tall it is, its kind ({@link #LOWER} or
      * {@link #UPPER}) and a phase for its churn. A sheet: centre, half-width, colour r g b (its lit top or dark
-     * underside, whichever the camera sees), alpha, turn, kind {@link #SHEET_KIND}.
+     * underside, whichever the camera sees), alpha, turn, kind {@link #SHEET_KIND}. Last, for a far wall mass, how far
+     * it was pulled in toward the camera ({@link #wall}; 0 for the deck's own puffs and sheets).
      */
-    private static final int F = 14;
+    private static final int F = 15;
     private static final float LOWER = 0, UPPER = 1, SHEET_KIND = 2;
     private static float[] puffs = new float[F * 1024];
     private static int puffCount;
@@ -73,7 +74,7 @@ public final class BreathSky {
     static double strength(Level level) {
         double tide = BreathDeck.strength(DomainSync.clientTideAmplitude <= 0 ? 1.0 : BreathTide.level(level.getDayTime()), EndOverhaulConfig.deckParams());
         // A Dragon Storm (T14) heaps the deck to its full height whatever the tide.
-        return Math.max(tide, WeatherClient.factor(io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM));
+        return Math.max(tide, WeatherClient.stormSky());
     }
 
     private static boolean shown(Minecraft mc) {
@@ -152,9 +153,14 @@ public final class BreathSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PUFF);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        // A far wall mass is fixed in the world (no drift) and was pulled in toward the camera: it moves with the camera
+        // only by its pull, so it keeps its true bearing between builds instead of swimming like something near.
+        float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
         for (int i = 0; i < puffCount; i++) {
             int o = i * F;
+            float pull = puffs[o + 14];
             if (puffs[o + 12] == SHEET_KIND) sheet(b, o, ox, oy, oz);
+            else if (pull > 0) puff(b, o, mx * pull, my * pull, mz * pull, left, up, churn, heavePhase, swellPhase);
             else puff(b, o, ox, oy, oz, left, up, churn, heavePhase, swellPhase);
         }
         var mesh = b.build();
@@ -268,6 +274,7 @@ public final class BreathSky {
             scratch[o + 10] = (float) m.r() * scale * 2.6F;
             scratch[o + 11] = (float) m.stretch();
             scratch[o + 12] = m.heap() ? UPPER : LOWER;
+            scratch[o + 14] = k;
             scratch[o + 13] = (float) (BreathDeck.unit(m.seed(), 13) * Math.PI * 2);
             // Sorted with the cells by its true distance (so it is always drawn behind the deck in front of it); a
             // heap after the bank's foot under it.
@@ -354,6 +361,7 @@ public final class BreathSky {
                     scratch[o + 7] = a;
                     scratch[o + 8] = (float) sh.turn();
                     scratch[o + 12] = SHEET_KIND;
+                    scratch[o + 14] = 0;
                     order[n] = cellKey | (1L << 30) | n; // the sheet: the middle layer
                     n++;
                 }
@@ -388,6 +396,7 @@ public final class BreathSky {
                 scratch[o + 10] = (float) (puff.r() * 2.6);
                 scratch[o + 11] = (float) puff.stretch();
                 scratch[o + 12] = puff.upper() ? UPPER : LOWER;
+                scratch[o + 14] = 0;
                 scratch[o + 13] = (float) (puff.shade() * Math.PI * 2 + j);
                 // Within the cell: its layer, then far to near by the puff's own distance (a quarter block steps, 256
                 // blocks either side of the cell's centre), then the scratch index in the low 20 bits.
@@ -400,15 +409,26 @@ public final class BreathSky {
         n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);
         // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
-        // falloff, never a hard ring in the sky.
-        int max = Math.min(n, EndOverhaulConfig.deckMaxPuffs()), skip = n - max;
+        // falloff, never a hard ring in the sky. The far wall has its own share of the cap (at most half), so a crowded
+        // deck never cuts it away: it is all far, and would go first.
+        int cap = EndOverhaulConfig.deckMaxPuffs(), wallN = 0;
+        for (int k = 0; k < n; k++) if (scratch[(int) (order[k] & INDEX) * F + 14] > 0) wallN++;
+        int wallKeep = Math.min(wallN, cap / 2), deckN = n - wallN, deckKeep = Math.min(deckN, cap - wallKeep);
+        int wallSkip = wallN - wallKeep, deckSkip = deckN - deckKeep, max = wallKeep + deckKeep;
         if (puffs.length < max * F) puffs = new float[Math.max(max * F, puffs.length * 2)];
-        int ramp = skip > 0 ? Math.max(1, max / 5) : 0;
-        for (int k = 0; k < max; k++) {
-            System.arraycopy(scratch, (int) (order[skip + k] & INDEX) * F, puffs, k * F, F);
-            if (k < ramp) puffs[k * F + 7] *= (k + 1) / (float) (ramp + 1);
+        int ramp = deckSkip > 0 ? Math.max(1, deckKeep / 5) : 0, wallRamp = wallSkip > 0 ? Math.max(1, wallKeep / 5) : 0;
+        int out = 0, deckSeen = 0, wallSeen = 0;
+        for (int k = 0; k < n; k++) {
+            int from = (int) (order[k] & INDEX) * F;
+            boolean wall = scratch[from + 14] > 0;
+            int rank = wall ? wallSeen++ - wallSkip : deckSeen++ - deckSkip;
+            if (rank < 0) continue;
+            System.arraycopy(scratch, from, puffs, out * F, F);
+            int fade = wall ? wallRamp : ramp;
+            if (rank < fade) puffs[out * F + 7] *= (rank + 1) / (float) (fade + 1);
+            out++;
         }
-        puffCount = max;
+        puffCount = out;
         builtX = cam.x;
         builtY = cam.y;
         builtZ = cam.z;
