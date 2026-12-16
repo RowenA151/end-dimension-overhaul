@@ -50,6 +50,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
             FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "fall"),
             SWOOP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swoop"),
             CURL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "curl"),
+            /** Landing in its nook and coiling down, then the curl. */
+            COIL = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "coil"))
+                    .thenLoop(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "curl")),
             HUNT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hunt"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
@@ -57,13 +60,28 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose())));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> {
+            var pose = basePose();
+            state.setControllerSpeed(poseSpeed(pose));
+            return state.setAndContinue(pose);
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "wake",
-                "look_around", "stretch", "preen", "tail_flick"));
+                "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"));
     }
 
     /** The idles a hovering Wyrm plays now and then. */
-    public static final String[] IDLES = {"look_around", "stretch", "preen", "tail_flick"};
+    public static final String[] IDLES = {"look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
+
+    /** The swimming clips play at the speed it flies (each made for the blocks per second given here). */
+    private float poseSpeed(software.bernie.geckolib.animation.RawAnimation pose) {
+        if (pose == DRIFT) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 1.2, 0.6F, 1.5F);
+        if (pose == SWIM) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 4.0, 0.7F, 1.5F);
+        if (pose == HUNT) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 5.0, 0.7F, 1.5F);
+        return 1.0F;
+    }
+
+    /** Client: the tick it was first seen curled (a Wyrm already curled when it loads in skips the coiling down). */
+    private int curledSince = -1;
 
     /**
      * Dead, falling from a cleared sky, curled up resting, hunting whoever angered it; else by its flight: a swoop
@@ -72,7 +90,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         if (isFalling()) return FALL;
-        if (isCurled()) return CURL;
+        if (isCurled()) {
+            if (curledSince < 0) curledSince = tickCount;
+            return curledSince > 20 ? COIL : CURL; // the coil (landing) plays when it curls up in view, not on load
+        }
+        curledSince = -1;
         double speed = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)); // steadier than the client's motion
         double dy = getY() - yo;
         if (state() == STATE_ANGRY && speed > 0.02) return HUNT;

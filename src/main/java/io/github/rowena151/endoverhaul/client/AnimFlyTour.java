@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -39,6 +40,52 @@ final class AnimFlyTour {
         int y = 190;
         grazer(server, x0, y, z0, sink);
         drifter(server, x0 + 40, y, z0, sink);
+        wyrm(server, x0 + 80, y, z0, sink);
+    }
+
+    /** Fires a one-shot clip on every creature of a class that is NoAI (the posed row), on the server thread. */
+    private static void triggerAll(MinecraftServer server, Class<? extends net.minecraft.world.entity.Mob> type, String anim) {
+        for (var m : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(type), m -> m.isNoAi()))
+            if (m instanceof software.bernie.geckolib.animatable.GeoEntity g) g.triggerAnim("action", anim);
+    }
+
+    /** Wyrms over a deck: hovering through each of its idles, one coiling down into a hollow and waking, one swum round. */
+    private static void wyrm(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
+        String sum = OW + "summon endoverhaul:wyrm ";
+        var type = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get();
+        int dy = y - 4; // the deck
+        List<String> deck = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
+                OW + "fill " + (x - 8) + " " + (dy - 1) + " " + (z - 4) + " " + (x + 8) + " " + dy + " " + (z + 6) + " minecraft:end_stone",
+                OW + "setblock " + (x + 5) + " " + dy + " " + (z + 3) + " minecraft:air"));
+        deck.add(sum + (x - 3.5) + " " + (y - 1) + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[150f,0f]}");
+        deck.add(sum + (x + 1.5) + " " + (y - 1) + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[215f,0f]}");
+        String view = tp(x - 1, y, z - 4.5, 0, 8);
+        deck.add(view);
+        sink.add("anim-fly-wyrm-go", List.of("gamemode spectator @s", "kill @e[type=endoverhaul:wyrm]", view), 100, null);
+        sink.add("anim-fly-wyrm-hover", deck, 80, null);
+        String[] idles = {"look_around", "stretch", "preen", "scratch", "shake", "tail_flick"};
+        int[] peak = {20, 26, 30, 24, 10, 8}; // ticks into each to its most telling moment
+        for (int i = 0; i < idles.length; i++) {
+            String a = idles[i];
+            sink.add("anim-fly-wyrm-" + a, List.of(), peak[i], () -> triggerAll(server, Wyrm.class, a));
+            sink.add("anim-fly-wyrm-" + a + "-after", List.of(), 70 - peak[i], null);
+        }
+        // One lands in the hollow and coils down, sleeps, then wakes.
+        net.minecraft.core.BlockPos nook = new net.minecraft.core.BlockPos(x + 5, dy, z + 3);
+        Runnable curl = () -> {
+            for (var w : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Wyrm.class), m -> m.isNoAi()))
+                if (w.getX() > x) w.curlUp(nook, 99999);
+        };
+        sink.add("anim-fly-wyrm-coil", List.of(tp(x + 5.5, dy + 1.4, z + 1.6, 0, 62)), 16, curl);
+        sink.add("anim-fly-wyrm-coil-2", List.of(), 14, null);
+        sink.add("anim-fly-wyrm-curled", List.of(), 40, null);
+        sink.add("anim-fly-wyrm-wake", List.of(), 12, () -> triggerAll(server, Wyrm.class, "wake"));
+        sink.add("anim-fly-wyrm-wake-2", List.of(), 14, null);
+        sink.add("anim-fly-wyrm-clear", List.of("kill @e[type=endoverhaul:wyrm]"), 5, null);
+        sink.add("anim-fly-wyrm-swim", List.of(), 80, () -> circle(server, type, x, y + 8, z + 14, 6, 4, 1, false, 0));
+        sink.add("anim-fly-wyrm-swim-2", List.of(), 9, null);
+        sink.add("anim-fly-wyrm-swim-bank", List.of(), 60, () -> circle(server, type, x, y + 8, z + 14, 4, 4, -1, true, 0));
+        sink.add("anim-fly-wyrm-done", List.of("kill @e[type=endoverhaul:wyrm]"), 5, () -> circler = null);
     }
 
     /** Void Drifters in a pool of void tears on a deck in the sky: each idle in turn, then one swum round, turning, hopping. */
