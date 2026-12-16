@@ -274,7 +274,6 @@ def provoked(t):
         rot(p, "hand_" + side, -30 * up, 0, 0)
     low = sst(0.9, 1.2, t)
     rot(p, "torso", 14 * low, 0, 0)
-    pos(p, "pelvis", 0, -1.5 * low, 0)
     for b in PEELS:
         rot(p, b, -25 * up, 0, 0)
     return p
@@ -293,7 +292,6 @@ def attack(t):
     rot(p, "head", 6 * wind - 10 * hit, -10 * wind + 12 * hit, 0)
     rot(p, "jaw", 26 * hit, 0, 0)
     rot(p, "upper_arm_left", 20 * hit, 0, -10 * hit)
-    pos(p, "pelvis", 0, -1.2 * hit, 0)
     return p
 
 

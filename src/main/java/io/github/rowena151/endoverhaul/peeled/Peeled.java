@@ -37,8 +37,11 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
      */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle",
             "idle_pick", "idle_twitch", "idle_look", "idle_scratch", "idle_stumble", "idle_remember");
-    /** Blocks a second each locomotion clip's feet are made for (the clips plant their feet at these speeds). */
-    private static final double WALK_SPEED = 2.5, RUN_SPEED = 6.6, LED_SPEED = 1.1;
+    /**
+     * Blocks a second each locomotion clip's feet are planted at: step / (stance * length) / 16 with the step, stance
+     * and length in peeled_anims.py (walk 22 px, 0.62, 1.1 s; run 29, 0.4, 0.55 s; led 14, 0.7, 1.6 s).
+     */
+    private static final double WALK_SPEED = 2.02, RUN_SPEED = 8.24, LED_SPEED = 0.78;
     private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
             RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
             LED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "led"),
