@@ -2020,7 +2020,7 @@ public final class SmokeTest {
             var gc = l.cluster(0, 0);
             int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
             int looked = 0;
-            BlockPos found = null;
+            BlockPos found = null, trunk = null;
             search:
             for (int ring = 0; ring <= 10; ring++)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
@@ -2035,6 +2035,18 @@ public final class SmokeTest {
                     for (var be : ch.getBlockEntities().values())
                         if (be instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity nest && nest.natural()) {
                             require(nest.occupants() >= 1, "a Chorus Nest at " + be.getBlockPos() + " has no Crawlers");
+                            if (end.getBlockState(be.getBlockPos()).getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.STALK)
+                                    == io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.Stalk.NONE) {
+                                // A nest in a pith trunk's hollow (ChorusNestFeature.inTrunk): pith above and below, open
+                                // air at its side for its Crawlers. Valid, but not the offshoot this check looks for.
+                                var pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
+                                boolean open = false;
+                                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) open |= end.isEmptyBlock(be.getBlockPos().relative(d));
+                                require(end.getBlockState(be.getBlockPos().above()).is(pith) && end.getBlockState(be.getBlockPos().below()).is(pith) && open,
+                                        "a stalkless Chorus Nest at " + be.getBlockPos() + " is in no pith trunk's hollow");
+                                trunk = be.getBlockPos();
+                                continue;
+                            }
                             boolean onChorus = false;
                             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
                                 onChorus |= end.getBlockState(be.getBlockPos().relative(d)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock;
@@ -2049,7 +2061,7 @@ public final class SmokeTest {
                         }
                 }
             require(found != null, "no Chorus Nest in the first " + looked + " nest chunks of the Grove round the Eyrie");
-            EndOverhaul.LOGGER.info("SMOKE Chorus Nest at {} ({} nest chunks looked at)", found, looked);
+            EndOverhaul.LOGGER.info("SMOKE Chorus Nest at {} ({} nest chunks looked at; last trunk-hollow nest passed on the way: {})", found, looked, trunk);
         }));
         add.accept(new Check("Wyrms spawn at mid-height over the land of an active domain, ethereal", () -> {
             var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wyrm_watcher"), false);
