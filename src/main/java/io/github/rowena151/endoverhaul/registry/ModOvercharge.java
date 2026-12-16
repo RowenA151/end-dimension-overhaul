@@ -49,6 +49,7 @@ public final class ModOvercharge {
         EFFECTS.register(bus);
         io.github.rowena151.endoverhaul.overcharge.Overcharge.register();
         io.github.rowena151.endoverhaul.overcharge.EndEnchants.register();
+        io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.register();
         io.github.rowena151.endoverhaul.overcharge.GoldenChorus.register();
     }
 }

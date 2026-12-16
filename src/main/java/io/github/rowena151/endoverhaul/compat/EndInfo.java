@@ -16,7 +16,8 @@ import net.minecraft.world.item.Items;
 public final class EndInfo {
     private EndInfo() {}
 
-    public record Page(ItemStack item, Component text) {}
+    /** One page: the stack it is on, its text, and its key (the item id, or {@code enchantment/<id>} for a Void book). */
+    public record Page(ItemStack item, Component text, String key) {}
 
     private static final String[] IDS = {
             "void_tears_bottle",
@@ -196,8 +197,29 @@ public final class EndInfo {
         for (String id : IDS) {
             Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(id));
             if (item == Items.AIR) continue;
-            out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id)));
+            out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
         return out;
     }
+
+    /**
+     * Every item page, plus one per Void enchantment (T18) on its book at its top level, text under
+     * {@code info.endoverhaul.enchantment.<id>} (Void enchantments are data, so they need the world's registries).
+     */
+    public static List<Page> pages(@javax.annotation.Nullable net.minecraft.core.HolderLookup.Provider registries) {
+        List<Page> out = pages();
+        if (registries == null) return out;
+        registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidBinding.VOID))
+                .ifPresent(tag -> tag.forEach(h -> h.unwrapKey().ifPresent(k -> {
+                    if (!k.location().getNamespace().equals(EndOverhaul.MODID)) return;
+                    ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                            new net.minecraft.world.item.enchantment.EnchantmentInstance(h, h.value().getMaxLevel()));
+                    out.add(new Page(book, Component.translatable("info.endoverhaul.enchantment." + k.location().getPath()), "enchantment/" + k.location().getPath()));
+                })));
+        return out;
+    }
+
+    /** The Void enchantments with info pages (for tests). */
+    public static final List<String> ENCHANTMENTS = List.of("voidstep", "starsight", "voidbane", "homing", "pinning");
 }
