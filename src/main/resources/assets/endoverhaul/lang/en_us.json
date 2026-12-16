@@ -672,5 +672,8 @@
   "jade.endoverhaul.vault_opens.top_vault": "Opens by hand once its tower's guards are dead",
   "jade.endoverhaul.vault_opens.eyrie_vault": "Key: a Dragon Scale, once the dragon is dead",
   "jade.endoverhaul.vault_opens.ruin_vault": "Key: a Trial Key, from the Threshold Keeper",
-  "config.jade.plugin_endoverhaul.vault_opens": "Vault: what opens it"
+  "config.jade.plugin_endoverhaul.vault_opens": "Vault: what opens it",
+  "item.endoverhaul.lith_spawn_egg": "Lith Spawn Egg",
+  "tooltip.endoverhaul.lith_spawn_egg": "Sets a Lith on a short lane of its own, the way you face",
+  "info.endoverhaul.lith_spawn_egg": "Liths are living slabs of End Stone that ferry riders along lanes between Wastes islands, waiting a while at each end. Stand on its back and it carries you, turning as it sways; or use it to sit (two seats). Only a pickaxe hurts it properly; brought down mid-gap with riders it limps to the nearer end. The egg makes a lane of its own from where you place it, 32 blocks the way you face."
 }
