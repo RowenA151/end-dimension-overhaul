@@ -79,7 +79,7 @@ public final class Roost {
     }
 
     /** A pillar top or the perch, picked at random; null if its column is not loaded or is void. */
-    private static BlockPos stormTarget(ServerLevel end, CellPos cell, int[] perch) {
+    public static BlockPos stormTarget(ServerLevel end, CellPos cell, int[] perch) {
         List<DragonArena.Pillar> pillars = DragonArena.pillars(end.getSeed(), cell, EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
         int pick = end.random.nextInt(pillars.size() + 1);
         int x = perch[0], z = perch[1];
@@ -91,7 +91,7 @@ public final class Roost {
     }
 
     /** Top of the loaded, non-void column at (x, z), or null. */
-    private static BlockPos ground(ServerLevel end, int x, int z) {
+    public static BlockPos ground(ServerLevel end, int x, int z) {
         if (!end.hasChunk(x >> 4, z >> 4)) return null;
         int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         return y <= end.getMinBuildHeight() + 5 ? null : new BlockPos(x, y, z);
@@ -102,7 +102,12 @@ public final class Roost {
      * fire, no damage, no conversions, no lightning rods or copper, and no advancement; the client's bolt removes itself.
      */
     public static int strike(ServerLevel end, BlockPos at) {
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(end);
+        return strike(end, at, EntityType.LIGHTNING_BOLT);
+    }
+
+    /** As {@link #strike(ServerLevel, BlockPos)}, with a bolt of {@code type} (a Dragon Storm's purple lightning). */
+    public static int strike(ServerLevel end, BlockPos at, EntityType<? extends LightningBolt> type) {
+        LightningBolt bolt = type.create(end);
         if (bolt == null) return 0;
         bolt.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         var packet = new ClientboundAddEntityPacket(bolt, 0, at);

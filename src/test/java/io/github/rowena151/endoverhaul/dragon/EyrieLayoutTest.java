@@ -24,6 +24,13 @@ class EyrieLayoutTest {
         assertEquals(1.0, EyrieLayout.groveFactor(500, 0, 0, 0, 180, 2.0));
         assertEquals(0.5, EyrieLayout.boost(0.25, 2.0), 1e-9);
         assertEquals(1.0, EyrieLayout.boost(0.8, 2.0), 1e-9);
-        assertEquals(1.0, EyrieLayout.weatherWeight("ember_fall", true));
+    }
+
+    @Test
+    void theEnhancedGroveDrawsEmberFall() {
+        assertEquals(1.5, EyrieLayout.weatherWeight("ember_fall", true, 1.5), 1e-9);
+        assertEquals(1.0, EyrieLayout.weatherWeight("ember_fall", false, 1.5), 1e-9);
+        assertEquals(1.0, EyrieLayout.weatherWeight("dragon_storm", true, 1.5), 1e-9);
+        assertEquals(0.0, EyrieLayout.weatherWeight("ember_fall", true, -2), 1e-9);
     }
 }

@@ -608,6 +608,7 @@ public final class ClientTour {
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
+        if (only == null || only.isBlank() || only.startsWith("weather")) weatherStops(server);
         // Playtest 2026-12-16: the void-tear sea from above just outside the spawn domain (an unknowable moving
         // surface, no floor showing through), and the life of the domain halfway out from its Eyrie.
         int domR = c.domainRadius() * e;
@@ -740,6 +741,46 @@ public final class ClientTour {
         // Gaze travel: look at the other gate and hold it; with cruise the trip takes seconds and ends at that gate.
         STOPS.add(new Stop("lattice-travel", List.of(in + ahead + " 0"), 400, () -> EndOverhaul.LOGGER.info("TOUR travelling {} blocks to the gate at {} {}",
                 Math.round(Math.hypot(other.x() - home.x(), other.z() - home.z())), other.x(), other.z())));
+    }
+
+    /**
+     * T14, domain weather in the spawn domain: a Dragon Storm over the Roost (its deck spiralling in, a purple bolt on a
+     * pillar), then in the grove an Ember Fall, a Hush, and a Mote Swarm by night; clear again at the end.
+     */
+    private static void weatherStops(net.minecraft.server.MinecraftServer server) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+        var c = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        int ex = c.centerX() * e, ez = c.centerZ() * e;
+        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        int gx = ex + 70, gz = ez - 30; // the Enhanced Grove on the Eyrie's own island
+        String end = "execute in minecraft:the_end ";
+        String cell = c.cell().i() + " " + c.cell().j();
+        String w = "endoverhaul weather " + cell + " ";
+        ServerLevel endL = server.getLevel(Level.END);
+        STOPS.add(new Stop("weather-storm", List.of("gamemode spectator @s", "time set 6000", "effect give @s minecraft:night_vision infinite 0 true",
+                "endoverhaul domain set " + cell + " active", w + "dragon_storm 900",
+                end + "run tp @s " + (perch[0] - 70.5) + " 150 " + (perch[1] - 70.5) + " -45 25"), 300));
+        STOPS.add(new Stop("weather-storm-near", List.of(end + "run tp @s " + (perch[0] - 45.5) + " 135 " + (perch[1] - 45.5) + " -45 8"), 120));
+        STOPS.add(new Stop("weather-storm-bolt", List.of(), 2, () -> {
+            var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(endL.getSeed(), c.cell(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
+            for (int i = 0; i < pillars.size(); i++) {
+                BlockPos at = io.github.rowena151.endoverhaul.dragon.Roost.ground(endL, perch[0] + pillars.get(i).dx(), perch[1] + pillars.get(i).dz());
+                if (at == null) continue;
+                EndOverhaul.LOGGER.info("TOUR purple strike at {} scorched {}", at, io.github.rowena151.endoverhaul.weather.DomainWeather.strike(endL, at));
+            }
+        }));
+        STOPS.add(new Stop("weather-storm-grove-go", List.of(end + "run tp @s " + gx + " 120 " + gz), 160));
+        STOPS.add(new Stop("weather-storm-grove", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~6 ~ 90 -5"), 160));
+        STOPS.add(new Stop("weather-ember", List.of("effect clear @s minecraft:night_vision", w + "ember_fall 900",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~4 ~ 30 10"), 300));
+        STOPS.add(new Stop("weather-hush", List.of(w + "hush 900"), 300));
+        STOPS.add(new Stop("weather-swarm", List.of("time set 18000", w + "mote_swarm 900",
+                end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~5 ~ 120 15"), 320));
+        STOPS.add(new Stop("weather-swarm-wide", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~-12 ~14 ~-12 -45 35"), 80));
+        STOPS.add(new Stop("weather-clear", List.of(w + "clear", "time set 6000"), 240));
     }
 
     /** A Chorus Grove inside the spawn cluster's domain, and the tendrils under a deep-Wastes island. */

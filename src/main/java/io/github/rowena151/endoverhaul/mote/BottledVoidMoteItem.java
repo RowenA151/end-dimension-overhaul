@@ -25,11 +25,29 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Bottled Void Mote. Use: let it go (by a First well, the First there are more receptive for a while). Crouch + use:
- * shake it, and its light leans toward the nearest Void Well. It is also the low-efficiency End Respawn Anchor fuel.
+ * shake it, and its light leans toward the nearest Void Well. Use on the top of a block: set it down there as a small
+ * light (T14: a caught mote becomes a light; breaking it gives the bottle back). It is also the low-efficiency End
+ * Respawn Anchor fuel.
  */
 public class BottledVoidMoteItem extends TooltipItem {
     public BottledVoidMoteItem(Properties props) {
         super(props);
+    }
+
+    /** On the top of a block (not crouching): sets the bottle down as a Mote Light. */
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        Player p = ctx.getPlayer();
+        if (ctx.getClickedFace() != net.minecraft.core.Direction.UP || (p != null && p.isSecondaryUseActive())) return net.minecraft.world.InteractionResult.PASS;
+        Level level = ctx.getLevel();
+        BlockPos at = ctx.getClickedPos().above();
+        var state = io.github.rowena151.endoverhaul.registry.ModWeather.MOTE_LIGHT.get().defaultBlockState();
+        if (!level.getBlockState(at).canBeReplaced() || !state.canSurvive(level, at)) return net.minecraft.world.InteractionResult.PASS;
+        if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        level.setBlock(at, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.playSound(null, at, SoundEvents.GLASS_PLACE, SoundSource.BLOCKS, 0.8F, 1.4F);
+        if (p == null || !p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
+        return net.minecraft.world.InteractionResult.CONSUME;
     }
 
     @Override

@@ -49,6 +49,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), ThresholdKeeperRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWeather.DRAGON_LIGHTNING.get(), DragonLightningRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD_BE.get(), LiftBeamRenderer::new);
     }
@@ -124,6 +125,14 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void dimensionEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) {
         LatticeClient.effects(e);
+        // The End keeps vanilla's sky; only the weather's light in the dark is added (T14).
+        e.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.END_EFFECTS, new WeatherClient.EndEffects());
+    }
+
+    @SubscribeEvent
+    static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
     }
 
     @SubscribeEvent
@@ -132,6 +141,7 @@ public final class EndOverhaulClient {
         LatticeClient.register();
         GroveFog.register();
         StormFog.register();
+        WeatherClient.register();
         GroveAmbience.register();
         EndMusic.register();
         SkyRenderer.register();

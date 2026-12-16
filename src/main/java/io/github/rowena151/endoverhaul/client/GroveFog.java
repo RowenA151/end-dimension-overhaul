@@ -57,6 +57,8 @@ public final class GroveFog {
                 among += 1.0F - io.github.rowena151.endoverhaul.domain.StormFogCurve.smooth(up);
             }
             among /= samples;
+            // A Hush (T14) lifts the grove's haze.
+            among *= (float) (1.0 - WeatherClient.factor(io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) * EndOverhaulConfig.hushFogLift());
             float target = Mth.lerp(among, vanilla, EndOverhaulConfig.groveFogDistance());
             // Eased in time, the same at any frame rate.
             long now = System.nanoTime();

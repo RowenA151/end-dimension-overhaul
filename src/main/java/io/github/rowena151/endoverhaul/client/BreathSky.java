@@ -56,7 +56,9 @@ public final class BreathSky {
 
     /** The storm's strength now (0..1), from the tide. */
     static double strength(Level level) {
-        return BreathDeck.strength(DomainSync.clientTideAmplitude <= 0 ? 1.0 : BreathTide.level(level.getDayTime()), EndOverhaulConfig.deckParams());
+        double tide = BreathDeck.strength(DomainSync.clientTideAmplitude <= 0 ? 1.0 : BreathTide.level(level.getDayTime()), EndOverhaulConfig.deckParams());
+        // A Dragon Storm (T14) heaps the deck to its full height whatever the tide.
+        return Math.max(tide, WeatherClient.factor(io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM));
     }
 
     private static boolean shown(Minecraft mc) {
@@ -83,7 +85,9 @@ public final class BreathSky {
         double top = base + thickness(s) * 0.6;
         double in = Mth.clamp((eye.y - (base - 6)) / 8.0, 0, 1) * Mth.clamp((top - eye.y) / 12.0, 0, 1);
         double edge = Mth.clamp((radius - r) / Math.max(1, p.rimFade()), 0, 1) * Mth.clamp((r - p.eye()) / Math.max(1, p.eyeFade()), 0, 1);
-        return (float) (in * edge * s);
+        // A Hush (T14) lifts the haze.
+        double lift = 1.0 - WeatherClient.factor(io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) * EndOverhaulConfig.hushFogLift();
+        return (float) (in * edge * s * lift);
     }
 
     private static void render(RenderLevelStageEvent e) {
@@ -92,7 +96,7 @@ public final class BreathSky {
         if (!shown(mc)) return;
         int radius = DomainSync.clientLayerRadius;
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        double time = mc.level.getGameTime() + partial;
+        double time = WeatherClient.deckTime(partial); // the game's clock, quickened in a Dragon Storm (T14)
         Vec3 cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         float view = (float) Mth.clamp(mc.options.getEffectiveRenderDistance() * 24.0, 256.0, Math.max(256, EndOverhaulConfig.deckView()));

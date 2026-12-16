@@ -1349,6 +1349,58 @@ public final class EndOverhaulConfig {
         VAULTER_WILD_LEAP = b.comment("Chance a tick that a wild Vaulter on open ground charges a leap of its own (only toward a landing it can reach).").defineInRange("wildLeapChance", 0.004, 0.0, 1.0);
         VAULTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Vaulter in the air.").defineInRange("dismountSlowFallTicks", 80, 0, 1200);
         b.pop();
+        b.comment("Domain weather (T14): each living domain has its own weather, rolled by the server and weighted by the domain's age (young: since the world began or its resummon). Dragon Storm, Ember Fall, Hush, and the night's Mote Swarm.").push("weather");
+        WX_ON = b.comment("Whether domains have weather at all.").define("enabled", true);
+        WX_CHECK = b.comment("Ticks between rolls for the next weather in a domain someone stands in (once its cooldown is over).").defineInRange("checkTicks", 1200, 20, 72000);
+        WX_MATURE = b.comment("Days (24000 ticks) a domain must live before its weather weights are the old ones; in between they blend.").defineInRange("matureDays", 10.0, 0.0, 1000.0);
+        WX_CLEAR_YOUNG = b.comment("Weight of staying clear at a roll, young domain.").defineInRange("clearWeightYoung", 6.0, 0.0, 1000.0);
+        WX_CLEAR_OLD = b.comment("Weight of staying clear at a roll, old domain.").defineInRange("clearWeightOld", 4.0, 0.0, 1000.0);
+        WX_STORM_YOUNG = b.comment("Weight of a Dragon Storm at a roll, young domain.").defineInRange("stormWeightYoung", 0.6, 0.0, 1000.0);
+        WX_STORM_OLD = b.comment("Weight of a Dragon Storm at a roll, old domain.").defineInRange("stormWeightOld", 1.5, 0.0, 1000.0);
+        WX_EMBER_YOUNG = b.comment("Weight of an Ember Fall at a roll, young domain.").defineInRange("emberWeightYoung", 1.5, 0.0, 1000.0);
+        WX_EMBER_OLD = b.comment("Weight of an Ember Fall at a roll, old domain.").defineInRange("emberWeightOld", 1.5, 0.0, 1000.0);
+        WX_HUSH_YOUNG = b.comment("Weight of a Hush at a roll, young domain.").defineInRange("hushWeightYoung", 1.0, 0.0, 1000.0);
+        WX_HUSH_OLD = b.comment("Weight of a Hush at a roll, old domain.").defineInRange("hushWeightOld", 1.0, 0.0, 1000.0);
+        WX_SWARM_YOUNG = b.comment("Weight of a Mote Swarm at a roll by night, young domain (none by day).").defineInRange("swarmWeightYoung", 0.3, 0.0, 1000.0);
+        WX_SWARM_OLD = b.comment("Weight of a Mote Swarm at a roll by night, old domain.").defineInRange("swarmWeightOld", 2.0, 0.0, 1000.0);
+        WX_ENHANCED_EMBER = b.comment("Ember Fall's weight is multiplied by this when the roll is made for a player in the Enhanced Grove (the Eyrie's own island).").defineInRange("enhancedEmberWeight", 1.5, 0.0, 100.0);
+        WX_STORM_MIN = b.comment("Fewest seconds a Dragon Storm lasts.").defineInRange("stormMinSeconds", 150, 1, 36000);
+        WX_STORM_MAX = b.comment("Most seconds a Dragon Storm lasts.").defineInRange("stormMaxSeconds", 300, 1, 36000);
+        WX_STORM_COOL = b.comment("Seconds of clear sky after a Dragon Storm before the next weather may come.").defineInRange("stormCooldownSeconds", 1200, 0, 360000);
+        WX_EMBER_MIN = b.comment("Fewest seconds an Ember Fall lasts.").defineInRange("emberMinSeconds", 300, 1, 36000);
+        WX_EMBER_MAX = b.comment("Most seconds an Ember Fall lasts.").defineInRange("emberMaxSeconds", 600, 1, 36000);
+        WX_EMBER_COOL = b.comment("Seconds of clear sky after an Ember Fall.").defineInRange("emberCooldownSeconds", 600, 0, 360000);
+        WX_HUSH_MIN = b.comment("Fewest seconds a Hush lasts.").defineInRange("hushMinSeconds", 180, 1, 36000);
+        WX_HUSH_MAX = b.comment("Most seconds a Hush lasts.").defineInRange("hushMaxSeconds", 420, 1, 36000);
+        WX_HUSH_COOL = b.comment("Seconds of clear sky after a Hush.").defineInRange("hushCooldownSeconds", 900, 0, 360000);
+        WX_SWARM_MIN = b.comment("Fewest seconds a Mote Swarm lasts (it always ends at dawn).").defineInRange("swarmMinSeconds", 240, 1, 36000);
+        WX_SWARM_MAX = b.comment("Most seconds a Mote Swarm lasts.").defineInRange("swarmMaxSeconds", 480, 1, 36000);
+        WX_SWARM_COOL = b.comment("Seconds of clear sky after a Mote Swarm.").defineInRange("swarmCooldownSeconds", 1200, 0, 360000);
+        WX_FADE = b.comment("Ticks a weather's look takes to come in and to go (client).").defineInRange("fadeTicks", 200, 0, 2400);
+        WX_STRIKE_MIN = b.comment("Fewest ticks between purple lightning strikes in a Dragon Storm.").defineInRange("stormStrikeMinTicks", 40, 1, 12000);
+        WX_STRIKE_MAX = b.comment("Most ticks between strikes.").defineInRange("stormStrikeMaxTicks", 140, 1, 12000);
+        WX_GROUND_SHARE = b.comment("Share of storm strikes that hit open ground near a player instead of a pillar top (these scorch End Stone).").defineInRange("stormGroundShare", 0.4, 0.0, 1.0);
+        WX_GROUND_MIN = b.comment("Nearest blocks to a player a ground strike lands.").defineInRange("stormGroundMinDistance", 8, 0, 256);
+        WX_GROUND_MAX = b.comment("Farthest blocks from a player a ground strike lands.").defineInRange("stormGroundMaxDistance", 40, 1, 256);
+        WX_SCORCH = b.comment("Radius in blocks of the End Stone a storm strike scorches into Scorched End Stone.").defineInRange("stormScorchRadius", 2, 0, 8);
+        WX_SPIRAL = b.comment("How many times faster the breath deck's clouds spiral in to the Roost in a Dragon Storm (client).").defineInRange("stormSpiralSpeed", 4.0, 1.0, 50.0);
+        WX_GRAZER_MIN = b.comment("Lowest blocks over the ground a Breath Grazer cruises in a Dragon Storm (they dive).").defineInRange("stormGrazerCruiseMin", 3, 1, 64);
+        WX_GRAZER_MAX = b.comment("Highest blocks over the ground a Breath Grazer cruises in a Dragon Storm.").defineInRange("stormGrazerCruiseMax", 6, 1, 64);
+        WX_SAMPLES = b.comment("Random blocks round each player in a Dragon Storm or an Ember Fall the weather touches each tick (opens Breathblooms; grows plants).").defineInRange("blocksPerTick", 48, 0, 4096);
+        WX_SAMPLE_RANGE = b.comment("Blocks round the player (sideways) those blocks are picked in; up and down it is half this.").defineInRange("blockRange", 32, 1, 128);
+        WX_EMBER_SPROUT = b.comment("Chance a Grove Sprout the Ember Fall touches grows as if bone-mealed.").defineInRange("emberSproutChance", 0.02, 0.0, 1.0);
+        WX_EMBER_CRAWLER = b.comment("How many times faster Chorus Crawlers chew, feed and weave in an Ember Fall.").defineInRange("emberCrawlerRate", 2, 1, 16);
+        WX_EMBER_LIGHT = b.comment("How much warm light an Ember Fall adds to the dark (client, 0..1).").defineInRange("emberLight", 0.06, 0.0, 1.0);
+        WX_HUSH_HITS = b.comment("Hits a resting dragon takes in a Hush before it wakes and fights (it sleeps deeply).").defineInRange("hushProvokeHits", 4, 1, 100);
+        WX_HUSH_FOG = b.comment("Share of the grove haze and the deck's haze a Hush lifts (client, 0..1).").defineInRange("hushFogLift", 0.8, 0.0, 1.0);
+        WX_SWARM_MOTES = b.comment("Real, catchable Void Motes a Mote Swarm keeps round each player.").defineInRange("swarmMotesPerPlayer", 4, 0, 64);
+        WX_SWARM_RANGE = b.comment("Blocks from a player within which swarm motes appear and follow.").defineInRange("swarmMoteRange", 16, 2, 128);
+        WX_SWARM_FOLLOW = b.comment("Share of the way a swarm mote's drift moves toward its player each second (it follows a little).").defineInRange("swarmFollow", 0.15, 0.0, 1.0);
+        WX_SWARM_PARTICLES = b.comment("Glowing river particles a Mote Swarm makes each tick round the player (client).").defineInRange("swarmParticles", 14, 0, 200);
+        WX_SWARM_LIGHT = b.comment("How much soft light a Mote Swarm adds to the dark (client, 0..1).").defineInRange("swarmLight", 0.12, 0.0, 1.0);
+        WX_EMBER_PARTICLES = b.comment("Drifting ember particles an Ember Fall makes each tick round the player (client).").defineInRange("emberParticles", 6, 0, 200);
+        WX_MOTE_LIGHT = b.comment("Light level of a Bottled Void Mote set down as a light (STARTUP: read at launch).").defineInRange("moteLightLevel", 12, 0, 15);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -2396,4 +2448,55 @@ public final class EndOverhaulConfig {
     public static double vaulterChainCharge() { return safeD(VAULTER_CHAIN, 0.5); }
     public static double vaulterWildLeapChance() { return safeD(VAULTER_WILD_LEAP, 0.004); }
     public static int vaulterDismountSlowFall() { return safe(VAULTER_DISMOUNT_FALL, 80); }
+
+    private static final ModConfigSpec.BooleanValue WX_ON;
+    private static final ModConfigSpec.IntValue WX_CHECK, WX_STORM_MIN, WX_STORM_MAX, WX_STORM_COOL, WX_EMBER_MIN, WX_EMBER_MAX, WX_EMBER_COOL, WX_HUSH_MIN, WX_HUSH_MAX,
+            WX_HUSH_COOL, WX_SWARM_MIN, WX_SWARM_MAX, WX_SWARM_COOL, WX_FADE, WX_STRIKE_MIN, WX_STRIKE_MAX, WX_GROUND_MIN, WX_GROUND_MAX, WX_SCORCH, WX_GRAZER_MIN,
+            WX_GRAZER_MAX, WX_SAMPLES, WX_SAMPLE_RANGE, WX_EMBER_CRAWLER, WX_HUSH_HITS, WX_SWARM_MOTES, WX_SWARM_RANGE, WX_SWARM_PARTICLES, WX_EMBER_PARTICLES,
+            WX_MOTE_LIGHT;
+    private static final ModConfigSpec.DoubleValue WX_MATURE, WX_CLEAR_YOUNG, WX_CLEAR_OLD, WX_STORM_YOUNG, WX_STORM_OLD, WX_EMBER_YOUNG, WX_EMBER_OLD, WX_HUSH_YOUNG,
+            WX_HUSH_OLD, WX_SWARM_YOUNG, WX_SWARM_OLD, WX_ENHANCED_EMBER, WX_GROUND_SHARE, WX_SPIRAL, WX_EMBER_SPROUT, WX_EMBER_LIGHT, WX_HUSH_FOG, WX_SWARM_FOLLOW,
+            WX_SWARM_LIGHT;
+
+    public static boolean weatherEnabled() { return safeB(WX_ON, true); }
+    public static int weatherCheckTicks() { return safe(WX_CHECK, 1200); }
+    public static double weatherMatureDays() { return safeD(WX_MATURE, 10.0); }
+    /** Weights indexed by WeatherKind ordinal: CLEAR, DRAGON_STORM, EMBER_FALL, HUSH, MOTE_SWARM. */
+    public static io.github.rowena151.endoverhaul.weather.WeatherMath.Weights weatherWeights() {
+        return new io.github.rowena151.endoverhaul.weather.WeatherMath.Weights(
+                new double[] {safeD(WX_CLEAR_YOUNG, 6.0), safeD(WX_STORM_YOUNG, 0.6), safeD(WX_EMBER_YOUNG, 1.5), safeD(WX_HUSH_YOUNG, 1.0), safeD(WX_SWARM_YOUNG, 0.3)},
+                new double[] {safeD(WX_CLEAR_OLD, 4.0), safeD(WX_STORM_OLD, 1.5), safeD(WX_EMBER_OLD, 1.5), safeD(WX_HUSH_OLD, 1.0), safeD(WX_SWARM_OLD, 2.0)},
+                weatherMatureDays());
+    }
+    public static io.github.rowena151.endoverhaul.weather.WeatherMath.Timing weatherTiming() {
+        return new io.github.rowena151.endoverhaul.weather.WeatherMath.Timing(
+                new int[] {0, safe(WX_STORM_MIN, 150) * 20, safe(WX_EMBER_MIN, 300) * 20, safe(WX_HUSH_MIN, 180) * 20, safe(WX_SWARM_MIN, 240) * 20},
+                new int[] {0, safe(WX_STORM_MAX, 300) * 20, safe(WX_EMBER_MAX, 600) * 20, safe(WX_HUSH_MAX, 420) * 20, safe(WX_SWARM_MAX, 480) * 20},
+                new int[] {0, safe(WX_STORM_COOL, 1200) * 20, safe(WX_EMBER_COOL, 600) * 20, safe(WX_HUSH_COOL, 900) * 20, safe(WX_SWARM_COOL, 1200) * 20});
+    }
+    public static double weatherEnhancedEmber() { return safeD(WX_ENHANCED_EMBER, 1.5); }
+    public static int weatherFadeTicks() { return safe(WX_FADE, 200); }
+    public static int stormStrikeMin() { return safe(WX_STRIKE_MIN, 40); }
+    public static int stormStrikeMax() { return safe(WX_STRIKE_MAX, 140); }
+    public static double stormGroundShare() { return safeD(WX_GROUND_SHARE, 0.4); }
+    public static int stormGroundMin() { return safe(WX_GROUND_MIN, 8); }
+    public static int stormGroundMax() { return Math.max(stormGroundMin() + 1, safe(WX_GROUND_MAX, 40)); }
+    public static int stormScorchRadius() { return safe(WX_SCORCH, 2); }
+    public static double stormSpiralSpeed() { return safeD(WX_SPIRAL, 4.0); }
+    public static int stormGrazerCruiseMin() { return safe(WX_GRAZER_MIN, 3); }
+    public static int stormGrazerCruiseMax() { return Math.max(stormGrazerCruiseMin(), safe(WX_GRAZER_MAX, 6)); }
+    public static int weatherBlocksPerTick() { return safe(WX_SAMPLES, 48); }
+    public static int weatherBlockRange() { return safe(WX_SAMPLE_RANGE, 32); }
+    public static double emberSproutChance() { return safeD(WX_EMBER_SPROUT, 0.02); }
+    public static int emberCrawlerRate() { return safe(WX_EMBER_CRAWLER, 2); }
+    public static double emberLight() { return safeD(WX_EMBER_LIGHT, 0.06); }
+    public static int hushProvokeHits() { return safe(WX_HUSH_HITS, 4); }
+    public static double hushFogLift() { return safeD(WX_HUSH_FOG, 0.8); }
+    public static int swarmMotesPerPlayer() { return safe(WX_SWARM_MOTES, 4); }
+    public static int swarmMoteRange() { return safe(WX_SWARM_RANGE, 16); }
+    public static double swarmFollow() { return safeD(WX_SWARM_FOLLOW, 0.15); }
+    public static int swarmParticles() { return safe(WX_SWARM_PARTICLES, 14); }
+    public static double swarmLight() { return safeD(WX_SWARM_LIGHT, 0.12); }
+    public static int emberParticles() { return safe(WX_EMBER_PARTICLES, 6); }
+    public static int moteLightLevel() { return safe(WX_MOTE_LIGHT, 12); }
 }

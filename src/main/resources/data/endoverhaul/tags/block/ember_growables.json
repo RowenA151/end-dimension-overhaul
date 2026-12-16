@@ -1,0 +1,16 @@
+{
+  "values": [
+    "minecraft:chorus_flower",
+    "endoverhaul:stabilised_chorus_flower",
+    "endoverhaul:unstable_chorus_flower",
+    "endoverhaul:grove_sprout",
+    "endoverhaul:stable_grove_sprout",
+    "endoverhaul:unstable_grove_sprout",
+    "endoverhaul:breath_moss",
+    "endoverhaul:domain_coral",
+    "endoverhaul:domain_coral_fan",
+    "endoverhaul:domain_coral_wall_fan",
+    "endoverhaul:driftvine",
+    "endoverhaul:driftvine_plant"
+  ]
+}
