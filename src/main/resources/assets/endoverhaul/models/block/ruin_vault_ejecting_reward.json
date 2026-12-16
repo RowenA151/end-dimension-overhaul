@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/template_vault",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "front": "endoverhaul:block/ruin_vault_front_ejecting",
+    "side": "endoverhaul:block/ruin_vault_side_on",
+    "top": "endoverhaul:block/ruin_vault_top_ejecting",
+    "bottom": "endoverhaul:block/ruin_vault_bottom",
+    "particle": "endoverhaul:block/ruin_vault_side_off"
+  }
+}

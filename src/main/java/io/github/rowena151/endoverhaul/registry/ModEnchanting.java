@@ -48,6 +48,15 @@ public final class ModEnchanting {
             () -> new io.github.rowena151.endoverhaul.block.TopVaultBlock(BlockBehaviour.Properties.ofFullCopy(GUARDED_VAULT.get())));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TOP_VAULT_ITEM = ITEMS.registerSimpleBlockItem(TOP_VAULT);
 
+    /** The Eyrie Vault: a vanilla vault keyed to a Dragon Scale, in obsidian and dragon-scale red (see KeyedVaultBlock). */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.KeyedVaultBlock> EYRIE_VAULT = BLOCKS.register("eyrie_vault",
+            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable()));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> EYRIE_VAULT_ITEM = ITEMS.registerSimpleBlockItem(EYRIE_VAULT);
+    /** A Threshold Ruin's vault: a vanilla vault keyed to the Keeper's Trial Key, in weathered verdigris. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.block.KeyedVaultBlock> RUIN_VAULT = BLOCKS.register("ruin_vault",
+            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable()));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> RUIN_VAULT_ITEM = ITEMS.registerSimpleBlockItem(RUIN_VAULT);
+
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.VoidAltarBlock> VOID_ALTAR = BLOCKS.register("void_altar",
             () -> new io.github.rowena151.endoverhaul.block.VoidAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
                     .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.SCULK_CATALYST).noOcclusion()
@@ -70,5 +79,8 @@ public final class ModEnchanting {
         ITEMS.register(bus);
         BLOCKS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        // The keyed vaults use vanilla's vault block entity.
+        bus.addListener((net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent e) ->
+                e.modify(BlockEntityType.VAULT, EYRIE_VAULT.get(), RUIN_VAULT.get()));
     }
 }

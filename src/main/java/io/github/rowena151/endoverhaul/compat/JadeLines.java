@@ -34,7 +34,7 @@ final class JadeLines {
     }
 
     enum Blocks implements IBlockComponentProvider {
-        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault");
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens");
 
         private final ResourceLocation uid;
 
@@ -56,6 +56,8 @@ final class JadeLines {
                 case VAULT -> {
                     if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
                 }
+                // What opens it: one line per kind of vault, so the five never read alike.
+                case VAULT_OPENS -> grey(t, "vault_opens." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath());
             }
         }
 

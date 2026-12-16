@@ -660,5 +660,17 @@
   "jade.endoverhaul.breathbloom.shut": "Shut",
   "jade.endoverhaul.breathbloom.spent": "Shut: eaten, opens again in a day",
   "subtitles.endoverhaul.breathbloom.open": "Breathbloom opens",
-  "config.jade.plugin_endoverhaul.breathbloom": "Breathbloom"
+  "config.jade.plugin_endoverhaul.breathbloom": "Breathbloom",
+  "block.endoverhaul.eyrie_vault": "Eyrie Vault",
+  "tooltip.endoverhaul.eyrie_vault": "Takes a Dragon Scale, once for each player, after the Eyrie's dragon is dead",
+  "info.endoverhaul.eyrie_vault": "The dragon's hoard, in obsidian and dragon-scale red. It stays sealed while the cluster's dragon lives; after that a Dragon Scale opens it, once for each player, and it gives the Eyrie's loot.",
+  "block.endoverhaul.ruin_vault": "Ruin Vault",
+  "tooltip.endoverhaul.ruin_vault": "A Threshold Ruin's vault: takes a Trial Key, once for each player",
+  "info.endoverhaul.ruin_vault": "The vault behind a Threshold Ruin's Keeper, in weathered verdigris. The Trial Key the Keeper drops opens it, once for each player; it holds the satellite's Cluster Chart.",
+  "jade.endoverhaul.vault_opens.cracked_vault": "Opens by hand, once for each player",
+  "jade.endoverhaul.vault_opens.guarded_vault": "Opens by hand once the shulkers guarding it are dead",
+  "jade.endoverhaul.vault_opens.top_vault": "Opens by hand once its tower's guards are dead",
+  "jade.endoverhaul.vault_opens.eyrie_vault": "Key: a Dragon Scale, once the dragon is dead",
+  "jade.endoverhaul.vault_opens.ruin_vault": "Key: a Trial Key, from the Threshold Keeper",
+  "config.jade.plugin_endoverhaul.vault_opens": "Vault: what opens it"
 }

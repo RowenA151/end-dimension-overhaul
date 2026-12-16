@@ -76,4 +76,41 @@ public class TopVaultGameTests {
         }
         h.succeed();
     }
+
+    /** The Eyrie and Ruin vaults are vanilla vaults in their own blocks: vanilla's block entity, key and once-per-player. */
+    @GameTest(template = "empty5", batch = "top_vault")
+    public static void theKeyedVaultsTakeTheirKeyOncePerPlayer(GameTestHelper h) {
+        var l = h.getLevel();
+        var vaults = new net.minecraft.world.level.block.Block[] {ModEnchanting.EYRIE_VAULT.get(), ModEnchanting.RUIN_VAULT.get()};
+        var keys = new net.minecraft.world.item.Item[] {io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get(),
+                io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get()};
+        for (int i = 0; i < 2; i++) {
+            BlockPos at = new BlockPos(1 + 2 * i, 1, 2);
+            h.setBlock(at, vaults[i].defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.STATE,
+                    net.minecraft.world.level.block.entity.vault.VaultState.ACTIVE));
+            var abs = h.absolutePos(at);
+            if (!(l.getBlockEntity(abs) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault)) {
+                h.fail(vaults[i] + " has no vault block entity");
+                return;
+            }
+            vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT,
+                    4.0, 4.5, new net.minecraft.world.item.ItemStack(keys[i]), java.util.Optional.empty()));
+            var p = h.makeMockServerPlayerInLevel();
+            p.setGameMode(GameType.SURVIVAL);
+            p.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5, 0, 0);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var hit = new BlockHitResult(abs.getCenter(), Direction.NORTH, abs, false);
+            // The wrong key does nothing.
+            p.setItemInHand(hand, new net.minecraft.world.item.ItemStack(keys[1 - i], 2));
+            l.getBlockState(abs).useItemOn(p.getItemInHand(hand), l, p, hand, hit);
+            h.assertTrue(p.getItemInHand(hand).getCount() == 2, vaults[i] + " took the other vault's key");
+            p.setItemInHand(hand, new net.minecraft.world.item.ItemStack(keys[i], 2));
+            l.getBlockState(abs).useItemOn(p.getItemInHand(hand), l, p, hand, hit);
+            h.assertTrue(p.getItemInHand(hand).getCount() == 1, vaults[i] + " did not take its key");
+            h.assertTrue(((io.github.rowena151.endoverhaul.mixin.VaultServerDataInvoker) vault.getServerData()).endoverhaul$rewardedPlayers().contains(p.getUUID()),
+                    vaults[i] + " did not count the player as rewarded");
+            h.assertTrue(l.getBlockState(abs).is(vaults[i]), vaults[i] + " turned into another block");
+        }
+        h.succeed();
+    }
 }

@@ -4,13 +4,11 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.item.RiftItems;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.item.VoidTearsBottleItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -70,49 +68,5 @@ public final class ModItems {
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         COMPONENTS.register(bus);
-        // Stabilised Chorus Fruit comes from its own plant (registry/ModChorus); ordinary chorus stays ordinary.
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-                e.accept(VOID_TEARS_BOTTLE.get());
-                e.accept(TRIAL_KEY.get());
-                e.accept(RIFT_GATE.get());
-                e.accept(TUNING_FORK.get());
-                e.accept(DRAGON_SCALE.get());
-                e.accept(WING_MEMBRANE.get());
-                e.accept(DRAGONWING_ELYTRA.get());
-                e.accept(AMETHYST_SPYGLASS.get());
-                e.accept(DRAGON_HEART.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(STABILISED_CHORUS_FRUIT.get());
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                e.accept(DRACONIC_COMPASS.get());
-                e.accept(DRIFTING_ENDER_EYE.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-                e.accept(CRUMBLED_PURPUR.get());
-                e.accept(CRUMBLED_PURPUR_STAIRS.get());
-                e.accept(CRUMBLED_PURPUR_SLAB.get());
-                e.accept(CRUMBLED_PURPUR_PILLAR.get());
-                e.accept(FRAGMENT_RUBBLE.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
-                e.accept(ModEnchanting.GUARDED_VAULT_ITEM.get());
-                e.accept(ModEnchanting.TOP_VAULT_ITEM.get());
-                e.accept(ModEnchanting.VOID_ALTAR_ITEM.get());
-                e.accept(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY_ITEM.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS)
-                e.getParameters().holders().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
-                        .ifPresent(tag -> tag.forEach(h -> {
-                            ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
-                            s.set(ModEnchanting.VOID_ENCHANTMENT.get(), h);
-                            e.accept(s);
-                        }));
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(XP_ALTAR.get());
-                e.accept(CHAIN_POST.get());
-            }
-        });
     }
 }

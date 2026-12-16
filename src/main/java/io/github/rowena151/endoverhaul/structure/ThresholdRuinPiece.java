@@ -153,7 +153,7 @@ public class ThresholdRuinPiece extends BuildPiece {
         set(12, 2, 35, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.NORTH));
         BlockPos v = at(11, 1, 35);
         if (inClip(11, 1, 35)) {
-            level().setBlock(v, Blocks.VAULT.defaultBlockState().setValue(VaultBlock.FACING, Direction.NORTH), 2);
+            level().setBlock(v, io.github.rowena151.endoverhaul.registry.ModEnchanting.RUIN_VAULT.get().defaultBlockState().setValue(VaultBlock.FACING, Direction.NORTH), 2);
             if (level().getBlockEntity(v) instanceof VaultBlockEntity vault)
                 vault.setConfig(new VaultConfig(VAULT_LOOT, 4.0, 4.5, new ItemStack(ModItems.TRIAL_KEY.get()), Optional.empty()));
         }

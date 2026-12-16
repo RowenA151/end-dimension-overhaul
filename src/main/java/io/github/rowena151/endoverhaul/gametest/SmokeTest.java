@@ -186,7 +186,7 @@ public final class SmokeTest {
             require(frames == 8, frames + " of 8 frame blocks");
             BlockPos vault = new BlockPos(s.x(), y, s.z() - 7);
             ow.getChunk(vault.getX() >> 4, vault.getZ() >> 4, ChunkStatus.FULL, true);
-            require(ow.getBlockState(vault).is(net.minecraft.world.level.block.Blocks.VAULT), "no vault at " + vault + ": " + ow.getBlockState(vault));
+            require(ow.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.RUIN_VAULT.get()), "no Ruin Vault at " + vault + ": " + ow.getBlockState(vault));
             var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT)
                     .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, vault.getCenter())
@@ -2474,7 +2474,7 @@ public final class SmokeTest {
             for (int dx = -3; dx <= 3; dx++)
                 for (int dz = -3; dz <= 3; dz++) {
                     BlockPos q = new BlockPos(p[0] + dx, y, p[1] + dz);
-                    if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.VAULT)) return q;
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get())) return q;
                 }
         return null;
     }

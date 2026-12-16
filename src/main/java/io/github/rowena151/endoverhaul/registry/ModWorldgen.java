@@ -74,13 +74,5 @@ public final class ModWorldgen {
         FEATURES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(VOID_TENDRIL_ITEM.get());
-                e.accept(TENDRIL_MAT_ITEM.get());
-            } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.FOOD_AND_DRINKS) {
-                e.accept(TENDRIL_PODS.get());
-            }
-        });
     }
 }
