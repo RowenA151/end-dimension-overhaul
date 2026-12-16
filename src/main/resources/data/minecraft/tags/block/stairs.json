@@ -1,10 +1,14 @@
 {
+  "replace": false,
   "values": [
     "endoverhaul:crumbled_purpur_stairs",
     "endoverhaul:cobbled_void_slate_stairs",
     "endoverhaul:polished_void_slate_stairs",
     "endoverhaul:void_slate_brick_stairs",
     "endoverhaul:void_slate_tile_stairs",
-    "endoverhaul:scorched_end_stone_brick_stairs"
+    "endoverhaul:scorched_end_stone_brick_stairs",
+    "endoverhaul:chorus_litter_brick_stairs",
+    "endoverhaul:stable_chorus_litter_brick_stairs",
+    "endoverhaul:unstable_chorus_litter_brick_stairs"
   ]
 }

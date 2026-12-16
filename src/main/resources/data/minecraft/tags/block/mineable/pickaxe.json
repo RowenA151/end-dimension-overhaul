@@ -44,6 +44,18 @@
     "endoverhaul:scorched_end_stone",
     "endoverhaul:scorched_end_stone_bricks",
     "endoverhaul:crusted_end_stone",
-    "endoverhaul:lift_pad"
+    "endoverhaul:lift_pad",
+    "endoverhaul:chorus_litter_bricks",
+    "endoverhaul:chorus_litter_brick_stairs",
+    "endoverhaul:chorus_litter_brick_slab",
+    "endoverhaul:chorus_litter_brick_wall",
+    "endoverhaul:stable_chorus_litter_bricks",
+    "endoverhaul:stable_chorus_litter_brick_stairs",
+    "endoverhaul:stable_chorus_litter_brick_slab",
+    "endoverhaul:stable_chorus_litter_brick_wall",
+    "endoverhaul:unstable_chorus_litter_bricks",
+    "endoverhaul:unstable_chorus_litter_brick_stairs",
+    "endoverhaul:unstable_chorus_litter_brick_slab",
+    "endoverhaul:unstable_chorus_litter_brick_wall"
   ]
 }

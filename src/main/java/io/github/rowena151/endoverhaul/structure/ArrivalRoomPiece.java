@@ -117,9 +117,15 @@ public class ArrivalRoomPiece extends BuildPiece {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Satellite s = l.nearestSatellite(origin.getX() / (double) e, origin.getZ() / (double) e);
-        set(RiftLattice.SAT_DX, 0, RiftLattice.SAT_DZ, BRICKS);
-        latticeHalf(RiftLattice.SAT_DX, 1, RiftLattice.SAT_DZ, s, 0);
-        fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, RiftLattice.SAT_DZ,
+        shrineHalf(RiftLattice.SAT_DX, RiftLattice.SAT_DZ, s, 0);
+    }
+
+    /** The shrine at (dx, dz) on the room's floor, the chained half floating over its centre with its chain column. */
+    private void shrineHalf(int dx, int dz, Satellite s, int side) {
+        RiftShrine.build(this::set, dx, 0, dz, seed ^ ((long) s.index() * 31 + side));
+        int gy = RiftShrine.GATE_DY;
+        latticeHalf(dx, gy, dz, s, side);
+        fill(dx, gy + 1, dz, dx, gy + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz,
                 Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
     }
 
@@ -131,12 +137,10 @@ public class ArrivalRoomPiece extends BuildPiece {
         for (Satellite s : c.satellites()) {
             int[] xz = RiftLattice.eyrieHalf(c, s, e);
             int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
-            // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
-            fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
-            fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
-            fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
-            latticeHalf(dx, 1, dz, s, 1);
-            fill(dx, 2, dz, dx, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+            // A small shrine on an End Stone plinth, the half floating in it like a crystal (T8).
+            int r = RiftShrine.R;
+            fill(dx - r, -3, dz - r, dx + r, -1, dz + r, Blocks.END_STONE.defaultBlockState());
+            shrineHalf(dx, dz, s, 1);
         }
     }
 }

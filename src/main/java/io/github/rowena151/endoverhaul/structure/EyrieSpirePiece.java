@@ -26,7 +26,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public class EyrieSpirePiece extends BuildPiece {
     public static final ResourceKey<LootTable> CHEST_LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("chests/eyrie_spire"));
-    /** The Eyrie's chained Rift Gate halves (relative x, z): the Spire builds round them. */
+    /** The Eyrie's chained Rift Gate halves in their shrines (relative x, z): the Spire builds round them. */
     private final int[] halves;
 
     public EyrieSpirePiece(BlockPos origin, long seed, int[] halves) {
@@ -51,7 +51,7 @@ public class EyrieSpirePiece extends BuildPiece {
 
     private boolean nearHalf(int x, int z) {
         for (int i = 0; i + 1 < halves.length; i += 2)
-            if (Math.abs(x - halves[i]) <= 1 && Math.abs(z - halves[i + 1]) <= 1) return true;
+            if (Math.abs(x - halves[i]) <= RiftShrine.R && Math.abs(z - halves[i + 1]) <= RiftShrine.R) return true;
         return false;
     }
 
@@ -77,7 +77,7 @@ public class EyrieSpirePiece extends BuildPiece {
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             rel.set(BlockPos.getX(e.getKey()), BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
             int x = rel.getX(), y = rel.getY(), z = rel.getZ();
-            if (!inClip(x, y, z) || y <= 8 && nearHalf(x, z)) continue;
+            if (!inClip(x, y, z) || y <= RiftShrine.CLEAR + 2 && nearHalf(x, z)) continue;
             BlockState s = e.getValue();
             BlockPos at = at(x, y, z);
             if (s.hasBlockEntity()) level.getChunk(at).removeBlockEntity(at);

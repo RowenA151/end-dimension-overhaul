@@ -11,6 +11,10 @@
         {
           "condition": "neoforge:loot_table_id",
           "loot_table_id": "endoverhaul:blocks/stabilised_chorus_plant"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "endoverhaul:blocks/unstable_chorus_plant"
         }
       ]
     }

@@ -47,7 +47,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         int placed = soil(level, l, x0, z0);
         double lush = GroveLushness.living(l, x0 + 8, z0 + 8);
         if (lush <= 0) return placed > 0;
-        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), sprout = ModBloom.GROVE_SPROUT.get().defaultBlockState();
+        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++)
@@ -76,7 +76,9 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 g = new BlockPos(x, y - 1, z);
                 if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             } else level.setBlock(g, moss, 2);
-            level.setBlock(g.above(), sprout, 2);
+            // Mostly plain sprouts; unstable toward the edge, now and then a stable one (the trees' mix).
+            level.setBlock(g.above(), io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.typeAt(l, x + 0.5, z + 0.5, r.nextDouble())
+                    .sprout().defaultBlockState(), 2);
             placed++;
         }
         return placed > 0;

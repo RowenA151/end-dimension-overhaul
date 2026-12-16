@@ -67,10 +67,12 @@ public final class ModBloom {
                     .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMossLight())));
     public static final DeferredItem<BlockItem> BREATH_MOSS_ITEM = ITEMS.register("breath_moss",
             () -> new TooltipBlockItem(BREATH_MOSS.get(), new Item.Properties()));
-    public static final DeferredBlock<io.github.rowena151.endoverhaul.bloom.GroveFloorBlock> GROVE_SPROUT = BLOCKS.register("grove_sprout",
-            () -> new io.github.rowena151.endoverhaul.bloom.GroveFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).noCollission()
+    /** The plain Grove Sprout (T7: each chorus type has its own; see ModChorus). */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.chorus.GroveSproutBlock> GROVE_SPROUT = BLOCKS.register("grove_sprout",
+            () -> new io.github.rowena151.endoverhaul.chorus.GroveSproutBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).noCollission()
                     .instabreak().noOcclusion().replaceable().sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY),
-                    net.minecraft.world.level.block.Block.box(3, 0, 3, 13, 10, 13), BREATHBLOOM_SOIL));
+                    net.minecraft.world.level.block.Block.box(3, 0, 3, 13, 10, 13), BREATHBLOOM_SOIL,
+                    () -> io.github.rowena151.endoverhaul.chorus.ChorusType.PLAIN));
     public static final DeferredItem<BlockItem> GROVE_SPROUT_ITEM = ITEMS.register("grove_sprout",
             () -> new TooltipBlockItem(GROVE_SPROUT.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> GROVE_COVER_FEATURE =

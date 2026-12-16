@@ -288,18 +288,24 @@ public final class SpireBlueprint {
         b.put(pillar(), PX, PY + 5, PZ);
         b.put(rod(Direction.UP), PX, PY + 6, PZ);
         b.put(rod(Direction.UP), PX, PY + 7, PZ);
-        // Chorus Pith roots under the pod. TODO(T7): Pith Joints and Driftvines once T7 is on main; chorus pith and
-        // chorus plants stand in for them here.
+        // Chorus Pith roots under the pod, Pith Joints where they branch, Driftvines hanging off their ends (T7 blocks).
+        BlockState joint = io.github.rowena151.endoverhaul.registry.ModChorus.PITH_JOINT.get().defaultBlockState();
         for (int y = PY - 4; y >= PY - 9; y--) b.put(pith(Direction.Axis.Y), PX, y, PZ);
+        b.put(joint, PX, PY - 4, PZ);
+        b.put(joint, PX, PY - 6, PZ);
         b.put(pith(Direction.Axis.X), PX + 1, PY - 6, PZ);
-        b.put(pith(Direction.Axis.X), PX + 2, PY - 6, PZ);
+        b.put(joint, PX + 2, PY - 6, PZ);
         b.put(pith(Direction.Axis.Y), PX + 2, PY - 7, PZ);
         b.put(pith(Direction.Axis.Z), PX, PY - 7, PZ - 1);
-        b.put(pith(Direction.Axis.Y), PX, PY - 8, PZ - 2);
-        for (int[] c : new int[][] {{PX + 2, PY - 8, PZ}, {PX, PY - 9, PZ - 2}, {PX, PY - 10, PZ}}) {
-            b.put(chorus(Direction.UP, Direction.DOWN), c[0], c[1], c[2]);
-            b.put(chorus(Direction.UP, Direction.DOWN), c[0], c[1] - 1, c[2]);
-            b.put(flower(), c[0], c[1] - 2, c[2]);
+        b.put(joint, PX, PY - 8, PZ - 2);
+        BlockState vine = io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE_PLANT.get().defaultBlockState();
+        BlockState tip = io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE.get().defaultBlockState();
+        int[][] ends = {{PX + 2, PY - 8, PZ}, {PX, PY - 9, PZ - 2}, {PX, PY - 10, PZ}};
+        for (int i = 0; i < ends.length; i++) {
+            int[] c = ends[i];
+            int len = 2 + i;
+            for (int d = 0; d < len; d++) b.put(vine, c[0], c[1] - d, c[2]);
+            b.put(tip.setValue(io.github.rowena151.endoverhaul.chorus.Driftvine.BERRIES, i == 1), c[0], c[1] - len, c[2]);
         }
         for (int[] c : new int[][] {{PX + 1, PZ + 1}, {PX - 1, PZ - 2}, {PX + 2, PZ - 1}}) {
             b.put(chorus(Direction.UP, Direction.DOWN), c[0], PY - 3, c[1]);
