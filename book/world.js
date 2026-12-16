@@ -277,17 +277,20 @@ function legJ(parent, x, y, z, up, low, col, w=.16){
   return [t,k];
 }
 function vaulterModel(){
-  // 2026-12-15 redesign: three Enderman legs, a chorus-husk body, no head, an end-rod crest that lights with the charge
-  const g = new TH.Group(), K='#120a1c', H='#8a5f96', H2='#75507f', body = new TH.Group(); g.add(body);
-  bx(body,0,.55,0,.8,1.1,.8,H); bx(body,0,1.3,0,.6,.5,.6,H2); bx(body,0,-.15,0,.6,.35,.6,H2); bx(body,0,-.42,0,.34,.2,.34,H2);
-  bx(body,0,.55,0,.84,.06,.84,'#5c3d66'); bx(body,0,1.05,0,.64,.05,.64,'#5c3d66');
-  const crest = [];
-  for (let i=0;i<5;i++){ bx(body,0,1.68+i*.24,0,.13,.22,.13,'#3a3340'); const l = bx(body,0,1.68+i*.24,0,.15,.22,.15,'#f5f0ff',{glow:1}); l.visible = false; crest.push(l); }
-  const legs = [];
-  for (let i=0;i<3;i++){ const y = new TH.Group(); y.rotation.y = i*Math.PI*2/3; y.position.y = .1; body.add(y); const hip = new TH.Group(); hip.position.set(0,0,.38); y.add(hip); legs.push(legJ(hip,0,0,0,1.5,1.7,K,.14)); }
-  const pose = (f, sw=0) => { body.position.y = 2.75 - f*1.9; legs.forEach(([t,k],i) => { t.rotation.x = -(.45 + f) + Math.sin(sw + i*2.1)*.06*(1-f); k.rotation.x = .75 + f*1.9; }); const lit = Math.round(f*5.4); crest.forEach((c,i) => c.visible = i < lit); };
+  // 2026-12-16: the Looper (Rowen: "Maybe F"). A chorus inchworm that arches and snaps straight; spine nubs are the charge meter
+  const g = new TH.Group(), n = 11, A='#6f4f7a', B='#8a5f96', segs = [], nubs = [];
+  for (let i=0;i<n;i++){ const sg = new TH.Group(), w = .62 + .22*Math.sin(Math.PI*i/(n-1)); g.add(sg);
+    bx(sg,0,0,0,w,w*.9,.6,i%2?A:B); bx(sg,0,w*.45+.03,0,w*.7,.06,.5,'#5c3d66');
+    if (i<2 || i>n-3) for (const sx of [-1,1]) bx(sg,sx*w*.36,-w*.45-.1,0,.24,.26,.24,'#241733');
+    if (i===n-1){ bx(sg,0,0,.33,.5,.5,.1,'#4a3352'); bx(sg,0,0,.39,.3,.06,.02,'#c58cff',{glow:1}); }
+    if (i===5) bx(sg,0,w*.45+.1,0,w*.8,.1,.6,'#b98db9');
+    if (i%2===0){ bx(sg,0,w*.45+.14,0,.13,.16,.13,'#3a3340'); const l = bx(sg,0,w*.45+.14,0,.15,.17,.15,'#f5f0ff',{glow:1}); l.visible = false; nubs.push(l); }
+    segs.push(sg); }
+  const pose = f => { const a = .2 + f*.8, P = []; for (let i=0;i<n;i++){ const t = i/(n-1); P.push([(t-.5)*4.8*(1-a*.6), .45 + a*1.75*Math.pow(Math.sin(Math.PI*t),.8)]); }
+    segs.forEach((sg,i) => { const p = P[Math.min(n-1,i+1)], q = P[Math.max(0,i-1)]; sg.position.set(0,P[i][1],P[i][0]); sg.rotation.x = -Math.atan2(p[1]-q[1], p[0]-q[0]); });
+    const lit = Math.round(f*nubs.length*1.1); nubs.forEach((l,i) => l.visible = i < lit); };
   g.userData.pose = pose;
-  g.userData.anim = t => { const f = Math.pow(Math.max(0, Math.sin(t*.7)), 3)*.95; pose(f, t*1.2); };
+  g.userData.anim = t => pose(Math.pow(Math.max(0, Math.sin(t*.7)), 2)*.95);
   pose(0);
   return g;
 }
