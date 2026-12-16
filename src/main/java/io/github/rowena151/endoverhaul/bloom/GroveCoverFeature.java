@@ -74,7 +74,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 // Already moss? A sprout may still stand on it.
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 g = new BlockPos(x, y - 1, z);
-                if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir()) continue;
+                if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             } else level.setBlock(g, moss, 2);
             // Mostly plain sprouts; unstable toward the edge, now and then a stable one (the trees' mix).
             level.setBlock(g.above(), io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.typeAt(l, x + 0.5, z + 0.5, r.nextDouble())
@@ -86,6 +86,8 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The top ground block of column (x, z) if it is open moss-able ground (End Stone or a Grove soil, air above), else null. */
     private static BlockPos ground(WorldGenLevel level, int x, int z) {
+        // The nest and the Spire keep their own ground (T13).
+        if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) return null;
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
         if (y <= level.getMinBuildHeight() + 1) return null;
         BlockPos p = new BlockPos(x, y - 1, z);

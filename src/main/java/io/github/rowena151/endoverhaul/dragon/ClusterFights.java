@@ -299,7 +299,7 @@ public final class ClusterFights {
         BlockPos pedestal = EyrieRewards.pedestal(floor);
         if (!end.getBlockState(pedestal).is(ModDomain.DRAGON_HEART.get())) return false;
         List<DragonArena.Pillar> pillars = DragonArena.pillars(server.overworld().getSeed(), c.cell(), EndOverhaulConfig.pillarCount(),
-                EndOverhaulConfig.pillarRing());
+                EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
         List<EndCrystal> placed = new ArrayList<>();
         List<BlockPos> tops = new ArrayList<>();
         int crowned = 0;

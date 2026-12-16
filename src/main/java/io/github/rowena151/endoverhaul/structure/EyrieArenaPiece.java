@@ -62,7 +62,7 @@ public class EyrieArenaPiece extends BuildPiece {
     }
 
     private List<DragonArena.Pillar> pillars() {
-        return DragonArena.pillars(seed, cell, bases.length, EndOverhaulConfig.pillarRing());
+        return DragonArena.pillars(seed, cell, bases.length, EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
     }
 
     @Override
@@ -83,7 +83,12 @@ public class EyrieArenaPiece extends BuildPiece {
             }
         fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
         scorchRings();
-        vault();
+        // T13: the nest. The vault room under the dais is gone (the Eyrie Vault is in the Spire's vault pod).
+        nestGround();
+        roostStair();
+        cradles();
+        shards();
+        scalePiles();
 
         List<DragonArena.Pillar> pillars = pillars();
         for (int i = 0; i < pillars.size(); i++) {
@@ -149,7 +154,7 @@ public class EyrieArenaPiece extends BuildPiece {
             for (int z = -foot; z <= foot; z++) {
                 double d = Math.sqrt(x * x + z * z);
                 int wobble = (int) (Math.floorMod(net.minecraft.util.Mth.getSeed(x, (int) cell.key(), z) ^ seed, 5L)) - 2;
-                int top = d <= HILL_TOP ? 0 : (int) Math.round(-(d - HILL_TOP) * 0.95) + (d > HILL_TOP + 2 ? wobble : 0);
+                int top = terraceTop(d + (d > HILL_TOP + 2 ? wobble * 0.4 : 0));
                 if (top < -rise - 1 || d > foot) continue;
                 if (!inClip(x, top, z)) continue;
                 int bottom = Integer.MIN_VALUE;
@@ -162,38 +167,9 @@ public class EyrieArenaPiece extends BuildPiece {
                 }
                 if (bottom == Integer.MIN_VALUE || bottom > top) continue;
                 fill(x, bottom, z, x, top - 1, z, stone);
-                if (d > 6) set(x, top, z, stone);
+                // The Roost's terraces: treads of Scorched End Stone, risers of End Stone (T13).
+                if (d > 6) set(x, top, z, d > HILL_TOP ? scorched() : stone);
             }
-    }
-
-    /**
-     * The Eyrie Vault: the dragon sits on its hoard. A chamber under the dais, reached by a ladder shaft from its south
-     * rim, with a vault keyed to a Dragon Scale. It stays sealed while the cluster's dragon lives.
-     */
-    private void vault() {
-        BlockState stone = Blocks.END_STONE.defaultBlockState(), bricks = Blocks.END_STONE_BRICKS.defaultBlockState();
-        fill(-4, -8, -4, 4, -1, 7, stone);
-        fill(-3, -7, -3, 3, -7, 5, bricks);
-        fill(-3, -6, -3, 3, -4, 5, AIR);
-        fill(-3, -3, -3, 3, -3, 5, bricks);
-        // The shaft: a ladder against its south wall from the dais rim down to the chamber.
-        fill(0, -6, 6, 0, 0, 6, AIR);
-        fill(0, -6, 7, 0, 0, 7, bricks);
-        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH);
-        fill(0, -6, 6, 0, 0, 6, ladder);
-        set(-2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
-        set(2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
-        fill(-1, -6, -3, 1, -5, -3, Blocks.PURPUR_PILLAR.defaultBlockState());
-        set(0, -6, -2, Blocks.OBSIDIAN.defaultBlockState());
-        if (inClip(0, -5, -2)) {
-            BlockPos v = at(0, -5, -2);
-            level().setBlock(v, io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get().defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.SOUTH), 2);
-            if (level().getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) {
-                vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
-                        4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),
-                        java.util.Optional.empty()));
-            }
-        }
     }
 
     private void cage(DragonArena.Pillar p) {
@@ -208,5 +184,164 @@ public class EyrieArenaPiece extends BuildPiece {
                         set(p.dx() + x, p.height() + y, p.dz() + z, bars);
                     }
                 }
+    }
+
+    private static BlockState scorched() {
+        return io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get().defaultBlockState();
+    }
+
+    /** The hill's top at distance d from the perch: flat to HILL_TOP, then terraces stepping down {@code eyrie.terraceStep} at a time. */
+    static int terraceTop(double d) {
+        if (d <= HILL_TOP) return 0;
+        int step = Math.max(1, EndOverhaulConfig.nestTerraceStep());
+        double drop = (d - HILL_TOP) * 0.95;
+        return -step * (int) Math.ceil(drop / step);
+    }
+
+    /** The surface block of column (x, z) at or below dy, scanning down through air; null if none within reach. */
+    private BlockPos surface(int x, int dy, int z) {
+        BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
+        for (int k = 0; k < SCORCH_SCAN_DOWN + rise && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
+        return level().getBlockState(p).isAir() ? null : p.immutable();
+    }
+
+    /** Whether relative column (x, z) is the stair's lane up the hill's north face, toward the Spire. */
+    private static boolean lane(int x, int z) {
+        return Math.abs(x) <= 1 && z < -6;
+    }
+
+    /**
+     * The nest's ground (T13): within {@code eyrie.nestClearRadius} of the perch, open End Stone and Grove soil turns to
+     * a patchwork of Scorched End Stone, Worn End Stone and Chorus Loam; the scorched rings stay. Trees, chorus and grove
+     * flora are kept out by EyrieGen, so nothing grows over it.
+     */
+    private void nestGround() {
+        int radius = EndOverhaulConfig.nestClearRadius();
+        BlockState worn = io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState();
+        BlockState loam = io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get().defaultBlockState();
+        for (int x = -radius; x <= radius; x++)
+            for (int z = -radius; z <= radius; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d <= 6 || d > radius || !inClip(x, 0, z) || lane(x, z)) continue;
+                BlockPos p = surface(x, SCORCH_SCAN_UP, z);
+                if (p == null || !level().getBlockState(p.above()).isAir()) continue;
+                BlockState s = level().getBlockState(p);
+                if (!s.is(Blocks.END_STONE) && !s.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
+                double n = io.github.rowena151.endoverhaul.ground.GroundMath.noise(seed, x + origin.getX(), z + origin.getZ(), 5);
+                double edge = d / Math.max(1, radius);
+                level().setBlock(p, n < 0.45 - edge * 0.2 ? scorched() : n < 0.72 ? worn : loam, 2);
+            }
+    }
+
+    /** A stair of Scorched End Stone Bricks up the hill's north face, from the Spire's side to the dais. */
+    private void roostStair() {
+        if (rise <= 0) return;
+        BlockState bricks = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE_BRICKS.get().defaultBlockState();
+        BlockState stair = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE_BRICK_STAIRS.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH);
+        int foot = Math.min(HILL_TOP + rise + 2, EndOverhaulConfig.perchOffset() - 14);
+        for (int z = -7; z >= -foot; z--) {
+            int y = Math.min(0, (int) Math.round(-(-z - HILL_TOP) * 0.95));
+            if (-z <= HILL_TOP) y = 0;
+            int below = Math.min(0, (int) Math.round(-(-z - 1 - HILL_TOP) * 0.95));
+            if (-z - 1 <= HILL_TOP) below = 0;
+            for (int x = -1; x <= 1; x++) {
+                if (!inClip(x, y, z)) continue;
+                BlockPos g = surface(x, y - 1, z);
+                if (g == null) continue;
+                int from = g.getY() - origin.getY();
+                if (from < y - 1) fill(x, from + 1, z, x, y - 1, z, bricks);
+                set(x, y, z, below > y ? stair : bricks);
+                fill(x, y + 1, z, x, y + 4, z, AIR);
+                if (Math.abs(x) == 1 && z % 4 == 0) {
+                    set(x * 2, y, z, bricks);
+                    set(x * 2, y + 1, z, Blocks.END_ROD.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** Angle (radians, 0 = +x toward +z) of the i-th of n nest pieces, kept off the stair's lane to the north. */
+    private double angle(int i, int n, int salt) {
+        double lane = -Math.PI / 2, a = lane + Math.toRadians(30) + (Math.PI * 2 - Math.toRadians(60)) * (i + rand(salt + i)) / Math.max(1, n);
+        return a;
+    }
+
+    /**
+     * Crystal cradle alcoves (T13): niches cut into the first terrace's riser, each holding an amethyst cluster on a
+     * purpur cradle between two End Rods. No End Crystal: a crystal here would heal the dragon.
+     */
+    private void cradles() {
+        int n = EndOverhaulConfig.nestCradleAlcoves();
+        if (rise <= 0) return;
+        int floor = terraceTop(HILL_TOP + 1.5);
+        for (int i = 0; i < n; i++) {
+            double a = angle(i, n, 4100), ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux;
+            for (int depth = -1; depth <= 2; depth++)
+                for (int w = -1; w <= 1; w++) {
+                    int x = (int) Math.round(ux * (HILL_TOP + 1 - depth) + vx * w), z = (int) Math.round(uz * (HILL_TOP + 1 - depth) + vz * w);
+                    if (depth == 2) { // the back wall
+                        fill(x, floor + 1, z, x, floor + 2, z, Blocks.CRYING_OBSIDIAN.defaultBlockState());
+                        continue;
+                    }
+                    set(x, floor, z, Blocks.OBSIDIAN.defaultBlockState());
+                    fill(x, floor + 1, z, x, floor + 2, z, AIR);
+                    set(x, floor + 3, z, Blocks.PURPUR_BLOCK.defaultBlockState());
+                }
+            int cx = (int) Math.round(ux * HILL_TOP), cz = (int) Math.round(uz * HILL_TOP);
+            set(cx, floor + 1, cz, Blocks.PURPUR_SLAB.defaultBlockState());
+            set(cx, floor + 2, cz, Blocks.AMETHYST_CLUSTER.defaultBlockState());
+            for (int w : new int[] {-1, 1}) {
+                int x = (int) Math.round(ux * HILL_TOP + vx * w), z = (int) Math.round(uz * HILL_TOP + vz * w);
+                set(x, floor + 1, z, Blocks.END_ROD.defaultBlockState());
+            }
+        }
+    }
+
+    /** Fallen pillar shards (T13): short lengths of obsidian pillar lying on the ground round the hill, banded with crying obsidian. */
+    private void shards() {
+        int n = EndOverhaulConfig.nestPillarShards();
+        for (int i = 0; i < n; i++) {
+            double a = angle(i, n, 5200);
+            double r = HILL_TOP + rise + 2 + rand(5300 + i) * 6;
+            double dir = rand(5400 + i) * Math.PI * 2;
+            int len = 4 + (int) (rand(5500 + i) * 4);
+            for (int k = 0; k < len; k++) {
+                int x = (int) Math.round(Math.cos(a) * r + Math.cos(dir) * k), z = (int) Math.round(Math.sin(a) * r + Math.sin(dir) * k);
+                if (!inClip(x, 0, z) || lane(x, z)) continue;
+                BlockPos g = surface(x, SCORCH_SCAN_UP, z);
+                if (g == null) continue;
+                int y = g.getY() - origin.getY();
+                BlockState block = k == len / 2 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
+                set(x, y, z, block); // half sunk
+                set(x, y + 1, z, block);
+                int px = (int) Math.round(-Math.sin(dir)), pz = (int) Math.round(Math.cos(dir));
+                set(x + px, y + 1, z + pz, block);
+                set(x - px, y + 1, z - pz, block);
+                if (k % 3 != 1) set(x, y + 2, z, block);
+            }
+        }
+    }
+
+    /** Shed-scale piles on Worn End Stone (T13): where the dragon rests and sheds. */
+    private void scalePiles() {
+        int n = EndOverhaulConfig.nestScalePiles();
+        BlockState worn = io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState();
+        for (int i = 0; i < n; i++) {
+            double a = angle(i, n, 6100), r = 7.5 + rand(6200 + i) * (HILL_TOP + 8);
+            int cx = (int) Math.round(Math.cos(a) * r), cz = (int) Math.round(Math.sin(a) * r);
+            for (int x = cx - 2; x <= cx + 2; x++)
+                for (int z = cz - 2; z <= cz + 2; z++) {
+                    int dx = x - cx, dz = z - cz;
+                    if (dx * dx + dz * dz > 4 + rand(6300 + i * 31 + dx * 7 + dz) * 2 || !inClip(x, 0, z) || lane(x, z)) continue;
+                    BlockPos g = surface(x, SCORCH_SCAN_UP, z);
+                    if (g == null || !level().getBlockState(g.above()).isAir()) continue;
+                    int y = g.getY() - origin.getY();
+                    set(x, y, z, worn);
+                    int layers = dx * dx + dz * dz <= 1 ? 2 + (int) (rand(6400 + i) * 2) : 1;
+                    set(x, y + 1, z, io.github.rowena151.endoverhaul.registry.ModDragon.SCALE_PILE.get().defaultBlockState()
+                            .setValue(io.github.rowena151.endoverhaul.dragon.ScalePileBlock.LAYERS, layers));
+                }
+        }
     }
 }

@@ -177,7 +177,8 @@ public final class EndInfo {
             "unstable_chorus_litter_brick_wall",
             "pith_joint",
             "driftberries",
-            "lift_pad"
+            "lift_pad",
+            "scale_pile"
     };
 
     /** Every item id with a page (for tests). */

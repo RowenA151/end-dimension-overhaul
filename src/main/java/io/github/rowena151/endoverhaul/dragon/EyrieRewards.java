@@ -45,6 +45,13 @@ public final class EyrieRewards {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EyrieRewards::sealedVault);
+        // The dragon's body breaks what it flies through (vanilla checkWalls); never the Eyrie Spire, which stands
+        // under its circle beside the perch.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent e) -> {
+            if (e.getEntity() instanceof ClusterDragon && e.getEntity().level() instanceof ServerLevel level
+                    && io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), e.getPos().getX(), e.getPos().getZ()))
+                e.setCanceled(true);
+        });
         // The kill's XP is paid on the perch by drop(), first kill or not; vanilla's death-animation XP would add 500 more.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent e) -> {
             if (e.getEntity() instanceof ClusterDragon) e.setDroppedExperience(0);
@@ -128,10 +135,13 @@ public final class EyrieRewards {
         if (end.dimension() != Level.END || !isVault(end.getBlockState(pos))) return false;
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
-        // The arena belongs to the cluster whose center is perchOffset north of its perch.
-        Cluster c = l.nearestCluster(pos.getX() / (double) e, (pos.getZ() - EndOverhaulConfig.perchOffset()) / (double) e);
+        // The vault belongs to the nearest cluster: it sits in the Eyrie Spire's pod (T13), or under the perch in worlds
+        // made before the Spire.
+        Cluster c = l.nearestCluster(pos.getX() / (double) e, pos.getZ() / (double) e);
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())) return false;
+        int[] spire = EyrieLayout.spire(c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.spireOffset());
+        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())
+                && !DragonArena.inRoost(pos.getX(), pos.getZ(), spire[0], spire[1], EyrieLayout.SPIRE_REACH)) return false;
         return DomainRegistry.get(end.getServer()).touch(c.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
     }
 

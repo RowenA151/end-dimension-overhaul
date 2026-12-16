@@ -861,5 +861,9 @@
   "info.endoverhaul.breath_gel_block": "Nine Breath Gel set into a glowing jelly (light 10). Landing on it never hurts, and it bounces you back up more softly than slime; sneak to land without a bounce. Crafts back into nine gel.",
   "info.endoverhaul.grazer_flank": "Raw meat dropped by Breath Grazers (cooked if they die burning). Cook it in a furnace, smoker or on a campfire, like mutton.",
   "info.endoverhaul.cooked_grazer_flank": "A Breath Grazer's flank, cooked: as filling as cooked mutton.",
-  "info.endoverhaul.wyrm_scale": "An iridescent scale dropped by Wyrms and shed by well-fed ones. One crafts into Phantom Membrane, an Awkward Potion steeped with one makes Slow Falling, four craft into leather, and it feeds Domain Coral like a membrane."
+  "info.endoverhaul.wyrm_scale": "An iridescent scale dropped by Wyrms and shed by well-fed ones. One crafts into Phantom Membrane, an Awkward Potion steeped with one makes Slow Falling, four craft into leather, and it feeds Domain Coral like a membrane.",
+  "info.endoverhaul.driftberries": "Pale berries of the Driftvine that hangs from pith trees' branches and joints. Pick them from a ripe segment by hand. Eaten, they restore 3 hunger and give about 6 seconds of Slow Falling; set under a branch, a joint or any solid underside they plant a new Driftvine, which grows downward and can be climbed. Shears on Driftvine give string.",
+  "block.endoverhaul.scale_pile": "Scale Pile",
+  "tooltip.endoverhaul.scale_pile": "Shed dragon scales from the nest; only Silk Touch takes them, and they give no Dragon Scales.",
+  "info.endoverhaul.scale_pile": "Scale Piles lie on Worn End Stone round a dragon's nest, where it rests and sheds. They are decoration: only Silk Touch takes one, and they give no Dragon Scales (those come from the dragon itself). Stack up to three layers by placing more on one."
 }

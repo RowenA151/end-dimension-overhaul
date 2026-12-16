@@ -43,7 +43,7 @@ public class ChorusLitterFeature extends Feature<NoneFeatureConfiguration> {
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 p.set(x, y, z);
                 if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
-                if (r.nextDouble() >= chance) continue;
+                if (r.nextDouble() >= chance || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
                 ChorusType type = nearChorus(level, p, q);
                 if (type == null) continue;
                 level.setBlock(p, type.litter().defaultBlockState(), 2);

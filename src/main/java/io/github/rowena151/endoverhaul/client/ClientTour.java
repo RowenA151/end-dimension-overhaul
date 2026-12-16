@@ -320,6 +320,23 @@ public final class ClientTour {
                 end + "tp @s " + (perch[0] - 45.5) + " " + 120 + " " + (perch[1] - 45.5) + " -45 30", wake), 400));
         STOPS.add(new Stop("dragon-near", List.of(wake, face), 60));
         STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
+        // T13: the Eyrie Spire, from across the Eyrie, its forecourt, the break and lift, the vault pod, and from the perch.
+        int[] sp = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(ex, ez, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+        endLevel.getChunk(sp[0] >> 4, (sp[1] - 11) >> 4, ChunkStatus.FULL, true);
+        int spy = endLevel.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp[0], sp[1] - 11);
+        String spireSetup = "gamemode spectator @s";
+        STOPS.add(new Stop("spire-far", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
+                end + "tp @s " + (sp[0] - 44.5) + " " + (spy + 22) + " " + (sp[1] - 30.5) + " facing " + sp[0] + " " + (spy + 20) + " " + sp[1]), 300));
+        STOPS.add(new Stop("spire-court", List.of(spireSetup,
+                end + "tp @s " + (sp[0] + 6.5) + " " + (spy + 3) + " " + (sp[1] - 24.5) + " facing " + sp[0] + " " + (spy + 8) + " " + (sp[1] - 4)), 160));
+        STOPS.add(new Stop("spire-break", List.of(spireSetup,
+                end + "tp @s " + (sp[0] + 14.5) + " " + (spy + 17) + " " + (sp[1] - 10.5) + " facing " + sp[0] + " " + (spy + 18) + " " + sp[1]), 160));
+        STOPS.add(new Stop("spire-lift", List.of(spireSetup,
+                end + "tp @s " + (sp[0] + 1.5) + " " + (spy + 11) + " " + (sp[1] + 0.5) + " 0 -80"), 120));
+        STOPS.add(new Stop("spire-pod", List.of(spireSetup,
+                end + "tp @s " + (sp[0] - 24.5) + " " + (spy + 26) + " " + (sp[1] - 8.5) + " facing " + (sp[0] - 10) + " " + (spy + 20) + " " + (sp[1] + 3)), 160));
+        STOPS.add(new Stop("spire-from-perch", List.of(spireSetup,
+                end + "tp @s " + (perch[0] + 0.5) + " " + (spy + 30) + " " + (perch[1] + 24.5) + " facing " + sp[0] + " " + (spy + 18) + " " + sp[1]), 160));
         // Visibility in a fight without night vision: the dragon and a breath cloud from 60 blocks out.
         STOPS.add(new Stop("dragon-fog", List.of(wake, "effect clear @s minecraft:night_vision",
                 "execute in minecraft:the_end at @e[type=endoverhaul:cluster_dragon,limit=1] run summon minecraft:area_effect_cloud ~ ~-4 ~"

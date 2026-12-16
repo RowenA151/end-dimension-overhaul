@@ -7,21 +7,29 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Where the Eyrie's own portal stands: the 3x3 End frame, always lit, where the cluster's stronghold portal arrives and
- * the way home from the Eyrie (the dragon makes no portal of its own). Today it sits in the Eyrie arrival room; the
- * Eyrie Spire (T13) moves it into its forecourt: change {@link #corner} and call {@link #build} from there, and travel
- * follows (it finds the frame through {@link #corner}).
+ * the way home from the Eyrie (the dragon makes no portal of its own). It stands in the Eyrie Spire's forecourt
+ * ({@link SpireBlueprint#PORTAL_DX}); with the Spire turned off it falls back to the old arrival room. Travel finds the
+ * frame through {@link #corner}.
  */
 public final class EyriePortal {
     private EyriePortal() {}
 
     /** The opening is vanilla's size. */
     public static final int SIZE = 3;
-    /** The opening's north-west corner, relative to the Eyrie point (the arrival room's centre): east of where you stand. */
+    /** Without the Spire: the opening's north-west corner relative to the Eyrie point (the arrival room's centre). */
     public static final int CORNER_DX = 2, CORNER_DZ = -1;
+
+    /** The opening's north-west corner relative to the Eyrie point: in the Spire's forecourt, or the old room's. */
+    public static int[] offset() {
+        if (!io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) return new int[] {CORNER_DX, CORNER_DZ};
+        int[] s = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+        return new int[] {s[0] + SpireBlueprint.PORTAL_DX, s[1] + SpireBlueprint.PORTAL_DZ};
+    }
 
     /** End (x, z) of the opening's north-west corner for cluster {@code c}. */
     public static int[] corner(Cluster c, int endScale) {
-        return new int[] {c.centerX() * endScale + CORNER_DX, c.centerZ() * endScale + CORNER_DZ};
+        int[] o = offset();
+        return new int[] {c.centerX() * endScale + o[0], c.centerZ() * endScale + o[1]};
     }
 
     /** A block setter in some piece's own coordinates (a structure piece's {@code set}). */

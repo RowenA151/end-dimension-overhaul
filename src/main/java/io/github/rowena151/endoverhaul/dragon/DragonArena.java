@@ -23,14 +23,28 @@ public final class DragonArena {
 
     /** The cluster's pillars, fixed per world seed and cell. Heights run 22 to 22 + 3 × (count − 1), shuffled. */
     public static List<Pillar> pillars(long seed, CellPos cell, int count, int ring) {
+        return pillars(seed, cell, count, ring, 0.0);
+    }
+
+    /**
+     * The pillars, leaving an arc of {@code gapDegrees} open toward the Eyrie centre (north of the perch, -z), where the
+     * Eyrie Spire stands and its broken bridge points at the perch. With no gap the ring starts at a random angle.
+     */
+    public static List<Pillar> pillars(long seed, CellPos cell, int count, int ring, double gapDegrees) {
         Random r = new Random(seed ^ (cell.key() * 0x9E3779B97F4A7C15L) ^ 0x5DEECE66DL);
         List<Integer> heights = new ArrayList<>();
         for (int i = 0; i < count; i++) heights.add(22 + 3 * i);
         java.util.Collections.shuffle(heights, r);
+        double gap = Math.toRadians(Math.max(0.0, Math.min(180.0, gapDegrees)));
         double start = r.nextDouble() * Math.PI * 2;
+        double span = Math.PI * 2;
+        if (gap > 0) {
+            span = Math.PI * 2 - gap;
+            start = -Math.PI / 2 + gap / 2; // -z is angle -pi/2 (cos -> x, sin -> z)
+        }
         List<Pillar> out = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            double a = start + Math.PI * 2 * i / count;
+            double a = gap > 0 ? start + span * (i + 0.5) / count : start + span * i / count;
             int h = heights.get(i);
             int radius = 2 + (h - 22) / 9; // taller pillars are thicker, like vanilla's
             out.add(new Pillar((int) Math.round(Math.cos(a) * ring), (int) Math.round(Math.sin(a) * ring), radius, h, h <= 25));

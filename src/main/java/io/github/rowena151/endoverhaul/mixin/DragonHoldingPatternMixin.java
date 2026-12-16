@@ -64,4 +64,10 @@ public abstract class DragonHoldingPatternMixin extends AbstractDragonPhaseInsta
         if (!(dragon instanceof ClusterDragon c)) return vanilla;
         return Math.floorMod(c.findClosestNode() + (clockwise ? 1 : -1), 12);
     }
+
+    /** A calm cluster dragon (at rest, unprovoked) sees no player to strafe: it only circles, and lands now and then. */
+    @ModifyVariable(method = "findNewTarget", at = @At("STORE"))
+    private net.minecraft.world.entity.player.Player endoverhaul$calm(net.minecraft.world.entity.player.Player player) {
+        return dragon instanceof ClusterDragon c && c.calm() ? null : player;
+    }
 }

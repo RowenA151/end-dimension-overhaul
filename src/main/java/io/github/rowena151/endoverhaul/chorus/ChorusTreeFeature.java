@@ -45,7 +45,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         if (!c.inDomain(x, z)) return false;
         double d = c.distance(x, z) / Math.max(1, c.domainRadius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 17)
-                < ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
+                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
     }
 
     /** The two pith-tree shapes every chorus type grows (Rowen: "two variants per type"). */
@@ -88,6 +88,9 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos base = new BlockPos(x, y, z);
+            // Not in the nest or under the Spire (T13); the crown reaches 7 out, so keep that far off too.
+            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x + 7, z) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x - 7, z)
+                    || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z + 7) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z - 7)) continue;
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;
             ChorusType type = typeAt(l, x + 0.5, z + 0.5, r.nextDouble());
             Shape shape = r.nextDouble() < EndOverhaulConfig.treeForkShare() ? Shape.FORK : Shape.GREAT;

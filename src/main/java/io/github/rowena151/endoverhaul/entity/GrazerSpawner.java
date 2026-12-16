@@ -47,7 +47,9 @@ public final class GrazerSpawner {
         // since its resummon, so it starts sparse.
         long now = level.getGameTime();
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
-        int cap = cap(age);
+        // The Enhanced Grove (T13) holds a few more.
+        int cap = (int) Math.round(cap(age) * io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), p.getX(), p.getZ(),
+                EndOverhaulConfig.enhancedGrazerFactor()));
         int range = EndOverhaulConfig.grazerRange();
         int near = level.getEntitiesOfClass(BreathGrazer.class, new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range)).size();
         if (near >= cap) return out;

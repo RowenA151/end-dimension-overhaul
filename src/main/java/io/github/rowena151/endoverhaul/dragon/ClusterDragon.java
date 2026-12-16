@@ -478,17 +478,78 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
     }
 
-    /** Anything a player does to it wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
+    /** Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) provoke();
         return super.hurt(part, source, amount);
     }
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) provoke();
         super.onCrystalDestroyed(crystal, pos, source);
+    }
+
+    /** Server: game time until which it stays provoked (a player hit it, broke a crystal, or stood on its perch). */
+    private long provokedUntil;
+    /** Server: when a calm dragon next gets up off its perch, or comes down from its flight (0 = not yet set). */
+    private long calmTurnAt;
+
+    /**
+     * The dragon at rest (T13, {@code eyrie.dragonAtRest}): unprovoked, it keeps to its nest. A player nearby no longer
+     * wakes it into the fight; only an attack does (a hit, a crystal broken, a step onto its perch), and it stays
+     * provoked for {@code eyrie.calmAfterTicks} after the last one.
+     */
+    public boolean calm() {
+        return !level().isClientSide && EndOverhaulConfig.dragonAtRest() && level().getGameTime() >= provokedUntil;
+    }
+
+    /** Provokes it: it wakes (roaring) and fights until it has been left alone for {@code eyrie.calmAfterTicks}. */
+    public void provoke() {
+        if (level().isClientSide) return;
+        provokedUntil = level().getGameTime() + EndOverhaulConfig.dragonCalmAfter();
+        calmTurnAt = 0;
+        wake();
+    }
+
+    /**
+     * A calm dragon sits on its perch for {@code eyrie.sitMin..MaxTicks}, gets up quietly and flies its circle for
+     * {@code eyrie.flightMin..MaxTicks} (a patrol, if one is due, comes first), then lands and sits again.
+     */
+    private void calmCycle(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager phases,
+            net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> phase) {
+        long now = level().getGameTime();
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            entityData.set(RESTING, true);
+            calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonSitMin(), EndOverhaulConfig.dragonSitMax(), getRandom().nextDouble());
+            if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+        } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
+            if (calmTurnAt == 0)
+                calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonFlightMin(), EndOverhaulConfig.dragonFlightMax(), getRandom().nextDouble());
+            else if (now >= calmTurnAt && !isPatrolling() && plannedPatrol.isEmpty()) {
+                calmTurnAt = 0;
+                phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
+            }
+        }
+    }
+
+    /** A calm dragon resting on its perch gets up for its flight once its sit is over: no roar, no fight. */
+    private boolean calmGetUp(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager phases) {
+        long now = level().getGameTime();
+        if (calmTurnAt == 0)
+            calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonSitMin(), EndOverhaulConfig.dragonSitMax(), getRandom().nextDouble());
+        if (now < calmTurnAt) return false;
+        entityData.set(RESTING, false);
+        aloneTicks = 0;
+        calmTurnAt = 0;
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF);
+        return true;
+    }
+
+    /** Tests: brings a calm dragon's next get-up (or landing) due now. */
+    public void calmTurnDueNow() {
+        calmTurnAt = Math.max(1, level().getGameTime());
     }
 
     /** Client: whether it was resting last tick. */
@@ -507,6 +568,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 p -> p.isAlive() && !p.isSpectator()).isEmpty();
         aloneTicks = near ? 0 : aloneTicks + 20;
         perchWatched = near;
+        int t = EndOverhaulConfig.dragonTrespassRadius();
+        if (t > 0 && !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(t, 8, t),
+                p -> p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild && p.distanceToSqr(o.getX() + 0.5, p.getY(), o.getZ() + 0.5) <= (double) t * t).isEmpty())
+            provoke();
+        // A calm dragon (at rest, unprovoked) is not stirred by players near; only an attack is.
+        boolean calm = calm();
+        if (calm) near = false;
         var phases = getPhaseManager();
         var phase = phases.getCurrentPhase().getPhase();
         if (waking > 0) {
@@ -518,8 +586,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
         if (entityData.get(RESTING)) {
             if (near || phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) wake();
+            else if (calm && calmGetUp(phases)) return;
             else if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan)
                 scan.endoverhaul$setScanningTime(0); // keeps vanilla's scan from taking off
+            return;
+        }
+        if (calm) {
+            calmCycle(phases, phase);
             return;
         }
         if (near || aloneTicks < EndOverhaulConfig.dragonRestAfter()) return;
@@ -947,6 +1020,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
+        long provoked = provokedUntil - level().getGameTime();
+        if (provoked > 0) tag.putLong("ProvokedFor", provoked);
         if (windupLeft > 0 && windupTarget != null) {
             tag.putInt("WindupLeft", windupLeft);
             tag.putDouble("WindupFloor", windupFloor);
@@ -963,6 +1038,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
+        if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);
             aloneTicks = EndOverhaulConfig.dragonRestAfter();

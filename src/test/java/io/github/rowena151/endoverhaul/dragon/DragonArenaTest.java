@@ -41,4 +41,22 @@ class DragonArenaTest {
             assertTrue(d > a.radius() + b.radius() + 2, "pillars " + i + " touch: " + d);
         }
     }
+
+    @Test
+    void aGapLeavesTheNorthOpenAndPillarsStillApart() {
+        for (long seed = 0; seed < 50; seed++) {
+            List<DragonArena.Pillar> ps = DragonArena.pillars(seed, new CellPos(1, 2), 10, 38, 80);
+            assertEquals(10, ps.size());
+            for (DragonArena.Pillar p : ps) {
+                double a = Math.toDegrees(Math.atan2(p.dz(), p.dx()));
+                double fromNorth = Math.abs(((a + 90 + 540) % 360) - 180);
+                assertTrue(fromNorth >= 40 - 2, "pillar in the gap at " + a + " degrees");
+                assertTrue(Math.abs(Math.hypot(p.dx(), p.dz()) - 38) <= 1);
+            }
+            for (int i = 0; i + 1 < ps.size(); i++) {
+                DragonArena.Pillar a = ps.get(i), b = ps.get(i + 1);
+                assertTrue(Math.hypot(a.dx() - b.dx(), a.dz() - b.dz()) > a.radius() + b.radius() + 2);
+            }
+        }
+    }
 }

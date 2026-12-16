@@ -169,6 +169,12 @@ public final class WyrmNests extends SavedData {
      * area under its cap, and the {@code layChance} roll succeeds ({@code sure} skips the roll, for tests). Returns the
      * egg's place, or null.
      */
+    /** The area cap on recent nests here: a few more in the Enhanced Grove (T13). */
+    static int areaCap(ServerLevel level, BlockPos at) {
+        boolean enhanced = io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), at.getX(), at.getZ(), 2.0) > 1.0;
+        return EndOverhaulConfig.wyrmEggAreaCap() + (enhanced ? EndOverhaulConfig.enhancedWyrmNests() : 0);
+    }
+
     @Nullable
     public static BlockPos tryLay(ServerLevel level, Wyrm w, boolean sure) {
         if (!adult(w) || EndOverhaulConfig.wyrmEggAreaCap() <= 0) return null;
@@ -183,7 +189,7 @@ public final class WyrmNests extends SavedData {
         // areaRadius of any such crown: if those alone fill the area's cap, no tree it could find would take an egg.
         int r = EndOverhaulConfig.wyrmEggTreeRange(), d = EndOverhaulConfig.wyrmEggTreeDepth();
         long inner = EndOverhaulConfig.wyrmEggAreaRadius() - (long) Math.ceil(Math.sqrt(2.0 * r * r + (double) d * d));
-        if (inner >= 0 && nests.recentNear(at, inner, now) >= EndOverhaulConfig.wyrmEggAreaCap()) return null;
+        if (inner >= 0 && nests.recentNear(at, inner, now) >= areaCap(level, at)) return null;
         // A Wyrm that found no tree a moment ago, near here, doesn't look again yet.
         int half = Math.max(1, r / 2);
         if (w.noTreeFrom != null && now < w.noTreeUntil && w.noTreeFrom.distSqr(at) <= (double) half * half) return null;
@@ -197,7 +203,7 @@ public final class WyrmNests extends SavedData {
         if (!oldLivingDomain(level, top)) return null;
         if (level.getEntitiesOfClass(Wyrm.class, new AABB(top).inflate(pair), o -> adult(o) && o.distanceToSqr(Vec3.atCenterOf(top)) <= (double) pair * pair).size() < 2)
             return null;
-        if (!nests.ready(top, now) || nests.recentNear(top, now) >= EndOverhaulConfig.wyrmEggAreaCap()) return null;
+        if (!nests.ready(top, now) || nests.recentNear(top, now) >= areaCap(level, top)) return null;
         if (!sure && level.random.nextDouble() >= EndOverhaulConfig.wyrmEggChance()) return null;
         BlockPos spot = nestSpot(level, top);
         if (spot == null) return null;
