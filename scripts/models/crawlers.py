@@ -244,7 +244,7 @@ sp.box((0, 5, 11.2), (2, 1.2, 1.4), seg)
 for i, (z, yaw) in enumerate(((-3.6, -40), (-1.2, -5), (1.2, 32))):
     for s in (1, -1):
         nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip])
+        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip], yaw_sign=-1)
 LEGS = [f'leg_{side}_{i}' for i in (1, 2, 3) for side in ('left', 'right')]
 
 
