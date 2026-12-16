@@ -9,7 +9,8 @@ stretches the body and flops the dome (its lid, hinged at the back) so the dome 
 are separate little cubes on the root, so they can be planted exactly: in stance a foot slides back at the body's speed
 (it stays put in the world), in swing it lifts and reaches forward. It walks in a quick trot (diagonal pairs) and runs
 in a bound (front pair, then back pair) with the body stretching on the reach and bunching on the gather.
-Directions in the JSON: +X pitches a bone nose-down (the dome lid opens on -X), the front is -z, left feet are geo +x.
+Directions in the JSON: +X pitches a bone nose-down (the dome lid opens on -X), the front is -z, left feet are geo +x
+(a position keyframe's +x moves a bone toward geo +x: GeckoLib negates both).
 """
 import math
 
@@ -74,7 +75,7 @@ clips["idle_look"] = fresh(L, {
 L = 7.0
 e = env(L, 0.2, 0.2)
 shiv = lambda t: e(t) * sn(0.11, t) * (0.6 + 0.4 * sn(1.75, t))
-pf = {f: {"position": add(lambda t, side=side, fb=fb: [0.4 * side * e(t), 0, 0.5 * fb * -e(t)])} for f, (side, fb) in FEET.items()}
+pf = {f: {"position": add(lambda t, side=side, fb=fb: [-0.4 * side * e(t), 0, 0.5 * fb * -e(t)])} for f, (side, fb) in FEET.items()}
 clips["idle_curl"] = fresh(L, {
     "body": {"scale": mul(lambda t: [1 + 0.1 * e(t), 1 - 0.16 * e(t) + 0.015 * shiv(t), 1 + 0.06 * e(t)]),
              "position": add(lambda t: [0, -0.4 * e(t), 0]), "rotation": add(lambda t: [0, 0, 1.2 * shiv(t)])},
@@ -102,7 +103,7 @@ clips["cling"] = fresh(L, {
              "position": add(lambda t: [0, -0.3, 0])},
     "dome": {"rotation": add(lambda t: [6 - 14 * peek(t) + 2 * sn(L / 2, t, 1), 8 * peek(t) * sn(1.0, t), 0])},
     "tail": {"rotation": add(lambda t: [6, 10 * sn(L, t), 0])},
-    **{f: {"position": add(lambda t, side=side, fb=fb: [-0.9 * side, 0, 0.9 * fb]),
+    **{f: {"position": add(lambda t, side=side, fb=fb: [0.9 * side, 0, 0.9 * fb]),
            "rotation": add(lambda t, side=side, fb=fb: [-20 * fb, 0, 18 * side])} for f, (side, fb) in FEET.items()}}, steps=48)
 
 
@@ -168,7 +169,7 @@ mods = {
     "tail": {"rotation": add(lambda t: [-20 * air(t) + 15 * splat(t) + 6 * wob(t), 0, 0])},
 }
 for f, (side, fb) in FEET.items():
-    mods[f] = {"position": add(lambda t, side=side, fb=fb: [-0.5 * side * splat(t), 1.2 * air(t), 2.0 * air(t) + 0.6 * fb * splat(t)]),
+    mods[f] = {"position": add(lambda t, side=side, fb=fb: [0.5 * side * splat(t), 1.2 * air(t), 2.0 * air(t) + 0.6 * fb * splat(t)]),
                "rotation": add(lambda t: [40 * air(t), 0, 0])}
 clips["leap"] = fresh(L, mods, loop=False, steps=66)
 
@@ -201,7 +202,7 @@ mods = {
     "tail": {"rotation": add(lambda t: [0, 25 * wr(t), 0])},
 }
 for f, (side, fb) in FEET.items():
-    mods[f] = {"position": add(lambda t, side=side: [0.6 * side * (1 - pop(t)), 0, 0])}
+    mods[f] = {"position": add(lambda t, side=side: [-0.6 * side * (1 - pop(t)), 0, 0])}
 clips["emerge"] = fresh(L, mods, loop=False, steps=64)
 
 # Hurt: a squashing flinch away from the blow, lid clamped, and a wobble back up.
@@ -227,7 +228,7 @@ mods = {
     "tail": {"rotation": add(lambda t: [10 * melt(t), 20 * sh(t), 0])},
 }
 for f, (side, fb) in FEET.items():
-    mods[f] = {"position": add(lambda t, side=side, fb=fb: [-1.0 * side * melt(t), 0, 0.8 * fb * melt(t)]),
+    mods[f] = {"position": add(lambda t, side=side, fb=fb: [1.0 * side * melt(t), 0, 0.8 * fb * melt(t)]),
                "rotation": add(lambda t, side=side, fb=fb: [-25 * fb * melt(t), 0, 30 * side * melt(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=64)
 
