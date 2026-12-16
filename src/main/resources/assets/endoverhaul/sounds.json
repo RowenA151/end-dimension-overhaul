@@ -984,5 +984,49 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.entity.vaulter.charge"
+  },
+  "entity.puffwisp.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.puffwisp.ambient"
+  },
+  "entity.puffwisp.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_out",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.puffwisp.hurt"
+  },
+  "entity.puffwisp.pop": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.9
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.puffwisp.pop"
+  },
+  "entity.puffwisp.pulse": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.puffwisp.pulse"
   }
 }

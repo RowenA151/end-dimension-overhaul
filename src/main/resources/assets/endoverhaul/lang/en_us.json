@@ -934,5 +934,16 @@
   "info.endoverhaul.enchantment.starsight": "A rare Void enchantment for helmets and spyglasses, found only in End vaults. Worn, it reads the Overworld sky's lights by eye: those near your look are named under their figures, and holding your look on one gives its name and how far away it is, and counts as a scan. On a spyglass, it reads faster and gives the distance. Bind it at any Void Altar or an anvil.",
   "info.endoverhaul.enchantment.voidbane": "A rare Void enchantment for swords and axes (I to III), found only in End vaults. Each level adds melee damage against End creatures (Endermen, Endermites, shulkers and the End's hostile kin, not dragons). It does not go with Sharpness or Smite. Bind it at any Void Altar or an anvil.",
   "info.endoverhaul.enchantment.homing": "An End enchantment for tools, swords, axes and tridents, found only in End City vaults. Drops from blocks you break and mobs you kill go straight into your inventory. Bind it at any Void Altar or an anvil.",
-  "info.endoverhaul.enchantment.pinning": "An End enchantment for swords, axes, bows, crossbows and tridents (I to III), found in End City vaults and on Domain City altar runes. A hit stops the target teleporting for a moment. Bind it at any Void Altar or an anvil."
+  "info.endoverhaul.enchantment.pinning": "An End enchantment for swords, axes, bows, crossbows and tridents (I to III), found in End City vaults and on Domain City altar runes. A hit stops the target teleporting for a moment. Bind it at any Void Altar or an anvil.",
+  "entity.endoverhaul.puffwisp": "Puffwisp",
+  "item.endoverhaul.puffwisp_spawn_egg": "Puffwisp Spawn Egg",
+  "tooltip.endoverhaul.puffwisp_spawn_egg": "A drifting gas sac; near it, you fall lightly",
+  "subtitles.endoverhaul.entity.puffwisp.ambient": "Puffwisp sighs",
+  "subtitles.endoverhaul.entity.puffwisp.hurt": "Puffwisp puffs",
+  "subtitles.endoverhaul.entity.puffwisp.pop": "Puffwisp pops",
+  "subtitles.endoverhaul.entity.puffwisp.pulse": "Puffwisp pulses",
+  "jade.endoverhaul.puffwisp.wild": "Lowers gravity round it",
+  "jade.endoverhaul.puffwisp.tethered": "On a lead: its holder falls slowly",
+  "config.jade.plugin_endoverhaul.puffwisp": "Puffwisp",
+  "info.endoverhaul.puffwisp_spawn_egg": "The Puffwisp is a translucent gas sac that drifts slowly, rarely, through the skies of the Wastes and the Crystal Shelf and over the edges of the Chorus Grove. Anything near it gets Floating (lower gravity, no fall damage), and now and then it pulses, lifting small creatures under it a little. Put it on a Lead or Tether Lead and it bobs above you, and you fall slowly while you hold it. It breeds and is fed on Breath Gel, and pops into a little Breath Gel when it dies."
 }

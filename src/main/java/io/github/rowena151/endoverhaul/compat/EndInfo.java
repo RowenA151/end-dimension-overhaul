@@ -67,6 +67,7 @@ public final class EndInfo {
             "cracked_shulker_shell",
             "end_brewer_spawn_egg",
             "ingestor_spawn_egg",
+            "puffwisp_spawn_egg",
             "chain_post",
             "tear_frog_spawn_egg",
             "tear_cube_spawn_egg",

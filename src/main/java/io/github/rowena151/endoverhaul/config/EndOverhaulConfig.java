@@ -229,6 +229,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
+    private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
+            PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
+    private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
     private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
@@ -658,6 +661,25 @@ public final class EndOverhaulConfig {
         VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
         VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
         VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
+        b.pop();
+        b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
+        PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
+        PW_AURA_TICKS = b.comment("Ticks of Floating each refresh gives (refreshed every 10 ticks while in range).").defineInRange("auraTicks", 40, 11, 1200);
+        PW_AURA_AMP = b.comment("Floating amplifier near a Puffwisp (0 = Floating I, -45% gravity).").defineInRange("auraAmplifier", 0, 0, 4);
+        PW_LEASH_AMP = b.comment("Floating amplifier for whoever holds a Puffwisp's lead (1 = Floating II, a slow fall).").defineInRange("leashAmplifier", 1, 0, 4);
+        PW_PULSE = b.comment("Ticks between the pulses that lift small creatures under it.").defineInRange("pulseTicks", 100, 10, 12000);
+        PW_LIFT = b.comment("Upward push a pulse gives each small creature in range (blocks/tick).").defineInRange("liftSpeed", 0.3, 0.0, 2.0);
+        PW_LIFT_WIDTH = b.comment("Widest creature (blocks) a pulse lifts: chickens, rabbits, Endermites, cats; not pigs or players.").defineInRange("liftMaxWidth", 0.8, 0.0, 4.0);
+        PW_SPEED = b.comment("Flying speed attribute (it drifts slowly).").defineInRange("flyingSpeed", 0.05, 0.01, 1.0);
+        PW_CRUISE_MIN = b.comment("Lowest height above the ground under it a Puffwisp drifts at.").defineInRange("cruiseMin", 6, 1, 64);
+        PW_CRUISE_MAX = b.comment("Highest height above the ground under it a Puffwisp drifts at.").defineInRange("cruiseMax", 18, 1, 128);
+        PW_ROAM = b.comment("Blocks a Puffwisp wanders from where it is with each drift.").defineInRange("roam", 12, 1, 64);
+        PW_BREED_CAP = b.comment("No breeding with this many Puffwisps within 48 blocks.").defineInRange("breedCap", 8, 2, 64);
+        PW_INTERVAL = b.comment("Ticks between natural spawn tries near each player in the End (0 turns them off).").defineInRange("spawnInterval", 600, 0, 72000);
+        PW_CHANCE = b.comment("Chance each try spawns one (they are rare).").defineInRange("spawnChance", 0.2, 0.0, 1.0);
+        PW_CAP = b.comment("Most Puffwisps within spawnRange of a player before no more spawn.").defineInRange("spawnCap", 3, 0, 64);
+        PW_RANGE = b.comment("Blocks round a player spawns land in (and the cap counts).").defineInRange("spawnRange", 48, 16, 128);
+        PW_EDGE = b.comment("A Grove spot counts as its edge when a point this many blocks away in some direction is not Grove.").defineInRange("groveEdge", 24, 4, 128);
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
@@ -1610,6 +1632,23 @@ public final class EndOverhaulConfig {
     public static double overchargeDecayingShare() { return safeD(OC_DECAYING, 0.5); }
     public static int permanentCap() { return safe(OC_PERMANENT_CAP, 2); }
     public static int pinningTicksPerLevel() { return safe(PIN_TICKS, 40); }
+    public static double puffwispAuraRadius() { return safeD(PW_AURA_RADIUS, 4.0); }
+    public static int puffwispAuraTicks() { return safe(PW_AURA_TICKS, 40); }
+    public static int puffwispAuraAmplifier() { return safe(PW_AURA_AMP, 0); }
+    public static int puffwispLeashAmplifier() { return safe(PW_LEASH_AMP, 1); }
+    public static int puffwispPulseTicks() { return safe(PW_PULSE, 100); }
+    public static double puffwispLiftSpeed() { return safeD(PW_LIFT, 0.3); }
+    public static double puffwispLiftMaxWidth() { return safeD(PW_LIFT_WIDTH, 0.8); }
+    public static double puffwispFlyingSpeed() { return safeD(PW_SPEED, 0.05); }
+    public static int puffwispCruiseMin() { return safe(PW_CRUISE_MIN, 6); }
+    public static int puffwispCruiseMax() { return safe(PW_CRUISE_MAX, 18); }
+    public static int puffwispRoam() { return safe(PW_ROAM, 12); }
+    public static int puffwispBreedCap() { return safe(PW_BREED_CAP, 8); }
+    public static int puffwispSpawnInterval() { return safe(PW_INTERVAL, 600); }
+    public static double puffwispSpawnChance() { return safeD(PW_CHANCE, 0.2); }
+    public static int puffwispSpawnCap() { return safe(PW_CAP, 3); }
+    public static int puffwispSpawnRange() { return safe(PW_RANGE, 48); }
+    public static int puffwispGroveEdge() { return safe(PW_EDGE, 24); }
     public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
     public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
     public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
