@@ -57,27 +57,30 @@ def leg_solve(side, root, pelvis, target, pitch, guess):
             break
     th_x, th_z, sh_x = best[0]
     m = par @ RIG.local("thigh_" + side, (th_x, 0, th_z)) @ RIG.local("shin_" + side, (sh_x, 0, 0))
-    pts = [np.array([-gx, 0.0, -TOE, 1.0]), np.array([-gx, 0.0, HEEL, 1.0]),
-           np.array([-gx - 3.5, 0.0, 0.0, 1.0]), np.array([-gx + 3.5, 0.0, 0.0, 1.0])]
+    # The foot: Z undoes the thigh's sideways tilt; X is found by a bounded 1-D search for the sole's pitch (a 2-D
+    # Newton on X and Z goes singular when the shin is folded past 90 degrees in a run's swing).
+    toe_pt, heel_pt = np.array([-gx, 0.0, -TOE, 1.0]), np.array([-gx, 0.0, HEEL, 1.0])
     want = (TOE + HEEL) * math.sin(math.radians(pitch))
+    fz = -th_z
 
-    def res(f):
-        mf = m @ RIG.local("foot_" + side, (f[0], 0, f[1]))
-        y = [(mf @ p)[1] for p in pts]
-        return np.array([(y[0] - y[1]) - want, y[2] - y[3]])
+    def res(fx):
+        mf = m @ RIG.local("foot_" + side, (fx, 0, fz))
+        return ((mf @ toe_pt)[1] - (mf @ heel_pt)[1]) - want
 
-    f = np.array([-(th_x + sh_x), -th_z])
-    for _ in range(12):
-        r = res(f)
-        if np.linalg.norm(r) < 1e-3:
-            break
-        J = np.zeros((2, 2))
-        for i in range(2):
-            d = np.zeros(2)
-            d[i] = 0.25
-            J[:, i] = (res(f + d) - r) / 0.25
-        f = f - np.linalg.solve(J + 1e-6 * np.eye(2), r)
-    return [th_x, 0.0, th_z], [sh_x, 0.0, 0.0], [f[0], 0.0, f[1]], best[0]
+    x0 = -(th_x + sh_x) - pitch
+    lo, hi = x0 - 45.0, x0 + 45.0
+    rlo, rhi = res(lo), res(hi)
+    fx = x0
+    if rlo * rhi < 0:
+        for _ in range(40):  # toe minus heel falls as X rises (a nose-down turn): bisect
+            mid = (lo + hi) / 2
+            rm = res(mid)
+            if (rm > 0) == (rlo > 0):
+                lo, rlo = mid, rm
+            else:
+                hi = mid
+        fx = (lo + hi) / 2
+    return [th_x, 0.0, th_z], [sh_x, 0.0, 0.0], [fx, 0.0, fz], best[0]
 
 
 def compose(length, fn, base=IDLE, keep=None, loop=True, rate=1.0, offset=0.0, steps=None, fps=20):
@@ -451,7 +454,7 @@ def slam(t):
     up = sst(0.05, 0.85, t) * (1 - sst(1.0, 1.1, t))
     hit = sst(1.0, 1.1, t) * (1 - sst(1.3, 1.6, t))
     bounce = settle(t, 1.1, 1.0, 2.5, 6.0) if t > 1.1 else 0.0
-    pos(p, "pelvis", 0, -1.8 + 0.8 * up - 3.6 * hit - 0.6 * bounce, 1.6 * up - 1.4 * hit)
+    pos(p, "pelvis", 0, -1.8 + 0.8 * up - 2.8 * hit - 0.5 * bounce, 1.6 * up - 1.2 * hit)
     rot(p, "pelvis", -4 * up + 10 * hit, 0, 0)
     rot(p, "waist", -10 * up + 18 * hit, 0, 0)
     rot(p, "chest", -14 * up + 22 * hit + 3 * bounce, 0, 0)
@@ -515,6 +518,17 @@ def phase_shift(t):
     return planted(p, right=STAGGER["right"], left=STAGGER["left"])
 
 
+def check_smooth(name, c, limit=50.0):
+    """Fails when a leg channel jumps more than `limit` degrees between neighbouring keyframes (an IK flip)."""
+    for bone, chans in c["bones"].items():
+        if not bone.startswith(LEG_BONES):
+            continue
+        fr = sorted((float(t), k["post"]["vector"]) for t, k in chans.get("rotation", {}).items())
+        for (t0, a), (t1, b) in zip(fr, fr[1:]):
+            if max(abs(x - y) for x, y in zip(a, b)) > limit:
+                raise SystemExit("%s: %s jumps %s -> %s between %.3f and %.3f s" % (name, bone, a, b, t0, t1))
+
+
 def main():
     clips = {
         "idle_guard": compose(IL, lambda t: guard(t), loop=True, fps=6),
@@ -533,6 +547,8 @@ def main():
     }
     for n in ("stride", "stalk", "run", "combat_stance"):
         check_loop(n, clips[n])
+    for n, c in clips.items():
+        check_smooth(n, c)
     for n, g in (("stride", STRIDE), ("stalk", STALK), ("run", RUN)):
         print("  %-7s planted at %.2f b/s" % (n, nominal(g)))
     write(M, clips)
