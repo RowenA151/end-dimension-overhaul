@@ -17,6 +17,7 @@ import org.joml.Matrix4f;
  * the model's black window (pixels 5..11 of 16). Faces against a solid block are skipped.
  */
 public class RiftGateRenderer implements BlockEntityRenderer<RiftGateBlockEntity> {
+    /** Stars sit just outside each face: over the model's window (0 px) and under a chained half's chain cross (0.25 px out). */
     private static final float A = 5 / 16F, B = 11 / 16F, OUT = 0.002F;
 
     public RiftGateRenderer(BlockEntityRendererProvider.Context ctx) {}

@@ -276,7 +276,7 @@ def rift_gate():
             textures = {"s": "endoverhaul:block/rift_gate_core_side_%d" % stage, "t": "endoverhaul:block/rift_gate_core_top_%d" % stage,
                         "particle": "endoverhaul:block/rift_gate_core_side_%d" % stage}
             if chained:
-                els.append({"from": [-0.03, -0.03, -0.03], "to": [16.03, 16.03, 16.03], "shade": True, "faces": {
+                els.append({"from": [-0.25, -0.25, -0.25], "to": [16.25, 16.25, 16.25], "shade": True, "faces": {
                     d: {"uv": [0, 0, 16, 16], "texture": "#c", "cullface": d} for d in ("north", "south", "east", "west", "up", "down")}})
                 textures["c"] = "endoverhaul:block/rift_gate_chains"
             else:
