@@ -122,38 +122,7 @@ def lith():
 # End Brewer: scripts/models/end_brewer_anims.py
 
 
-def ingestor():
-    m = "ingestor"
-    idle = base_of(m, "idle")
-    clips = {}
-    L = 8.0
-    # Look: its lips part and the mouth tips toward something, then back.
-    e = env(L, 0.2, 0.25)
-    clips["idle_look"] = over(idle, L, {
-        "mouth": {"rotation": add(lambda t: [8 * e(t), 0, 10 * math.sin(TAU * t / L) * e(t)])},
-        "lip_front": {"rotation": add(lambda t: [-14 * e(t), 0, 0])},
-        "lip_back": {"rotation": add(lambda t: [14 * e(t), 0, 0])},
-        "bud_right": {"rotation": add(lambda t: [0, 0, -12 * e(t)])},
-        "bud_left": {"rotation": add(lambda t: [0, 0, 12 * e(t)])}})
-    # Swirl: its culture churns and the swirls race.
-    e = env(L, 0.25, 0.3)
-    clips["idle_swirl"] = over(idle, L, {
-        "swirl_1": {"rotation": add(lambda t: [0, 360 * (1 - math.cos(math.pi * t / L)), 0])},
-        "swirl_2": {"rotation": add(lambda t: [0, -360 * (1 - math.cos(math.pi * t / L)), 0])},
-        "culture": {"scale": mul(lambda t: [1 + 0.12 * e(t) * sn(2.0, t)] * 3)},
-        "body": {"scale": mul(lambda t: [1 + 0.02 * e(t), 1, 1 + 0.02 * e(t)])}})
-    # Gulp: a slow swallow: the lips close, the body heaves, the arms lift.
-    e = env(L, 0.2, 0.4, start=2.0, end=6.0)
-    clips["idle_gulp"] = over(idle, L, {
-        "lip_front": {"rotation": add(lambda t: [20 * e(t), 0, 0])},
-        "lip_back": {"rotation": add(lambda t: [-20 * e(t), 0, 0])},
-        "lip_right": {"rotation": add(lambda t: [0, 0, -20 * e(t)])},
-        "lip_left": {"rotation": add(lambda t: [0, 0, 20 * e(t)])},
-        "body": {"scale": mul(lambda t: [1 - 0.03 * e(t), 1 + 0.05 * e(t), 1 - 0.03 * e(t)])},
-        "liquid": {"position": add(lambda t: [0, 1.5 * e(t), 0])},
-        "arm_right": {"rotation": add(lambda t: [0, 0, 14 * e(t)])},
-        "arm_left": {"rotation": add(lambda t: [0, 0, -14 * e(t)])}})
-    return m, clips
+# Ingestor: scripts/models/ingestor_anims.py
 
 
 # ------------------------------------------------------------------ Seam Crawler
@@ -304,7 +273,7 @@ def dragon():
 
 
 def main():
-    for gen in (shellless, lith, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (shellless, lith, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 

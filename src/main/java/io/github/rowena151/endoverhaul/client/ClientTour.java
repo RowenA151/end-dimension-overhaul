@@ -831,6 +831,43 @@ public final class ClientTour {
                         if (b.getNavigation().isDone()) b.getNavigation().moveTo(bx - 6.5, by + 1, bz - 0.5, 1.0);
                 })));
         }
+        if (only != null && only.startsWith("anim-ingestor")) {
+            // Animation pass: two Ingestors held in each idle, one-shots triggered on them, then the lumber and the
+            // cultivating state posed (named anim:<clip>).
+            int ix = ox - 190, iy = oy + 70, iz = oz + 60;
+            String iview = ow1 + "tp @s " + (ix + 0.5) + " " + (iy + 3.4) + " " + (iz - 8.5) + " 0 12";
+            String istill = "{NoAI:1b,PersistenceRequired:1b,Rotation:[%sf,0f]%s}";
+            STOPS.add(new Stop("anim-ingestor-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", iview), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-ingestor-idle-0", List.of("time set noon", "kill @e[type=endoverhaul:ingestor]",
+                    ow1 + "fill " + (ix - 12) + " " + iy + " " + (iz - 10) + " " + (ix + 12) + " " + iy + " " + (iz + 6) + " minecraft:smooth_stone",
+                    ow1 + "summon endoverhaul:ingestor " + (ix - 2.2) + " " + (iy + 1) + " " + (iz + 0.5) + " " + String.format(istill, "165", ""),
+                    ow1 + "summon endoverhaul:ingestor " + (ix + 3.2) + " " + (iy + 1) + " " + (iz + 0.5) + " " + String.format(istill, "210", ""),
+                    iview), 80, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 5; n++) {
+                int k = n;
+                for (int f = 0; f < 3; f++)
+                    STOPS.add(new Stop("anim-ingestor-idle-" + n + "-" + f, List.of(), f == 0 ? 45 : 30,
+                            () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            for (String a : List.of("feed", "give", "pour", "hurt"))
+                for (int f = 0; f < 3; f++) {
+                    int ff = f;
+                    STOPS.add(new Stop("anim-ingestor-" + a + "-" + f, List.of(), f == 0 ? 30 : 7, () -> {
+                        if (ff == 0) server.execute(() -> {
+                            for (var g : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class,
+                                    new net.minecraft.world.phys.AABB(ix - 12, iy, iz - 10, ix + 12, iy + 6, iz + 6)))
+                                g.triggerAnim("action", a);
+                        });
+                    }));
+                }
+            STOPS.add(new Stop("anim-ingestor-clear", List.of("kill @e[type=endoverhaul:ingestor]"), 80));
+            STOPS.add(new Stop("anim-ingestor-poses", List.of("kill @e[type=item]",
+                    ow1 + "summon endoverhaul:ingestor " + (ix - 2.2) + " " + (iy + 1) + " " + (iz + 0.5) + " " + String.format(istill, "90", ",CustomName:'\"anim:walk\"'"),
+                    ow1 + "summon endoverhaul:ingestor " + (ix + 3.2) + " " + (iy + 1) + " " + (iz + 0.5) + " " + String.format(istill, "180", ",CustomName:'\"anim:cultivate\"'")),
+                    40, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+            for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-ingestor-poses-" + n, List.of(), 6));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
