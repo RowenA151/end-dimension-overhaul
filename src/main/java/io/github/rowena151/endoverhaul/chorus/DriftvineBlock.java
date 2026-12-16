@@ -88,6 +88,14 @@ public class DriftvineBlock extends GrowingPlantHeadBlock {
         return super.getGrowIntoState(state, r).setValue(Driftvine.BERRIES, false);
     }
 
+    /** Bone meal lengthens the vine by one bare segment; berries still come only by ripening. */
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource r, BlockPos pos, BlockState state) {
+        super.performBonemeal(level, r, pos, state);
+        BlockState grown = level.getBlockState(pos.below());
+        if (grown.is(this) && grown.getValue(Driftvine.BERRIES)) level.setBlock(pos.below(), grown.setValue(Driftvine.BERRIES, false), Block.UPDATE_CLIENTS);
+    }
+
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(ModChorus.DRIFTBERRIES.get());

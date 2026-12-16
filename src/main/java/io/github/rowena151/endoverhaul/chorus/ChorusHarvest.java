@@ -25,7 +25,8 @@ public final class ChorusHarvest {
     private ChorusHarvest() {}
 
     public static void onRightClick(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getHand() != InteractionHand.MAIN_HAND || e.getEntity().isSecondaryUseActive()) return;
+        if (e.getHand() != InteractionHand.MAIN_HAND || e.getEntity().isSecondaryUseActive() || e.getEntity().isSpectator()) return;
+        if (!e.getEntity().mayBuild() || !e.getLevel().mayInteract(e.getEntity(), e.getPos())) return;
         if (e.getItemStack().getItem() instanceof BlockItem) return;
         Level level = e.getLevel();
         BlockPos pos = e.getPos();

@@ -58,6 +58,11 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         int age = state.getValue(AGE);
         if (age >= RIPE) return;
+        // A bud picked by hand (set back to RIPE - 1) ripens again where it stands, fed or not.
+        if (age == RIPE - 1) {
+            if (r.nextDouble() < EndOverhaulConfig.stabilisedGrowChance()) ripen(level, pos);
+            return;
+        }
         if (!fed(level, pos)) {
             // Outside stable space it is only chorus: on bare End Stone it grows as the ordinary kind; on its own stem it waits.
             if (rootsIn(level.getBlockState(pos.below())))

@@ -241,8 +241,8 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         for (int dy = 0; dy < height; dy++) {
             if (dy > height / 2 && every > 0 && (dy - height / 2) % every == 0) {
                 BlockPos next = centre.relative(lean);
-                if (!open(level.getBlockState(next.above(dy)))) break;
-                centre = next;
+                // Blocked: this step stays upright, so the trunk always reaches the fork.
+                if (open(level.getBlockState(next.above(dy)))) centre = next;
             }
             int reach = dy == 0 ? 5 : dy < height - 1 ? 2 : 0; // the top is a single block the limbs fork from
             for (int dx = -2; dx <= 2; dx++)

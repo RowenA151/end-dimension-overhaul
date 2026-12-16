@@ -27,13 +27,29 @@ public final class ChorusGrowth {
         switch (type) {
             case PLAIN -> ChorusFlowerBlock.generatePlant(level, pos, r, Math.max(1, spread));
             case STABLE -> {
-                if (!StabilisedChorusFlowerBlock.generate(level, pos.below()))
+                if (StabilisedChorusFlowerBlock.generate(level, pos.below())) untend(level, pos);
+                else
                     level.setBlock(pos, ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState()
                             .setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE), Block.UPDATE_CLIENTS);
             }
             case UNSTABLE -> unstable(level, pos, r, Math.max(1, spread));
         }
         return true;
+    }
+
+    /**
+     * A candelabra grown from a sprout or a tree is not a Crawler's work: generate marks blocks grown on a live level
+     * outside stable space as tended (plain fruit), so clear that over the shape it can have grown.
+     */
+    private static void untend(LevelAccessor level, BlockPos pos) {
+        int h = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.stabilisedTrunk() + 4;
+        for (BlockPos q : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, h, 1))) {
+            var s = level.getBlockState(q);
+            if (s.is(ModChorus.STABILISED_CHORUS_FLOWER.get()) && s.getValue(StabilisedChorusFlowerBlock.TENDED))
+                level.setBlock(q, s.setValue(StabilisedChorusFlowerBlock.TENDED, false), Block.UPDATE_CLIENTS);
+            else if (s.is(ModChorus.STABILISED_CHORUS_PLANT.get()) && s.getValue(StabilisedChorusPlantBlock.TENDED))
+                level.setBlock(q, s.setValue(StabilisedChorusPlantBlock.TENDED, false), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** Vanilla's ChorusFlowerBlock.generatePlant with Unstable Chorus blocks, the shapes set once all is placed. */

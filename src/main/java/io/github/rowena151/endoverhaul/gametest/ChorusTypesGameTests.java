@@ -78,6 +78,14 @@ public final class ChorusTypesGameTests {
         h.setBlock(bud, ModChorus.UNSTABLE_CHORUS_FLOWER.get().defaultBlockState().setValue(ChorusFlowerBlock.AGE, 5));
         h.assertTrue(ChorusHarvest.harvest(h.getLevel(), h.absolutePos(bud), h.getBlockState(bud), Direction.UP), "the unstable bud was not harvested");
         h.assertTrue(items(h, ModChorus.UNSTABLE_CHORUS_FRUIT.get()) >= EndOverhaulConfig.harvestFruitMin(), "no unstable fruit popped");
+        BlockPos stab = new BlockPos(0, 2, 0);
+        h.setBlock(stab.below(), Blocks.END_STONE);
+        h.setBlock(stab, ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState().setValue(ChorusFlowerBlock.AGE, 5));
+        h.assertTrue(ChorusHarvest.harvest(h.getLevel(), h.absolutePos(stab), h.getBlockState(stab), Direction.UP), "the stable bud was not harvested");
+        for (int i = 0; i < 200 && h.getBlockState(stab).getValue(ChorusFlowerBlock.AGE) < 5; i++)
+            h.getBlockState(stab).randomTick(h.getLevel(), h.absolutePos(stab), h.getLevel().random);
+        h.assertTrue(h.getBlockState(stab).is(ModChorus.STABILISED_CHORUS_FLOWER.get()) && h.getBlockState(stab).getValue(ChorusFlowerBlock.AGE) == 5,
+                "a picked stable bud outside a domain did not ripen again: " + h.getBlockState(stab));
         for (ChorusType t : ChorusType.values()) {
             h.assertTrue(new ItemStack(t.litter()).is(t.litterTag()), t + " litter is not in its tag");
             h.assertTrue(new ItemStack(t.litter()).is(ChorusType.ANY_LITTER), t + " litter is not chorus litter");
@@ -156,6 +164,10 @@ public final class ChorusTypesGameTests {
             BlockState s = h.getBlockState(at);
             h.assertTrue(ChorusType.of(s) == types[i], "the " + types[i] + " sprout grew " + s);
             h.assertTrue(s.canSurvive(level, h.absolutePos(at)), "the grown chorus can't stand on Breath Moss");
+            if (s.hasProperty(io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock.TENDED))
+                h.assertFalse(s.getValue(io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock.TENDED), "a sprout grew Crawler-tended chorus");
+            if (s.hasProperty(io.github.rowena151.endoverhaul.chorus.StabilisedChorusPlantBlock.TENDED))
+                h.assertFalse(s.getValue(io.github.rowena151.endoverhaul.chorus.StabilisedChorusPlantBlock.TENDED), "a sprout grew Crawler-tended chorus");
         }
         h.succeed();
     }
@@ -240,7 +252,10 @@ public final class ChorusTypesGameTests {
         BlockState s = level.getBlockState(tip);
         h.assertTrue(s.canSurvive(level, tip), "Driftvine can't hang from a Pith Joint");
         h.assertTrue(s.is(BlockTags.CLIMBABLE), "Driftvine is not climbable");
+        s = s.setValue(Driftvine.BERRIES, true);
+        level.setBlock(tip, s, 2);
         ((DriftvineBlock) s.getBlock()).performBonemeal(level, level.random, tip, s);
+        h.assertFalse(level.getBlockState(tip.below()).getValue(Driftvine.BERRIES), "bone meal grew a segment with berries");
         h.assertBlockPresent(ModChorus.DRIFTVINE_PLANT.get(), top.below());
         h.assertBlockPresent(ModChorus.DRIFTVINE.get(), top.below(2));
         BlockState body = level.getBlockState(tip).setValue(Driftvine.BERRIES, true);
