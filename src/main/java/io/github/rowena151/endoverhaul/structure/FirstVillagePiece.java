@@ -60,6 +60,8 @@ public class FirstVillagePiece extends BuildPiece {
     private final int[] camps;
     /** The first air over the ground at a gateway across each cardinal path, or {@link #NO_SITE} where one can't stand. */
     private final int[] gates;
+    /** A village saved before the houses, camps and gateway: built as it was then ({@link FirstVillageLegacy}). */
+    private final boolean legacy;
 
     public FirstVillagePiece(BlockPos center, long seed, int[] sites, int gateDir, int[] camps, int[] gates) {
         super(ModFirst.VILLAGE_PIECE.get(), center, seed,
@@ -68,6 +70,7 @@ public class FirstVillagePiece extends BuildPiece {
         this.gateDir = gateDir;
         this.camps = camps;
         this.gates = gates;
+        this.legacy = false;
     }
 
     public FirstVillagePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -76,7 +79,8 @@ public class FirstVillagePiece extends BuildPiece {
         this.sites = s.length == 4 ? s : none();
         this.gateDir = tag.contains("gate") ? tag.getInt("gate") : -1;
         int[] c = tag.getIntArray("camps"), g = tag.getIntArray("gates");
-        this.camps = c.length == 4 ? c : none(); // villages from before the camps keep their old layout
+        this.legacy = !tag.contains("camps"); // a village from before the camps keeps its old layout
+        this.camps = c.length == 4 ? c : none();
         this.gates = g.length == 4 ? g : none();
     }
 
@@ -89,8 +93,10 @@ public class FirstVillagePiece extends BuildPiece {
         super.addAdditionalSaveData(ctx, tag);
         tag.putIntArray("sites", sites);
         tag.putInt("gate", gateDir);
-        tag.putIntArray("camps", camps);
-        tag.putIntArray("gates", gates);
+        if (!legacy) {
+            tag.putIntArray("camps", camps);
+            tag.putIntArray("gates", gates);
+        }
     }
 
     public int[] sites() {
@@ -138,6 +144,10 @@ public class FirstVillagePiece extends BuildPiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         begin(level, box);
+        if (legacy) {
+            FirstVillageLegacy.build(this, level, sites, gateDir);
+            return;
+        }
         int[] roles = roles();
         int way = gatewaySide();
         // Paths first, so the court, houses and camps lay over their ends.
@@ -152,8 +162,8 @@ public class FirstVillagePiece extends BuildPiece {
         double[] stoneAngles = new double[stones];
         for (int i = 0; i < stones; i++) {
             double a = (i + rand(10 + i) * 0.6) * Math.PI * 2 / stones;
-            int r = 6 + (int) (rand(20 + i) * 2);
-            for (int tries = 0; tries < 6 && inLane((int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)); tries++) a += 0.21;
+            int r = 7 + (int) (rand(20 + i) * 2);
+            for (int tries = 0; tries < 30 && inLane((int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)); tries++) a += 0.07;
             stoneAngles[i] = a;
             int sx = (int) Math.round(Math.cos(a) * r), sz = (int) Math.round(Math.sin(a) * r);
             if (!inLane(sx, sz)) stone(sx, sz, i);
@@ -192,9 +202,15 @@ public class FirstVillagePiece extends BuildPiece {
         // Sometimes an End Respawn Anchor, uncharged, at the way in: between the first two stones.
         if (rand(500) < EndOverhaulConfig.anchorVillageChance()) {
             double a = (stoneAngles[0] + stoneAngles[Math.min(1, stones - 1)]) / 2;
-            int ax = (int) Math.round(Math.cos(a) * 6), az = (int) Math.round(Math.sin(a) * 6);
+            int ax = (int) Math.round(Math.cos(a) * 7), az = (int) Math.round(Math.sin(a) * 7);
+            for (int tries = 0; tries < 30 && inLane(ax, az); tries++) {
+                a += 0.07;
+                ax = (int) Math.round(Math.cos(a) * 7);
+                az = (int) Math.round(Math.sin(a) * 7);
+            }
             int top = surface(ax, az);
-            if (top > -100) set(ax, top + 1, az, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
+            if (top > -100 && !inLane(ax, az) && level.getBlockState(at(ax, top + 1, az)).isAir())
+                set(ax, top + 1, az, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
         }
         // The court's Sculk Catalyst (T19): it drinks the XP the First pour into the well and spreads sculk (first/VillageSculk).
         if (inClip(CATALYST.getX(), CATALYST.getY(), CATALYST.getZ()) && rand(1400) < EndOverhaulConfig.villageCatalystChance()) {
@@ -302,7 +318,7 @@ public class FirstVillagePiece extends BuildPiece {
     private boolean inLane(int x, int z) {
         if (Math.abs(x) <= 4 && Math.abs(z) <= 4) return true;
         if (Math.abs(x) <= 2 || Math.abs(z) <= 2) return true;
-        if (Math.abs(Math.abs(x) - Math.abs(z)) <= 2) return true; // the diagonals, out to the camps
+        if (Math.abs(Math.abs(x) - Math.abs(z)) <= 1) return true; // the diagonals, out to the camps
         return false;
     }
 
@@ -381,7 +397,10 @@ public class FirstVillagePiece extends BuildPiece {
         int y = level().getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1 - origin.getY();
         if (Math.abs(y) > 5) return -1000;
         BlockState s = level().getBlockState(at(x, y, z));
-        return s.is(Blocks.END_STONE) || s.is(ModLith.WORN_END_STONE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) ? y : -1000;
+        // The island's own ground, or the village's paving laid over it.
+        return s.is(Blocks.END_STONE) || s.is(ModLith.WORN_END_STONE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get())
+                || s.is(Blocks.END_STONE_BRICKS) || s.is(Blocks.PURPUR_BLOCK) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get())
+                || s.is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get()) || s.is(Blocks.SCULK) ? y : -1000;
     }
 
     // ---- a plot's frame ----
