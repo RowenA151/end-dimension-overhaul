@@ -25,6 +25,9 @@ final class AnimFlyTour {
     private static volatile double cx, cy, cz, radius, speed;
     private static volatile int dir;
     private static volatile float flyYaw;
+    /** A hop out of the tears every 40 ticks to this height (0: level flight), and the ticks into the current path. */
+    private static volatile double hop;
+    private static int flyTicks;
     private static volatile boolean chase;
     private static boolean registered;
 
@@ -35,6 +38,41 @@ final class AnimFlyTour {
         }
         int y = 190;
         grazer(server, x0, y, z0, sink);
+        drifter(server, x0 + 40, y, z0, sink);
+    }
+
+    /** Void Drifters in a pool of void tears on a deck in the sky: each idle in turn, then one swum round, turning, hopping. */
+    private static void drifter(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
+        String sum = OW + "summon endoverhaul:void_drifter ";
+        var type = io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get();
+        int ty = y - 2; // the tears' top block
+        List<String> pool = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
+                "kill @e[type=endoverhaul:void_drifter]",
+                OW + "fill " + (x - 14) + " " + (ty - 2) + " " + (z - 6) + " " + (x + 14) + " " + (ty + 1) + " " + (z + 30) + " minecraft:end_stone",
+                OW + "fill " + (x - 13) + " " + (ty - 1) + " " + (z - 5) + " " + (x + 13) + " " + ty + " " + (z + 29) + " endoverhaul:void_tears",
+                OW + "fill " + (x - 13) + " " + (ty + 1) + " " + (z - 5) + " " + (x + 13) + " " + (ty + 1) + " " + (z + 29) + " minecraft:air"));
+        pool.add(sum + (x - 4.5) + " " + ty + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[150f,0f]}");
+        pool.add(sum + (x + 0.5) + " " + ty + " " + (z + 1.5) + " {PersistenceRequired:1b,NoAI:1b,Large:1b,Rotation:[180f,0f]}");
+        pool.add(sum + (x + 5.5) + " " + ty + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[215f,0f]}");
+        String view = tp(x + 0.5, ty + 4.5, z - 8, 0, 25);
+        pool.add(view);
+        sink.add("anim-fly-drifter-go", List.of("gamemode spectator @s", view), 100, null);
+        sink.add("anim-fly-drifter-idle-0", pool, 80, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0);
+        String[] names = {"roll", "yawn", "filaments", "dip"};
+        for (int i = 0; i < names.length; i++) {
+            int k = i + 1;
+            // each variation's gesture peaks 3-5 s in
+            sink.add("anim-fly-drifter-" + names[i], List.of(), 80, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k);
+        }
+        sink.add("anim-fly-drifter-swim", List.of("kill @e[type=endoverhaul:void_drifter,tag=!anim_circle]"), 80,
+                () -> { io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1; circle(server, type, x, ty - 0.3, z + 12, 7, 3, 1, false, 0); });
+        sink.add("anim-fly-drifter-swim-2", List.of(), 11, null);
+        sink.add("anim-fly-drifter-turn", List.of(), 60, () -> circle(server, type, x, ty - 0.3, z + 12, 0, 4, -1, false, 0));
+        sink.add("anim-fly-drifter-turn-2", List.of(), 20, null);
+        // Hops out of the tears (one every 2 s, 1.5 s in the air), shot every 4 ticks through one: rising, the top, falling.
+        sink.add("anim-fly-drifter-hop-0", List.of(), 80, () -> circle(server, type, x, ty - 0.3, z + 12, 7, 5, 1, false, 4));
+        for (int i = 1; i <= 8; i++) sink.add("anim-fly-drifter-hop-" + i, List.of(), 4, null);
+        sink.add("anim-fly-drifter-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 5, () -> circler = null);
     }
 
     private static void grazer(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
@@ -77,11 +115,19 @@ final class AnimFlyTour {
     }
 
     private static void circle(MinecraftServer server, double x, double y, double z, double r, double blocksPerSec, int turn, boolean behind) {
+        circle(server, io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), x, y, z, r, blocksPerSec, turn, behind, 0);
+    }
+
+    /** Flies (or swims) a creature of {@code type} round a circle from now on, bringing one if none is tagged yet. */
+    private static void circle(MinecraftServer server, net.minecraft.world.entity.EntityType<?> type, double x, double y, double z, double r,
+            double blocksPerSec, int turn, boolean behind, double hopHeight) {
         Entity found = null;
         for (Entity en : server.overworld().getAllEntities())
-            if (en.getTags().contains("anim_circle")) found = en;
+            if (en.getTags().contains("anim_circle") && en.getType() == type) found = en;
+        hop = hopHeight;
+        flyTicks = 0;
         if (found == null) { // run on its own (a narrower tour prefix): bring one
-            found = io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get().create(server.overworld());
+            found = type.create(server.overworld());
             found.moveTo(x, y, z, 0, 0);
             found.addTag("anim_circle");
             ((net.minecraft.world.entity.Mob) found).setPersistenceRequired();
@@ -112,12 +158,13 @@ final class AnimFlyTour {
         en.setYRot(yaw);
         en.setYHeadRot(yaw);
         if (en instanceof net.minecraft.world.entity.LivingEntity l) l.yBodyRot = yaw;
+        double u = (flyTicks++ % 40) / 30.0, py = cy + (hop > 0 && u < 1 ? hop * Math.sin(Math.PI * u) : 0);
         en.setDeltaMovement(fwd.scale(speed / 20));
-        en.moveTo(px, cy, pz, yaw, 0);
+        en.moveTo(px, py, pz, yaw, 0);
         var p = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
         if (p == null) return;
         Vec3 eye = chase ? new Vec3(px, cy + 1.0, pz).subtract(fwd.scale(5)) : radius <= 0 ? new Vec3(cx, cy, cz - 6) : new Vec3(cx, cy + 1.0, cz);
-        double lx = px - eye.x, ly = cy + 0.6 - eye.y, lz = pz - eye.z;
+        double lx = px - eye.x, ly = py + 0.6 - eye.y, lz = pz - eye.z;
         float vyaw = (float) (Math.toDegrees(Math.atan2(lz, lx)) - 90), vpitch = (float) -Math.toDegrees(Math.atan2(ly, Math.sqrt(lx * lx + lz * lz)));
         p.teleportTo(server.overworld(), eye.x, eye.y, eye.z, vyaw, vpitch);
     }

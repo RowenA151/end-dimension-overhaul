@@ -156,65 +156,7 @@ def keeper():
     return m, clips
 
 
-# ------------------------------------------------------------------ Void Drifter
-def drifter():
-    m = "void_drifter"
-    drift = base_of(m, "drift")
-    body = ["body_1", "body_2", "body_3", "body_4", "tail_fan"]
-    fins = [("fin_right_%d" % i, "fin_left_%d" % i) for i in range(1, 5)]
-    fil = ["filament_%d_%s" % (i, s) for i in (1, 2, 3) for s in ("a", "b")]
-    clips = {}
-    L = 8.0
-    # Roll: a slow lazy roll onto one side and back, fins on the high side lifting.
-    e = env(L, 0.25, 0.25)
-    mods = {"root": {"rotation": add(lambda t: [0, 0, 28 * math.sin(TAU * t / L) * e(t)])}}
-    for i, (r, l) in enumerate(fins):
-        mods[r] = {"rotation": add(lambda t: [0, 0, 10 * math.sin(TAU * t / L) * e(t)])}
-        mods[l] = {"rotation": add(lambda t: [0, 0, 10 * math.sin(TAU * t / L) * e(t)])}
-    clips["drift_roll"] = over(drift, L, mods)
-    # Yawn: the jaw drops wide, the body curls up a little and stretches long.
-    e = env(L, 0.3, 0.35, start=1.5, end=6.0)
-    mods = {"jaw": {"rotation": add(lambda t: [34 * e(t), 0, 0])},
-            "head": {"rotation": add(lambda t: [-12 * e(t), 0, 0])}}
-    for i, b in enumerate(body):
-        mods[b] = {"rotation": add(lambda t, i=i: [(4 - 2.5 * i) * e(t), 0, 0])}
-    for r, l in fins:
-        mods[r] = {"rotation": add(lambda t: [0, 0, 18 * e(t)])}
-        mods[l] = {"rotation": add(lambda t: [0, 0, -18 * e(t)])}
-    clips["drift_yawn"] = over(drift, L, mods)
-    # Filaments: it fans its tail and ripples its filaments like a lure, the head turning to watch.
-    e = env(L, 0.2, 0.25)
-    mods = {"tail_fan": {"rotation": add(lambda t: [0, 14 * math.sin(TAU * t / 2.0) * e(t), 0]), "scale": mul(lambda t: [1 + 0.15 * e(t), 1, 1])},
-            "head": {"rotation": add(lambda t: [0, 22 * math.sin(TAU * t / L) * e(t), 0])},
-            "body_4": {"rotation": add(lambda t: [0, 6 * math.sin(TAU * t / 2.0 - 0.6) * e(t), 0])}}
-    for k, f in enumerate(fil):
-        mods[f] = {"rotation": add(lambda t, k=k: [16 * e(t) * math.sin(TAU * t / 1.0 - k * 0.7), 10 * e(t) * math.sin(TAU * t / 2.0 - k), 0])}
-    clips["drift_filaments"] = over(drift, L, mods)
-    # Swim: unridden at speed, a strong travelling wave down the body, fins sculling hard.
-    L = 4.0 / 3
-    mods = {}
-    for i, b in enumerate(body):
-        mods[b] = {"rotation": add(lambda t, i=i: [0, 9 * (1 + 0.2 * i) * sn(L, t, -0.8 * i), 0])}
-    for i, (r, l) in enumerate(fins):
-        mods[r] = {"rotation": add(lambda t, i=i: [0, 0, 22 * sn(L, t, -0.6 * i)])}
-        mods[l] = {"rotation": add(lambda t, i=i: [0, 0, -22 * sn(L, t, -0.6 * i)])}
-    for k, f in enumerate(fil):
-        mods[f] = {"rotation": add(lambda t, k=k: [-10, 14 * sn(L, t, -1.2 - k * 0.4), 0])}
-    clips["swim"] = over(drift, L, mods, rate=3.0)
-    # Leap: out of the tears, arched, fins swept back and spread, filaments streaming.
-    L = 1.0
-    mods = {"root": {"rotation": add(lambda t: [-14 + 3 * sn(L, t), 0, 0])},
-            "head": {"rotation": add(lambda t: [-10, 0, 0])},
-            "jaw": {"rotation": add(lambda t: [10 + 4 * sn(L / 2, t), 0, 0])}}
-    for i, b in enumerate(body[1:]):
-        mods[b] = {"rotation": add(lambda t, i=i: [6 + 2 * sn(L, t, -i), 0, 0])}
-    for r, l in fins:
-        mods[r] = {"rotation": toward([0, 30, 24], lambda t: 1.0)}
-        mods[l] = {"rotation": toward([0, -30, -24], lambda t: 1.0)}
-    for k, f in enumerate(fil):
-        mods[f] = {"rotation": add(lambda t, k=k: [-22 + 6 * sn(L / 2, t, -k), 0, 0])}
-    clips["leap"] = over(drift, L, mods, rate=4.0)
-    return m, clips
+# Void Drifter: scripts/models/void_drifter.py
 
 
 # The First: scripts/models/the_first_anims.py
@@ -591,7 +533,7 @@ def dragon():
 
 
 def main():
-    for gen in (keeper, drifter, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (keeper, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 

@@ -58,12 +58,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             LOVE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "love"),
             SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
             LEAP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap"),
+            LEAP_FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap_fall"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
-    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments (T13a). */
+    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments, a dip of the head under the tears. */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments");
-    /** Client: in the air (a leap out of the tears, or thrown off a ledge), checked once a tick. */
-    private boolean inAir;
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments", "drift_dip");
+    /** Client: in the air (a leap out of the tears, or thrown off a ledge), and coming down, checked once a tick. */
+    private boolean inAir, falling;
+    /** Client: its turn, smoothed (degrees a tick, + to the right), and the turn clip it plays (-1 left, 1 right, 0 none). */
+    private float turnRate;
+    private int turning;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Client: out of the tears (checked once a tick, not every frame). */
@@ -116,20 +120,30 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(basePose())));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> {
+            var pose = basePose();
+            state.setControllerSpeed(poseSpeed(pose));
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "splash"));
     }
 
-    /** Dead, in the air from a leap, stranded out of the tears, boosted, ridden, in love, swimming, turning, or drifting. */
+    /** The swimming clips play at the speed it moves (each made for the blocks per second given here). */
+    private float poseSpeed(software.bernie.geckolib.animation.RawAnimation pose) {
+        if (pose == SWIM) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 3.0, 0.7F, 1.5F);
+        if (pose == RIDDEN) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 5.5, 0.45F, 1.5F);
+        if (pose == BOOST) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 9.0, 0.7F, 1.4F);
+        return 1.0F;
+    }
+
+    /** Dead, in the air from a leap (rising or coming down), stranded out of the tears, boosted, ridden, in love, turning, swimming, or drifting. */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
-        if (inAir) return LEAP;
+        if (inAir) return falling ? LEAP_FALL : LEAP;
         if (stranded) return STRANDED;
         if (isVehicle()) return steering.boostFactor() > 1.0F ? BOOST : RIDDEN;
         if (loveTicks > 0) return LOVE;
-        float turn = net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO);
-        if (turn > 1.5F) return TURN_RIGHT;
-        if (turn < -1.5F) return TURN_LEFT;
+        if (turning != 0) return turning > 0 ? TURN_RIGHT : TURN_LEFT;
         double dx = getX() - xo, dz = getZ() - zo;
         if (dx * dx + dz * dz > 0.012) return SWIM; // hurrying (fleeing, led, pushed along): the strong stroke
         return IDLES.pick(this);
@@ -154,6 +168,11 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (level().isClientSide) {
             stranded = Double.isNaN(tearsSurface());
             inAir = leaping || (!onGround() && !isInFluidType() && Math.abs(getY() - yo) > 0.12);
+            falling = inAir && getY() - yo < -0.02;
+            // A turn held a moment plays its curling turn clip (with hysteresis, so it doesn't flicker in and out).
+            turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.35F;
+            if (Math.abs(turnRate) > 1.6F) turning = turnRate > 0 ? 1 : -1;
+            else if (Math.abs(turnRate) < 0.7F || Math.signum(turnRate) != turning) turning = 0;
         }
     }
 
@@ -580,6 +599,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         airborne = false;
         flingTicks = 0;
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), getSoundSource(), 1.2F, 0.9F);
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "splash");
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
     }
 
