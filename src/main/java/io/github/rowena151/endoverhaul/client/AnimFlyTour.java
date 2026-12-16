@@ -43,6 +43,47 @@ final class AnimFlyTour {
         wyrm(server, x0 + 80, y, z0, sink);
         shadow(server, x0 + 120, y, z0, sink);
         mote(server, x0 + 160, y, z0, sink);
+        puffwisp(server, x0 + 200, y, z0, sink);
+    }
+
+    /** Puffwisps over a deck: three through each idle and its one-shots, one on a lead to a post, one swum round. */
+    private static void puffwisp(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
+        String sum = OW + "summon endoverhaul:puffwisp ";
+        var type = io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get();
+        int dy = y - 4;
+        List<String> row = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
+                OW + "fill " + (x - 6) + " " + dy + " " + (z - 3) + " " + (x + 6) + " " + dy + " " + (z + 6) + " minecraft:end_stone",
+                OW + "setblock " + (x + 4) + " " + (dy + 1) + " " + (z + 4) + " minecraft:oak_fence"));
+        for (int i = 0; i < 3; i++)
+            row.add(sum + (x - 2.2 + i * 2.2) + " " + y + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[" + (160 + 20 * i) + "f,0f]}");
+        String view = tp(x, y - 0.4, z - 4.2, 0, 4);
+        row.add(view);
+        sink.add("anim-fly-puff-go", List.of("gamemode spectator @s", "kill @e[type=endoverhaul:puffwisp]", view), 100, null);
+        sink.add("anim-fly-puff-idle", row, 60, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0);
+        sink.add("anim-fly-puff-idle-2", List.of(), 36, null);
+        String[] names = {"pulse", "curl", "twirl", "stretch", "sink"};
+        int[] at = {86, 110, 100, 90, 84}; // ticks into each to its most telling moment
+        for (int i = 0; i < names.length; i++) {
+            int k = i + 1;
+            sink.add("anim-fly-puff-idle-" + names[i], List.of(), at[i], () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k);
+        }
+        sink.add("anim-fly-puff-lift", List.of(), 1, () -> { io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0;
+                triggerAll(server, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class, "pulse"); });
+        sink.add("anim-fly-puff-lift-2", List.of(), 5, null);
+        sink.add("anim-fly-puff-lift-3", List.of(), 4, null);
+        sink.add("anim-fly-puff-hurt", List.of(), 3, () -> triggerAll(server, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class, "hurt"));
+        sink.add("anim-fly-puff-breed", List.of(), 8, () -> triggerAll(server, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class, "breed"));
+        sink.add("anim-fly-puff-breed-2", List.of(), 12, null);
+        sink.add("anim-fly-puff-leash", List.of("kill @e[type=endoverhaul:puffwisp]",
+                sum + (x + 4.5) + " " + (dy + 4) + " " + (z + 4.5) + " {PersistenceRequired:1b,NoAI:1b,leash:[I;" + (x + 4) + "," + (dy + 1) + "," + (z + 4) + "]}",
+                tp(x + 4.5, dy + 3.6, z - 0.5, 0, 12)), 70, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1);
+        sink.add("anim-fly-puff-leash-2", List.of(), 22, null);
+        sink.add("anim-fly-puff-leash-clear", List.of("kill @e[type=endoverhaul:puffwisp]"), 5, null);
+        sink.add("anim-fly-puff-swim", List.of(), 80, () -> circle(server, type, x, y + 6, z + 10, 4, 1.5, 1, false, 0));
+        sink.add("anim-fly-puff-swim-2", List.of(), 9, null);
+        sink.add("anim-fly-puff-swim-3", List.of(), 9, null);
+        sink.add("anim-fly-puff-swim-fast", List.of(), 60, () -> circle(server, type, x, y + 6, z + 10, 4, 2.6, -1, true, 0));
+        sink.add("anim-fly-puff-done", List.of("kill @e[type=endoverhaul:puffwisp]"), 5, () -> circler = null);
     }
 
     /** Motes held where they are summoned (they drift on their own, NoAI or not): pinned back each tick. */
