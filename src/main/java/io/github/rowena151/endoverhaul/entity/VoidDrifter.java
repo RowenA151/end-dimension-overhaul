@@ -120,7 +120,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> {
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 6, state -> {
             var pose = basePose();
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
