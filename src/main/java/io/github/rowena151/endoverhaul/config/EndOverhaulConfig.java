@@ -18,7 +18,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
-    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT;
+    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -256,7 +256,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
         VOID_SURFACE = b.comment("Draw the surface of the void-tear sea as a moving, unknowable surface like the End portal's, opaque from above (client side).",
                 "Off: the sea shows the floor through its tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
-        VOID_SURFACE_TINT = b.comment("How strongly the void-tear surface is washed toward the End's dark violet (0 = the bare portal look).").defineInRange("voidSurfaceTint", 0.45, 0.0, 1.0);
+        VOID_SURFACE_TINT = b.comment("How strongly the void-tear surface is washed toward the End's dark violet (0 = the bare portal look).").defineInRange("voidSurfaceTint", 0.55, 0.0, 1.0);
+        VOID_SURFACE_FOG_DIM = b.comment("Brightness of the fog colour the void-tear surface fades into with distance (1 = the fog's own colour).").defineInRange("voidSurfaceFogDim", 0.3, 0.0, 1.0);
         b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
                 "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
         ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
@@ -1150,7 +1151,8 @@ public final class EndOverhaulConfig {
     }
 
     public static boolean voidSurface() { return safeB(VOID_SURFACE, true); }
-    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.45); }
+    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.55); }
+    public static double voidSurfaceFogDim() { return safeD(VOID_SURFACE_FOG_DIM, 0.3); }
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
     public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
     public static int bigSpireCell() { return safe(BIG_SPIRE_CELL, 192); }

@@ -129,6 +129,8 @@ public final class VoidSurface {
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {
         float d = (float) Math.sqrt(x * x + y * y + z * z);
         float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0.0F, 1.0F);
-        b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, VR, fog[0]), Mth.lerp(f, VG, fog[1]), Mth.lerp(f, VB, fog[2]), Mth.lerp(f, tint, 1.0F));
+        // Into a dimmed fog colour: the End's horizon is dark, and a surface fading to the full fog read as a glowing rim.
+        float dim = (float) EndOverhaulConfig.voidSurfaceFogDim();
+        b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, VR, fog[0] * dim), Mth.lerp(f, VG, fog[1] * dim), Mth.lerp(f, VB, fog[2] * dim), Mth.lerp(f, tint, 1.0F));
     }
 }

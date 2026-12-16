@@ -463,13 +463,16 @@ public final class ClientTour {
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
-        // Playtest 2026-12-16: the void-tear sea from above (an unknowable moving surface, no floor showing through), and
-        // the life of the spawn domain halfway out from its Eyrie.
+        // Playtest 2026-12-16: the void-tear sea from above just outside the spawn domain (an unknowable moving
+        // surface, no floor showing through), and the life of the domain halfway out from its Eyrie.
+        int domR = c.domainRadius() * e;
         STOPS.add(new Stop("look-void-floor", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
-                end + "tp @s " + (spire[0] - 40.5) + " 34 " + (spire[1] + 0.5) + " -90 40"), 260));
-        int lifeX = ex + c.domainRadius() * e / 2;
+                end + "tp @s " + (ex + domR + 140.5) + " 36 " + (ez + 0.5) + " -90 35"), 260));
+        int lifeX = ex + domR / 2;
+        var lifeChunk = seaL.getChunk(lifeX >> 4, ez >> 4, ChunkStatus.FULL, true);
+        int lifeY = Math.max(70, lifeChunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lifeX & 15, ez & 15));
         STOPS.add(new Stop("look-domain-life", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
-                "execute in minecraft:the_end positioned " + lifeX + " 0 " + ez + " positioned over motion_blocking_no_leaves run tp @s ~0.5 ~9 ~0.5 -90 30"), 260));
+                end + "tp @s " + (lifeX + 0.5) + " " + (lifeY + 10) + " " + (ez + 0.5) + " -90 30"), 260));
         if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
