@@ -203,4 +203,28 @@ class BreathDeckTest {
         }
         assertTrue(stormTop > calmTop + 10, "storm cells tower: " + stormTop + " against calm " + calmTop);
     }
+
+    /**
+     * T22d: from above the storm read as a field of round puffs. Puffs now differ in shape (flat base puffs, tall tower
+     * puffs, long wisps), lumps and towers stand above a flat top sheet that merges the cells into one deck, and that
+     * sheet is dense in a storm and thin in calm air.
+     */
+    @Test
+    void aStormIsADeckWithTowersAndCalmAirIsThin() {
+        int towersUp = 0;
+        for (long s = 1; s <= 200; s++) {
+            var storm = BreathDeck.puffs(s, 1, 1.0);
+            double flat = storm.stream().filter(p -> p.core() && !p.upper()).mapToDouble(BreathDeck.Puff::stretch).average().orElse(0);
+            assertTrue(flat > 1.2, "base puffs are flatter than round: " + flat);
+            if (storm.stream().anyMatch(BreathDeck.Puff::upper)) towersUp++;
+            for (var p : storm) if (p.upper()) assertTrue(p.y() > BreathDeck.SHEET_Y * 0.5, "an upper puff above its sheet: " + p);
+            var stormSheets = BreathDeck.sheets(s, 1, 1.0);
+            var calmSheets = BreathDeck.sheets(s, 1, 0.0);
+            assertTrue(stormSheets.size() >= calmSheets.size());
+            assertTrue(stormSheets.get(0).density() > calmSheets.get(0).density() * 3, "a storm's sheet is dense, calm air's thin");
+            assertTrue(stormSheets.get(0).half() * 2 > 56, "a full cell's sheet spans the gap to the next cell, so the deck merges");
+            assertTrue(BreathDeck.puffs(s, 1, 0.0).size() < storm.size(), "calm air: fewer puffs");
+        }
+        assertTrue(towersUp > 40 && towersUp < 140, "some storm cells, not all, raise towers out of the deck: " + towersUp);
+    }
 }

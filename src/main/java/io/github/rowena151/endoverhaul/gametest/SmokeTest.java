@@ -166,6 +166,45 @@ public final class SmokeTest {
             require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
         }));
+        add.accept(new Check("a walk in from a Grove's edge passes End Stone, Crusted End Stone, Pebbled Loam, then Chorus Loam", () -> {
+            // Rays in from the spawn domain's Grove edge (where the soil ramp starts) to a little past the ramp's end, a
+            // column every 4 blocks; the top ground of each land column (through chorus, sprouts and moss to the soil).
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
+            double ramp = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.groveSoilRamp();
+            double edgeR = (spawn.domainRadius() - io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin()) * (double) e;
+            var crust = io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get();
+            var pebble = io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get();
+            var loam = io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get();
+            var moss = io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get();
+            // Per band: columns, and the sum of how far in they lie (for the mean).
+            int[] count = new int[5];
+            double[] sum = new double[5];
+            int rays = 8;
+            for (int k = 0; k < rays; k++) {
+                double a = k * Math.PI * 2 / rays + 0.13;
+                for (double r = edgeR + 16; r > edgeR - ramp * 1.15; r -= 4) {
+                    int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
+                    double in = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x, z);
+                    if (in <= 0 || in > ramp * 1.15) continue;
+                    var ch = end.getChunk(x >> 4, z >> 4);
+                    int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                    if (y < 8) continue;
+                    var st = ch.getBlockState(new BlockPos(x, y, z));
+                    while (y > 8 && (st.isAir() || st.is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) || st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)
+                            || st.is(moss) || !st.isCollisionShapeFullBlock(end, new BlockPos(x, y, z)))) st = ch.getBlockState(new BlockPos(x, --y, z));
+                    int band = st.is(net.minecraft.world.level.block.Blocks.END_STONE) ? 0 : st.is(crust) ? 1 : st.is(pebble) ? 2 : st.is(loam) ? 3 : 4;
+                    count[band]++;
+                    sum[band] += in;
+                }
+            }
+            String[] names = {"End Stone", "Crusted", "Pebbled", "Loam", "other"};
+            StringBuilder sb = new StringBuilder();
+            for (int b = 0; b < 5; b++) sb.append(names[b]).append(' ').append(count[b]).append(" (mean ").append(count[b] > 0 ? (int) (sum[b] / count[b]) : -1).append(" in) ");
+            EndOverhaul.LOGGER.info("SMOKE grove soil walk (ramp {}): {}", ramp, sb);
+            require(count[1] > 0 && count[2] > 0 && count[3] > 0, "a walk in from the Grove's edge misses a soil band: " + sb);
+            require((count[0] == 0 || sum[0] / count[0] < sum[1] / count[1]) && sum[1] / count[1] < sum[2] / count[2] && sum[2] / count[2] < sum[3] / count[3],
+                    "the soil bands are out of order walking in: " + sb);
+        }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {
                 int y = top(end, s.x() * e, s.z() * e);

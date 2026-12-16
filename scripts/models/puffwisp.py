@@ -1,5 +1,5 @@
 """The Puffwisp (T20): a translucent pale-violet gas sac with a soft glowing heart and five trailing tendrils, the End's
-balloon. Rounded from three crossed slabs; the tendrils hang in three-jointed chains so they can sway, stream and curl.
+balloon. Rounded from thin stepped layers; the tendrils hang in three-jointed chains so they can sway, stream and curl.
 
 Clips (GeckoLib): idle and its variations idle_pulse / idle_curl (resting states); drift (moving: leans into its way,
 tendrils streaming back) and tethered (on a lead: pulled taut, tendrils reaching down) as the active states; one-shot
@@ -14,17 +14,14 @@ m = Model('puffwisp', bounds=(1.5, 1.6, 0.6))
 
 
 def sac_fn(face, x, y, w, h, rng):
-    # Pale violet membrane: a lighter rim, faint veins, a few bright glints; mostly see-through.
-    rim = x == 0 or y == 0 or x == w - 1 or y == h - 1
-    if rim:
-        return (226, 205, 255, 190)
+    # Pale violet membrane: faint veins, a few bright glints; mostly see-through.
     v = math.sin(x * 0.9 + y * 0.4) * math.sin(y * 0.7 - x * 0.3)
     if abs(v) > 0.85:
         return (240, 222, 255, 175)  # veins
     if rng.random() < 0.04:
         return (255, 245, 255, 210)  # glints
     t = y / max(1, h - 1)
-    return (196 - 20 * t, 168 - 25 * t, 236 - 10 * t, 118 + int(18 * t))
+    return (184 - 20 * t, 150 - 25 * t, 232 - 10 * t, 118 + int(18 * t))
 
 
 sac = Material((196, 168, 236, 120), fn=sac_fn)
@@ -41,16 +38,22 @@ hb = m.bone('heart', body, pivot=(0, 13, 0))
 hb.box((0, 13, 0), (3, 3, 3), heart)
 hb.box((0, 13, 0), (4.4, 4.4, 4.4), heart_halo)
 s = m.bone('sac', body, pivot=(0, 13, 0))
-# Three crossed slabs make the round sac.
-s.box((0, 13.5, 0), (12, 8, 12), sac)
-s.box((0, 13.5, 0), (10, 11, 10), sac)
-s.box((0, 13.5, 0), (7, 13, 7), sac)
+# A round sac (T22d: three crossed slabs read as a boxy stack): thin layers stepping in toward the top and bottom on a
+# sphere's profile, the wider ones each with a second slab turned 45 degrees inside it, so the outline is round from
+# the side and octagonal from above.
+LAYERS, BOTTOM, LAYER_H, RX, RY, CY = 10, 7.0, 1.3, 6.2, 6.6, 13.5
+for k in range(LAYERS):
+    yc = BOTTOM + LAYER_H * (k + 0.5)
+    w = max(3.0, round(2 * RX * math.sqrt(max(0.0, 1 - ((yc - CY) / RY) ** 2)) * 2) / 2)
+    s.box((0, yc, 0), (w, LAYER_H, w), sac)
+    if w >= 7:
+        s.box((0, yc, 0), (w * 0.76, LAYER_H, w * 0.76), sac, rotation=(0, 45, 0), pivot=(0, yc, 0))
 c = m.bone('cap', s, pivot=(0, 19.5, 0))
 c.box((0, 19.6, 0), (5, 1.2, 5), cap)
 c.box((0, 20.4, 0), (2, 1, 2), cap)
 # A frill round its underside, where the tendrils hang.
 fr = m.bone('frill', body, pivot=(0, 8.5, 0))
-fr.box((0, 8.4, 0), (9, 1, 9), cap)
+fr.box((0, 8.4, 0), (7, 1, 7), cap)
 
 TENDRILS = [(0.0, -3.2), (3.0, -1.0), (1.9, 2.6), (-1.9, 2.6), (-3.0, -1.0)]
 SEG = 2.6
