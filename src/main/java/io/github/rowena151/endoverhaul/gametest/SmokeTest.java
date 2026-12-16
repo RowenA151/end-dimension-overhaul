@@ -2640,12 +2640,19 @@ public final class SmokeTest {
     }
 
     /** No solid block in the 3x3 around {@code p} at its height and the one above. */
-    /** Whether a tear spire breaks the tears' surface within {@code SPIRE_REACH} blocks of column (x, z). */
+    /** Whether a tear spire (its blocks through the tears' surface) stands within {@code SPIRE_REACH} blocks of column (x, z). */
     private static boolean spireNear(ServerLevel level, int x, int z) {
         for (int dx = -SPIRE_REACH; dx <= SPIRE_REACH; dx++)
             for (int dz = -SPIRE_REACH; dz <= SPIRE_REACH; dz++)
-                if (dx * dx + dz * dz <= SPIRE_REACH * SPIRE_REACH && level.getBlockState(new BlockPos(x + dx, 0, z + dz)).isSolid()) return true;
+                if (dx * dx + dz * dz <= SPIRE_REACH * SPIRE_REACH && spireBlock(level.getBlockState(new BlockPos(x + dx, 0, z + dz)))
+                        && spireBlock(level.getBlockState(new BlockPos(x + dx, -1, z + dz)))) return true;
         return false;
+    }
+
+    /** What TearSpireFeature builds with (only a spire puts these through the tears' surface; islands are End Stone). */
+    private static boolean spireBlock(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || s.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
+                || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
     }
 
     /** A tear spire's widest base (configured_feature/tear_spire base_max 4.4) plus its lean. */
