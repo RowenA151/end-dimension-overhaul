@@ -102,7 +102,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, WAYFINDER_RANGE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, WAYFINDER_RANGE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
@@ -549,7 +549,7 @@ public final class EndOverhaulConfig {
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
         SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
-        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, lights merge within this share of the usual angle (a merge keeps its lead's place, so the others only appear).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
+        SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, the lights it adds past the horizon merge among themselves within this share of the usual angle (the lights seen by eye stay as they are).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
@@ -704,6 +704,7 @@ public final class EndOverhaulConfig {
         COLONY_DOMAIN_CAP = b.comment("Most colonists that ever arrive in one dead domain (until it is resummoned and dies again); one more per day past colonyDays, up to this.").defineInRange("colonyDomainCap", 16, 0, 1024);
         COLONY_MIN_DISTANCE = b.comment("Colonists arrive no nearer a player than this.").defineInRange("colonyMinDistance", 24, 0, 256);
         FIRST_WELL_RADIUS = b.comment("The First keep within this many blocks of their well.").defineInRange("wellRadius", 16, 2, 128);
+        FIRST_SPAWN_SWEEP = b.comment("When a census finds no random spot for a new First, it looks for the nearest free one at most this many blocks out (once a census).").defineInRange("spawnSweep", 8, 3, 64);
         FIRST_REACH = b.comment("Ticks of the slow reach in each stretch-phase step.").defineInRange("reachTicks", 20, 1, 200);
         FIRST_FOLLOW = b.comment("Ticks of the body following fast in each step.").defineInRange("followTicks", 6, 1, 200);
         FIRST_STAND = b.comment("Average ticks a First stands considering between walks.").defineInRange("standTicks", 240, 1, 24000);
@@ -1564,6 +1565,7 @@ public final class EndOverhaulConfig {
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
+    public static int firstSpawnSweep() { return safe(FIRST_SPAWN_SWEEP, 8); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
     public static int firstFollowTicks() { return safe(FIRST_FOLLOW, 6); }
     public static int firstStandTicks() { return safe(FIRST_STAND, 240); }

@@ -38,6 +38,9 @@ public final class SkyRenderer {
     private static SkySync.Graph cachedGraph;
     private static double cachedX = Double.NaN, cachedZ = Double.NaN;
     private static List<SkyMath.Light> cached = List.of();
+    /** Each cached light's figure, made the first time it is drawn after the lights were rebuilt (or the figure config changed). */
+    private static SkyMath.Star[][] figures = new SkyMath.Star[0][];
+    private static SkyMath.Figure figuresFor;
     private static int spyTicks;
     private static SkyMath.Light spied;
 
@@ -48,6 +51,7 @@ public final class SkyRenderer {
             SkySync.clientGraph = SkySync.Graph.EMPTY;
             cachedGraph = null;
             cached = List.of();
+            figures = new SkyMath.Star[0][];
             spied = null;
         });
     }
@@ -62,17 +66,31 @@ public final class SkyRenderer {
         Lens lens = lens();
         double ex = camX * g.viewerScale(), ez = camZ * g.viewerScale();
         if (g == cachedGraph && lens.equals(cachedLens) && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
-        // The glass only adds lights (further out, low on the horizon; merges split) and hides other kinds: positions come
-        // from the same halfway distances either way, so no light ever moves when a spyglass is held or raised.
-        double range = lens.amethyst ? EndOverhaulConfig.skyAmethystRange() : 1.0;
-        double merge = Math.toRadians(g.mergeDegrees()) * (lens.amethyst ? EndOverhaulConfig.skyAmethystMerge() : 1.0);
+        // The glass keeps every naked-eye light as it is and only adds lights from nodes past the naked-eye horizon
+        // (merged finer among themselves), and hides other kinds: so no light ever moves when a spyglass is held or raised.
+        double merge = Math.toRadians(g.mergeDegrees());
         List<SkyGraph.Node> nodes = lens.kind == null ? g.nodes() : g.nodes().stream().filter(n -> n.kind() == lens.kind).toList();
-        cached = SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon() * range, merge);
+        cached = lens.amethyst
+                ? SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), merge,
+                        g.horizon() * EndOverhaulConfig.skyAmethystRange(), merge * EndOverhaulConfig.skyAmethystMerge())
+                : SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), merge);
+        figures = new SkyMath.Star[cached.size()][];
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;
         cachedZ = ez;
         return cached;
+    }
+
+    /** The figure of light {@code i} of the current list, cached until the lights are rebuilt or the figure config changes. */
+    private static SkyMath.Star[] figure(int i, SkyMath.Light l, SkyMath.Figure fig) {
+        if (!fig.equals(figuresFor) || figures.length != cached.size()) {
+            figures = new SkyMath.Star[cached.size()][];
+            figuresFor = fig;
+        }
+        SkyMath.Star[] stars = figures[i];
+        if (stars == null) stars = figures[i] = SkyMath.figure(l, SkyMath.figureDegrees(l.kind(), l.reach(), fig), fig);
+        return stars;
     }
 
     /** How the sky is being looked at: plainly, or through an Amethyst Spyglass set to a kind (null: all). */
@@ -147,7 +165,8 @@ public final class SkyRenderer {
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        for (SkyMath.Light l : lights) {
+        for (int li = 0; li < lights.size(); li++) {
+            SkyMath.Light l = lights.get(li);
             float[] c = SkyMath.colour(l.kind(), l.tint());
             float a = bright * c[3] * SkyMath.nearness(l.reach(), fig);
             if (l.flicker()) {
@@ -158,13 +177,13 @@ public final class SkyRenderer {
             boolean held = spied != null && spied.seed() == l.seed();
             float size = SkyMath.size(l.kind(), l.count(), scale) * 0.7F;
             float[] pale = {c[0] + (1 - c[0]) * 0.55F, c[1] + (1 - c[1]) * 0.55F, c[2] + (1 - c[2]) * 0.55F};
-            SkyMath.Star[] stars = SkyMath.figure(l, SkyMath.figureDegrees(l.kind(), l.reach(), fig), fig);
+            SkyMath.Star[] stars = figure(li, l, fig);
             for (int i = 0; i < stars.length; i++) {
                 SkyMath.Star s = stars[i];
                 SkyMath.Dir d = s.dir();
                 if (s.link() >= 0) {
                     SkyMath.Dir t = stars[s.link()].dir();
-                    SkyDraw.line(b, pose, d.x(), d.y(), d.z(), t.x(), t.y(), t.z(), 0.045F * Math.max(0.35F, zoom * 3.3F) * (held ? 1.4F : 1.0F), c,
+                    SkyDraw.line(b, pose, d.x(), d.y(), d.z(), t.x(), t.y(), t.z(), 0.045F * Mth.clamp(zoom * 3.3F, 0.35F, 1.0F) * (held ? 1.4F : 1.0F), c,
                             a * lines * (held ? 1.8F : 1.0F));
                 }
                 float tw = 0.8F + 0.2F * (float) Math.sin(time * 0.09 + i * 2.1 + (l.seed() & 0xff));

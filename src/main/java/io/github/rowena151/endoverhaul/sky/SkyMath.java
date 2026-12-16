@@ -109,6 +109,49 @@ public final class SkyMath {
         return out;
     }
 
+    /**
+     * The lights through an Amethyst Spyglass, which sees further ({@code glassHorizon}) and merges finer
+     * ({@code glassMerge}). The naked-eye lights ({@code horizon}, {@code merge}) are all kept exactly as they are; the
+     * glass only adds lights from nodes the eye cannot see (past the naked-eye horizon), merged among themselves. Such
+     * a node within the naked-eye merge of a light already shown joins that light (its count and tint) rather than
+     * standing beside it. So a light seen by eye never vanishes or jumps when the glass is held.
+     */
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+            double horizon, double merge, double glassHorizon, double glassMerge) {
+        List<Light> base = lights(all, viewerX, viewerZ, halfway, latticeHalfway, horizon, merge);
+        List<SkyGraph.Node> far = new ArrayList<>();
+        for (SkyGraph.Node node : all) {
+            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double d = Math.hypot(node.x() - viewerX, node.z() - viewerZ);
+            if (d > horizon * h && d <= glassHorizon * h) far.add(node);
+        }
+        if (far.isEmpty()) return base;
+        List<Light> extra = lights(far, viewerX, viewerZ, halfway, latticeHalfway, glassHorizon, glassMerge);
+        List<Light> out = new ArrayList<>(base);
+        double cos = Math.cos(merge);
+        double cell = Math.max(merge, 1.0E-3);
+        java.util.Map<Long, List<Integer>> buckets = new java.util.HashMap<>();
+        for (int i = 0; i < base.size(); i++) buckets.computeIfAbsent(key(base.get(i).dir(), cell), k -> new ArrayList<>()).add(i);
+        for (Light x : extra) {
+            int into = -1;
+            if (merge > 0)
+                for (long k : neighbours(x.dir(), cell)) {
+                    List<Integer> b = buckets.get(k);
+                    if (b == null) continue;
+                    for (int i : b)
+                        if (x.dir().dot(base.get(i).dir()) >= cos && (into < 0 || i < into)) into = i;
+                }
+            if (into < 0) {
+                out.add(x);
+                continue;
+            }
+            Light l = out.get(into);
+            SkyGraph.Tint tint = x.tint().ordinal() > l.tint().ordinal() ? x.tint() : l.tint();
+            out.set(into, new Light(l.dir(), l.kind(), tint, l.flicker() || x.flicker(), l.count() + x.count(), l.seed(), l.reach()));
+        }
+        return out;
+    }
+
     /** A node's own seed, from where it stands: the same light keeps its figure and its flicker whatever is merged. */
     public static long seed(SkyGraph.Node n) {
         return Double.doubleToLongBits(n.x()) * 31 + Double.doubleToLongBits(n.z()) + n.kind().ordinal() * 0x9E3779B97F4A7C15L;

@@ -204,15 +204,25 @@ class SkyTest {
         g.add(node(20_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false));
         g.add(node(20_000, 150, SkyGraph.Kind.SIFT, SkyGraph.Tint.NONE, false));
         g.add(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
+        // An Eyrie light just inside the naked-eye horizon (first of its kind, so it leads its merge), and a Lattice Gate
+        // just past its own horizon in the same direction: the glass sees both, and must not fold the first into the second.
+        g.add(0, node(1234 + 63_600, -567, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
+        g.add(0, node(1234 + 385_000, -567, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false));
         double merge = Math.toRadians(2);
         var plain = SkyMath.lights(g, 1234, -567, 8_000, 48_000, 8.0, merge);
         java.util.Map<Long, SkyMath.Dir> where = new java.util.HashMap<>();
         for (SkyGraph.Node n : g) where.put(SkyMath.seed(n), SkyMath.direction(1234, -567, n.x(), n.z(), n.kind() == SkyGraph.Kind.LATTICE ? 48_000 : 8_000));
         for (SkyGraph.Kind filter : new SkyGraph.Kind[] {null, SkyGraph.Kind.SATELLITE, SkyGraph.Kind.LATTICE}) {
             List<SkyGraph.Node> nodes = filter == null ? g : g.stream().filter(n -> n.kind() == filter).toList();
-            var glass = SkyMath.lights(nodes, 1234, -567, 8_000, 48_000, 16.0, merge * 0.5);
+            var glass = SkyMath.lights(nodes, 1234, -567, 8_000, 48_000, 8.0, merge, 16.0, merge * 0.5);
             assertTrue(glass.size() >= (filter == null ? plain.size() : 1));
             for (var l : glass) assertEquals(where.get(l.seed()), l.dir(), "a light through the glass sits on its own gate");
+            if (filter == null) {
+                // Every light seen by eye is still there through the glass, exactly where it was.
+                java.util.Map<Long, SkyMath.Dir> seen = new java.util.HashMap<>();
+                for (var l : glass) seen.put(l.seed(), l.dir());
+                for (var l : plain) assertEquals(l.dir(), seen.get(l.seed()), "a naked-eye light vanished or moved through the glass");
+            }
         }
         for (var l : plain) assertEquals(where.get(l.seed()), l.dir(), "a merged light sits on its lead gate");
         long eyrie = SkyMath.seed(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
