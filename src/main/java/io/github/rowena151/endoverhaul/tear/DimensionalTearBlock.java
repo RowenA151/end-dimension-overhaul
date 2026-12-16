@@ -30,7 +30,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * A Dimensional Tear (placed features): a vertical slash in reality, three blocks tall, that points toward the First.
  * Inert: it can't be mined, pushed or blown up. Walking through it shifts a player's coordinates a little, and a moment
- * later they are put right.
+ * later they are put right. Framed in Crying Obsidian and given a fresh Rift Gate it opens into a Dead Lattice pocket
+ * (see TearFraming); an empty hand on it, or Jade, says which of those it is waiting for.
  */
 public class DimensionalTearBlock extends Block {
     public static final MapCodec<DimensionalTearBlock> CODEC = simpleCodec(DimensionalTearBlock::new);
@@ -82,6 +83,24 @@ public class DimensionalTearBlock extends Block {
         }
         if (level instanceof ServerLevel sl && TearFraming.open(sl, pos) && !player.getAbilities().instabuild) stack.shrink(1);
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Playtest ("what does the dimensional tear even do"): an empty hand on a tear says what it is waiting for, a frame
+     * or, once framed, a Rift Gate. Only an empty hand, so frame blocks can still be set against it.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty()) return net.minecraft.world.InteractionResult.PASS;
+        if (!level.isClientSide) player.displayClientMessage(net.minecraft.network.chat.Component.translatable(hintKey(level, pos)), true);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** What the tear at {@code pos} needs next: a frame, a Rift Gate, or (in the Dead Lattice) nothing can open it. */
+    public static String hintKey(Level level, BlockPos pos) {
+        if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(level)) return "message.endoverhaul.tear.hint.dead";
+        return TearFraming.framed(level, TearFraming.column(level, pos)) ? "message.endoverhaul.tear.hint.framed" : "message.endoverhaul.tear.hint.bare";
     }
 
     @Override
@@ -159,5 +178,9 @@ public class DimensionalTearBlock extends Block {
         if (r.nextInt(4) == 0)
             level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, pos.getY() + r.nextDouble(),
                     pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.3, 0, 0.02, 0);
+        // Framed and waiting for a Rift Gate: it strains at the frame, soul-light spilling up its edge.
+        if (r.nextInt(3) == 0 && TearFraming.framed(level, TearFraming.column(level, pos)))
+            level.addParticle(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.6, pos.getY() + r.nextDouble(),
+                    pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.6, 0, 0.04, 0);
     }
 }

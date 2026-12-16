@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Crumbles a Decaying City as it is placed: purpur blocks and pillars turn to Crumbled Purpur, some purpur falls away
+ * Crumbles a Decaying City as it is placed: purpur blocks, pillars, stairs and slabs turn to Crumbled Purpur of the same shape, some purpur falls away
  * altogether, and the lights (end rods) and stained glass are mostly gone. Rolls come from the world seed and the
  * block's position, so overlapping chunks agree.
  */
@@ -86,7 +86,7 @@ public class CityDecayProcessor extends StructureProcessor {
     /** What rubble can lie on: a city floor still standing. */
     private static boolean floor(BlockState s) {
         return s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_STONE_BRICKS) || s.is(ModCities.CRUMBLED_PURPUR.get())
-                || FirstGrowth.stone(s);
+                || s.is(ModCities.CRUMBLED_PURPUR_PILLAR.get()) || FirstGrowth.stone(s);
     }
 
     /**
@@ -151,9 +151,11 @@ public class CityDecayProcessor extends StructureProcessor {
         }
         if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR)) {
             if (r < holes) return air(current);
-            if (r < holes + crumble) return new StructureTemplate.StructureBlockInfo(at, ModCities.CRUMBLED_PURPUR.get().defaultBlockState(), null);
+            if (r < holes + crumble) return new StructureTemplate.StructureBlockInfo(at, ModCities.crumbledShape(s), null);
         } else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) {
             if (r < holes * trimHoles) return air(current);
+            // Playtest: the trim wears like the walls, into the crumbled stairs and slabs, keeping its shape.
+            if (r < holes * trimHoles + crumble) return new StructureTemplate.StructureBlockInfo(at, ModCities.crumbledShape(s), null);
         } else if (s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)) {
             if (r < lightsLost) return air(current);
         }

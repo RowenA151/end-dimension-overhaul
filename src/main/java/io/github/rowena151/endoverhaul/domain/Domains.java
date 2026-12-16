@@ -37,6 +37,20 @@ public final class Domains {
     }
 
     /**
+     * The cluster whose living domain covers End block (x, z), or null. Read-only, like {@link #isActive}: a domain
+     * never yet recorded counts as living.
+     */
+    public static Cluster livingAt(ServerLevel level, double x, double z) {
+        if (level.dimension() != Level.END) return null;
+        ClusterLattice l = EndLattice.get(level.getServer());
+        int e = l.settings().endScale();
+        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / e, z / e);
+        if (!c.inDomain(x / e, z / e)) return null;
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        return entry == null || entry.state() == DomainState.ACTIVE ? c : null;
+    }
+
+    /**
      * The living domain whose breath layer can be seen from End block (x, z) outside it: the domain with the nearest
      * edge, if that edge is within {@code domains.layerViewDistance} blocks. Read-only, like {@link #isActive}.
      */

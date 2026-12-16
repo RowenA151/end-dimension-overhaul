@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "endoverhaul:block/crumbled_purpur"
-    }
+    "": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_1"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_2"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_3"
+      }
+    ]
   }
 }

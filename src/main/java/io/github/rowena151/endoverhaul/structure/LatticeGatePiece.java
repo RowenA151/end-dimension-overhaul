@@ -79,7 +79,10 @@ public class LatticeGatePiece extends BuildPiece {
                 if (r > R) continue;
                 int depth = Math.min(8, 1 + (int) Math.round(6 * (1 - r / R) + rand(dx * 41 + dz) * 1.5));
                 fill(dx, -1 - depth, dz, dx, -2, dz, Blocks.END_STONE.defaultBlockState());
-                set(dx, -1, dz, r <= 4.5 ? Blocks.END_STONE_BRICKS.defaultBlockState() : Blocks.END_STONE.defaultBlockState());
+                // The court: end stone bricks ringed with purpur, worn smooth here and there where the First wait.
+                set(dx, -1, dz, r > 4.5 ? Blocks.END_STONE.defaultBlockState() : r > 3.5 ? Blocks.PURPUR_BLOCK.defaultBlockState()
+                        : rand(dx * 37 + dz * 11 + 900) < 0.2 ? io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState()
+                        : Blocks.END_STONE_BRICKS.defaultBlockState());
                 fill(dx, 0, dz, dx, 5, dz, Blocks.AIR.defaultBlockState());
             }
         // The village's ground: a wider disc along the plane, joined to the gate's, its top an end stone floor at the same level.
@@ -124,6 +127,7 @@ public class LatticeGatePiece extends BuildPiece {
         for (int side = -1; side <= 1; side += 2) {
             int h = 2 + (int) (rand(60 + side) * 2);
             for (int y = 0; y < h; y++) put(side < 0 ? -2 : 3, y, side * 6, (y == h - 1 && rand(70 + side) < 0.5 ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState());
+            put(side < 0 ? -2 : 3, h, side * 6, Blocks.END_ROD.defaultBlockState()); // a light on each stone, to find the camp by
         }
     }
 }

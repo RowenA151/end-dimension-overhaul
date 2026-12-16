@@ -50,17 +50,21 @@ public final class CaveGameTests {
     private static final net.minecraft.gametest.framework.GameTestAssertException WAIT = new net.minecraft.gametest.framework.GameTestAssertException("waiting");
 
     /**
-     * A test in steps: {@code setup} runs on tick {@link #SETUP} (once the light engine has settled the cave; a failure
-     * there fails the test), then {@code check} each tick after with the tick number, throwing an assert until it passes.
+     * A test in steps: {@code setup} runs once the light engine has settled the cave (at tick {@link #SETUP} at the
+     * soonest, and only when {@code settled} holds: the light engine runs on its own thread and, on a loaded machine,
+     * lags the ticks, so a fixed wait sometimes read the cave's light before it was there; a failure in setup fails the
+     * test), then {@code check} each tick after, with {@link #SETUP} plus the ticks since setup, throwing an assert until
+     * it passes.
      */
-    private static void stepped(GameTestHelper h, Runnable setup, java.util.function.IntConsumer check) {
-        int[] tick = {0};
+    private static void stepped(GameTestHelper h, java.util.function.BooleanSupplier settled, Runnable setup, java.util.function.IntConsumer check) {
+        int[] tick = {0}, setupAt = {-1};
         String[] broken = {null};
         h.succeedWhen(() -> {
             if (broken[0] != null) throw new net.minecraft.gametest.framework.GameTestAssertException(broken[0]);
             int t = ++tick[0];
-            if (t < SETUP) throw WAIT;
-            if (t == SETUP) {
+            if (setupAt[0] < 0) {
+                if (t < SETUP || !settled.getAsBoolean()) throw new net.minecraft.gametest.framework.GameTestAssertException("the light in the cave never settled");
+                setupAt[0] = t;
                 try {
                     setup.run();
                 } catch (RuntimeException e) {
@@ -68,8 +72,13 @@ public final class CaveGameTests {
                 }
                 throw WAIT;
             }
-            check.accept(t);
+            check.accept(SETUP + t - setupAt[0]);
         });
+    }
+
+    /** Whether the light engine has caught up with {@code pos} being bright ({@code bright}) or dark. */
+    private static boolean lit(GameTestHelper h, BlockPos pos, boolean bright) {
+        return SeamCrawler.isBright(h.getLevel(), h.absolutePos(pos)) == bright;
     }
 
     private static final int SETUP = 10;
@@ -101,7 +110,7 @@ public final class CaveGameTests {
         Object[] state = new Object[3]; // crawler, target, start position
         String[] stepped = {null}, pathed = {null};
         double[] moved = {0};
-        stepped(h, () -> {
+        stepped(h, () -> lit(h, lit, true) && lit(h, dark, false) && lit(h, start, false), () -> {
             var level = h.getLevel();
             h.assertTrue(SeamCrawler.isBright(level, h.absolutePos(lit)), "the lit end isn't bright: " + level.getMaxLocalRawBrightness(h.absolutePos(lit)));
             h.assertFalse(SeamCrawler.isBright(level, h.absolutePos(dark)), "the dark middle is bright: " + level.getMaxLocalRawBrightness(h.absolutePos(dark)));
@@ -144,7 +153,7 @@ public final class CaveGameTests {
         h.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
         h.setBlock(new BlockPos(2, 2, 2), Blocks.STONE);
         SeamCrawler[] c = {null};
-        stepped(h, () -> {
+        stepped(h, () -> lit(h, new BlockPos(3, 1, 3), true), () -> {
             c[0] = crawler(h, new BlockPos(3, 1, 3));
             h.assertTrue(c[0].isBright(c[0].blockPosition()), "it doesn't start in light");
         }, t -> {
@@ -173,31 +182,38 @@ public final class CaveGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 100)
+    /**
+     * The sac stands inside the cave against its west wall, so every face it could hatch from opens into the cave (in
+     * the wall, its outer face opened onto the world outside the test, dark or not by the time of day). It hatches once
+     * the light engine has the cave dark; once it has the new light on every open face, it won't.
+     */
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
     @SuppressWarnings("deprecation")
     public static void aCrawlerSacHatchesAHatchlingInTheDarkThatFrogsEat(GameTestHelper h) {
         cave(h);
-        BlockPos sac = new BlockPos(0, 1, 2);
+        BlockPos sac = new BlockPos(1, 1, 2), light = new BlockPos(2, 1, 2);
+        BlockPos[] faces = {new BlockPos(1, 1, 1), new BlockPos(1, 1, 3), light};
         h.setBlock(sac, ModCaves.CRAWLER_SAC.get());
         var player = h.makeMockServerPlayerInLevel();
-        player.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
-        stepped(h, () -> {
+        player.moveTo(h.absoluteVec(new Vec3(3.5, 1, 2.5)));
+        stepped(h, () -> java.util.Arrays.stream(faces).allMatch(f -> lit(h, f, false)), () -> {
             SeamCrawler young = hatch(h, h.absolutePos(sac));
             h.assertTrue(young != null, "the sac didn't hatch in the dark with a player by it");
             h.assertTrue(young.isHatchling(), "it hatched a grown crawler");
             h.assertTrue(young.getAttributeValue(Attributes.SCALE) < 1, "the hatchling isn't small");
             h.assertTrue(young.getHealth() <= 10, "a frog's bite (10) wouldn't kill the hatchling: " + young.getHealth());
             h.assertTrue(Frog.canEat(young), "frogs don't eat hatchlings");
-            SeamCrawler grown = crawler(h, new BlockPos(2, 1, 2));
+            SeamCrawler grown = crawler(h, new BlockPos(3, 1, 3));
             h.assertFalse(Frog.canEat(grown), "frogs eat grown Seam Crawlers");
             young.setHatchling(false);
             h.assertFalse(Frog.canEat(young), "frogs still eat a crawler that grew up");
             young.discard();
             grown.discard();
             // light stops it hatching
-            h.setBlock(new BlockPos(1, 1, 2), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
+            h.setBlock(light, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
         }, t -> {
-            if (t < SETUP + 6) throw WAIT; // the new light settles
+            for (BlockPos f : faces)
+                if (!lit(h, f, true)) throw new net.minecraft.gametest.framework.GameTestAssertException("the new light never reached " + f); // the light engine catches up
             SeamCrawler bright = hatch(h, h.absolutePos(sac));
             if (bright != null) bright.discard();
             h.assertTrue(bright == null, "the sac hatched into bright light");

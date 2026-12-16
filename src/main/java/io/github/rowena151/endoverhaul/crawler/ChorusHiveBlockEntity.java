@@ -74,6 +74,17 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         return stored.size() < EndOverhaulConfig.crawlerHiveCapacity();
     }
 
+    /** Keeps the block's {@code crawlers} look in step with who is inside. Returns whether it changed. */
+    private boolean syncLook() {
+        if (level == null || level.isClientSide) return false;
+        BlockState s = getBlockState();
+        if (!s.hasProperty(ChorusHiveBlock.CRAWLERS)) return false;
+        BlockState want = ChorusHiveBlock.withCrawlers(s, stored.size());
+        if (want == s) return false;
+        level.setBlock(worldPosition, want, Block.UPDATE_ALL);
+        return true;
+    }
+
     /** Crawlers that call this hive home: those inside and those out (loaded) whose hive is this one. */
     public int claimed(ServerLevel level) {
         BlockPos at = worldPosition;
@@ -98,6 +109,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(ModCrawlers.CHORUS_CRAWLER.get()).toString());
         stored.add(new Stay(tag, ticksInHive, EndOverhaulConfig.crawlerRestTicks()));
+        syncLook();
         setChanged();
     }
 
@@ -114,6 +126,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         stored.add(new Stay(tag, 0, EndOverhaulConfig.crawlerRestTicks()));
         level.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.25F, 1.6F);
         c.discard();
+        syncLook();
         setChanged();
         return true;
     }
@@ -153,7 +166,10 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             if (forget) c.forgetHive();
             out.add(c);
         }
-        if (!out.isEmpty()) setChanged();
+        if (!out.isEmpty()) {
+            syncLook();
+            setChanged();
+        }
         return out;
     }
 
@@ -226,6 +242,8 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             }
         }
         if (natural && hive.regrow(sl, now)) changed = true;
+        // Also covers a nest from world gen or set down from an item, whose Crawlers arrived without a level to tell.
+        hive.syncLook();
         if (changed) hive.setChanged();
     }
 

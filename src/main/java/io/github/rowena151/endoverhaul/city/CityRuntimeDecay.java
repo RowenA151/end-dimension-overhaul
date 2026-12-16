@@ -130,7 +130,7 @@ public final class CityRuntimeDecay {
         double trim = EndOverhaulConfig.cityTrimHoles(), lights = EndOverhaulConfig.cityLightsLost();
         long seed = end.getSeed();
         int changed = 0;
-        BlockState air = Blocks.AIR.defaultBlockState(), crumbled = ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
         for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             BlockState s = end.getBlockState(q);
             if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get())) { // a dead city's vault: the chains rust through (even with a shulker on it)
@@ -151,8 +151,8 @@ public final class CityRuntimeDecay {
                 }
             }
             // A Domain City's amethyst pillars crumble like the purpur they stand in for.
-            if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK)) to = r < holes ? air : r < holes + crumble ? crumbled : null;
-            else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) to = r < holes * trim ? air : null;
+            if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK)) to = r < holes ? air : r < holes + crumble ? ModCities.crumbledShape(s) : null;
+            else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) to = r < holes * trim ? air : r < holes * trim + crumble ? ModCities.crumbledShape(s) : null;
             else if (s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
                     || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE)) to = r < lights ? air : null;
             if (to != null) {

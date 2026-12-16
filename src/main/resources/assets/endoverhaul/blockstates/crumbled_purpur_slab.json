@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "type=bottom": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_1"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_2"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_3"
+      }
+    ],
+    "type=top": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_top"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_top_1"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_top_2"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_slab_top_3"
+      }
+    ],
+    "type=double": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_1"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_2"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_3"
+      }
+    ]
+  }
+}

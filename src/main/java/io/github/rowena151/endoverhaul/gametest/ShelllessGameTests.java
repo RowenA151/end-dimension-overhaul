@@ -52,6 +52,39 @@ public final class ShelllessGameTests {
         });
     }
 
+    /**
+     * Playtest: a shulker that shows a cracked shell drops Cracked Shulker Shells in place of whole ones, never both,
+     * when a player kills it; an uncracked one beside it still drops whole shells.
+     */
+    @GameTest(template = "empty5", batch = "shellless_drops")
+    public static void aCrackedShulkerKilledDropsOnlyCrackedShells(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        int crackedShells = 0, wholeFromCracked = 0, wholeFromPlain = 0;
+        for (int i = 0; i < 40; i++) {
+            boolean crack = i % 2 == 0;
+            var shulker = h.spawn(EntityType.SHULKER, new BlockPos(2, 1, 2));
+            if (crack) io.github.rowena151.endoverhaul.shellless.CrackedShells.crack(shulker);
+            shulker.setLastHurtByPlayer(p);
+            // The whole of vanilla's death: the loot table, then the drops event every mod listens to.
+            shulker.die(level.damageSources().playerAttack(p));
+            for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, shulker.getBoundingBox().inflate(4))) {
+                if (e.getItem().is(ModShellless.CRACKED_SHELL.get())) crackedShells += e.getItem().getCount();
+                else if (e.getItem().is(Items.SHULKER_SHELL)) {
+                    if (crack) wholeFromCracked += e.getItem().getCount();
+                    else wholeFromPlain += e.getItem().getCount();
+                }
+                e.discard();
+            }
+            shulker.discard();
+        }
+        h.assertTrue(wholeFromCracked == 0, wholeFromCracked + " whole shells from cracked shulkers");
+        h.assertTrue(crackedShells >= 2, "20 cracked shulkers dropped " + crackedShells + " Cracked Shulker Shells");
+        h.assertTrue(wholeFromPlain >= 2, "20 plain shulkers dropped " + wholeFromPlain + " whole shells");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "shellless")
     public static void twoCrackedShellsMakeAWholeOne(GameTestHelper h) {
         var level = h.getLevel();

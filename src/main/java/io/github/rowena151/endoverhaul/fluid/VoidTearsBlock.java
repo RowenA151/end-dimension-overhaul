@@ -12,7 +12,8 @@ import net.minecraft.world.level.material.FlowingFluid;
 
 /**
  * Void tears: the ocean under the End's islands. Falling in carries a player to the Overworld at End ÷ 8,
- * arriving on the surface. The scaled landing, often far from home, is the cost of the fall. A shallow pool
+ * arriving on the surface. The scaled landing, often far from home, is the cost of the fall. A large Void Drifter
+ * carries its rider over the tears untouched, as long as the rider's head stays above them. A shallow pool
  * (one block of tears on solid ground, like a Decaying City's floor seep) is only wet: there is nothing to fall into.
  */
 public class VoidTearsBlock extends LiquidBlock {
@@ -26,7 +27,18 @@ public class VoidTearsBlock extends LiquidBlock {
         if (level.isClientSide || level.dimension() != Level.END) return;
         // A Void Drifter is the one mount the tears let a rider keep: neither it nor its riders are carried home.
         // (A grown large one: a rider on a small one sits under the surface. A mount riding a Drifter counts too.)
-        if (io.github.rowena151.endoverhaul.entity.VoidDrifter.carries(entity.getRootVehicle())) return;
+        // Carried over the tears, not under them: a rider whose head is below the surface is taken like anyone on foot.
+        if (io.github.rowena151.endoverhaul.entity.VoidDrifter.carries(entity.getRootVehicle())) {
+            if (entity instanceof ServerPlayer p) {
+                if (submerged(p)) carryHome((ServerLevel) level, p);
+            } else for (Entity rider : entity.getIndirectPassengers()) {
+                if (rider instanceof ServerPlayer p && submerged(p)) {
+                    carryHome((ServerLevel) level, p);
+                    break; // the passenger list has changed
+                }
+            }
+            return;
+        }
         if (shallow(level, pos)) return;
         if (entity instanceof ServerPlayer player) carryHome((ServerLevel) level, player);
         // Any other mount in the tears carries its riders in with it, even when their own feet are above the surface.
@@ -40,8 +52,15 @@ public class VoidTearsBlock extends LiquidBlock {
         return under.getFluidState().isEmpty() && under.isCollisionShapeFullBlock(level, below);
     }
 
+    /** Whether an entity's eyes are under void tears: the point at which a Void Drifter's rider is no longer spared. */
+    public static boolean submerged(Entity entity) {
+        BlockPos eye = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+        net.minecraft.world.level.material.FluidState fluid = entity.level().getFluidState(eye);
+        return io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(fluid) && entity.getEyeY() < eye.getY() + fluid.getHeight(entity.level(), eye);
+    }
+
     /** A rider is thrown clear and carried home like anyone else (a ridden Void Drifter is the exception). */
-    private static void carryHome(ServerLevel end, ServerPlayer player) {
+    public static void carryHome(ServerLevel end, ServerPlayer player) {
         if (player.isSpectator() || player.isChangingDimension()) return;
         ServerLevel ow = player.server.overworld();
         PositionalTravel.to(end, ow, player, player.position(), 1.0).ifPresent(t -> {

@@ -95,6 +95,10 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
             STATS.incrementAndGet(3);
             changed = true;
         }
+        // Features later in this chunk find the ground by the world-gen heightmaps, which a block change at this stage
+        // no longer updates: bring them up to the cut and lifted terrain, or they set things in the air or buried.
+        if (changed) net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
+                java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
         return changed;
     }
 

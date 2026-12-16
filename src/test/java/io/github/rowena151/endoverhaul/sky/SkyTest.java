@@ -188,4 +188,59 @@ class SkyTest {
         assertTrue(spots.stream().anyMatch(x -> x.x() == 160_000.5 && x.kind() == SkyGraph.Kind.SATELLITE && !x.flicker()));
         assertTrue(spots.stream().anyMatch(x -> x.x() == 150_000.5 && x.kind() == SkyGraph.Kind.EYRIE));
     }
+
+    /**
+     * Rowen: holding a spyglass moved the stars. The Amethyst Spyglass's further horizon, finer merge and kind filter
+     * may add or hide lights, but every light it shows sits exactly where the naked eye sees the same gate.
+     */
+    @Test
+    void aSpyglassNeverMovesALight() {
+        java.util.Random r = new java.util.Random(11);
+        List<SkyGraph.Node> g = new java.util.ArrayList<>();
+        SkyGraph.Kind[] kinds = SkyGraph.Kind.values();
+        for (int i = 0; i < 400; i++) g.add(node((r.nextDouble() - 0.5) * 300_000, (r.nextDouble() - 0.5) * 300_000, kinds[r.nextInt(kinds.length)],
+                SkyGraph.Tint.NONE, false));
+        // A tight knot of mixed kinds that merges to the naked eye.
+        g.add(node(20_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false));
+        g.add(node(20_000, 150, SkyGraph.Kind.SIFT, SkyGraph.Tint.NONE, false));
+        g.add(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
+        // An Eyrie light just inside the naked-eye horizon (first of its kind, so it leads its merge), and a Lattice Gate
+        // just past its own horizon in the same direction: the glass sees both, and must not fold the first into the second.
+        g.add(0, node(1234 + 63_600, -567, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
+        g.add(0, node(1234 + 385_000, -567, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false));
+        double merge = Math.toRadians(2);
+        var plain = SkyMath.lights(g, 1234, -567, 8_000, 48_000, 8.0, merge);
+        java.util.Map<Long, SkyMath.Dir> where = new java.util.HashMap<>();
+        for (SkyGraph.Node n : g) where.put(SkyMath.seed(n), SkyMath.direction(1234, -567, n.x(), n.z(), n.kind() == SkyGraph.Kind.LATTICE ? 48_000 : 8_000));
+        for (SkyGraph.Kind filter : new SkyGraph.Kind[] {null, SkyGraph.Kind.SATELLITE, SkyGraph.Kind.LATTICE}) {
+            List<SkyGraph.Node> nodes = filter == null ? g : g.stream().filter(n -> n.kind() == filter).toList();
+            var glass = SkyMath.lights(nodes, 1234, -567, 8_000, 48_000, 8.0, merge, 16.0, merge * 0.5);
+            assertTrue(glass.size() >= (filter == null ? plain.size() : 1));
+            for (var l : glass) assertEquals(where.get(l.seed()), l.dir(), "a light through the glass sits on its own gate");
+            if (filter == null) {
+                // Every light seen by eye is still there through the glass, exactly where it was.
+                java.util.Map<Long, SkyMath.Dir> seen = new java.util.HashMap<>();
+                for (var l : glass) seen.put(l.seed(), l.dir());
+                for (var l : plain) assertEquals(l.dir(), seen.get(l.seed()), "a naked-eye light vanished or moved through the glass");
+            }
+        }
+        for (var l : plain) assertEquals(where.get(l.seed()), l.dir(), "a merged light sits on its lead gate");
+        long eyrie = SkyMath.seed(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
+        var knot = plain.stream().filter(l -> l.seed() == eyrie).findFirst().orElseThrow();
+        assertTrue(knot.count() >= 3, "the largest kind leads a merge");
+        // Its figure: the lead star on the light, the same figure every time, 4 to 7 stars all within its radius, one tree.
+        var f = SkyMath.Figure.DEFAULT;
+        double deg = SkyMath.figureDegrees(knot.kind(), knot.reach(), f);
+        var stars = SkyMath.figure(knot, deg, f);
+        assertTrue(stars.length >= 4 && stars.length <= 7);
+        assertEquals(knot.dir(), stars[0].dir());
+        assertEquals(-1, stars[0].link());
+        for (int i = 1; i < stars.length; i++) {
+            assertTrue(stars[i].link() >= 0 && stars[i].link() < stars.length);
+            assertTrue(Math.toDegrees(stars[i].dir().angleTo(knot.dir())) <= deg * 1.01);
+            assertEquals(stars[i].dir(), SkyMath.figure(knot, deg, f)[i].dir());
+        }
+        assertTrue(SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 0.2, f) > SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 4, f), "nearer is larger");
+        assertTrue(SkyMath.nearness(0.2, f) > SkyMath.nearness(4, f), "nearer is brighter");
+    }
 }

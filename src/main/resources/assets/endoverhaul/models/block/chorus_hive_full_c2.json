@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "endoverhaul:block/chorus_hive_side_full_c2",
+    "top": "endoverhaul:block/chorus_hive_top",
+    "bottom": "endoverhaul:block/chorus_hive_top"
+  }
+}

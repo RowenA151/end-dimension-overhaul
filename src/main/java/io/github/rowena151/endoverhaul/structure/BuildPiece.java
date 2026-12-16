@@ -71,6 +71,21 @@ public abstract class BuildPiece extends StructurePiece {
                 for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) set(x, y, z, state);
     }
 
+    /**
+     * A foundation under a floor: fills the column at relative (x, z) from {@code yTop} downward with {@code state}
+     * through air, fluid and plants until it meets solid ground, at most {@code max} blocks. Nothing outside the clip.
+     */
+    protected void foundation(int x, int yTop, int z, BlockState state, int max) {
+        if (!inClip(x, yTop, z)) return;
+        for (int y = yTop; y > yTop - max; y--) {
+            BlockPos p = at(x, y, z);
+            if (y <= LEVEL.get().getMinBuildHeight()) return;
+            BlockState there = LEVEL.get().getBlockState(p);
+            if (!there.isAir() && there.getFluidState().isEmpty() && there.isSolid()) return;
+            LEVEL.get().setBlock(p, state, 2);
+        }
+    }
+
     /** A box with walls, floor and ceiling of {@code shell} and air inside. */
     protected void room(int x0, int y0, int z0, int x1, int y1, int z1, BlockState shell, BlockState air) {
         fill(x0, y0, z0, x1, y1, z1, shell);

@@ -340,6 +340,16 @@
     ],
     "subtitle": "subtitles.endoverhaul.entity.breath_grazer.hurt"
   },
+  "entity.breath_grazer.pop": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_out",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.pop"
+  },
   "entity.breath_grazer.death": {
     "sounds": [
       {

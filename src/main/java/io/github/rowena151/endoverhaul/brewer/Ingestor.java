@@ -27,7 +27,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * The Ingestor (bestiary sphere 3): a Brewer grown huge on dragon's breath. It no longer brews; it cultivates one
- * ingredient. Fed a seed (one of {@code #endoverhaul:ingestor_seeds}) it grows another of it every
+ * ingredient. Fed a seed (right-click it holding one of {@code #endoverhaul:ingestor_seeds}; anything else it turns down,
+ * naming what it takes) it grows another of it every
  * {@code brewer.ingestorGrowTicks}, up to {@code brewer.ingestorStock}; an empty hand takes them, sneaking with an empty
  * hand pours out its stock and its seed. Feeding it another seed loses the old culture. Too big for a lead, it stays
  * where it grew. Out of a living domain (or a Heart's zone) for long, it shrinks back into a Brewer (the destabilised
@@ -129,9 +130,24 @@ public class Ingestor extends EndBrewer {
             level().playSound(null, blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.NEUTRAL, 1.0F, 0.8F);
             return InteractionResult.SUCCESS;
         }
-        if (!held.is(SEEDS)) return InteractionResult.PASS;
-        // The seed it already grows: nothing to do (checking on it never wipes the stock).
-        if (ItemStack.isSameItemSameComponents(held, seed())) return InteractionResult.PASS;
+        if (!held.is(SEEDS)) {
+            // Playtest: anything but a seed was ignored without a word, so it seemed to accept nothing. It turns it down and says what it takes.
+            // (Not when the seed is in the other hand: that hand is tried next and feeds it. Only the main hand turns things
+            // down, so one click is refused once: the off hand is tried after it, or after an empty main hand, which offered nothing.)
+            if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
+                    && !player.getOffhandItem().is(SEEDS)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
+                level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
+            }
+            return InteractionResult.PASS;
+        }
+        // The seed it already grows: nothing to do (checking on it never wipes the stock). It still takes the click, or a
+        // real client would go on to use the item: eat the Chorus Fruit it offered, drink the Void Tears.
+        if (ItemStack.isSameItemSameComponents(held, seed())) {
+            if (!level().isClientSide)
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.already", seed().getHoverName()), true);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (level().isClientSide) return InteractionResult.SUCCESS;
         // A new seed: the old culture is lost, but what it grew and the old seed spill out, never vanish.
         pourOut();
@@ -145,6 +161,18 @@ public class Ingestor extends EndBrewer {
         if (!remainder.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(remainder)) player.drop(remainder, false);
         level().playSound(null, blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 1.0F, 0.5F);
         return InteractionResult.SUCCESS;
+    }
+
+    /** The names of everything it cultivates (the seeds tag, so a datapack's additions show), for the refusal and the Jade hint. */
+    public static net.minecraft.network.chat.MutableComponent seedNames() {
+        net.minecraft.network.chat.MutableComponent out = net.minecraft.network.chat.Component.empty();
+        boolean first = true;
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(SEEDS)) {
+            if (!first) out.append(", ");
+            out.append(item.value().getDescription());
+            first = false;
+        }
+        return out;
     }
 
     /** Tests: as if the culture had been growing {@code ticks} longer. */
