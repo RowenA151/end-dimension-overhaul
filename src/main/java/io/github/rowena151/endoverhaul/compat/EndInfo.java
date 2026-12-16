@@ -178,7 +178,9 @@ public final class EndInfo {
             "pith_joint",
             "driftberries",
             "lift_pad",
-            "scale_pile"
+            "scale_pile",
+            "vaulter_spawn_egg",
+            "husk_segment"
     };
 
     /** Every item id with a page (for tests). */

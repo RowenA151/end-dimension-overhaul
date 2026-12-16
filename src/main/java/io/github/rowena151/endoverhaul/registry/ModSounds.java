@@ -94,6 +94,15 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_DEATH = reg("entity.void_drifter.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_LEAP = reg("entity.void_drifter.leap");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_SPLASH = reg("entity.void_drifter.splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_AMBIENT = reg("entity.vaulter.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_HURT = reg("entity.vaulter.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_DEATH = reg("entity.vaulter.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_STEP = reg("entity.vaulter.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_LEAP = reg("entity.vaulter.leap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_LAND = reg("entity.vaulter.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_EAT = reg("entity.vaulter.eat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_REFUSE = reg("entity.vaulter.refuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_CHARGE = reg("entity.vaulter.charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_PLACE = reg("rift.place");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_RECALL = reg("rift.recall");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_SEVER = reg("rift.sever");
