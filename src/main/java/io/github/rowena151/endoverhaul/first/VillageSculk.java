@@ -66,6 +66,11 @@ public final class VillageSculk {
         return at;
     }
 
+    /** Whether a catalyst at {@code pos} stands by a First well (within {@code sculk.catalystRadius}): it is the village's. */
+    public static boolean byWell(ServerLevel level, BlockPos pos) {
+        return nearest(level, pos, EndOverhaulConfig.catalystRadius(), WellHeartBlockEntity.class) != null;
+    }
+
     /** XP poured into a well becomes catalyst charge ({@code sculk.catalystChargePerXp} a point). */
     public static int chargeFor(int xp) {
         return (int) Math.round(Math.max(0, xp) * EndOverhaulConfig.catalystChargePerXp());

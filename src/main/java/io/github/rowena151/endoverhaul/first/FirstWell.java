@@ -50,6 +50,11 @@ public final class FirstWell {
         List<TheFirst> first = level.getEntitiesOfClass(TheFirst.class, new AABB(pos).inflate(EndOverhaulConfig.firstOfferRadius()), TheFirst::isAlive);
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, pos);
+        // A Wellkeeper called off to a shrieker (T19) still hears its well while it watches.
+        if (heart != null && heart.keeper() != null && first.stream().noneMatch(f -> heart.keeper().equals(f.getUUID()))) {
+            first = new java.util.ArrayList<>(first);
+            for (TheFirst f : heart.first(level)) if (heart.keeper().equals(f.getUUID()) && f.watchingNow()) first.add(f);
+        }
         boolean xp = stack.is(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE);
         // A well that answered a Bottle o' Enchanting with First Liquid lately takes no more: they float back, unspent.
         if (xp && heart != null && heart.bottleCooling(level.getGameTime())) {

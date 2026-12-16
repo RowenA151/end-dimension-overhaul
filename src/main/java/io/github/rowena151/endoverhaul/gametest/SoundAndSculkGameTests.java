@@ -106,6 +106,17 @@ public class SoundAndSculkGameTests {
         h.succeedWhen(() -> h.assertTrue(sculk(h) >= 3, "the catalyst has spread only " + sculk(h) + " sculk"));
     }
 
+    @GameTest(template = "empty5", batch = "village_sculk_drops", timeoutTicks = 60)
+    public static void aMobDyingByTheVillageCatalystStillDropsItsXp(GameTestHelper h) {
+        village(h);
+        h.setBlock(new BlockPos(0, 0, 4), Blocks.SCULK_CATALYST);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var zombie = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(0, 1, 3));
+        zombie.hurt(h.getLevel().damageSources().playerAttack(player), 1000);
+        h.succeedWhen(() -> h.assertFalse(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 1, 3))).inflate(4)).isEmpty(), "the catalyst ate the zombie's XP"));
+    }
+
     @GameTest(template = "empty5", batch = "village_sculk_none")
     public static void aWellWithNoCatalystNearGrowsNoSculk(GameTestHelper h) {
         village(h);
