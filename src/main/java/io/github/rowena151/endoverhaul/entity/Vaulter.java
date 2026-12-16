@@ -102,6 +102,9 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     /** Server, tamed: the last ground it stood on (docs/19's return after a fall), and ticks left before it is back. */
     @javax.annotation.Nullable
     private BlockPos lastGround;
+    /** The dimension {@link #lastGround} is in. */
+    @javax.annotation.Nullable
+    private String lastGroundDim;
     private int returning, inTears;
     private boolean wasNoAi;
 
@@ -274,7 +277,10 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (isChorusSaddled()) tag.putBoolean("ChorusSaddle", true);
-        if (lastGround != null) tag.putLong("LastGround", lastGround.asLong());
+        if (lastGround != null && lastGroundDim != null) {
+            tag.putLong("LastGround", lastGround.asLong());
+            tag.putString("LastGroundDim", lastGroundDim);
+        }
         if (returning > 0) {
             tag.putInt("Returning", returning);
             tag.putBoolean("WasNoAi", wasNoAi);
@@ -310,7 +316,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
         super.readAdditionalSaveData(tag);
         if (tag.contains("Charge")) setCharge(Math.max(0, tag.getInt("Charge"))); // a held charge, for summons (the screenshot tour)
         setChorusSaddled(tag.getBoolean("ChorusSaddle"));
-        lastGround = tag.contains("LastGround") ? BlockPos.of(tag.getLong("LastGround")) : null;
+        lastGround = tag.contains("LastGround") && tag.contains("LastGroundDim") ? BlockPos.of(tag.getLong("LastGround")) : null;
+        lastGroundDim = lastGround != null ? tag.getString("LastGroundDim") : null;
         returning = tag.getInt("Returning");
         wasNoAi = tag.getBoolean("WasNoAi");
         if (returning > 0) setInvisible(true); // still away (invisibility is not saved by itself)
@@ -607,7 +614,9 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     /** Server, tamed: notes the ground it stands on now and then, and counts it lost after floundering in the tears. */
     private void keepTrackOfGround(ServerLevel sl) {
         if (!isTame() || EndOverhaulConfig.vaulterReturnTicks() <= 0) return;
-        boolean tears = isInFluidType(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_TYPE.get());
+        // Floundering: in tears that are not a shallow pool on solid ground (wading through a puddle is no fall).
+        boolean tears = isInFluidType(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_TYPE.get())
+                && !io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.shallow(sl, blockPosition());
         inTears = tears ? inTears + 1 : 0;
         if (inTears >= EndOverhaulConfig.vaulterTearsLostTicks()) {
             startReturn(sl);
@@ -615,7 +624,10 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
         }
         if (tickCount % 10 != 0 || !onGround() || isInLiquid()) return;
         BlockPos under = getBlockPosBelowThatAffectsMyMovement();
-        if (sl.getBlockState(under).isFaceSturdy(sl, under, net.minecraft.core.Direction.UP)) lastGround = blockPosition();
+        if (sl.getBlockState(under).isFaceSturdy(sl, under, net.minecraft.core.Direction.UP)) {
+            lastGround = blockPosition();
+            lastGroundDim = sl.dimension().location().toString();
+        }
     }
 
     /** Ticks left before a fallen tamed Vaulter is back on its last ground (0: it is here). */
@@ -629,7 +641,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
      */
     public boolean startReturn(ServerLevel sl) {
         if (returning > 0) return true;
-        if (!isTame() || lastGround == null || EndOverhaulConfig.vaulterReturnTicks() <= 0) return false;
+        if (!isTame() || lastGround == null || EndOverhaulConfig.vaulterReturnTicks() <= 0
+                || !sl.dimension().location().toString().equals(lastGroundDim)) return false;
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.5, getZ(), 30, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.1);
         ejectPassengers();
         leaping = false;
@@ -647,6 +660,14 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     }
 
     private void comeBack(ServerLevel sl) {
+        // Its ground must still be there and free (mined away, built over): else the nearest sturdy free spot by it, or
+        // it waits a while longer and looks again.
+        BlockPos to = lastGround == null ? null : safeNear(sl, lastGround);
+        if (to == null) {
+            returning = 200;
+            return;
+        }
+        lastGround = to;
         setNoAi(wasNoAi);
         setInvisible(false);
         setNoGravity(false);
@@ -654,6 +675,25 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
         if (lastGround != null) teleportTo(lastGround.getX() + 0.5, lastGround.getY(), lastGround.getZ() + 0.5);
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.5, getZ(), 40, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.VAULTER_LAND.get(), getSoundSource(), 1.0F, 1.1F);
+    }
+
+    /** A spot at or round {@code at} (within 4 blocks) with sturdy ground under it and room for its body; null if none. */
+    @javax.annotation.Nullable
+    private BlockPos safeNear(ServerLevel sl, BlockPos at) {
+        if (!sl.isLoaded(at)) return null;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos q : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 2, 4))) {
+            double d = q.distSqr(at);
+            if (d >= bestD) continue;
+            BlockPos under = q.below();
+            if (!sl.getBlockState(under).isFaceSturdy(sl, under, net.minecraft.core.Direction.UP)) continue;
+            Vec3 c = new Vec3(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+            if (!sl.noCollision(this, getDimensions(getPose()).makeBoundingBox(c))) continue;
+            best = q.immutable();
+            bestD = d;
+        }
+        return best;
     }
 
     @Override
@@ -713,7 +753,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
      */
     public boolean landingAhead(double charge) {
         VaulterLeap.Flight f = VaulterLeap.flight(VaulterLeap.up(charge, leapMultiple()),
-                VaulterLeap.forward(charge, leapForwardHere()), airDrag(), glideSpeed());
+                VaulterLeap.forward(charge, leapForwardHere()), airDrag(), glideSpeed(),
+                getAttributeValue(Attributes.GRAVITY) / VaulterLeap.GRAVITY); // a Drift field's low gravity carries it further
         float rad = getYRot() * Mth.DEG_TO_RAD;
         double x = getX() - Mth.sin(rad) * f.distance(), z = getZ() + Mth.cos(rad) * f.distance();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

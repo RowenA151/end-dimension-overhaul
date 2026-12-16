@@ -275,15 +275,17 @@ public class MountGameTests {
     }
 
     /**
-     * T22c: a Void Drifter on a Tether Lead whose holder walks off onto land is held in its water, never blinked onto
-     * the land to dry out; once there is water near its holder it blinks into that.
+     * T22c: a Void Drifter on a Tether Lead whose holder walks off onto land is held in its tears, never blinked onto
+     * the land (or into plain water, where it is stranded too) to dry out; once there are tears by its holder it blinks
+     * into them.
      */
     @GameTest(template = "empty5", batch = "mount_tether_drifter", timeoutTicks = 60)
     public static void aTetheredDrifterBlinksOnlyIntoWaterAndIsHeldWhereThereIsNone(GameTestHelper h) {
         floor(h);
         var level = h.getLevel();
+        var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
         for (int x = 0; x < 5; x++)
-            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), tears);
         int up = 20;
         platform(h, up, true);
         VoidDrifter d = h.spawn(ModDrifters.VOID_DRIFTER.get(), new BlockPos(2, 1, 2));
@@ -298,14 +300,20 @@ public class MountGameTests {
         // Dry land round the holder: held where it is, not blinked onto the platform.
         d.tickCount = 0;
         h.assertTrue(Tether.holdFar(d), "the Tether Lead let a Drifter go inside its break distance");
-        h.assertTrue(Math.abs(d.getY() - y0) < 0.5 && level.getFluidState(d.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "the Drifter was blinked out of its water onto land: y " + d.getY());
-        // Water by the holder: it blinks into that.
+        h.assertTrue(Math.abs(d.getY() - y0) < 0.5 && VoidDrifter.isTears(level.getFluidState(d.blockPosition())), "the Drifter was blinked out of its tears onto land: y " + d.getY());
+        // Plain water by the holder: still held (a Drifter is stranded in water).
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++) level.setBlock(h.absolutePos(new BlockPos(x, up + 1, z)), Blocks.WATER.defaultBlockState(), 2);
         d.tickCount = 0;
         Tether.holdFar(d);
-        h.assertTrue(d.getY() > y0 + up - 2, "the Drifter did not blink into the water by its holder: y " + (d.getY() - y0));
-        h.assertTrue(level.getFluidState(d.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "the Drifter landed out of the water");
+        h.assertTrue(Math.abs(d.getY() - y0) < 0.5, "the Drifter was blinked into plain water: y " + (d.getY() - y0));
+        // Tears by the holder: it blinks into them.
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) level.setBlock(h.absolutePos(new BlockPos(x, up + 1, z)), tears, 2);
+        d.tickCount = 0;
+        Tether.holdFar(d);
+        h.assertTrue(d.getY() > y0 + up - 2, "the Drifter did not blink into the tears by its holder: y " + (d.getY() - y0));
+        h.assertTrue(VoidDrifter.isTears(level.getFluidState(d.blockPosition())), "the Drifter landed out of the tears");
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++) {
                 level.setBlock(h.absolutePos(new BlockPos(x, up + 1, z)), Blocks.AIR.defaultBlockState(), 2);

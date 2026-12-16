@@ -172,6 +172,7 @@ public final class Tether {
         int radius = EndOverhaulConfig.tetherWaterSearchRadius();
         BlockPos c = holder.blockPosition();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        boolean drifter = mob instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter;
         Vec3 best = null;
         double bestD = Double.MAX_VALUE;
         for (int dx = -radius; dx <= radius; dx++)
@@ -179,7 +180,9 @@ public final class Tether {
                 if (dx * dx + dz * dz > radius * radius) continue;
                 for (int dy = 3; dy >= -radius; dy--) {
                     at.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz);
-                    if (!safeWet(sl.getFluidState(at))) continue;
+                    var fluid = sl.getFluidState(at);
+                    // A Void Drifter lives only in the tears (in plain water it is stranded and dries out).
+                    if (drifter ? !io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(fluid) : !safeWet(fluid)) continue;
                     Vec3 to = new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                     double d = to.distanceToSqr(holder.position());
                     if (d >= bestD) continue;

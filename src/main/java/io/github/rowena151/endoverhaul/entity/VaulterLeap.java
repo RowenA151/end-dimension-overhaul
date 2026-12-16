@@ -67,6 +67,11 @@ public final class VaulterLeap {
 
     /** The flight of a launch over level ground, its forward speed kept at {@code drag} a tick. */
     public static Flight flight(double up, double forward, double drag, double glide) {
+        return flight(up, forward, drag, glide, 1.0);
+    }
+
+    /** {@link #flight} under {@code gravity} times normal gravity (a Drift field's low gravity). */
+    public static Flight flight(double up, double forward, double drag, double glide, double gravity) {
         double y = 0, x = 0, peak = 0;
         int ticks = 0;
         while (ticks < 4000) {
@@ -74,7 +79,7 @@ public final class VaulterLeap {
             y += up;
             x += forward;
             peak = Math.max(peak, y);
-            up = glide((up - GRAVITY) * VERTICAL_DRAG, glide);
+            up = glide((up - GRAVITY * gravity) * VERTICAL_DRAG, glide);
             forward *= drag;
             ticks++;
         }

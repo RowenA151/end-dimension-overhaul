@@ -287,7 +287,10 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         boolean stuck = stuckTicks >= EndOverhaulConfig.crawlerStuckTicks();
         boolean far = d > EndOverhaulConfig.crawlerTeleportGap();
         boolean rise = to.y - getY() > EndOverhaulConfig.crawlerStuckRise();
-        if (hopCooldown <= 0 && (stuck && (far || rise) || !walkable && far)) {
+        // A last resort, long after: stuck for stuckLastResortTicks it phases even over a narrow gap, so a spot it can
+        // never walk to does not hold it for good.
+        boolean hopeless = stuckTicks >= EndOverhaulConfig.crawlerStuckLastResortTicks();
+        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || !walkable && far)) {
             if (hopTo(level, to)) return;
             hopCooldown = 10;
         }

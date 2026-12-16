@@ -109,7 +109,8 @@ public final class SkyLore extends SavedData {
      * who has been to its place (visited it) or an operator; otherwise anyone.
      */
     public boolean mayRename(ServerPlayer p, long id) {
-        return !EndOverhaulConfig.skyRenameNeedsVisit() || hasVisited(p.getUUID(), id) || p.hasPermissions(2);
+        // With visits off (visitRadius 0) nobody could ever have visited: no visit is asked for then.
+        return !EndOverhaulConfig.skyRenameNeedsVisit() || EndOverhaulConfig.skyVisitRadius() <= 0 || hasVisited(p.getUUID(), id) || p.hasPermissions(2);
     }
 
     /** {@link #scanned} without the check that the light is in the sky (tests). */

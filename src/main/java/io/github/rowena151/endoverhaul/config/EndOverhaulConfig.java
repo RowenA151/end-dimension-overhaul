@@ -177,7 +177,7 @@ public final class EndOverhaulConfig {
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
             CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES,
-            CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, POND_MITE_XP, TEAR_POOL_DEPTH;
+            CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, CRAWLER_STUCK_LAST, POND_MITE_XP, TEAR_POOL_DEPTH;
     private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
@@ -598,7 +598,7 @@ public final class EndOverhaulConfig {
         SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, the lights it adds past the horizon merge among themselves within this share of the usual angle (the lights seen by eye stay as they are).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
-        SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off: anyone may name any light.").define("renameNeedsVisit", true);
+        SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off, or visitRadius 0: anyone may name any light.").define("renameNeedsVisit", true);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
         SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
@@ -1317,6 +1317,7 @@ public final class EndOverhaulConfig {
         CRAWLER_TELEPORT_GAP = b.comment("Crawlers walk and climb along chorus; they phase (teleport) only across a gap wider than this many blocks that they can't walk, or when fleeing.").defineInRange("teleportGap", 3.0, 0.0, 32.0);
         CRAWLER_STUCK_TICKS = b.comment("Ticks a walking Crawler may make no headway before it phases instead (if the gap allows).").defineInRange("stuckTicks", 60, 1, 1200);
         CRAWLER_STUCK_RISE = b.comment("Blocks above its feet a spot must stand for a Crawler stuck within teleportGap of it to phase up there (a sheer rise, a hanging nest); a gap that narrow on the level or below it never phases over.").defineInRange("stuckRise", 1.2, 0.5, 16.0);
+        CRAWLER_STUCK_LAST = b.comment("Ticks a Crawler may make no headway at all before it phases anyway, even over a gap no wider than teleportGap (a last resort, so a spot it can never walk to does not hold it for good).").defineInRange("stuckLastResortTicks", 400, 1, 72000);
         CRAWLER_TRUNK_NEST = b.comment("Chance a generated pith tree's trunk holds a Chorus Nest in a hollow (world gen).").defineInRange("trunkNestChance", 0.3, 0.0, 1.0);
         CRAWLER_UNTENDED_DAYS = b.comment("Days after a Crawler last fed in a chunk that a Stabilised Chorus flower there still grows stabilised without a domain.").defineInRange("untendedDays", 3, 0, 1000);
         CRAWLER_FILL_LEVELS = b.comment("Deposits that fill a hive (the hive's look changes at its top level, 5).").defineInRange("fillLevels", 5, 1, 5);
@@ -2495,6 +2496,7 @@ public final class EndOverhaulConfig {
     public static int crawlerTendRange() { return safe(CRAWLER_TEND_RANGE, 8); }
     public static double crawlerTeleportGap() { return safeD(CRAWLER_TELEPORT_GAP, 3.0); }
     public static double crawlerStuckRise() { return safeD(CRAWLER_STUCK_RISE, 1.2); }
+    public static int crawlerStuckLastResortTicks() { return Math.max(crawlerStuckTicks(), safe(CRAWLER_STUCK_LAST, 400)); }
     public static int crawlerStuckTicks() { return safe(CRAWLER_STUCK_TICKS, 60); }
     public static double crawlerTrunkNestChance() { return safeD(CRAWLER_TRUNK_NEST, 0.3); }
     public static int pondEndermiteXp() { return safe(POND_MITE_XP, 3); }
