@@ -46,7 +46,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | # | Ticket | Status |
 | --- | --- | --- |
 | T13 | **Eyrie**: nest clears trees in a radius and lays Scorched/Worn stone and Loam; pillars pushed out; nest jigsaw (Scorched terraces up to the perch, pillar shards, scale piles on Worn End Stone, crystal cradle alcoves); Enhanced Grove on the main island (~2x trees/blooms/coral, more Grazers and nests); vault under the nest removed; the Eyrie Spire (forecourt with the 3x3 portal and pylons, Void Slate rock, octagonal lower tower, the break, floating leaning upper tower, gravity lift, vault pod with the Eyrie Vault, broken bridge to the perch, chorus overgrowth, debris, no guards). | done #157 |
-| T14 | **Domain weather**: weighted by domain age; Dragon Storm (clouds spiral to the Roost, purple lightning on pillars that scorches End Stone, dragon wakes and circles, blooms open, Grazers dive, Wyrms hide), Ember Fall (warm motes, faster growth, brighter coral, Crawlers 2x), Hush (fog lifts, Endermen freeze, dragon sleeps deep), Mote Swarm (night; rivers of motes through the trees, follow players a little; rarer in young domains). | pr #163 |
+| T14 | **Domain weather**: weighted by domain age; Dragon Storm (clouds spiral to the Roost, purple lightning on pillars that scorches End Stone, dragon wakes and circles, blooms open, Grazers dive, Wyrms hide), Ember Fall (warm motes, faster growth, brighter coral, Crawlers 2x), Hush (fog lifts, Endermen freeze, dragon sleeps deep), Mote Swarm (night; rivers of motes through the trees, follow players a little; rarer in young domains). | done #163 |
 
 ## Wave 5: general list
 
@@ -56,7 +56,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | T16 | **Overcharge**: trim-like shimmer and particles on overcharged tools; spent altars placed in POIs (cities, First villages, Spire) instead of at random; Golden Chorus Fruit (one-time overcharge of food or a potion). | done #161 |
 | T17 | **Mounts and handling**: End saddle (Chorus Saddle) for Drifter/Vaulter, mount smoothing/optimisation; End lead (Tether Lead: works across blinks, holds Drifters/Grazers); a Brewer cage that works. | done #162 |
 | T18 | **Void enchantments**: rare loot-only Void enchantments on books, applied at a Void Altar. Scope (Claude's call): three to start. | todo |
-| T19 | **Sounds and sculk**: updated End ambience and block/mob sounds for everything new; more sculk uses in First areas and a renewable sculk setup. | todo |
+| T19 | **Sounds and sculk**: updated End ambience and block/mob sounds for everything new; more sculk uses in First areas and a renewable sculk setup. | pr #N |
 | T20 | **Balloon mob** (low-gravity floater that lowers your gravity when near/leashed). | todo |
 
 ## Wave 6: verify and flesh out

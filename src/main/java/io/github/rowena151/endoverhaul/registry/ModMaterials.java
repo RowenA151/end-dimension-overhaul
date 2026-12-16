@@ -45,7 +45,7 @@ public final class ModMaterials {
     public static final DeferredItem<Item> BREATH_GEL = ITEMS.register("breath_gel", () -> new TooltipItem(new Item.Properties()));
 
     public static final DeferredBlock<BreathGelBlock> BREATH_GEL_BLOCK = BLOCKS.register("breath_gel_block",
-            () -> new BreathGelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).instabreak().sound(SoundType.HONEY_BLOCK).noOcclusion()
+            () -> new BreathGelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).instabreak().sound(ModSounds.BREATH_GEL).noOcclusion()
                     .friction(0.7F).lightLevel(s -> EndOverhaulConfig.gelBlockLight())));
     public static final DeferredItem<BlockItem> BREATH_GEL_BLOCK_ITEM = ITEMS.register("breath_gel_block",
             () -> new TooltipBlockItem(BREATH_GEL_BLOCK.get(), new Item.Properties()));

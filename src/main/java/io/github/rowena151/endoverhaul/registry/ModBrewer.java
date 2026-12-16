@@ -51,7 +51,7 @@ public final class ModBrewer {
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.BrewerCageBlock> BREWER_CAGE = BLOCKS.register("brewer_cage",
             () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_MAGENTA).requiresCorrectToolForDrops().strength(3.0F, 6.0F)
-                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+                    .sound(io.github.rowena151.endoverhaul.registry.ModSounds.BREWER_CAGE).noOcclusion()));
     /** The cage as an item (T17): empty, it catches a calm Brewer; holding one, it places the cage with the Brewer in it. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BrewerCageItem> BREWER_CAGE_ITEM = ITEMS.register("brewer_cage",
             () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageItem(BREWER_CAGE.get(), new Item.Properties().stacksTo(16)));

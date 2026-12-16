@@ -1,0 +1,140 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.first.FirstRole;
+import io.github.rowena151.endoverhaul.first.Gatherer;
+import io.github.rowena151.endoverhaul.first.VillageSculk;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SculkShriekerBlock;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** T19: every mod sound is defined and subtitled; the new blocks sound as their own; the First's sculk. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class SoundAndSculkGameTests {
+    private static final BlockPos HEART = new BlockPos(2, 1, 2);
+
+    private static JsonObject asset(String... path) throws java.io.IOException {
+        Path p = net.neoforged.fml.ModList.get().getModFileById(EndOverhaul.MODID).getFile().findResource(path);
+        return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+    }
+
+    /** Subtitle-free by convention, as vanilla: music, loops (a bed, not an event) and block falls. */
+    private static boolean unsubtitled(String path) {
+        return path.startsWith("music.") || path.endsWith(".loop") || path.startsWith("block.") && path.endsWith(".fall");
+    }
+
+    @GameTest(template = "empty")
+    public static void everyRegisteredSoundHasASoundsJsonEntryAndASubtitle(GameTestHelper h) throws java.io.IOException {
+        JsonObject sounds = asset("assets", EndOverhaul.MODID, "sounds.json"), lang = asset("assets", EndOverhaul.MODID, "lang", "en_us.json");
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        for (ResourceLocation id : BuiltInRegistries.SOUND_EVENT.keySet()) {
+            if (!id.getNamespace().equals(EndOverhaul.MODID)) continue;
+            n++;
+            String path = id.getPath();
+            if (!sounds.has(path)) {
+                bad.add("no sounds.json entry: " + path);
+                continue;
+            }
+            JsonObject def = sounds.getAsJsonObject(path);
+            if (!def.has("subtitle")) {
+                if (!unsubtitled(path)) bad.add("no subtitle: " + path);
+                continue;
+            }
+            String key = def.get("subtitle").getAsString();
+            if (!lang.has(key) && !key.startsWith("subtitles.block.generic.")) bad.add("subtitle not in lang: " + key);
+        }
+        h.assertTrue(n > 150, "only " + n + " mod sounds registered");
+        h.assertTrue(bad.isEmpty(), String.join("; ", bad));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theNewBlocksSoundAsTheirOwn(GameTestHelper h) {
+        h.assertTrue(ModGround.VOID_SLATE.get().defaultBlockState().getSoundType() == ModSounds.VOID_SLATE, "Void Slate keeps deepslate's sounds");
+        h.assertTrue(ModGround.VOID_SLATE_BRICKS.get().defaultBlockState().getSoundType() == ModSounds.VOID_SLATE_BRICKS, "Void Slate Bricks");
+        h.assertTrue(ModGround.POLISHED_VOID_SLATE_STAIRS.get().defaultBlockState().getSoundType() == ModSounds.POLISHED_VOID_SLATE, "polished stairs");
+        h.assertTrue(ModGround.CHORUS_LOAM.get().defaultBlockState().getSoundType() == ModSounds.CHORUS_LOAM, "Chorus Loam");
+        h.assertTrue(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL_BLOCK.get().defaultBlockState().getSoundType() == ModSounds.BREATH_GEL,
+                "Breath Gel Block");
+        h.assertTrue(ModSounds.VOID_SLATE.getBreakSound().getLocation().equals(EndOverhaul.id("block.void_slate.break")), "the break sound is not the mod's own");
+        h.succeed();
+    }
+
+    /** A village with an End Stone floor (sculk spreads into it) and a Sculk Catalyst set in the floor by the well. */
+    private static WellHeartBlockEntity village(GameTestHelper h) {
+        for (int x = 0; x <= 4; x++)
+            for (int z = 0; z <= 4; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        return FirstRoleGameTests.village(h);
+    }
+
+    private static int sculk(GameTestHelper h) {
+        int n = 0;
+        for (int x = 0; x <= 4; x++)
+            for (int z = 0; z <= 4; z++) if (h.getBlockState(new BlockPos(x, 0, z)).is(Blocks.SCULK)) n++;
+        return n;
+    }
+
+    @GameTest(template = "empty5", batch = "village_sculk", timeoutTicks = 400)
+    public static void xpAGathererPoursIntoTheWellFeedsTheVillageCatalyst(GameTestHelper h) {
+        WellHeartBlockEntity be = village(h);
+        h.setBlock(new BlockPos(0, 0, 4), Blocks.SCULK_CATALYST);
+        TheFirst g = be.first(h.getLevel()).get(0);
+        g.carry(40);
+        Gatherer.pour(h.getLevel(), g, h.absolutePos(HEART));
+        h.assertTrue(be.gatheredTotal() >= 40 && g.carried() == 0, "the pour did not reach the well");
+        h.assertTrue(h.getBlockState(new BlockPos(0, 0, 4)).getValue(net.minecraft.world.level.block.SculkCatalystBlock.PULSE), "the catalyst did not bloom");
+        h.succeedWhen(() -> h.assertTrue(sculk(h) >= 3, "the catalyst has spread only " + sculk(h) + " sculk"));
+    }
+
+    @GameTest(template = "empty5", batch = "village_sculk_none")
+    public static void aWellWithNoCatalystNearGrowsNoSculk(GameTestHelper h) {
+        village(h);
+        h.assertTrue(VillageSculk.bloom(h.getLevel(), h.absolutePos(HEART), 40) == null, "a catalyst bloomed with none near the well");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "village_shriek", timeoutTicks = 100)
+    public static void aShriekerByTheWellCallsItsWellkeeperNotAWarden(GameTestHelper h) {
+        WellHeartBlockEntity be = village(h);
+        List<TheFirst> fs = be.first(h.getLevel());
+        TheFirst keeper = fs.stream().filter(f -> f.role() == FirstRole.WELLKEEPER).findFirst().orElseThrow();
+        for (TheFirst f : fs) {
+            f.setPersistenceRequired();
+            if (f != keeper) f.discard();
+        }
+        BlockPos corner = h.absolutePos(new BlockPos(0, 1, 0));
+        keeper.teleportTo(corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5);
+        BlockPos shrieker = new BlockPos(3, 1, 4);
+        h.setBlock(shrieker, Blocks.SCULK_SHRIEKER.defaultBlockState().setValue(SculkShriekerBlock.CAN_SUMMON, true));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        // Through the real game event, as a shrieker sends it.
+        h.getLevel().gameEvent(GameEvent.SHRIEK, h.absolutePos(shrieker), GameEvent.Context.of(player));
+        h.assertFalse(h.getBlockState(shrieker).getValue(SculkShriekerBlock.CAN_SUMMON), "a shrieker by a well can still summon a Warden");
+        double d = keeper.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(shrieker)));
+        h.assertTrue(d <= 3.6, "the Wellkeeper did not come: " + d + " blocks off");
+        h.assertTrue(keeper.watchingNow(), "the Wellkeeper is not watching");
+        // Called once, it does not hop again at once.
+        h.assertTrue(VillageSculk.shrieked(h.getLevel(), h.absolutePos(shrieker), player) == null, "the Wellkeeper answered twice in a row");
+        h.succeed();
+    }
+}

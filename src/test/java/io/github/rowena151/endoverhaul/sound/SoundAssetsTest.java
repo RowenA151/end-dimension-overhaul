@@ -36,16 +36,27 @@ class SoundAssetsTest {
         JsonObject sounds = json("sounds.json"), lang = json("lang/en_us.json");
         List<String> bad = new ArrayList<>();
         String src = Files.readString(ROOT.resolve("src/main/java/io/github/rowena151/endoverhaul/registry/ModSounds.java"));
+        List<String> names = new ArrayList<>();
         Matcher m = Pattern.compile("reg\\(\"([a-z0-9_.]+)\"\\)").matcher(src);
-        int registered = 0;
-        while (m.find()) {
-            registered++;
-            if (!sounds.has(m.group(1))) bad.add("not in sounds.json: " + m.group(1));
+        while (m.find()) names.add(m.group(1));
+        // A block sound set registers its five events: block.<name>.break|step|place|hit|fall.
+        Matcher set = Pattern.compile("blockSet\\(\"([a-z0-9_]+)\"\\)").matcher(src);
+        while (set.find()) for (String part : new String[] {"break", "step", "place", "hit", "fall"}) names.add("block." + set.group(1) + "." + part);
+        int registered = names.size();
+        for (String name : names) {
+            if (!sounds.has(name)) {
+                bad.add("not in sounds.json: " + name);
+                continue;
+            }
+            // Every event has a subtitle, as vanilla's do, but music, beds (loops) and block falls.
+            boolean exempt = name.startsWith("music.") || name.endsWith(".loop") || name.startsWith("block.") && name.endsWith(".fall");
+            if (!exempt && !sounds.getAsJsonObject(name).has("subtitle")) bad.add("no subtitle: " + name);
         }
         assertTrue(registered > 50, "found only " + registered + " registered sounds");
         for (Map.Entry<String, JsonElement> e : sounds.entrySet()) {
             JsonObject def = e.getValue().getAsJsonObject();
-            if (def.has("subtitle") && !lang.has(def.get("subtitle").getAsString())) bad.add("no lang line: " + def.get("subtitle").getAsString());
+            String sub = def.has("subtitle") ? def.get("subtitle").getAsString() : null;
+            if (sub != null && !sub.startsWith("subtitles.block.generic.") && !lang.has(sub)) bad.add("no lang line: " + def.get("subtitle").getAsString());
             for (JsonElement s : def.getAsJsonArray("sounds")) {
                 if (!s.isJsonObject()) continue;
                 JsonObject o = s.getAsJsonObject();

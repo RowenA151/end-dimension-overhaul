@@ -142,6 +142,7 @@ public final class EndOverhaulClient {
         GroveFog.register();
         StormFog.register();
         WeatherClient.register();
+        WeatherSounds.register();
         GroveAmbience.register();
         EndMusic.register();
         SkyRenderer.register();

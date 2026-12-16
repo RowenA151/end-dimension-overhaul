@@ -6,7 +6,7 @@
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
+      "sound": "endoverhaul:ambient.domain.mood",
       "tick_delay": 6000
     },
     "sky_color": 0,
@@ -16,6 +16,12 @@
     "additions_sound": {
       "sound": "endoverhaul:ambient.domain.additions",
       "tick_chance": 0.004
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:dragon_breath"
+      },
+      "probability": 0.0012
     }
   },
   "features": [

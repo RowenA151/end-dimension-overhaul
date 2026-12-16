@@ -6,7 +6,7 @@
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
+      "sound": "endoverhaul:ambient.kelp.mood",
       "tick_delay": 6000
     },
     "sky_color": 0,
@@ -15,6 +15,13 @@
     "additions_sound": {
       "sound": "endoverhaul:ambient.kelp.additions",
       "tick_chance": 0.006
+    },
+    "ambient_sound": "endoverhaul:ambient.kelp.loop",
+    "particle": {
+      "options": {
+        "type": "minecraft:reverse_portal"
+      },
+      "probability": 0.002
     }
   },
   "features": [

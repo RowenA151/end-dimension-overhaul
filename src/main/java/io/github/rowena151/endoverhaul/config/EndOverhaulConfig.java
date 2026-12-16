@@ -791,6 +791,17 @@ public final class EndOverhaulConfig {
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         b.pop();
+        b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
+                "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");
+        VILLAGE_CATALYST = b.comment("Chance a new First village has a Sculk Catalyst set in its well court.").defineInRange("villageCatalystChance", 1.0, 0.0, 1.0);
+        CATALYST_RADIUS = b.comment("A Sculk Catalyst within this many blocks of a well blooms with the XP its First pour in (Gatherers' orbs, answered Bottles o' Enchanting).").defineInRange("catalystRadius", 12, 1, 32);
+        CATALYST_PER_XP = b.comment("Sculk charge a catalyst takes for each XP point poured into the well (a mob's death gives its XP, as vanilla).").defineInRange("catalystChargePerXp", 1.0, 0.0, 10.0);
+        CATALYST_OFFERING = b.comment("Sculk charge an answered Bottle o' Enchanting gives the village's catalyst.").defineInRange("catalystOfferingCharge", 8, 0, 1000);
+        CATALYST_MAX = b.comment("Most sculk charge one pour gives a catalyst.").defineInRange("catalystMaxCharge", 200, 1, 1000);
+        SHRIEK_CALL_RADIUS = b.comment("A sculk shrieker within this many blocks of a well calls its Wellkeeper when it shrieks (0: never).").defineInRange("shriekCallRadius", 24, 0, 64);
+        SHRIEK_CALL_COOLDOWN = b.comment("Ticks before the same well's Wellkeeper answers another shriek.").defineInRange("shriekCallCooldown", 400, 0, 72000);
+        SHRIEK_CALL_WATCH = b.comment("Ticks a called Wellkeeper stands and watches whoever set the shrieker off.").defineInRange("shriekCallWatchTicks", 100, 0, 1200);
+        b.pop();
         b.comment("End Respawn Anchor (docs/08)").push("anchor");
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
         ANCHOR_XP = b.comment("Experience points a sneaking empty-handed use pours in for one charge.").defineInRange("xpPerCharge", 100, 1, 100000);
@@ -1230,6 +1241,13 @@ public final class EndOverhaulConfig {
         WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
         WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
+        WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
+        STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
+        EMBER_CRACKLE_CHANCE = b.comment("Chance a tick, in a full Ember Fall, of an ember crackling near you.").defineInRange("emberCrackleChance", 0.03, 0.0, 1.0);
+        SWARM_CHIME_CHANCE = b.comment("Chance a tick, in a full Mote Swarm, of a mote's chime.").defineInRange("swarmChimeChance", 0.02, 0.0, 1.0);
+        EYRIE_ADDITIONS_CHANCE = b.comment("Chance a second, on the Eyrie's own island (the Enhanced Grove) while its domain lives, of a far dragon sound,",
+                "wingbeats, a crystal hum or chains, on top of the grove's own bed. 0 turns it off.").defineInRange("eyrieAdditionsChance", 0.06, 0.0, 1.0);
+        EYRIE_ADDITIONS_DISTANCE = b.comment("How far off (blocks) the Eyrie's additions sound.").defineInRange("eyrieAdditionsDistance", 6.0, 0.0, 64.0);
         b.pop();
         b.comment("Wyrm eggs: two adult Wyrms sharing a large chorus tree in an old living domain lay an egg in its crown; no player breeding.").push("wyrmEggs");
         EGG_DOMAIN_DAYS = b.comment("Days a domain must have stood alive (since the world began, or its resummon) before Wyrms nest in it.").defineInRange("oldDomainDays", 5, 0, 10000);
@@ -1439,7 +1457,10 @@ public final class EndOverhaulConfig {
         STARTUP_SPEC = b.build();
     }
 
-    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC;
+    private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC, WEATHER_SOUNDS;
+    private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;
+    private static final ModConfigSpec.IntValue CATALYST_RADIUS, CATALYST_OFFERING, CATALYST_MAX, SHRIEK_CALL_RADIUS, SHRIEK_CALL_COOLDOWN, SHRIEK_CALL_WATCH;
+    private static final ModConfigSpec.DoubleValue STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
     private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
 
     private static volatile LatticeSettings latticeCache;
@@ -2350,6 +2371,20 @@ public final class EndOverhaulConfig {
     public static double shadowMembraneChance() { return safeD(SHADOW_MEMBRANE, 0.5); }
 
     public static boolean hornEcho() { return safeB(HORN_ECHO, true); }
+    public static double villageCatalystChance() { return safeD(VILLAGE_CATALYST, 1.0); }
+    public static int catalystRadius() { return safe(CATALYST_RADIUS, 12); }
+    public static double catalystChargePerXp() { return safeD(CATALYST_PER_XP, 1.0); }
+    public static int catalystOfferingCharge() { return safe(CATALYST_OFFERING, 8); }
+    public static int catalystMaxCharge() { return safe(CATALYST_MAX, 200); }
+    public static int shriekCallRadius() { return safe(SHRIEK_CALL_RADIUS, 24); }
+    public static int shriekCallCooldown() { return safe(SHRIEK_CALL_COOLDOWN, 400); }
+    public static int shriekCallWatchTicks() { return safe(SHRIEK_CALL_WATCH, 100); }
+    public static boolean weatherSounds() { return safeB(WEATHER_SOUNDS, true); }
+    public static double stormRumbleChance() { return safeD(STORM_RUMBLE_CHANCE, 0.008); }
+    public static double emberCrackleChance() { return safeD(EMBER_CRACKLE_CHANCE, 0.03); }
+    public static double swarmChimeChance() { return safeD(SWARM_CHIME_CHANCE, 0.02); }
+    public static double eyrieAdditionsChance() { return safeD(EYRIE_ADDITIONS_CHANCE, 0.06); }
+    public static double eyrieAdditionsDistance() { return safeD(EYRIE_ADDITIONS_DISTANCE, 6.0); }
     public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
     public static int drifterCallInterval() { return safe(DRIFTER_CALL, 400); }
     public static boolean endMusic() { return safeB(END_MUSIC, true); }

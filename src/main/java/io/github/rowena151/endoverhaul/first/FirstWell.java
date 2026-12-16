@@ -111,6 +111,7 @@ public final class FirstWell {
             }
             default -> {
                 for (TheFirst f : first) f.playAction("offering");
+                if (xp) VillageSculk.bloom(level, pos, EndOverhaulConfig.catalystOfferingCharge()); // XP spent: the catalyst drinks (T19)
                 stack.shrink(1);
                 if (stack.isEmpty()) item.discard();
                 else {
