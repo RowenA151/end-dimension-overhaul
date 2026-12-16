@@ -10,6 +10,11 @@ import net.minecraft.world.phys.AABB;
  * the structure simply stops ticking there, and one put down in a chunk not loaded as a full chunk is not even found
  * by a search of its area, unless a neighbouring test happens to force that chunk: a test that passes
  * or fails by where it was put on the grid. The runner lets go of every forced chunk when the batch ends.
+ * <p>
+ * A ticket alone is not enough: the chunks load and generate off-thread, and the game-test server sprints its ticks, so
+ * a whole test could run out before they were ready (the census put First into a chunk still hidden from searches;
+ * a catalyst's sculk stalled at the edge of a chunk that did not tick yet), the more so on a busy CI runner. So
+ * {@link #force} waits, on the server thread, until every chunk it forced ticks entities.
  */
 final class TestChunks {
     private TestChunks() {}
@@ -21,5 +26,15 @@ final class TestChunks {
         int z0 = ((int) Math.floor(b.minZ) - margin) >> 4, z1 = ((int) Math.floor(b.maxZ) + margin) >> 4;
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) h.getLevel().setChunkForced(x, z, true);
+        var level = h.getLevel();
+        var chunks = level.getChunkSource();
+        long deadline = System.nanoTime() + 30_000_000_000L; // a backstop only: a chunk that never comes fails its test as before
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) {
+                net.minecraft.core.BlockPos at = new net.minecraft.world.level.ChunkPos(x, z).getWorldPosition();
+                // pollTask runs the ticket updates, then the main-thread chunk tasks (promotions, entity-section status).
+                while (!level.isPositionEntityTicking(at) && System.nanoTime() < deadline)
+                    if (!chunks.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(100_000L);
+            }
     }
 }

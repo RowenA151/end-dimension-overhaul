@@ -97,6 +97,10 @@ public class SoundAndSculkGameTests {
     @GameTest(template = "empty5", batch = "village_sculk", timeoutTicks = 400)
     public static void xpAGathererPoursIntoTheWellFeedsTheVillageCatalyst(GameTestHelper h) {
         WellHeartBlockEntity be = village(h);
+        // The First stand still: a walking First trails sculk veins (TheFirst.trail), over the wells too, and the
+        // catalyst's charge, which runs along any vein, would wander off along them and spend itself off this floor.
+        for (TheFirst f : h.getLevel().getEntitiesOfClass(TheFirst.class, new net.minecraft.world.phys.AABB(h.absolutePos(HEART)).inflate(24)))
+            f.setNoAi(true);
         h.setBlock(new BlockPos(0, 0, 4), Blocks.SCULK_CATALYST);
         TheFirst g = be.first(h.getLevel()).get(0);
         g.carry(40);

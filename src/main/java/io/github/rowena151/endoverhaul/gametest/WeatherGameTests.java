@@ -253,8 +253,12 @@ public final class WeatherGameTests {
         });
     }
 
-    /** Its own batch: a swarm mote follows the nearest player, which must be this test's. */
-    @GameTest(template = "empty5", timeoutTicks = 200, batch = "weather_swarm")
+    /**
+     * Its own batch: a swarm mote follows the nearest player, which must be this test's. (It once shared
+     * "weather_swarm" with the test above, which clears every swarm mote within ~20 blocks of its player, this one's
+     * included whenever that test started second, and counts this one's mote as its own.)
+     */
+    @GameTest(template = "empty5", timeoutTicks = 200, batch = "weather_swarm_follow")
     public static void aSwarmMoteFollowsAPlayerALittle(GameTestHelper h) {
         var level = h.getLevel();
         var p = h.makeMockServerPlayerInLevel();
