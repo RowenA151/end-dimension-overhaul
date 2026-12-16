@@ -79,56 +79,63 @@ def table_mod(length, rows):
 
 clips = {}
 
-# ------------------------------------------------------------------ walk: the inchworm loop
-WALK_L, A = 1.0, 13.0
-N = 56
-rows = {b: [] for b in SEGS}
-pos_mid, pos_root, legs = [], [], {b: [] for b in ("leg_tail", "leg_seg_b3", "leg_seg_f3", "leg_head")}
-geo = []
-guess = (0.0, 0.0)
-for i in range(N + 1):
-    u = i / N
-    ab = A * (seg(u, 0.0, 0.42) - seg(u, 0.6, 1.0))        # the back end draws up first...
-    af = A * (seg(u, 0.08, 0.5) - seg(u, 0.5, 0.92))       # ...the front straightens first as it reaches
-    yt = 1.1 * win(u, 0.03, 0.47)                          # the end that moves lifts just clear
-    yh = 1.3 * win(u, 0.53, 0.97)
-    extra = {"head": -10 * win(u, 0.5, 1.0), "tail": 6 * win(u, 0.0, 0.5)}  # the reaching head lifts its nose, the tail its tip
-    rise, tilt = solve_body(af, ab, yh, yt, guess, extra)
-    guess = (rise, tilt)
-    _, zh, _, zt = ends(af, ab, rise, tilt, extra)
-    geo.append((u, af, ab, rise, tilt, zh, zt, extra))
-zh0, zt0 = geo[0][5], geo[0][6]
-half = N // 2
-S = (geo[half][5] - zh0) + (zt0 - geo[half][6])   # one cycle's ground: the head end's draw plus the tail end's reach
-for i, (u, af, ab, rise, tilt, zh, zt, extra) in enumerate(geo):
-    if i <= half:   # the head holds: its world z stays put while the entity advances S*u
-        dz = S * u + zh0 - zh
-    else:           # the tail holds
-        dz_half = S * 0.5 + zh0 - geo[half][5]
-        dz = dz_half + S * (u - 0.5) - (zt - geo[half][6])
-    for b in FRONT:
-        rows[b].append([af + extra.get(b, 0), 0, 0])
-    for b in BACK:
-        rows[b].append([-ab + extra.get(b, 0), 0, 0])
-    rows["seg_mid"].append([tilt, 0, 0])
-    pos_mid.append([0, rise, 0])
-    pos_root.append([0, 0, dz])
-    # prolegs: the moving end's swing forward, the holding end's push back
-    for b, ph in (("leg_tail", 0.0), ("leg_seg_b3", 0.04), ("leg_seg_f3", 0.5), ("leg_head", 0.54)):
-        legs[b].append([-28 * win((u - ph) % 1, 0.0, 0.46) + 8 * win((u - ph) % 1, 0.5, 1.0), 0, 0])
-L = WALK_L
-mods = {b: {"rotation": table_mod(L, rows[b])} for b in SEGS}
-mods["seg_mid"]["position"] = table_mod(L, pos_mid)
-mods["root"] = {"position": table_mod(L, pos_root)}
-for b, r in legs.items():
-    mods[b] = {"rotation": table_mod(L, r)}
-# a slow peristaltic swell travelling tail to head, and a little side to side sway that lags down the body
-for k, b in enumerate(ORDER):
-    mods.setdefault(b, {})["scale"] = (lambda k: lambda t, base: [1 + 0.05 * sn(L, t, -k * 0.5), 1, 1])(k)  # width only: height would lift the feet
-    if b != "seg_mid":
-        r = mods[b]["rotation"]
-        mods[b]["rotation"] = (lambda r, k: lambda t, base: [v + w for v, w in zip(r(t, base), [0, 1.6 * sn(L, t, -k * 0.6), 0])])(r, k)
-clips["walk"] = fresh(L, mods, steps=N)
+# ------------------------------------------------------------------ walk and gallop: the inchworm loop
+def inch(WALK_L, A, N, lift=1.0):
+    """One inchworm loop of WALK_L seconds bending A degrees a link at the top of the hump; returns (clip, px a loop)."""
+    rows = {b: [] for b in SEGS}
+    pos_mid, pos_root, legs = [], [], {b: [] for b in ("leg_tail", "leg_seg_b3", "leg_seg_f3", "leg_head")}
+    geo = []
+    guess = (0.0, 0.0)
+    for i in range(N + 1):
+        u = i / N
+        ab = A * (seg(u, 0.0, 0.42) - seg(u, 0.6, 1.0))        # the back end draws up first...
+        af = A * (seg(u, 0.08, 0.5) - seg(u, 0.5, 0.92))       # ...the front straightens first as it reaches
+        yt = 1.1 * lift * win(u, 0.03, 0.47)                          # the end that moves lifts just clear
+        yh = 1.3 * lift * win(u, 0.53, 0.97)
+        extra = {"head": -10 * win(u, 0.5, 1.0), "tail": 6 * win(u, 0.0, 0.5)}  # the reaching head lifts its nose, the tail its tip
+        rise, tilt = solve_body(af, ab, yh, yt, guess, extra)
+        guess = (rise, tilt)
+        _, zh, _, zt = ends(af, ab, rise, tilt, extra)
+        geo.append((u, af, ab, rise, tilt, zh, zt, extra))
+    zh0, zt0 = geo[0][5], geo[0][6]
+    half = N // 2
+    S = (geo[half][5] - zh0) + (zt0 - geo[half][6])   # one cycle's ground: the head end's draw plus the tail end's reach
+    for i, (u, af, ab, rise, tilt, zh, zt, extra) in enumerate(geo):
+        if i <= half:   # the head holds: its world z stays put while the entity advances S*u
+            dz = S * u + zh0 - zh
+        else:           # the tail holds
+            dz_half = S * 0.5 + zh0 - geo[half][5]
+            dz = dz_half + S * (u - 0.5) - (zt - geo[half][6])
+        for b in FRONT:
+            rows[b].append([af + extra.get(b, 0), 0, 0])
+        for b in BACK:
+            rows[b].append([-ab + extra.get(b, 0), 0, 0])
+        rows["seg_mid"].append([tilt, 0, 0])
+        pos_mid.append([0, rise, 0])
+        pos_root.append([0, 0, dz])
+        # prolegs: the moving end's swing forward, the holding end's push back
+        for b, ph in (("leg_tail", 0.0), ("leg_seg_b3", 0.04), ("leg_seg_f3", 0.5), ("leg_head", 0.54)):
+            legs[b].append([-28 * win((u - ph) % 1, 0.0, 0.46) + 8 * win((u - ph) % 1, 0.5, 1.0), 0, 0])
+    L = WALK_L
+    mods = {b: {"rotation": table_mod(L, rows[b])} for b in SEGS}
+    mods["seg_mid"]["position"] = table_mod(L, pos_mid)
+    mods["root"] = {"position": table_mod(L, pos_root)}
+    for b, r in legs.items():
+        mods[b] = {"rotation": table_mod(L, r)}
+    # a slow peristaltic swell travelling tail to head, and a little side to side sway that lags down the body
+    for k, b in enumerate(ORDER):
+        mods.setdefault(b, {})["scale"] = (lambda k: lambda t, base: [1 + 0.05 * sn(L, t, -k * 0.5), 1, 1])(k)  # width only: height would lift the feet
+        if b != "seg_mid":
+            r = mods[b]["rotation"]
+            mods[b]["rotation"] = (lambda r, k: lambda t, base: [v + w for v, w in zip(r(t, base), [0, 1.6 * sn(L, t, -k * 0.6), 0])])(r, k)
+    return fresh(L, mods, steps=N), S
+
+
+WALK_L, WALK_A = 1.0, 13.0
+GALLOP_L, GALLOP_A = 0.7, 20.0
+clips["walk"], S = inch(WALK_L, WALK_A, 56)
+clips["gallop"], S_GALLOP = inch(GALLOP_L, GALLOP_A, 42, lift=1.6)
+
 
 # ------------------------------------------------------------------ idles
 def idle_base(L, extra=None, steps=None):
@@ -310,3 +317,4 @@ for name, bone, foot, a, b in (("head", "leg_head", HEAD_FOOT, 0.0, 0.5), ("tail
         ys.append(p[1])
     print("walk: %s holds while it should: drifts %.2f px, height %.2f..%.2f" % (name, max(zs) - min(zs), min(ys), max(ys)))
 print("walk: %.2f blocks/s at speed 1 (%.1f px a loop)" % (S / 16 / WALK_L, S))
+print("gallop: %.2f blocks/s at speed 1 (%.1f px a loop)" % (S_GALLOP / 16 / GALLOP_L, S_GALLOP))

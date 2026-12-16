@@ -69,7 +69,10 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
 
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_rear", "idle_stretch", "idle_roll");
     /** The walk clip's ground at controller speed 1 (scripts/models/vaulter_anims.py prints it): its ends hold at this. */
-    private static final double WALK_BPS = 1.07;
+    private static final double WALK_BPS = 1.07, GALLOP_BPS = 2.56;
+    private static final RawAnimation GALLOP = Anims.loop(MODEL, "gallop");
+    /** Client side: in the long loop (with hysteresis). */
+    private boolean galloping;
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_PHASE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BYTE);
@@ -208,8 +211,11 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
             String pose = Anims.tourPose(this);
             if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
             RawAnimation a = basePose();
-            // The inchworm's ends hold the ground: play the loop at the pace the body covers (a calf is half size).
-            state.setControllerSpeed(a == WALK ? Anims.gaitFor(Math.hypot(getX() - xo, getZ() - zo) * 20, WALK_BPS * (isBaby() ? 0.5 : 1), 0.5F, 2.2F)
+            // The inchworm's ends hold the ground: play the loop at the pace the body covers (a calf is half size), the
+            // long loop from a quick wander up to a ridden run (about 8.6 blocks/s).
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20, size = isBaby() ? 0.5 : 1;
+            state.setControllerSpeed(a == WALK ? Anims.gaitFor(ground, WALK_BPS * size, 0.2F, 2.0F)
+                    : a == GALLOP ? Anims.gaitFor(ground, GALLOP_BPS * size, 0.5F, 3.5F)
                     : a == null && isBaby() ? 1.25F : 1);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
@@ -225,7 +231,13 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
         if (charge() > 0) return CHARGE;
         if (isInSittingPose()) return SIT;
         // By ground covered alone: pushing at a wall it must not inch on the spot (the loop slides its root).
-        return Math.hypot(getX() - xo, getZ() - zo) * 20 > 0.1 ? WALK : null; // null: an idle
+        double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / (isBaby() ? 0.5 : 1);
+        if (ground <= 0.1) {
+            galloping = false;
+            return null; // an idle
+        }
+        galloping = ground > (galloping ? 1.4 : 1.8);
+        return galloping ? GALLOP : WALK;
     }
 
     /** Its death animation (1.4 s, after a 5-tick blend) plays out before it goes. */
