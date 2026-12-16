@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusPlantBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -14,7 +13,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -44,11 +42,5 @@ public final class ModChorus {
         ITEMS.register(bus);
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(StabilisedChorusFlowerBlock::onCropGrow);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(STABILISED_CHORUS_PLANT_ITEM.get());
-                e.accept(STABILISED_CHORUS_FLOWER_ITEM.get());
-            }
-        });
     }
 }

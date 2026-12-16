@@ -9,13 +9,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -48,10 +46,6 @@ public final class ModGrazers {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(BREATH_GRAZER.get(), BreathGrazer.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(BREATH_GRAZER_SPAWN_EGG.get());
-            else if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(BREATH_BULB.get());
-        });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(GrazerSpawner::onLevelTick);
     }
 }

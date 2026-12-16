@@ -17,8 +17,7 @@ import software.bernie.geckolib.util.Color;
  * short trail. Full-bright and translucent; it fades in over its first second in view.
  */
 public class VoidMoteRenderer extends GeoEntityRenderer<VoidMote> {
-    /** The model is a few pixels across; drawn at the size the old sprite had. */
-    private static final float SCALE = 2.4F;
+    private static final float SCALE = VoidMote.MODEL_SCALE;
 
     public VoidMoteRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("void_mote") {

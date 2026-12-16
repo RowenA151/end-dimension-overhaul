@@ -8,7 +8,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
@@ -17,7 +16,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -105,18 +103,5 @@ public final class ModFirst {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.AnchorDeaths::onDrops);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Colonies::onLevelTick);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(THE_FIRST.get(), TheFirst.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-                e.accept(FIRST_LIQUID.get());
-                e.accept(SEALED_FIRST_LIQUID.get());
-                e.accept(ARCHITECTURAL_FRAGMENT.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(VOID_WELL_ITEM.get());
-                e.accept(WELL_HEART_ITEM.get());
-                e.accept(END_RESPAWN_ANCHOR_ITEM.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(THE_FIRST_SPAWN_EGG.get());
-        });
     }
 }

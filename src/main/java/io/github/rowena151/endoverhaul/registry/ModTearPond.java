@@ -15,7 +15,6 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.sensing.TemptingSensor;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,7 +25,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -83,17 +81,6 @@ public final class ModTearPond {
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(TEAR_FROG.get(), TearFrog.createAttributes().build());
             e.put(TEAR_CUBE.get(), Monster.createMonsterAttributes().build());
-        });
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-                e.accept(TEAR_FROG_SPAWN_EGG.get());
-                e.accept(TEAR_CUBE_SPAWN_EGG.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS || e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(VIOLET_FROGLIGHT_ITEM.get());
-                e.accept(TEAL_FROGLIGHT_ITEM.get());
-                e.accept(PALE_FROGLIGHT_ITEM.get());
-            }
         });
         NeoForge.EVENT_BUS.addListener(TearPondSpawner::onLevelTick);
         NeoForge.EVENT_BUS.addListener(TearCube::onSplit);

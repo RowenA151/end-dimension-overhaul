@@ -10,14 +10,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -66,10 +64,6 @@ public final class ModWyrms {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM.get(), Wyrm.createAttributes().build()));
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM_SHADOW.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(WYRM_SPAWN_EGG.get());
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(WYRM_EGG_ITEM.get());
-        });
         NeoForge.EVENT_BUS.addListener(WyrmSpawner::onLevelTick);
         NeoForge.EVENT_BUS.addListener(WyrmShadows::onLevelTick);
         NeoForge.EVENT_BUS.addListener(WyrmShadows::onDrops);

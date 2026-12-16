@@ -15,13 +15,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's own creative tab (Rowen: "Have a createive menu"): every End Overhaul item in registration order, each
- * Void Enchantment, and the End's potions in every form. Items also stay in the vanilla tabs they fit.
+ * Void Enchantment, and the End's potions in every form. It is the only tab the mod adds to (Rowen, 2026-12-16:
+ * "only in the mod's own tab and never counted twice"): no registry puts its items in a vanilla tab.
  */
 public final class ModCreativeTab {
     private ModCreativeTab() {}
-
-    /** Items that do nothing on their own: halves of a gate without their link, and the Well Heart. */
-    public static final java.util.Set<String> HIDDEN = java.util.Set.of("rift_tether", "severed_tether", "broken_rift_gate", "well_heart");
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, EndOverhaul.MODID);
 
@@ -34,8 +32,6 @@ public final class ModCreativeTab {
                     if (!key.getNamespace().equals(EndOverhaul.MODID)) continue;
                     // These need a potion or an enchantment to mean anything: added below, one per kind.
                     if (item == ModEnchanting.VOID_ENCHANTMENT_ITEM.get() || item == ModBrewer.POTION_CLUMP.get()) continue;
-                    // Gate halves only mean something made as a pair (the Rift Gate item), and the Well Heart is the village's.
-                    if (HIDDEN.contains(key.getPath())) continue;
                     out.accept(item);
                 }
                 params.holders().lookup(Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
