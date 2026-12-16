@@ -9,8 +9,8 @@ package io.github.rowena151.endoverhaul.anim.life;
  * @param forward     speed along the body's facing, blocks per second (negative backing up)
  * @param side        sideways speed, blocks per second (positive to the creature's left)
  * @param vertical    vertical speed, blocks per second (positive rising)
- * @param headYaw     how far the head is turned from the body, degrees (positive to the creature's left)
- * @param headPitch   how far the head is tipped, degrees (positive looking down)
+ * @param headYaw     how far the head is turned from the body, degrees (positive to the creature's left; GeckoLib's netHeadYaw)
+ * @param headPitch   how far the head is tipped, degrees (positive looking up; GeckoLib's headPitch, already negated from vanilla)
  * @param alive       false while dying: the layer fades out so death clips play as made
  * @param hurt        true for the few ticks after a hit (breathing quickens, twitches)
  * @param onGround    whether it stands on something

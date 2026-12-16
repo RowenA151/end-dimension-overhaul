@@ -47,7 +47,8 @@ public final class LifeLayer {
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         float headYaw = data == null ? 0 : data.netHeadYaw(), headPitch = data == null ? 0 : data.headPitch();
         LivingEntity living = e instanceof LivingEntity l ? l : null;
-        LifeInput in = new LifeInput((e.tickCount + pt) / 20F, e.getUUID().hashCode(), yaw, fwd, side, (float) vy, headYaw, headPitch,
+        // wrapped so a float keeps millisecond steps on long-lived mobs (the state restarts its springs at the wrap)
+        LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F, e.getUUID().hashCode(), yaw, fwd, side, (float) vy, headYaw, headPitch,
                 living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround());
         Map<String, float[]> offsets = life.update(in, (float) EndOverhaulConfig.animLifeStrength());
         for (Map.Entry<String, float[]> en : offsets.entrySet()) {

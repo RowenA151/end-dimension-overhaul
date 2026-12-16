@@ -9,8 +9,8 @@ import java.util.Set;
  * How one creature's model comes alive on top of its clips (the life layer): which bones turn to look, breathe, blink,
  * trail behind the body's motion, lean into turns or twitch now and then. Angles in degrees, positions in model pixels,
  * speeds in blocks per second, times in seconds. Rotations follow the GeckoLib bone convention (+X pitches a bone
- * nose-down, +Y turns it to the creature's left, +Z rolls it). Pure data, no Minecraft types; each creature's profile
- * lives in {@code anim/life/creatures/} and is checked against its geo file by LifeProfilesTest.
+ * nose-up, +Y turns it to the creature's left, +Z rolls it). Pure data, no Minecraft types; each creature's profile
+ * lives in {@code anim/life/creatures/} and is checked against its geo file by LifeLayerTest.
  */
 public final class LifeProfile {
     public enum Axis { X, Y, Z }
@@ -31,8 +31,9 @@ public final class LifeProfile {
      * A chain of bones (tail, tendrils, ears, filaments, antennae) that trails the body's motion through cascaded
      * springs, so a turn or a stop ripples down it. Signals (each a gain, 0 for none): {@code turn} degrees of bend on
      * {@code turnAxis} per degree/second of body turn (positive: swings out opposite the turn, like a trailing tail);
-     * {@code side} per block/second of sideways drift on the same axis; {@code drag} degrees on X per block/second of
-     * forward speed; {@code lift} degrees on X per block/second of vertical speed. Plus a free sway of {@code swayAmp}
+     * {@code side} per block/second of sideways drift on the same axis; {@code drag} degrees per block/second of forward
+     * speed that a chain's tips trail back (a hanging bone swings back, a backward tail lifts); {@code lift} degrees per
+     * block/second of climb that its tips rise (negative: they sag behind a climb). Plus a free sway of {@code swayAmp}
      * degrees over {@code swayPeriod} seconds on {@code swayAxis}, each link {@code phaseLag} radians behind the last
      * (a travelling wave). Link i carries {@code grow}^i of the motion; every link is clamped to +-{@code max}.
      */

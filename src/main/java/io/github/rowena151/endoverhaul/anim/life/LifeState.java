@@ -89,7 +89,7 @@ public final class LifeState {
                 double ph = 2 * Math.PI * (breathPhase / Math.max(0.2F, b.period())) + (in.seed() & 7) * 0.4;
                 float s = (float) (0.5 - 0.5 * Math.cos(ph)); // 0 (out) .. 1 (in), easing at both ends
                 float[] o = of(b.bone());
-                o[0] += -b.rotX() * s * depth;
+                o[0] += b.rotX() * s * depth; // tips back (nose-up) on the in-breath
                 o[4] += b.posY() * s * depth;
                 o[6] *= 1 + b.sx() * s * depth;
                 o[7] *= 1 + b.sy() * s * depth;
@@ -109,8 +109,11 @@ public final class LifeState {
         // trailing chains
         for (int i = 0; i < profile.chains.size(); i++) {
             LifeProfile.Chain c = profile.chains.get(i);
-            float turnSignal = -turn * c.turn() - in.side() * c.side();
-            float pitchSignal = fwd * c.drag() + in.vertical() * c.lift();
+            // In a right turn (yaw rising) the body's rear swings left under a trailing tail, so its tip lags to the right:
+            // +Y on a bone that points back. Drifting left leaves it to the right the same way.
+            float turnSignal = turn * c.turn() + in.side() * c.side();
+            // -X trails a chain's tips back and up (hanging bones swing back, backward tails lift)
+            float pitchSignal = -(fwd * c.drag() + in.vertical() * c.lift());
             float prevT = turnSignal, prevP = pitchSignal, w = 1;
             for (int l = 0; l < c.bones().size(); l++) {
                 float t = chainTurn[i][l].step(prevT, dt, c.freq(), c.damping());
@@ -131,8 +134,8 @@ public final class LifeState {
         if (profile.lean != null) {
             LifeProfile.Lean le = profile.lean;
             float b = bank.step(clamp(turn * fwd * le.bank(), le.max()), dt, le.freq(), le.damping());
-            float s = surge.step(clamp(accel * le.surge(), le.max()), dt, le.freq(), le.damping());
-            float cl = climb.step(clamp(-in.vertical() * le.climb(), le.max()), dt, le.freq(), le.damping());
+            float s = surge.step(clamp(-accel * le.surge(), le.max()), dt, le.freq(), le.damping()); // dips nose-down speeding up
+            float cl = climb.step(clamp(in.vertical() * le.climb(), le.max()), dt, le.freq(), le.damping()); // nose-up rising
             float[] o = of(le.bone());
             o[2] += b * k;
             o[0] += (s + cl) * k;

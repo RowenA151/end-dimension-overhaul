@@ -59,7 +59,35 @@ class LifeLayerTest {
         for (int i = 0; i < 200; i++) o = st.update(new LifeInput(i / 60F, 1, 30, 0, 0, 0, 20, 10, true, false, true), 1);
         float[] head = o.get("head");
         assertEquals(20 * 0.8F, head[1], 0.5F, "head yaw follows the look");
-        assertEquals(10 * 0.6F, head[2 - 2], 0.5F, "head pitch follows the look");
+        assertEquals(10 * 0.6F, head[0], 0.5F, "head pitch follows the look");
+        for (Map.Entry<String, float[]> en : o.entrySet())
+            if (!en.getKey().equals("head")) {
+                float[] v = en.getValue();
+                assertEquals(0, v[1], 1e-4, en.getKey() + " turned while standing still");
+                assertEquals(0, v[2], 1e-4, en.getKey() + " rolled while standing still");
+            }
+    }
+
+    @Test
+    void motionPushesTheRightWay() {
+        // a right turn (yaw rising): the dragon's tail lags into the turn, +Y
+        LifeState st = new LifeState(Lives.get("cluster_dragon"));
+        float yaw = 0;
+        Map<String, float[]> o = null;
+        for (int i = 0; i < 40; i++) o = st.update(new LifeInput(i / 60F, 7, yaw += 1.5F, 8, 0, 0, 0, 0, true, false, false), 1);
+        assertTrue(o.get("tail_2")[1] > 0, "tail swung the wrong way in a right turn: " + o.get("tail_2")[1]);
+        // walking forward: an End Brewer's hanging arms trail back (-X)
+        st = new LifeState(Lives.get("end_brewer"));
+        for (int i = 0; i < 120; i++) o = st.update(new LifeInput(i / 60F, 7, 0, 3, 0, 0, 0, 0, true, false, true), 1);
+        assertTrue(o.get("arm_left")[0] < 0, "arms swung forward while walking: " + o.get("arm_left")[0]);
+        // rising: the Grazer's body tips nose-up (+X)
+        st = new LifeState(Lives.get("breath_grazer"));
+        float maxX = 0;
+        for (int i = 0; i < 90; i++) {
+            o = st.update(new LifeInput(i / 60F, 7, 0, 0, 0, 3, 0, 0, true, false, false), 1);
+            maxX = Math.max(maxX, o.get("body")[0]);
+        }
+        assertTrue(maxX > 1, "body did not tip up when climbing: " + maxX);
     }
 
     @Test
