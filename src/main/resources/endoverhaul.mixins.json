@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ItemStackOverchargeMixin",
+    "LivingEntityJumpingAccessor",
     "StructureTemplatePoolAccessor",
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",

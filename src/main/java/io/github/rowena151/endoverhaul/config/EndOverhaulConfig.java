@@ -1300,6 +1300,28 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_FALL = b.comment("Fastest anything falls beside a light column, blocks per tick.").defineInRange("rodColumnMaxFall", 0.18, 0.02, 2.0);
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
         b.pop();
+        b.comment("The Vaulter (T12, the Looper): a chorus-husk inchworm mount of the outer-island Chorus Grove; tamed with Driftberries while it is not stared at, charged with a held jump, leaps about five normal jumps high and glides down.").push("vaulter");
+        VAULTER_HEALTH = b.comment("Its health points.").defineInRange("health", 30.0, 1.0, 1024.0);
+        VAULTER_SPEED = b.comment("Its movement speed attribute (a horse walks at about 0.17-0.25): it inches; the leap is how it covers ground.").defineInRange("speed", 0.2, 0.01, 1.0);
+        VAULTER_INTERVAL = b.comment("Ticks between natural spawn tries near each player in the End (0 turns natural spawning off).").defineInRange("spawnInterval", 600, 0, 72000);
+        VAULTER_RANGE = b.comment("Blocks round a player in which Vaulters spawn and are counted against the cap.").defineInRange("spawnRange", 48, 16, 128);
+        VAULTER_CAP = b.comment("Most wild Vaulters within spawnRange of a player before no more spawn.").defineInRange("spawnCap", 6, 0, 64);
+        VAULTER_HERD_MIN = b.comment("Fewest Vaulters in a spawned herd.").defineInRange("herdMin", 2, 1, 8);
+        VAULTER_HERD_MAX = b.comment("Most Vaulters in a spawned herd.").defineInRange("herdMax", 4, 1, 8);
+        VAULTER_TAME = b.comment("Chance each Driftberry fed to a wild Vaulter (while it is not stared at) tames it.").defineInRange("tameChance", 0.33, 0.0, 1.0);
+        VAULTER_STARE_RANGE = b.comment("Blocks within which a player looking at a Vaulter's face is staring at it.").defineInRange("stareRange", 16.0, 1.0, 64.0);
+        VAULTER_STARE_CONE = b.comment("Degrees off the line to its face within which a player's look counts as a stare.").defineInRange("stareConeDegrees", 25.0, 1.0, 90.0);
+        VAULTER_FACE_CONE = b.comment("Degrees off its heading within which a player stands in front of its face (behind or beside it, a look is no stare).").defineInRange("faceConeDegrees", 80.0, 1.0, 180.0);
+        VAULTER_SPOOK = b.comment("Ticks a wild Vaulter refuses all food after it was offered some under a stare.").defineInRange("spookTicks", 100, 0, 72000);
+        VAULTER_CHARGE = b.comment("Ticks of held jump to a full charge (all spine nubs lit).").defineInRange("chargeTicks", 30, 1, 200);
+        VAULTER_LEAP_MULT = b.comment("Height of a full-charge leap, in normal jumps (a normal jump is about 1.25 blocks); a tap leaps one normal jump.").defineInRange("leapJumpMultiple", 5.0, 1.0, 20.0);
+        VAULTER_LEAP_FORWARD = b.comment("Forward speed of a full-charge leap, blocks a tick (a quarter of it at a tap).").defineInRange("leapForward", 0.5, 0.0, 3.0);
+        VAULTER_AIR_DRAG = b.comment("Share of its forward speed a leaping Vaulter keeps each tick in the air (vanilla air is 0.91).").defineInRange("airDrag", 0.98, 0.5, 1.0);
+        VAULTER_GLIDE = b.comment("Fastest a Vaulter falls after the top of a leap, blocks a tick (it glides down).").defineInRange("glideFallSpeed", 0.16, 0.02, 4.0);
+        VAULTER_CHAIN = b.comment("Share of a full charge it starts with when it lands with jump still held (chained leaps).").defineInRange("chainCharge", 0.5, 0.0, 1.0);
+        VAULTER_WILD_LEAP = b.comment("Chance a tick that a wild Vaulter on open ground charges a leap of its own (only toward a landing it can reach).").defineInRange("wildLeapChance", 0.004, 0.0, 1.0);
+        VAULTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Vaulter in the air.").defineInRange("dismountSlowFallTicks", 80, 0, 1200);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -2296,4 +2318,29 @@ public final class EndOverhaulConfig {
     public static int dragonFlightMax() { return Math.max(dragonFlightMin(), safe(FLIGHT_MAX, 1200)); }
     public static int dragonCalmAfter() { return safe(CALM_AFTER, 1200); }
     public static int dragonTrespassRadius() { return safe(TRESPASS, 7); }
+
+    private static final ModConfigSpec.DoubleValue VAULTER_HEALTH, VAULTER_SPEED, VAULTER_TAME, VAULTER_STARE_RANGE, VAULTER_STARE_CONE, VAULTER_FACE_CONE,
+            VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP;
+    private static final ModConfigSpec.IntValue VAULTER_INTERVAL, VAULTER_RANGE, VAULTER_CAP, VAULTER_HERD_MIN, VAULTER_HERD_MAX, VAULTER_CHARGE, VAULTER_DISMOUNT_FALL, VAULTER_SPOOK;
+
+    public static double vaulterHealth() { return safeD(VAULTER_HEALTH, 30.0); }
+    public static double vaulterSpeed() { return safeD(VAULTER_SPEED, 0.2); }
+    public static int vaulterSpawnInterval() { return safe(VAULTER_INTERVAL, 600); }
+    public static int vaulterSpawnRange() { return safe(VAULTER_RANGE, 48); }
+    public static int vaulterSpawnCap() { return safe(VAULTER_CAP, 6); }
+    public static int vaulterHerdMin() { return safe(VAULTER_HERD_MIN, 2); }
+    public static int vaulterHerdMax() { return Math.max(vaulterHerdMin(), safe(VAULTER_HERD_MAX, 4)); }
+    public static double vaulterTameChance() { return safeD(VAULTER_TAME, 0.33); }
+    public static double vaulterStareRange() { return safeD(VAULTER_STARE_RANGE, 16.0); }
+    public static double vaulterStareCone() { return safeD(VAULTER_STARE_CONE, 25.0); }
+    public static double vaulterFaceCone() { return safeD(VAULTER_FACE_CONE, 80.0); }
+    public static int vaulterSpookTicks() { return safe(VAULTER_SPOOK, 100); }
+    public static int vaulterChargeTicks() { return safe(VAULTER_CHARGE, 30); }
+    public static double vaulterLeapMultiple() { return safeD(VAULTER_LEAP_MULT, 5.0); }
+    public static double vaulterLeapForward() { return safeD(VAULTER_LEAP_FORWARD, 0.5); }
+    public static double vaulterAirDrag() { return safeD(VAULTER_AIR_DRAG, 0.98); }
+    public static double vaulterGlideFallSpeed() { return safeD(VAULTER_GLIDE, 0.16); }
+    public static double vaulterChainCharge() { return safeD(VAULTER_CHAIN, 0.5); }
+    public static double vaulterWildLeapChance() { return safeD(VAULTER_WILD_LEAP, 0.004); }
+    public static int vaulterDismountSlowFall() { return safe(VAULTER_DISMOUNT_FALL, 80); }
 }
