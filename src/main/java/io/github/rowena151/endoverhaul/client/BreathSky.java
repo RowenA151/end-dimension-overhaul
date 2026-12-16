@@ -139,15 +139,21 @@ public final class BreathSky {
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
-        int cells = BreathDeck.cells(radius, p);
-        if (fast) cells = (int) (cells * EndOverhaulConfig.deckFastShare());
+        double fastShare = EndOverhaulConfig.deckFastShare();
         // Fade where the terrain's own fog ends (a grove's haze, a storm's), so no body stands out of the fog.
         float limit = Math.min(view, Math.max(48.0F, RenderSystem.getShaderFogEnd() * 1.5F));
         float opacity = (float) EndOverhaulConfig.deckOpacity();
         double flashChance = EndOverhaulConfig.deckFlashChance();
         double tall = thickness(strength);
         int n = 0, coreCount = 0;
-        for (int i = 0; i < cells; i++) {
+        // Only the lanes that pass near the camera, and near the centre (where every lane meets) only cells in reach.
+        double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
+        int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
+        int all = BreathDeck.cells(radius, p);
+        for (int k = lanes[0]; k <= lanes[1]; k++) {
+            int i = all > 0 ? k % all : k;
+            if (fast && BreathDeck.unit(BreathDeck.mix(seed, i), 9) >= fastShare) continue; // Clouds: Fast draws fewer
+            if (Math.abs(BreathDeck.distance(seed, i, time, radius, p) - camR) > reach) continue;
             BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
             if (c.weight() <= 0.01) continue;
             double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;

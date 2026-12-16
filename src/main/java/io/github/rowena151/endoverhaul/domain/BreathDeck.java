@@ -27,7 +27,7 @@ public final class BreathDeck {
      * @param calm     the storm's strength at the lowest tide (0 = clear sky, 1 = always a full storm)
      */
     public record Params(double spacing, int maxCells, double cycle, double curve, double spiral, double eye, double eyeFade, double rimFade, double calm) {
-        public static final Params DEFAULT = new Params(72, 4000, 9000, 0.6, 0.35, 40, 90, 110, 0.4);
+        public static final Params DEFAULT = new Params(80, 40000, 24000, 0.6, 0.35, 40, 90, 110, 0.4);
     }
 
     /** How many storm cells hang over a domain of this radius. */
@@ -53,20 +53,54 @@ public final class BreathDeck {
         }
     }
 
-    /** Cell {@code index} of the domain seeded {@code seed}, at world time {@code time} (ticks, fractions welcome). */
+    /**
+     * Cell {@code index} of the domain seeded {@code seed}, at world time {@code time} (ticks, fractions welcome). Each
+     * cell keeps to its own lane: it sets out from the rim at its index's share of the full turn (give or take most of a
+     * lane, a new jitter every trip), so cells near a given bearing are a run of indices ({@link #lanes}).
+     */
     public static Cell cell(long seed, int index, double time, double radius, double strength, Params p) {
         long id = mix(seed, index);
-        double period = Math.max(20, p.cycle()) * (0.8 + 0.4 * unit(id, 1));
-        double turns = time / period + unit(id, 2);
+        double turns = turns(id, time, p);
         double trip = Math.floor(turns), life = turns - trip;
         long shape = mix(id, (long) trip);
         double r = radiusAt(life, radius, p);
         double eye = Math.min(Math.max(0, p.eye()), radius);
+        int count = Math.max(1, cells(radius, p));
         // A constant pitch: sideways speed is always the same share of the inward speed, which is a logarithmic spiral.
-        double angle = unit(shape, 3) * Math.PI * 2 + p.spiral() * Math.log(Math.max(1, radius) / Math.max(1, r));
+        double angle = (index + 0.5 + 0.8 * (unit(shape, 3) - 0.5)) / count * Math.PI * 2 + p.spiral() * Math.log(Math.max(1, radius) / Math.max(1, r));
         double weight = smooth((radius - r) / Math.max(1, p.rimFade())) * smooth((r - eye) / Math.max(1, p.eyeFade()))
                 * clamp((0.25 + 0.75 * clamp(strength) - unit(id, 4) * 0.92) / 0.08);
         return new Cell(Math.cos(angle) * r, Math.sin(angle) * r, life, weight, shape);
+    }
+
+    /** Where cell {@code index} is from the centre now, without the rest of {@link #cell} (a cheap first check). */
+    public static double distance(long seed, int index, double time, double radius, Params p) {
+        double turns = turns(mix(seed, index), time, p);
+        return radiusAt(turns - Math.floor(turns), radius, p);
+    }
+
+    private static double turns(long id, double time, Params p) {
+        double period = Math.max(20, p.cycle()) * (0.8 + 0.4 * unit(id, 1));
+        return time / period + unit(id, 2);
+    }
+
+    /**
+     * The cells that may be within {@code reach} blocks of a point {@code r} from the centre at bearing {@code bearing}
+     * (radians, as atan2(z, x)): a run of lanes {from, to} (to may pass the count: take indices modulo it), or every
+     * cell when the point is near the centre.
+     */
+    public static int[] lanes(double r, double bearing, double reach, double radius, Params p) {
+        int count = cells(radius, p);
+        double lo = Math.max(1, r - reach), hi = Math.min(radius, r + reach);
+        if (count <= 0 || r - reach < Math.max(1, p.eye())) return new int[] {0, count - 1};
+        double half = Math.asin(Math.min(1, reach / r));
+        double s1 = p.spiral() * Math.log(Math.max(1, radius) / lo), s2 = p.spiral() * Math.log(Math.max(1, radius) / Math.max(lo, hi));
+        double from = bearing - half - Math.max(s1, s2), to = bearing + half - Math.min(s1, s2);
+        double per = count / (Math.PI * 2);
+        int a = (int) Math.floor(from * per) - 1, b = (int) Math.ceil(to * per) + 1;
+        if (b - a + 1 >= count) return new int[] {0, count - 1};
+        int start = Math.floorMod(a, count);
+        return new int[] {start, start + (b - a)};
     }
 
     /** Distance from the centre at {@code life} (0 rim .. 1 eye). */

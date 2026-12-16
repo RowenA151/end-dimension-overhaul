@@ -156,7 +156,7 @@ public final class SkyRenderer {
                 a *= 0.35F + 0.65F * (float) Math.abs(Math.sin(time * 0.31 + p) * Math.sin(time * 0.07 + p * 3));
             }
             boolean held = spied != null && spied.seed() == l.seed();
-            float size = SkyMath.size(l.kind(), l.count(), scale) * 0.55F;
+            float size = SkyMath.size(l.kind(), l.count(), scale) * 0.7F;
             float[] pale = {c[0] + (1 - c[0]) * 0.55F, c[1] + (1 - c[1]) * 0.55F, c[2] + (1 - c[2]) * 0.55F};
             SkyMath.Star[] stars = SkyMath.figure(l, SkyMath.figureDegrees(l.kind(), l.reach(), fig), fig);
             for (int i = 0; i < stars.length; i++) {

@@ -444,9 +444,9 @@ public final class EndOverhaulConfig {
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
         DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
                 .define("deck", true);
-        DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 72.0, 24.0, 512.0);
-        DECK_MAX_CELLS = b.comment("Most storm cells over one domain.").defineInRange("deckMaxCells", 4000, 0, 20000);
-        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre.").defineInRange("deckCycle", 9000, 200, 240000);
+        DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 80.0, 24.0, 512.0);
+        DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 40000, 0, 200000);
+        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre.").defineInRange("deckCycle", 24000, 200, 480000);
         DECK_CURVE = b.comment("1: a cell drifts in at one speed; lower: it speeds up as it nears the centre (and the deck is evener).").defineInRange("deckCurve", 0.6, 0.1, 1.0);
         DECK_SPIRAL = b.comment("A cell's sideways speed as a share of its inward speed (0: straight in).").defineInRange("deckSpiral", 0.35, -2.0, 2.0);
         DECK_EYE = b.comment("Radius of the clear eye at the storm's centre, blocks.").defineInRange("deckEye", 40, 0, 1024);
@@ -545,7 +545,7 @@ public final class EndOverhaulConfig {
         SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
         SKY_FIGURE_DEGREES = b.comment("Radius of a constellation at its kind's halfway distance, degrees (an Eyrie's; others are a little smaller, a Lattice Gate's larger; nearer is larger).")
                 .defineInRange("figureDegrees", 2.4, 0.2, 20.0);
-        SKY_FIGURE_LINES = b.comment("Opacity of the lines joining a constellation's stars to the naked eye.").defineInRange("figureLines", 0.14, 0.0, 1.0);
+        SKY_FIGURE_LINES = b.comment("Opacity of the lines joining a constellation's stars to the naked eye.").defineInRange("figureLines", 0.22, 0.0, 1.0);
         SKY_FIGURE_SCOPED_LINES = b.comment("Opacity of those lines through a spyglass (the one held on is brighter still).").defineInRange("figureScopedLines", 0.4, 0.0, 1.0);
         SKY_FIGURE_NEAR = b.comment("How much brighter a constellation overhead is than one at its halfway distance (and dimmer one far off).").defineInRange("figureNear", 0.35, 0.0, 1.0);
         b.pop();
@@ -1416,7 +1416,7 @@ public final class EndOverhaulConfig {
         return new io.github.rowena151.endoverhaul.sky.SkyMath.Figure(safe(SKY_FIGURE_MIN, d.minStars()), safe(SKY_FIGURE_MAX, d.maxStars()),
                 safeD(SKY_FIGURE_DEGREES, d.degrees()), safeD(SKY_FIGURE_NEAR, d.near()));
     }
-    public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.14); }
+    public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
     public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
     public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }

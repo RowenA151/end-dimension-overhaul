@@ -109,4 +109,30 @@ class BreathDeckTest {
             }
         assertTrue(lit > 20 && lit < 400 * 80 * 0.05, lit + " lit samples");
     }
+
+    /** Only the lanes near the camera are worked out: none of the cells in reach may be outside them. */
+    @Test
+    void theLanesNearAPointHoldEveryCellInReach() {
+        double big = 6000, reach = 700;
+        int count = BreathDeck.cells(big, P);
+        java.util.Random r = new java.util.Random(3);
+        for (int k = 0; k < 12; k++) {
+            double camR = 900 + r.nextDouble() * 5500, bearing = (r.nextDouble() - 0.5) * 2 * Math.PI, t = r.nextDouble() * 1e6;
+            double px = Math.cos(bearing) * camR, pz = Math.sin(bearing) * camR;
+            int[] lanes = BreathDeck.lanes(camR, bearing, reach, big, P);
+            assertTrue(lanes[1] - lanes[0] + 1 < count / 4, "a few lanes, not the whole deck: " + (lanes[1] - lanes[0] + 1) + " of " + count);
+            java.util.Set<Integer> in = new java.util.HashSet<>();
+            for (int j = lanes[0]; j <= lanes[1]; j++) in.add(j % count);
+            int near = 0;
+            for (int i = 0; i < count; i++) {
+                var c = BreathDeck.cell(11, i, t, big, 1, P);
+                if (Math.hypot(c.x() - px, c.z() - pz) > reach) continue;
+                near++;
+                assertTrue(in.contains(i), "cell " + i + " is in reach but outside the lanes " + lanes[0] + ".." + lanes[1]);
+                assertEquals(c.distance(), BreathDeck.distance(11, i, t, big, P), 1e-9);
+            }
+            assertTrue(near > 0);
+        }
+        assertEquals(count - 1, BreathDeck.lanes(100, 0, reach, big, P)[1], "near the centre every lane is in reach");
+    }
 }
