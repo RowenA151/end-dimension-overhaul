@@ -21,6 +21,12 @@ public final class IdleCycle {
         return here == before ? 1 + here % (variants - 1) : here;
     }
 
+    /** How far through its current slot creature {@code seed} is at {@code time}, 0..1 (for easing a pick in and out). */
+    public static double phase(long time, int seed, int slotTicks) {
+        int slot = Math.max(1, slotTicks);
+        return Math.floorMod(time + offset(seed, slot), (long) slot) / (double) slot;
+    }
+
     private static int variation(long slot, int seed, int variants, double mainShare) {
         long h = mix(slot * 0x9E3779B97F4A7C15L ^ seed * 0xC2B2AE3D27D4EB4FL);
         double u = (h >>> 11) * 0x1.0p-53;

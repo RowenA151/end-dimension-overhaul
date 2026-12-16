@@ -23,6 +23,14 @@ class IdleCycleTest {
     }
 
     @Test
+    void picksChangeOnlyWhereThePhaseWrapsAround() {
+        for (int seed = 0; seed < 20; seed++)
+            for (long t = 0; t < 2000; t++)
+                if (IdleCycle.phase(t + 1, seed, 150) > IdleCycle.phase(t, seed, 150))
+                    assertEquals(IdleCycle.pick(t, seed, 5, 150, 0.0), IdleCycle.pick(t + 1, seed, 5, 150, 0.0), "changed mid-slot at " + t);
+    }
+
+    @Test
     void creaturesDoNotChangeTogether() {
         int differ = 0;
         for (int seed = 0; seed < 40; seed++) if (IdleCycle.pick(1000, seed, 4, 200, 0.4) != IdleCycle.pick(1000, seed + 1, 4, 200, 0.4)) differ++;

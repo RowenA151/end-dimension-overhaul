@@ -306,6 +306,8 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 1, state -> {
             // Hunting, it freezes dead still between bursts; at peace it grooms, tastes the air, twitches (T13a).
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            // on a wall it climbs even straight up (no sideways motion, so GeckoLib doesn't call it moving)
+            if (isClimbing() && !onGround() && (state.isMoving() || Math.abs(getY() - yo) > 0.01)) return state.setAndContinue(CLIMB);
             if (state.isMoving()) return state.setAndContinue(isClimbing() ? CLIMB : WALK);
             if (isAggressive() && onGround() && !isClimbing()) return state.setAndContinue(FREEZE);
             return state.setAndContinue(IDLES.pick(this));

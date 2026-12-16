@@ -483,12 +483,29 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return false;
+        return looseWild(); // a wild Grove one nobody has dealt with wanders off; every other is kept
     }
 
     @Override
     public boolean requiresCustomPersistence() {
-        return true; // kept like a pet, and out of the spawn cap's count of wild creatures
+        return !looseWild(); // kept like a pet, and out of the spawn cap's count of wild creatures
+    }
+
+    /** Placed wild in the Chorus Grove (T13a, GroveBrewerSpawner). */
+    private boolean groveWild;
+
+    public void setGroveWild(boolean wild) {
+        groveWild = wild;
+    }
+
+    /** A wild Grove one nobody has calmed, led, named or fed yet: it may despawn like any wild creature. */
+    public boolean looseWild() {
+        return groveWild && untouched() && !isLeashed() && !hasCustomName();
+    }
+
+    /** Not yet dealt with by a player (a Brewer: still feral). */
+    protected boolean untouched() {
+        return feral();
     }
 
     @Override
@@ -499,6 +516,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         tag.putInt("Clumps", clumps);
         tag.putBoolean("Budding", budding);
         tag.putBoolean("Feral", feral());
+        if (groveWild) tag.putBoolean("GroveWild", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
         if (isBaby()) tag.putInt("GrowTicks", growTicks);
@@ -511,6 +529,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         brewTicks = tag.getInt("BrewTicks");
         clumps = tag.getInt("Clumps");
         setFeral(tag.getBoolean("Feral"));
+        groveWild = tag.getBoolean("GroveWild");
         nextBud = tag.getLong("NextBud");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
         budding = false;

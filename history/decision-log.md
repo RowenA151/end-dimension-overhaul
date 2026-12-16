@@ -1311,8 +1311,10 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Transitions: base controllers blend 3-8 ticks (jerky creatures shorter, drifting ones longer).
 - Wild Brewers (`groveBrewers.*`): a tick spawner like the others (not a biome spawn entry, so every number is config):
   every `interval` (1200) ticks, chance `chance` (0.25) per player, on solid ground in the Chorus Grove, under `cap` (2)
-  Brewers within `range` (48). They come feral (flee until calmed, as a Decaying City's), kept like every Brewer.
-  `ingestorChance` (0.02) of them are an Ingestor instead.
+  Brewers within `range` (48). They come feral (flee until calmed, as a Decaying City's). Unlike the cities' ones a
+  wild one despawns like any wild creature until a player calms, leads, names or feeds it (then it is kept like every
+  Brewer), so roaming the Grove can't pile them up. `ingestorChance` (0.02) of them are an Ingestor instead (outside
+  the Roost's wild-Ingestor count; despawns until it is given a seed).
 - Test: `AnimationClipsGameTests` registers every GeckoLib creature's controllers and checks every clip name the code
   can play (static poses and idle sets, triggerables, names built through Anims) exists in its file. Plus stir and
   wild-Brewer tests. Client tour stop `menagerie`.

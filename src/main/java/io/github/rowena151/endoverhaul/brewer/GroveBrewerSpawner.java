@@ -17,8 +17,9 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Wild End Brewers (T13a): besides the cities' ones, a few live loose in the Chorus Grove, feral (they run from a player
- * until a Chorus Fruit or a lead calms them, as a Decaying City's do). Very rarely the one placed is an Ingestor. Like
- * every Brewer they are kept (never despawn), so the cap counts every Brewer near the player, wild or kept.
+ * until a Chorus Fruit or a lead calms them, as a Decaying City's do). Very rarely the one placed is an Ingestor. Unlike
+ * the cities' ones a wild one despawns when no one is near, until a player calms, leads, names or feeds it; then it is
+ * kept like every Brewer. The cap counts every Brewer near the player, wild or kept.
  */
 public final class GroveBrewerSpawner {
     private GroveBrewerSpawner() {}
@@ -53,7 +54,7 @@ public final class GroveBrewerSpawner {
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(b, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
         if (b.isSpawnCancelled()) return null;
         if (!ingestor) b.setFeral(true);
-        b.setPersistenceRequired();
+        b.setGroveWild(true); // despawns like any wild creature until a player calms, leads, names or feeds it
         return level.addFreshEntity(b) ? b : null;
     }
 }

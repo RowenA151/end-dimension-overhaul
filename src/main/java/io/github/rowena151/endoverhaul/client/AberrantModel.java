@@ -24,6 +24,11 @@ public class AberrantModel extends EndermanModel<EnderMan> {
     @Override
     public void setupAnim(EnderMan e, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
         super.setupAnim(e, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch);
+        // The model is shared by every Aberrant and vanilla leaves these alone: start each frame from rest.
+        head.zRot = 0.0F;
+        body.zRot = 0.0F;
+        rightArm.yRot = 0.0F;
+        leftArm.yRot = 0.0F;
         float still = 1.0F - Mth.clamp(limbSwingAmount * 2.5F, 0.0F, 1.0F);
         if (creepy) {
             // Reaching: both arms out toward its target, clawing, the head shaking on its neck.
@@ -44,11 +49,12 @@ public class AberrantModel extends EndermanModel<EnderMan> {
     }
 
     private void idle(EnderMan e, float age, float w) {
-        int pick = IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), IDLES, EndOverhaulConfig.animIdleSlotTicks(), 0.0);
-        // Ease in and out of each pick over its slot.
-        int slot = Math.max(1, EndOverhaulConfig.animIdleSlotTicks());
-        float u = (float) Math.floorMod(e.level().getGameTime() + (e.getUUID().hashCode() & 0xFFFF), (long) slot) / slot;
-        w *= Mth.sin(u * Mth.PI);
+        long time = e.level().getGameTime();
+        int seed = e.getUUID().hashCode(), slot = EndOverhaulConfig.animIdleSlotTicks();
+        // No "main" idle: index 0 of the cycle is never drawn with a main share of 0, so shift past it.
+        int pick = IdleCycle.pick(time, seed, IDLES + 1, slot, 0.0) - 1;
+        // Ease in and out of each pick over its slot (the same slot edges the pick uses).
+        w *= Mth.sin((float) IdleCycle.phase(time, seed, slot) * Mth.PI);
         switch (pick) {
             case 0 -> { // the sway, too slow and too far
                 body.zRot += Mth.sin(age * 0.05F) * 0.08F * w;

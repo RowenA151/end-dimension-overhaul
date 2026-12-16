@@ -87,6 +87,11 @@ public class Ingestor extends EndBrewer {
     }
 
     @Override
+    protected boolean untouched() {
+        return seed().isEmpty() && stock() == 0;
+    }
+
+    @Override
     protected String[] idleVariants() {
         return new String[] {"idle_look", "idle_swirl", "idle_gulp"};
     }
