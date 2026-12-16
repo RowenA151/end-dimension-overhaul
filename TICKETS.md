@@ -65,4 +65,4 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | --- | --- | --- |
 | T21 | Smoke workflow on main after waves 1-2 and again at the end; fix what fails. | done #167 |
 | T22 | Sweep: info pages, Jade lines, JEI/EMI, sounds, lang, recipes and loot for everything new; review sweep of existing systems; final zip to `/mnt/project-files/end-mod-builds/`. | todo |
-| T22b | Visual pass: look at tonight's visuals in game (client tour `vp`), fix what looks wrong. | pr #? |
+| T22b | Visual pass: look at tonight's visuals in game (client tour `vp`), fix what looks wrong. | pr #170 |
