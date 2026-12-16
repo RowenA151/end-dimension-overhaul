@@ -1,8 +1,11 @@
 package io.github.rowena151.endoverhaul.bloom;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.DomainLife;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
@@ -39,6 +42,10 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
         Cluster c = l.nearestCluster(x, z);
         double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
         if (r.nextDouble() >= ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge())) return false;
+        // In a living domain the buds stand open from the start, with the power of where they stand (the tide's
+        // lift comes with their first check); in a dead one they are set shut.
+        DomainRegistry.Entry entry = DomainRegistry.viewOf(c.cell());
+        boolean living = entry == null || entry.state() == DomainState.ACTIVE;
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), placed = 0;
         for (int i = 0; i < EndOverhaulConfig.bloomPatchTries(); i++) {
@@ -47,7 +54,9 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos p = new BlockPos(bx, y, bz);
             if (!level.getBlockState(p).isAir() || !bud.canSurvive(level, p)) continue;
-            level.setBlock(p, bud, 2);
+            int power = living ? DomainLife.bloomPower(c.distance((bx + 0.5) / e, (bz + 0.5) / e), c.domainRadius()) : 0;
+            level.setBlock(p, power > 0 ? bud.setValue(BreathbloomBlock.OPEN, true).setValue(BreathbloomBlock.POWER, power) : bud, 2);
+            if (power > 0) level.scheduleTick(p, bud.getBlock(), EndOverhaulConfig.bloomRecheckTicks() + r.nextInt(40));
             placed++;
         }
         return placed > 0;

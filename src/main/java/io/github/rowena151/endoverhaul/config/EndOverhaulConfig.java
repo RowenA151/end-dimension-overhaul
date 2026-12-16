@@ -17,6 +17,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
+    private static final ModConfigSpec.BooleanValue VOID_SURFACE;
+    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -135,8 +137,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_RANGE, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
+    private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
+    private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
@@ -176,7 +180,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.DoubleValue CITY_FIRST_GROWTH, CITY_FIRST_OBSIDIAN, CITY_FIRST_CRYING, CITY_FIRST_VEINS;
-    private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS;
+    private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS, SHELF_SMALL_ISLAND;
+    private static final ModConfigSpec.DoubleValue SHELF_CRUST_SMALL, SHELF_CRUST_LARGE, SHELF_HANG_CHANCE;
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
@@ -249,6 +254,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
+        VOID_SURFACE = b.comment("Draw the surface of the void-tear sea as a moving, unknowable surface like the End portal's, opaque from above (client side).",
+                "Off: the sea shows the floor through its tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
+        VOID_SURFACE_TINT = b.comment("How strongly the void-tear surface is washed toward the End's dark violet (0 = the bare portal look).").defineInRange("voidSurfaceTint", 0.55, 0.0, 1.0);
+        VOID_SURFACE_FOG_DIM = b.comment("Brightness of the fog colour the void-tear surface fades into with distance (1 = the fog's own colour).").defineInRange("voidSurfaceFogDim", 0.3, 0.0, 1.0);
         b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
                 "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
         ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
@@ -714,6 +723,10 @@ public final class EndOverhaulConfig {
         SHELF_HEART_SCALE = b.comment("A Heart-powered crystal's field radius, as a fraction of fieldRadius.").defineInRange("heartFieldScale", 0.5, 0.1, 1.0);
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
+        SHELF_SMALL_ISLAND = b.comment("A Shelf island with at most this many land columns in a chunk (of 256) counts as small and is crusted most heavily (world gen).").defineInRange("smallIslandColumns", 110, 0, 256);
+        SHELF_CRUST_SMALL = b.comment("Share of a small Shelf island's top that is crusted with Shelf Crystal (world gen).").defineInRange("crustShareSmall", 0.55, 0.0, 1.0);
+        SHELF_CRUST_LARGE = b.comment("Share of the top crusted where a whole chunk is Shelf land; chunks between ease from the small share to this.").defineInRange("crustShareLarge", 0.22, 0.0, 1.0);
+        SHELF_HANG_CHANCE = b.comment("Chance a Shelf island column grows a tooth of Shelf Crystal from its underside (doubled on a small island; world gen).").defineInRange("hangChance", 0.12, 0.0, 0.5);
         SHELF_BUD_GROWTH = b.comment("Chance per random tick that a Shelf Crystal Bud inside a natural Drift field grows a stage (outside one it never grows).").defineInRange("budGrowthChance", 0.2, 0.0, 1.0);
         SHELF_BUD_CHANCE = b.comment("Chance each open face of a crystal spire gets a Shelf Crystal Bud (world gen).").defineInRange("budChance", 0.04, 0.0, 1.0);
         SHELF_CLUSTER_DROPS = b.comment("Shelf Crystal blocks a full Shelf Crystal Cluster drops when mined without Silk Touch.").defineInRange("clusterDrops", 1, 0, 64);
@@ -979,16 +992,21 @@ public final class EndOverhaulConfig {
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
         b.pop();
-        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that open and glow while the cluster dragon is near.").push("breathbloom");
-        BLOOM_RANGE = b.comment("Blocks from a cluster dragon within which Breathblooms open; a comparator reads 15 beside the dragon down to 1 at this range.").defineInRange("range", 48, 4, 128);
+        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that are open and glow wherever their domain lives, stronger toward its centre.").push("breathbloom");
+        BLOOM_TIDE_BONUS = b.comment("Most power a high Breath Tide adds to a Breathbloom (full moon; none at new moon). A bloom's own power is 15 at its domain's centre down to 1 at the edge, and the sum never passes 15.").defineInRange("tideBonus", 2, 0, 14);
         BLOOM_LIGHT = b.comment("Light level of an open Breathbloom.").defineInRange("light", 6, 0, 15);
-        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks for its dragon (it closes on the first check with the dragon gone).").defineInRange("recheckTicks", 20, 1, 1200);
+        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks of its domain and for a Grazer over it (it shuts on the first check with the domain dead).").defineInRange("recheckTicks", 40, 1, 1200);
         BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
         BLOOM_GRAZER_REACH = b.comment("Blocks sideways within which a Breath Grazer eats an open bloom (it may hover two higher).").defineInRange("grazerReach", 1.5, 0.5, 8.0);
         BLOOM_PLANT_RADIUS = b.comment("Blocks sideways within which a bottle of dragon's breath used on a bloom plants a new bud.").defineInRange("plantRadius", 3, 1, 8);
         BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
+        GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
+        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.5, 0.0, 16.0);
+        GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 14, 0, 64);
+        GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 7.0, 0.0, 64.0);
+        BREATH_MOSS_LIGHT = b.comment("Light level of Breath Moss.").defineInRange("breathMossLight", 3, 0, 15);
         b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
@@ -1138,6 +1156,9 @@ public final class EndOverhaulConfig {
         return safeD(WASTES_DEBRIS_THRESHOLD, 0.0015);
     }
 
+    public static boolean voidSurface() { return safeB(VOID_SURFACE, true); }
+    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.55); }
+    public static double voidSurfaceFogDim() { return safeD(VOID_SURFACE_FOG_DIM, 0.3); }
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
     public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
     public static int bigSpireCell() { return safe(BIG_SPIRE_CELL, 192); }
@@ -1524,6 +1545,10 @@ public final class EndOverhaulConfig {
     public static double heartFieldScale() { return safeD(SHELF_HEART_SCALE, 0.5); }
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
+    public static int shelfSmallIsland() { return safe(SHELF_SMALL_ISLAND, 110); }
+    public static double shelfCrustSmall() { return safeD(SHELF_CRUST_SMALL, 0.55); }
+    public static double shelfCrustLarge() { return safeD(SHELF_CRUST_LARGE, 0.22); }
+    public static double shelfHangChance() { return safeD(SHELF_HANG_CHANCE, 0.12); }
     public static double shelfBudGrowth() { return safeD(SHELF_BUD_GROWTH, 0.2); }
     public static double shelfBudChance() { return safeD(SHELF_BUD_CHANCE, 0.04); }
     public static int shelfClusterDrops() { return safe(SHELF_CLUSTER_DROPS, 1); }
@@ -1811,9 +1836,14 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
-    public static int bloomRange() { return safe(BLOOM_RANGE, 48); }
+    public static double groveLushnessEdge() { return safeD(GROVE_LUSH_EDGE, 0.35); }
+    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 2.5); }
+    public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 14); }
+    public static double groveSprouts() { return safeD(GROVE_SPROUTS, 7.0); }
+    public static int breathMossLight() { return safe(BREATH_MOSS_LIGHT, 3); }
+    public static int bloomTideBonus() { return safe(BLOOM_TIDE_BONUS, 2); }
     public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
-    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 20); }
+    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 40); }
     public static int bloomSpentTicks() { return safe(BLOOM_SPENT, 24000); }
     public static double bloomGrazerReach() { return safeD(BLOOM_GRAZER_REACH, 1.5); }
     public static int bloomPlantRadius() { return safe(BLOOM_PLANT_RADIUS, 3); }

@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableSet;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
 import io.github.rowena151.endoverhaul.bloom.BreathbloomFeature;
-import io.github.rowena151.endoverhaul.bloom.Breathblooms;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -53,14 +52,40 @@ public final class ModBloom {
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> BREATHBLOOM_FEATURE = FEATURES.register("breathbloom", BreathbloomFeature::new);
 
+    // The living domain's floor: Breath Moss and Grove Sprouts, and the lushness that thins grove flora to the edge.
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENT_MODIFIERS =
+            DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>,
+            net.minecraft.world.level.levelgen.placement.PlacementModifierType<io.github.rowena151.endoverhaul.bloom.DomainLushnessFilter>> DOMAIN_LUSHNESS =
+            PLACEMENT_MODIFIERS.register("domain_lushness", () -> () -> io.github.rowena151.endoverhaul.bloom.DomainLushnessFilter.CODEC);
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.bloom.GroveFloorBlock> BREATH_MOSS = BLOCKS.register("breath_moss",
+            () -> new io.github.rowena151.endoverhaul.bloom.GroveFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F)
+                    .noOcclusion().sound(SoundType.MOSS_CARPET).pushReaction(PushReaction.DESTROY)
+                    .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMossLight()),
+                    net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 1, 16)));
+    public static final DeferredItem<BlockItem> BREATH_MOSS_ITEM = ITEMS.register("breath_moss",
+            () -> new TooltipBlockItem(BREATH_MOSS.get(), new Item.Properties()));
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.bloom.GroveFloorBlock> GROVE_SPROUT = BLOCKS.register("grove_sprout",
+            () -> new io.github.rowena151.endoverhaul.bloom.GroveFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).noCollission()
+                    .instabreak().noOcclusion().replaceable().sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY),
+                    net.minecraft.world.level.block.Block.box(3, 0, 3, 13, 10, 13)));
+    public static final DeferredItem<BlockItem> GROVE_SPROUT_ITEM = ITEMS.register("grove_sprout",
+            () -> new TooltipBlockItem(GROVE_SPROUT.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> GROVE_COVER_FEATURE =
+            FEATURES.register("grove_cover", io.github.rowena151.endoverhaul.bloom.GroveCoverFeature::new);
+
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
         POI_TYPES.register(bus);
-        NeoForge.EVENT_BUS.addListener(Breathblooms::onLevelTick);
+        PLACEMENT_MODIFIERS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(BREATHBLOOM_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+                e.accept(BREATHBLOOM_ITEM.get());
+                e.accept(BREATH_MOSS_ITEM.get());
+                e.accept(GROVE_SPROUT_ITEM.get());
+            }
         });
     }
 }

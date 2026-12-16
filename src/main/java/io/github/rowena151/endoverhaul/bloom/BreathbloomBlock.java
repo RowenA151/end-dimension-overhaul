@@ -2,8 +2,12 @@ package io.github.rowena151.endoverhaul.bloom;
 
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.Destabilisation;
-import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.DomainLife;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -13,7 +17,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -39,13 +42,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Breathbloom (ecosystem v2, Chorus Grove): a scaly bud on Grove floors that opens and glows while a cluster dragon is
- * within range, or over a placed Heart's zone. Open, a comparator beside it reads a signal that rises as the dragon
- * nears (a dragon alarm), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
+ * Breathbloom (ecosystem v2, Chorus Grove): a scaly bud on Grove floors that is open and glows wherever its domain
+ * lives, or over a placed Heart's zone. Its power comes from where it stands: 15 at the centre of the domain falling to
+ * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
+ * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
  * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing.
  * <p>
- * The dragon finds blooms through their point of interest once a second ({@link Breathblooms}); an open bloom
- * re-checks itself on a short scheduled tick and closes when the dragon has gone.
+ * World gen sets blooms already open; a shut one re-reads its domain on a random tick, and an open one re-checks itself
+ * on a short scheduled tick and shuts when its domain has died.
  */
 public class BreathbloomBlock extends TooltipBlock {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
@@ -79,7 +83,7 @@ public class BreathbloomBlock extends TooltipBlock {
         return dir == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
-    // ---- the dragon alarm ----
+    // ---- power from the domain ----
 
     @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
@@ -91,20 +95,16 @@ public class BreathbloomBlock extends TooltipBlock {
         return state.getValue(OPEN) ? state.getValue(POWER) : 0;
     }
 
-    /** Comparator signal for a dragon {@code dist} blocks away: 15 on top of it, 1 at the edge of {@code range}, 0 past it. */
-    public static int signal(double dist, double range) {
-        if (range <= 0 || dist > range) return 0;
-        return Mth.clamp(1 + (int) Math.floor(14 * (1 - dist / range)), 1, 15);
-    }
-
-    /** The signal from the nearest living cluster dragon within range of {@code pos}, or 0. */
-    public static int dragonSignal(ServerLevel level, BlockPos pos) {
-        double r = EndOverhaulConfig.bloomRange();
-        Vec3 c = Vec3.atCenterOf(pos);
-        double best = Double.MAX_VALUE;
-        for (ClusterDragon d : level.getEntitiesOfClass(ClusterDragon.class, new AABB(pos).inflate(r), ClusterDragon::isAlive))
-            best = Math.min(best, d.position().distanceTo(c));
-        return best == Double.MAX_VALUE ? 0 : signal(best, r);
+    /**
+     * The bloom's power at {@code pos}: by its distance from the centre of the living domain it stands in (15 at the
+     * centre down to 1 at the edge), lifted a little by the Breath Tide; 0 outside any domain or in a dead one.
+     */
+    public static int domainPower(ServerLevel level, BlockPos pos) {
+        Cluster c = Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        if (c == null) return 0;
+        int e = EndLattice.get(level.getServer()).settings().endScale();
+        int base = DomainLife.bloomPower(c.distance((pos.getX() + 0.5) / e, (pos.getZ() + 0.5) / e), c.domainRadius());
+        return DomainLife.withTide(base, BreathTide.fraction(level.getDayTime()), EndOverhaulConfig.bloomTideBonus());
     }
 
     /** Opens (or re-reads) the bloom with {@code power}; schedules the re-check that closes it again. Spent blooms stay shut. */
@@ -119,21 +119,29 @@ public class BreathbloomBlock extends TooltipBlock {
         level.scheduleTick(pos, state.getBlock(), EndOverhaulConfig.bloomRecheckTicks());
     }
 
+    /** A newly set bud reads its domain at once. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(state.getBlock()) && !state.getValue(SPENT)) level.scheduleTick(pos, this, 1);
+    }
+
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
         return !state.getValue(OPEN) && !state.getValue(SPENT);
     }
 
-    /** Over a placed Heart's zone the bloom opens on its own (no dragon, so no alarm signal). */
+    /** A shut bloom opens when its domain lives (or comes back), or over a placed Heart's zone (no domain, so no power). */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
-        if (Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos))) open(level, pos, state, 0);
+        int power = domainPower(level, pos);
+        if (power > 0 || Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos))) open(level, pos, state, power);
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         if (state.getValue(SPENT)) state = state.setValue(SPENT, false); // its day shut is over
-        int power = dragonSignal(level, pos);
+        int power = domainPower(level, pos);
         boolean open = power > 0 || Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos));
         if (open && feedGrazer(level, pos)) {
             level.setBlock(pos, state.setValue(OPEN, false).setValue(POWER, 0).setValue(SPENT, true), Block.UPDATE_ALL);

@@ -70,6 +70,81 @@ public final class SmokeTest {
             int y = top(end, spawn.centerX() * e, spawn.centerZ() * e);
             require(y > 40, "Eyrie top y " + y + " at " + spawn.centerX() * e + "," + spawn.centerZ() * e);
         }));
+        add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
+            int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
+            int centre = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx, 80, cz));
+            int half = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad / 2, 80, cz));
+            int edge = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad - 8, 80, cz));
+            int out = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad + 64, 80, cz));
+            require(centre == 15, "power " + centre + " at the domain's centre");
+            require(half >= 8 && half <= 8 + bonus, "power " + half + " half way out");
+            require(edge >= 1 && edge <= 1 + bonus, "power " + edge + " at the domain's edge");
+            require(out == 0, "power " + out + " outside the domain");
+            require(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(ow, new BlockPos(spawn.centerX(), 80, spawn.centerZ())) == 0, "power in the Overworld");
+        }));
+        add.accept(new Check("Inside and near a domain the void-tear sea floor never breaks the surface: no shoals in the sea", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
+            var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
+            int sea = 0, shoals = 0, highestFloor = Integer.MIN_VALUE;
+            String shoalAt = "";
+            for (int k = 0; k < 12; k++) {
+                double a = k * Math.PI / 6, rr = rad * (k % 3 == 0 ? 0.7 : k % 3 == 1 ? 1.05 : 1.4);
+                var ch = end.getChunk((cx + (int) (Math.cos(a) * rr)) >> 4, (cz + (int) (Math.sin(a) * rr)) >> 4);
+                for (int bx = 0; bx < 16; bx += 3)
+                    for (int bz = 0; bz < 16; bz += 3) {
+                        int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                        var below = ch.getBlockState(new BlockPos(wx, -1, wz));
+                        var at = ch.getBlockState(new BlockPos(wx, 0, wz));
+                        if (below.is(tears)) {
+                            sea++;
+                            int y = -1;
+                            while (y > end.getMinBuildHeight() && ch.getBlockState(new BlockPos(wx, y, wz)).is(tears)) y--;
+                            highestFloor = Math.max(highestFloor, y);
+                        } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, 0, wz))) {
+                            // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
+                            // steps sideways as it rises, so it has stone beside it)
+                            shoals++;
+                            if (shoalAt.isEmpty()) shoalAt = wx + ",-1," + wz + " " + below;
+                        }
+                    }
+            }
+            require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
+            require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
+            require(highestFloor <= -8, "the sea floor rises to y " + highestFloor + " near the spawn domain");
+            EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns, highest floor y {}, no shoals", sea, highestFloor);
+        }));
+        add.accept(new Check("A living domain is lush toward its Eyrie and its grove flora stops at the edge", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
+            // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
+            double[] at = {0.3, 0.85, 1.15};
+            int[] land = new int[3], cover = new int[3], chorus = new int[3];
+            var tops0 = new java.util.TreeMap<String, Integer>();
+            for (int ring = 0; ring < 3; ring++)
+                for (int k = 0; k < 10; k++) {
+                    double a = k * Math.PI / 5 + 0.2;
+                    var ch = end.getChunk((cx + (int) (Math.cos(a) * rad * at[ring])) >> 4, (cz + (int) (Math.sin(a) * rad * at[ring])) >> 4);
+                    for (int bx = 0; bx < 16; bx++)
+                        for (int bz = 0; bz < 16; bz++) {
+                            int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                            if (top < 8) continue;
+                            land[ring]++;
+                            if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
+                            for (int y = top; y > top - 3; y--) {
+                                var st = ch.getBlockState(new BlockPos(wx, y, wz));
+                                if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())) cover[ring]++;
+                                if (st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) chorus[ring]++;
+                            }
+                        }
+                }
+            EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
+                    land[0], land[1], land[2], cover[0], cover[1], cover[2], chorus[0], chorus[1], chorus[2]);
+            EndOverhaul.LOGGER.info("SMOKE domain life: tops near the centre {}", tops0);
+            require(land[0] > 200 && cover[0] > 0, "no Breath Moss or Grove Sprouts near the Eyrie (" + land[0] + " land columns)");
+            require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain");
+            if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
+        }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {
                 int y = top(end, s.x() * e, s.z() * e);
@@ -1171,6 +1246,23 @@ public final class SmokeTest {
                 end.getChunk(well.getX() >> 4, well.getZ() >> 4);
                 require(end.getBlockState(well).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get()), "no First village's Heart at " + well + " by the gate");
                 require(end.getBlockState(well.east()).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get()), "no Void Well round the gate village's Heart");
+                // Its buildings stand on the island's floor, not in it: every side but the one facing the portal has one.
+                var gateVillage = end.structureManager().getAllStructuresAt(well).keySet().stream()
+                        .map(st -> end.structureManager().getStructureWithPieceAt(well, st)).filter(net.minecraft.world.level.levelgen.structure.StructureStart::isValid)
+                        .flatMap(st -> st.getPieces().stream()).filter(pc -> pc instanceof io.github.rowena151.endoverhaul.structure.FirstVillagePiece).findFirst();
+                require(gateVillage.isPresent(), "no village piece at the gate village's well " + well);
+                var gv = (io.github.rowena151.endoverhaul.structure.FirstVillagePiece) gateVillage.get();
+                int[] gSites = gv.sites(), gRoles = gv.roles();
+                int[][] gOut = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+                int shelters = 0;
+                for (int k = 0; k < 4; k++) {
+                    if (gSites[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.NO_SITE || gRoles[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER) continue;
+                    BlockPos c = well.offset(gOut[k][0] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE, gSites[k], gOut[k][1] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE);
+                    end.getChunk(c.getX() >> 4, c.getZ() >> 4);
+                    requireShelterOnSurface(end, c, gOut[k]);
+                    shelters++;
+                }
+                require(shelters >= 2, "the gate village at " + well + " has " + shelters + " shelters");
             }
             double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
             BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
@@ -1287,10 +1379,7 @@ public final class SmokeTest {
                     if (end.getBlockState(q).is(mark)) marks++;
                 require(marks > 0, "the village's " + roles[k] + " site at " + c + " has no " + mark);
                 if (roles[k] != io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER) {
-                    BlockPos door = c.offset(-out[k][0] * 2, 0, -out[k][1] * 2);
-                    require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir() && end.getBlockState(door.below()).isAir(),
-                            "the shelter at " + c + " has no way in at " + door);
-                    require(!end.getBlockState(door.offset(-out[k][0], -1, -out[k][1])).isAir(), "the ground outside the shelter door at " + door + " is not at walking level");
+                    requireShelterOnSurface(end, c, out[k]);
                 }
                 built++;
             }
@@ -2077,6 +2166,49 @@ public final class SmokeTest {
                     "a Drift Crystal at the Eyrie would make a field");
             EndOverhaul.LOGGER.info("SMOKE Crystal Shelf: {} crystal blocks, Drift Crystal at {} after {} island chunks", crystals, d, tried);
         }));
+        add.accept(new Check("Wherever the biome is Crystal Shelf the islands are shelf: crystal on nearly every island chunk, the scattered islets too", () -> {
+            var rnd = new java.util.Random(23);
+            int islandChunks = 0, withShelf = 0, crust = 0, looked = 0;
+            String bare = "";
+            for (int i = 0; i < 60000 && looked < 14; i++) {
+                int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
+                boolean inner = true; // the whole 3x3 chunks looked at lie in the Shelf zone
+                for (int dx = -40; dx <= 40 && inner; dx += 40)
+                    for (int dz = -40; dz <= 40 && inner; dz += 40)
+                        inner = io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x + dx, z + dz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
+                                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                                == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF;
+                // Not the lattice's own big islands: the ordinary scattered ones, where the shelf used to be missing.
+                if (!inner || io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) >= 20) continue;
+                looked++;
+                for (int cdx = -1; cdx <= 1; cdx++)
+                    for (int cdz = -1; cdz <= 1; cdz++) {
+                        var ch = end.getChunk((x >> 4) + cdx, (z >> 4) + cdz);
+                        int land = 0, shelf = 0;
+                        for (int bx = 0; bx < 16; bx++)
+                            for (int bz = 0; bz < 16; bz++) {
+                                int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                                int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                                if (top < 8) continue; // open sea
+                                var topState = ch.getBlockState(new BlockPos(wx, top, wz));
+                                if (!topState.is(net.minecraft.world.level.block.Blocks.END_STONE) && !topState.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) continue;
+                                land++;
+                                for (int y = top; y > top - 40 && y > 4; y--) {
+                                    var st = ch.getBlockState(new BlockPos(wx, y, wz));
+                                    if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) { shelf++; if (y == top) crust++; }
+                                }
+                            }
+                        if (land < 12) continue; // a sliver of an island's rim
+                        islandChunks++;
+                        if (shelf > 0) withShelf++;
+                        else if (bare.isEmpty()) bare = ch.getPos() + " (" + land + " land columns)";
+                    }
+            }
+            require(islandChunks >= 6, "only " + islandChunks + " Shelf island chunks found in " + looked + " places");
+            require(withShelf * 10 >= islandChunks * 9, "only " + withShelf + " of " + islandChunks + " Shelf island chunks hold Shelf Crystal; bare: " + bare);
+            require(crust > 0, "no island top is crusted with Shelf Crystal");
+            EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places", withShelf, islandChunks, crust, looked);
+        }));
         add.accept(new Check("No End City starts within the clearance of a Lattice Gate; with the clearance off, one could", () -> {
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
             var near = gates.near(0, 0, 200000);
@@ -2364,6 +2496,40 @@ public final class SmokeTest {
                     }
             }
         return out;
+    }
+
+    /**
+     * A First shelter stands on the surface: {@code c} is its middle at the first air over the ground at its door, and
+     * {@code out} the direction away from the well. Its floor is at ground level, the sill meets the ground outside,
+     * a foundation runs under it, and it is built of End blocks with no wood.
+     */
+    private static void requireShelterOnSurface(ServerLevel end, BlockPos c, int[] out) {
+        // The building stands on the surface: c is the first air over the ground at its door.
+        BlockPos door = c.offset(-out[0] * 2, 0, -out[1] * 2), outside = door.offset(-out[0], 0, -out[1]);
+        require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir() && end.getBlockState(door.above(2)).isAir(),
+                "the shelter at " + c + " has no way in at " + door);
+        require(end.getBlockState(door.below()).isSolid(), "the shelter's sill at " + door.below() + " is not a floor: " + end.getBlockState(door.below()));
+        int surface = end.getChunk(outside).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, outside.getX() & 15, outside.getZ() & 15) + 1;
+        require(surface == door.getY(), "the shelter floor at " + door + " is not at the surface outside its door (first air at y " + surface + ")");
+        require(end.getBlockState(c.below()).isSolid() && end.getBlockState(c).isAir() && end.getBlockState(c.above(3)).isAir(),
+                "the shelter at " + c + " has no floor at the surface's level with room for the First over it");
+        require(end.getBlockState(c.offset(out[0] * 2, -2, out[1] * 2)).isSolid(), "the shelter at " + c + " has no foundation under its back wall");
+        int endBlocks = 0;
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, -1, -2), c.offset(2, 5, 2))) {
+            var st = end.getBlockState(q);
+            if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)
+                    || st.is(net.minecraft.world.level.block.Blocks.PURPUR_SLAB) || st.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get())
+                    || st.is(net.minecraft.world.level.block.Blocks.END_ROD) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) endBlocks++;
+            require(!st.is(net.minecraft.tags.BlockTags.PLANKS) && !st.is(net.minecraft.tags.BlockTags.LOGS), "the shelter at " + c + " holds wood: " + st);
+        }
+        require(endBlocks >= 12, "the shelter at " + c + " has only " + endBlocks + " purpur, Worn End Stone, End Rod and amethyst blocks");
+    }
+
+    /** No solid block in the 3x3 around {@code p} at its height and the one above. */
+    private static boolean open(ServerLevel level, BlockPos p) {
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, 0, -1), p.offset(1, 1, 1)))
+            if (level.getBlockState(q).isSolid()) return false;
+        return true;
     }
 
     /** Highest non-air block in the column after full generation, or -1 if the column is empty. */

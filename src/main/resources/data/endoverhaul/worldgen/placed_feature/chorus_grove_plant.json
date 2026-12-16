@@ -5,12 +5,15 @@
       "type": "minecraft:count",
       "count": {
         "type": "minecraft:uniform",
-        "min_inclusive": 6,
-        "max_inclusive": 12
+        "min_inclusive": 8,
+        "max_inclusive": 16
       }
     },
     {
       "type": "minecraft:in_square"
+    },
+    {
+      "type": "endoverhaul:domain_lushness"
     },
     {
       "type": "minecraft:heightmap",
