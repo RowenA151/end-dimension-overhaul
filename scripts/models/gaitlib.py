@@ -1,0 +1,166 @@
+"""Leg gaits with planted feet, for the many-legged GeckoLib creatures (crawlers first).
+
+Each foot follows a step cycle in the creature's root frame: on the ground (stance) it moves backward at exactly the
+body's speed, so it stays put in the world; in the air (swing) it lifts and reaches forward to its next hold. The leg's
+joint angles at every sample come from a small numeric IK over the real model (animcheck.Rig: GeckoLib's own maths), so
+whatever the body does on top (bob, sway, pitch) the feet stay where they are. Turning in place is the same cycle
+with a rotation about the body's centre instead of a stride.
+
+    mods = legs_gait(rig, 0.6, LEGS, phases, duty=0.7, stride=2.4, pose=body_mods, steps=36)
+    clip = fresh(0.6, {**body_mods_as_animlib, **mods}, steps=36)
+
+Phases are fractions of the cycle at which each leg's stance starts. Classic patterns:
+wave (metachronal, slow, many feet down): back to front on each side, the sides half a cycle apart;
+alternating tripod (6 legs) / tetrapod (8 legs): two sets of diagonals, half a cycle apart, duty about 0.5.
+"""
+import math
+
+import numpy as np
+
+
+def smooth(w):
+    """Ease in and out on 0..1 (zero speed at both ends)."""
+    return w * w * (3 - 2 * w)
+
+
+def step_shape(u, duty, lift):
+    """A foot's step at cycle phase u (0..1, stance from 0): (fore-aft from +0.5 forward to -0.5 back, height 0..lift).
+    The fore-aft value runs linearly through stance (a planted foot) and eases back through swing; the lift rises
+    early, reaches forward high, and sets down softly."""
+    u %= 1.0
+    if u < duty:
+        return 0.5 - u / duty, 0.0
+    w = (u - duty) / (1 - duty)
+    return -0.5 + smooth(w), lift * math.sin(math.pi * w ** 0.85) ** 1.2
+
+
+def ik(rig, parent, chain, target, guess, iters=20, limit=80.0):
+    """Joint values for a leg (see _ik); falls back to a fresh start from the rest pose when the warm start ends far
+    off or bent past `limit` degrees, and keeps whichever lands closer."""
+    best = None
+    for g in (guess, [0.0] * len(guess)):
+        sol, err = _ik(rig, parent, chain, target, g, iters, limit)
+        if best is None or err < best[1]:
+            best = (sol, err)
+        if err < 0.02:
+            break
+    return best[0]
+
+
+def _ik(rig, parent, chain, target, guess, iters, limit):
+    """Joint values for a leg: chain = [(bone, [axis indices it may turn]), ...] root first (the last bone's tip is
+    the foot); guess: flat list of degrees, one per free axis. Returns the solved list (damped Newton steps)."""
+    tip_bone = chain[-1][0]
+    tip = rig.tip(tip_bone)
+
+    def foot(p):
+        m, k = parent, 0
+        for bone, axes in chain:
+            rot = [0.0, 0.0, 0.0]
+            for a in axes:
+                rot[a] = p[k]
+                k += 1
+            m = m @ rig.local(bone, rot)
+        return (m @ tip)[:3]
+
+    p = np.array(guess, dtype=float)
+    for _ in range(iters):
+        f = foot(p)
+        err = target - f
+        if np.linalg.norm(err) < 1e-3:
+            break
+        J = np.zeros((3, len(p)))
+        for i in range(len(p)):
+            d = np.zeros(len(p))
+            d[i] = 0.25
+            J[:, i] = (foot(p + d) - f) / 0.25
+        lam = 1e-5
+        step = np.linalg.solve(J.T @ J + lam * np.eye(len(p)), J.T @ err)
+        p = np.clip(p + np.clip(step, -15, 15), -limit, limit)
+    return list(p), float(np.linalg.norm(target - foot(p)))
+
+
+class Table:
+    """Values sampled at steps+1 even times over a clip; called with t (in the clip) it returns the nearest sample
+    (the clip writer samples at exactly those times)."""
+
+    def __init__(self, length, values):
+        self.length, self.values = length, values
+
+    def __call__(self, t):
+        i = int(round(t / self.length * (len(self.values) - 1)))
+        return self.values[max(0, min(len(self.values) - 1, i))]
+
+
+def rest_feet(rig, legs, ground):
+    """Each foot's resting point (x, z as modelled; y on the ground)."""
+    m = rig.matrices({}, 0)
+    out = []
+    for leg in legs:
+        tipb = leg[-1][0]
+        p = (m[tipb] @ rig.tip(tipb))[:3].copy()
+        p[1] = ground
+        out.append(p)
+    return out
+
+
+def legs_gait(rig, length, legs, phases, duty, steps, pose=None, stride=0.0, turn=0.0, lift=1.0, ground=0.15,
+              spread=0.0, still=False):
+    """Animlib mods for every leg bone over a cycle of `length` seconds sampled at `steps` (+1) times.
+
+    legs: [[(bone, axes), ...], ...] per leg, root first (axes: 0 X, 1 Y, 2 Z keyframe channels it may use).
+    phases: per leg, the cycle fraction its stance starts. duty: stance share of the cycle.
+    pose: {bone: {channel: fn(t) -> vec}} absolute values for the body bones that carry the legs (bob, sway...).
+    stride: px the body moves forward per cycle's stance (a planted foot's travel, in the root frame).
+    turn: degrees the body turns left (+) per stance (in place when stride is 0).
+    lift: px a foot rises in swing. spread: px a swinging foot moves outward at the top of its arc.
+    still: legs stand (feet planted at rest, on the ground) whatever phases say: a stance pose under `pose`.
+    Returns {bone: {"rotation": fn(t, base) -> vec}} (added to the rest pose).
+    """
+    pose = pose or {}
+    rest = rest_feet(rig, legs, ground)
+    sols = [[] for _ in legs]
+    guesses = [[0.0] * sum(len(a) for _, a in leg) for leg in legs]
+    for i in range(steps + 1):
+        t = length * i / steps
+        override = {}
+        for bone, chans in pose.items():
+            override[bone] = (chans.get("rotation", lambda t: (0, 0, 0))(t),
+                              chans.get("position", lambda t: (0, 0, 0))(t),
+                              chans.get("scale", lambda t: (1, 1, 1))(t))
+        mats = rig.matrices({}, t, override)
+        for k, leg in enumerate(legs):
+            p0 = rest[k]
+            if still:
+                f, h = 0.0, 0.0
+            else:
+                f, h = step_shape(t / length - phases[k], duty, lift)
+            # the stance offset: a stride along -z (forward) and a turn about the body's centre
+            a = math.radians(turn * f)
+            x, z = p0[0], p0[2]
+            xr, zr = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+            out = 1 if x > 0 else -1
+            target = np.array([xr + out * spread * (h / lift if lift else 0), ground + h, zr - stride * f])
+            parent = mats[rig.bones[leg[0][0]]["parent"]]
+            sol = ik(rig, parent, leg, target, guesses[k])
+            guesses[k] = sol
+            sols[k].append(sol)
+    mods = {}
+    for k, leg in enumerate(legs):
+        j = 0
+        for bone, axes in leg:
+            vals = []
+            for s in sols[k]:
+                v = [0.0, 0.0, 0.0]
+                for n, a in enumerate(axes):
+                    v[a] = s[j + n]
+                vals.append(v)
+            j += len(axes)
+            tab = Table(length, vals)
+            mods[bone] = {"rotation": (lambda tab: lambda t, b: [x + y for x, y in zip(b, tab(t))])(tab)}
+    return mods
+
+
+def speed_bps(length, duty, stride):
+    """Blocks per second a cycle covers: the stride (px) per stance, over the stance time."""
+    return stride / 16.0 / (duty * length)

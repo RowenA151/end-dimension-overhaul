@@ -362,6 +362,13 @@ public final class ClientTour {
                 ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
         STOPS.add(new Stop("frogs-crawler-close", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (cy + 2.6) + " " + (fz - 1.0) + " 0 50"), 200));
         STOPS.add(new Stop("frogs-crawler-hive", List.of(ow1 + "tp @s " + (ox + 8.0) + " " + (cy + 2.2) + " " + (fz - 1.5) + " 20 20"), 40));
+        // Animation pass: creatures posed in named clips (Anims.tourPose), side on and from above. One line per creature.
+        int anY = gy + 20, anZ = oz - 70;
+        animRow("anim-chorus-crawler", ow1, "chorus_crawler", "", ox, anY, anZ, 1.6, 2.2,
+                "idle", "walk", "scurry", "climb", "chew", "weave", "idle_scan");
+        STOPS.add(new Stop("anim-chorus-crawler-stem", List.of(ow1 + "fill " + (ox + 4) + " " + (anY + 1) + " " + anZ + " " + (ox + 4) + " " + (anY + 3) + " " + anZ + " minecraft:chorus_plant",
+                ow1 + "tp @s " + (ox + 5.0) + " " + (anY + 1.8) + " " + (anZ - 1.6) + " 0 15"), 30));
+        animEnd("anim-chorus-crawler");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
@@ -1022,5 +1029,31 @@ public final class ClientTour {
                 EndOverhaul.LOGGER.warn("TOUR no Spyglass Improvements hotkey", e);
             }
         });
+    }
+
+    /**
+     * Animation pass: a row of NoAI {@code type}s on an end stone deck, each named {@code anim:<clip>} so it plays that
+     * clip (Anims.tourPose), facing west; shots from the side (twice, a moment apart) and from above, names hidden.
+     */
+    /** Animation pass: shows the HUD again after a row (and its extra stops). */
+    private static void animEnd(String stop) {
+        STOPS.add(new Stop(stop + "-end", List.of(), 1, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
+    }
+
+    private static void animRow(String stop, String ow1, String type, String nbt, int x0, int y, int z, double gap, double camDist, String... clips) {
+        List<String> cmds = new ArrayList<>(List.of("time set noon", "gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                ow1 + "kill @e[type=endoverhaul:" + type + "]",
+                ow1 + "fill " + (x0 - 2) + " " + y + " " + (z - 3) + " " + (x0 + (int) Math.ceil(gap * clips.length) + 2) + " " + y + " " + (z + 3) + " minecraft:end_stone"));
+        for (int i = 0; i < clips.length; i++)
+            cmds.add(ow1 + "summon endoverhaul:" + type + " " + (x0 + 0.5 + gap * i) + " " + (y + 1) + " " + (z + 0.5)
+                    + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],CustomName:'\"anim:" + clips[i] + "\"'" + nbt + "}");
+        double mid = x0 + 0.5 + gap * (clips.length - 1) / 2.0;
+        cmds.add(ow1 + "tp @s " + mid + " " + (y + 1.6) + " " + (z + 0.5 - camDist * clips.length / 2.5) + " 0 12");
+        STOPS.add(new Stop(stop + "-go", cmds, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        STOPS.add(new Stop(stop, List.of(), 40));
+        STOPS.add(new Stop(stop + "-later", List.of(), 7));
+        STOPS.add(new Stop(stop + "-near", List.of(ow1 + "tp @s " + (x0 + 0.5 + gap) + " " + (y + 1.5) + " " + (z + 0.5 - camDist) + " 0 18"), 30));
+        STOPS.add(new Stop(stop + "-top", List.of(ow1 + "tp @s " + mid + " " + (y + 1 + camDist * clips.length / 2.5) + " " + (z + 0.5) + " 0 90"), 30));
+        STOPS.add(new Stop(stop + "-top-near", List.of(ow1 + "tp @s " + (x0 + 0.5 + gap) + " " + (y + 1 + camDist) + " " + (z + 0.5) + " 0 90"), 30));
     }
 }

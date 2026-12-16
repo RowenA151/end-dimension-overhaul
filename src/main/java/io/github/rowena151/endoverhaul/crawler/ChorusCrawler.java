@@ -668,11 +668,53 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
-            String a = isDeadOrDying() ? "death" : isWeaving() ? "weave" : isFeeding() ? "chew" : onClimbable() && !onGround() ? "climb" : state.isMoving() ? "walk" : "idle";
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 4, state -> {
+            state.setControllerSpeed(1);
+            String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (a == null) a = basePose(state.isMoving());
+            if (a == null) {
+                if (isBaby()) state.setControllerSpeed(1.2F); // a nymph fidgets quicker
+                return state.setAndContinue(IDLES.pick(this));
+            }
+            // Locomotion plays at the speed its planted feet need (clips made for these blocks/s at speed 1; a
+            // nymph is drawn at 0.55 scale, so its feet cover less).
+            float size = isBaby() ? 0.55F : 1.0F;
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            switch (a) {
+                case "walk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS * size, 0.5F, 2.2F));
+                case "scurry" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, SCURRY_BPS * size, 0.5F, 2.5F));
+                case "climb" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.abs(getY() - yo) * 20, CLIMB_BPS * size, 0.5F, 2.5F));
+                case "turn_left", "turn_right" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.abs(turnRate), TURN_DPS, 0.6F, 2.5F));
+                default -> { }
+            }
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom"));
+    }
+
+    /** The clips' own speeds at controller speed 1 (scripts/models/chorus_crawler_anims.py prints them). */
+    private static final double WALK_BPS = 0.49, SCURRY_BPS = 1.88, CLIMB_BPS = 1.01, TURN_DPS = 67;
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_scan", "idle_tap", "idle_settle");
+    /** Client side: smoothed body turn (degrees/second, + to the right) and whether it is scurrying (with hysteresis). */
+    private float turnRate;
+    private boolean scurrying;
+
+    /** The base clip now, or null for an idle (client side, from the base controller every frame). */
+    private String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        if (isWeaving()) return "weave";
+        if (isFeeding()) return "chew";
+        if (onClimbable() && !onGround()) return "climb";
+        double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / (isBaby() ? 0.55 : 1.0);
+        if (moving || ground > 0.15) {
+            scurrying = ground > (scurrying ? 0.8 : 1.1);
+            return scurrying ? "scurry" : "walk";
+        }
+        scurrying = false;
+        turnRate += (net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO) * 20 - turnRate) * 0.3F;
+        if (Math.abs(turnRate) > 25) return turnRate > 0 ? "turn_right" : "turn_left";
+        return null;
     }
 
     @Override
@@ -690,10 +732,10 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         super.remove(reason);
     }
 
-    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    /** Its death animation (1.2 s, after a 4-tick blend) plays out before it goes. */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 25 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 30 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

@@ -12,16 +12,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 from mobgen import Model, Material, hexc, mix
 
 
-def leg(m, parent, name, s, hip, yaw, segs, mats):
+def leg(m, parent, name, s, hip, yaw, segs, mats, yaw_sign=1):
     """A jointed leg on side s (+1 / -1): segs = [(length, thickness, rest z-angle)], each a bone hinged at the end of
-    the last. Angles are degrees above horizontal (negative = down). Returns the bone names, hip first."""
+    the last. Angles are degrees above horizontal (negative = down). Returns the bone names, hip first.
+    yaw: degrees the leg swings, negative toward the front with yaw_sign -1 (GeckoLib negates a geo's Y rotation, so
+    with the old yaw_sign 1 a negative yaw swings the leg back)."""
     names = []
     x, y, z = hip
     par = parent
     prev = 0
     for i, (ln, th, ang) in enumerate(segs):
         rel = ang - prev
-        b = m.bone(f'{name}_{i + 1}', par, pivot=(x, y, z), rotation=(0, yaw * s if i == 0 else 0, -rel * s))
+        b = m.bone(f'{name}_{i + 1}', par, pivot=(x, y, z), rotation=(0, yaw * yaw_sign * s if i == 0 else 0, -rel * s))
         x0 = x if s > 0 else x - ln
         b.cube((x0, y - th / 2, z - th / 2), (ln, th, th), mats[min(i, len(mats) - 1)])
         names.append(b.name)
@@ -67,7 +69,7 @@ def chorus(skin, tex):
     for i, (z, yaw) in enumerate(((-3.4, -35), (-1.4, -10), (0.4, 15), (2.0, 40))):
         for s in (1, -1):
             nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-            legs.append(leg(m, th if i < 3 else ab, nm, s, (1.8 * s, 3.2, z), yaw, [(2.6, 0.7, 35), (3.4, 0.6, -65)], [leg_m, leg_m]))
+            legs.append(leg(m, th if i < 3 else ab, nm, s, (1.8 * s, 3.2, z), yaw, [(2.6, 0.7, 35), (3.4, 0.6, -65)], [leg_m, leg_m], yaw_sign=-1))
 
     a = m.anim('idle', 3)
     a.wave('abdomen', 'scale', (0.03, 0.05, 0.03), cycles=2, base=(1, 1, 1))
