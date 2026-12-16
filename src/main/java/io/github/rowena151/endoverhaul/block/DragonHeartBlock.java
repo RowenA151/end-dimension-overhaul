@@ -39,8 +39,8 @@ public class DragonHeartBlock extends Block {
     }
 
     /**
-     * Lifted off a perch's pedestal, the Heart goes straight to the player: the post stands in the lit exit portal,
-     * and a Heart popped off it would fall through to the Overworld.
+     * Lifted off a perch's pedestal, the Heart goes straight to the player: a Heart popped off the post would roll off
+     * the dais and down the hill.
      */
     @Override
     public void playerDestroy(Level level, net.minecraft.world.entity.player.Player player, BlockPos pos, BlockState state,

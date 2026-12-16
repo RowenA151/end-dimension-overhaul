@@ -66,7 +66,7 @@ public final class EyrieRewards {
         // The cluster's one egg (docs/05: a trophy and a compass): dropped with the rest, so it never sits on the
         // pedestal the Heart needs, and never teleports off the island when someone reaches for it.
         if (firstKill && EndOverhaulConfig.firstKillEgg()) loot.add(new ItemStack(Items.DRAGON_EGG));
-        // On the exit portal's bedrock rim, south of the post: never into the bowl, which lights as the dragon dies.
+        // On the dais, four blocks south of the post.
         Vec3 at = Vec3.atBottomCenterOf(floor.above().south(4));
         for (ItemStack stack : loot) {
             ItemEntity item = new ItemEntity(end, at.x, at.y, at.z, stack.copy(), 0.0, 0.0, 0.0);
@@ -76,7 +76,7 @@ public final class EyrieRewards {
             end.addFreshEntity(item);
         }
         int xp = firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp();
-        // Orbs set down still: vanilla's award scatters them, and a quarter would roll into the bowl as it lights.
+        // Orbs set down still: vanilla's award scatters them off the dais and down the hill.
         if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
             while (xp > 0) {
                 int v = ExperienceOrb.getExperienceValue(xp);
@@ -116,28 +116,6 @@ public final class EyrieRewards {
     /** The pedestal: the block on top of the perch's bedrock post (3 high) over {@code floor}. */
     public static BlockPos pedestal(BlockPos floor) {
         return floor.above(4);
-    }
-
-    /**
-     * Lights (or, on a resummon, empties) the exit portal in the bowl around the post: End Portal blocks, positional
-     * like every End frame, so it lands you in the Overworld under the Eyrie. Only fills the bowl's own open cells.
-     */
-    public static int exitPortal(ServerLevel end, BlockPos floor, boolean lit) {
-        int r2 = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.PORTAL_R2, n = 0;
-        BlockState portal = Blocks.END_PORTAL.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++) {
-                int d2 = x * x + z * z;
-                if (d2 == 0 || d2 > r2) continue;
-                BlockPos at = floor.offset(x, 0, z);
-                if (!end.getBlockState(at.below()).is(Blocks.BEDROCK)) continue; // not our bowl (built over, or an old arena)
-                BlockState now = end.getBlockState(at);
-                if (lit ? now.isAir() : now.is(Blocks.END_PORTAL)) {
-                    end.setBlock(at, lit ? portal : air, Block.UPDATE_ALL);
-                    n++;
-                }
-            }
-        return n;
     }
 
     /** Whether the vault at {@code pos} is a cluster's Eyrie Vault whose dragon still lives. */

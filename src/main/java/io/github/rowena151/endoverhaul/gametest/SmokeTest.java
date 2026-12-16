@@ -226,8 +226,8 @@ public final class SmokeTest {
         }));
         add.accept(new Check("the Eyrie has a lit return frame where the stronghold's portal lands", () -> {
             int x = spawn.centerX() * e, z = spawn.centerZ() * e;
-            int n = returnPortals(end, x, z);
-            require(n == 4, n + " return portal blocks at the Eyrie " + x + "," + z);
+            int n = eyriePortals(end, x, z);
+            require(n == 9, n + " of 9 portal blocks in the Eyrie's 3x3 portal at " + x + "," + z);
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(ow, end, net.minecraft.world.entity.EntityType.ARMOR_STAND.create(ow),
                     new net.minecraft.world.phys.Vec3(spawn.centerX() + 3.5, 30, spawn.centerZ() - 2.5), 1.0, true).orElseThrow();
             require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "stronghold portal landed at " + t.pos() + ", Eyrie room at " + x + "," + z);
@@ -256,27 +256,39 @@ public final class SmokeTest {
             var t2 = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, stand, at);
             require(t2 != null && Math.abs(t2.pos().x - s.x() * e) < 6 && Math.abs(t2.pos().z - s.z() * e) < 6,
                     "Threshold frame landed at " + (t2 == null ? null : t2.pos()) + ", satellite " + s.x() * e + "," + s.z() * e);
-            // and back: the satellite's End frame comes out beside this frame, down in the ruin, not on the surface
-            // (a player: only players are brought down to the frame); light the whole 2x2 opening for it
-            java.util.List<BlockPos> lit = new java.util.ArrayList<>();
-            if (portal == null)
-                for (BlockPos o : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.opening(at))
-                    if (ow.getBlockState(o).isAir()) {
-                        ow.setBlock(o, io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), 3);
-                        lit.add(o);
-                    }
+            // and back: the satellite's End frame brings a player out standing on this frame, down in the ruin, not
+            // on the surface, and lights it (every socket gets its Eye, the opening fills), Eyes or not.
             var traveller = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow);
             traveller.moveTo(s.x() * e + 0.5, 60, s.z() * e + 0.5);
             var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, traveller, new BlockPos(s.x() * e, 60, s.z() * e));
-            for (BlockPos o : lit) ow.setBlock(o, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             BlockPos landed = back == null ? null : BlockPos.containing(back.pos());
-            require(landed == null || (!(ow.getBlockState(landed).getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock)
-                    && ow.getBlockState(landed.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)),
-                    "End frame back landed in a portal or off the frame room's floor at " + landed);
-            require(back != null && back.newLevel() == ow && Math.abs(back.pos().y - at.getY()) <= 2
-                            && Math.abs(back.pos().x - at.getX()) < 6 && Math.abs(back.pos().z - at.getZ()) < 6,
-                    "End frame back landed at " + (back == null ? null : back.pos()) + ", Overworld frame " + at);
-            if (portal == null) ow.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            require(landed != null && ow.getBlockState(landed.below()).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())
+                            && ow.getBlockState(landed).getCollisionShape(ow, landed).isEmpty() && ow.getBlockState(landed.above()).getCollisionShape(ow, landed.above()).isEmpty(),
+                    "End frame back did not land standing on the ruin frame: " + landed + (landed == null ? "" : " over " + ow.getBlockState(landed.below())));
+            require(back.newLevel() == ow && Math.abs(back.pos().y - (fy + 1)) <= 1 && Math.abs(back.pos().x - at.getX()) < 6 && Math.abs(back.pos().z - at.getZ()) < 6,
+                    "End frame back landed at " + back.pos() + ", Overworld frame " + at);
+            var pairFrame = io.github.rowena151.endoverhaul.travel.PortalFrame.at(ow, landed.below());
+            require(pairFrame != null && pairFrame.lit(ow), "the ruin frame was not lit by the trip back");
+        }));
+        add.accept(new Check("the Eyrie portal and the stronghold's portal room are a pair both ways", () -> {
+            net.minecraft.world.level.levelgen.structure.BoundingBox room = io.github.rowena151.endoverhaul.travel.PositionalTravel.strongholdPortalRoom(ow, spawn);
+            require(room != null, "no stronghold portal room");
+            int[] corner = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
+            var eyrie = io.github.rowena151.endoverhaul.travel.PortalFrame.find(end, corner[0], corner[1], 4, null);
+            require(eyrie != null && eyrie.size() == 3 && eyrie.lit(end), "no lit 3x3 Eyrie portal at " + corner[0] + "," + corner[1]);
+            var traveller = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow);
+            BlockPos inPortal = eyrie.opening().get(4);
+            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, traveller, inPortal);
+            require(back != null && back.newLevel() == ow, "Eyrie portal led nowhere");
+            BlockPos landed = BlockPos.containing(back.pos());
+            require(room.isInside(landed.below()) && ow.getBlockState(landed.below()).is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME),
+                    "Eyrie portal back landed at " + landed + " over " + ow.getBlockState(landed.below()) + ", portal room " + room);
+            var pair = io.github.rowena151.endoverhaul.travel.PortalFrame.at(ow, landed.below());
+            require(pair != null && pair.lit(ow), "the stronghold portal was not lit by the trip back");
+            // and in: the stronghold portal brings a player out standing on the Eyrie portal's frame
+            var in = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, traveller, pair.opening().get(4));
+            BlockPos on = in == null ? null : BlockPos.containing(in.pos());
+            require(on != null && in.newLevel() == end && eyrie.ring().contains(on.below()), "stronghold portal landed at " + on + ", not on the Eyrie frame");
         }));
         add.accept(new Check("the ruin vault gives its Rift Gate and a key bound to its satellite to the first opener only", () -> {
             Satellite s = l.nearestSatellite(0, 0);
@@ -641,7 +653,7 @@ public final class SmokeTest {
                 require(items.stream().anyMatch(i -> i.getItem().is(item)), "no " + item + " on the perch at " + p);
             }
             BlockPos fl = io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, p.getX(), p.getZ());
-            require(portalCells(end, fl) == 24, "the exit portal around the post has " + portalCells(end, fl) + " of 24 portal blocks after the kill");
+            require(portalCells(end, fl) == 0, "the dragon's death made " + portalCells(end, fl) + " exit portal blocks around the post");
             BlockPos v = eyrieVault(end, spawn, e);
             require(v != null && !io.github.rowena151.endoverhaul.dragon.EyrieRewards.sealed(end, v), "vault still sealed after the kill");
             // Vanilla rules: a scale opens it once per player.
@@ -2458,7 +2470,20 @@ public final class SmokeTest {
         return portals;
     }
 
-    /** The vault under cluster {@code c}'s perch, or null. */
+    /** End portal blocks in the Eyrie's 3x3 portal around End point (x, z) (see EyriePortal). */
+    private static int eyriePortals(ServerLevel end, int x, int z) {
+        int cx = x + io.github.rowena151.endoverhaul.structure.EyriePortal.CORNER_DX, cz = z + io.github.rowena151.endoverhaul.structure.EyriePortal.CORNER_DZ;
+        end.getChunk(cx >> 4, cz >> 4, ChunkStatus.FULL, true);
+        end.getChunk((cx + 2) >> 4, (cz + 2) >> 4, ChunkStatus.FULL, true);
+        int portals = 0;
+        for (int dx = 0; dx < 3; dx++)
+            for (int dz = 0; dz < 3; dz++)
+                for (int y = 0; y < 200; y++)
+                    if (end.getBlockState(new BlockPos(cx + dx, y, cz + dz)).is(net.minecraft.world.level.block.Blocks.END_PORTAL)) portals++;
+        return portals;
+    }
+
+    /** End portal blocks around a perch floor: none, the dragon makes no exit portal. */
     private static int portalCells(ServerLevel end, BlockPos floor) {
         int n = 0;
         for (BlockPos q : BlockPos.betweenClosed(floor.offset(-3, 0, -3), floor.offset(3, 0, 3)))
