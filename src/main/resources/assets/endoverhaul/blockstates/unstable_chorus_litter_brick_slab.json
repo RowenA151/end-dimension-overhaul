@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endoverhaul:block/unstable_chorus_litter_brick_slab"
+    },
+    "type=top": {
+      "model": "endoverhaul:block/unstable_chorus_litter_brick_slab_top"
+    },
+    "type=double": {
+      "model": "endoverhaul:block/unstable_chorus_litter_bricks"
+    }
+  }
+}

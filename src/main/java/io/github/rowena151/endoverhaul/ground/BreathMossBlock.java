@@ -89,4 +89,12 @@ public class BreathMossBlock extends TooltipBlock implements BonemealableBlock {
         return BonemealableBlock.Type.NEIGHBOR_SPREADER;
     }
 
+
+    /** A Grove Sprout grown with bone meal becomes chorus where it stood, so chorus of every type roots in Breath Moss. */
+    @Override
+    public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos soil,
+            net.minecraft.core.Direction facing, BlockState plant) {
+        if (facing == net.minecraft.core.Direction.UP && GroveSoilBlock.chorus(plant)) return net.neoforged.neoforge.common.util.TriState.TRUE;
+        return super.canSustainPlant(state, level, soil, facing, plant);
+    }
 }

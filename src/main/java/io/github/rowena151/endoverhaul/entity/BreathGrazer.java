@@ -337,7 +337,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     /** Whether the block at {@code pos} is a flower a Grazer is drawn to: a Breathbloom or a chorus flower. */
     public static boolean flower(net.minecraft.world.level.block.state.BlockState state) {
-        return state.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get()) || state.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER);
+        return state.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get()) || state.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)
+                || state.is(io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_FLOWER.get())
+                || state.is(io.github.rowena151.endoverhaul.registry.ModChorus.UNSTABLE_CHORUS_FLOWER.get());
     }
 
     /** The nearest flower within {@code grazerBehaviour.flowerRange}: Breathblooms by their POI, chorus flowers by a few column samples. */

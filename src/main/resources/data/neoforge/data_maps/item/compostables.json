@@ -2,6 +2,21 @@
   "values": {
     "endoverhaul:chorus_litter": {
       "chance": 0.3
+    },
+    "endoverhaul:stable_chorus_litter": {
+      "chance": 0.3
+    },
+    "endoverhaul:unstable_chorus_litter": {
+      "chance": 0.3
+    },
+    "endoverhaul:driftberries": {
+      "chance": 0.3
+    },
+    "endoverhaul:stable_grove_sprout": {
+      "chance": 0.3
+    },
+    "endoverhaul:unstable_grove_sprout": {
+      "chance": 0.3
     }
   }
 }
