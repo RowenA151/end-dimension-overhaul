@@ -306,8 +306,20 @@ public final class ClientTour {
                 ow1 + "summon endoverhaul:wyrm " + (ox + 12.5) + " " + (cy + 1) + " " + (oz - 13.5) + " {PersistenceRequired:1b,NoAI:1b,Nook:" + nookAt + "L,RestTicks:99999}",
                 ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 3) + " " + (oz - 21.5) + " 0 10"), 100));
         STOPS.add(new Stop("creatures-variants-wyrm", List.of(ow1 + "tp @s " + (ox + 12.5) + " " + (cy + 3.5) + " " + (oz - 17.0) + " 0 45"), 40));
+        // T12: three Vaulters on a deck: at rest, half charged (four nubs lit, half an arch) and fully charged (arched, all lit).
+        int vtY = gy + 20, vtZ = oz - 30;
+        String sumV = ow1 + "summon endoverhaul:vaulter ";
+        STOPS.add(new Stop("vaulter-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
+        STOPS.add(new Stop("vaulter", List.of("time set noon", "kill @e[type=endoverhaul:vaulter]",
+                ow1 + "fill " + ox + " " + vtY + " " + (vtZ - 4) + " " + (ox + 15) + " " + vtY + " " + (vtZ + 6) + " minecraft:end_stone",
+                sumV + (ox + 2.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}",
+                sumV + (ox + 7.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],Charge:15}",
+                sumV + (ox + 12.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],Charge:30}",
+                ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
+        STOPS.add(new Stop("vaulter-close", List.of(ow1 + "tp @s " + (ox + 5.0) + " " + (vtY + 2.5) + " " + (vtZ - 3.5) + " -30 15"), 40));
+        STOPS.add(new Stop("vaulter-night", List.of("time set midnight", ow1 + "tp @s " + (ox + 11.0) + " " + (vtY + 3.0) + " " + (vtZ - 4.0) + " 10 20"), 40));
         // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
-        int fz = oz - 30;
+        int fz = oz - 48; // clear of the Vaulter deck (T12)
         String sumF = ow1 + "summon endoverhaul:tear_frog ";
         STOPS.add(new Stop("frogs-crawler-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
         STOPS.add(new Stop("frogs-crawler", List.of("time set noon",
