@@ -139,13 +139,20 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
     static final int RELEASE_ANIM_TICK = 3;
     /** The length of the "fade" animation, played out before a wild mote goes. */
     static final int FADE_TICKS = 40;
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_pulse", "drift_spin", "drift_flutter");
+    private static final software.bernie.geckolib.animation.RawAnimation FOLLOW = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "follow");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 0,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"))));
+        // Drifting: one of its idles (a pulse, a spin of its lattice, a nervous flutter); drawn along on a lead or in a
+        // hurry, it leans into its way with its trail streaming (T13a).
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> {
+            double dx = getX() - xo, dz = getZ() - zo;
+            return state.setAndContinue(isLeashed() || dx * dx + dz * dz > 0.01 ? FOLLOW : IDLES.pick(this));
+        }));
         software.bernie.geckolib.animation.AnimationController<VoidMote> actions =
                 new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.ACTION, 0,
                         state -> software.bernie.geckolib.animation.PlayState.STOP);

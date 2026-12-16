@@ -314,6 +314,26 @@ public final class ClientTour {
                 ow1 + "summon endoverhaul:wyrm " + (ox + 12.5) + " " + (cy + 1) + " " + (oz - 13.5) + " {PersistenceRequired:1b,NoAI:1b,Nook:" + nookAt + "L,RestTicks:99999}",
                 ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 3) + " " + (oz - 21.5) + " 0 10"), 100));
         STOPS.add(new Stop("creatures-variants-wyrm", List.of(ow1 + "tp @s " + (ox + 12.5) + " " + (cy + 3.5) + " " + (oz - 17.0) + " 0 45"), 40));
+        // T13a: a menagerie of the reworked creatures, each in one of its idles (NoAI still animates), two shots apart.
+        int my = cy, mz0 = oz - 50; // clear of the Vaulter deck (T12) at oz - 34..-24
+        String sum = ow1 + "summon endoverhaul:";
+        String still = " {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}";
+        STOPS.add(new Stop("menagerie-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 9.5) + " " + (my + 4) + " " + (mz0 - 9.5) + " 0 15"), 100));
+        STOPS.add(new Stop("menagerie", List.of("time set noon",
+                ow1 + "fill " + (ox - 2) + " " + my + " " + (mz0 - 3) + " " + (ox + 22) + " " + my + " " + (mz0 + 4) + " minecraft:end_stone",
+                sum + "the_first " + (ox + 0.5) + " " + (my + 1) + " " + (mz0 + 0.5) + still,
+                sum + "hollow " + (ox + 3.5) + " " + (my + 1) + " " + (mz0 + 0.5) + still,
+                sum + "peeled " + (ox + 6.5) + " " + (my + 1) + " " + (mz0 + 0.5) + still,
+                sum + "aberrant_enderman " + (ox + 9.5) + " " + (my + 1) + " " + (mz0 + 0.5) + still,
+                sum + "end_brewer " + (ox + 12.5) + " " + (my + 1) + " " + (mz0 - 1.5) + still,
+                sum + "shellless_shulker " + (ox + 14.5) + " " + (my + 1) + " " + (mz0 - 1.5) + still,
+                sum + "seam_crawler " + (ox + 16.5) + " " + (my + 1) + " " + (mz0 - 1.5) + still,
+                sum + "tear_cube " + (ox + 19.5) + " " + (my + 1) + " " + (mz0 - 1.5) + " {PersistenceRequired:1b,NoAI:1b,Size:1}",
+                sum + "void_mote " + (ox + 12.5) + " " + (my + 3) + " " + (mz0 - 2.5) + still,
+                sum + "ingestor " + (ox + 17.5) + " " + (my + 1) + " " + (mz0 + 3.0) + still,
+                ow1 + "tp @s " + (ox + 9.5) + " " + (my + 4) + " " + (mz0 - 9.5) + " 0 15"), 100));
+        STOPS.add(new Stop("menagerie-later", List.of(), 120));
+        STOPS.add(new Stop("menagerie-close", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (my + 2.5) + " " + (mz0 - 4.5) + " 0 10"), 60));
         // T12: three Vaulters on a deck: at rest, half charged (four nubs lit, half an arch) and fully charged (arched, all lit).
         int vtY = gy + 20, vtZ = oz - 30;
         String sumV = ow1 + "summon endoverhaul:vaulter ";
@@ -326,6 +346,22 @@ public final class ClientTour {
                 ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
         STOPS.add(new Stop("vaulter-close", List.of(ow1 + "tp @s " + (ox + 5.0) + " " + (vtY + 2.5) + " " + (vtZ - 3.5) + " -30 15"), 40));
         STOPS.add(new Stop("vaulter-night", List.of("time set midnight", ow1 + "tp @s " + (ox + 11.0) + " " + (vtY + 3.0) + " " + (vtZ - 4.0) + " 10 20"), 40));
+        // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
+        int fz = oz - 48; // clear of the Vaulter deck (T12)
+        String sumF = ow1 + "summon endoverhaul:tear_frog ";
+        STOPS.add(new Stop("frogs-crawler-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
+        STOPS.add(new Stop("frogs-crawler", List.of("time set noon",
+                ow1 + "fill " + ox + " " + cy + " " + (fz - 2) + " " + (ox + 12) + " " + cy + " " + (fz + 4) + " minecraft:end_stone",
+                sumF + (ox + 2.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"violet\",Rotation:[200f,0f]}",
+                sumF + (ox + 4.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"teal\",Rotation:[150f,0f]}",
+                sumF + (ox + 6.5) + " " + (cy + 1) + " " + (fz + 0.5) + " {PersistenceRequired:1b,NoAI:1b,colour:\"pale\",Rotation:[180f,0f]}",
+                ow1 + "fill " + (ox + 9) + " " + (cy + 1) + " " + (fz + 1) + " " + (ox + 9) + " " + (cy + 3) + " " + (fz + 1) + " minecraft:chorus_plant",
+                ow1 + "setblock " + (ox + 9) + " " + (cy + 4) + " " + (fz + 1) + " minecraft:chorus_flower[age=5]",
+                ow1 + "setblock " + (ox + 10) + " " + (cy + 2) + " " + (fz + 1) + " endoverhaul:chorus_hive",
+                ow1 + "summon endoverhaul:chorus_crawler " + (ox + 8.6) + " " + (cy + 1) + " " + (fz + 0.6) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[160f,0f]}",
+                ow1 + "tp @s " + (ox + 6.5) + " " + (cy + 2.5) + " " + (fz - 4.5) + " 0 25"), 100));
+        STOPS.add(new Stop("frogs-crawler-close", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (cy + 2.6) + " " + (fz - 1.0) + " 0 50"), 200));
+        STOPS.add(new Stop("frogs-crawler-hive", List.of(ow1 + "tp @s " + (ox + 8.0) + " " + (cy + 2.2) + " " + (fz - 1.5) + " 20 20"), 40));
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",

@@ -228,9 +228,16 @@ class Model:
         os.makedirs(f'{out}/textures/entity', exist_ok=True)
         with open(f'{out}/geo/{self.name}.geo.json', 'w') as f:
             json.dump(self.geo(tw, th), f, indent='\t')
-        with open(f'{out}/animations/{self.name}.animation.json', 'w') as f:
-            json.dump({'format_version': '1.8.0', 'animations': {f'animation.{self.name}.{k}': a.json() for k, a in self.anims.items()},
-                       'geckolib_format_version': 2}, f, indent='\t')
+        apath = f'{out}/animations/{self.name}.animation.json'
+        anims = {f'animation.{self.name}.{k}': a.json() for k, a in self.anims.items()}
+        # Clips another script added to this file (creature_anims.py's idles and states) are kept; then run that script
+        # again, since they are built over this file's base clips.
+        if os.path.exists(apath):
+            with open(apath) as f:
+                for k, v in json.load(f).get('animations', {}).items():
+                    anims.setdefault(k, v)
+        with open(apath, 'w') as f:
+            json.dump({'format_version': '1.8.0', 'animations': anims, 'geckolib_format_version': 2}, f, indent='\t')
         img.save(f'{out}/textures/entity/{tn}.png')
         gpath = f'{out}/textures/entity/{tn}_glowmask.png'
         if glow:

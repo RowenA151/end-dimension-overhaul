@@ -29,6 +29,9 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
     private static final TagKey<net.minecraft.world.level.block.Block> CHORUS_LOGS =
             TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("chorus_logs"));
 
+    /** Nests set into pith trunks so far (the smoke test logs them). */
+    public static final java.util.concurrent.atomic.AtomicInteger TRUNK_NESTS = new java.util.concurrent.atomic.AtomicInteger();
+
     public ChorusNestFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -100,13 +103,44 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
      * at the first block update. Public for tests.
      */
     public static void place(WorldGenLevel level, BlockPos stem, Direction d, RandomSource r) {
-        BlockPos at = stem.relative(d);
+        nest(level, stem.relative(d), ChorusHiveBlock.Stalk.of(d.getOpposite()), r);
+    }
+
+    /**
+     * A nest in a hollow of a pith tree's trunk (T11): a few blocks up, on the trunk's outer face, a pith block gives way
+     * to the nest with pith above and below it and open air in front, so its Crawlers come and go from the side. Called
+     * by the tree feature right after it grows a tree, inside the same decoration region (the trunk reaches at most 3
+     * blocks from {@code base}). Returns the nest's spot, or null if the trunk had no fit place. Public for tests.
+     */
+    @javax.annotation.Nullable
+    public static BlockPos inTrunk(WorldGenLevel level, BlockPos base, RandomSource r) {
+        net.minecraft.world.level.block.Block pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
+        int first = r.nextInt(4), lift = r.nextInt(4);
+        for (int k = 0; k < 6; k++) {
+            int dy = 3 + (lift + k) % 6;
+            for (int turn = 0; turn < 4; turn++) {
+                Direction d = Direction.from2DDataValue(first + turn);
+                BlockPos.MutableBlockPos at = base.above(dy).mutable();
+                // Out from the trunk's axis to its last pith block on this side.
+                for (int out = 0; out < 3 && level.getBlockState(at.relative(d)).is(pith); out++) at.move(d);
+                BlockPos spot = at.immutable(), front = spot.relative(d);
+                if (spot.equals(base.above(dy)) || !level.getBlockState(spot).is(pith) || !level.isEmptyBlock(front)) continue;
+                if (!level.getBlockState(spot.above()).is(pith) || !level.getBlockState(spot.below()).is(pith)) continue;
+                nest(level, spot, ChorusHiveBlock.Stalk.NONE, r);
+                TRUNK_NESTS.incrementAndGet();
+                return spot;
+            }
+        }
+        return null;
+    }
+
+    private static void nest(WorldGenLevel level, BlockPos at, ChorusHiveBlock.Stalk stalk, RandomSource r) {
         int n = EndOverhaulConfig.crawlerNestMin() + r.nextInt(EndOverhaulConfig.crawlerNestMax() - EndOverhaulConfig.crawlerNestMin() + 1);
         n = Math.min(n, EndOverhaulConfig.crawlerHiveCapacity());
         // A ProtoChunk would keep a stale block entity at the spot: clear it before the nest goes in.
         level.getChunk(at).removeBlockEntity(at);
         level.setBlock(at, ChorusHiveBlock.withCrawlers(ModCrawlers.CHORUS_NEST.get().defaultBlockState(), n)
-                .setValue(ChorusHiveBlock.STALK, ChorusHiveBlock.Stalk.of(d.getOpposite())), 2);
+                .setValue(ChorusHiveBlock.STALK, stalk), 2);
         if (level.getBlockEntity(at) instanceof ChorusHiveBlockEntity nest)
             for (int i = 0; i < n; i++) nest.storeNew(r.nextInt(EndOverhaulConfig.crawlerRestTicks()));
     }

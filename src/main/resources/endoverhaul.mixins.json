@@ -43,6 +43,8 @@
     "ChorusPlantSupportMixin",
     "ChorusFlowerSupportMixin",
     "FrogCanEatMixin",
+    "TearFrogMiteSensorMixin",
+    "TearFrogMiteTongueMixin",
     "DragonStrafeTelegraphMixin",
     "DragonHoverAccessor",
     "DriftProjectileGravityMixin",

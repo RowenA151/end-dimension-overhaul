@@ -39,8 +39,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Tear Frog (bestiary sphere 2): a frog that came through a portal long ago and took to the void-tear pools. It is
- * a vanilla frog in body and brain (hops, croaks, long jumps, tongue), so it eats what frogs eat: small Tear Cubes,
- * and never Endermites. What it leaves is the cube's to drop ({@link TearCube}): a Void Froglight in the frog's colour.
+ * a vanilla frog in brain (hops, croaks, long jumps, tongue) but bulbous in body, with a throat sac and sacs on its
+ * back. It eats small Tear Cubes (what one leaves is the cube's to drop, {@link TearCube}: a Void Froglight in the
+ * frog's colour) and Endermites, which leave only experience ({@code tearPond.endermiteXp}).
  * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
  * a wild one fades when no one is near; a bred, named or leashed one stays.
  */
@@ -80,6 +81,25 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
 
     public TearFrog(EntityType<? extends Animal> type, Level level) {
         super(type, level);
+    }
+
+    /** What a Tear Frog eats beyond the frog-food tag: Endermites (called from the frog's sensor and tongue). */
+    public static boolean eatsExtra(net.minecraft.world.entity.LivingEntity frog, net.minecraft.world.entity.LivingEntity target) {
+        return frog instanceof TearFrog && target instanceof net.minecraft.world.entity.monster.Endermite && target.isAlive();
+    }
+
+    /** The tongue's catch: it gulps (an animation); an Endermite it kills leaves only experience. */
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (!level().isClientSide) {
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "eat");
+            if (target instanceof net.minecraft.world.entity.monster.Endermite mite && !mite.isAlive() && level() instanceof ServerLevel sl) {
+                int xp = EndOverhaulConfig.pondEndermiteXp();
+                if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, mite.position(), xp);
+            }
+        }
+        return hit;
     }
 
     /** A vanilla frog's senses, but tempted by Chorus Fruit instead of slime balls. */
@@ -156,7 +176,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
             return state.setAndContinue("leap".equals(a) ? io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, a)
                     : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "eat", "look", "sac_puff"));
     }
 
     /** The frog's own poses (synced): leaping, croaking, its tongue out; else swimming, walking or sitting. */
@@ -250,6 +270,9 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // Idle moments, sitting still: it looks round, or puffs its back sacs.
+        if (getPose() == net.minecraft.world.entity.Pose.STANDING && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(320) == 0)
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, random.nextBoolean() ? "look" : "sac_puff");
         // The frog brain's own love-making only looks for vanilla frogs, so a Tear Frog in love finds its mate here.
         if (isInLove() && (tickCount + getId()) % 5 == 0) seekMate((ServerLevel) level());
     }

@@ -1299,3 +1299,53 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Not built: docs/19's return-after-a-fall, double distance in a Drift field and herd routes (the ticket does not ask for them). The Void Drifter is unchanged.
 - Tests: VaulterLeapTest (unit); VaulterGameTests: refused under a stare and tamed from behind, a carved pumpkin is no stare, a full charge rises about five jumps and lands unhurt, a tap rises about one, a rider and mount dropped 14 blocks are unhurt, a rider's held jump lights the nubs one by one and letting go leaps. Tour stops `vaulter*`.
 - After review: the Vaulter overrides checkSpawnRules (the End's darkness failed the vanilla animal light check, so natural spawns never happened); a ridden leap flies by the server's tuning, synced in entity data (config is not synced, and the rider's client flies the leap); herds spawn inside the counted range even with a small `spawnRange`; only an empty hand mounts; a leap only lands once it has been seen off the ground (a ridden one is moved by its rider's client).
+
+### T13a: animation overhaul for the rest of the bestiary; wild Brewers in the Grove
+- Clips by script: `scripts/models/creature_anims.py` (run after any base model script) on a shared library
+  `scripts/models/animlib.py`. New idles are built *over* each creature's base idle (sampled from the file), so they keep
+  its breathing and every bone, add only their own motion, and blend cleanly. Files are now one compact clip per line
+  (smaller, still diffable). `mobgen.py` now keeps clips another script added when it rewrites a file.
+- Idle variations on a timer: `anim/IdleCycle` (pure, unit tested) picks the main idle or a variation per slot of
+  `animation.idleSlotTicks` (200), main share `animation.idleMainShare` (0.4), offset per creature by UUID so every
+  client sees the same pick with no sync. `Anims.idles(...)`/`Idles.pick(entity)` wire it.
+- Per creature (new clips): Keeper idle_scan/idle_chains/idle_shift + combat_stance, stalk, run (Bared Eye), slam,
+  glare, phase_shift (the slam and glare finally have their own telegraph; it sets itself aggressive while it has a
+  target so the client knows it is fighting). Drifter drift_roll/yawn/filaments + swim (hurrying) + leap (in the air).
+  First idle_halo/sway/hands (consider kept as an idle) + stalk (hunting an Aberrant); attack and convert (the check
+  before it turns) now play. Hollow drift_reach/look/curl; restore plays when a mote steadies it, fade_away in its last
+  3.2 s. Peeled idle_pick/twitch/look. Mote drift_pulse/spin/flutter + follow (leashed or hurrying). Shellless
+  idle_look/curl/shiver + cling (lodged, now synced). Lith drift_roll/stir/tendrils + limp (limping synced). Brewer
+  idle_look/stir/bubble + flee (feral, fast); Ingestor idle_look/swirl/gulp. Seam Crawler idle_groom/taste/twitch +
+  climb; the hunting freeze now only while it has a target. Tear Cube idle_wobble/swirl/settle + hop (in the air).
+- Aberrant Enderman: kept on the vanilla Enderman model (no GeckoLib rig to animate), with a procedural
+  `client/AberrantModel`: four idles on the same timer (wrong sway, head jerks, hands to its face, hunch), a lurching
+  walk, and both arms reaching while angry. Vanilla Endermen untouched.
+- Dragon at rest: a calm dragon curled on its perch now stirs (`animation.dragonStirChance` per second, up for
+  `dragonStirMinTicks..MaxTicks`): wake_up, then perch idles (perch_breathe, perch_look, perch_wing_stretch,
+  perch_tail_sweep), now and then a perch_roar to the sky (`dragonPerchRoarChance`, no fight); then it lies down again
+  and its sit keeps its timer. Provoked while up it roars straight into the fight.
+- Transitions: base controllers blend 3-8 ticks (jerky creatures shorter, drifting ones longer).
+- Wild Brewers (`groveBrewers.*`): a tick spawner like the others (not a biome spawn entry, so every number is config):
+  every `interval` (1200) ticks, chance `chance` (0.25) per player, on solid ground in the Chorus Grove, under `cap` (2)
+  Brewers within `range` (48). They come feral (flee until calmed, as a Decaying City's). Unlike the cities' ones a
+  wild one despawns like any wild creature until a player calms, leads, names or feeds it (then it is kept like every
+  Brewer), so roaming the Grove can't pile them up. `ingestorChance` (0.02) of them are an Ingestor instead (outside
+  the Roost's wild-Ingestor count; despawns until it is given a seed).
+- Test: `AnimationClipsGameTests` registers every GeckoLib creature's controllers and checks every clip name the code
+  can play (static poses and idle sets, triggerables, names built through Anims) exists in its file. Plus stir and
+  wild-Brewer tests. Client tour stop `menagerie`.
+
+### T11: Tear Frog and Chorus Crawler
+- Tear Frog remodel (scripts/models/tear_frog.py, by script): a round body of dark glass from three overlapping boxes, a sagging belly, a wide flat head with domed glowing eyes, a big throat sac and three soft sacs on its back (two over the hips, one between the shoulders) in a lighter membrane of its colour, faintly glowing (glowmask). Behaviour unchanged (Tear Cubes, colours, breeding).
+- Frog clips: idle (breathing, sacs pulsing out of step, a blink), look and sac_puff (random idle moments, server-triggered about every 16 s while sitting still), walk (a squat hop with the sacs wobbling), leap, swim (riding high on its sacs), croak (throat sac balloons twice, back sacs answer), tongue, eat (a gulp: eyes pressed down, the lump goes to the belly; on every tongue hit), hurt, death.
+- Endermites: a Tear Frog (only a Tear Frog; vanilla frogs and the frog_food tag are untouched) senses and tongues Endermites (two MixinExtras wraps of Frog.canEat in FrogAttackablesSensor and ShootTongue). An eaten Endermite leaves only experience: `tearPond.endermiteXp` (3, vanilla's Endermite value); nothing else.
+- Answer, Tendril Pods: they grow on Void Tendrils hanging under deep-Wastes (Void Kelp Forest) islands (`kelpForest.podChance`, 6% of tendril blocks); the smoke test already checks the tendrils generate. They are food, Drifter lure and a Tear Frog breeding food. No change.
+- Answer, standalone pools: confirmed, there were none. The only surface void tears outside cities were the deep-Wastes crater pools (RoughWastesFeature, DEEP zone only), so the frog biomes list (Grove, Wastes, Shelf) never had a pool and violet and pale frogs could not spawn. Fix: TearPoolFeature, a small round bowl (radius 2-3, `tearPond.poolDepth` 2 deep, surface level with the lowest rim block so it can't spill) on flat island tops, one seeded roll per chunk: `tearPond.poolChanceGrove` (0.04), `poolChanceWastes` (0.03, First Margin, Wastes, Shelf), none in the deep Wastes, the Eyrie nest or the Spire. LAKES step via biome modifier add_tear_pools; reads and writes only its own chunk. Smoke seed 20261214: 9 Grove pools and 2 Wastes pools by the rough-terrain check.
+- Answer, Incubator: nothing named Incubator exists in the code, the docs, the bestiary or the mock-ups. The mod's hatching blocks are Crawler Sacs (in End caves, hatch Seam Crawlers; cave decor `caves.sacChance`) and Wyrm Eggs (laid by Wyrm pairs in old domains' pith-tree crowns, never by world gen; see 2026-12-15). Claude's reading: the question was likely about the Wyrm Egg; no change made. Flagged for Rowen.
+- Crawler movement: walks and climbs (wall-climber navigation) to chorus and home; it phases only when the spot is further than `crawler.teleportGap` (3) and no path reaches it, or it made no headway for `crawler.stuckTicks` (60), or when fleeing (hurt, scattered). A path is judged only from the ground (not mid-fall or mid-climb). Review call: "no headway for stuckTicks" also lets it phase over a shorter gap, e.g. up to a nest hanging in the air, else it could never get home. One Crawler weaves a hive's block at a time (a 2 s claim it renews while weaving).
+- Crawler harvest: cling and chew for `crawler.feedTicks` (now 120 = 6 s) with chorus-fruit particles (Stabilised fruit on Stabilised chorus) and quiet chewing; the block shows the vanilla crack overlay (destroyBlockProgress by the Crawler's id) as it fills; an interrupted feed keeps its progress (saved) and is picked up first next time.
+- Stabilising (Rowen's decision): wild nest Crawlers feed only on plain chorus and only speed its growth; they never stabilise. A crafted hive tends one plant (the nearest chorus plant, not unstable, whose root is within `crawler.tendRange` 8; kept while it stands). Every `crawler.feedsToStabilise` (4) feeds by its Crawlers, one weaves the lowest plain block of that plant for `crawler.weaveTicks` (400 = 20 s): the crack overlay fills, pale threads, a chime at the end; the progress lives in the hive (saved) so another Crawler carries an interrupted weave on. Outside stable space only, as before. Unstable chorus is never fed on or woven (Tending.stabilise refuses it). Hive Crawlers also feed on Stabilised chorus.
+- Crawler clips: climb (upright against the stalk, legs gripping in pairs), chew, weave (abdomen curled under, front legs drawing threads), groom (idle moment). Crawlers on campfire-calmed hives: unchanged.
+- Trunk nests: a generated pith tree's trunk holds a Chorus Nest set into a hollow (pith above and below, open air in front, no stalk) with `crawler.trunkNestChance` (0.3). Smoke: 18 in the seed's first chunks.
+- Jade: a crafted hive shows "Weaving: N%" or "No chorus plant to tend". Info pages for the frog, nest, hive and Crawler rewritten. Extension point for T14: ChorusCrawler.WORK_RATE (Ember Fall doubles work speed).
+- Tour stops frogs-crawler*: the three frog colours and a Crawler by a hive.

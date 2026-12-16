@@ -43,6 +43,8 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     /** What its model shows: drifting its lane, docked at an end, or limping to an end to crumble. */
     private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     public static final int DRIFTING = 0, DOCKED = 1, DYING = 2;
+    /** Brought down and limping to shore (synced for its listing pose). */
+    private static final EntityDataAccessor<Boolean> DATA_LIMPING = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.BOOLEAN);
     /** Its facing, synced exactly (rotation packets round to 1.4 degrees, which would jolt what stands on it). */
     private static final EntityDataAccessor<Float> DATA_YAW = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.FLOAT);
     /** Width of one body column (LithPart) at full size. */
@@ -136,6 +138,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         b.define(DATA_LANE, 0);
         b.define(DATA_GROWTH, 1.0F);
         b.define(DATA_MODE, DRIFTING);
+        b.define(DATA_LIMPING, false);
         b.define(DATA_YAW, 0.0F);
     }
 
@@ -153,15 +156,24 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
+    private static final software.bernie.geckolib.animation.RawAnimation BREATHE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"),
+            CRUMBLE = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"),
+            DOCK = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"),
+            LIMP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "limp");
+    /** Under way: its drift, a slow list, its loose chunks stirring, its tendrils sweeping (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_stir", "drift_tendrils");
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Its seams breathe whatever else it does; over that it drifts, settles against a shore, or crumbles.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"))));
+                state -> state.setAndContinue(BREATHE)));
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
-            if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"));
-            if (mode() == DOCKED) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"));
-            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"));
+            if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(CRUMBLE);
+            if (mode() == DOCKED) return state.setAndContinue(DOCK);
+            if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
+            return state.setAndContinue(DRIFTS.pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
     }
@@ -296,6 +308,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         Vec3 from = position();
         float fromYaw = getYRot();
         super.tick();
+        if (!level().isClientSide && tickCount % 10 == 0 && entityData.get(DATA_LIMPING) != limping()) entityData.set(DATA_LIMPING, limping());
         if (level().isClientSide) {
             // Its yaw comes exactly from the server; its own player stands on it here, as only this side moves them.
             float yaw = entityData.get(DATA_YAW);

@@ -175,7 +175,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
-            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES;
+            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES,
+            CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, POND_MITE_XP, TEAR_POOL_DEPTH;
+    private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
@@ -952,6 +954,10 @@ public final class EndOverhaulConfig {
         POND_BOTTLE_CHANCE = b.comment("Chance a small Tear Cube drops a Bottle of Void Tears when killed (not when eaten).").defineInRange("bottleChance", 0.1, 0.0, 1.0);
         POND_FIELD_BOUNCE = b.comment("Jump multiplier for a Tear Cube inside a Drift field (on top of the field's own lower gravity).").defineInRange("fieldBounce", 1.3, 1.0, 4.0);
         POND_BREED_RANGE = b.comment("Blocks within which a Tear Frog fed Chorus Fruit looks for a mate.").defineInRange("breedRange", 8, 2, 32);
+        POND_MITE_XP = b.comment("Experience a Tear Frog's eaten Endermite leaves (it drops nothing else).").defineInRange("endermiteXp", 3, 0, 100);
+        TEAR_POOL_GROVE = b.comment("Chance per Chorus Grove chunk of a small standalone void-tear pool on an island's surface (world gen; the deep Wastes have their crater pools).").defineInRange("poolChanceGrove", 0.04, 0.0, 1.0);
+        TEAR_POOL_WASTES = b.comment("The same chance in the First Margin, the End Wastes and the Crystal Shelf.").defineInRange("poolChanceWastes", 0.03, 0.0, 1.0);
+        TEAR_POOL_DEPTH = b.comment("Deepest a standalone pool is at its middle, blocks.").defineInRange("poolDepth", 2, 1, 4);
         b.pop();
         b.comment("End caves (research/end-ecosystem-blocks-v2): fissures and chambers cut inside the big islands by the noise router, so",
                 "the surface keeps its look. Read while chunks generate; changing them only affects chunks not yet generated.").push("caves");
@@ -1248,13 +1254,18 @@ public final class EndOverhaulConfig {
         b.comment("Chorus Crawlers (bestiary sphere 2): insect-like colonies in Chorus Nests and Chorus Hives that grow chorus and stabilise it outside a domain.").push("crawler");
         CRAWLER_CAPACITY = b.comment("Crawlers a nest or hive holds.").defineInRange("hiveCapacity", 3, 1, 16);
         CRAWLER_HOP = b.comment("Farthest a Crawler phases in one hop, blocks (doubled in a Drift field, halved for a nymph); also how far from its hive it feeds.").defineInRange("hopRange", 8, 1, 32);
-        CRAWLER_FEEDS_STABILISE = b.comment("Feeds on one chorus plant (outside stable space) that turn one more of its blocks, lowest first, into tended Stabilised Chorus.").defineInRange("feedsToStabilise", 4, 1, 1000);
+        CRAWLER_FEEDS_STABILISE = b.comment("Feeds by a crafted hive's Crawlers between two weaves: each weave turns one more block of the plant the hive tends (outside stable space, lowest first) into tended Stabilised Chorus. Wild nest Crawlers never stabilise.").defineInRange("feedsToStabilise", 4, 1, 1000);
+        CRAWLER_WEAVE_TICKS = b.comment("Ticks a weave takes (a crack-like overlay fills on the block; progress is kept if the Crawler is interrupted).").defineInRange("weaveTicks", 400, 1, 24000);
+        CRAWLER_TEND_RANGE = b.comment("Blocks round a crafted hive within which it picks the one chorus plant it tends (the nearest).").defineInRange("tendRange", 8, 1, 32);
+        CRAWLER_TELEPORT_GAP = b.comment("Crawlers walk and climb along chorus; they phase (teleport) only across a gap wider than this many blocks that they can't walk, or when fleeing.").defineInRange("teleportGap", 3.0, 0.0, 32.0);
+        CRAWLER_STUCK_TICKS = b.comment("Ticks a walking Crawler may make no headway before it phases instead (if the gap allows).").defineInRange("stuckTicks", 60, 1, 1200);
+        CRAWLER_TRUNK_NEST = b.comment("Chance a generated pith tree's trunk holds a Chorus Nest in a hollow (world gen).").defineInRange("trunkNestChance", 0.3, 0.0, 1.0);
         CRAWLER_UNTENDED_DAYS = b.comment("Days after a Crawler last fed in a chunk that a Stabilised Chorus flower there still grows stabilised without a domain.").defineInRange("untendedDays", 3, 0, 1000);
         CRAWLER_FILL_LEVELS = b.comment("Deposits that fill a hive (the hive's look changes at its top level, 5).").defineInRange("fillLevels", 5, 1, 5);
         CRAWLER_SCATTER = b.comment("Ticks Crawlers stay away after a hive is sheared with them home and no lit campfire beneath it.").defineInRange("scatterTicks", 24000, 0, 720000);
         CRAWLER_FIRST_RANGE = b.comment("Crawlers leave their hive when one of the First comes this close, blocks (0: never).").defineInRange("firstRange", 8, 0, 64);
         CRAWLER_FEEDS_FULL = b.comment("Feeds that fill a Crawler, after which it goes home to deposit its load.").defineInRange("feedsToFill", 4, 1, 64);
-        CRAWLER_FEED_TICKS = b.comment("Ticks one feed takes, clinging to the plant.").defineInRange("feedTicks", 60, 1, 2400);
+        CRAWLER_FEED_TICKS = b.comment("Ticks one feed takes: the Crawler clings to the plant and chews (a crack-like overlay fills on the block; progress is kept if interrupted).").defineInRange("feedTicks", 120, 1, 2400);
         CRAWLER_FEED_INTERVAL = b.comment("Ticks a Crawler waits between feeds.").defineInRange("feedInterval", 100, 1, 24000);
         CRAWLER_REST = b.comment("Ticks a Crawler stays in its hive before going out again.").defineInRange("restTicks", 600, 1, 72000);
         CRAWLER_SHEAR_MIN = b.comment("Fewest fruit shears take from a full hive.").defineInRange("shearFruitMin", 2, 0, 64);
@@ -1318,6 +1329,22 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_MIN = b.comment("End Rods stacked in a straight vertical line that make a light column (0 turns light columns off).").defineInRange("rodColumnMin", 3, 0, 64);
         ROD_COLUMN_FALL = b.comment("Fastest anything falls beside a light column, blocks per tick.").defineInRange("rodColumnMaxFall", 0.18, 0.02, 2.0);
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
+        b.pop();
+        b.comment("Creature animation (T13a): idle variations and the dragon's stirring at its perch.").push("animation");
+        ANIM_SLOT = b.comment("Ticks each pick of a creature's idle lasts before it may change to another (each creature changes at its own moment).").defineInRange("idleSlotTicks", 200, 20, 12000);
+        ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
+        STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
+        STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
+        STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
+        PERCH_ROAR = b.comment("Chance per second that a stirring dragon roars at the sky (no fight follows).").defineInRange("dragonPerchRoarChance", 0.02, 0.0, 1.0);
+        b.pop();
+        b.comment("Wild End Brewers (T13a): a few live in the Chorus Grove, besides the cities' ones; an Ingestor very rarely.").push("groveBrewers");
+        GB_ON = b.comment("Whether End Brewers spawn wild in the Chorus Grove.").define("enabled", true);
+        GB_INTERVAL = b.comment("Ticks between tries at placing a wild Brewer near each player in the Chorus Grove.").defineInRange("interval", 1200, 20, 72000);
+        GB_CHANCE = b.comment("Chance each try places one.").defineInRange("chance", 0.25, 0.0, 1.0);
+        GB_CAP = b.comment("Most Brewers (wild or not) within range of the player before no more are placed.").defineInRange("cap", 2, 0, 32);
+        GB_RANGE = b.comment("Blocks round the player counted for the cap; a wild Brewer is placed between a third of this and all of it away.").defineInRange("range", 48, 8, 256);
+        GB_INGESTOR = b.comment("Chance a placed wild Brewer is an Ingestor instead (very rare).").defineInRange("ingestorChance", 0.02, 0.0, 1.0);
         b.pop();
         b.comment("The Vaulter (T12, the Looper): a chorus-husk inchworm mount of the outer-island Chorus Grove; tamed with Driftberries while it is not stared at, charged with a held jump, leaps about five normal jumps high and glides down.").push("vaulter");
         VAULTER_HEALTH = b.comment("Its health points.").defineInRange("health", 30.0, 1.0, 1024.0);
@@ -2270,7 +2297,7 @@ public final class EndOverhaulConfig {
     public static int crawlerScatterTicks() { return safe(CRAWLER_SCATTER, 24000); }
     public static int crawlerFirstRange() { return safe(CRAWLER_FIRST_RANGE, 8); }
     public static int crawlerFeedsToFill() { return safe(CRAWLER_FEEDS_FULL, 4); }
-    public static int crawlerFeedTicks() { return safe(CRAWLER_FEED_TICKS, 60); }
+    public static int crawlerFeedTicks() { return safe(CRAWLER_FEED_TICKS, 120); }
     public static int crawlerFeedInterval() { return safe(CRAWLER_FEED_INTERVAL, 100); }
     public static int crawlerRestTicks() { return safe(CRAWLER_REST, 600); }
     public static int crawlerShearMin() { return safe(CRAWLER_SHEAR_MIN, 2); }
@@ -2289,6 +2316,15 @@ public final class EndOverhaulConfig {
     public static int crawlerDrawRange() { return safe(CRAWLER_DRAW_RANGE, 16); }
     public static int crawlerNymphTicks() { return safe(CRAWLER_NYMPH_TICKS, 24000); }
     public static int crawlerScanSamples() { return safe(CRAWLER_SCAN_SAMPLES, 256); }
+    public static int crawlerWeaveTicks() { return safe(CRAWLER_WEAVE_TICKS, 400); }
+    public static int crawlerTendRange() { return safe(CRAWLER_TEND_RANGE, 8); }
+    public static double crawlerTeleportGap() { return safeD(CRAWLER_TELEPORT_GAP, 3.0); }
+    public static int crawlerStuckTicks() { return safe(CRAWLER_STUCK_TICKS, 60); }
+    public static double crawlerTrunkNestChance() { return safeD(CRAWLER_TRUNK_NEST, 0.3); }
+    public static int pondEndermiteXp() { return safe(POND_MITE_XP, 3); }
+    public static double tearPoolChanceGrove() { return safeD(TEAR_POOL_GROVE, 0.04); }
+    public static double tearPoolChanceWastes() { return safeD(TEAR_POOL_WASTES, 0.03); }
+    public static int tearPoolDepth() { return safe(TEAR_POOL_DEPTH, 2); }
     public static double crawlerNestChanceGrove() { return safeD(CRAWLER_NEST_GROVE, 0.2); }
     public static double crawlerNestChanceWastes() { return safeD(CRAWLER_NEST_WASTES, 0.02); }
 
@@ -2337,6 +2373,23 @@ public final class EndOverhaulConfig {
     public static int dragonFlightMax() { return Math.max(dragonFlightMin(), safe(FLIGHT_MAX, 1200)); }
     public static int dragonCalmAfter() { return safe(CALM_AFTER, 1200); }
     public static int dragonTrespassRadius() { return safe(TRESPASS, 7); }
+
+    // ---- animation, groveBrewers (T13a) ----
+    private static ModConfigSpec.IntValue ANIM_SLOT, STIR_MIN, STIR_MAX, GB_INTERVAL, GB_CAP, GB_RANGE;
+    private static ModConfigSpec.DoubleValue ANIM_MAIN, STIR_CHANCE, PERCH_ROAR, GB_CHANCE, GB_INGESTOR;
+    private static ModConfigSpec.BooleanValue GB_ON;
+    public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
+    public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
+    public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
+    public static int dragonStirMin() { return safe(STIR_MIN, 300); }
+    public static int dragonStirMax() { return Math.max(dragonStirMin(), safe(STIR_MAX, 700)); }
+    public static double dragonPerchRoarChance() { return safeD(PERCH_ROAR, 0.02); }
+    public static boolean groveBrewers() { return safeB(GB_ON, true); }
+    public static int groveBrewerInterval() { return safe(GB_INTERVAL, 1200); }
+    public static double groveBrewerChance() { return safeD(GB_CHANCE, 0.25); }
+    public static int groveBrewerCap() { return safe(GB_CAP, 2); }
+    public static int groveBrewerRange() { return safe(GB_RANGE, 48); }
+    public static double groveIngestorChance() { return safeD(GB_INGESTOR, 0.02); }
 
     private static final ModConfigSpec.DoubleValue VAULTER_HEALTH, VAULTER_SPEED, VAULTER_TAME, VAULTER_STARE_RANGE, VAULTER_STARE_CONE, VAULTER_FACE_CONE,
             VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP;

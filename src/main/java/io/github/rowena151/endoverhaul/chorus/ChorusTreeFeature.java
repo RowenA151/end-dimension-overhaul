@@ -94,7 +94,11 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;
             ChorusType type = typeAt(l, x + 0.5, z + 0.5, r.nextDouble());
             Shape shape = r.nextDouble() < EndOverhaulConfig.treeForkShare() ? Shape.FORK : Shape.GREAT;
-            if (grow(level, base, r, type, shape, true)) return true;
+            if (grow(level, base, r, type, shape, true)) {
+                // Some trunks hold a Chorus Nest in a hollow (T11).
+                if (r.nextDouble() < EndOverhaulConfig.crawlerTrunkNestChance()) io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.inTrunk(level, base, r);
+                return true;
+            }
         }
         return false;
     }

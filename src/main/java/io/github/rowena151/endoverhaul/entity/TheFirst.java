@@ -36,8 +36,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TheFirst extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "the_first";
-    private static final software.bernie.geckolib.animation.RawAnimation IDLE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "idle"),
-            CONSIDER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "consider"),
+    /** At rest: its idle, weighing something (consider), watching its halo, swaying, studying its hands (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "consider", "idle_halo", "idle_sway", "idle_hands");
+    private static final software.bernie.geckolib.animation.RawAnimation STALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stalk"),
             WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stretch_walk"),
             MOURN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "mourn"),
             LISTEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "listen"),
@@ -77,16 +79,16 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose(state.isMoving()))));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "phase_in", "flicker"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "phase_in", "flicker", "attack", "convert"));
     }
 
-    /** Dead, mourning, walking (the long reach), listening to a player close by, or at rest (now and then weighing something). */
+    /** Dead, mourning, hunting an Aberrant, walking (the long reach), listening to a player close by, or at rest (its idles). */
     private software.bernie.geckolib.animation.RawAnimation basePose(boolean moving) {
         if (isDeadOrDying()) return DEATH;
         if (mourning()) return MOURN;
-        if (moving) return WALK;
+        if (moving) return isAggressive() ? STALK : WALK;
         if (level().getNearestPlayer(this, 5.0) != null) return LISTEN;
-        return ((level().getGameTime() + getId() * 97L) / 200) % 3 == 0 ? CONSIDER : IDLE;
+        return IDLES.pick(this);
     }
 
     @Override
@@ -265,7 +267,9 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
             caught = 0;
             return null;
         }
-        return ++caught >= EndOverhaulConfig.firstCaughtChecks() ? io.github.rowena151.endoverhaul.aberrant.Aberrant.convert(sl, this) : null;
+        // the check before it turns, it shudders: the domain closing over it
+        if (++caught == EndOverhaulConfig.firstCaughtChecks() - 1) playAction("convert");
+        return caught >= EndOverhaulConfig.firstCaughtChecks() ? io.github.rowena151.endoverhaul.aberrant.Aberrant.convert(sl, this) : null;
     }
 
     private boolean leaveDomain(ServerLevel sl) {
@@ -286,6 +290,13 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         level().playSound(null, fx, fy, fz, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.6F, 1.0F);
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), 0.6F, 1.0F);
         return true;
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) playAction("attack");
+        return hit;
     }
 
     @Override
