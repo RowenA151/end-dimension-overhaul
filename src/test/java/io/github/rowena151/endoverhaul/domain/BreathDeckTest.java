@@ -1,0 +1,112 @@
+package io.github.rowena151.endoverhaul.domain;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class BreathDeckTest {
+    private static final BreathDeck.Params P = BreathDeck.Params.DEFAULT;
+    private static final double R = 600;
+
+    @Test
+    void aCellStartsAtTheRimEndsAtTheEyeAndIsDeterministic() {
+        assertEquals(R, BreathDeck.radiusAt(0, R, P), 1e-9);
+        assertEquals(P.eye(), BreathDeck.radiusAt(1, R, P), 1e-9);
+        for (int i = 0; i < 50; i++) {
+            var a = BreathDeck.cell(77, i, 123456.5, R, 1, P);
+            assertEquals(a, BreathDeck.cell(77, i, 123456.5, R, 1, P), "the same world time gives the same sky");
+            assertTrue(a.distance() <= R + 1e-6 && a.distance() >= P.eye() - 1e-6, "cell " + i + " at " + a.distance());
+        }
+    }
+
+    /** Rowen: "the clouds should always move towards the centre of the dragon's domain roughly". */
+    @Test
+    void everyCellDriftsInOnASlightSpiralFromAnywhereInTheDomain() {
+        int moved = 0;
+        for (int i = 0; i < 300; i++) {
+            for (double t : new double[] {0, 3333.25, 71000}) {
+                var a = BreathDeck.cell(5, i, t, R, 1, P);
+                var b = BreathDeck.cell(5, i, t + 20, R, 1, P);
+                if (b.shape() != a.shape()) continue; // it reached the eye and was seeded again at the rim
+                double in = a.distance() - b.distance();
+                assertTrue(in > 0, "cell " + i + " at " + t + " moved " + in + " blocks inward in a second");
+                // Sideways travel: what is left of the step once the inward part is taken out.
+                double step = Math.hypot(b.x() - a.x(), b.z() - a.z());
+                double side = Math.sqrt(Math.max(0, step * step - in * in));
+                assertTrue(side < in, "the spiral is slight: sideways " + side + " against inward " + in);
+                assertEquals(P.spiral(), side / in, 0.05, "sideways speed is a fixed share of inward speed");
+                // The angle always turns the same way.
+                assertTrue(a.x() * b.z() - a.z() * b.x() > 0, "cell " + i + " turned the other way");
+                // The drift the renderer glides the mesh by agrees with where the cells really go.
+                double[] v = BreathDeck.drift(a.x(), a.z(), R, P);
+                double period = step / 20 / Math.hypot(v[0], v[1]); // each cell's own cycle is within a fifth of the mean
+                assertTrue(period > 0.75 && period < 1.35, "drift " + Math.hypot(v[0], v[1]) + " against a real " + step / 20);
+                assertTrue(v[0] * (b.x() - a.x()) + v[1] * (b.z() - a.z()) > 0.98 * Math.hypot(v[0], v[1]) * step, "drift points the way the cell goes");
+                moved++;
+            }
+        }
+        assertTrue(moved > 800);
+    }
+
+    @Test
+    void aCellIsNothingAtTheRimAndAtTheEyeSoItNeverPops() {
+        for (int i = 0; i < 200; i++) {
+            // Walk one cell through several trips: wherever its shape seed changes, it must be invisible on both sides.
+            BreathDeck.Cell prev = BreathDeck.cell(9, i, 0, R, 1, P);
+            for (double t = 1; t < 30000; t += 1) {
+                BreathDeck.Cell c = BreathDeck.cell(9, i, t, R, 1, P);
+                if (c.shape() != prev.shape()) {
+                    assertTrue(prev.weight() < 0.01, "cell " + i + " vanished at the eye with weight " + prev.weight());
+                    assertTrue(c.weight() < 0.01, "cell " + i + " appeared at the rim with weight " + c.weight());
+                } else assertTrue(Math.abs(c.weight() - prev.weight()) < 0.02, "weight jumped");
+                prev = c;
+            }
+        }
+    }
+
+    @Test
+    void calmAirHasFewerCellsThanAStormAndTheTideSetsTheStrength() {
+        assertEquals(P.calm(), BreathDeck.strength(0, P), 1e-9);
+        assertEquals(1.0, BreathDeck.strength(1, P), 1e-9);
+        int cells = BreathDeck.cells(R, P), calm = 0, storm = 0;
+        assertEquals(Math.round(Math.PI * R * R / (P.spacing() * P.spacing())), cells);
+        for (int i = 0; i < cells; i++) {
+            if (BreathDeck.cell(3, i, 5000, R, 0.0, P).weight() > 0.01) calm++;
+            if (BreathDeck.cell(3, i, 5000, R, 1.0, P).weight() > 0.01) storm++;
+        }
+        assertTrue(storm > cells * 0.6, storm + " of " + cells + " in a storm");
+        assertTrue(calm < storm * 0.45 && calm > 0, calm + " in calm air against " + storm);
+        assertEquals(P.maxCells(), BreathDeck.cells(1_000_000, P), "capped");
+    }
+
+    @Test
+    void aStormCellTowersAndACalmOneLiesFlat() {
+        double calmTop = 0, stormTop = 0;
+        for (long s = 1; s <= 200; s++) {
+            for (var b : BreathDeck.shape(s, 1, 0.2)) calmTop = Math.max(calmTop, b.y() + b.sy());
+            for (var b : BreathDeck.shape(s, 1, 1.0)) stormTop = Math.max(stormTop, b.y() + b.sy());
+            var boxes = BreathDeck.shape(s, 1, 1.0);
+            assertTrue(boxes.size() >= 8 && boxes.size() <= 20, boxes.size() + " boxes");
+            assertTrue(boxes.stream().anyMatch(BreathDeck.Box::core) && boxes.stream().anyMatch(b -> !b.core()));
+            for (var b : boxes) {
+                assertTrue(b.sx() >= 2 && b.sy() >= 2 && b.sz() >= 2 && b.sx() % 2 == 0 && b.sz() % 2 == 0, "chunky: " + b);
+                assertTrue(Math.abs(b.x()) < 70 && Math.abs(b.z()) < 70 && b.y() > -6, "in reach of its cell: " + b);
+            }
+        }
+        assertTrue(stormTop > 45 && stormTop < 60, "storm towers reach " + stormTop);
+        assertTrue(calmTop < 20, "calm cells reach " + calmTop);
+    }
+
+    @Test
+    void theInnerGlowOnlyFlickersInAStrongStorm() {
+        int lit = 0;
+        for (int i = 0; i < 400; i++)
+            for (double t = 0; t < 400; t += 5) {
+                assertEquals(0, BreathDeck.flash(1, i, t, 0.7, 1.0), "no glow at strength 0.7");
+                double f = BreathDeck.flash(1, i, t, 1.0, 0.05);
+                assertTrue(f >= 0 && f <= 1);
+                if (f > 0.2) lit++;
+            }
+        assertTrue(lit > 20 && lit < 400 * 80 * 0.05, lit + " lit samples");
+    }
+}

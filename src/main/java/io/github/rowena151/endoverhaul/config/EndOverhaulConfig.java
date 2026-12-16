@@ -17,6 +17,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
+    private static final ModConfigSpec.BooleanValue DECK;
+    private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
+    private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
     private static final ModConfigSpec.DoubleValue JITTER;
@@ -437,6 +440,23 @@ public final class EndOverhaulConfig {
         DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
         DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
+                .define("deck", true);
+        DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 72.0, 24.0, 512.0);
+        DECK_MAX_CELLS = b.comment("Most storm cells over one domain.").defineInRange("deckMaxCells", 4000, 0, 20000);
+        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre.").defineInRange("deckCycle", 9000, 200, 240000);
+        DECK_CURVE = b.comment("1: a cell drifts in at one speed; lower: it speeds up as it nears the centre (and the deck is evener).").defineInRange("deckCurve", 0.6, 0.1, 1.0);
+        DECK_SPIRAL = b.comment("A cell's sideways speed as a share of its inward speed (0: straight in).").defineInRange("deckSpiral", 0.35, -2.0, 2.0);
+        DECK_EYE = b.comment("Radius of the clear eye at the storm's centre, blocks.").defineInRange("deckEye", 40, 0, 1024);
+        DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the eye.").defineInRange("deckEyeFade", 90, 1, 1024);
+        DECK_RIM_FADE = b.comment("A cell gathers over this many blocks in from the rim.").defineInRange("deckRimFade", 110, 1, 1024);
+        DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.4, 0.0, 1.0);
+        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited to 1.5 times the render distance, and never under 256).").defineInRange("deckView", 640, 64, 2048);
+        DECK_REBUILD = b.comment("Ticks between rebuilds of the storm's mesh (it glides in between).").defineInRange("deckRebuildTicks", 3, 1, 40);
+        DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
+        DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
+        DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.94, 0.05, 1.0);
+        DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -1298,6 +1318,19 @@ public final class EndOverhaulConfig {
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
     public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
     public static int domeCurve() { return safe(DOME_CURVE, 48); }
+    public static boolean deck() { return safeB(DECK, true); }
+    public static io.github.rowena151.endoverhaul.domain.BreathDeck.Params deckParams() {
+        var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;
+        return new io.github.rowena151.endoverhaul.domain.BreathDeck.Params(safeD(DECK_SPACING, d.spacing()), safe(DECK_MAX_CELLS, d.maxCells()), safe(DECK_CYCLE, (int) d.cycle()),
+                safeD(DECK_CURVE, d.curve()), safeD(DECK_SPIRAL, d.spiral()), safe(DECK_EYE, (int) d.eye()), safe(DECK_EYE_FADE, (int) d.eyeFade()),
+                safe(DECK_RIM_FADE, (int) d.rimFade()), safeD(DECK_CALM, d.calm()));
+    }
+    public static int deckView() { return safe(DECK_VIEW, 640); }
+    public static int deckRebuildTicks() { return safe(DECK_REBUILD, 3); }
+    public static double deckFastShare() { return safeD(DECK_FAST, 0.5); }
+    public static double deckFlashChance() { return safeD(DECK_FLASH, 0.05); }
+    public static double deckOpacity() { return safeD(DECK_OPACITY, 0.94); }
+    public static int deckFogDistance() { return safe(DECK_FOG, 96); }
     public static int dragonChargeWindup() { return safe(DRAGON_CHARGE_WINDUP, 28); }
     public static int dragonStrafeAim() { return safe(DRAGON_STRAFE_AIM, 20); }
     public static int dragonPerchMin() { return safe(DRAGON_PERCH_MIN, 6000); }

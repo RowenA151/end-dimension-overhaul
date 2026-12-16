@@ -17,4 +17,10 @@ public final class BreathTide {
         double phase = Math.floorMod(dayTime - FULL_MOON, CYCLE) / (double) CYCLE;
         return mean + amplitude * Math.cos(2.0 * Math.PI * phase);
     }
+
+    /** How high the tide stands at {@code dayTime}: 1 at full moon, 0 at new moon. The breath storm is heaviest at 1. */
+    public static double level(long dayTime) {
+        double phase = Math.floorMod(dayTime - FULL_MOON, CYCLE) / (double) CYCLE;
+        return 0.5 + 0.5 * Math.cos(2.0 * Math.PI * phase);
+    }
 }
