@@ -76,7 +76,7 @@ public class JadeCompat implements IWailaPlugin {
         public void appendServerData(CompoundTag data, EntityAccessor a) {
             if (!(a.getEntity() instanceof EndBrewer b)) return;
             data.putBoolean("Feral", b.feral());
-            data.putInt("Breath", EndOverhaulConfig.ingestorBreath());
+            data.putInt("Breath", EndOverhaulConfig.ingestorGel());
             data.putInt("Cap", EndOverhaulConfig.ingestorStock());
             data.putBoolean("Budding", b.budding());
             int total = Math.max(1, EndOverhaulConfig.brewerBrewTicks()); // the server's config: clients don't get STARTUP values

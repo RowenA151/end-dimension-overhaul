@@ -133,6 +133,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
+    // T10: Grazer and Wyrm behaviour.
+    private static final ModConfigSpec.IntValue GB_CRUISE_MIN, GB_CRUISE_MAX, GB_SWOOP_MIN, GB_SWOOP_MAX, GB_FLOWER_RANGE, GB_GRAZE_TICKS, GB_ROOST_RANGE;
+    private static final ModConfigSpec.DoubleValue GB_SWOOP_SPEED, GB_ORB_HITBOX, GB_BOB, GB_GROVE_LAV, GB_GROVE_ROSE, GB_ROOST_ROSE, GB_MARGIN_LAV, GB_MARGIN_ROSE;
+    private static final ModConfigSpec.IntValue WB_REST_CHECK, WB_REST_MIN, WB_REST_MAX, WB_NOOK_RANGE, WB_ANGER_TICKS, WB_AGGRO_TICKS, WB_ATTACK_COOLDOWN;
+    private static final ModConfigSpec.DoubleValue WB_IDLE_CHANCE, WB_REST_CHANCE, WB_ATTACK_DAMAGE, WB_SWOOP_CHANCE;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_ORB_REGROW, GRAZER_FLEE_TICKS, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD, GRAZER_LAYER_TICKS, GRAZER_NEST_TICKS;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY, GRAZER_FLEE_SPEED;
@@ -142,7 +147,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
     private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
     private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
-    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_BREATH, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
@@ -150,6 +155,8 @@ public final class EndOverhaulConfig {
             TREE_LITTER, LITTER_BURN;
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
+    private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
+    private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, FORK_HEIGHT_MIN, FORK_HEIGHT_MAX, FORK_LEAN_EVERY, TREE_BRANCHES, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, FORK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
@@ -1030,7 +1037,7 @@ public final class EndOverhaulConfig {
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
         BREWER_BUD_COOLDOWN = b.comment("Ticks after a Brewer buds (fed its own Brewer Residue) before it can bud again (24000: once a day).").defineInRange("budCooldownTicks", 24000, 0, 2400000);
         BREWER_GROW = b.comment("Ticks a budded baby Brewer takes to grow up.").defineInRange("growTicks", 24000, 1, 2400000);
-        INGESTOR_BREATH = b.comment("Bottles of Dragon's Breath a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor.").defineInRange("ingestorBreath", 16, 1, 256);
+        INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
         INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
         INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
@@ -1060,6 +1067,10 @@ public final class EndOverhaulConfig {
         LITTER_GEN_GROVE = b.comment("Chance each bare End Stone column next to a chorus plant in a Chorus Grove gets Chorus Litter (world gen).").defineInRange("litterGenChanceGrove", 0.35, 0.0, 1.0);
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
+        b.pop();
+        b.comment("End materials (T9): Breath Gel and its block.").push("materials");
+        GEL_BLOCK_LIGHT = b.comment("Light from a Breath Gel Block.").defineInRange("gelBlockLight", 10, 0, 15);
+        GEL_BLOCK_BOUNCE = b.comment("A Breath Gel Block throws you back up at this share of your landing speed (slime: 1.0).").defineInRange("gelBlockBounce", 0.6, 0.0, 1.0);
         b.pop();
         b.comment("Chorus types (T7): plain, stable and unstable chorus, harvesting by hand, Grove Sprouts, pith-tree shapes and Driftvine.").push("chorus");
         HARVEST_RESET = b.comment("Age a ripe chorus bud is set back to when its fruit is picked by hand (vanilla chorus at 4 may climb a little before ripening again; 0-4).").defineInRange("harvestResetAge", 4, 0, 4);
@@ -1153,6 +1164,36 @@ public final class EndOverhaulConfig {
         SHADOW_RANGE = b.comment("Blocks around a player where Wyrms cast shadows and shadows are counted.").defineInRange("shadowRange", 48, 8, 128);
         SHADOW_CAT_RADIUS = b.comment("Blocks around a tamed cat where no shadow appears.").defineInRange("shadowCatRadius", 32, 0, 128);
         SHADOW_MEMBRANE = b.comment("Chance each Phantom Membrane a slain shadow would drop is kept.").defineInRange("shadowMembraneChance", 0.5, 0.0, 1.0);
+        b.pop();
+        b.comment("Breath Grazer behaviour (T10): high cruising, swoops to graze flowers, colour variants.").push("grazerBehaviour");
+        GB_CRUISE_MIN = b.comment("Fewest blocks above the ground a wandering Grazer cruises.").defineInRange("cruiseMin", 10, 2, 128);
+        GB_CRUISE_MAX = b.comment("Most blocks above the ground a wandering Grazer cruises.").defineInRange("cruiseMax", 18, 2, 128);
+        GB_SWOOP_MIN = b.comment("Fewest ticks between a Grazer's swoops down to graze a flower.").defineInRange("swoopMinTicks", 400, 20, 72000);
+        GB_SWOOP_MAX = b.comment("Most ticks between a Grazer's swoops.").defineInRange("swoopMaxTicks", 1200, 20, 72000);
+        GB_FLOWER_RANGE = b.comment("Blocks sideways within which a Grazer spots a flower (Breathbloom, chorus flower) to swoop on.").defineInRange("flowerRange", 24, 4, 64);
+        GB_GRAZE_TICKS = b.comment("Ticks a Grazer grazes over a flower before it rises again.").defineInRange("grazeTicks", 100, 10, 2400);
+        GB_SWOOP_SPEED = b.comment("Blocks a tick at the bottom of a swoop.").defineInRange("swoopSpeed", 0.55, 0.05, 2.0);
+        GB_ORB_HITBOX = b.comment("Width of each orb's own hitbox, in blocks.").defineInRange("orbHitbox", 0.6, 0.2, 2.0);
+        GB_BOB = b.comment("How strongly an idle Grazer bobs up and down (blocks a tick at the peak).").defineInRange("bob", 0.012, 0.0, 0.2);
+        GB_GROVE_LAV = b.comment("Share of pale lavender Grazers in the Chorus Grove and elsewhere (violet takes what lavender and rose-gold leave).").defineInRange("groveLavender", 0.15, 0.0, 1.0);
+        GB_GROVE_ROSE = b.comment("Share of rose-gold Grazers in the Chorus Grove and elsewhere.").defineInRange("groveRoseGold", 0.05, 0.0, 1.0);
+        GB_ROOST_ROSE = b.comment("Share of rose-gold Grazers near the Roost (lavender as in the Grove).").defineInRange("roostRoseGold", 0.25, 0.0, 1.0);
+        GB_ROOST_RANGE = b.comment("Blocks from a domain's perch that count as near the Roost for the colour roll.").defineInRange("roostRange", 160, 0, 4096);
+        GB_MARGIN_LAV = b.comment("Share of pale lavender Grazers in the First Margin.").defineInRange("marginLavender", 0.85, 0.0, 1.0);
+        GB_MARGIN_ROSE = b.comment("Share of rose-gold Grazers in the First Margin.").defineInRange("marginRoseGold", 0.05, 0.0, 1.0);
+        b.pop();
+        b.comment("Wyrm behaviour (T10): idles, resting curled in ground nooks, swoops, and the anger warning before it fights back.").push("wyrmBehaviour");
+        WB_IDLE_CHANCE = b.comment("Chance a tick that a hovering Wyrm plays an idle (look around, stretch, preen, tail flick).").defineInRange("idleChance", 0.008, 0.0, 1.0);
+        WB_REST_CHECK = b.comment("Ticks between a Wyrm's thoughts of resting.").defineInRange("restCheckTicks", 400, 20, 72000);
+        WB_REST_CHANCE = b.comment("Chance at each of those that it goes to find a nook and curl up.").defineInRange("restChance", 0.25, 0.0, 1.0);
+        WB_REST_MIN = b.comment("Fewest ticks a Wyrm rests curled up.").defineInRange("restMinTicks", 1200, 20, 72000);
+        WB_REST_MAX = b.comment("Most ticks a Wyrm rests curled up.").defineInRange("restMaxTicks", 3600, 20, 72000);
+        WB_NOOK_RANGE = b.comment("Blocks sideways a Wyrm looks for a one- or two-block hollow in the ground to rest in.").defineInRange("nookRange", 12, 2, 32);
+        WB_ANGER_TICKS = b.comment("Ticks of the anger warning a hit Wyrm gives before it fights back (20 = one second).").defineInRange("angerTicks", 20, 0, 200);
+        WB_AGGRO_TICKS = b.comment("Ticks an angered Wyrm keeps after whoever hit it.").defineInRange("aggroTicks", 600, 20, 72000);
+        WB_ATTACK_DAMAGE = b.comment("Damage of an angered Wyrm's bite.").defineInRange("attackDamage", 4.0, 0.0, 100.0);
+        WB_ATTACK_COOLDOWN = b.comment("Ticks between an angered Wyrm's bites.").defineInRange("attackCooldown", 24, 1, 1200);
+        WB_SWOOP_CHANCE = b.comment("Chance a drifting Wyrm's next move is a swoop (down and up again, faster).").defineInRange("swoopChance", 0.25, 0.0, 1.0);
         b.pop();
         b.comment("Sound and music (docs/16).").push("sound");
         HORN_ECHO = b.comment("A goat horn blown in the End echoes back through the void, lower and longer.").define("hornEcho", true);
@@ -1990,6 +2031,32 @@ public final class EndOverhaulConfig {
     public static int grazerRange() { return safe(GRAZER_RANGE, 48); }
     public static int grazerHerd() { return safe(GRAZER_HERD, 3); }
     public static int grazerBreedCap() { return safe(GRAZER_BREED_CAP, 16); }
+    public static int grazerCruiseMin() { return safe(GB_CRUISE_MIN, 10); }
+    public static int grazerCruiseMax() { return safe(GB_CRUISE_MAX, 18); }
+    public static int grazerSwoopMinTicks() { return safe(GB_SWOOP_MIN, 400); }
+    public static int grazerSwoopMaxTicks() { return safe(GB_SWOOP_MAX, 1200); }
+    public static int grazerFlowerRange() { return safe(GB_FLOWER_RANGE, 24); }
+    public static int grazerGrazeTicks() { return safe(GB_GRAZE_TICKS, 100); }
+    public static double grazerSwoopSpeed() { return safeD(GB_SWOOP_SPEED, 0.55); }
+    public static double grazerOrbHitbox() { return safeD(GB_ORB_HITBOX, 0.6); }
+    public static double grazerBob() { return safeD(GB_BOB, 0.012); }
+    public static double grazerGroveLavender() { return safeD(GB_GROVE_LAV, 0.15); }
+    public static double grazerGroveRoseGold() { return safeD(GB_GROVE_ROSE, 0.05); }
+    public static double grazerRoostRoseGold() { return safeD(GB_ROOST_ROSE, 0.25); }
+    public static int grazerRoostRange() { return safe(GB_ROOST_RANGE, 160); }
+    public static double grazerMarginLavender() { return safeD(GB_MARGIN_LAV, 0.85); }
+    public static double grazerMarginRoseGold() { return safeD(GB_MARGIN_ROSE, 0.05); }
+    public static double wyrmIdleChance() { return safeD(WB_IDLE_CHANCE, 0.008); }
+    public static int wyrmRestCheckTicks() { return safe(WB_REST_CHECK, 400); }
+    public static double wyrmRestChance() { return safeD(WB_REST_CHANCE, 0.25); }
+    public static int wyrmRestMinTicks() { return safe(WB_REST_MIN, 1200); }
+    public static int wyrmRestMaxTicks() { return safe(WB_REST_MAX, 3600); }
+    public static int wyrmNookRange() { return safe(WB_NOOK_RANGE, 12); }
+    public static int wyrmAngerTicks() { return safe(WB_ANGER_TICKS, 20); }
+    public static int wyrmAggroTicks() { return safe(WB_AGGRO_TICKS, 600); }
+    public static double wyrmAttackDamage() { return safeD(WB_ATTACK_DAMAGE, 4.0); }
+    public static int wyrmAttackCooldown() { return safe(WB_ATTACK_COOLDOWN, 24); }
+    public static double wyrmSwoopChance() { return safeD(WB_SWOOP_CHANCE, 0.25); }
     public static int miteLocalCap() { return safe(MITE_LOCAL_CAP, 4); }
     public static double coralSpreadChance() { return safeD(CORAL_SPREAD, 0.04); }
     public static double coralRegrowChance() { return safeD(CORAL_REGROW, 0.01); }
@@ -2014,7 +2081,7 @@ public final class EndOverhaulConfig {
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
     public static int brewerBudCooldown() { return safe(BREWER_BUD_COOLDOWN, 24000); }
     public static int brewerGrowTicks() { return safe(BREWER_GROW, 24000); }
-    public static int ingestorBreath() { return safe(INGESTOR_BREATH, 16); }
+    public static int ingestorGel() { return safe(INGESTOR_GEL, 8); }
     public static int ingestorGrowTicks() { return safe(INGESTOR_GROW, 24000); }
     public static int ingestorStock() { return safe(INGESTOR_STOCK, 8); }
     public static int ingestorWildCap() { return safe(INGESTOR_WILD_CAP, 2); }
@@ -2040,6 +2107,8 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static int gelBlockLight() { return safe(GEL_BLOCK_LIGHT, 10); }
+    public static double gelBlockBounce() { return safeD(GEL_BLOCK_BOUNCE, 0.6); }
     public static int harvestResetAge() { return safe(HARVEST_RESET, 4); }
     public static int harvestFruitMin() { return safe(HARVEST_MIN, 1); }
     public static int harvestFruitMax() { return safe(HARVEST_MAX, 2); }

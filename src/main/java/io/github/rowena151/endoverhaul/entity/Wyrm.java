@@ -48,6 +48,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
             DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
             SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
             FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "fall"),
+            SWOOP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swoop"),
+            CURL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "curl"),
+            HUNT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hunt"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -55,15 +58,268 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose())));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "wake",
+                "look_around", "stretch", "preen", "tail_flick"));
     }
 
-    /** Dead, falling from a cleared sky, swimming through the air at speed, drifting slowly, or hovering still. */
+    /** The idles a hovering Wyrm plays now and then. */
+    public static final String[] IDLES = {"look_around", "stretch", "preen", "tail_flick"};
+
+    /**
+     * Dead, falling from a cleared sky, curled up resting, hunting whoever angered it; else by its flight: a swoop
+     * down, swimming through the air at speed, drifting slowly, or hovering still (with its idles on top).
+     */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         if (isFalling()) return FALL;
+        if (isCurled()) return CURL;
         double speed = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)); // steadier than the client's motion
+        double dy = getY() - yo;
+        if (state() == STATE_ANGRY && speed > 0.02) return HUNT;
+        if (dy < -0.08 && speed > 0.06) return SWOOP;
         return speed > 0.12 ? SWIM : speed > 0.02 ? DRIFT : HOVER;
+    }
+
+    // ---- temperament and rest ----
+
+    /** Calm, curled up resting in a nook, giving its anger warning, or fighting back. */
+    public static final int STATE_CALM = 0, STATE_CURLED = 1, STATE_WARNING = 2, STATE_ANGRY = 3;
+    private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.INT);
+    private int angerTicks, aggroTicks, biteCooldown, restTicks;
+    @Nullable private net.minecraft.world.entity.LivingEntity angeredBy;
+    @Nullable private BlockPos nook;
+
+    public int state() {
+        return entityData.get(DATA_STATE);
+    }
+
+    private void setState(int st) {
+        if (state() == st) return;
+        entityData.set(DATA_STATE, st);
+        refreshDimensions();
+    }
+
+    public boolean isCurled() {
+        return state() == STATE_CURLED;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_STATE.equals(key)) refreshDimensions();
+    }
+
+    /** Curled up it is a small coil that fits its nook. */
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        net.minecraft.world.entity.EntityDimensions d = super.getDefaultDimensions(pose);
+        return isCurled() ? net.minecraft.world.entity.EntityDimensions.scalable(0.9F, 0.55F).withEyeHeight(0.4F) : d;
+    }
+
+    /**
+     * Struck: it wakes if it was resting and gives a second's warning (the anger animation), then turns on whoever hit
+     * it. Hit again while angry, it switches to the newest attacker. Public for tests.
+     */
+    public void provoke(net.minecraft.world.entity.LivingEntity by) {
+        if (level().isClientSide || isFalling() || !isAlive()) return;
+        if (by instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild)) return;
+        angeredBy = by;
+        if (state() == STATE_ANGRY) {
+            setTarget(by);
+            aggroTicks = EndOverhaulConfig.wyrmAggroTicks();
+            return;
+        }
+        if (state() == STATE_WARNING) return;
+        if (isCurled()) wake();
+        setState(STATE_WARNING);
+        angerTicks = EndOverhaulConfig.wyrmAngerTicks();
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        playAction("anger");
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.6F);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight(), getZ(), 20, 0.4, 0.2, 0.4, 0.02);
+        if (angerTicks <= 0) turnAngry();
+    }
+
+    private void turnAngry() {
+        setState(STATE_ANGRY);
+        aggroTicks = EndOverhaulConfig.wyrmAggroTicks();
+        setTarget(angeredBy);
+    }
+
+    private void calmDown() {
+        setState(STATE_CALM);
+        setTarget(null);
+        angeredBy = null;
+    }
+
+    private void wake() {
+        restTicks = 0;
+        nook = null;
+        setState(STATE_CALM);
+        playAction("wake");
+        setDeltaMovement(0, 0.2, 0);
+    }
+
+    /** Curls up in {@code at} (a nook's open cell) for {@code ticks}. Public for tests. */
+    public void curlUp(BlockPos at, int ticks) {
+        nook = at.immutable();
+        restTicks = ticks;
+        getNavigation().stop();
+        setState(STATE_CURLED);
+        moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, getYRot(), 0);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    public int angerTicks() {
+        return angerTicks;
+    }
+
+    /** A one- or two-block hollow in the ground near it ({@link WyrmNook}), or null. */
+    @Nullable
+    public BlockPos findNook(ServerLevel level) {
+        int range = EndOverhaulConfig.wyrmNookRange();
+        BlockPos best = null;
+        // Every column in range (a few hundred heightmap reads, once in a long while): the nearest nook wins.
+        for (int dx = -range; dx <= range; dx++)
+            for (int dz = -range; dz <= range; dz++) {
+                int x = getBlockX() + dx, z = getBlockZ() + dz;
+                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (y <= level.getMinBuildHeight() + 1 || y > getBlockY() + 2) continue; // the void (tear pools fail the fluid check)
+                BlockPos c = new BlockPos(x, y, z);
+                if (best != null && c.distSqr(blockPosition()) >= best.distSqr(blockPosition())) continue;
+                if (!level.getFluidState(c).isEmpty() || !level.getFluidState(c.below()).isEmpty()) continue;
+                if (WyrmNook.size((ox, oy, oz) -> {
+                    BlockPos q = c.offset(ox, oy, oz);
+                    return !level.getBlockState(q).getCollisionShape(level, q).isEmpty();
+                }) > 0) best = c;
+            }
+        return best;
+    }
+
+    /** Fights back: flies at whoever angered it and bites, until it loses them or its anger runs out. */
+    private class AttackGoal extends Goal {
+        private int repath;
+
+        AttackGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return state() == STATE_ANGRY && !isFalling() && getTarget() != null && getTarget().isAlive()
+                    && (level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL || !(getTarget() instanceof Player));
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            net.minecraft.world.entity.LivingEntity t = getTarget();
+            if (t == null) return;
+            getLookControl().setLookAt(t, 30.0F, 30.0F);
+            double reach = getBbWidth() / 2 + t.getBbWidth() / 2 + 1.0;
+            if (distanceToSqr(t) > reach * reach) {
+                // Straight at them through the air, faster than its drift.
+                Vec3 to = t.position().add(0, t.getBbHeight() * 0.5, 0).subtract(position());
+                double d = to.length();
+                setDeltaMovement(getDeltaMovement().lerp(to.scale(Math.min(0.45, d * 0.1) / Math.max(d, 1.0E-3)), 0.25));
+                float yaw = (float) (Math.atan2(to.z, to.x) * 180.0 / Math.PI) - 90.0F;
+                setYRot(Mth.approachDegrees(getYRot(), yaw, 12.0F));
+                yBodyRot = getYRot();
+            } else if (biteCooldown <= 0) {
+                biteCooldown = EndOverhaulConfig.wyrmAttackCooldown();
+                playAction("bite");
+                doHurtTarget(t);
+            }
+        }
+    }
+
+    /** Its bite: a config amount, not an attribute (passive Wyrms have none). */
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = target.hurt(damageSources().mobAttack(this), (float) EndOverhaulConfig.wyrmAttackDamage());
+        if (hit) swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        return hit;
+    }
+
+    /** Now and then a calm Wyrm goes to find a hollow in the ground and curls up in it to rest. */
+    private class RestGoal extends Goal {
+        @Nullable private BlockPos target;
+        private int travel;
+
+        RestGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isCurled()) return true;
+            if (state() != STATE_CALM || hatchling || isFalling() || isLeashed() || !(level() instanceof ServerLevel sl)) return false;
+            if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance()) return false;
+            target = findNook(sl);
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return isCurled() || (state() == STATE_CALM && target != null && travel < 400);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            travel = 0;
+            if (target != null && !isCurled()) getNavigation().moveTo(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5, 1.0);
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+        }
+
+        @Override
+        public void tick() {
+            if (isCurled()) {
+                // Its hollow filled in (a block placed, sand fallen): it gets up rather than lie inside it.
+                if (nook != null && (tickCount + getId()) % 10 == 0 && WyrmNook.size((ox, oy, oz) -> {
+                    BlockPos q = nook.offset(ox, oy, oz);
+                    return !level().getBlockState(q).getCollisionShape(level(), q).isEmpty();
+                }) == 0) {
+                    wake();
+                    return;
+                }
+                setDeltaMovement(Vec3.ZERO);
+                if (nook != null && distanceToSqr(Vec3.atBottomCenterOf(nook)) > 0.25) moveTo(nook.getX() + 0.5, nook.getY(), nook.getZ() + 0.5, getYRot(), 0);
+                if (--restTicks <= 0) wake();
+                return;
+            }
+            if (target == null) return;
+            travel++;
+            Vec3 c = Vec3.atBottomCenterOf(target);
+            if (distanceToSqr(c) < 2.0) {
+                int lo = EndOverhaulConfig.wyrmRestMinTicks(), hi = Math.max(lo, EndOverhaulConfig.wyrmRestMaxTicks());
+                curlUp(target, lo + random.nextInt(hi - lo + 1));
+                target = null;
+            } else if (getNavigation().isDone()) {
+                // The last stretch straight down into the hollow, where the path ends above it.
+                Vec3 to = c.subtract(position());
+                setDeltaMovement(to.scale(0.12));
+            }
+        }
     }
 
     @Override
@@ -78,7 +334,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive()) {
+            if (isCurled()) wake(); // anything that hurts it in its nook wakes it
+            if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
+            if (state() != STATE_WARNING) playAction("hurt");
+        }
         return hit;
     }
     private static final EntityDataAccessor<Boolean> DATA_FALLING = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.BOOLEAN);
@@ -116,6 +376,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(1, new AttackGoal());
+        goalSelector.addGoal(2, new RestGoal());
         goalSelector.addGoal(2, new CoilGoal());
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
@@ -130,6 +392,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_FALLING, false);
+        b.define(DATA_STATE, STATE_CALM);
     }
 
     @Override
@@ -184,9 +447,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         return lo + random.nextInt(hi - lo + 1);
     }
 
-    /** Sheds one scale: Phantom Membrane, let go a little below the body to drift down. Public for tests. */
+    /** Sheds one Wyrm Scale (which crafts into Phantom Membrane), let go a little below the body to drift down. Public for tests. */
     public void shed(ServerLevel level) {
-        var item = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() - 0.3, getZ(), new ItemStack(Items.PHANTOM_MEMBRANE));
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() - 0.3, getZ(), new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get()));
         item.setDeltaMovement((random.nextDouble() - 0.5) * 0.1, -0.02, (random.nextDouble() - 0.5) * 0.1);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
@@ -253,6 +516,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     /** Its fate outside a living domain: the breath that held it up is gone, and it drops from the sky. */
     public void fall() {
         if (isFalling()) return;
+        if (state() != STATE_CALM) calmDown(); // no will left: no anger, no rest
         entityData.set(DATA_FALLING, true);
         setNoAi(false); // a NoAI mob doesn't move at all; a falling Wyrm has no will left anyway
         getNavigation().stop();
@@ -280,8 +544,28 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
             getNavigation().stop();
             return;
         }
+        if (biteCooldown > 0) biteCooldown--;
+        switch (state()) {
+            case STATE_WARNING -> {
+                getNavigation().stop();
+                setDeltaMovement(getDeltaMovement().scale(0.5));
+                if (angeredBy != null) getLookControl().setLookAt(angeredBy, 30.0F, 30.0F);
+                if (--angerTicks <= 0) turnAngry();
+                return;
+            }
+            case STATE_ANGRY -> {
+                net.minecraft.world.entity.LivingEntity t = getTarget();
+                if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > 48 * 48
+                        || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) calmDown();
+                return;
+            }
+            default -> {}
+        }
+        // A hovering Wyrm plays its idles now and then: looking about, stretching, preening, flicking its tail.
+        if (state() == STATE_CALM && getNavigation().isDone() && getDeltaMovement().lengthSqr() < 0.004 && random.nextDouble() < EndOverhaulConfig.wyrmIdleChance())
+            playAction(IDLES[random.nextInt(IDLES.length)]);
         if (burstCooldown > 0) burstCooldown--;
-        else if (tickCount % 5 == 0) {
+        else if (!isCurled() && tickCount % 5 == 0) {
             Player p = crowding(sl);
             if (p != null) burst(sl, p);
         }
@@ -304,6 +588,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
      */
     private class DriftGoal extends Goal {
         private Vec3 target;
+        private boolean swooping;
 
         DriftGoal() {
             setFlags(EnumSet.of(Flag.MOVE));
@@ -311,19 +596,20 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
         @Override
         public boolean canUse() {
-            if (isFalling() || hatchling || !getNavigation().isDone() || random.nextInt(40) != 0) return false;
+            if (isFalling() || hatchling || state() != STATE_CALM || !getNavigation().isDone() || random.nextInt(40) != 0) return false;
+            swooping = false;
             target = pick();
             return target != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !isFalling() && !getNavigation().isDone();
+            return !isFalling() && state() == STATE_CALM && !getNavigation().isDone();
         }
 
         @Override
         public void start() {
-            getNavigation().moveTo(target.x, target.y, target.z, 1.0);
+            getNavigation().moveTo(target.x, target.y, target.z, swooping ? 1.7 : 1.0);
         }
 
         @Nullable
@@ -344,6 +630,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
                 if (ground <= Math.max(sl.getMinBuildHeight(), 0) + 1 && sl.dimension() == Level.END) continue;
                 if (nourished && !BreathGrazer.nourishing(sl, new Vec3(x, getY(), z))) continue;
                 int lo = EndOverhaulConfig.wyrmHeightMin(), hi = Math.max(lo, EndOverhaulConfig.wyrmHeightMax());
+                // Now and then a swoop: down low and fast (the next drift climbs back up).
+                swooping = random.nextDouble() < EndOverhaulConfig.wyrmSwoopChance();
+                if (swooping) return new Vec3(x + 0.5, ground + 3 + random.nextInt(3), z + 0.5);
                 return new Vec3(x + 0.5, ground + lo + random.nextInt(hi - lo + 1), z + 0.5);
             }
             return null;
@@ -406,6 +695,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         super.addAdditionalSaveData(tag);
         tag.putInt("ShedTicks", shedTicks);
         tag.putBoolean("Falling", isFalling());
+        if (isCurled() && nook != null) {
+            tag.putLong("Nook", nook.asLong());
+            tag.putInt("RestTicks", restTicks);
+        }
         if (hatchling) {
             tag.putInt("GrowTicks", growTicks);
             if (home != null) tag.putLong("Home", home.asLong());
@@ -417,6 +710,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         super.readAdditionalSaveData(tag);
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
         if (tag.getBoolean("Falling")) entityData.set(DATA_FALLING, true);
+        if (tag.contains("Nook")) {
+            nook = BlockPos.of(tag.getLong("Nook"));
+            restTicks = Math.max(1, tag.getInt("RestTicks"));
+            setState(STATE_CURLED);
+        }
         hatchling = tag.contains("GrowTicks");
         growTicks = hatchling ? Math.max(1, tag.getInt("GrowTicks")) : 0;
         home = hatchling && tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;

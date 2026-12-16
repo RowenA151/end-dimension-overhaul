@@ -1213,6 +1213,55 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Litter palette (Claude's call: built from litter, as the doc's open question was answered): for each type a Chorus Litter Block (4 litter), Litter Bricks (4 blocks -> 4), and brick stairs, slab and wall (crafting and stonecutter). Hoe for the block, pickaxe for bricks (no tool needed). 15 blocks, all with tooltips and info pages.
 - Not done here: a Jade line (none fits better than the block name), and no smoke run (the new world gen is in existing features plus one per-chunk feature using the same lattice/registry views as the Grove's). Chorus Crawler hives treat Unstable Chorus as any chorus stem (they stabilise it); T11 may want to change that.
 
+### T9: Materials (Breath Gel, Floating, Grazer Flank, Wyrm Scale, dyes, paper)
+- Breath Gel (`breath_gel`) replaces the Breath Bulb outright: Grazer orbs, Grazer death drops, Grazer breeding food and the Brewer's feed are all Breath Gel. The old `breath_bulb` item, its texture and its bulb + bottle -> Dragon's Breath recipe are gone (no remap: nothing was released). Grazers give no Dragon's Breath in any way (game test).
+- Floating (`endoverhaul:floating`, own 18x18 icon): gravity -45% per level (attribute modifier, ADD_MULTIPLIED_TOTAL) and no fall damage (FALL_DAMAGE_MULTIPLIER -1). Claude's call: Levitation can't be applied while Floating, and Floating ends any Levitation already running (next tick, so the effect map isn't changed mid-iteration). The attribute amounts are fixed at registration (attribute modifiers are built once), so they are not config values. Potions: awkward + gel -> Floating 3:00; + redstone -> 8:00; + glowstone -> Floating II 1:30.
+- Breath Gel Block (9 gel <-> block): translucent pink, instabreak, honey sounds, light `materials.gelBlockLight` (10), cancels all fall damage, and bounces at `materials.gelBlockBounce` (0.6) of the landing speed (x0.8 for items and other non-living things); sneaking lands without a bounce, like slime.
+- Brewer -> Ingestor: fed Breath Gel, `brewer.ingestorGel` (8). The config key `brewer.ingestorBreath` (16, Dragon's Breath) is renamed, not kept: an old config's value is dropped and the default used. The Brewer no longer hands back a glass bottle. Its swell is 0.1125 per feed capped at 2x (about 1.9x at the default 8; drawn on the client, so not from config).
+- Grazer Flank: raw 2 hunger / 0.3 saturation, cooked 6 / 0.8 (mutton's values); smelting, smoking and campfire. 1..2 per Grazer (+ looting), cooked if it died on fire. Tagged as meat (`c:foods/raw_meat`, `c:foods/cooked_meat`, `minecraft:meat`).
+- Wyrm Scale (`wyrm_scale`, iridescent): Wyrms shed it and drop 1..2 when killed by a player (+ looting) in place of Phantom Membrane, plus 0..2 bones. 1 scale -> 1 Phantom Membrane (crafting); 2x2 scales -> 1 leather. Claude's calls: awkward + scale brews Slow Falling (as membrane does), and Domain Coral takes a scale where it took membrane.
+- Dyes: Breathbloom -> magenta, Driftberries -> light blue, Cobbled Void Slate -> black, living Domain Coral Fan -> pink. Claude's call: the pink dye takes 2 fans for 2 dye, since 1 fan already crafts into Coral Dust.
+- Breath Moss Carpet as Glow Ink Sac: item frame + carpet -> Glow Item Frame; right-click on a written sign makes it glow (same rules as the sac: the sign needs text, not waxed, sneak skips; `MaterialEvents`, using the sac's own sign logic).
+- Paper: 3 Chorus Litter of any type (the `endoverhaul:chorus_litter` tag) in a row -> 3 paper.
+- Info pages for every new item, extra lines on the dye sources, carpet and litter pages; Jade shows "Breath Gel: n/8" on a feeding Brewer. Textures from `scripts/t9-material-textures.py`, data from `scripts/t9-material-data.py`.
+
+### T10: Breath Grazer and Wyrm behaviour and animations
+- Grazer behaviour: wanders at a cruising height (`grazerBehaviour.cruiseMin/Max`, 10-18 above the ground) instead of
+  2-6; every `swoopMinTicks`-`swoopMaxTicks` (400-1200) it looks for a flower within `flowerRange` (24): Breathblooms
+  by their POI, chorus flowers by a few column samples. It swoops down (dive), grazes over it for `grazeTicks` (100,
+  puffs), then rises back to cruising height. Swoops happen from the breath layer too; never while it rests at its nest,
+  flees, is leashed or in love. An open Breathbloom it hovers on still feeds it (existing BreathbloomBlock rule).
+- Grazer bob: idle in the air it bobs (`bob` 0.012) on top of the new `hover_bob` clip.
+- Breeding: a Breathbloom item (open or not) is now its breeding food. Call: dragon's breath and Breath Gel (T9's bulb replacement) keep
+  working, so nothing that worked breaks (T9 owns the bulb/gel side).
+- Colours: synced and saved (`Variant`: violet / lavender / rose_gold), rolled in finalizeSpawn: Grove and elsewhere
+  80/15/5, near the Roost (within `roostRange` 160 of a cluster's perch, any biome) rose-gold 25, First Margin 85%
+  lavender, 5% rose-gold. All shares are config values. A calf takes either parent's colour. The textures are the
+  recoloured ones from the QA folder.
+- Orbs: each orb now has its own real hitbox (GrazerOrbPart, a PartEntity like the dragon's and the Lith's;
+  `orbHitbox` 0.6). A hit on it pops that orb; a stump can't be hit, so the swing goes to the body. The body keeps the
+  old aim-based choice for hits that land on it. Cost noted in review: NeoForge's entity queries scan every part in the
+  level, so each Grazer adds three boxes to every query; Grazer caps (maxCap 8 per player, breedCap 16) keep that to a
+  few dozen boxes. If it ever shows in profiling, merge the three into one part.
+- Domain Grazers keep the herd cycle: high in the breath layer (where they now swoop down onto flowers below, found
+  from the ground under them) and resting low at the nest. Grazers with no nest cruise at cruiseMin-cruiseMax.
+- Grazer clips (new, by `scripts/models/grazer_wyrm_anims.py`): hover_bob, cruise, swoop, graze, rise, orb_flinch (on
+  its own root-only controller, over the pop clip) and breed (played when it comes into love). Base state: flee > swoop/
+  graze/rise > feed > cruise/drift by speed > rest (leashed) > hover_bob/idle. Client breath puffs from the mouth while
+  it cruises, swoops and grazes. Every old clip name is kept.
+- Wyrm: states calm / curled / warning / angry (synced). Idles while hovering (`wyrmBehaviour.idleChance`): look_around,
+  stretch, preen, tail_flick. Rest: every `restCheckTicks` (400), with `restChance` (0.25), it finds the nearest one- or
+  two-block hollow in the ground within `nookRange` (12) (pure WyrmNook rule: open cell with ground and 3+ walls, or a
+  1x2 trench). It flies in and curls up (`curl` clip, a 0.9x0.55 hitbox) for `restMinTicks`-`restMaxTicks` (1200-3600),
+  saved, then wakes (`wake`). Swoops: `swoopChance` (0.25) of drifts dive low and fast (`swoop` clip on descent).
+- Wyrm anger: struck by a living attacker (never creative/spectator), it wakes, stops and plays `anger` for
+  `angerTicks` (20 = 1 s), then turns angry: it chases (`hunt` clip) and bites (`bite`, `attackDamage` 4,
+  `attackCooldown` 24) for `aggroTicks` (600), or until the target is gone, dead, 48+ blocks off or creative. No bites
+  on players in Peaceful. Its push-off burst, shedding and nesting pause while it is angry.
+- Not touched: drops and loot (T9). Tests: GrazerVariantsTest and WyrmNookTest (unit), CreatureBehaviourGameTests
+  (Breathbloom breeding, colour save and inheritance, orb hitboxes, the 1 s warning before it attacks, curling up in a
+  hollow and waking when struck). Tour stops `creatures-variants*`.
+
 ### T13: the Eyrie (nest, pillars, Enhanced Grove, dragon at rest, the Eyrie Spire)
 - Layout (all config, section `eyrie`): the Spire's centre is `spireOffset` (18) blocks from the Eyrie centre toward the perch (the perch is `perchOffset` 56 out). The pillar ring moves out to `dragon.pillarRingRadius` 38 (renamed from pillarRing so old configs pick up the new default), and the pillars leave an `eyrie.pillarGapDegrees` (80) gap facing the Eyrie centre. That keeps the Spire off the perch's hill and outside the ring's arc, and its broken bridge points straight at the perch. Claude's call: the doc only says "pillars pushed out", so the gap is what keeps the Spire and the arrival lane out of the ring.
 - The Eyrie portal moves into the Spire's forecourt: `EyriePortal.corner` is now the Eyrie centre + (-1, 1) (forecourt corner (-1, -17) from the Spire). Travel and the stronghold pairing follow through `corner`. The Eyrie arrival room is stripped to its ring of chained Rift Gate halves in their T8 shrines; the Spire builds round them. With `eyrie.spire` off, the old room and portal come back.

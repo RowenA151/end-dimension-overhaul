@@ -42,12 +42,12 @@ public class GrazerGameTests {
 
     private static int bulbs(GameTestHelper h) {
         return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(8),
-                e -> e.getItem().is(ModGrazers.BREATH_BULB.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
+                e -> e.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
     }
 
     private static void clearBulbs(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(8),
-                e -> e.getItem().is(ModGrazers.BREATH_BULB.get())).forEach(net.minecraft.world.entity.Entity::discard);
+                e -> e.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())).forEach(net.minecraft.world.entity.Entity::discard);
     }
 
     /** A player's hit pops an orb for a Breath Bulb and takes no health; the last orb is never taken. */
@@ -146,11 +146,11 @@ public class GrazerGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void aBreathBulbAndABottleCraftDragonsBreath(GameTestHelper h) {
-        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(new ItemStack(ModGrazers.BREATH_BULB.get()), new ItemStack(Items.GLASS_BOTTLE)));
+    public static void breathGelAndABottleMakeNoDragonsBreath(GameTestHelper h) {
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE)));
         var made = h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, h.getLevel())
                 .map(r -> r.value().assemble(input, h.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
-        h.assertTrue(made.is(Items.DRAGON_BREATH) && made.getCount() == 1, "a Breath Bulb and a glass bottle craft " + made);
+        h.assertFalse(made.is(Items.DRAGON_BREATH), "Breath Gel and a glass bottle still craft Dragon's Breath (T9: Grazers give none)");
         h.succeed();
     }
 
@@ -246,14 +246,14 @@ public class GrazerGameTests {
     }
 
     @GameTest(template = "empty5", batch = "grazer_bulb")
-    public static void aBreathBulbPutsAGrazerInLove(GameTestHelper h) {
+    public static void breathGelPutsAGrazerInLove(GameTestHelper h) {
         BreathGrazer g = grazer(h);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModGrazers.BREATH_BULB.get(), 2));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 2));
         p.interactOn(g, InteractionHand.MAIN_HAND);
-        h.assertTrue(g.isInLove() && p.getMainHandItem().getCount() == 1, "a Breath Bulb did not put the Grazer in love");
-        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == 0, "a bulb gave a bottle back");
+        h.assertTrue(g.isInLove() && p.getMainHandItem().getCount() == 1, "Breath Gel did not put the Grazer in love");
+        h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == 0, "gel gave a bottle back");
         g.discard();
         h.succeed();
     }
