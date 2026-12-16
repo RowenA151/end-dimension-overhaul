@@ -132,14 +132,21 @@ public class Ingestor extends EndBrewer {
         }
         if (!held.is(SEEDS)) {
             // Playtest: anything but a seed was ignored without a word, so it seemed to accept nothing. It turns it down and says what it takes.
-            if (!level().isClientSide && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) {
+            // (Not when the seed is in the other hand: that hand is tried next and feeds it.)
+            if (!level().isClientSide && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
+                    && !(hand == InteractionHand.MAIN_HAND && player.getOffhandItem().is(SEEDS))) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
                 level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
             }
             return InteractionResult.PASS;
         }
-        // The seed it already grows: nothing to do (checking on it never wipes the stock).
-        if (ItemStack.isSameItemSameComponents(held, seed())) return InteractionResult.PASS;
+        // The seed it already grows: nothing to do (checking on it never wipes the stock). It still takes the click, or a
+        // real client would go on to use the item: eat the Chorus Fruit it offered, drink the Void Tears.
+        if (ItemStack.isSameItemSameComponents(held, seed())) {
+            if (!level().isClientSide)
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.already", seed().getHoverName()), true);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (level().isClientSide) return InteractionResult.SUCCESS;
         // A new seed: the old culture is lost, but what it grew and the old seed spill out, never vanish.
         pourOut();

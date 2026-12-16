@@ -170,8 +170,8 @@ public class CrawlerGameTests {
     }
 
     /**
-     * Playtest: a generated nest is an offshoot of a chorus stem (a chorus stalk out to the side with the nest on its
-     * end, off the ground), and a full Crawler still gets home to it.
+     * Playtest: a generated nest is an offshoot of a chorus stem (hung on its side by a stalk, off the ground, the plant
+     * left standing), and a full Crawler still gets home to it.
      */
     @GameTest(template = "empty5", batch = "crawler_offshoot", timeoutTicks = 400)
     public static void aNestHangsOffAChorusStemAndItsCrawlersGetHome(GameTestHelper h) {
@@ -182,17 +182,21 @@ public class CrawlerGameTests {
             BlockPos abs = h.absolutePos(new BlockPos(1, y, 2));
             level.setBlock(abs, net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, abs, Blocks.CHORUS_PLANT.defaultBlockState()), 2);
         }
-        BlockPos stem = new BlockPos(1, 3, 2), stalk = new BlockPos(2, 3, 2), nestPos = new BlockPos(3, 3, 2);
+        BlockPos stem = new BlockPos(1, 3, 2), nestPos = new BlockPos(2, 3, 2);
         Direction east = h.getTestRotation().rotate(Direction.EAST);
-        io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.place(level, h.absolutePos(stem), level.getBlockState(h.absolutePos(stem)), east, level.random);
-        h.assertTrue(h.getBlockState(stalk).is(Blocks.CHORUS_PLANT) && h.getBlockState(stalk).canSurvive(level, h.absolutePos(stalk)), "no standing chorus stalk joins the nest to its stem");
-        h.assertTrue(h.getBlockState(stem).getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(east)), "the stem grows no arm to the stalk");
+        io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.place(level, h.absolutePos(stem), east, level.random);
         BlockState nestState = h.getBlockState(nestPos);
-        h.assertTrue(nestState.is(ModCrawlers.CHORUS_NEST.get()) && nestState.getValue(ChorusHiveBlock.STALK).dir() == east.getOpposite(), "the nest draws no stalk back to the stem: " + nestState);
+        h.assertTrue(nestState.is(ModCrawlers.CHORUS_NEST.get()) && nestState.getValue(ChorusHiveBlock.STALK).dir() == east.getOpposite(), "the nest draws no stalk to its stem: " + nestState);
         h.assertTrue(h.getBlockState(nestPos.below()).isAir(), "the nest sits on something");
+        // The plant is untouched and still stands after a block update beside it (a chorus side branch mid-stem would fall).
+        h.setBlock(new BlockPos(0, 3, 2), Blocks.END_STONE);
+        h.setBlock(new BlockPos(0, 3, 2), Blocks.AIR);
+        for (int y = 1; y <= 4; y++) {
+            BlockPos q = h.absolutePos(new BlockPos(1, y, 2));
+            h.assertTrue(level.getBlockState(q).canSurvive(level, q), "the nest left the chorus stem unable to stand at y " + y);
+        }
         ChorusHiveBlockEntity nest = (ChorusHiveBlockEntity) h.getBlockEntity(nestPos);
         h.assertTrue(nest.occupants() >= 1 && nestState.getValue(ChorusHiveBlock.CRAWLERS) == Math.min(3, nest.occupants()), "the generated nest shows the wrong count: " + nestState);
-        // The stalk broken, the nest stays but its own bit of stalk goes.
         nest.releaseAll(false, true).forEach(ChorusCrawler::discard);
         ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
         c.setHive(h.absolutePos(nestPos), false);
@@ -200,7 +204,8 @@ public class CrawlerGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(nest.occupants() == 1 && !c.isAlive(), "the Crawler did not get home to the hanging nest");
             h.assertTrue(h.getBlockState(nestPos).getValue(ChorusHiveBlock.CRAWLERS) == 1, "the nest does not show it home");
-            level.destroyBlock(h.absolutePos(stalk), false);
+            // The stem gone, the nest stays put but its stalk goes.
+            level.setBlock(h.absolutePos(stem), Blocks.AIR.defaultBlockState(), 3);
             h.assertTrue(h.getBlockState(nestPos).getValue(ChorusHiveBlock.STALK) == ChorusHiveBlock.Stalk.NONE, "the nest kept its stalk with the stem gone");
         });
     }

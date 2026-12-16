@@ -1811,7 +1811,7 @@ public final class SmokeTest {
                             require(onChorus, "a Chorus Nest at " + be.getBlockPos() + " hangs on no chorus stem");
                             var hung = end.getBlockState(be.getBlockPos()).getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.STALK).dir();
                             require(hung != null && end.getBlockState(be.getBlockPos().relative(hung)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock
-                                    && end.getBlockState(be.getBlockPos().relative(hung, 2)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock,
+                                    && end.getBlockState(be.getBlockPos().relative(hung)).canSurvive(end, be.getBlockPos().relative(hung)),
                                     "a Chorus Nest at " + be.getBlockPos() + " is no offshoot of a chorus stem (stalk " + hung + ")");
                             require(end.getBlockState(be.getBlockPos().below()).isAir(), "a Chorus Nest at " + be.getBlockPos() + " sits on the ground");
                             found = be.getBlockPos();

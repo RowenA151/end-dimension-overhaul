@@ -287,20 +287,31 @@ public class WellHeartBlockEntity extends BlockEntity {
         int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
         for (int tries = 0; tries < 12; tries++) {
             int x = worldPosition.getX() + level.random.nextInt(2 * r + 1) - r, z = worldPosition.getZ() + level.random.nextInt(2 * r + 1) - r;
-            if (Math.abs(x - worldPosition.getX()) <= 2 && Math.abs(z - worldPosition.getZ()) <= 2) continue; // not in the well
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level.getMinBuildHeight() + 1 || Math.abs(y - worldPosition.getY()) > 6) continue;
-            TheFirst f = ModFirst.THE_FIRST.get().create(level);
-            if (f == null) return;
-            f.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
-            if (!level.noCollision(f)) continue;
-            f.setWell(worldPosition);
-            members.add(f.getUUID());
-            f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
-            assignRole(level, f);
-            level.addFreshEntity(f);
-            return;
+            if (spawnAt(level, x, z)) return;
         }
+        // Twelve random spots all taken or off the island: the nearest free one, ring by ring, so the census always
+        // makes up its number when there is room for it (before, a village could stay one short until the next census).
+        for (int d = 3; d <= r; d++)
+            for (int dx = -d; dx <= d; dx++)
+                for (int dz = -d; dz <= d; dz++)
+                    if ((Math.abs(dx) == d || Math.abs(dz) == d) && spawnAt(level, worldPosition.getX() + dx, worldPosition.getZ() + dz)) return;
+    }
+
+    /** One of this village's First on the ground at column (x, z) near the well, if it fits there. */
+    private boolean spawnAt(ServerLevel level, int x, int z) {
+        if (Math.abs(x - worldPosition.getX()) <= 2 && Math.abs(z - worldPosition.getZ()) <= 2) return false; // not in the well
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y <= level.getMinBuildHeight() + 1 || Math.abs(y - worldPosition.getY()) > 6) return false;
+        TheFirst f = ModFirst.THE_FIRST.get().create(level);
+        if (f == null) return false;
+        f.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
+        if (!level.noCollision(f)) return false;
+        f.setWell(worldPosition);
+        members.add(f.getUUID());
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
+        assignRole(level, f);
+        level.addFreshEntity(f);
+        return true;
     }
 
     /** Whether the well refuses Bottles o' Enchanting now (one gave First Liquid less than the cooldown ago). */

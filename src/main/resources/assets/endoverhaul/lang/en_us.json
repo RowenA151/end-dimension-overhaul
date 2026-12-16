@@ -354,6 +354,7 @@
   "jade.endoverhaul.ingestor.empty": "Right-click it with a seed to cultivate",
   "jade.endoverhaul.ingestor.seeds": "Seeds: %s",
   "message.endoverhaul.ingestor.refuses": "It turns that down. An Ingestor cultivates only: %s",
+  "message.endoverhaul.ingestor.already": "It already grows %s: take what it grew with an empty hand",
   "jade.endoverhaul.ingestor.culture": "Cultivating: %s (%s/%s)",
   "jade.endoverhaul.brewer.swell": "Dragon's Breath: %s/%s",
   "enchantment.endoverhaul.homing": "Homing",
