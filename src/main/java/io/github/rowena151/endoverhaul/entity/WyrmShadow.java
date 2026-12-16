@@ -9,7 +9,6 @@ import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -19,8 +18,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class WyrmShadow extends Phantom implements GeoEntity {
     private static final String MODEL = "wyrm_shadow";
-    private static final RawAnimation GLIDE = Anims.loop(MODEL, "glide"), CIRCLE = Anims.loop(MODEL, "circle"),
-            SWOOP = Anims.loop(MODEL, "swoop"), DEATH = Anims.hold(MODEL, "death");
+    /** Its glide and the glide's variations (it never perches: its idles are in the air). */
+    private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar");
+    private static final RawAnimation CIRCLE_LEFT = Anims.loop(MODEL, "circle_left"), CIRCLE_RIGHT = Anims.loop(MODEL, "circle_right"),
+            SWOOP = Anims.loop(MODEL, "swoop"), CLIMB = Anims.loop(MODEL, "climb"), DEATH = Anims.hold(MODEL, "death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     public WyrmShadow(EntityType<? extends WyrmShadow> type, Level level) {
@@ -29,15 +30,37 @@ public class WyrmShadow extends Phantom implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "base", 5, state -> state.setAndContinue(basePose())));
+        controllers.add(Anims.gaitController(this, "base", 6, state -> {
+            RawAnimation pose = basePose();
+            // the beats follow its speed (the glide made for ~5 blocks/s, the dive for ~10)
+            state.setControllerSpeed(pose == DEATH ? 1.0F : pose == SWOOP ? Anims.gait(this, 10.0, 0.8F, 1.4F) : Anims.gait(this, 5.0, 0.75F, 1.4F));
+            return state.setAndContinue(pose);
+        }));
         controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt"));
     }
 
-    /** Dead, swooping (diving fast), circling (turning) or gliding straight. */
+    /** Client: its turn rate (degrees a tick, smoothed; + to the right) and which way it is circling (0 straight). */
+    private float turnRate;
+    private int turning;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.3F;
+            if (Math.abs(turnRate) > 1.6F) turning = turnRate > 0 ? 1 : -1;
+            else if (Math.abs(turnRate) < 0.7F || Math.signum(turnRate) != turning) turning = 0;
+        }
+    }
+
+    /** Dead, diving on its prey, climbing away after it, circling (banked into the turn), or gliding (with its idles). */
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
-        if (getDeltaMovement().y < -0.15) return SWOOP;
-        return Math.abs(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO)) > 1.0F ? CIRCLE : GLIDE;
+        double dy = getY() - yo;
+        if (dy < -0.15) return SWOOP;
+        if (dy > 0.12) return CLIMB;
+        if (turning != 0) return turning > 0 ? CIRCLE_RIGHT : CIRCLE_LEFT;
+        return GLIDES.pick(this);
     }
 
     @Override
