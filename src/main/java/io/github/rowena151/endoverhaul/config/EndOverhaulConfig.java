@@ -24,6 +24,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue DECK;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
+    private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
+    private static final ModConfigSpec.DoubleValue DECK_WALL_OPACITY, DECK_WALL_LOOM, DECK_WALL_FLASH, DECK_WALL_HAZE;
     private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
@@ -473,7 +475,7 @@ public final class EndOverhaulConfig {
         TIDE_AMPLITUDE = b.comment("The cloud rises this far above the mean at full moon and sinks as far below it at new moon.")
                 .defineInRange("tideAmplitude", 16, 0, 64);
         LAYER_VIEW = b.comment("The breath cloud layer over a living domain is drawn for players within this many blocks of its edge, outside it too.")
-                .defineInRange("layerViewDistance", 512, 0, 4096);
+                .defineInRange("layerViewDistance", 2048, 0, 8192);
         POST_RANGE = b.comment("Horizontal reach of a Chain Post, in blocks.").defineInRange("postRange", 48, 4, 128);
         POST_CHANCE_CENTER = b.comment("Chance per chunk of land of a Chain Post at the Eyrie.").defineInRange("postChanceCenter", 0.25, 0.0, 1.0);
         POST_CHANCE_EDGE = b.comment("Chance per chunk of land of a Chain Post at the domain's edge.").defineInRange("postChanceEdge", 0.06, 0.0, 1.0);
@@ -519,6 +521,15 @@ public final class EndOverhaulConfig {
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
         DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 12000, 100, 100000);
+        DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
+        DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
+        DECK_WALL_REACH = b.comment("The far wall is drawn out to this far, blocks (client).").defineInRange("deckWallReach", 3000, 256, 16384);
+        DECK_WALL_SPACING = b.comment("Blocks between the far wall's nearest cloud masses (each band farther out doubles it; client).").defineInRange("deckWallSpacing", 28, 16, 512);
+        DECK_WALL_HEIGHT = b.comment("How high the storm heaps over the deck at a domain's heart in a full storm, seen from afar, blocks (client).").defineInRange("deckWallHeight", 180, 0, 512);
+        DECK_WALL_HEAP_IN = b.comment("Blocks in from the rim over which the far storm heaps to its full height (client).").defineInRange("deckWallHeapIn", 450, 1, 8192);
+        DECK_WALL_LOOM = b.comment("How much bigger the far wall looms than its true size: 0 true size, 1 every mass as big on screen as at the deck's edge (client).").defineInRange("deckWallLoom", 0.35, 0.0, 1.0);
+        DECK_WALL_FLASH = b.comment("Chance every two seconds that a patch of the far wall lights from inside, in the strongest storm (0: never; client).").defineInRange("deckWallFlashChance", 0.12, 0.0, 1.0);
+        DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.45, 0.0, 1.0);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
@@ -1604,6 +1615,15 @@ public final class EndOverhaulConfig {
     public static double deckSheetOpacity() { return safeD(DECK_SHEET, 0.95); }
     public static double deckChurn() { return safeD(DECK_CHURN, 0.12); }
     public static double deckTowerShare() { return safeD(DECK_TOWERS, 0.4); }
+    public static double deckWallOpacity() { return safeD(DECK_WALL_OPACITY, 0.9); }
+    public static double deckWallLoom() { return safeD(DECK_WALL_LOOM, 0.35); }
+    public static double deckWallFlashChance() { return safeD(DECK_WALL_FLASH, 0.12); }
+    public static double deckWallHaze() { return safeD(DECK_WALL_HAZE, 0.45); }
+    public static io.github.rowena151.endoverhaul.domain.StormWall.Params deckWallParams() {
+        var d = io.github.rowena151.endoverhaul.domain.StormWall.Params.DEFAULT;
+        return new io.github.rowena151.endoverhaul.domain.StormWall.Params(safe(DECK_WALL_INNER, (int) d.inner()), safe(DECK_WALL_REACH, (int) d.reach()),
+                safe(DECK_WALL_SPACING, (int) d.spacing()), safe(DECK_WALL_HEIGHT, (int) d.height()), safe(DECK_WALL_HEAP_IN, (int) d.heapIn()));
+    }
     public static double stormFogEaseSeconds() { return safeD(STORM_FOG_EASE, 1.5); }
     public static double groveHazeEaseSeconds() { return safeD(GROVE_EASE, 2.5); }
     public static double groveHazeSpread() { return safeD(GROVE_SPREAD, 8.0); }
@@ -1846,7 +1866,7 @@ public final class EndOverhaulConfig {
     public static int breathStormFogFade() { return safe(STORM_FOG_FADE, 200); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
-    public static int layerViewDistance() { return safe(LAYER_VIEW, 512); }
+    public static int layerViewDistance() { return safe(LAYER_VIEW, 2048); }
     public static int postRange() { return safe(POST_RANGE, 48); }
     public static double postChanceCenter() { return safeD(POST_CHANCE_CENTER, 0.25); }
     public static double postChanceEdge() { return safeD(POST_CHANCE_EDGE, 0.06); }

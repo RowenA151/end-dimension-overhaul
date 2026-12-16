@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
+import io.github.rowena151.endoverhaul.domain.StormWall;
 import java.util.Arrays;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -59,6 +60,8 @@ public final class BreathSky {
      * Client render constants, as vanilla's cloud colour is.
      */
     private static final float[] TOP = {0.66F, 0.60F, 0.74F}, BASE = {0.10F, 0.08F, 0.15F}, GLOW = {0.86F, 0.76F, 0.98F};
+    /** How much of the deck's lit top the far wall's highest heaps reach: the wall reads as a dark bank, lit only at its crown. */
+    private static final float WALL_LIGHT = 0.9F;
     private static final float[] CALM_TOP = {0.74F, 0.72F, 0.80F}, CALM_BASE = {0.46F, 0.43F, 0.54F};
 
     public static void register() {
@@ -112,7 +115,8 @@ public final class BreathSky {
         Vec3 cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         float view = (float) Mth.clamp(mc.options.getEffectiveRenderDistance() * 24.0, 256.0, Math.max(256, EndOverhaulConfig.deckView()));
-        if (Math.hypot(cam.x - cx, cam.z - cz) > radius + view) return;
+        double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
+        if (Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
         boolean fast = mc.options.getCloudsType() == CloudStatus.FAST;
         long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view);
@@ -212,6 +216,66 @@ public final class BreathSky {
         g += (GLOW[1] - g) * glow;
         bl += (GLOW[2] - bl) * glow;
         b.addVertex(x, y, z).setUv(u, v).setColor(Math.min(1.0F, r), Math.min(1.0F, g), Math.min(1.0F, bl), a);
+    }
+
+    /**
+     * The storm's far wall ({@link StormWall}): from a domain's edge or outside it, the storm past {@code limit} as big
+     * dark masses heaped toward the heart, added to the build's list (one more batch of the same sprites, so no extra
+     * draw call). A mass farther than the deck's drawing distance is pulled in to it along its line of sight and drawn
+     * smaller to match (the sprites have no fog and the far plane is near); it looms a little larger than its true size
+     * by {@code deckWallLoom}, and fades toward the sky's colour with distance. Returns the new entry count.
+     */
+    private static int wall(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float limit, double base, float[] top, float[] bottom,
+            float opacity, double strength, long seed, float fogEnd, BreathDeck.Params p, int n) {
+        float wallOpacity = (float) EndOverhaulConfig.deckWallOpacity();
+        if (wallOpacity <= 0) return n;
+        StormWall.Params wp = EndOverhaulConfig.deckWallParams();
+        double camX = cam.x - cx, camZ = cam.z - cz;
+        float presence = (float) StormWall.presence(Math.hypot(camX, camZ), radius, wp);
+        // A close fog (in a grove's haze or the storm's own) hides the far storm: the sprites are drawn without fog.
+        float fogNear = EndOverhaulConfig.deckFogNear();
+        float clear = fogNear <= 0 ? 1.0F : Mth.clamp((fogEnd - fogNear * 0.6F) / (fogNear * 0.4F), 0.0F, 1.0F);
+        float show = presence * clear * wallOpacity * opacity;
+        if (show < 0.01F) return n;
+        float shell = Math.min(limit, mc.gameRenderer.getDepthFar() * 0.8F);
+        float loom = (float) EndOverhaulConfig.deckWallLoom(), haze = (float) EndOverhaulConfig.deckWallHaze();
+        float[] fog = RenderSystem.getShaderFogColor();
+        double flashChance = EndOverhaulConfig.deckWallFlashChance();
+        double start = limit * 0.55;
+        for (StormWall.Mass m : StormWall.masses(seed, camX, camZ, radius, start, strength, p.rimFade(), wp)) {
+            if (n >= INDEX - 2) break;
+            double vx = m.x() - camX, vy = base + m.y() - cam.y, vz = m.z() - camZ;
+            double d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            // Grows in where the near cells thin out, so the two never leave a gap or a seam.
+            float a = show * (float) m.weight() * Mth.clamp((float) ((d - start) / (limit * 0.3)), 0.0F, 1.0F);
+            if (a < 0.012F) continue;
+            float k = d > shell ? (float) (shell / d) : 1.0F, scale = (float) Math.pow(k, 1.0F - loom);
+            float far = (float) Mth.clamp(d / wp.reach(), 0.0, 1.0);
+            float h = (float) m.rise(), mist = haze * far * far * (3 - 2 * far);
+            float glow = (float) StormWall.flash(m.group(), time, strength, flashChance) * (1.0F - 0.4F * h);
+            int o = room(n);
+            scratch[o] = (float) vx * k;
+            scratch[o + 1] = (float) vy * k;
+            scratch[o + 2] = (float) vz * k;
+            scratch[o + 3] = (float) m.r() * scale;
+            for (int q = 0; q < 3; q++) {
+                float c = bottom[q] + (top[q] - bottom[q]) * h * WALL_LIGHT;
+                scratch[o + 4 + q] = c + (fog[q] - c) * mist;
+            }
+            scratch[o + 7] = a;
+            scratch[o + 8] = glow;
+            scratch[o + 9] = (float) (m.seed() & 3);
+            scratch[o + 10] = (float) m.r() * scale * 2.6F;
+            scratch[o + 11] = (float) m.stretch();
+            scratch[o + 12] = m.heap() ? UPPER : LOWER;
+            scratch[o + 13] = (float) (BreathDeck.unit(m.seed(), 13) * Math.PI * 2);
+            // Sorted with the cells by its true distance (so it is always drawn behind the deck in front of it); a
+            // heap after the bank's foot under it.
+            long key = (long) (Integer.MAX_VALUE - Float.floatToIntBits((float) d)) << 32;
+            order[n] = key | ((m.heap() ? 2L : 0L) << 30) | n;
+            n++;
+        }
+        return n;
     }
 
     /** Sort keys: the cell's distance (high 32 bits), the layer (2 bits), the puff's distance in its cell (10 bits), the index (20 bits). */
@@ -333,6 +397,7 @@ public final class BreathSky {
                 n++;
             }
         }
+        n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);
         // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
         // falloff, never a hard ring in the sky.
