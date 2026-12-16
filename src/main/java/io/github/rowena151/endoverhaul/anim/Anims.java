@@ -73,11 +73,15 @@ public final class Anims {
      */
     public static volatile int forcedIdle = -1;
 
-    /** Looping idles: {@code main} and its variations. */
+    /**
+     * Idles: {@code main} (looping) and its variations. A variation plays once and then goes on into the main idle,
+     * so one that ends where the main idle starts (animlib's {@code over}, posekit's windows) is never cut off or
+     * repeated mid-slot: keep variations within one slot ({@code animation.idleSlotTicks}, 10 s by default).
+     */
     public static Idles idles(String model, String main, String... variations) {
         RawAnimation[] c = new RawAnimation[variations.length + 1];
         c[0] = loop(model, main);
-        for (int i = 0; i < variations.length; i++) c[i + 1] = loop(model, variations[i]);
+        for (int i = 0; i < variations.length; i++) c[i + 1] = RawAnimation.begin().thenPlay(name(model, variations[i])).thenLoop(name(model, main));
         return new Idles(c);
     }
 

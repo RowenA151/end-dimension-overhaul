@@ -220,44 +220,7 @@ def drifter():
 # The First: scripts/models/the_first_anims.py
 
 
-# ------------------------------------------------------------------ Hollow
-def hollow():
-    m = "hollow"
-    drift = base_of(m, "drift")
-    clips = {}
-    L = 12.0
-    # Reach: one arm drifts up and out ahead, the fingers opening, toward something it can't hold.
-    e = env(L, 0.3, 0.35)
-    clips["drift_reach"] = over(drift, L, {
-        "upper_arm_right": {"rotation": add(lambda t: [-70 * e(t), 0, -10 * e(t)])},
-        "forearm_right": {"rotation": add(lambda t: [-12 * e(t), 0, 0])},
-        "hand_right": {"rotation": add(lambda t: [-16 * e(t) + 4 * e(t) * sn(2.0, t), 0, 6 * e(t)])},
-        "head": {"rotation": add(lambda t: [-18 * e(t), 8 * e(t), 0])},
-        "neck": {"rotation": add(lambda t: [-8 * e(t), 0, 0])},
-        "chest": {"rotation": add(lambda t: [0, 8 * e(t), 0])}})
-    # Look back: the head turns slowly over its shoulder, the way it came.
-    e = env(L, 0.3, 0.3)
-    clips["drift_look"] = over(drift, L, {
-        "head": {"rotation": add(lambda t: [-6 * e(t), 70 * e(t), 0])},
-        "neck": {"rotation": add(lambda t: [-6 * e(t), 20 * e(t), 0])},
-        "chest": {"rotation": add(lambda t: [0, 18 * e(t), 0])},
-        "torso": {"rotation": add(lambda t: [0, 8 * e(t), 0])},
-        "halo": {"rotation": add(lambda t: [0, 40 * e(t), 0])}})
-    # Curl: it folds in on itself, knees drawn up, arms wrapped round, drifting like a seed.
-    e = env(L, 0.3, 0.3)
-    clips["drift_curl"] = over(drift, L, {
-        "torso": {"rotation": add(lambda t: [24 * e(t), 0, 0])},
-        "chest": {"rotation": add(lambda t: [12 * e(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [20 * e(t), 0, 0])},
-        "upper_arm_right": {"rotation": add(lambda t: [-40 * e(t), -30 * e(t), -20 * e(t)])},
-        "upper_arm_left": {"rotation": add(lambda t: [-40 * e(t), 30 * e(t), 20 * e(t)])},
-        "forearm_right": {"rotation": add(lambda t: [-60 * e(t), 0, 0])},
-        "forearm_left": {"rotation": add(lambda t: [-60 * e(t), 0, 0])},
-        "thigh_right": {"rotation": add(lambda t: [-50 * e(t), 0, 0])},
-        "thigh_left": {"rotation": add(lambda t: [-46 * e(t), 0, 0])},
-        "shin_right": {"rotation": add(lambda t: [60 * e(t), 0, 0])},
-        "shin_left": {"rotation": add(lambda t: [56 * e(t), 0, 0])}})
-    return m, clips
+# Hollow: scripts/models/hollow_anims.py
 
 
 # ------------------------------------------------------------------ Peeled
@@ -628,7 +591,7 @@ def dragon():
 
 
 def main():
-    for gen in (keeper, drifter, hollow, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (keeper, drifter, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 

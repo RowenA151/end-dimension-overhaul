@@ -36,9 +36,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Hollow extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "hollow";
-    /** Drifting whole: the drift, an arm reaching out, a look back the way it came, curled up like a seed (T13a). */
+    /**
+     * Drifting whole (scripts/models/hollow_anims.py): the drift, an arm reaching out, a look back the way it came,
+     * curled up like a seed, a try at the stretch-phase it can't finish, a slow turn about in the air.
+     */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_reach", "drift_look", "drift_curl");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_reach", "drift_look", "drift_curl", "drift_remember", "drift_turn");
     private static final software.bernie.geckolib.animation.RawAnimation LOOSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift_loose"),
             STEADY_POSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "steady"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");

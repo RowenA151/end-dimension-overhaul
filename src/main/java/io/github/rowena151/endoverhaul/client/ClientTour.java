@@ -681,6 +681,24 @@ public final class ClientTour {
         }
         // Animation pass (fliers): AnimFlyTour.
         if (only != null && only.startsWith("anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("anim-hollow")) {
+            // Animation pass: two Hollows held in the air over a deck (one whole, one more than half faded), each idle in turn.
+            int hx = ox - 70, hy = oy + 70, hz = oz + 30;
+            String view = ow1 + "tp @s " + (hx + 0.5) + " " + (hy + 3.5) + " " + (hz - 7.5) + " 0 5";
+            STOPS.add(new Stop("anim-hollow-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", view), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-hollow-idle-0", List.of("time set noon", "kill @e[type=endoverhaul:hollow]",
+                    ow1 + "fill " + (hx - 6) + " " + hy + " " + (hz - 4) + " " + (hx + 6) + " " + hy + " " + (hz + 4) + " minecraft:end_stone",
+                    ow1 + "summon endoverhaul:hollow " + (hx - 1.5) + " " + (hy + 1.5) + " " + (hz + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[160f,0f]}",
+                    ow1 + "summon endoverhaul:hollow " + (hx + 2.5) + " " + (hy + 1.5) + " " + (hz + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[200f,0f],Fade:0.8f}",
+                    view), 100, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 5; n++) {
+                int k = n;
+                STOPS.add(new Stop("anim-hollow-idle-" + n, List.of(), 140, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            STOPS.add(new Stop("anim-hollow-death", List.of("kill @e[type=endoverhaul:hollow]"), 14,
+                    () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);

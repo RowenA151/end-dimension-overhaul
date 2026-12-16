@@ -88,7 +88,7 @@ def world(geo, clip, t):
     for n, b in bones.items():
         M, O = out[n]
         piv = b.get('pivot', [0, 0, 0])
-        kids = [c for c in bones.values() if c.get('parent') == n]
+        kids = [c for c in bones.values() if c.get('parent') == n] if b.get('parent') else []
         ends = [c.get('pivot', [0, 0, 0]) for c in kids]
         if not ends and b.get('cubes'):
             # leaf: to the far end of its cubes from the pivot
