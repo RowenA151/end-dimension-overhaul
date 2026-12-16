@@ -65,6 +65,64 @@ final class JadeLines {
         }
     }
 
+    /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and drops as a Cracked Shulker Shell. */
+    enum CrackedInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof net.minecraft.world.entity.monster.Shulker s && io.github.rowena151.endoverhaul.shellless.CrackedShells.cracked(s))
+                grey(t, "shulker.cracked");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("cracked_shulker");
+        }
+    }
+
+    /** A Dimensional Tear: what it does to whoever walks through, and what it is waiting for (a frame, then a Rift Gate). */
+    enum TearInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            t.add(Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
+            t.add(Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("dimensional_tear");
+        }
+    }
+
+    /** A Chorus Nest or Hive: how many Crawlers are inside, of how many it holds (both the server's to tell). */
+    enum HiveInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity hive)) return;
+            data.putInt("Crawlers", hive.occupants());
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerHiveCapacity());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.contains("Crawlers")) grey(t, "hive.crawlers", d.getInt("Crawlers"), d.getInt("Max"));
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL) && s.getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL))
+                grey(t, "hive.full");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("chorus_hive");
+        }
+    }
+
     /** Charge and pours toward the next charge; the limits are the server's config, which clients don't get. */
     enum AnchorInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

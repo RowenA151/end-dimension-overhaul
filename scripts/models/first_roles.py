@@ -7,7 +7,7 @@ client/TheFirstRenderer shows only the wearer's. All roles share the unused rows
 
   Wellkeeper: a circlet with two horns and a lit gem, a wide collar, a vessel of First Liquid on its chest.
   Mender:     a brace on the right forearm with two lattice shards, an eye lens on a strap, a tool belt.
-  Gatherer:   a woven basket on its back with gathered orbs, a strap across the chest, a hip sack.
+  Gatherer:   a basket of woven chorus husk on its back with gathered orbs, a strap across the chest, a hip sack.
   Wayfinder:  a scarf with a trailing end, a mote lantern hung from the left hand, a rolled chart on its back.
   Mourner:    a veil over the lower face, a cap and a shroud down its back.
   Elder:      long chin tendrils, extra crest spines, an outer ring of halo shards, a longer tabard.
@@ -29,8 +29,10 @@ DARK = ((26, 20, 44), 5, None, 0)
 PLUM = ((74, 50, 104), 7, (98, 70, 132), 3)
 BONE = ((220, 213, 192), 6, (190, 180, 156), 4)
 CYAN = ((70, 226, 232), 10, (190, 250, 250), 3)
-WEAVE = ((150, 124, 92), 9, (108, 86, 64), 2)
-STRAP = ((70, 52, 46), 5, None, 0)
+# Nothing of the First's is wood or leather (there are no trees or cattle in the End): baskets and sacks are woven
+# chorus husk, in the Chorus Planks' own greyed purples, and straps are twisted chorus fibre.
+WEAVE = ((152, 132, 157), 8, (108, 88, 113), 2)
+STRAP = ((56, 40, 68), 5, None, 0)
 ORB = ((176, 240, 96), 14, (236, 255, 170), 2)
 VEIL = ((14, 10, 22), 3, (30, 22, 44), 2)
 SHROUD = ((20, 16, 30), 4, (36, 28, 52), 5)

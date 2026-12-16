@@ -954,7 +954,7 @@ public final class SmokeTest {
                     require(f.survives(), "the item frame at " + f.blockPosition() + " lost its wall");
                 require(end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size() == frames, "an item frame fell");
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
-                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
+                    if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(end.getBlockState(q))) crumbled++;
                 EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);
                 require(changed > 50 && crumbled > 20, "the dead domain's city barely decayed: " + changed + " changed, " + crumbled + " crumbled");
                 require(again == 0, "a decayed chunk decayed again (" + again + " blocks)");
@@ -1014,7 +1014,7 @@ public final class SmokeTest {
                         var st = end.getBlockState(q);
                         require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
-                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())) crumbled++;
+                        else if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(st)) crumbled++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) {
                             rubble++;
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
@@ -1819,6 +1819,11 @@ public final class SmokeTest {
                             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
                                 onChorus |= end.getBlockState(be.getBlockPos().relative(d)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock;
                             require(onChorus, "a Chorus Nest at " + be.getBlockPos() + " hangs on no chorus stem");
+                            var hung = end.getBlockState(be.getBlockPos()).getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.STALK).dir();
+                            require(hung != null && end.getBlockState(be.getBlockPos().relative(hung)).getBlock() instanceof net.minecraft.world.level.block.ChorusPlantBlock
+                                    && end.getBlockState(be.getBlockPos().relative(hung)).canSurvive(end, be.getBlockPos().relative(hung)),
+                                    "a Chorus Nest at " + be.getBlockPos() + " is no offshoot of a chorus stem (stalk " + hung + ")");
+                            require(end.getBlockState(be.getBlockPos().below()).isAir(), "a Chorus Nest at " + be.getBlockPos() + " sits on the ground");
                             found = be.getBlockPos();
                             break search;
                         }

@@ -1,10 +1,111 @@
 {
-  "variants": {
-    "full=false": {
-      "model": "endoverhaul:block/chorus_nest"
+  "multipart": [
+    {
+      "when": {
+        "full": "false",
+        "crawlers": "0"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest"
+      }
     },
-    "full=true": {
-      "model": "endoverhaul:block/chorus_nest_full"
+    {
+      "when": {
+        "full": "false",
+        "crawlers": "1"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_c1"
+      }
+    },
+    {
+      "when": {
+        "full": "false",
+        "crawlers": "2"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_c2"
+      }
+    },
+    {
+      "when": {
+        "full": "false",
+        "crawlers": "3"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_c3"
+      }
+    },
+    {
+      "when": {
+        "full": "true",
+        "crawlers": "0"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_full"
+      }
+    },
+    {
+      "when": {
+        "full": "true",
+        "crawlers": "1"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_full_c1"
+      }
+    },
+    {
+      "when": {
+        "full": "true",
+        "crawlers": "2"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_full_c2"
+      }
+    },
+    {
+      "when": {
+        "full": "true",
+        "crawlers": "3"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_full_c3"
+      }
+    },
+    {
+      "when": {
+        "stalk": "north"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_stalk"
+      }
+    },
+    {
+      "when": {
+        "stalk": "east"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_stalk",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stalk": "south"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_stalk",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stalk": "west"
+      },
+      "apply": {
+        "model": "endoverhaul:block/chorus_nest_stalk",
+        "y": 270
+      }
     }
-  }
+  ]
 }

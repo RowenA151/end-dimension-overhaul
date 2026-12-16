@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar_horizontal",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar_horizontal_1",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar"
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar_1"
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar_horizontal",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/crumbled_purpur_pillar_horizontal_1",
+        "x": 90
+      }
+    ]
+  }
+}

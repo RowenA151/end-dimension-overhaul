@@ -248,6 +248,53 @@ public class BrewerGameTests {
         h.succeed();
     }
 
+    /**
+     * Playtest ("the ingestor doesn't seem to accept ingredients"): the packets a real client sends on a right-click (an
+     * interact-at, then an interact), from a survival hand. Every seed is taken; anything else (a potion ingredient a
+     * Brewer would take) is kept and turned down out loud; offering the seed it already grows takes the click, so the
+     * client doesn't go on to eat or drink it, and takes nothing.
+     */
+    @GameTest(template = "empty5", batch = "ingestor_feed")
+    public static void aRightClickFeedsAnIngestorItsSeedAndItSaysWhatItTakes(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
+        i.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.moveTo(i.getX() + 2.0, i.getY(), i.getZ());
+        h.assertTrue(!p.getAbilities().instabuild, "the test player is in creative");
+        h.assertTrue(!io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames().getString().isEmpty(), "the Ingestor names no seeds");
+        // Nether Wart: a Brewer's ingredient, not a seed. It is kept, and nothing is cultivated.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHER_WART, 3));
+        rightClick(p, i);
+        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 3, "Nether Wart was taken as a seed");
+        for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(io.github.rowena151.endoverhaul.brewer.Ingestor.SEEDS)) {
+            // Every seed, one after another, from a stack: one is taken and the culture is that seed.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(id, 2));
+            rightClick(p, i);
+            h.assertTrue(i.seed().is(id), id.value() + " did not seed the Ingestor (it holds " + i.seed() + ")");
+            h.assertTrue(p.getMainHandItem().getCount() == 1, id.value() + " was not taken from the hand");
+            // The same seed again: the click is taken (the client goes no further) and the hand keeps it.
+            h.assertTrue(p.interactOn(i, InteractionHand.MAIN_HAND).consumesAction(), id.value() + " offered again falls through to being used");
+            h.assertTrue(p.getMainHandItem().getCount() == 1 && i.seed().is(id), id.value() + " offered again was taken");
+        }
+        // A seed in the off hand with something else in the main hand still feeds it.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BLAZE_POWDER));
+        var off = i.seed().is(Items.CHORUS_FRUIT) ? Items.PHANTOM_MEMBRANE : Items.CHORUS_FRUIT;
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(off));
+        p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(i, false, InteractionHand.OFF_HAND));
+        h.assertTrue(i.seed().is(off) && p.getOffhandItem().isEmpty() && p.getMainHandItem().is(Items.BLAZE_POWDER), "a seed in the off hand did not feed it");
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+        i.discard();
+        h.succeed();
+    }
+
+    /** A right-click on {@code e} with the main hand, as the client sends it: an interact-at at its middle, then an interact. */
+    private static void rightClick(ServerPlayer p, net.minecraft.world.entity.Entity e) {
+        var at = new net.minecraft.world.phys.Vec3(0, e.getBbHeight() * 0.5, 0);
+        p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(e, false, InteractionHand.MAIN_HAND, at));
+        p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(e, false, InteractionHand.MAIN_HAND));
+    }
+
     /** The Ingestor cultivates its seed: one a day up to its stock; an empty hand takes them; a new seed loses the old. */
     @GameTest(template = "empty5", batch = "ingestor_culture", timeoutTicks = 200)
     public static void anIngestorCultivatesItsSeed(GameTestHelper h) {

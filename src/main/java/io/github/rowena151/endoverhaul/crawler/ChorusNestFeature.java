@@ -20,9 +20,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * A Chorus Nest on a chorus plant's stem, with its Crawlers stored in the block entity (no entity is made in world
+ * A Chorus Nest hanging off a chorus plant's stem as an offshoot (on a short stalk of its own, off the ground), with its Crawlers stored in the block entity (no entity is made in world
  * gen). One roll per chunk from the seed: likelier in a Chorus Grove, rare elsewhere. It looks only at chorus rooted in
- * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features, and writes one block inside
+ * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features, and writes only inside
  * the chunk, so it is safe on any world-gen thread and never touches the ServerLevel.
  */
 public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
@@ -59,15 +59,21 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
                 BlockState under = level.getBlockState(p.below());
                 if (!under.is(Blocks.END_STONE) && !under.is(CHORUS_LOGS)) continue;
                 BlockPos root = p.immutable();
-                // Hang it on the stem one to three above the root.
-                for (int up = 1; up <= 3; up++) {
+                // An offshoot of the stem, a few blocks above the root: the nest hangs on its side, joined by its own stalk.
+                int lo = EndOverhaulConfig.crawlerNestHangMin(), hi = EndOverhaulConfig.crawlerNestHangMax();
+                Direction first = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+                for (int up = 1; up <= hi; up++) {
                     BlockPos stem = root.above(up);
                     if (!(level.getBlockState(stem).getBlock() instanceof ChorusPlantBlock)) break;
-                    Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(r);
-                    BlockPos at = stem.relative(d);
-                    if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0 || !clear(level, at)) continue;
-                    place(level, at, r);
-                    return true;
+                    if (up < lo) continue;
+                    for (int turn = 0; turn < 4; turn++) {
+                        Direction d = Direction.from2DDataValue(first.get2DDataValue() + turn);
+                        BlockPos at = stem.relative(d);
+                        if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0) continue;
+                        if (!hangs(level, at)) continue;
+                        place(level, stem, d, r);
+                        return true;
+                    }
                 }
                 break;
             }
@@ -82,13 +88,26 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static void place(WorldGenLevel level, BlockPos at, RandomSource r) {
+    /** Room for the nest: air, with air under it too, so it hangs off the stem and never sits on the ground. */
+    private static boolean hangs(WorldGenLevel level, BlockPos at) {
+        return clear(level, at) && level.isEmptyBlock(at.below());
+    }
+
+    /**
+     * The offshoot: the nest on the {@code d} side of {@code stem}, its stalk (part of its model) reaching back into
+     * the stem like one of the plant's own arms. The plant itself is left as it grew: a chorus stem with a chorus
+     * neighbour at its side and plant above and below can't survive, so a real chorus stalk would bring the tree down
+     * at the first block update. Public for tests.
+     */
+    public static void place(WorldGenLevel level, BlockPos stem, Direction d, RandomSource r) {
+        BlockPos at = stem.relative(d);
+        int n = EndOverhaulConfig.crawlerNestMin() + r.nextInt(EndOverhaulConfig.crawlerNestMax() - EndOverhaulConfig.crawlerNestMin() + 1);
+        n = Math.min(n, EndOverhaulConfig.crawlerHiveCapacity());
         // A ProtoChunk would keep a stale block entity at the spot: clear it before the nest goes in.
         level.getChunk(at).removeBlockEntity(at);
-        level.setBlock(at, ModCrawlers.CHORUS_NEST.get().defaultBlockState(), 2);
-        if (level.getBlockEntity(at) instanceof ChorusHiveBlockEntity nest) {
-            int n = EndOverhaulConfig.crawlerNestMin() + r.nextInt(EndOverhaulConfig.crawlerNestMax() - EndOverhaulConfig.crawlerNestMin() + 1);
-            for (int i = 0; i < Math.min(n, EndOverhaulConfig.crawlerHiveCapacity()); i++) nest.storeNew(r.nextInt(EndOverhaulConfig.crawlerRestTicks()));
-        }
+        level.setBlock(at, ChorusHiveBlock.withCrawlers(ModCrawlers.CHORUS_NEST.get().defaultBlockState(), n)
+                .setValue(ChorusHiveBlock.STALK, ChorusHiveBlock.Stalk.of(d.getOpposite())), 2);
+        if (level.getBlockEntity(at) instanceof ChorusHiveBlockEntity nest)
+            for (int i = 0; i < n; i++) nest.storeNew(r.nextInt(EndOverhaulConfig.crawlerRestTicks()));
     }
 }

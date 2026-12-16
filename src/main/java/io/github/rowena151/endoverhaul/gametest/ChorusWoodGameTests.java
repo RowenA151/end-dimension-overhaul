@@ -112,6 +112,8 @@ public final class ChorusWoodGameTests {
         h.setBlock(new BlockPos(1, 1, 1), Blocks.END_STONE);
         h.assertTrue(ModChorusWood.CHORUS_LITTER.get().defaultBlockState().canSurvive(level, h.absolutePos(new BlockPos(1, 2, 1))), "litter cannot lie on End Stone");
         h.assertFalse(ModChorusWood.CHORUS_LITTER.get().defaultBlockState().canSurvive(level, h.absolutePos(new BlockPos(3, 3, 3))), "litter floats in the air");
+        // Playtest: its cutout texture must not cull the top of the block it lies on (you saw through the ground).
+        h.assertFalse(ModChorusWood.CHORUS_LITTER.get().defaultBlockState().canOcclude(), "litter hides the face of the block under it");
         h.succeed();
     }
 

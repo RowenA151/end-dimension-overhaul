@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:crumbled_purpur"
+  },
+  "result": {
+    "id": "endoverhaul:crumbled_purpur_stairs",
+    "count": 1
+  }
+}

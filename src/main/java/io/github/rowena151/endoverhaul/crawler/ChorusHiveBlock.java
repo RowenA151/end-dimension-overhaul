@@ -7,12 +7,14 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -22,20 +24,26 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChorusPlantBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
@@ -50,12 +58,45 @@ public class ChorusHiveBlock extends BaseEntityBlock {
     /** At or past {@code crawler.fillLevels}: the full look, and shears work. */
     public static final BooleanProperty FULL = BooleanProperty.create("full");
 
+    /** How many Crawlers are inside, up to three shown: eyes in the holes. Kept in step by the block entity. */
+    public static final IntegerProperty CRAWLERS = IntegerProperty.create("crawlers", 0, 3);
+    /** The side a chorus stem holds it by (it grows a short stalk to the stem), or none. */
+    public static final EnumProperty<Stalk> STALK = EnumProperty.create("stalk", Stalk.class);
+
+    /** Which horizontal neighbour is the chorus stem the nest hangs off. */
+    public enum Stalk implements StringRepresentable {
+        NONE("none", null), NORTH("north", Direction.NORTH), EAST("east", Direction.EAST), SOUTH("south", Direction.SOUTH), WEST("west", Direction.WEST);
+
+        private final String id;
+        @Nullable private final Direction dir;
+
+        Stalk(String id, @Nullable Direction dir) {
+            this.id = id;
+            this.dir = dir;
+        }
+
+        @Nullable
+        public Direction dir() {
+            return dir;
+        }
+
+        public static Stalk of(@Nullable Direction d) {
+            if (d != null) for (Stalk s : values()) if (s.dir == d) return s;
+            return NONE;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return id;
+        }
+    }
+
     private final boolean natural;
 
     public ChorusHiveBlock(boolean natural, Properties p) {
         super(p);
         this.natural = natural;
-        registerDefaultState(stateDefinition.any().setValue(FILL, 0).setValue(FULL, false));
+        registerDefaultState(stateDefinition.any().setValue(FILL, 0).setValue(FULL, false).setValue(CRAWLERS, 0).setValue(STALK, Stalk.NONE));
     }
 
     public boolean natural() {
@@ -79,7 +120,43 @@ public class ChorusHiveBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FILL, FULL);
+        b.add(FILL, FULL, CRAWLERS, STALK);
+    }
+
+    /** The state showing {@code n} Crawlers inside (three or more look the same). */
+    public static BlockState withCrawlers(BlockState s, int n) {
+        return s.setValue(CRAWLERS, Math.max(0, Math.min(3, n)));
+    }
+
+    /** Set against the side of a chorus stem, it hangs off it by a stalk. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        Direction face = ctx.getClickedFace();
+        if (face.getAxis().isHorizontal()) {
+            Direction toStem = face.getOpposite();
+            if (ctx.getLevel().getBlockState(ctx.getClickedPos().relative(toStem)).getBlock() instanceof ChorusPlantBlock)
+                return defaultBlockState().setValue(STALK, Stalk.of(toStem));
+        }
+        return defaultBlockState();
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        // The stem it hung off is gone: the stalk goes too (the nest itself stays put).
+        if (state.getValue(STALK).dir() == dir && !(neighbour.getBlock() instanceof ChorusPlantBlock)) return state.setValue(STALK, Stalk.NONE);
+        return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        Direction d = state.getValue(STALK).dir();
+        return d == null ? state : state.setValue(STALK, Stalk.of(rot.rotate(d)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        Direction d = state.getValue(STALK).dir();
+        return d == null ? state : state.setValue(STALK, Stalk.of(mirror.mirror(d)));
     }
 
     @Override
