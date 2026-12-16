@@ -82,7 +82,7 @@ pose = {
 }
 legs = stand(L, pose, 110)
 for side, s, e in (("left", 1, e1), ("right", -1, e2)):
-    legs[f"leg_{side}_1_1"] = {"rotation": (lambda s, e, base_fn: lambda t, b: [x * (1 - e(t)) + y * e(t) for x, y in zip(base_fn(t, b), [0, s * -30, s * -38])])(s, e, legs[f"leg_{side}_1_1"]["rotation"])}
+    legs[f"leg_{side}_1_1"] = {"rotation": (lambda s, e, base_fn: lambda t, b: [x * (1 - e(t)) + y * e(t) for x, y in zip(base_fn(t, b), [0, s * 30, s * -38])])(s, e, legs[f"leg_{side}_1_1"]["rotation"])}
     legs[f"leg_{side}_1_2"] = {"rotation": (lambda s, e, base_fn: lambda t, b: [x * (1 - e(t)) + y * e(t) for x, y in zip(base_fn(t, b), [0, 0, s * (70 + 10 * rub(t))])])(s, e, legs[f"leg_{side}_1_2"]["rotation"])}
     legs[f"leg_{side}_1_3"] = {"rotation": (lambda s, e, base_fn: lambda t, b: [x * (1 - e(t)) + y * e(t) for x, y in zip(base_fn(t, b), [0, 0, s * 30])])(s, e, legs[f"leg_{side}_1_3"]["rotation"])}
 clips["idle_groom"] = clip(L, pose, legs, steps=110)
@@ -180,7 +180,7 @@ mods = {
 }
 for side, s in SIDES:
     for i in (1, 2, 3):
-        fwd = -28 if i == 1 else 18 if i == 3 else -5
+        fwd = 28 if i == 1 else -18 if i == 3 else 5  # +Y on a left leg (s * Y) swings it forward
         mods[f"leg_{side}_{i}_1"] = {"rotation": add(lambda t, s=s, fwd=fwd: [0, s * fwd * fly(t), s * (18 * crouch(t) - 26 * fly(t) + 8 * land(t))])}
         mods[f"leg_{side}_{i}_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * (-22 * crouch(t) + 34 * fly(t) - 10 * land(t))])}
         mods[f"leg_{side}_{i}_3"] = {"rotation": add(lambda t, s=s: [0, 0, s * (10 * fly(t))])}
