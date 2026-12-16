@@ -130,14 +130,15 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         return "walk".equals(pose) ? 0.60 : "flee".equals(pose) ? 2.08 : 0;
     }
 
-    /** Dead, running (feral, from a player), walking, brewing, holding clumps, or standing. */
+    /** Dead, running (feral from a player, or panicking), walking, brewing, holding clumps, or standing. */
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
         String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
         if (tour != null) return tour;
         if (moving) {
             double dx = getX() - xo, dz = getZ() - zo;
-            return feral() && dx * dx + dz * dz > 0.0064 ? "flee" : "walk";
+            // faster than the waddle can keep its pegs planted (1.2 b/s, twice its nominal): it scurries, feral or panicking
+            return dx * dx + dz * dz > 0.0036 ? "flee" : "walk";
         }
         return state() == BREWING ? "brewing" : state() == READY ? "ready" : "idle";
     }
