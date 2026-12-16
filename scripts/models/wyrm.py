@@ -2,7 +2,8 @@
 """The Wyrm's generated clips (animation pass; T10's clips moved here from grazer_wyrm_anims.py and reworked).
 
 Usage: python3 scripts/models/wyrm.py
-Kept as they are (not written here): burst, shed, fall, hurt, death. Every clip below is (re)written each run.
+Kept as they are (not written here): burst, shed, fall, hurt, death (shed only gets its knuckles, see knuckled_kept).
+Every clip below is (re)written each run.
 Conventions (animation JSON): +X pitches a bone nose-down (a bone pointing back lifts its tip, a leg swings back), +Y
 turns it to the creature's right, +Z lifts its right side; positions in model pixels, the head toward -z. A right cheek
 frill folds back on +Y, the left on -Y.
@@ -12,9 +13,10 @@ crowded. It flies like an eel swims: one wave from the neck down to the tail tip
 level against it, whiskers trailing. Its small legs paddle lazily when it dawdles and fold flat when it hurries. It
 lands in a ground hollow and coils down to rest, and wakes with a stretch and a shake.
 """
+import copy
 import math
 
-from animlib import TAU, add, base_of, bump, env, fresh, mul, over, sn, write
+from animlib import TAU, add, base_of, bump, env, fresh, load, mul, over, sn, write
 
 M = "wyrm"
 BODY = ["body_%d" % i for i in range(1, 8)] + ["tail_tip"]
@@ -353,8 +355,35 @@ def bite():
                     "body_1": {"rotation": lambda t: [-3 * draw(t) + 3 * strike(t), 0, 0]}}, loop=False)
 
 
+def knuckled_kept(name):
+    """A kept clip (not written here) with its knuckles following its own body bends, each joint's bend halved the
+    other way, keyframe for keyframe: shed can play over the curl, and without this the knuckles would keep the curl's
+    counter-bend against the body it straightens."""
+    c = copy.deepcopy(load(M)["animations"]["animation.%s.%s" % (M, name)])
+    half = lambda v: [round(-0.5 * x, 3) + 0.0 for x in v]
+    def halve(kf):
+        if isinstance(kf, list):
+            return half(kf)
+        kf = dict(kf)
+        for key in ("pre", "post"):
+            if isinstance(kf.get(key), dict):
+                kf[key] = dict(kf[key], vector=half(kf[key]["vector"]))
+            elif isinstance(kf.get(key), list):
+                kf[key] = half(kf[key])
+        if "vector" in kf:
+            kf["vector"] = half(kf["vector"])
+        return kf
+    bones = c["bones"]
+    for bone, kn in KNUCKLES:
+        bones.pop(kn, None)
+        rot = bones.get(bone, {}).get("rotation")
+        if rot is not None:
+            bones[kn] = {"rotation": halve(rot) if isinstance(rot, list) or "vector" in rot else {t: halve(kf) for t, kf in rot.items()}}
+    return c
+
+
 def main():
-    write(M, {"hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
+    write(M, {"shed": knuckled_kept("shed"),"hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
               "curl": curl(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
               "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite()})

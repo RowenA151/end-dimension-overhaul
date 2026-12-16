@@ -18,6 +18,7 @@ GEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"
 # (segment the knuckle belongs to, the segment before it, knuckle length in px)
 JOINTS = [("neck", "body_1", 3.0), ("body_2", "body_1", 4.0), ("body_3", "body_2", 4.0), ("body_4", "body_3", 4.0),
           ("body_5", "body_4", 3.6), ("body_6", "body_5", 3.2), ("body_7", "body_6", 2.6), ("tail_tip", "body_7", 2.0)]
+INSET = 0.04  # px in from the joint's cross-section on every side
 
 
 def overlap(a, b):
@@ -57,7 +58,8 @@ def main():
                 box = overlap(mine, theirs)
                 if box is None:
                     continue
-                x0, x1, y0, y1 = box
+                # Inset a hair, so no face of the knuckle lies in the plane of a segment's face (z-fighting at rest).
+                x0, x1, y0, y1 = box[0] + INSET, box[1] - INSET, box[2] + INSET, box[3] - INSET
                 cubes.append({"origin": [r(x0), r(y0), r(pz - length / 2)], "size": [r(x1 - x0), r(y1 - y0), r(length)],
                               "uv": mine["uv"]})
             if cubes:
