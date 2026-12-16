@@ -524,6 +524,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | End Remastered | Not supported. It replaces the same stronghold and eye loop; the satellite frames take vanilla Eyes of Ender only |
 | The Sift (vanilla, 2027) | Reserved hierarchy slot at Overworld tier, a tuning material and a pink sky colour, all empty until the Sift exists on the target version. The mod never alters the Ancient City's central frame |
 | JADE | Shows the pickaxe requirement on portals and the Brewer's potion; no conflict |
+| Field Guide | Optional: a written entry for every End creature (lang `fieldguide.entity.endoverhaul.<id>.description`), with its End biomes, what it gives beyond its loot table, its variants (Grazer colours, Tear Frog colours, First roles) and alignment; the Amethyst Spyglass scans. Data only |
 | Quark | Paranoia complements the Wastes, do not duplicate; check Ender Watcher's niche before finalising Enderman changes; End Blossom present by default; Quark frogs are the Froglight source |
 | Quark Oddities | Totem of Holding: no conflict now that the Tether is a normal item. Matrix Enchanting: altars and Void Enchantments go one above its ceiling |
 | Aileron | Chain Post range tuned against its flight ceiling, not vanilla's |
