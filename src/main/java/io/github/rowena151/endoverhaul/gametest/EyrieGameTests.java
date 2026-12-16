@@ -41,7 +41,11 @@ public final class EyrieGameTests {
      */
     @GameTest(template = "empty5")
     public static void theSpireBlueprintHoldsItsParts(GameTestHelper h) {
-        Map<Long, BlockState> print = SpireBlueprint.get(EndOverhaulConfig.spireDebris());
+        for (int v = 0; v < SpireBlueprint.VARIANTS; v++) spireHoldsItsParts(h, SpireBlueprint.get(EndOverhaulConfig.spireDebris(), v), v);
+        h.succeed();
+    }
+
+    private static void spireHoldsItsParts(GameTestHelper h, Map<Long, BlockState> print, int variant) {
         BlockPos lower = SpireBlueprint.LOWER_PAD, upper = SpireBlueprint.UPPER_PAD;
         h.assertTrue(at(print, lower) != null && at(print, lower).is(ModLift.LIFT_PAD.get()), "no lift pad in the lower tower: " + at(print, lower));
         h.assertTrue(at(print, upper) != null && at(print, upper).is(ModLift.LIFT_PAD.get()), "no lift pad in the upper tower: " + at(print, upper));
@@ -66,14 +70,13 @@ public final class EyrieGameTests {
             // T22c: no shulker boxes to carry off before the fight.
             h.assertFalse(e.getValue().is(net.minecraft.tags.BlockTags.SHULKER_BOXES), "a shulker box in the Spire");
         }
-        h.assertTrue(top >= 40 && top <= 50, "the Spire is " + top + " high, not about 45");
+        h.assertTrue(top >= 40 && top <= 50, "variant " + variant + ": the Spire is " + top + " high, not about 45");
         for (int x = SpireBlueprint.PORTAL_DX - 1; x <= SpireBlueprint.PORTAL_DX + 3; x++)
             for (int z = SpireBlueprint.PORTAL_DZ - 1; z <= SpireBlueprint.PORTAL_DZ + 3; z++)
                 for (int y = 0; y <= 3; y++) {
                     BlockState s = at(print, new BlockPos(x, y, z));
                     h.assertTrue(s == null || s.isAir(), "the portal's footprint holds " + s + " at " + x + "," + y + "," + z);
                 }
-        h.succeed();
     }
 
     /** Scale piles stack to three layers by placing more on them, and need ground under them. */

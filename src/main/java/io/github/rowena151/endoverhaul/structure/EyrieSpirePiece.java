@@ -72,7 +72,7 @@ public class EyrieSpirePiece extends BuildPiece {
                 if (!tower && !court(x, z) && !(Math.abs(x) <= 1 && z < -4)) continue;
                 fill(x, 0, z, x, tower ? 16 : 9, z, air);
             }
-        Map<Long, BlockState> print = SpireBlueprint.get(EndOverhaulConfig.spireDebris());
+        Map<Long, BlockState> print = SpireBlueprint.get(EndOverhaulConfig.spireDebris(), SpireBlueprint.variant(seed, origin.getX(), origin.getZ()));
         BlockPos.MutableBlockPos rel = new BlockPos.MutableBlockPos();
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             rel.set(BlockPos.getX(e.getKey()), BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
