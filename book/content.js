@@ -1010,5 +1010,10 @@ ${tb(['Question','Decision'],[
 
 const chapters = [
 ['contents','Contents'],['state','Where it stands'],['philosophy','Design philosophy'],['first-session','A first session'],['scale','Scale and geometry'],['strongholds','Stronghold clusters and entry'],['travel','Getting around'],['domains','Dragon domains'],['dragon','The dragon'],['portals','Rift Gates and the sky'],['first','The First and the Lattice'],['void','The void, death and respawn'],['potions','Potions'],['cities','End Cities, loot, storage'],['structures','Structures'],['biomes','Biomes'],['ecology','Ecology'],['ecosystem','The living End'],['wastes','The Wastes and the XP economy'],['caves','Under the islands'],['vaults','Vaults and keys'],['gear','End gear'],['maybes','The maybes, reworked'],['bestiary','Bestiary'],['models','Creature models'],['lore','Lore and the Sift'],['sound','Sound and music'],['naming','Naming and compatibility'],['build','How it was built'],['open','Cut and resolved']];
-window.BOOK = {pages, chapters};
+// Extension files in more/ add pages with BOOK.add(chapter, pages) (after that chapter's last page, in load order)
+// and new chapters with BOOK.addChapter(afterKey, key, title). CK is the page kit.
+window.CK = {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, legend, tip, steps};
+window.BOOK = {pages, chapters,
+  add(ch, ps){ let i = -1; pages.forEach((p,k) => { if (p.ch === ch) i = k; }); if (i < 0) i = pages.length - 1; pages.splice(i + 1, 0, ...ps.map(p => Object.assign({ch}, p))); },
+  addChapter(after, key, title){ const i = chapters.findIndex(c => c[0] === after); chapters.splice(i + 1, 0, [key, title]); }};
 }
