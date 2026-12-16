@@ -55,7 +55,9 @@ public final class GoldenChorus {
         return !s.isEmpty() && s.has(ModOvercharge.OVERCHARGED.get());
     }
 
+    /** A drinkable, splash or lingering potion with effects (not a tipped arrow, which carries potion contents too). */
     private static boolean potion(ItemStack s) {
+        if (!(s.getItem() instanceof net.minecraft.world.item.PotionItem)) return false;
         PotionContents pc = s.get(DataComponents.POTION_CONTENTS);
         return pc != null && pc.hasEffects();
     }
