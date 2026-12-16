@@ -1,4 +1,5 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
     "s": "endoverhaul:block/pith_joint",
     "t": "endoverhaul:block/pith_joint_top",

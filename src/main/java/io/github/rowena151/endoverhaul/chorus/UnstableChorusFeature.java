@@ -48,7 +48,7 @@ public class UnstableChorusFeature extends Feature<NoneFeatureConfiguration> {
         boolean any = false;
         for (int i = 0; i < n; i++) {
             int x = x0 + 4 + r.nextInt(8), z = z0 + 4 + r.nextInt(8);
-            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
+            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(level.getSeed(), x, z)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos at = new BlockPos(x, y, z);

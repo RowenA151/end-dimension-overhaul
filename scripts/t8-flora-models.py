@@ -287,7 +287,8 @@ def rift_gate():
                 textures["sg"] = "endoverhaul:block/rift_gate_core_side_glow"
                 textures["tg"] = "endoverhaul:block/rift_gate_core_top_glow"
             name = "rift_gate_%d%s" % (stage, "_chained" if chained else "")
-            write_json(os.path.join(MODELS, name + ".json"), model(els, textures))
+            # block/block's display transforms: its item (parented here) is a block's size in hand and on the ground.
+            write_json(os.path.join(MODELS, name + ".json"), {"parent": "minecraft:block/block", **model(els, textures)})
 
 
 if __name__ == "__main__":

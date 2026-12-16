@@ -31,18 +31,28 @@ public final class EyrieGen {
 
     /** The Spire's footprint (its rock, tower and forecourt) round End block (x, z), kept clear of trees too. */
     public static boolean inSpire(long seed, double x, double z) {
+        return inSpire(seed, x, z, 0);
+    }
+
+    /** {@link #inSpire(long, double, double)} with the footprint grown by {@code margin} blocks on every side. */
+    public static boolean inSpire(long seed, double x, double z, int margin) {
         if (!EndOverhaulConfig.spire()) return false;
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Cluster c = cluster(l, x, z);
         int[] s = EyrieLayout.spire(c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.spireOffset());
         double dx = x - s[0], dz = z - s[1];
-        return Math.abs(dx) <= 14 && dz >= -24 && dz <= 18;
+        return Math.abs(dx) <= 14 + margin && dz >= -24 - margin && dz <= 18 + margin;
     }
 
     /** Neither in the nest nor under the Spire: where trees, chorus and grove flora may grow. */
     public static boolean clear(long seed, double x, double z) {
         return !inNest(seed, x, z) && !inSpire(seed, x, z);
+    }
+
+    /** Where wild chorus may root: clear, and also outside the Spire's chorus margin (a plant sprawls round its root). */
+    public static boolean clearForChorus(long seed, double x, double z) {
+        return !inNest(seed, x, z) && !inSpire(seed, x, z, EndOverhaulConfig.spireChorusMargin());
     }
 
     /** The Enhanced Grove's density factor at End block (x, z): enhancedGroveFactor on the Eyrie's island, else 1. */

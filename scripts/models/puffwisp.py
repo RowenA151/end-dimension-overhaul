@@ -36,6 +36,10 @@ tip = Material((232, 190, 255, 220), var=6, edge=0, glow=(220, 170, 255, 255))
 
 root = m.bone('root', pivot=(0, 12, 0))
 body = m.bone('body', root, pivot=(0, 12, 0))
+# The heart before the sac: drawn first, it shows through the translucent membrane (drawn after, the sac's depth hid it).
+hb = m.bone('heart', body, pivot=(0, 13, 0))
+hb.box((0, 13, 0), (3, 3, 3), heart)
+hb.box((0, 13, 0), (4.4, 4.4, 4.4), heart_halo)
 s = m.bone('sac', body, pivot=(0, 13, 0))
 # Three crossed slabs make the round sac.
 s.box((0, 13.5, 0), (12, 8, 12), sac)
@@ -44,9 +48,6 @@ s.box((0, 13.5, 0), (7, 13, 7), sac)
 c = m.bone('cap', s, pivot=(0, 19.5, 0))
 c.box((0, 19.6, 0), (5, 1.2, 5), cap)
 c.box((0, 20.4, 0), (2, 1, 2), cap)
-hb = m.bone('heart', body, pivot=(0, 13, 0))
-hb.box((0, 13, 0), (3, 3, 3), heart)
-hb.box((0, 13, 0), (4.4, 4.4, 4.4), heart_halo)
 # A frill round its underside, where the tendrils hang.
 fr = m.bone('frill', body, pivot=(0, 8.5, 0))
 fr.box((0, 8.4, 0), (9, 1, 9), cap)
