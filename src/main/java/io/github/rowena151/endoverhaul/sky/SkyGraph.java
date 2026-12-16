@@ -30,7 +30,30 @@ public final class SkyGraph {
         NONE, DOMAIN, OVERWORLD, ORPHAN
     }
 
-    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker) {}
+    /**
+     * One light. {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side), a
+     * Lattice Gate has its place. Names (SkyNames, SkyLore) and visits hang on it.
+     */
+    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id) {
+        /** A node whose id is its place and kind (tests, and lights with nothing better). */
+        public Node(double x, double z, Kind kind, Tint tint, boolean flicker) {
+            this(x, z, kind, tint, flicker, placeId(x, z, kind));
+        }
+    }
+
+    /** A node and where it really is (its dimension and block x, z there): the server's, for who has been near it. */
+    public record Placed(Node node, String dimension, double x, double z) {}
+
+    /** The id of a light known only by its place (End x, z) and kind. */
+    public static long placeId(double x, double z, Kind kind) {
+        long h = Double.doubleToLongBits(Math.floor(x)) * 0x9E3779B97F4A7C15L + Double.doubleToLongBits(Math.floor(z));
+        return SkyNames.mix(h + kind.ordinal());
+    }
+
+    /** The id of side {@code side} of the pair with UUID {@code pair}. */
+    public static long halfId(java.util.UUID pair, int side) {
+        return SkyNames.mix(pair.getMostSignificantBits() * 31 + pair.getLeastSignificantBits() + side * 0x632BE59BD9B4E019L);
+    }
 
     /** Whether End (x, z) lies inside an active domain. */
     @FunctionalInterface
@@ -56,7 +79,12 @@ public final class SkyGraph {
      * yet; it still stands where generation put it, so it shows there until it is first moved.
      */
     public static List<Node> build(RiftNetwork network, DimensionScale scale, Domains domains, LatticeSpots spots, int max) {
-        List<Node> lattice = new ArrayList<>(), own = new ArrayList<>();
+        return buildPlaced(network, scale, domains, spots, max).stream().map(Placed::node).toList();
+    }
+
+    /** As {@link #build}, with where each light really is. */
+    public static List<Placed> buildPlaced(RiftNetwork network, DimensionScale scale, Domains domains, LatticeSpots spots, int max) {
+        List<Placed> lattice = new ArrayList<>(), own = new ArrayList<>();
         for (RiftNetwork.Pair p : network.pairs()) {
             if (p.chained()) continue;
             for (int side = 0; side < 2; side++) {
@@ -70,13 +98,14 @@ public final class SkyGraph {
                         : DimensionScale.OVERWORLD.equals(at.dimension()) ? Tint.OVERWORLD
                         : DimensionScale.END.equals(at.dimension()) && domains.active(end[0], end[1]) ? Tint.DOMAIN : Tint.NONE;
                 Kind kind = SIFT_DIMENSION.equals(p.tuning()) ? Kind.SIFT : p.lattice() != null && side == 1 ? Kind.EYRIE : Kind.SATELLITE;
-                (p.lattice() != null ? lattice : own).add(new Node(end[0], end[1], kind, tint, loose));
+                (p.lattice() != null ? lattice : own).add(new Placed(new Node(end[0], end[1], kind, tint, loose, halfId(p.id(), side)),
+                        at.dimension(), at.x() + 0.5, at.z() + 0.5));
             }
         }
         // Over the cap, the world's own links keep their place before players' pairs.
-        List<Node> out = new ArrayList<>(Math.min(max, lattice.size() + own.size()));
-        for (Node n : lattice) if (out.size() < max) out.add(n);
-        for (Node n : own) if (out.size() < max) out.add(n);
+        List<Placed> out = new ArrayList<>(Math.min(max, lattice.size() + own.size()));
+        for (Placed n : lattice) if (out.size() < max) out.add(n);
+        for (Placed n : own) if (out.size() < max) out.add(n);
         return out;
     }
 
