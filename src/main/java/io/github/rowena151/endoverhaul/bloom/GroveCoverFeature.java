@@ -101,15 +101,26 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** How far End block (x, z) lies inside a Chorus Grove, in End blocks (negative outside). */
-    private static double inside(ClusterLattice l, int x, int z) {
+    public static double inside(ClusterLattice l, int x, int z) {
         int e = l.settings().endScale();
         return (-EndZones.pastEdge(l, x / (double) e, z / (double) e) - EndOverhaulConfig.biomeMargin()) * e;
     }
 
-    /** Lays the Grove's soil bands over the chunk at (x0, z0); returns how many blocks changed. */
+    /**
+     * Lays the Grove's soil bands over the chunk at (x0, z0), and over the 8-block rim of each neighbour already
+     * decorated (land a later neighbour's features spilled into it, which its own pass could not see); returns how many
+     * blocks changed. Every column gets the same band by the same rule whichever chunk lays it, so a second pass is a
+     * no-op.
+     */
     static int soil(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
-        // The Grove's depth at the corners, bilinear between: smooth enough at chunk size, and 4 lattice lookups, not 256.
-        double a = inside(l, x0, z0), b = inside(l, x0 + 16, z0), c = inside(l, x0, z0 + 16), d = inside(l, x0 + 16, z0 + 16);
+        int cx = x0 >> 4, cz = z0 >> 4;
+        boolean[] done = new boolean[9];
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                done[(dx + 1) + (dz + 1) * 3] = dx == 0 && dz == 0 || decorated(level, cx + dx, cz + dz);
+        // The Grove's depth at the corners of the 32x32 reach, bilinear between: smooth enough, and 4 lattice lookups.
+        int rx0 = x0 - 8, rz0 = z0 - 8;
+        double a = inside(l, rx0, rz0), b = inside(l, rx0 + 32, rz0), c = inside(l, rx0, rz0 + 32), d = inside(l, rx0 + 32, rz0 + 32);
         if (a <= 0 && b <= 0 && c <= 0 && d <= 0) return 0;
         long seed = level.getSeed();
         double ramp = EndOverhaulConfig.groveSoilRamp(), amount = EndOverhaulConfig.groveSoilNoise();
@@ -117,9 +128,10 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         BlockState loam = ModGround.CHORUS_LOAM.get().defaultBlockState();
         int changed = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int lx = 0; lx < 16; lx++)
-            for (int lz = 0; lz < 16; lz++) {
-                double fx = lx / 16.0, fz = lz / 16.0;
+        for (int lx = -8; lx < 24; lx++)
+            for (int lz = -8; lz < 24; lz++) {
+                if (!done[((lx >> 4) + 1) + ((lz >> 4) + 1) * 3]) continue; // a neighbour still to come lays its own
+                double fx = (lx + 8) / 32.0, fz = (lz + 8) / 32.0;
                 double in = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
                 int x = x0 + lx, z = z0 + lz;
                 GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.noise(seed, x, z, scale), amount);
@@ -127,8 +139,9 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 BlockState s = level.getBlockState(m.set(x, y, z));
-                // Through vanilla chorus to the ground it stands on (chorus roots in every Grove soil).
-                while ((s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)) && y > level.getMinBuildHeight() + 1)
+                // Through vanilla chorus (and the air under its branches), chorus litter, sprouts and moss carpet to the
+                // ground they lie on (chorus roots in every Grove soil; the rest are a thin layer over it).
+                for (int floor = Math.max(level.getMinBuildHeight() + 1, y - 64); (overGround(s) || s.isAir()) && y > floor; )
                     s = level.getBlockState(m.set(x, --y, z));
                 if (!s.is(Blocks.END_STONE)) continue;
                 BlockState top = switch (band) {
@@ -146,5 +159,16 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         return changed;
+    }
+
+    /** A thin layer or a plant lying on the Grove's ground: the soil goes on under it. */
+    private static boolean overGround(BlockState s) {
+        return s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER) || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.ChorusLitterBlock
+                || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock || s.is(ModGround.BREATH_MOSS_CARPET.get());
+    }
+
+    private static boolean decorated(WorldGenLevel level, int cx, int cz) {
+        if (!level.hasChunk(cx, cz)) return false;
+        return level.getChunk(cx, cz).getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES);
     }
 }

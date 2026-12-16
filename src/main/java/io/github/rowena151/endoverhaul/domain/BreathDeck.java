@@ -74,7 +74,7 @@ public final class BreathDeck {
         // capped near the centre so the turn never speeds up past what it is at the swirl core.
         double angle = (index + 0.5 + 0.8 * (unit(shape, 3) - 0.5)) / count * Math.PI * 2 + twist(r, radius, p);
         double weight = smooth((radius - r) / Math.max(1, p.rimFade())) * smooth((r - eye) / Math.max(1, p.eyeFade()))
-                * clamp((0.25 + 0.75 * clamp(strength) - unit(id, 4) * 0.92) / 0.08);
+                * clamp((0.04 + 0.96 * clamp(strength) - unit(id, 4) * 0.92) / 0.08); // calm air: a sparse sky of scattered cells
         return new Cell(Math.cos(angle) * r, Math.sin(angle) * r, life, weight, shape);
     }
 
@@ -211,33 +211,71 @@ public final class BreathDeck {
     }
 
     /**
-     * One soft puff of a cell (drawn as a round, soft-edged sprite): its centre (x, z from the cell's centre, {@code y}
-     * from the deck's height), its radius, whether it is part of the body (else a thin fringe puff) and a 0..1 shade
-     * that varies puff to puff.
+     * One soft puff of a cell (drawn as a soft-edged sprite): its centre (x, z from the cell's centre, {@code y} from the
+     * deck's height), its radius, whether it is part of the body (else a thin fringe puff), a 0..1 shade that varies
+     * puff to puff, how much wider than tall it is ({@code stretch}: flat base puffs, round lumps, tall tower puffs, long
+     * thin wisps) and whether it stands above the cell's top sheet ({@code upper}: lumps and towers poking through).
      */
-    public record Puff(double x, double y, double z, double r, boolean core, float shade) {}
+    public record Puff(double x, double y, double z, double r, boolean core, float shade, double stretch, boolean upper) {}
+
+    /** Height of a cell's top sheet over the deck's height (blocks, at full size): the base and the lumps' tops merge into it. */
+    public static final double SHEET_Y = 10.0;
 
     /**
-     * The puffs of a cell, in layers: a wide flat base of overlapping puffs, rounded lumps heaped on it, a rising
-     * tower of stacked puffs over the thickest part in a strong storm, and small thin puffs round the fringe. Sizes
-     * vary; {@code grow} (0..1) is how far the cell has gathered (a young cell is small and flat).
+     * The flat top of a cell's base, seen from above as one cloud deck (cells overlap at their sheets' edges) and from
+     * below as its dark ceiling: centre (x, z from the cell's centre), {@code y} from the deck's height, half-width, a
+     * turn (radians) and how much is there (0..1: thin in calm air, a dense sheet in a storm).
+     */
+    public record Sheet(double x, double y, double z, double half, double turn, double density) {}
+
+    /** The top sheets of a cell: one broad sheet and, in a stronger storm, a second offset one so the deck's edge is ragged. */
+    public static List<Sheet> sheets(long seed, double grow, double strength) {
+        double g = clamp(grow), st = clamp(strength), size = (0.5 + 0.5 * g) * (0.65 + 0.35 * st);
+        List<Sheet> out = new ArrayList<>(2);
+        double d = (0.2 + 0.8 * st) * g;
+        out.add(new Sheet((unit(seed, 60) - 0.5) * 10 * size, SHEET_Y * size, (unit(seed, 61) - 0.5) * 10 * size, (30 + 12 * unit(seed, 62)) * size,
+                unit(seed, 63) * Math.PI * 2, d));
+        if (st > 0.5) {
+            double a = unit(seed, 64) * Math.PI * 2;
+            out.add(new Sheet(Math.cos(a) * 18 * size, SHEET_Y * size + 1, Math.sin(a) * 18 * size, (18 + 10 * unit(seed, 65)) * size,
+                    unit(seed, 66) * Math.PI * 2, d * clamp((st - 0.5) / 0.3)));
+        }
+        return out;
+    }
+
+    /**
+     * The puffs of a cell, in layers: a wide flat base of overlapping, flattened puffs (its tops merge into the cell's
+     * sheet), rounded lumps heaped on it, a rising tower of stacked puffs over the thickest part in a strong storm, and
+     * small thin wisps round the fringe. Sizes and shapes vary; {@code grow} (0..1) is how far the cell has gathered (a
+     * young cell is small and flat); calm air thins the base.
      */
     public static List<Puff> puffs(long seed, double grow, double strength) {
+        return puffs(seed, grow, strength, 0.4);
+    }
+
+    /**
+     * As {@link #puffs(long, double, double)}, with {@code towerShare} the share of cells that raise a tower in a full
+     * storm (the rest stay a flat-topped deck, so the towers stand out of it).
+     */
+    public static List<Puff> puffs(long seed, double grow, double strength, double towerShare) {
         List<Puff> out = new ArrayList<>(28);
-        double g = clamp(grow), st = clamp(strength), size = 0.5 + 0.5 * g;
+        // Calm air's cells are smaller as well as fewer.
+        double g = clamp(grow), st = clamp(strength), size = (0.5 + 0.5 * g) * (0.65 + 0.35 * st);
         int k = 0;
-        int base = 8 + (int) (unit(seed, 30) * 5);
+        int base = (int) Math.round((8 + (int) (unit(seed, 30) * 5)) * (0.6 + 0.4 * st));
         for (int j = 0; j < base; j++, k += 6) {
             double a = unit(seed, 40 + k) * Math.PI * 2, d = Math.sqrt(unit(seed, 41 + k)) * 24 * size;
-            out.add(new Puff(Math.cos(a) * d, unit(seed, 42 + k) * 3, Math.sin(a) * d, (9 + 7 * unit(seed, 43 + k)) * size, true, (float) unit(seed, 44 + k)));
+            out.add(new Puff(Math.cos(a) * d, unit(seed, 42 + k) * 3, Math.sin(a) * d, (9 + 7 * unit(seed, 43 + k)) * size, true, (float) unit(seed, 44 + k),
+                    1.3 + 0.8 * unit(seed, 45 + k), false));
         }
         int lumps = (int) Math.round((4 + (int) (unit(seed, 31) * 4)) * (0.35 + 0.65 * st));
         for (int j = 0; j < lumps; j++, k += 6) {
             double a = unit(seed, 40 + k) * Math.PI * 2, d = Math.sqrt(unit(seed, 41 + k)) * 16 * size;
-            out.add(new Puff(Math.cos(a) * d, (5 + 5 * unit(seed, 42 + k)) * size * (0.5 + 0.5 * st), Math.sin(a) * d,
-                    (7 + 6 * unit(seed, 43 + k)) * size, true, (float) unit(seed, 44 + k)));
+            double y = (5 + 5 * unit(seed, 42 + k)) * size * (0.5 + 0.5 * st);
+            out.add(new Puff(Math.cos(a) * d, y, Math.sin(a) * d, (7 + 6 * unit(seed, 43 + k)) * size, true, (float) unit(seed, 44 + k),
+                    1.0 + 0.4 * unit(seed, 45 + k), y > SHEET_Y * size));
         }
-        if (st * g > 0.4) {
+        if (st * g > 0.4 && unit(seed, 36) < towerShare * st) {
             // A rising head: broad overlapping puffs, a few side by side on each floor, narrowing a little upward.
             int floors = 1 + (int) (unit(seed, 32) * 2.99 * st);
             double tx = (unit(seed, 33) - 0.5) * 16 * size, tz = (unit(seed, 34) - 0.5) * 16 * size, y = 9 * size;
@@ -246,7 +284,7 @@ public final class BreathDeck {
                 for (int q = 0; q < 3 - Math.min(j, 1); q++, k += 6) {
                     double a = unit(seed, 40 + k) * Math.PI * 2, d = r * 0.55 * unit(seed, 41 + k);
                     out.add(new Puff(tx + Math.cos(a) * d, y + (unit(seed, 42 + k) - 0.5) * r * 0.3, tz + Math.sin(a) * d,
-                            r * (0.8 + 0.25 * unit(seed, 43 + k)), true, (float) unit(seed, 44 + k)));
+                            r * (0.8 + 0.25 * unit(seed, 43 + k)), true, (float) unit(seed, 44 + k), 0.8 + 0.3 * unit(seed, 45 + k), true));
                 }
                 y += r * 0.75;
             }
@@ -254,7 +292,8 @@ public final class BreathDeck {
         int fringe = 4 + (int) (unit(seed, 35) * 4);
         for (int j = 0; j < fringe; j++, k += 6) {
             double a = unit(seed, 40 + k) * Math.PI * 2, d = (28 + 14 * unit(seed, 41 + k)) * size;
-            out.add(new Puff(Math.cos(a) * d, (unit(seed, 42 + k) - 0.3) * 4, Math.sin(a) * d, (4 + 4 * unit(seed, 43 + k)) * size, false, (float) unit(seed, 44 + k)));
+            out.add(new Puff(Math.cos(a) * d, (unit(seed, 42 + k) - 0.3) * 4, Math.sin(a) * d, (4 + 4 * unit(seed, 43 + k)) * size, false, (float) unit(seed, 44 + k),
+                    1.6 + 1.2 * unit(seed, 45 + k), false));
         }
         return out;
     }

@@ -15,7 +15,7 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec STARTUP_SPEC;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -513,6 +513,10 @@ public final class EndOverhaulConfig {
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
         DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
         DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.97, 0.05, 1.0);
+        DECK_CALM_OPACITY = b.comment("Share of the storm's opacity left in calm air (new moon): calm cloud is thin and pale (client).").defineInRange("deckCalmOpacity", 0.35, 0.0, 1.0);
+        DECK_SHEET = b.comment("Opacity of each storm cell's flat top sheet, which merges the cells into one cloud deck seen from above (0: none; client).").defineInRange("deckSheetOpacity", 0.95, 0.0, 1.0);
+        DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
+        DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
         DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 12000, 100, 100000);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
@@ -1194,7 +1198,7 @@ public final class EndOverhaulConfig {
         BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
         BLOOM_XP_AMOUNT = b.comment("XP in each orb an open bloom condenses; it drops under the bloom's soil when that space is open (a collector farm), else at the bloom.").defineInRange("xpAmount", 2, 1, 100);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
-        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.5, 0.0, 16.0);
+        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.0, 0.0, 16.0);
         GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 14, 0, 64);
         GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 7.0, 0.0, 64.0);
         BREATH_MOSS_LIGHT = b.comment("Light level of Breath Moss.").defineInRange("breathMossLight", 3, 0, 15);
@@ -1203,9 +1207,9 @@ public final class EndOverhaulConfig {
         VOID_SLATE = b.comment("Whether island cores and undersides are Void Slate (world gen).").define("voidSlate", true);
         SLATE_DEPTH = b.comment("Blocks of rock between open air above and the first Void Slate (world gen): the surface stays End Stone.").defineInRange("slateDepth", 10, 1, 128);
         SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
-        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which End Stone turns, through Crusted End Stone and Pebbled Loam, to Chorus Loam (world gen).").defineInRange("groveSoilRamp", 400.0, 1.0, 100000.0);
-        SOIL_NOISE = b.comment("How patchy the Grove's soil bands are: noise added to the ramp's 0..1 (world gen).").defineInRange("groveSoilNoise", 0.35, 0.0, 2.0);
-        SOIL_NOISE_SCALE = b.comment("Size in blocks of the Grove's soil patches.").defineInRange("groveSoilNoiseScale", 24, 2, 512);
+        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which End Stone turns, through Crusted End Stone and Pebbled Loam, to Chorus Loam (world gen).").defineInRange("groveSoilRamp", 1200.0, 1.0, 100000.0);
+        SOIL_NOISE = b.comment("How patchy the Grove's soil bands are: noise added to the ramp's 0..1 (world gen).").defineInRange("groveSoilNoise", 0.1, 0.0, 2.0);
+        SOIL_NOISE_SCALE = b.comment("Size in blocks of the Grove's soil patches.").defineInRange("groveSoilNoiseScale", 32, 2, 512);
         LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
         SCORCH_RADIUS = b.comment("Blocks from the dragon's perch within which the ground lies in rings of Scorched End Stone (world gen).").defineInRange("scorchedRadius", 30, 0, 128);
         SCORCH_PERIOD = b.comment("Blocks from one scorched ring to the next.").defineInRange("scorchedRingPeriod", 7, 2, 64);
@@ -1573,6 +1577,10 @@ public final class EndOverhaulConfig {
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
     public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 12000); }
+    public static double deckCalmOpacity() { return safeD(DECK_CALM_OPACITY, 0.35); }
+    public static double deckSheetOpacity() { return safeD(DECK_SHEET, 0.95); }
+    public static double deckChurn() { return safeD(DECK_CHURN, 0.12); }
+    public static double deckTowerShare() { return safeD(DECK_TOWERS, 0.4); }
     public static double stormFogEaseSeconds() { return safeD(STORM_FOG_EASE, 1.5); }
     public static double groveHazeEaseSeconds() { return safeD(GROVE_EASE, 2.5); }
     public static double groveHazeSpread() { return safeD(GROVE_SPREAD, 8.0); }
@@ -2373,16 +2381,16 @@ public final class EndOverhaulConfig {
     public static double driftvineRipenChance() { return safeD(DRIFTVINE_RIPEN, 0.05); }
     public static double driftvineGenBerries() { return safeD(DRIFTVINE_GEN_BERRIES, 0.3); }
     public static double groveLushnessEdge() { return safeD(GROVE_LUSH_EDGE, 0.35); }
-    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 2.5); }
+    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 2.0); }
     public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 14); }
     public static double groveSprouts() { return safeD(GROVE_SPROUTS, 7.0); }
     public static int breathMossLight() { return safe(BREATH_MOSS_LIGHT, 3); }
     public static boolean voidSlate() { return safeB(VOID_SLATE, true); }
     public static int slateDepth() { return safe(SLATE_DEPTH, 10); }
     public static int slateJitter() { return safe(SLATE_JITTER, 3); }
-    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 400.0); }
-    public static double groveSoilNoise() { return safeD(SOIL_NOISE, 0.35); }
-    public static int groveSoilNoiseScale() { return safe(SOIL_NOISE_SCALE, 24); }
+    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 1200.0); }
+    public static double groveSoilNoise() { return safeD(SOIL_NOISE, 0.1); }
+    public static int groveSoilNoiseScale() { return safe(SOIL_NOISE_SCALE, 32); }
     public static int loamDepth() { return safe(LOAM_DEPTH, 2); }
     public static int scorchedRadius() { return safe(SCORCH_RADIUS, 30); }
     public static int scorchedRingPeriod() { return safe(SCORCH_PERIOD, 7); }

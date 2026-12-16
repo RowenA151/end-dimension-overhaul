@@ -66,5 +66,6 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | T21 | Smoke workflow on main after waves 1-2 and again at the end; fix what fails. | done #167 |
 | T22a | Coverage sweep of the whole mod: lang, tooltips, info pages, creative tab, models, loot tables, tool tags, spawn eggs, Jade lines, config comments, advancements for the new content; coverage game tests and a lang unit test; docs/ synced and FULL-PLAN.md regenerated. | done #168 |
 | T22 | Sweep: info pages, Jade lines, JEI/EMI, sounds, lang, recipes and loot for everything new; review sweep of existing systems; final zip to `/mnt/project-files/end-mod-builds/`. | todo |
-| T22b | Visual pass: look at tonight's visuals in game (client tour `vp`), fix what looks wrong. | pr #170 |
+| T22b | Visual pass: look at tonight's visuals in game (client tour `vp`), fix what looks wrong. | done #170 |
 | T22c | Systems check (main player loops end to end in game tests) and leftovers from the overnight reports. | done #169 |
+| T22d | Polish what T22b left weak: Puffwisp silhouette, Chorus Hive textures, curled Wyrm pose, storm deck and calm/storm contrast, Breath Moss tone, Void Slate value, the Grove's soil gradient in real terrain. | pr #171 |

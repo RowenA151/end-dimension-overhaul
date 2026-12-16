@@ -72,6 +72,44 @@ final class VisualPassTour {
         sink.add("vp-ground-stairs-2", List.of(tp(bx + 32.5, by + 2.2, bz - 9.5, 0, 12)), 30, null);
         sink.add("vp-ground-gradient", List.of(tp(bx + 22.5, by + 5, bz + 2.5, 0, 50)), 40, null);
 
+        // --- A real Grove's edge (T22d): on the spawn domain, where the land crosses the soil bands. A spot on a ray in from
+        // the Grove's edge where the island field has land for 60 blocks either side of a band's border, seen from above
+        // on the outside, looking inward: End Stone to Crusted, Crusted to Pebbled, Pebbled to Loam.
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+        var spawn = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        double ramp = EndOverhaulConfig.groveSoilRamp(), edgeR = (spawn.domainRadius() - EndOverhaulConfig.biomeMargin()) * (double) e;
+        double[] borders = {io.github.rowena151.endoverhaul.ground.GroundMath.CRUST_FROM, io.github.rowena151.endoverhaul.ground.GroundMath.PEBBLES_FROM,
+                io.github.rowena151.endoverhaul.ground.GroundMath.LOAM_FROM};
+        String[] borderNames = {"crust", "pebbled", "loam"};
+        for (int bi = 0; bi < borders.length; bi++) {
+            int[] at = null;
+            // Land (the island field's height over 20) for 48 blocks either side of the border, else 24 over 0.
+            for (int[] want : new int[][] {{48, 20}, {24, 0}})
+                for (int a = 0; a < 180 && at == null; a++) {
+                    double ang = a * Math.PI * 2 / 180 + 0.05;
+                    double ux = Math.cos(ang), uz = Math.sin(ang);
+                    for (double rr = edgeR; rr > edgeR - ramp * 1.2 && at == null; rr -= 8) {
+                        int x = spawn.centerX() * e + (int) (ux * rr), z = spawn.centerZ() * e + (int) (uz * rr);
+                        double in = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x, z) / ramp;
+                        if (Math.abs(in - borders[bi]) > 0.01) continue;
+                        boolean land = true;
+                        for (int d = -want[0]; d <= want[0] && land; d += 8)
+                            land = io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x + (int) (ux * d), z + (int) (uz * d)) > want[1];
+                        if (land) at = new int[] {x, z, (int) Math.round(Math.toDegrees(Math.atan2(ux, -uz)))};
+                    }
+                }
+            EndOverhaul.LOGGER.info("TOUR vp grove edge {}: {}", borderNames[bi], at == null ? "none" : at[0] + "," + at[1]);
+            if (at == null) continue;
+            // Back out along the ray 45 blocks and up 30, looking inward and down at the border.
+            // Minecraft faces (-sin yaw, cos yaw): the camera stands outward of the border, back along the ray.
+            double yaw = at[2], rad = Math.toRadians(yaw);
+            double cx2 = at[0] + Math.sin(rad) * 45, cz2 = at[1] - Math.cos(rad) * 45;
+            sink.add("vp-grove-edge-" + borderNames[bi] + "-go", List.of(setup, "time set noon", END + "tp @s " + cx2 + " 140 " + cz2), 160, null);
+            sink.add("vp-grove-edge-" + borderNames[bi], List.of("execute in minecraft:the_end positioned " + at[0] + " 0 " + at[1] + " positioned over motion_blocking run tp @s "
+                    + cx2 + " ~30 " + cz2 + " " + yaw + " 30"), 120, null);
+        }
+
         // --- Blocks: Breath Gel, a powered Lift Pad, Mote Light, Brewer's Cage with a Brewer, Scale Piles, the vaults,
         // a Pith Joint with chorus on it and Driftvine below, and the three litter palettes.
         int kz = bz + 22;
