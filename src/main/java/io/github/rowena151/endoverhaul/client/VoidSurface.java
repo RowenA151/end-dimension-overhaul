@@ -11,7 +11,6 @@ import io.github.rowena151.endoverhaul.pond.TearFrog;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -19,15 +18,13 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 
 /**
- * The bottom of the End (Rowen: "Take inspiration from the portal itself, it moves and cannot really be told what is on
- * the other side"): the surface of the void-tear sea is drawn as the End portal's drifting star field, washed toward
- * the End's dark violet and faded into the fog with distance. It lies just over the tears, so from above nothing under
- * the surface shows (not the sea floor, not its amethyst), while the tear spires and anything else that rises out of
- * the sea stand through it. One quad per loaded chunk; not over the deep Wastes (Void Kelp Forest, "near the far ends",
- * where the floor and its kelp still show), and never from inside the tears, which keep their own view.
+ * The surface of the void-tear sea: a faint field of stars lying on it, fixed in the world (they twinkle slowly but
+ * never slide with the camera), over a thin violet wash that lets the tears themselves show beneath and fades into the
+ * fog with distance. One wash quad per loaded chunk, stars only in the nearer ones; not over the deep Wastes (Void
+ * Kelp Forest, "near the far ends", where the floor and its kelp still show), and never from inside the tears.
+ * (It was the End portal's star field, drawn opaque: it slid heavily as the camera moved, Rowen 2026-12-16.)
  */
 public final class VoidSurface {
     private VoidSurface() {}
@@ -68,48 +65,38 @@ public final class VoidSurface {
             }
     }
 
+    private static final net.minecraft.resources.ResourceLocation STAR = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/void_star.png");
+    /** Star colours: the portal's pale teal, cyan, lilac and white. */
+    private static final float[][] STAR_COLOURS = {{0.55F, 0.95F, 0.90F}, {0.62F, 0.80F, 1.0F}, {0.82F, 0.70F, 1.0F}, {0.95F, 0.95F, 1.0F}};
+
     private static void render(RenderLevelStageEvent e) {
-        // After the solid terrain and before the translucent: the tears drawn later lie under it and are hidden by it.
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS || !EndOverhaulConfig.voidSurface()) return;
+        // After the translucent layer: the tears are drawn by then, and the wash and stars lie over them.
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !EndOverhaulConfig.voidSurface()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
         int range = mc.options.getEffectiveRenderDistance();
-        tiles(mc, Mth.floor(cam.x) >> 4, Mth.floor(cam.z) >> 4, range);
+        int ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
+        tiles(mc, ccx, ccz, range);
         if (TILES.isEmpty()) return;
 
         float y = (float) (Y - cam.y);
-        Matrix4fStack stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix();
-        stack.mul(e.getModelViewMatrix());
-        RenderSystem.applyModelViewMatrix();
+        // This stage runs with the camera's rotation already on the model-view matrix; positions are camera-relative.
         Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
-
-        // The portal's star field, opaque, writing depth.
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        for (int i = 0; i < TILES.size(); i++) {
-            long t = TILES.getLong(i);
-            float x0 = (float) ((ChunkPos.getX(t) << 4) - cam.x), z0 = (float) ((ChunkPos.getZ(t) << 4) - cam.z);
-            b.addVertex(pose, x0, y, z0);
-            b.addVertex(pose, x0, y, z0 + 16);
-            b.addVertex(pose, x0 + 16, y, z0 + 16);
-            b.addVertex(pose, x0 + 16, y, z0);
-        }
-        RenderType.endPortal().draw(b.buildOrThrow());
-
-        // Washed toward violet, and into the fog with distance (the portal's shader has no fog of its own).
-        float tint = (float) EndOverhaulConfig.voidSurfaceTint();
-        float[] fog = RenderSystem.getShaderFogColor();
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
+
+        // The wash: thin violet over the tears near by, into a dimmed fog colour with distance.
+        float tint = (float) EndOverhaulConfig.voidSurfaceTint();
+        float[] fog = RenderSystem.getShaderFogColor();
+        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < TILES.size(); i++) {
             long t = TILES.getLong(i);
             float x0 = (float) ((ChunkPos.getX(t) << 4) - cam.x), z0 = (float) ((ChunkPos.getZ(t) << 4) - cam.z);
@@ -119,11 +106,65 @@ public final class VoidSurface {
             wash(b, pose, x0 + 16, y, z0, tint, fog, fogStart, fogEnd);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());
+
+        // The stars: soft points, each at a place in the world seeded by its chunk, glowing additively; they face the
+        // camera (a flat point would vanish edge-on) but stay where they are.
+        int per = EndOverhaulConfig.voidStarsPerChunk(), starRange = Math.min(range, EndOverhaulConfig.voidStarRange());
+        if (per > 0) {
+            float size = (float) EndOverhaulConfig.voidStarSize(), bright = (float) EndOverhaulConfig.voidStarBrightness();
+            float twinkle = (float) EndOverhaulConfig.voidStarTwinkle(), speed = (float) EndOverhaulConfig.voidStarTwinkleSpeed();
+            double time = mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            var left = e.getCamera().getLeftVector();
+            var up = e.getCamera().getUpVector();
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderTexture(0, STAR);
+            b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int i = 0; i < TILES.size(); i++) {
+                long t = TILES.getLong(i);
+                int cx = ChunkPos.getX(t), cz = ChunkPos.getZ(t);
+                if ((cx - ccx) * (cx - ccx) + (cz - ccz) * (cz - ccz) > starRange * starRange) continue;
+                long h = t * 0x9E3779B97F4A7C15L + 0x5EED;
+                for (int k = 0; k < per; k++) {
+                    h = mix(h + k);
+                    float sx = (float) ((cx << 4) + unit(h, 1) * 16 - cam.x), sz = (float) ((cz << 4) + unit(h, 2) * 16 - cam.z);
+                    float d = (float) Math.sqrt(sx * sx + y * y + sz * sz);
+                    float fade = 1.0F - Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0.0F, 1.0F);
+                    // Most stars faint and small, a few bright and larger.
+                    float mag = (float) Math.pow(unit(h, 3), 3.0);
+                    float tw = 1.0F - twinkle * (0.5F + 0.5F * Mth.sin((float) (time * speed * (0.6 + unit(h, 4)) + unit(h, 5) * Math.PI * 2)));
+                    float a = bright * (0.25F + 0.75F * mag) * tw * fade;
+                    if (a < 0.02F) continue;
+                    float r = size * (0.35F + 0.65F * mag);
+                    float[] c = STAR_COLOURS[(int) (unit(h, 6) * STAR_COLOURS.length) % STAR_COLOURS.length];
+                    float lx = left.x() * r, ly = left.y() * r, lz = left.z() * r, ux = up.x() * r, uy = up.y() * r, uz = up.z() * r;
+                    float py = y + 0.02F + r * 0.5F;
+                    b.addVertex(pose, sx + lx - ux, py + ly - uy, sz + lz - uz).setUv(0, 1).setColor(c[0], c[1], c[2], a);
+                    b.addVertex(pose, sx - lx - ux, py - ly - uy, sz - lz - uz).setUv(1, 1).setColor(c[0], c[1], c[2], a);
+                    b.addVertex(pose, sx - lx + ux, py - ly + uy, sz - lz + uz).setUv(1, 0).setColor(c[0], c[1], c[2], a);
+                    b.addVertex(pose, sx + lx + ux, py + ly + uy, sz + lz + uz).setUv(0, 0).setColor(c[0], c[1], c[2], a);
+                }
+            }
+            var mesh = b.build();
+            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            RenderSystem.defaultBlendFunc();
+        }
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
-        stack.popMatrix();
-        RenderSystem.applyModelViewMatrix();
+    }
+
+    private static long mix(long h) {
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        h *= 0x94D049BB133111EBL;
+        return h ^ (h >>> 32);
+    }
+
+    private static double unit(long seed, int k) {
+        long h = mix(seed + k * 0x632BE59BD9B4E019L);
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {

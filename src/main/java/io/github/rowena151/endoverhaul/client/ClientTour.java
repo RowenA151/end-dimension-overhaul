@@ -84,6 +84,30 @@ public final class ClientTour {
 
     /** Dev: holds the cluster dragon in place (hovering, or perched if asked) and stands the viewer at an offset from
      *  it, facing it. Not NoAI: a NoAI dragon's client copy never takes position updates. */
+    private static int[] fogEdge;
+
+    /** From the perch west to where the island ends; stand 8 blocks inside it, or fly 28 out past it, looking out. */
+    private static void fogEdge(int[] perch, boolean out) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            var end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (fogEdge == null) {
+                int x = perch[0], z = perch[1], ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (int step = 0; step < 200; step++, x -= 4) {
+                    end.getChunk(x >> 4, z >> 4);
+                    int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (y < 10) break;
+                    ground = y;
+                }
+                fogEdge = new int[] {x, ground, z};
+            }
+            var p = server.getPlayerList().getPlayers().get(0);
+            double x = out ? fogEdge[0] - 28 : fogEdge[0] + 12;
+            double y = out ? fogEdge[1] + 3 : end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) x, fogEdge[2]) + 1.6;
+            p.teleportTo(end, x + 0.5, y, fogEdge[2] + 0.5, 90.0F, 5.0F);
+        });
+    }
+
     private static void dragonView(int[] perch, double dx, double dy, double dz, boolean perched) {
         var end = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
         var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
@@ -269,6 +293,11 @@ public final class ClientTour {
                 + " positioned over motion_blocking run tp @s ~ ~1.6 ~ -45 5"), 80));
         STOPS.add(new Stop("fog-above", List.of(end + "execute positioned " + (perch[0] - 60) + " 0 " + (perch[1] - 60)
                 + " positioned over motion_blocking run tp @s ~ ~40 ~ -45 5"), 60));
+        // T4: the fog's change between standing in the grove and flying out over the void. On the ground near an island's
+        // edge, then just out over the void (half a second later), then settled.
+        STOPS.add(new Stop("fog-edge-ground", List.of("gamemode spectator @s", "effect clear @s"), 120, () -> fogEdge(perch, false)));
+        STOPS.add(new Stop("fog-edge-out", List.of(), 10, () -> fogEdge(perch, true)));
+        STOPS.add(new Stop("fog-edge-out-settled", List.of(), 120));
         // Rowen: the breath layer over a domain was never seen. From the ground looking up, from above, and from outside.
         int dr = c.domainRadius() * e;
         STOPS.add(new Stop("breath-below", List.of("gamemode spectator @s", "effect clear @s", "time set 18000",

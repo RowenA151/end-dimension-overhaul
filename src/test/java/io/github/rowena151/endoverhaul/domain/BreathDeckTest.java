@@ -28,13 +28,16 @@ class BreathDeckTest {
                 var a = BreathDeck.cell(5, i, t, R, 1, P);
                 var b = BreathDeck.cell(5, i, t + 20, R, 1, P);
                 if (b.shape() != a.shape()) continue; // it reached the eye and was seeded again at the rim
+                if (b.distance() < 5) continue; // at the very centre (no eye now) the turn is nothing to measure
                 double in = a.distance() - b.distance();
                 assertTrue(in > 0, "cell " + i + " at " + t + " moved " + in + " blocks inward in a second");
                 // Sideways travel: what is left of the step once the inward part is taken out.
                 double step = Math.hypot(b.x() - a.x(), b.z() - a.z());
                 double side = Math.sqrt(Math.max(0, step * step - in * in));
                 assertTrue(side < in, "the spiral is slight: sideways " + side + " against inward " + in);
-                assertEquals(P.spiral(), side / in, 0.05, "sideways speed is a fixed share of inward speed");
+                // A fixed share of the inward speed out in the domain; less inside the swirl core, where the turn is capped.
+                double want = P.spiral() * Math.min(1, (a.distance() + b.distance()) / 2 / P.swirlCore());
+                assertEquals(want, side / in, 0.05, "sideways speed against inward speed at " + a.distance());
                 // The angle always turns the same way.
                 assertTrue(a.x() * b.z() - a.z() * b.x() > 0, "cell " + i + " turned the other way");
                 // The drift the renderer glides the mesh by agrees with where the cells really go.
@@ -155,5 +158,49 @@ class BreathDeckTest {
         assertEquals(1, BreathDeck.lifeAt(P.eye(), radius, P), 1e-12);
         assertEquals(0, BreathDeck.lifeAt(radius, radius, P), 1e-12);
         assertEquals(0.3, BreathDeck.lifeAt(BreathDeck.radiusAt(0.3, radius, P), radius, P), 1e-9);
+    }
+
+    /** Rowen: the clouds drifting to the Eyrie went far too fast near the centre. Turn and inward speed are capped there. */
+    @Test
+    void nearTheCentreACellNeverWhipsRound() {
+        double inward = (R - P.eye()) / P.cycle(); // blocks a tick for a cell of the mean cycle (curve 1: an even speed)
+        double maxTurn = P.spiral() * inward / P.swirlCore(); // radians a tick at most
+        int near = 0;
+        for (int i = 0; i < 400; i++)
+            for (double t : new double[] {100, 20000, 61000}) {
+                var a = BreathDeck.cell(13, i, t, R, 1, P);
+                var b = BreathDeck.cell(13, i, t + 20, R, 1, P);
+                if (b.shape() != a.shape() || a.distance() > 120) continue;
+                near++;
+                double turn = Math.abs(Math.atan2(a.x() * b.z() - a.z() * b.x(), a.x() * b.x() + a.z() * b.z())) / 20;
+                assertTrue(turn <= maxTurn * 1.3 + 1e-9, "cell " + i + " at " + a.distance() + " turns " + turn + " rad/tick, cap " + maxTurn);
+                assertTrue((a.distance() - b.distance()) / 20 <= inward * 1.3, "cell " + i + " rushes in near the centre");
+            }
+        assertTrue(near > 0, "no cell came near the centre");
+        assertEquals(0, P.eye(), "no clear eye: it read as a black hole from below");
+        assertTrue(P.cycle() >= 72000, "slow: a cell takes at least three days from the rim in");
+    }
+
+    /** Better Clouds-style bodies: many round puffs of varied sizes, a tower in a strong storm, thin puffs at the fringe. */
+    @Test
+    void aCellIsAHeapOfSoftPuffsOfManySizes() {
+        double calmTop = 0, stormTop = 0;
+        for (long s = 1; s <= 200; s++) {
+            var storm = BreathDeck.puffs(s, 1, 1.0);
+            assertTrue(storm.size() >= 12 && storm.size() <= 40, storm.size() + " puffs");
+            assertTrue(storm.stream().anyMatch(BreathDeck.Puff::core) && storm.stream().anyMatch(p -> !p.core()));
+            double lo = Double.MAX_VALUE, hi = 0;
+            for (var p : storm) {
+                assertTrue(p.r() >= 2 && p.r() <= 20, "radius " + p.r());
+                assertTrue(Math.hypot(p.x(), p.z()) < 50 && p.y() > -4, "in reach of its cell: " + p);
+                lo = Math.min(lo, p.r());
+                hi = Math.max(hi, p.r());
+                stormTop = Math.max(stormTop, p.y() + p.r());
+            }
+            assertTrue(hi > lo * 2, "varied sizes: " + lo + ".." + hi);
+            for (var p : BreathDeck.puffs(s, 1, 0.2)) calmTop = Math.max(calmTop, p.y() + p.r());
+            assertEquals(storm, BreathDeck.puffs(s, 1, 1.0), "the same seed, the same cloud");
+        }
+        assertTrue(stormTop > calmTop + 10, "storm cells tower: " + stormTop + " against calm " + calmTop);
     }
 }
