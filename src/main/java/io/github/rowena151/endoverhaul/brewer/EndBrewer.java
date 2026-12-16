@@ -54,7 +54,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_BABY = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
-    /** Dragon's Breath bottles fed toward growing into an Ingestor: it swells a little with each. */
+    /** Breath Gel fed toward growing into an Ingestor: it swells a little with each. */
     private static final EntityDataAccessor<Integer> DATA_SWELL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     /** A Decaying City's: it runs from players until calmed. Synced, so the client predicts a Chorus Fruit calming it. */
     private static final EntityDataAccessor<Boolean> DATA_FERAL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
@@ -195,7 +195,8 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     /** How big it is drawn: a Brewer swells with the breath it is fed. */
     public float renderScale() {
-        return 1.0F + 0.06F * entityData.get(DATA_SWELL);
+        // Swells to about 1.9x by the last feed, whatever ingestorGel is set to.
+        return 1.0F + 0.9F * entityData.get(DATA_SWELL) / Math.max(1, EndOverhaulConfig.ingestorGel());
     }
 
     public int breathFed() {
@@ -315,14 +316,14 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
             return InteractionResult.SUCCESS;
         }
         if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
-        if (held.is(Items.DRAGON_BREATH)) {
-            // Dragon's Breath, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
+        if (held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())) {
+            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ServerLevel sl = (ServerLevel) level();
             boolean breathy = Boolean.TRUE.equals(BREATHY_FOR_TESTS.get()) || sl.dimension() == Level.END && (io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ())
                     || io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(sl, position()));
             // The last bottle needs room for what it grows into, and no cage around it.
-            boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorBreath();
+            boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorGel();
             if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
                     || !sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position())))) breathy = false;
             if (!breathy) {
@@ -330,13 +331,11 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
                 return InteractionResult.CONSUME;
             }
             held.consume(1, player);
-            ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
-            if (!player.getInventory().add(bottle)) player.drop(bottle, false);
             entityData.set(DATA_SWELL, breathFed() + 1);
             playAction("feed");
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.6, getZ(), 12, 0.3, 0.3, 0.3, 0.01);
             sl.playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 1.0F, 0.7F);
-            if (breathFed() >= EndOverhaulConfig.ingestorBreath()) growUp(sl);
+            if (breathFed() >= EndOverhaulConfig.ingestorGel()) growUp(sl);
             return InteractionResult.SUCCESS;
         }
         if (held.is(ModBrewer.BREWER_RESIDUE.get())) {

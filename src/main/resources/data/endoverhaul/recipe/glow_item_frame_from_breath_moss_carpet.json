@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:item_frame"
+    },
+    {
+      "item": "endoverhaul:breath_moss_carpet"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:glow_item_frame"
+  }
+}

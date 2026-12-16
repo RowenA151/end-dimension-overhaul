@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "endoverhaul:domain_coral_fan"
+    },
+    {
+      "item": "endoverhaul:domain_coral_fan"
+    }
+  ],
+  "result": {
+    "count": 2,
+    "id": "minecraft:pink_dye"
+  },
+  "group": "pink_dye"
+}

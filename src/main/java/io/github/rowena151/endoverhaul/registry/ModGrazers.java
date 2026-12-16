@@ -38,10 +38,6 @@ public final class ModGrazers {
                 }
             });
 
-    /** What a popped orb drops: a skin of dragon's breath, bottled at a crafting grid. */
-    public static final DeferredItem<Item> BREATH_BULB = ITEMS.register("breath_bulb",
-            () -> new io.github.rowena151.endoverhaul.item.TooltipItem(new Item.Properties()));
-
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         ITEMS.register(bus);

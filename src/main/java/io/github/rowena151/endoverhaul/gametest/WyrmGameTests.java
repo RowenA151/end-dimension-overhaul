@@ -43,11 +43,11 @@ public class WyrmGameTests {
     }
 
     private static long membranes(GameTestHelper h, Wyrm w) {
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(w.blockPosition()).inflate(24), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).size();
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(w.blockPosition()).inflate(24), i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get())).size();
     }
 
     private static void clearMembranes(GameTestHelper h, Vec3 near) {
-        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).forEach(ItemEntity::discard);
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near, near).inflate(32), i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get())).forEach(ItemEntity::discard);
     }
 
     @GameTest(template = "empty5", batch = "wyrm_shed")
@@ -131,7 +131,7 @@ public class WyrmGameTests {
         Vec3 at = w.position();
         h.succeedWhen(() -> {
             h.assertTrue(!w.isAlive(), "the fallen Wyrm lives");
-            h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(8), i -> i.getItem().is(Items.PHANTOM_MEMBRANE)).isEmpty(),
+            h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(8), i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get())).isEmpty(),
                     "the fallen Wyrm left no scales");
             clearMembranes(h, at);
         });
