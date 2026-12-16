@@ -42,6 +42,8 @@ public final class LithLanes extends SavedData {
         /** A bell call pending: true to end B, false to end A, null for none. */
         @Nullable
         public Boolean calledToB;
+        /** Made by a spawn egg or /summon rather than found: kept and re-placed in any dimension, not only the End (T22c). */
+        public boolean placed;
         /** The live entity standing for this lane, if any (not saved). */
         @Nullable
         public UUID entity;
@@ -137,6 +139,17 @@ public final class LithLanes extends SavedData {
         return l;
     }
 
+    /** Forgets a lane for good (an admin or a test clearing up). */
+    public void removeLane(int id) {
+        if (lanes.remove(id) != null) setDirty();
+    }
+
+    /** Whether any lane was made by an egg or /summon (only those live outside the End). */
+    public boolean anyPlaced() {
+        for (Lane l : lanes.values()) if (l.placed) return true;
+        return false;
+    }
+
     public List<Lane> near(double x, double z, double range) {
         List<Lane> out = new ArrayList<>();
         for (Lane l : lanes.values()) {
@@ -186,6 +199,7 @@ public final class LithLanes extends SavedData {
             l.mooringA = c.getLong("mooringA");
             l.mooringB = c.getLong("mooringB");
             if (c.contains("calledToB")) l.calledToB = c.getBoolean("calledToB");
+            l.placed = c.getBoolean("placed");
             s.lanes.put(l.id, l);
             s.nextId = Math.max(s.nextId, l.id + 1);
         }
@@ -215,6 +229,7 @@ public final class LithLanes extends SavedData {
             c.putLong("mooringA", l.mooringA);
             c.putLong("mooringB", l.mooringB);
             if (l.calledToB != null) c.putBoolean("calledToB", l.calledToB);
+            if (l.placed) c.putBoolean("placed", true);
             list.add(c);
         }
         tag.put("lanes", list);

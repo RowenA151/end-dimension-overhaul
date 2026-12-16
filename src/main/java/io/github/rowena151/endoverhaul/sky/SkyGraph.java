@@ -50,6 +50,21 @@ public final class SkyGraph {
         return SkyNames.mix(h + kind.ordinal());
     }
 
+    /** The id of the Lattice Gate at End block (x, z): the same light the other skies show for it once it is lit. */
+    public static long latticeGateId(int x, int z) {
+        return placeId(x + 0.5, z + 0.5, Kind.LATTICE);
+    }
+
+    /**
+     * What the Lattice Gate at End block (x, z) is called (T22c): the name a player gave it, else its seeded name, as
+     * a spyglass reads it in the Overworld and the End.
+     */
+    public static String latticeGateName(int x, int z, long nameSeed, java.util.Map<Long, String> given) {
+        long id = latticeGateId(x, z);
+        String own = given.get(id);
+        return own != null ? own : SkyNames.generate(nameSeed, id);
+    }
+
     /** The id of side {@code side} of the pair with UUID {@code pair}. */
     public static long halfId(java.util.UUID pair, int side) {
         return SkyNames.mix(pair.getMostSignificantBits() * 31 + pair.getLeastSignificantBits() + side * 0x632BE59BD9B4E019L);

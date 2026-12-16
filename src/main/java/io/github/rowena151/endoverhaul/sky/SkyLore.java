@@ -34,7 +34,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * description is known too). A light nobody gave a name has its seeded name (SkyNames).
  * <p>
  * Naming: hold a spyglass on a light with a named Name Tag in the other hand (the off hand, or the main hand when
- * Spyglass Improvements' hotkey put the glass in the off hand). The tag is not used up.
+ * Spyglass Improvements' hotkey put the glass in the off hand). The tag is not used up. Only a player who has been to
+ * the light's place (or an operator) may name it, unless {@code sky.renameNeedsVisit} is off.
  */
 public final class SkyLore extends SavedData {
     static final String NAME = "endoverhaul_sky_lore";
@@ -91,7 +92,25 @@ public final class SkyLore extends SavedData {
      * named Name Tag in either hand the light takes the tag's name.
      */
     public static void scanned(ServerPlayer p, long id) {
-        if (SkySync.showing(id)) read(p, id);
+        if (SkySync.showing(id) && canScan(p)) read(p, id);
+    }
+
+    /**
+     * Whether the server sees {@code p} reading the sky (T22c): looking through a spyglass (any item that scopes, as
+     * the Amethyst Spyglass and Spyglass Improvements' hotkey do) or wearing or holding Starsight. A scan packet from
+     * anyone else is dropped.
+     */
+    public static boolean canScan(ServerPlayer p) {
+        return p.isScoping() || io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(p);
+    }
+
+    /**
+     * Whether {@code p} may give light {@code id} a name (T22c): with {@code sky.renameNeedsVisit} on, only a player
+     * who has been to its place (visited it) or an operator; otherwise anyone.
+     */
+    public boolean mayRename(ServerPlayer p, long id) {
+        // With visits off (visitRadius 0) nobody could ever have visited: no visit is asked for then.
+        return !EndOverhaulConfig.skyRenameNeedsVisit() || EndOverhaulConfig.skyVisitRadius() <= 0 || hasVisited(p.getUUID(), id) || p.hasPermissions(2);
     }
 
     /** {@link #scanned} without the check that the light is in the sky (tests). */
@@ -99,7 +118,10 @@ public final class SkyLore extends SavedData {
         SkyLore lore = get(p.server);
         boolean changed = lore.scan(p.getUUID(), id);
         String tag = nameTag(p);
-        if (tag != null && lore.rename(id, tag)) {
+        if (tag != null && !lore.mayRename(p, id)) {
+            p.displayClientMessage(Component.translatable("sky.endoverhaul.rename_unvisited").withStyle(ChatFormatting.GRAY), true);
+            if (changed) send(p);
+        } else if (tag != null && lore.rename(id, tag)) {
             p.displayClientMessage(Component.translatable("sky.endoverhaul.renamed", SkyNames.tidy(tag)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
             p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F);
             sendAll(p.server);

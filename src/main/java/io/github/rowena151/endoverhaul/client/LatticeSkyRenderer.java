@@ -131,7 +131,7 @@ public final class LatticeSkyRenderer {
             var buffers = mc.renderBuffers().bufferSource();
             float h = (float) Math.max(0.6, Math.tan(Math.toRadians(named.radiusDegrees())) * DIST * 0.12);
             SkyDraw.name(pose, e.getCamera(), buffers, named.centre().x(), named.centre().y(), named.centre().z(), named.radiusDegrees() * 1.35 + 3,
-                    Component.translatable(named.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice"), h, named.entry() ? 0x9FF5E6 : 0xFFE2A8,
+                    gateLabel(named), h, named.entry() ? 0x9FF5E6 : 0xFFE2A8,
                     0.85F * in);
             buffers.endBatch();
             RenderSystem.enableBlend();
@@ -204,5 +204,15 @@ public final class LatticeSkyRenderer {
     private static Vector3f rim(Vector3f c, Vector3f u, Vector3f w, float rx, float ry, double t, boolean almond) {
         double s = Math.sin(t), y = almond ? s * Math.abs(s) : s;
         return new Vector3f(c).add(new Vector3f(u).mul((float) Math.cos(t) * rx)).add(new Vector3f(w).mul((float) y * ry));
+    }
+
+    /** A gate's label under its figure (T22c): its sky name (given or seeded), as the other skies call it. */
+    private static Component gateLabel(LatticeSky.Constellation c) {
+        var g = io.github.rowena151.endoverhaul.sky.SkySync.clientGraph;
+        if (g == io.github.rowena151.endoverhaul.sky.SkySync.Graph.EMPTY)
+            return Component.translatable(c.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice");
+        String name = io.github.rowena151.endoverhaul.sky.SkyGraph.latticeGateName(c.gateX(), c.gateZ(), g.nameSeed(),
+                io.github.rowena151.endoverhaul.sky.SkySync.clientKnown.names());
+        return c.entry() ? Component.translatable("sky.endoverhaul.lattice.home.named", name) : Component.literal(name);
     }
 }
