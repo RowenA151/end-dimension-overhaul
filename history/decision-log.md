@@ -1283,3 +1283,36 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   - Kept as designed: the five Shulker Boxes the doc puts in the balcony, the upper room and the pod can be mined before the fight. Open for Rowen: swap them for barrels if that is too early a gift.
   - Old worlds: the pillar ring and gap are recomputed from config, so a pre-T13 End has its pillars where the old geometry put them while lookups (resummon, storm lightning) use the new ring. Accepted while pre-release, like T6: playtests want a fresh End.
 - Tour stops: `spire-far`, `spire-court`, `spire-break`, `spire-lift`, `spire-pod`, `spire-from-perch`. Shots are in research/eyrie-spire-2026-12-16/.
+
+### T13a: animation overhaul for the rest of the bestiary; wild Brewers in the Grove
+- Clips by script: `scripts/models/creature_anims.py` (run after any base model script) on a shared library
+  `scripts/models/animlib.py`. New idles are built *over* each creature's base idle (sampled from the file), so they keep
+  its breathing and every bone, add only their own motion, and blend cleanly. Files are now one compact clip per line
+  (smaller, still diffable). `mobgen.py` now keeps clips another script added when it rewrites a file.
+- Idle variations on a timer: `anim/IdleCycle` (pure, unit tested) picks the main idle or a variation per slot of
+  `animation.idleSlotTicks` (200), main share `animation.idleMainShare` (0.4), offset per creature by UUID so every
+  client sees the same pick with no sync. `Anims.idles(...)`/`Idles.pick(entity)` wire it.
+- Per creature (new clips): Keeper idle_scan/idle_chains/idle_shift + combat_stance, stalk, run (Bared Eye), slam,
+  glare, phase_shift (the slam and glare finally have their own telegraph; it sets itself aggressive while it has a
+  target so the client knows it is fighting). Drifter drift_roll/yawn/filaments + swim (hurrying) + leap (in the air).
+  First idle_halo/sway/hands (consider kept as an idle) + stalk (hunting an Aberrant); attack and convert (the check
+  before it turns) now play. Hollow drift_reach/look/curl; restore plays when a mote steadies it, fade_away in its last
+  3.2 s. Peeled idle_pick/twitch/look. Mote drift_pulse/spin/flutter + follow (leashed or hurrying). Shellless
+  idle_look/curl/shiver + cling (lodged, now synced). Lith drift_roll/stir/tendrils + limp (limping synced). Brewer
+  idle_look/stir/bubble + flee (feral, fast); Ingestor idle_look/swirl/gulp. Seam Crawler idle_groom/taste/twitch +
+  climb; the hunting freeze now only while it has a target. Tear Cube idle_wobble/swirl/settle + hop (in the air).
+- Aberrant Enderman: kept on the vanilla Enderman model (no GeckoLib rig to animate), with a procedural
+  `client/AberrantModel`: four idles on the same timer (wrong sway, head jerks, hands to its face, hunch), a lurching
+  walk, and both arms reaching while angry. Vanilla Endermen untouched.
+- Dragon at rest: a calm dragon curled on its perch now stirs (`animation.dragonStirChance` per second, up for
+  `dragonStirMinTicks..MaxTicks`): wake_up, then perch idles (perch_breathe, perch_look, perch_wing_stretch,
+  perch_tail_sweep), now and then a perch_roar to the sky (`dragonPerchRoarChance`, no fight); then it lies down again
+  and its sit keeps its timer. Provoked while up it roars straight into the fight.
+- Transitions: base controllers blend 3-8 ticks (jerky creatures shorter, drifting ones longer).
+- Wild Brewers (`groveBrewers.*`): a tick spawner like the others (not a biome spawn entry, so every number is config):
+  every `interval` (1200) ticks, chance `chance` (0.25) per player, on solid ground in the Chorus Grove, under `cap` (2)
+  Brewers within `range` (48). They come feral (flee until calmed, as a Decaying City's), kept like every Brewer.
+  `ingestorChance` (0.02) of them are an Ingestor instead.
+- Test: `AnimationClipsGameTests` registers every GeckoLib creature's controllers and checks every clip name the code
+  can play (static poses and idle sets, triggerables, names built through Anims) exists in its file. Plus stir and
+  wild-Brewer tests. Client tour stop `menagerie`.

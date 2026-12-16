@@ -55,6 +55,23 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     /** Ticks until it plays "emerge" (a few after it is shed, so the players who can see it are tracking it), or -1. */
     private int emergeIn = -1;
 
+    /** Lodged in a Lith's pit (synced: the client shows it clinging). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_LODGED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ShelllessShulker.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final String MODEL_NAME = "shellless_shulker";
+    /** Still on the ground: its idle, rearing up to look about, curled tight, a shiver (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL_NAME, "idle", "idle_look", "idle_curl", "idle_shiver");
+    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL_NAME, "walk"),
+            CLING = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL_NAME, "cling"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL_NAME, "death");
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_LODGED, false);
+    }
+
     public ShelllessShulker(EntityType<? extends ShelllessShulker> type, Level level) {
         super(type, level);
         this.xpReward = 5;
@@ -192,6 +209,7 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel)) return;
+        if (entityData.get(DATA_LODGED) != lodged()) entityData.set(DATA_LODGED, lodged());
         if (relodgeCooldown > 0) relodgeCooldown--;
         if (emergeIn >= 0 && emergeIn-- == 0) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "emerge");
         if (!lodged()) return;
@@ -221,9 +239,8 @@ public class ShelllessShulker extends Monster implements software.bernie.geckoli
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL,
-                        isDeadOrDying() ? "death" : state.isMoving() ? "walk" : "idle"))));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 4,
+                state -> state.setAndContinue(isDeadOrDying() ? DEATH : entityData.get(DATA_LODGED) ? CLING : state.isMoving() ? WALK : IDLES.pick(this))));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "bite", "emerge", "hurt"));
     }
 

@@ -1,0 +1,158 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.Anims;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+
+/**
+ * T13a: every clip the code can play is in its model's animation file. For each of the mod's GeckoLib creatures its
+ * controllers are registered (as a client would), then every clip name is gathered: the base poses and idle sets held
+ * in its classes' static fields, the one-shots its controllers can be triggered with, and every name the code has built
+ * through {@link Anims}. A name with no clip would play nothing (GeckoLib only logs it).
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class AnimationClipsGameTests {
+    @GameTest(template = "empty")
+    public static void everyClipTheCodePlaysIsInItsAnimationFile(GameTestHelper h) {
+        Set<String> names = new TreeSet<>();
+        int creatures = 0;
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(EndOverhaul.MODID)) continue;
+            Entity e = type.create(h.getLevel());
+            if (!(e instanceof GeoEntity geo)) continue;
+            creatures++;
+            var manager = geo.getAnimatableInstanceCache().getManagerForId(e.getId());
+            for (AnimationController<?> c : manager.getAnimationControllers().values()) names.addAll(triggerables(c));
+            for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
+        }
+        names.addAll(Anims.NAMED);
+        h.assertTrue(creatures >= 15, "only " + creatures + " GeckoLib creatures found");
+        Map<String, JsonObject> files = new HashMap<>();
+        StringBuilder missing = new StringBuilder();
+        for (String n : names) {
+            String[] parts = n.split("\\.");
+            if (parts.length != 3 || !parts[0].equals("animation")) {
+                missing.append(' ').append(n).append(" (not animation.<model>.<clip>)");
+                continue;
+            }
+            JsonObject anims = files.computeIfAbsent(parts[1], AnimationClipsGameTests::load);
+            if (anims == null || !anims.has(n)) missing.append(' ').append(n);
+        }
+        h.assertTrue(missing.isEmpty(), "clips the code plays but no animation file has:" + missing);
+        h.assertTrue(names.size() > 150, "only " + names.size() + " clip names gathered");
+        h.succeed();
+    }
+
+    /**
+     * The dragon at rest stirs now and then (T13a): it gets up where it lies, stays up a while (its perch idles), lies
+     * down again without its sit starting over; provoked while up, it roars into the fight at once.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aCalmDragonStirsOnItsPerchAndLiesDownAgain(GameTestHelper h) {
+        var d = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new net.minecraft.core.BlockPos(2, 20, 2));
+        d.setNoAi(true);
+        d.setPersistenceRequired();
+        d.setFightOrigin(h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+        d.restNow();
+        d.stirNow(30);
+        h.assertTrue(!d.isResting() && d.isStirring(), "it did not get up to stir");
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(d.isStirring() && d.calm(), "its stir ended at once, or stirring provoked it");
+            h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING,
+                    "it left its perch while stirring");
+            h.runAfterDelay(45, () -> {
+                h.assertTrue(d.isResting() && !d.isStirring(), "it did not lie down again after its stir");
+                d.stirNow(400);
+                d.provoke();
+                h.assertFalse(d.isStirring(), "provoked, it went on stirring");
+                h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING,
+                        "provoked while up, it did not roar into the fight");
+                d.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    /** Wild Brewers only come in the Chorus Grove (the test world is not), and never past the cap. */
+    @GameTest(template = "empty5")
+    public static void wildBrewersKeepToTheGrove(GameTestHelper h) {
+        @SuppressWarnings("removal")
+        var p = h.makeMockServerPlayerInLevel();
+        var r = net.minecraft.util.RandomSource.create(7);
+        for (int i = 0; i < 40; i++)
+            h.assertTrue(io.github.rowena151.endoverhaul.brewer.GroveBrewerSpawner.trySpawnNear(h.getLevel(), p, r) == null, "a wild Brewer outside the Chorus Grove");
+        p.discard();
+        h.succeed();
+    }
+
+    private static Set<String> triggerables(AnimationController<?> c) {
+        Set<String> out = new TreeSet<>();
+        try {
+            Field f = AnimationController.class.getDeclaredField("triggerableAnimations");
+            f.setAccessible(true);
+            for (Object raw : ((Map<?, ?>) f.get(c)).values()) out.addAll(stages((RawAnimation) raw));
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return out;
+    }
+
+    private static Set<String> staticClips(Class<?> k) {
+        Set<String> out = new TreeSet<>();
+        for (Field f : k.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                if (f.getType() == RawAnimation.class) {
+                    f.setAccessible(true);
+                    out.addAll(stages((RawAnimation) f.get(null)));
+                } else if (f.getType() == RawAnimation[].class) {
+                    f.setAccessible(true);
+                    for (RawAnimation r : (RawAnimation[]) f.get(null)) out.addAll(stages(r));
+                } else if (f.getType() == Anims.Idles.class) {
+                    f.setAccessible(true);
+                    for (RawAnimation r : ((Anims.Idles) f.get(null)).clips()) out.addAll(stages(r));
+                }
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
+        return out;
+    }
+
+    private static Set<String> stages(RawAnimation r) {
+        Set<String> out = new TreeSet<>();
+        if (r != null) for (RawAnimation.Stage s : r.getAnimationStages()) if (!s.animationName().equals("internal.wait")) out.add(s.animationName());
+        return out;
+    }
+
+    private static JsonObject load(String model) {
+        try {
+            Path p = net.neoforged.fml.ModList.get().getModFileById(EndOverhaul.MODID).getFile()
+                    .findResource("assets", EndOverhaul.MODID, "animations", model + ".animation.json");
+            if (!Files.isRegularFile(p)) return null;
+            return JsonParser.parseString(Files.readString(p)).getAsJsonObject().getAsJsonObject("animations");
+        } catch (java.io.IOException ex) {
+            return null;
+        }
+    }
+}

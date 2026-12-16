@@ -31,8 +31,10 @@ import net.minecraft.world.phys.AABB;
  */
 public class Peeled extends EnderMan implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "peeled";
-    private static final software.bernie.geckolib.animation.RawAnimation IDLE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "idle"),
-            WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
+    /** Standing: its idle, picking at its peeling arm, a twitch, a too-slow look round (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_pick", "idle_twitch", "idle_look");
+    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
             RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
             LED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "led"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
@@ -51,7 +53,7 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
         if (isDeadOrDying()) return DEATH;
         if (isLeashed()) return LED;
         if (moving) return isCreepy() ? RUN : WALK;
-        return IDLE;
+        return IDLES.pick(this);
     }
 
     @Override

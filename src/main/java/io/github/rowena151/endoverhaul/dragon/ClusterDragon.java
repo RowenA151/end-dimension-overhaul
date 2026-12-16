@@ -83,12 +83,16 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** Server: ticks left of waking up before it attacks. */
     private int waking;
     private static final software.bernie.geckolib.animation.RawAnimation RESUMMON =
-            software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.cluster_dragon.resummon").thenLoop("animation.cluster_dragon.fly");
+            software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     private static String name(String anim) {
-        return "animation.cluster_dragon." + anim;
+        return io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", anim);
     }
+
+    /** Sitting up on its perch: its idle, deep breaths, a look round, a wing stretch, a sweep of the tail (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles PERCH_IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles("cluster_dragon",
+            "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep");
 
     private static software.bernie.geckolib.animation.RawAnimation loop(String anim) {
         return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(anim));
@@ -108,7 +112,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return HOVER;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return LAND;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFFS[wingbeat()];
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? REST : wakeTicks > 0 ? WAKE : PERCH;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? REST : wakeTicks > 0 ? WAKE : PERCH_IDLES.pick(this);
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return BREATH;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return ROAR;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return CHARGE;
@@ -139,7 +143,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"hurt", "shed_scale", "spit"})
+        for (String a : new String[] {"hurt", "shed_scale", "spit", "perch_roar"})
             action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
         controllers.add(action);
     }
@@ -495,6 +499,19 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private long provokedUntil;
     /** Server: when a calm dragon next gets up off its perch, or comes down from its flight (0 = not yet set). */
     private long calmTurnAt;
+    /** Server: game time a calm dragon that stirred on its perch lies down again (0 = not stirring). */
+    private long stirUntil;
+
+    /** Tests and the tour: a calm dragon curled on its perch stirs now (gets up for {@code ticks}). */
+    public void stirNow(int ticks) {
+        if (!entityData.get(RESTING)) return;
+        entityData.set(RESTING, false);
+        stirUntil = level().getGameTime() + ticks;
+    }
+
+    public boolean isStirring() {
+        return stirUntil != 0 && !entityData.get(RESTING);
+    }
 
     /**
      * The dragon at rest (T13, {@code eyrie.dragonAtRest}): unprovoked, it keeps to its nest. A player nearby no longer
@@ -511,6 +528,12 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         provokedUntil = level().getGameTime() + EndOverhaulConfig.dragonCalmAfter();
         calmTurnAt = 0;
         wake();
+        if (stirUntil != 0) {
+            // provoked while up on its perch after a stir: it roars and takes up the fight at once
+            stirUntil = 0;
+            if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING)
+                getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING);
+        }
     }
 
     /**
@@ -521,10 +544,23 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> phase) {
         long now = level().getGameTime();
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            if (now < stirUntil) {
+                // Up and about on its perch (the client plays its perch idles); now and then a roar at the sky.
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+                if (getRandom().nextDouble() < EndOverhaulConfig.dragonPerchRoarChance()) {
+                    playAction("perch_roar");
+                    if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.8F);
+                }
+                return;
+            }
+            boolean stirred = stirUntil != 0;
+            stirUntil = 0;
             entityData.set(RESTING, true);
+            if (stirred && calmTurnAt != 0) return; // lying down again after a stir: its sit keeps its time
             calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonSitMin(), EndOverhaulConfig.dragonSitMax(), getRandom().nextDouble());
             if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
         } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
+            stirUntil = 0;
             if (calmTurnAt == 0)
                 calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonFlightMin(), EndOverhaulConfig.dragonFlightMax(), getRandom().nextDouble());
             else if (now >= calmTurnAt && !isPatrolling() && plannedPatrol.isEmpty()) {
@@ -587,6 +623,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (entityData.get(RESTING)) {
             if (near || phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) wake();
             else if (calm && calmGetUp(phases)) return;
+            else if (calm && getRandom().nextDouble() < EndOverhaulConfig.dragonStirChance()) {
+                // T13a: now and then it stirs: gets up where it lies, looks about, stretches, lies down again
+                entityData.set(RESTING, false);
+                int lo = EndOverhaulConfig.dragonStirMin(), hi = EndOverhaulConfig.dragonStirMax();
+                stirUntil = level().getGameTime() + lo + getRandom().nextInt(hi - lo + 1);
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+            }
             else if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan)
                 scan.endoverhaul$setScanningTime(0); // keeps vanilla's scan from taking off
             return;

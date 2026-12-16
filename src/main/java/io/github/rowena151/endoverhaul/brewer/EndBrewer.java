@@ -97,18 +97,36 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         return 47;
     }
 
+    /** Its idle variations, played among "idle" on a timer (T13a). */
+    protected String[] idleVariants() {
+        return new String[] {"idle_look", "idle_stir", "idle_bubble"};
+    }
+
+    /** Every base pose {@link #basePose} names but "idle". */
+    protected String[] basePoses() {
+        return new String[] {"death", "walk", "flee", "brewing", "ready"};
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         String model = modelName();
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, basePose(state.isMoving())))));
+        io.github.rowena151.endoverhaul.anim.Anims.Idles idles = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", idleVariants());
+        java.util.Map<String, software.bernie.geckolib.animation.RawAnimation> poses = new java.util.HashMap<>();
+        for (String p : basePoses()) poses.put(p, io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, p));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> {
+            String p = basePose(state.isMoving());
+            return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 
-    /** Dead, walking, brewing, holding clumps, or standing. */
+    /** Dead, running (feral, from a player), walking, brewing, holding clumps, or standing. */
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
-        if (moving) return "walk";
+        if (moving) {
+            double dx = getX() - xo, dz = getZ() - zo;
+            return feral() && dx * dx + dz * dz > 0.0064 ? "flee" : "walk";
+        }
         return state() == BREWING ? "brewing" : state() == READY ? "ready" : "idle";
     }
 
