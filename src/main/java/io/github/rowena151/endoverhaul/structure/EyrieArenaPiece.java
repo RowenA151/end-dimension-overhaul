@@ -162,7 +162,7 @@ public class EyrieArenaPiece extends BuildPiece {
         set(0, -6, -2, Blocks.OBSIDIAN.defaultBlockState());
         if (inClip(0, -5, -2)) {
             BlockPos v = at(0, -5, -2);
-            level().setBlock(v, Blocks.VAULT.defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.SOUTH), 2);
+            level().setBlock(v, io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get().defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.SOUTH), 2);
             if (level().getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) {
                 vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
                         4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),

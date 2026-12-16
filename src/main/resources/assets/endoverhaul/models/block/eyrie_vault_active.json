@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/template_vault",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "front": "endoverhaul:block/eyrie_vault_front_on",
+    "side": "endoverhaul:block/eyrie_vault_side_on",
+    "top": "endoverhaul:block/eyrie_vault_top",
+    "bottom": "endoverhaul:block/eyrie_vault_bottom",
+    "particle": "endoverhaul:block/eyrie_vault_side_off"
+  }
+}

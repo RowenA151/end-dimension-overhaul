@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -71,10 +69,6 @@ public final class ModCaves {
         ITEMS.register(bus);
         FEATURES.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(SEAM_CRAWLER.get(), SeamCrawler.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(SEAM_CRAWLER_SPAWN_EGG.get());
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(CRAWLER_SAC_ITEM.get());
-        });
         NeoForge.EVENT_BUS.addListener(SeamCrawlerSpawner::onLevelTick);
     }
 }

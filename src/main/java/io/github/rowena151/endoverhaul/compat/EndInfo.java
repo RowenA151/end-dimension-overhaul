@@ -38,6 +38,8 @@ public final class EndInfo {
             "guarded_vault",
             "cracked_vault",
             "top_vault",
+            "eyrie_vault",
+            "ruin_vault",
             "ender_relay",
             "ender_bundle",
             "end_respawn_anchor",

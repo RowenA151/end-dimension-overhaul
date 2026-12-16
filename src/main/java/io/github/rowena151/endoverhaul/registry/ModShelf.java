@@ -12,7 +12,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -20,7 +19,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -82,17 +80,5 @@ public final class ModShelf {
         FEATURES.register(bus);
         POI_TYPES.register(bus);
         DriftFields.register(bus);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(SHELF_CRYSTAL_ITEM.get());
-                e.accept(DRIFT_CRYSTAL_ITEM.get());
-                e.accept(SMALL_SHELF_CRYSTAL_BUD_ITEM.get());
-                e.accept(MEDIUM_SHELF_CRYSTAL_BUD_ITEM.get());
-                e.accept(LARGE_SHELF_CRYSTAL_BUD_ITEM.get());
-                e.accept(SHELF_CRYSTAL_CLUSTER_ITEM.get());
-            } else if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-                e.accept(SUSPENDED_END_STONE_ITEM.get());
-            }
-        });
     }
 }

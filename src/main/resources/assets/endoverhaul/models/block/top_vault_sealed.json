@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "minecraft:block/vault_side_off_ominous",
-    "front": "minecraft:block/vault_front_off_ominous",
-    "side": "minecraft:block/vault_side_off_ominous",
-    "top": "minecraft:block/vault_top_ominous",
-    "bottom": "minecraft:block/vault_bottom_ominous",
+    "particle": "endoverhaul:block/top_vault_side_off",
+    "front": "endoverhaul:block/top_vault_front_off",
+    "side": "endoverhaul:block/top_vault_side_off",
+    "top": "endoverhaul:block/top_vault_top",
+    "bottom": "endoverhaul:block/top_vault_bottom",
     "chain": "minecraft:block/chain"
   },
   "elements": [

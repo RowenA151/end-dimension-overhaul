@@ -2,9 +2,9 @@
   "parent": "minecraft:block/template_vault",
   "render_type": "minecraft:cutout",
   "textures": {
-    "front": "minecraft:block/vault_front_on",
-    "side": "minecraft:block/vault_side_on",
-    "top": "minecraft:block/vault_top",
-    "bottom": "minecraft:block/vault_bottom"
+    "front": "endoverhaul:block/guarded_vault_front_on",
+    "side": "endoverhaul:block/guarded_vault_side_on",
+    "top": "endoverhaul:block/guarded_vault_top",
+    "bottom": "endoverhaul:block/guarded_vault_bottom"
   }
 }

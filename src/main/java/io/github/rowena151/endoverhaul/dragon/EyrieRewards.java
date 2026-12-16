@@ -118,9 +118,14 @@ public final class EyrieRewards {
         return floor.above(4);
     }
 
+    /** An Eyrie Vault, or a vanilla vault an older world generated in its place. */
+    public static boolean isVault(BlockState s) {
+        return s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get()) || s.is(Blocks.VAULT);
+    }
+
     /** Whether the vault at {@code pos} is a cluster's Eyrie Vault whose dragon still lives. */
     public static boolean sealed(ServerLevel end, BlockPos pos) {
-        if (end.dimension() != Level.END || !end.getBlockState(pos).is(Blocks.VAULT)) return false;
+        if (end.dimension() != Level.END || !isVault(end.getBlockState(pos))) return false;
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
         // The arena belongs to the cluster whose center is perchOffset north of its perch.

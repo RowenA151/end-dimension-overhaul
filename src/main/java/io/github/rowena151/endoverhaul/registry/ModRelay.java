@@ -61,9 +61,6 @@ public final class ModRelay {
         ATTACHMENTS.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
-        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ENDER_BUNDLE.get());
-        });
         VillageRelays.register();
     }
 }

@@ -30,6 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * away over its last two seconds.
  */
 public class VoidMote extends AmbientCreature implements software.bernie.geckolib.animatable.GeoEntity {
+    /** The GeckoLib model is a few pixels across; the renderer draws it this many times over (the size the old sprite had). */
+    public static final float MODEL_SCALE = 2.4F;
     private BlockPos home = BlockPos.ZERO;
     private Vec3 target;
     private int age;
