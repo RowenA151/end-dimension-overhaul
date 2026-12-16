@@ -126,7 +126,9 @@ public class PuffwispGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "puffwisp_drift", timeoutTicks = 400)
+    // A drift starts on a 1-in-40 roll every other tick (a 1% chance of none by tick 360, which then cannot cover 1.5
+    // blocks by 400): 1200 ticks leaves next to no chance of none, and the test still ends as soon as it has drifted.
+    @GameTest(template = "empty5", batch = "puffwisp_drift", timeoutTicks = 1200)
     public static void aWildPuffwispDriftsAway(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         Puffwisp w = h.spawn(ModPuffwisps.PUFFWISP.get(), new Vec3(2.5, 2, 2.5));

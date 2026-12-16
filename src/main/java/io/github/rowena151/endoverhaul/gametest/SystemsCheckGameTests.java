@@ -165,7 +165,12 @@ public final class SystemsCheckGameTests {
         h.setBlock(m, ModBloom.BREATH_MOSS.get());
         ServerPlayer p = survivor(h);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 8));
-        for (int k = 0; k < 4; k++) use(p, h.absolutePos(m), Direction.UP);
+        for (int k = 0; k < 4; k++) {
+            // A click can sprout a Grove Sprout or lay a carpet on the clicked moss itself, and moss with something on it
+            // is no bone-meal target (vanilla moss alike): a player would be clicking that instead. Each click is on bare moss.
+            h.setBlock(m.above(), Blocks.AIR);
+            use(p, h.absolutePos(m), Direction.UP);
+        }
         int n = 0;
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++) if (h.getBlockState(new BlockPos(x, 1, z)).is(ModBloom.BREATH_MOSS.get())) n++;
