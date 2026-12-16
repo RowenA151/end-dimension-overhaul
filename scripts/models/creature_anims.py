@@ -21,139 +21,7 @@ def humanoid_look(L, e, yaw=40.0, period=None):
     return lambda t: [0, yaw * math.sin(TAU * t / p) * e(t), 0]
 
 
-# ------------------------------------------------------------------ Threshold Keeper
-def keeper():
-    m = "threshold_keeper"
-    idle, walk = base_of(m, "idle"), base_of(m, "walk")
-    clips = {}
-    L = 8.0
-    e = env(L, 0.15, 0.2)
-    # Scan: the visor lifts, the head sweeps the hall slowly left, then right.
-    clips["idle_scan"] = over(idle, L, {
-        "head": {"rotation": add(lambda t: [-4 * e(t), 48 * math.sin(TAU * t / L) * e(t), 0])},
-        "chest": {"rotation": add(lambda t: [0, 14 * math.sin(TAU * t / L) * e(t), 0])},
-        "visor_top": {"rotation": add(lambda t: [-12 * e(t), 0, 0])},
-        "visor_bottom": {"rotation": add(lambda t: [8 * e(t), 0, 0])}})
-    # Chains: it lifts its arms and lets its chains swing, flexing its hands.
-    e = env(L, 0.2, 0.3)
-    sw = lambda t: math.sin(TAU * t / 2.0)
-    clips["idle_chains"] = over(idle, L, {
-        "upper_arm_left": {"rotation": add(lambda t: [-22 * e(t), 0, -10 * e(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [-22 * e(t), 0, 10 * e(t)])},
-        "forearm_left": {"rotation": add(lambda t: [-18 * e(t), 0, 0])},
-        "forearm_right": {"rotation": add(lambda t: [-18 * e(t), 0, 0])},
-        "hand_left": {"rotation": add(lambda t: [10 * e(t) * sw(t), 0, 0])},
-        "hand_right": {"rotation": add(lambda t: [-10 * e(t) * sw(t), 0, 0])},
-        "chain_1": {"rotation": add(lambda t: [22 * e(t) * sw(t), 0, 14 * e(t) * math.sin(TAU * t / 2.0 + 1)])},
-        "chain_2": {"rotation": add(lambda t: [16 * e(t) * math.sin(TAU * t / 2.0 - 0.6), 0, 10 * e(t) * sw(t)])},
-        "chain_3": {"rotation": add(lambda t: [12 * e(t) * math.sin(TAU * t / 2.0 - 1.2), 0, 8 * e(t) * sw(t)])},
-        "head": {"rotation": add(lambda t: [12 * e(t), 0, 0])}})
-    # Shift: rolls its great shoulders, settles its weight from one leg to the other, a stamp.
-    e = env(L, 0.15, 0.2)
-    stamp = bump(5.2, 0.35)
-    clips["idle_shift"] = over(idle, L, {
-        "pelvis": {"position": add(lambda t: [1.2 * math.sin(TAU * t / L) * e(t), -0.6 * stamp(t), 0]),
-                   "rotation": add(lambda t: [0, 0, 4 * math.sin(TAU * t / L) * e(t)])},
-        "waist": {"rotation": add(lambda t: [0, 0, -3 * math.sin(TAU * t / L) * e(t)])},
-        "chest": {"rotation": add(lambda t: [4 * math.sin(TAU * t / 2.0) * e(t), 0, -2 * math.sin(TAU * t / L) * e(t)])},
-        "upper_arm_left": {"rotation": add(lambda t: [8 * math.sin(TAU * t / 2.0) * e(t), 0, -4 * e(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [8 * math.sin(TAU * t / 2.0 + math.pi) * e(t), 0, 4 * e(t)])},
-        "thigh_right": {"rotation": add(lambda t: [-24 * stamp(t), 0, 0])},
-        "shin_right": {"rotation": add(lambda t: [26 * stamp(t), 0, 0])},
-        "keystone": {"rotation": add(lambda t: [-6 * stamp(t), 0, 0])}})
-    # Combat stance: crouched, arms up and out, the chains held ready; it sways as it waits.
-    L = 4.0
-    clips["combat_stance"] = over(idle, L, {
-        "pelvis": {"position": add(lambda t: [0, -1.2, 0])},
-        "thigh_left": {"rotation": add(lambda t: [-14, 0, -6])},
-        "thigh_right": {"rotation": add(lambda t: [-14, 0, 6])},
-        "shin_left": {"rotation": add(lambda t: [22, 0, 0])},
-        "shin_right": {"rotation": add(lambda t: [22, 0, 0])},
-        "foot_left": {"rotation": add(lambda t: [-8, 0, 0])},
-        "foot_right": {"rotation": add(lambda t: [-8, 0, 0])},
-        "chest": {"rotation": add(lambda t: [10, 6 * sn(L, t), 0])},
-        "head": {"rotation": add(lambda t: [-8, -6 * sn(L, t), 0])},
-        "visor_top": {"rotation": add(lambda t: [-8, 0, 0])},
-        "upper_arm_left": {"rotation": add(lambda t: [-34 + 3 * sn(L / 2, t), 0, -18])},
-        "upper_arm_right": {"rotation": add(lambda t: [-34 + 3 * sn(L / 2, t, 1), 0, 18])},
-        "forearm_left": {"rotation": add(lambda t: [-22, 0, 0])},
-        "forearm_right": {"rotation": add(lambda t: [-22, 0, 0])},
-        "chain_1": {"rotation": add(lambda t: [10 * sn(L / 2, t), 0, 6 * sn(L / 2, t, 1)])},
-        "chain_2": {"rotation": add(lambda t: [8 * sn(L / 2, t, -0.6), 0, 0])},
-        "chain_3": {"rotation": add(lambda t: [6 * sn(L / 2, t, -1.2), 0, 0])}})
-    # Stalk: the walk leaned forward, arms out, head low (it has a target).
-    L = 1.6
-    clips["stalk"] = over(walk, L, {
-        "waist": {"rotation": add(lambda t: [8, 0, 0])},
-        "chest": {"rotation": add(lambda t: [6, 0, 0])},
-        "head": {"rotation": add(lambda t: [-12, 0, 0])},
-        "upper_arm_left": {"rotation": add(lambda t: [-24, 0, -14])},
-        "upper_arm_right": {"rotation": add(lambda t: [-24, 0, 14])},
-        "forearm_left": {"rotation": add(lambda t: [-16, 0, 0])},
-        "forearm_right": {"rotation": add(lambda t: [-16, 0, 0])}})
-    # Run: the Bared Eye's charge, the walk twice as fast and much bigger.
-    L = 0.8
-    clips["run"] = over(walk, L, {
-        "pelvis": {"position": add(lambda t: [0, -0.8 + 0.8 * abs(sn(L, t)), 0])},
-        "waist": {"rotation": add(lambda t: [14, 0, 0])},
-        "chest": {"rotation": add(lambda t: [6, 0, 0])},
-        "head": {"rotation": add(lambda t: [-18, 0, 0])},
-        "thigh_left": {"rotation": mul(lambda t: [1.6, 1, 1])},
-        "thigh_right": {"rotation": mul(lambda t: [1.6, 1, 1])},
-        "shin_left": {"rotation": mul(lambda t: [1.5, 1, 1])},
-        "shin_right": {"rotation": mul(lambda t: [1.5, 1, 1])},
-        "upper_arm_left": {"rotation": add(lambda t: [-10 + 20 * sn(L, t), 0, -10])},
-        "upper_arm_right": {"rotation": add(lambda t: [-10 - 20 * sn(L, t), 0, 10])}}, rate=2.0)
-    # Slam (1 s wind-up, the config's slamWindup): chains raised overhead in both hands, then down onto the floor.
-    L = 1.6
-    up = lambda t: min(1.0, t / 0.9) ** 2 if t < 1.0 else max(0.0, 1 - (t - 1.0) / 0.12)
-    hit = lambda t: 0.0 if t < 1.0 else (min(1.0, (t - 1.0) / 0.12) if t < 1.12 else max(0.0, 1 - (t - 1.12) / 0.48))
-    clips["slam"] = over(idle, L, {
-        "pelvis": {"position": add(lambda t: [0, -2.4 * hit(t) + 0.6 * up(t), 0])},
-        "waist": {"rotation": add(lambda t: [-10 * up(t) + 26 * hit(t), 0, 0])},
-        "chest": {"rotation": add(lambda t: [-12 * up(t) + 18 * hit(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [-10 * up(t) + 6 * hit(t), 0, 0])},
-        "upper_arm_left": {"rotation": add(lambda t: [-160 * up(t) - 70 * hit(t), 0, -8 * up(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [-160 * up(t) - 70 * hit(t), 0, 8 * up(t)])},
-        "forearm_left": {"rotation": add(lambda t: [-20 * up(t), 0, 0])},
-        "forearm_right": {"rotation": add(lambda t: [-20 * up(t), 0, 0])},
-        "chain_1": {"rotation": add(lambda t: [30 * up(t) - 40 * hit(t), 0, 0])},
-        "chain_2": {"rotation": add(lambda t: [20 * up(t) - 26 * hit(t), 0, 0])},
-        "chain_3": {"rotation": add(lambda t: [14 * up(t) - 18 * hit(t), 0, 0])},
-        "thigh_left": {"rotation": add(lambda t: [-20 * hit(t), 0, -6 * hit(t)])},
-        "thigh_right": {"rotation": add(lambda t: [-20 * hit(t), 0, 6 * hit(t)])},
-        "shin_left": {"rotation": add(lambda t: [30 * hit(t), 0, 0])},
-        "shin_right": {"rotation": add(lambda t: [30 * hit(t), 0, 0])}}, loop=False, steps=48)
-    # Glare (1.5 s, the glareWindup): braced, the visor torn wide, the head thrust at its target, trembling.
-    L = 1.8
-    e = env(L, 0.15, 0.2)
-    clips["glare"] = over(idle, L, {
-        "pelvis": {"position": add(lambda t: [0, -1.0 * e(t), 0])},
-        "chest": {"rotation": add(lambda t: [8 * e(t), 0, 0])},
-        "head": {"rotation": add(lambda t: [-6 * e(t) + 1.5 * e(t) * sn(0.1, t), 1.5 * e(t) * sn(0.13, t), 0]),
-                 "position": add(lambda t: [0, 0, -1.2 * e(t)])},
-        "visor_top": {"rotation": add(lambda t: [-34 * e(t), 0, 0])},
-        "visor_bottom": {"rotation": add(lambda t: [24 * e(t), 0, 0])},
-        "upper_arm_left": {"rotation": add(lambda t: [10 * e(t), 0, -26 * e(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [10 * e(t), 0, 26 * e(t)])},
-        "forearm_left": {"rotation": add(lambda t: [-30 * e(t), 0, 0])},
-        "forearm_right": {"rotation": add(lambda t: [-30 * e(t), 0, 0])}}, loop=False, steps=40)
-    # Phase shift: it convulses as its bonds break, arms thrown wide, head back.
-    L = 1.2
-    e = env(L, 0.15, 0.45)
-    clips["phase_shift"] = over(idle, L, {
-        "pelvis": {"position": add(lambda t: [0, -1.5 * e(t), 0])},
-        "chest": {"rotation": add(lambda t: [-22 * e(t) + 3 * e(t) * sn(0.15, t), 0, 4 * e(t) * sn(0.2, t)])},
-        "head": {"rotation": add(lambda t: [-26 * e(t), 0, 0])},
-        "visor_top": {"rotation": add(lambda t: [-26 * e(t), 0, 0])},
-        "visor_bottom": {"rotation": add(lambda t: [18 * e(t), 0, 0])},
-        "upper_arm_left": {"rotation": add(lambda t: [-30 * e(t), 0, -70 * e(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [-30 * e(t), 0, 70 * e(t)])},
-        "chain_1": {"rotation": add(lambda t: [26 * e(t) * sn(0.3, t), 0, 20 * e(t) * sn(0.3, t, 1)])},
-        "chain_2": {"rotation": add(lambda t: [20 * e(t) * sn(0.3, t, -0.6), 0, 0])},
-        "chain_3": {"rotation": add(lambda t: [14 * e(t) * sn(0.3, t, -1.2), 0, 0])},
-        "keystone": {"rotation": add(lambda t: [14 * e(t) * sn(0.2, t), 0, 0])}}, loop=False, steps=40)
-    return m, clips
+# Threshold Keeper: scripts/models/threshold_keeper_anims.py
 
 
 # Void Drifter: scripts/models/void_drifter.py
@@ -501,7 +369,7 @@ def dragon():
 
 
 def main():
-    for gen in (keeper, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
