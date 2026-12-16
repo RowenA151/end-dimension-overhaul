@@ -117,7 +117,9 @@ public class HollowGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "hollow")
+    // Its own batch: a mote released in a neighbouring test (aReleasedMoteSteadiesAHollow) steadies every Hollow in
+    // range, and this one, steadied beside its well, would be restored.
+    @GameTest(template = "empty5", batch = "hollow_unsteadied")
     public static void anUnsteadiedHollowAtAWellStaysHollow(GameTestHelper h) {
         h.setBlock(new BlockPos(4, 1, 4), ModFirst.VOID_WELL.get());
         Hollow x = hollow(h, AT);

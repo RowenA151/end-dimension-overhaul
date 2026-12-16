@@ -170,7 +170,9 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
-            if (a.getEntity() instanceof VoidDrifter d) grey(t, VoidDrifter.carries(d) ? "drifter.rideable" : "drifter.small");
+            if (!(a.getEntity() instanceof VoidDrifter d)) return;
+            grey(t, VoidDrifter.carries(d) ? "drifter.rideable" : "drifter.small");
+            if (d.isChorusSaddled()) grey(t, "saddled");
         }
 
         @Override
@@ -187,11 +189,28 @@ final class JadeLines {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Vaulter v)) return;
             grey(t, v.isTame() ? "vaulter.tame" : "vaulter.wild");
             if (v.isTame() && v.isInSittingPose()) grey(t, "vaulter.sitting");
+            if (v.isChorusSaddled()) grey(t, "saddled");
         }
 
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("vaulter");
+        }
+    }
+
+    /** A Brewer's Cage (T17): whether it holds a Brewer (the crosshair stops at the bars, so Jade can't see the Brewer). */
+    enum CageInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (a.getBlockState().getValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN)) grey(t, "brewer_cage.broken");
+            else grey(t, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.inside(a.getLevel(), a.getPosition()) != null ? "brewer_cage.holds" : "brewer_cage.empty");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("brewer_cage");
         }
     }
 

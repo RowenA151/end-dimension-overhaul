@@ -299,6 +299,21 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.is(ModBrewer.BREWER_CAGE_ITEM.get()) && !BrewerCageItem.filled(held) && !(this instanceof Ingestor)) {
+            // Caught in a cage (T17), to be carried off and set down somewhere else. Only a calm one goes in quietly.
+            if (feral() || isLeashed() || isPassenger() || isVehicle()) {
+                if (!level().isClientSide) level().playSound(null, blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.NEUTRAL, 0.8F, 0.7F);
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            if (!level().isClientSide) {
+                ItemStack caged = BrewerCageItem.holding(this);
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, caged, false));
+                level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 0.8F, 1.2F);
+                gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_INTERACT, player);
+                discard();
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (held.isEmpty() && player.isSecondaryUseActive()) {
             // Sneak with an empty hand: poured out. A brew in progress is lost; clumps it holds drop.
             if (state() == IDLE) return super.mobInteract(player, hand);

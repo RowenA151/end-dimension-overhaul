@@ -1334,3 +1334,47 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Test: `AnimationClipsGameTests` registers every GeckoLib creature's controllers and checks every clip name the code
   can play (static poses and idle sets, triggerables, names built through Anims) exists in its file. Plus stir and
   wild-Brewer tests. Client tour stop `menagerie`.
+
+### T17: mounts and handling (Chorus Saddle, Tether Lead, a Brewer's Cage that works)
+- Saddles are not required to steer (the call asked for): Rowen's Vaulter was made saddle-free ("no saddle needed")
+  and the large Drifter always was, so taking that away would undo accepted designs. The Chorus Saddle instead makes a
+  mount handle better: `mounts.saddleSpeedMultiplier` (1.15) and `saddleTurnMultiplier` (1.5). A server that wants
+  saddles to matter sets `mounts.saddleRequired`: then an unsaddled mount can be sat on but not steered (a Drifter
+  drifts on with its rider). Saddle settings are synced per mount (config is not synced, and a ridden mount is moved
+  by its rider's client).
+- Chorus Saddle: three Husk Segments over two Wyrm Scales or Leather (or Wyrm Scale/Leather, Chorus Bale, Wyrm
+  Scale/Leather in a row). Right-click a large grown Drifter or a tamed grown Vaulter to put it on; Shears take it off;
+  it drops when its mount dies; saved in NBT ("ChorusSaddle"). Which creatures take one is the entity tag
+  `endoverhaul:chorus_saddleable` plus the `mount/ChorusSaddleable` interface. Drawn as an overlay layer (the model
+  re-rendered with `textures/entity/<model>_saddle.png`, painted onto the saddle bone's faces by
+  `scripts/t17-mount-textures.py`, which checks no other face shares those texels). Jade shows "Wearing a Chorus Saddle".
+- Smoother riding: both mounts now turn toward the rider's heading by a share of the angle left (`mounts.turnEase`,
+  0.35) capped at their turn rate (`drifterTurnDegrees` 12, `vaulterTurnDegrees` 15, as before), so a turn eases out
+  instead of stopping dead; the Drifter's nose follows the rider's pitch the same way (`drifterPitchShare` 0.5) rather
+  than snapping. Pure maths in `mount/MountMath` (unit tested).
+- Less network churn: the Vaulter's charge was synced every tick while held; the server now sends it only when a nub
+  lights or goes out, or the charge starts, fills or is spent (about 8 packets a full charge instead of 30). Watchers'
+  clients already ease the arch toward it; the rider's client keeps its own count.
+- Fall damage: a rider's fall distance is cleared every tick they ride either mount (it used to be cleared only during
+  a Vaulter's leap), so a player who got on mid-fall no longer takes that old fall on getting off. Getting off a Drifter
+  in the middle of a leap gives Slow Falling (`mounts.drifterDismountSlowFallTicks` 60), as the Vaulter already did.
+- Tether Lead: a Lead with a Wyrm Scale or an Ender Pearl (shapeless). Built on the vanilla leash rather than a new
+  one, so fence knots, rendering and saving all just work: a tied creature is marked in its persistent data, and a
+  small `Mob.leashTooFarBehaviour` mixin keeps a marked leash from snapping at 10 blocks. Past 10 it is pulled as
+  within; past `tetherLead.followDistance` (12) it blinks to a free spot round its holder (`blinkRadius` 3,
+  `blinkTries` 16) with Enderman sounds and particles: onto ground, into a fluid (a Drifter into the tears), or
+  anywhere free for a flier (a Breath Grazer). With nowhere to land it keeps being pulled and tries again next tick.
+  It snaps past `breakDistance` (64). Whatever unties it (holder, knot, snap, death) drops a Tether Lead: vanilla's
+  lead drop at the creature's feet is swapped as it spawns. A vanilla lead is unchanged. It holds whatever a lead
+  holds (Drifters and Grazers could already be leashed; what failed them was the 10-block snap).
+- Brewer's Cage (existing block from the city work): now craftable (iron bars over purpur slabs) and a whole cage
+  drops itself (a broken one still gives 2 iron bars), which retires the "creative-only" note. Use an empty cage item
+  on a calm Brewer (not feral, not an Ingestor, not leashed or riding) to catch it: the Brewer is saved into the item
+  whole (brew, clumps, growth) and the item is named "Brewer's Cage with a Brewer"; placing it sets the cage down with
+  the Brewer inside, where it is used, fed and brewed through the bars as before. Breaking a whole cage still frees
+  its Brewer (and gives back the empty cage). No GUI. Jade now has a cage line (holds a Brewer / empty / broken open),
+  which settles the deferred "Jade can't see a caged Brewer" note.
+- Also: a duplicated `info.endoverhaul.driftberries` lang key is now one entry (the fuller text, with the dye recipe).
+- Test layout: `anUnsteadiedHollowAtAWellStaysHollow` moved to its own batch. With the new tests shifting the grid, a
+  mote released in a neighbouring Hollow test landed in range of it and steadied it beside its well (the Hollow was
+  restored, as it should be). The test, not the Hollow, was wrong.

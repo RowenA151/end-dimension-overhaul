@@ -6,6 +6,7 @@
   "mixins": [
     "ItemStackOverchargeMixin",
     "LivingEntityJumpingAccessor",
+    "MobTetherMixin",
     "StructureTemplatePoolAccessor",
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",
