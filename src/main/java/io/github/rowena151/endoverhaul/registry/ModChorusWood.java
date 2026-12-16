@@ -96,7 +96,7 @@ public final class ModChorusWood {
     public static final DeferredBlock<PressurePlateBlock> CHORUS_PRESSURE_PLATE = BLOCKS.register("chorus_pressure_plate",
             () -> new PressurePlateBlock(CHORUS_SET, like(Blocks.OAK_PRESSURE_PLATE, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<ChorusLitterBlock> CHORUS_LITTER = BLOCKS.register("chorus_litter",
-            () -> new ChorusLitterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F).sound(SoundType.MOSS_CARPET)
+            () -> new ChorusLitterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F).sound(ModSounds.CHORUS_LITTER)
                     .ignitedByLava().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
                     // Cutout texture: without this the block under the litter has its top face culled and you see through the ground.
                     .noOcclusion()));

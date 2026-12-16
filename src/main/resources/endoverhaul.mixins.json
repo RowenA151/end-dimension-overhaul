@@ -50,7 +50,8 @@
     "DragonHoverAccessor",
     "DriftProjectileGravityMixin",
     "ServerGamePacketListenerAccessor",
-    "LithMoveCheckMixin"
+    "LithMoveCheckMixin",
+    "SculkCatalystWellMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -60,6 +61,7 @@
     "LocalPlayerWingsMixin",
     "SpyglassImprovementsHotkeyMixin",
     "ItemRendererOverchargeMixin",
-    "HumanoidArmorOverchargeMixin"
+    "HumanoidArmorOverchargeMixin",
+    "BiomeLoopHushMixin"
   ]
 }

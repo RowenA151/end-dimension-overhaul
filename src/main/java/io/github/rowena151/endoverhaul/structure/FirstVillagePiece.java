@@ -155,12 +155,22 @@ public class FirstVillagePiece extends BuildPiece {
             int top = surface(ax, az);
             if (top > -100) set(ax, top + 1, az, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState());
         }
+        // The court's Sculk Catalyst (T19): it drinks the XP the First pour into the well and spreads sculk (first/VillageSculk).
+        if (inClip(CATALYST.getX(), CATALYST.getY(), CATALYST.getZ())
+                && rand(1400) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageCatalystChance()) {
+            BlockPos cat = at(CATALYST.getX(), CATALYST.getY(), CATALYST.getZ());
+            level.getChunk(cat).removeBlockEntity(cat); // a proto chunk keeps a stale block entity otherwise
+            set(CATALYST.getX(), CATALYST.getY(), CATALYST.getZ(), Blocks.SCULK_CATALYST.defaultBlockState());
+        }
         // Sometimes a spent Void Altar on the court, off the paths (Overcharge's point of interest). Last, so nothing
         // grows over it.
         if (inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ())
                 && rand(1300) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageOverchargeAltarChance())
             io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), false);
     }
+
+    /** The court's Sculk Catalyst (piece-local): set in the paving ring, across the well from the altar, off the paths. */
+    public static final BlockPos CATALYST = new BlockPos(-3, 0, 2);
 
     /** The court's spent Void Altar (piece-local): on the paving ring, between two of the paths. */
     public static final BlockPos ALTAR = new BlockPos(3, 1, -2);

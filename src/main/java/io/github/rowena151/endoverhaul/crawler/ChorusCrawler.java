@@ -855,6 +855,11 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
     }
 
     @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_STEP.get(), 0.15F, 1.0F);
+    }
+
+    @Override
     protected float getSoundVolume() {
         return 0.3F;
     }

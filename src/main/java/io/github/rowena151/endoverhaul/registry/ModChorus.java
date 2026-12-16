@@ -65,9 +65,9 @@ public final class ModChorus {
             EFFECTS.register("unstable", io.github.rowena151.endoverhaul.effect.UnstableEffect::new);
 
     public static final DeferredBlock<UnstableChorusPlantBlock> UNSTABLE_CHORUS_PLANT = BLOCKS.register("unstable_chorus_plant",
-            () -> new UnstableChorusPlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CHORUS_PLANT).mapColor(MapColor.COLOR_MAGENTA)));
+            () -> new UnstableChorusPlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CHORUS_PLANT).mapColor(MapColor.COLOR_MAGENTA).sound(ModSounds.UNSTABLE_CHORUS)));
     public static final DeferredBlock<UnstableChorusFlowerBlock> UNSTABLE_CHORUS_FLOWER = BLOCKS.register("unstable_chorus_flower",
-            () -> new UnstableChorusFlowerBlock(UNSTABLE_CHORUS_PLANT.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.CHORUS_FLOWER).mapColor(MapColor.COLOR_MAGENTA)));
+            () -> new UnstableChorusFlowerBlock(UNSTABLE_CHORUS_PLANT.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.CHORUS_FLOWER).mapColor(MapColor.COLOR_MAGENTA).sound(ModSounds.UNSTABLE_CHORUS)));
     public static final DeferredItem<BlockItem> UNSTABLE_CHORUS_PLANT_ITEM = ITEMS.registerSimpleBlockItem(UNSTABLE_CHORUS_PLANT);
     public static final DeferredItem<BlockItem> UNSTABLE_CHORUS_FLOWER_ITEM = ITEMS.registerSimpleBlockItem(UNSTABLE_CHORUS_FLOWER);
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.UnstableChorusFruitItem> UNSTABLE_CHORUS_FRUIT = ITEMS.register("unstable_chorus_fruit",
@@ -87,7 +87,7 @@ public final class ModChorus {
     public static final DeferredItem<BlockItem> UNSTABLE_GROVE_SPROUT_ITEM = tooltipItem(UNSTABLE_GROVE_SPROUT);
 
     private static BlockBehaviour.Properties litterProps(MapColor c) {
-        return BlockBehaviour.Properties.of().mapColor(c).strength(0.1F).sound(SoundType.MOSS_CARPET).ignitedByLava()
+        return BlockBehaviour.Properties.of().mapColor(c).strength(0.1F).sound(ModSounds.CHORUS_LITTER).ignitedByLava()
                 .pushReaction(PushReaction.DESTROY).noOcclusion();
     }
 
@@ -126,11 +126,11 @@ public final class ModChorus {
     public static final LitterSet UNSTABLE_LITTER_SET = litterSet("unstable_", MapColor.COLOR_MAGENTA);
 
     public static final DeferredBlock<PithJointBlock> PITH_JOINT = BLOCKS.register("pith_joint",
-            () -> new PithJointBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG).mapColor(MapColor.TERRACOTTA_WHITE).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
+            () -> new PithJointBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG).mapColor(MapColor.TERRACOTTA_WHITE).sound(ModSounds.PITH_JOINT).noOcclusion()));
     public static final DeferredItem<BlockItem> PITH_JOINT_ITEM = tooltipItem(PITH_JOINT);
 
     private static BlockBehaviour.Properties vineProps() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().instabreak().noOcclusion().sound(SoundType.CAVE_VINES)
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().instabreak().noOcclusion().sound(ModSounds.DRIFTVINE)
                 .pushReaction(PushReaction.DESTROY)
                 .lightLevel(s -> s.getValue(Driftvine.BERRIES) ? EndOverhaulConfig.driftvineLight() : 0);
     }

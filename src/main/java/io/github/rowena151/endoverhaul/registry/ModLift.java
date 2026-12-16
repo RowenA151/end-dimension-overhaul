@@ -28,7 +28,7 @@ public final class ModLift {
 
     public static final DeferredBlock<LiftPadBlock> LIFT_PAD = BLOCKS.register("lift_pad",
             () -> new LiftPadBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
-                    .requiresCorrectToolForDrops().strength(25.0F, 1200.0F).sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops().strength(25.0F, 1200.0F).sound(ModSounds.LIFT_PAD)
                     .lightLevel(s -> s.getValue(LiftPadBlock.POWERED) ? 12 : 4).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> LIFT_PAD_ITEM = ITEMS.registerSimpleBlockItem(LIFT_PAD);
 
