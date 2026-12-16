@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "endoverhaul:block/lift_pad_top_on",
+    "bottom": "minecraft:block/crying_obsidian",
+    "side": "endoverhaul:block/lift_pad_side_on"
+  }
+}

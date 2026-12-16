@@ -756,5 +756,17 @@
   "info.endoverhaul.scorched_end_stone_brick_wall": "A wall of Scorched End Stone Bricks: six make six, or cut one for one.",
   "sky.endoverhaul.unknown": "Unknown light",
   "sky.endoverhaul.named": "%s: %s",
-  "sky.endoverhaul.renamed": "This light is now called %s"
+  "sky.endoverhaul.renamed": "This light is now called %s",
+  "block.endoverhaul.lift_pad": "Lift Pad",
+  "tooltip.endoverhaul.lift_pad": "Its light carries you up; crouch to sink. Runs on a dragon's domain, or on XP (crouch-use, empty hand).",
+  "info.endoverhaul.lift_pad": "A Gravity Lift. A powered Lift Pad sends a column of End Rod light straight up, 24 blocks (8 more for each End Rod set on its sides, pointing out; 64 at most), until a block stops it. Stand in it and it carries you up and holds you at the top; crouch to sink. Nobody takes fall damage in it. If the column ends at another Lift Pad, it lifts you onto that pad, and crouching on that pad drops you back down the column. Inside a living dragon domain it runs on the domain. Anywhere else, crouch-use it with an empty hand to feed it one of your levels; it uses a point of stored XP every two seconds while it carries anything. Breaking it spills what it holds. End Rods stacked three or more in a straight line make a light column of their own, which slows anything falling beside them.",
+  "message.endoverhaul.lift_pad.no_xp": "You have no level to give the Lift Pad",
+  "message.endoverhaul.lift_pad.full": "The Lift Pad holds all the XP it can",
+  "message.endoverhaul.lift_pad.domain": "Lift Pad: runs on the dragon's domain; column %s blocks",
+  "message.endoverhaul.lift_pad.xp": "Lift Pad: %s XP stored; column %s blocks",
+  "jade.endoverhaul.lift.domain": "Runs on the dragon's domain",
+  "jade.endoverhaul.lift.xp": "Stored XP: %s",
+  "jade.endoverhaul.lift.column": "Column: %s blocks",
+  "jade.endoverhaul.lift.off": "Unpowered: crouch-use with an empty hand to feed it a level",
+  "config.jade.plugin_endoverhaul.lift_pad": "Lift Pad"
 }
