@@ -133,7 +133,9 @@ public final class LifeState {
         // leaning into motion
         if (profile.lean != null) {
             LifeProfile.Lean le = profile.lean;
-            float b = bank.step(clamp(turn * fwd * le.bank(), le.max()), dt, le.freq(), le.damping());
+            // Into the turn: a right turn (yaw rising) rolls the right side down, which is -Z on a GeckoLib bone (+Z lifts
+            // the right side). Checked in game on the Breath Grazer (AnimFlyTour): the first sign banked outward.
+            float b = bank.step(clamp(-turn * fwd * le.bank(), le.max()), dt, le.freq(), le.damping());
             float s = surge.step(clamp(-accel * le.surge(), le.max()), dt, le.freq(), le.damping()); // dips nose-down speeding up
             float cl = climb.step(clamp(in.vertical() * le.climb(), le.max()), dt, le.freq(), le.damping()); // nose-up rising
             float[] o = of(le.bone());
