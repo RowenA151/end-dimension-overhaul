@@ -1475,8 +1475,8 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 ### T20: the Puffwisp (balloon mob)
 - Claude's design (Rowen: "a balloon-like mob that lowers gravity"): the **Puffwisp**, a translucent pale-violet gas
   sac with a glowing heart and five trailing tendrils (`puffwisp/Puffwisp`, an Animal and FlyingAnimal, passive).
-  It drifts slowly (`flyingSpeed` 0.05) `cruiseMin`..`cruiseMax` (6..18) above the ground under it, `roam` (12) blocks
-  at a time; over open void it keeps near its height.
+  It drifts slowly (`flyingSpeed` 0.07, about a block a second; it moves as an Allay does, since vanilla's mob flying speed is a fixed crawl) `cruiseMin`..`cruiseMax` (6..18) above the ground under it, `roam` (12) blocks
+  at a time; over open void or the tear sea it keeps near its height.
 - Gravity reuses T9's Floating effect rather than a new system: every 10 ticks everything living within `auraRadius`
   (4) gets Floating `auraAmplifier` (0: -45% gravity, no fall damage) for `auraTicks` (40). Whoever holds its lead
   (a vanilla Lead or T17's Tether Lead; it is a FlyingAnimal, so a Tether blink puts it in the air) gets Floating
@@ -1500,3 +1500,8 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tests: PuffwispGameTests (Floating in range and not out of it; the lead holder gets Floating II and low gravity; a
   pulse lifts a chicken and not a cow; breeds on Breath Gel and not wheat; pops into Breath Gel; drift height over
   ground). No client tour run (the machine is shared; the model was checked from its generated texture only).
+- Code review (high): five findings, all fixed: the drift goal moved for one tick only (the wanted spot is now set every
+  tick, and it flies as an Allay does); the leash's own close-range pull fought the above-the-head spot
+  (`shouldStayCloseToLeashHolder` off); the tear sea counted as ground (any fluid surface now holds its height); chance
+  despawns within 128 blocks are off and a fed one stays; the pulse lifted armour stands (Mobs only now). A game test
+  now checks a wild one drifts away.

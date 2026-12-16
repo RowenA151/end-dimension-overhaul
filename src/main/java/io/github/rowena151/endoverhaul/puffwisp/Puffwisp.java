@@ -64,7 +64,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 4.0).add(Attributes.MOVEMENT_SPEED, 0.05)
-                .add(Attributes.FLYING_SPEED, 0.05).add(Attributes.FOLLOW_RANGE, 16.0);
+                .add(Attributes.FLYING_SPEED, 0.07).add(Attributes.FOLLOW_RANGE, 16.0);
     }
 
     @Override
@@ -82,6 +82,19 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
         goalSelector.addGoal(3, new TemptGoal(this, 1.2, this::isFood, false));
         goalSelector.addGoal(5, new DriftGoal());
+    }
+
+    /** It moves as an Allay does: its move control's speed straight into the air, with air drag (vanilla's flying speed for mobs is a fixed crawl). */
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && !isInWater() && !isInLava()) {
+            moveRelative(getSpeed(), input);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.91F));
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
     }
 
     @Override
@@ -133,8 +146,8 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
     public int pulse() {
         double r = EndOverhaulConfig.puffwispAuraRadius(), w = EndOverhaulConfig.puffwispLiftMaxWidth(), lift = EndOverhaulConfig.puffwispLiftSpeed();
         int n = 0;
-        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && !(e instanceof Puffwisp)
-                && !(e instanceof Player) && e.isAlive() && e.getBbWidth() <= w && e.distanceToSqr(this) <= r * r && !e.isPassenger())) {
+        // Creatures only (Mob): not players, armour stands or markers.
+        for (Mob e : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(r), e -> e != this && !(e instanceof Puffwisp) && e.isAlive() && e.getBbWidth() <= w && e.distanceToSqr(this) <= r * r && !e.isPassenger())) {
             e.push(0, lift, 0);
             e.hurtMarked = true;
             e.resetFallDistance();
@@ -152,6 +165,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
     /** A slow wander through the sky, keeping between cruiseMin and cruiseMax above whatever ground is under it. */
     private class DriftGoal extends Goal {
         private int ticks;
+        private Vec3 target = Vec3.ZERO;
 
         DriftGoal() {
             setFlags(EnumSet.of(Flag.MOVE));
@@ -164,7 +178,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public boolean canContinueToUse() {
-            return ticks > 0 && !isLeashed() && moveControl.hasWanted();
+            return ticks > 0 && !isLeashed() && !isVehicle() && target.distanceToSqr(position()) > 1.0;
         }
 
         @Override
@@ -172,13 +186,15 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
             int roam = EndOverhaulConfig.puffwispRoam();
             double x = getX() + (random.nextDouble() * 2 - 1) * roam, z = getZ() + (random.nextDouble() * 2 - 1) * roam;
             double y = cruiseY(level(), Mth.floor(x), Mth.floor(z), getY(), random.nextDouble());
-            moveControl.setWantedPosition(x, y, z, 1.0);
-            ticks = 200;
+            target = new Vec3(x, y, z);
+            ticks = 400;
         }
 
         @Override
         public void tick() {
             ticks--;
+            // The flying move control drops its wanted spot after each step, so it is set again every tick.
+            moveControl.setWantedPosition(target.x, target.y, target.z, 1.0);
         }
     }
 
@@ -189,7 +205,8 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
     public static double cruiseY(Level level, int x, int z, double now, double u) {
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         int lo = EndOverhaulConfig.puffwispCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.puffwispCruiseMax());
-        if (ground <= level.getMinBuildHeight() + 1) return now + (u * 2 - 1) * 3;
+        // Over the void, or over the void-tear sea (or any fluid), it keeps near its own height.
+        if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;
         return Math.min(level.getMaxBuildHeight() - 2, ground + lo + u * (hi - lo));
     }
 
@@ -224,9 +241,25 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
         return true; // it drifts in the open sky: no light or ground rule
     }
 
+    /** Up in the sky it is far above the players below: no chance despawn within 128 blocks, only past it. */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isPersistenceRequired() && !hasCustomName() && !isLeashed();
+        return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 128 * 128;
+    }
+
+    /** One a player has fed stays. */
+    @Override
+    public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        boolean food = isFood(player.getItemInHand(hand));
+        var r = super.mobInteract(player, hand);
+        if (food && r.consumesAction() && !level().isClientSide) setPersistenceRequired();
+        return r;
+    }
+
+    /** On a lead it keeps its own place above the holder's head, not the leash's spot by their feet. */
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return false;
     }
 
     // ---- body ----

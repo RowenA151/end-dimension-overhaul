@@ -123,4 +123,16 @@ public class PuffwispGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty5", batch = "puffwisp_drift", timeoutTicks = 400)
+    public static void aWildPuffwispDriftsAway(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        Puffwisp w = h.spawn(ModPuffwisps.PUFFWISP.get(), new Vec3(2.5, 2, 2.5));
+        w.setPersistenceRequired();
+        Vec3 start = w.position();
+        h.succeedWhen(() -> {
+            h.assertTrue(w.position().distanceTo(start) > 1.5, "it has drifted only " + w.position().distanceTo(start) + " by tick " + h.getTick() + " at " + w.position() + " from " + start + " speed " + w.getSpeed() + " zza " + w.zza + " yya " + w.yya + " dm " + w.getDeltaMovement() + " wanted " + w.getMoveControl().hasWanted() + " fly " + w.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED));
+            w.discard();
+        });
+    }
 }

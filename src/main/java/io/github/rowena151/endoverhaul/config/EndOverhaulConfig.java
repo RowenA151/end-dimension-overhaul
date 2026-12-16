@@ -670,7 +670,7 @@ public final class EndOverhaulConfig {
         PW_PULSE = b.comment("Ticks between the pulses that lift small creatures under it.").defineInRange("pulseTicks", 100, 10, 12000);
         PW_LIFT = b.comment("Upward push a pulse gives each small creature in range (blocks/tick).").defineInRange("liftSpeed", 0.3, 0.0, 2.0);
         PW_LIFT_WIDTH = b.comment("Widest creature (blocks) a pulse lifts: chickens, rabbits, Endermites, cats; not pigs or players.").defineInRange("liftMaxWidth", 0.8, 0.0, 4.0);
-        PW_SPEED = b.comment("Flying speed attribute (it drifts slowly).").defineInRange("flyingSpeed", 0.05, 0.01, 1.0);
+        PW_SPEED = b.comment("Flying speed attribute (it drifts slowly: 0.07 is about a block a second).").defineInRange("flyingSpeed", 0.07, 0.01, 1.0);
         PW_CRUISE_MIN = b.comment("Lowest height above the ground under it a Puffwisp drifts at.").defineInRange("cruiseMin", 6, 1, 64);
         PW_CRUISE_MAX = b.comment("Highest height above the ground under it a Puffwisp drifts at.").defineInRange("cruiseMax", 18, 1, 128);
         PW_ROAM = b.comment("Blocks a Puffwisp wanders from where it is with each drift.").defineInRange("roam", 12, 1, 64);
@@ -1639,7 +1639,7 @@ public final class EndOverhaulConfig {
     public static int puffwispPulseTicks() { return safe(PW_PULSE, 100); }
     public static double puffwispLiftSpeed() { return safeD(PW_LIFT, 0.3); }
     public static double puffwispLiftMaxWidth() { return safeD(PW_LIFT_WIDTH, 0.8); }
-    public static double puffwispFlyingSpeed() { return safeD(PW_SPEED, 0.05); }
+    public static double puffwispFlyingSpeed() { return safeD(PW_SPEED, 0.07); }
     public static int puffwispCruiseMin() { return safe(PW_CRUISE_MIN, 6); }
     public static int puffwispCruiseMax() { return safe(PW_CRUISE_MAX, 18); }
     public static int puffwispRoam() { return safe(PW_ROAM, 12); }
