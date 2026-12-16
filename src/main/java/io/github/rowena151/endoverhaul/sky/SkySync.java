@@ -127,7 +127,8 @@ public final class SkySync {
         List<SkyGraph.Placed> out = new ArrayList<>(nodes);
         for (int[] g : io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server).lit()) {
             if (out.size() >= max) break;
-            out.add(new SkyGraph.Placed(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false),
+            out.add(new SkyGraph.Placed(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false,
+                    SkyGraph.latticeGateId(g[0], g[1])),
                     io.github.rowena151.endoverhaul.scale.DimensionScale.END, g[0] + 0.5, g[1] + 0.5));
         }
         return List.copyOf(out);

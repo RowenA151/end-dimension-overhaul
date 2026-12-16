@@ -529,6 +529,7 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             LithLanes lanes = LithLanes.get(sl);
             LithVariant[] all = LithVariant.values();
             LithLanes.Lane lane = lanes.add(a, b, all[random.nextInt(all.length)], (float) EndOverhaulConfig.lithHealth(), now - GROW_TICKS);
+            lane.placed = true;
             lane.held = now - LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 0.0, true);
             lanes.changed();
             bind(lane, now);

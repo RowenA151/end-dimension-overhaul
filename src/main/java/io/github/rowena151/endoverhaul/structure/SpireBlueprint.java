@@ -103,7 +103,13 @@ public final class SpireBlueprint {
     private static BlockState wall() { return Blocks.END_STONE_BRICK_WALL.defaultBlockState(); }
     private static BlockState rod(Direction d) { return Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, d); }
     private static BlockState carpet() { return Blocks.PURPLE_CARPET.defaultBlockState(); }
-    private static BlockState shulker() { return Blocks.PURPLE_SHULKER_BOX.defaultBlockState(); }
+    /**
+     * Stores (T22c): barrels, not shulker boxes, which anyone could carry off as five free shulker boxes before the
+     * dragon is ever fought.
+     */
+    private static BlockState store() {
+        return Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP);
+    }
     private static BlockState pith(Direction.Axis a) {
         return io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, a);
     }
@@ -282,7 +288,7 @@ public final class SpireBlueprint {
         b.put(ModEnchanting.EYRIE_VAULT.get().defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.EAST), PX, PY + 1, PZ);
         b.put(rod(Direction.UP), PX - 1, PY, PZ + 1);
         b.put(rod(Direction.UP), PX - 1, PY, PZ - 1);
-        b.put(shulker(), PX + 1, PY, PZ + 2);
+        b.put(store(), PX + 1, PY, PZ + 2);
         b.put(carpet(), PX + 1, PY, PZ - 1);
         b.put(carpet(), PX, PY, PZ - 1);
         b.put(pillar(), PX, PY + 5, PZ);
@@ -370,12 +376,12 @@ public final class SpireBlueprint {
         b.put(Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.NORTH), CHEST.getX(), CHEST.getY(), CHEST.getZ());
         b.put(Blocks.MAGENTA_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.NORTH), 0, 7, 3);
         for (int[] c : new int[][] {{-1, -1}, {1, 1}, {-1, 1}, {1, -1}}) b.put(carpet(), OX + c[0], U0 + 1, OZ + c[1]);
-        b.put(shulker(), OX + 2, U0 + 1, OZ + 1);
-        b.put(shulker(), OX - 2, U0 + 1, OZ + 1);
+        b.put(store(), OX + 2, U0 + 1, OZ + 1);
+        b.put(store(), OX - 2, U0 + 1, OZ + 1);
         b.put(Blocks.MAGENTA_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.NORTH), OX, U0 + 4, OZ + 2);
         b.put(rod(Direction.DOWN), OX, U1, OZ);
-        b.put(shulker(), 4, 11, -3);
-        b.put(shulker(), -4, 11, 2);
+        b.put(store(), 4, 11, -3);
+        b.put(store(), -4, 11, 2);
         // --- debris drifting round the spire
         BlockState[] bits = {purpur(), obsidian(), crying(), slab(false), voidSlate};
         for (int i = 0; i < debris; i++) {

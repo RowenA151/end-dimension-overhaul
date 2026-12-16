@@ -27,20 +27,30 @@ public final class LithManager {
     private static final int LAND = 8;
 
     public static void onLevelTick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
-        if (end.getGameTime() % 20 != 0) return;
-        for (ServerPlayer p : end.players()) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        if (level.getGameTime() % 20 != 0) return;
+        boolean end = level.dimension() == Level.END;
+        // Lanes are found only in the End; elsewhere a lane exists only because a spawn egg or /summon made one, and
+        // its Lith is put back the same way when a player comes near again (T22c: an egg Lith outside the End).
+        if (!end && !LithLanes.get(level).anyPlaced()) return;
+        for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            if (end.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(end, p.blockPosition(), end.random, true);
-            keepLiths(end, p);
+            if (end && level.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(level, p.blockPosition(), level.random, true);
+            keepLiths(level, p, !end);
         }
     }
 
     /** Puts a Lith on every living lane near {@code p} that has none, and grows back lanes whose time has come. */
     public static void keepLiths(ServerLevel end, ServerPlayer p) {
+        keepLiths(end, p, false);
+    }
+
+    /** As {@link #keepLiths(ServerLevel, ServerPlayer)}; {@code placedOnly} keeps only egg and /summon lanes (outside the End). */
+    public static void keepLiths(ServerLevel end, ServerPlayer p, boolean placedOnly) {
         LithLanes lanes = LithLanes.get(end);
         long now = end.getGameTime();
         for (LithLanes.Lane lane : lanes.near(p.getX(), p.getZ(), EndOverhaulConfig.lithViewRange())) {
+            if (placedOnly && !lane.placed) continue;
             if (!lane.alive()) {
                 if (now < lane.regrowAt) continue;
                 lane.regrowAt = 0;

@@ -274,6 +274,50 @@ public class MountGameTests {
         });
     }
 
+    /**
+     * T22c: a Void Drifter on a Tether Lead whose holder walks off onto land is held in its water, never blinked onto
+     * the land to dry out; once there is water near its holder it blinks into that.
+     */
+    @GameTest(template = "empty5", batch = "mount_tether_drifter", timeoutTicks = 60)
+    public static void aTetheredDrifterBlinksOnlyIntoWaterAndIsHeldWhereThereIsNone(GameTestHelper h) {
+        floor(h);
+        var level = h.getLevel();
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
+        int up = 20;
+        platform(h, up, true);
+        VoidDrifter d = h.spawn(ModDrifters.VOID_DRIFTER.get(), new BlockPos(2, 1, 2));
+        d.setPersistenceRequired();
+        d.setNoAi(true);
+        h.assertTrue(Tether.aquatic(d), "a Void Drifter is not counted a creature of the water");
+        ServerPlayer p = survivor(h, new Vec3(2.5, 1, 2.5));
+        Tether.tie(d, p);
+        Vec3 top = h.absoluteVec(new Vec3(2.5, up + 1, 2.5));
+        p.teleportTo(top.x, top.y, top.z);
+        double y0 = d.getY();
+        // Dry land round the holder: held where it is, not blinked onto the platform.
+        d.tickCount = 0;
+        h.assertTrue(Tether.holdFar(d), "the Tether Lead let a Drifter go inside its break distance");
+        h.assertTrue(Math.abs(d.getY() - y0) < 0.5 && level.getFluidState(d.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "the Drifter was blinked out of its water onto land: y " + d.getY());
+        // Water by the holder: it blinks into that.
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) level.setBlock(h.absolutePos(new BlockPos(x, up + 1, z)), Blocks.WATER.defaultBlockState(), 2);
+        d.tickCount = 0;
+        Tether.holdFar(d);
+        h.assertTrue(d.getY() > y0 + up - 2, "the Drifter did not blink into the water by its holder: y " + (d.getY() - y0));
+        h.assertTrue(level.getFluidState(d.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "the Drifter landed out of the water");
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                level.setBlock(h.absolutePos(new BlockPos(x, up + 1, z)), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(h.absolutePos(new BlockPos(x, 1, z)), Blocks.AIR.defaultBlockState(), 2);
+            }
+        platform(h, up, false);
+        d.discard();
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(30))) e.discard();
+        done(h, p);
+        h.succeed();
+    }
+
     // ---- the Brewer's Cage ----
 
     @GameTest(template = "empty5", batch = "mount_cage", timeoutTicks = 60)

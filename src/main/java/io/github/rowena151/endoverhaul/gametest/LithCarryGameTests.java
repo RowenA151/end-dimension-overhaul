@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Pig;
@@ -134,7 +135,17 @@ public class LithCarryGameTests {
         h.runAfterDelay(20, () -> {
             h.assertTrue(lith.isAlive() && !lith.isRemoved(), "the egg's Lith went away");
             h.assertTrue(lith.position().distanceTo(start) > 1.0, "the egg's Lith did not set off");
+            h.assertTrue(lane.placed, "the egg's lane is not marked placed");
+            // Outside the End too (this is the overworld), its lane keeps a Lith: gone (unloaded), it is put back.
             lith.discard();
+            ServerPlayer p = h.makeMockServerPlayerInLevel();
+            p.teleportTo(lane.home.x, lane.home.y + 4, lane.home.z);
+            io.github.rowena151.endoverhaul.lith.LithManager.keepLiths(h.getLevel(), p, true);
+            Entity again = lane.entity == null ? null : h.getLevel().getEntity(lane.entity);
+            h.assertTrue(again instanceof Lith l2 && l2 != lith && !l2.isRemoved(), "the egg's lane was not given a Lith again outside the End");
+            again.discard();
+            LithLanes.get(h.getLevel()).removeLane(lane.id);
+            h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
     }

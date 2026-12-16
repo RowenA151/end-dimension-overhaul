@@ -30,6 +30,11 @@ public class SkyLoreGameTests {
         ItemStack tag = new ItemStack(Items.NAME_TAG);
         tag.set(DataComponents.CUSTOM_NAME, Component.literal("Rowen's Lantern"));
         p.setItemInHand(InteractionHand.OFF_HAND, tag);
+        // T22c: only someone who has been to its place names it (not an operator: mock players are not).
+        h.assertFalse(p.hasPermissions(2), "the mock player is an operator");
+        SkyLore.read(p, id);
+        h.assertTrue(lore.name(id) == null, "a player who never visited its place named the light " + lore.name(id));
+        lore.visit(p.getUUID(), id);
         SkyLore.read(p, id);
         h.assertTrue("Rowen's Lantern".equals(lore.name(id)), "the light is called " + lore.name(id));
         h.assertTrue(p.getOffhandItem().is(Items.NAME_TAG) && p.getOffhandItem().getCount() == 1, "the Name Tag was used up");
@@ -49,6 +54,21 @@ public class SkyLoreGameTests {
         SkyLore back = SkyLore.load(lore.save(new net.minecraft.nbt.CompoundTag(), reg), reg);
         h.assertTrue("The Far Coil".equals(back.name(id)) && back.hasScanned(p.getUUID(), id), "names and scans did not save");
         lore.rename(id, "");
+        h.succeed();
+    }
+
+    /** T22c: the server takes a scan only from a player looking through a spyglass (or with Starsight). */
+    @GameTest(template = "empty")
+    public static void theServerTakesAScanOnlyFromAPlayerLookingThroughASpyglass(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SPYGLASS));
+        h.assertFalse(SkyLore.canScan(p), "a player holding (not raising) a spyglass may scan");
+        p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(p.isScoping() && SkyLore.canScan(p), "a player looking through a spyglass may not scan");
+        p.releaseUsingItem();
+        h.assertFalse(SkyLore.canScan(p), "a player who lowered the spyglass may still scan");
+        h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 

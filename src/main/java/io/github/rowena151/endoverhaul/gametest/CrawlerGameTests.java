@@ -183,6 +183,36 @@ public class CrawlerGameTests {
         });
     }
 
+    /**
+     * T22c: stuck at a gap no wider than crawler.teleportGap on its own level (here a wall it cannot pass), the Crawler
+     * makes no headway for well past crawler.stuckTicks and still does not phase.
+     */
+    @GameTest(template = "empty5", batch = "crawler_gap", timeoutTicks = 200)
+    public static void aCrawlerStuckAtANarrowGapDoesNotPhaseOverIt(GameTestHelper h) {
+        floor(h);
+        var level = h.getLevel();
+        // Penned in one block, a lid over it (it climbs): it can make no headway toward a spot on its level two blocks off.
+        java.util.List<BlockPos> pen = new java.util.ArrayList<>(java.util.List.of(new BlockPos(-1, 1, 2), new BlockPos(1, 1, 2), new BlockPos(0, 1, 1), new BlockPos(0, 1, 3)));
+        for (int x = -1; x <= 1; x++) for (int z = 1; z <= 3; z++) pen.add(new BlockPos(x, 2, z));
+        for (BlockPos q : pen) level.setBlock(h.absolutePos(q), Blocks.BARRIER.defaultBlockState(), 2);
+        ChorusCrawler c = crawler(h, new BlockPos(0, 1, 2));
+        // Two blocks off past the pen's wall: within the gap wherever it stands in its pen.
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2)));
+        h.assertTrue(c.position().distanceTo(to) + 0.5 <= EndOverhaulConfig.crawlerTeleportGap(), "the spot is further than the gap");
+        // Held still on its feet (no AI: it neither wanders nor clings to the pen), so it makes no headway at all.
+        c.setNoAi(true);
+        h.onEachTick(() -> {
+            c.setOnGround(true);
+            c.moveToward(level, to);
+        });
+        h.runAfterDelay(EndOverhaulConfig.crawlerStuckTicks() + 60, () -> {
+            h.assertTrue(c.hops() == 0, "it phased " + c.hops() + " times over a gap of " + EndOverhaulConfig.crawlerTeleportGap() + " or less");
+            for (BlockPos q : pen) level.setBlock(h.absolutePos(q), Blocks.AIR.defaultBlockState(), 2);
+            c.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "crawler_domain")
     public static void insideADomainTheCrawlerLeavesChorusPlain(GameTestHelper h) {
         BlockPos heart = h.absolutePos(new BlockPos(2, 0, 2));

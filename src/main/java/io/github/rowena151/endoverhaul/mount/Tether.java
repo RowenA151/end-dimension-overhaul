@@ -32,7 +32,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * and its leash, which vanilla snaps at 10 blocks, holds out to tetherLead.breakDistance: past 10 blocks it is pulled
  * on, as within them, and past followDistance (a holder who blinked, pearled or drifted far in low gravity) it blinks
  * to its holder's side, Enderman-style, onto safe ground, into water or the tears, or (a flier) into the air; with
- * nowhere safe to land it stays where it is, held, rather than being dragged after its holder. Whatever
+ * nowhere safe to land it stays where it is, held, rather than being dragged after its holder. A creature of the water
+ * (a Void Drifter) blinks only into water or the tears near its holder, never onto land (T22c). Whatever
  * unties it (its holder, a fence knot, a snap, death) drops a Tether Lead, not a lead. Any creature a lead holds, a
  * Tether Lead holds, Void Drifters and Breath Grazers among them. A vanilla lead is unchanged.
  */
@@ -124,8 +125,18 @@ public final class Tether {
         return mob instanceof FlyingAnimal || mob instanceof net.minecraft.world.entity.FlyingMob;
     }
 
-    /** Blinks {@code mob} to a free spot round {@code holder}: on ground, in a fluid, or (a flier) anywhere free. */
+    /** Whether it lives in water or the tears and dries out on land (a Void Drifter, a fish, a squid). */
+    public static boolean aquatic(Mob mob) {
+        return mob instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter || mob instanceof net.minecraft.world.entity.animal.WaterAnimal;
+    }
+
+    /**
+     * Blinks {@code mob} to a free spot round {@code holder}: on ground, in a fluid, or (a flier) anywhere free. A
+     * creature of the water (T22c) only ever blinks into water or the tears, the nearest within
+     * tetherLead.waterSearchRadius of its holder; with none it is held where it is (false).
+     */
     public static boolean blink(ServerLevel sl, Mob mob, Entity holder) {
+        if (aquatic(mob)) return blinkWet(sl, mob, holder);
         RandomSource r = mob.getRandom();
         int radius = EndOverhaulConfig.tetherBlinkRadius();
         boolean floats = floats(mob);
@@ -153,6 +164,33 @@ public final class Tether {
             return true;
         }
         return false;
+    }
+
+    /** The nearest free wet spot round the holder for a creature of the water; a full scan every 10 ticks at most. */
+    private static boolean blinkWet(ServerLevel sl, Mob mob, Entity holder) {
+        if (mob.tickCount % 10 != 0) return false;
+        int radius = EndOverhaulConfig.tetherWaterSearchRadius();
+        BlockPos c = holder.blockPosition();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        Vec3 best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++)
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                for (int dy = 3; dy >= -radius; dy--) {
+                    at.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz);
+                    if (!safeWet(sl.getFluidState(at))) continue;
+                    Vec3 to = new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                    double d = to.distanceToSqr(holder.position());
+                    if (d >= bestD) continue;
+                    if (!sl.noCollision(mob, mob.getBoundingBox().move(to.subtract(mob.position())))) continue;
+                    best = to;
+                    bestD = d;
+                }
+            }
+        if (best == null) return false;
+        move(sl, mob, best);
+        return true;
     }
 
     /** Water or the tears, not lava. */
