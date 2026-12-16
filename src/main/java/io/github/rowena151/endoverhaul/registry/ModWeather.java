@@ -36,7 +36,7 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
 
     public static final DeferredBlock<MoteLightBlock> MOTE_LIGHT = BLOCKS.register("mote_light",
-            () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(SoundType.GLASS)
+            () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(ModSounds.MOTE_LIGHT)
                     .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.moteLightLevel()).pushReaction(PushReaction.DESTROY)));
 
     public static void register(IEventBus bus) {

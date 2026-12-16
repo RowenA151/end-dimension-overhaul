@@ -118,6 +118,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
+        goalSelector.addGoal(1, new WatchGoal());
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
@@ -137,6 +138,23 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         entityData.set(MOURNING, true);
         getNavigation().stop();
         getLookControl().setLookAt(toward);
+    }
+
+    /** Ticks left watching {@link #watched}, called by a shrieker (T19). */
+    private int watching;
+    @Nullable
+    private net.minecraft.world.entity.Entity watched;
+
+    /** Stands and watches {@code e} for {@code ticks}: a Wellkeeper come to see who set a shrieker off. */
+    public void watch(int ticks, @Nullable net.minecraft.world.entity.Entity e) {
+        watching = Math.max(watching, ticks);
+        watched = e;
+        getNavigation().stop();
+        if (e != null) getLookControl().setLookAt(e);
+    }
+
+    public boolean watchingNow() {
+        return watching > 0;
     }
 
     public boolean mourning() {
@@ -536,6 +554,34 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         @Override
         public void tick() {
             if (mournAt != null) getLookControl().setLookAt(mournAt);
+        }
+    }
+
+    /** Stands still and watches whoever it was called to see (a shrieker's answer). */
+    private final class WatchGoal extends Goal {
+        WatchGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return watching > 0 && mourning <= 0;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (--watching <= 0) watched = null;
+            else if (watched != null && watched.isAlive()) getLookControl().setLookAt(watched);
         }
     }
 

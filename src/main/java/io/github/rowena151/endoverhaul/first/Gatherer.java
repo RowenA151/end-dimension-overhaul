@@ -180,6 +180,7 @@ public final class Gatherer {
         f.playAction("offering");
         WellHeartBlockEntity heart = WellHeartBlockEntity.near(sl, well);
         if (heart != null) heart.gathered(f.carried());
+        VillageSculk.bloom(sl, well, VillageSculk.chargeFor(f.carried())); // the court's catalyst drinks it (T19)
         f.carry(0);
     }
 }

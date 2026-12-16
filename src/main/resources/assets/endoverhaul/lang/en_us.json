@@ -314,7 +314,7 @@
   "subtitles.endoverhaul.well.swallow": "Well swallows an offering",
   "subtitles.endoverhaul.well.surface": "Offering surfaces",
   "subtitles.endoverhaul.well.pulse": "Well Heart pulses",
-  "subtitles.endoverhaul.ambient.margin": "Wingbeats far off",
+  "subtitles.endoverhaul.ambient.margin": "Sculk creeps; wings far off",
   "message.endoverhaul.preset.gate": "On this server, Lattice Gates can't be broken",
   "message.endoverhaul.preset.heart": "Only the one who slew this dragon may take its Heart",
   "jade.endoverhaul.brewer.idle": "Feed it one ingredient to brew",
@@ -934,5 +934,16 @@
   "info.endoverhaul.enchantment.starsight": "A rare Void enchantment for helmets and spyglasses, found only in End vaults. Worn, it reads the Overworld sky's lights by eye: those near your look are named under their figures, and holding your look on one gives its name and how far away it is, and counts as a scan. On a spyglass, it reads faster and gives the distance. Bind it at any Void Altar or an anvil.",
   "info.endoverhaul.enchantment.voidbane": "A rare Void enchantment for swords and axes (I to III), found only in End vaults. Each level adds melee damage against End creatures (Endermen, Endermites, shulkers and the End's hostile kin, not dragons). It does not go with Sharpness or Smite. Bind it at any Void Altar or an anvil.",
   "info.endoverhaul.enchantment.homing": "An End enchantment for tools, swords, axes and tridents, found only in End City vaults. Drops from blocks you break and mobs you kill go straight into your inventory. Bind it at any Void Altar or an anvil.",
-  "info.endoverhaul.enchantment.pinning": "An End enchantment for swords, axes, bows, crossbows and tridents (I to III), found in End City vaults and on Domain City altar runes. A hit stops the target teleporting for a moment. Bind it at any Void Altar or an anvil."
+  "info.endoverhaul.enchantment.pinning": "An End enchantment for swords, axes, bows, crossbows and tridents (I to III), found in End City vaults and on Domain City altar runes. A hit stops the target teleporting for a moment. Bind it at any Void Altar or an anvil.",
+  "subtitles.endoverhaul.entity.ingestor.ambient": "Ingestor churns",
+  "subtitles.endoverhaul.entity.ingestor.hurt": "Ingestor hurts",
+  "subtitles.endoverhaul.entity.ingestor.death": "Ingestor shatters",
+  "subtitles.endoverhaul.weather.storm.rumble": "Storm rumbles over the Roost",
+  "subtitles.endoverhaul.weather.hush.onset": "The End hushes",
+  "subtitles.endoverhaul.weather.ember.crackle": "Embers crackle",
+  "subtitles.endoverhaul.weather.swarm.chime": "Motes chime",
+  "subtitles.endoverhaul.ambient.mood": "Something stirs in the void",
+  "subtitles.endoverhaul.ambient.eyrie": "The Eyrie stirs",
+  "subtitles.endoverhaul.entity.the_first.answer": "A Wellkeeper answers the shriek",
+  "subtitles.endoverhaul.block.sculk_catalyst.well_bloom": "Sculk drinks the well's XP"
 }
