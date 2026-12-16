@@ -64,19 +64,51 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "tear_cube";
-    private static final software.bernie.geckolib.animation.RawAnimation DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death"),
-            HOP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hop");
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_wobble", "idle_swirl", "idle_settle");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    /** Ticks before a hop that it crouches (its anticipation; the "crouch" clip holds until the jump takes over). */
+    private static final int CROUCH_LEAD = 6;
+    /** Server side: a mirror of the slime move control's jump countdown (it counts only on the ground, while moving). */
+    private int jumpCountdown;
+    private boolean crouched, wasGrounded = true;
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        // In the air mid-hop it stretches tall; sitting, it wobbles, swirls its motes, slumps and gathers itself (T13a).
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3,
-                state -> state.setAndContinue(isDeadOrDying() ? DEATH : !onGround() && !isInFluidType() ? HOP : IDLES.pick(this))));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        // In the air the inside lags (low rising, floating up falling); sitting, it wobbles, swirls its motes, slumps
+        // and gathers itself (T13a). The renderer adds the slime's own squash and stretch over all of it.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
+            String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (a == null) a = isDeadOrDying() ? "death" : !onGround() && !isInFluidType() ? (getY() - yo > 0.01 ? "hop" : "fall") : null;
+            return state.setAndContinue(a == null ? IDLES.pick(this) : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "crouch", "land", "hurt"));
+    }
+
+    @Override
+    protected int getJumpDelay() {
+        int d = super.getJumpDelay();
+        // SlimeMoveControl divides it by 3 when it hunts (its "aggressive" flag is isDealsDamage() in the attack goal).
+        jumpCountdown = getTarget() != null && isDealsDamage() ? d / 3 : d;
+        crouched = false;
+        return d;
+    }
+
+    /** Runs just before the move control in the same tick: crouches a few ticks ahead of a hop, splats on landing. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        boolean grounded = onGround();
+        if (grounded && !wasGrounded && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
+        wasGrounded = grounded;
+        if (grounded && getMoveControl().hasWanted()) {
+            if (!crouched && jumpCountdown <= CROUCH_LEAD && isAlive()) {
+                crouched = true;
+                triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "crouch");
+            }
+            jumpCountdown--;
+        }
     }
 
     @Override

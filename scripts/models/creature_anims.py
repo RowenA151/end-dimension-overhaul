@@ -126,51 +126,12 @@ def seam_crawler():
     return m, clips
 
 
-# ------------------------------------------------------------------ Tear Cube
-def tear_cube():
-    m = "tear_cube"
-    idle = base_of(m, "idle")
-    clips = {}
-    L = 6.0
-    # Wobble: the jelly shell sloshes one way and the other, the core lagging.
-    e = env(L, 0.2, 0.3)
-    sl = lambda t: math.sin(TAU * t / 1.5)
-    clips["idle_wobble"] = over(idle, L, {
-        "shell": {"scale": mul(lambda t: [1 + 0.07 * sl(t) * e(t), 1 - 0.05 * sl(t) * e(t), 1 - 0.07 * sl(t) * e(t)])},
-        "inner": {"position": add(lambda t: [0.6 * math.sin(TAU * t / 1.5 - 0.8) * e(t), 0, 0])}})
-    # Swirl: the motes inside race round the core, the core flaring.
-    e = env(L, 0.25, 0.3)
-    spin = lambda t: 360 * (1 - math.cos(math.pi * t / L))
-    clips["idle_swirl"] = over(idle, L, {
-        "mote_1": {"rotation": add(lambda t: [0, spin(t), 0])},
-        "mote_2": {"rotation": add(lambda t: [0, -spin(t), 0])},
-        "mote_3": {"rotation": add(lambda t: [0, spin(t), 0])},
-        "core": {"scale": mul(lambda t: [1 + 0.25 * e(t)] * 3)}})
-    # Settle: it slumps flat, puddling, then gathers itself back up.
-    e = env(L, 0.35, 0.35, start=1.0, end=5.0)
-    clips["idle_settle"] = over(idle, L, {
-        "shell": {"scale": mul(lambda t: [1 + 0.12 * e(t), 1 - 0.2 * e(t), 1 + 0.12 * e(t)])},
-        "inner": {"position": add(lambda t: [0, -1.2 * e(t), 0])},
-        "drip_1": {"scale": mul(lambda t: [1 + 0.4 * e(t)] * 3)},
-        "drip_2": {"scale": mul(lambda t: [1 + 0.4 * e(t)] * 3)},
-        "drip_3": {"scale": mul(lambda t: [1 + 0.4 * e(t)] * 3)}})
-    # Hop: in the air, stretched tall, the core lagging below its middle.
-    L = 0.6
-    clips["hop"] = over(idle, L, {
-        "shell": {"scale": mul(lambda t: [0.86 + 0.02 * sn(L, t), 1.22 - 0.03 * sn(L, t), 0.86 + 0.02 * sn(L, t)])},
-        "inner": {"position": add(lambda t: [0, -0.8, 0])},
-        "drip_1": {"scale": mul(lambda t: [1, 1.6, 1])},
-        "drip_2": {"scale": mul(lambda t: [1, 1.6, 1])},
-        "drip_3": {"scale": mul(lambda t: [1, 1.6, 1])}}, rate=10.0)
-    return m, clips
-
-
 # ------------------------------------------------------------------ Cluster Dragon
 # Cluster Dragon: scripts/models/cluster_dragon_anims.py
 
 
 def main():
-    for gen in (lith, seam_crawler, tear_cube):
+    for gen in (lith, seam_crawler):
         model, clips = gen()
         write(model, clips)
 
