@@ -6,11 +6,9 @@ import io.github.rowena151.endoverhaul.peeled.PeeledSpawner;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -33,9 +31,6 @@ public final class ModPeeled {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(PEELED.get(), Peeled.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(PEELED_SPAWN_EGG.get());
-        });
         NeoForge.EVENT_BUS.addListener(PeeledSpawner::onLevelTick);
     }
 }

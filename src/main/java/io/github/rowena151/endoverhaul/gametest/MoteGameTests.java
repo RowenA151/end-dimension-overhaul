@@ -53,6 +53,18 @@ public class MoteGameTests {
     }
 
     @GameTest(template = "empty5", batch = "motes")
+    public static void aMotesHitboxCoversItsModel(GameTestHelper h) {
+        VoidMote m = h.spawn(ModMotes.VOID_MOTE.get(), new BlockPos(1, 2, 1));
+        // The model's lattice frame: 3.6 px wide, from 1.2 to 4.8 px up; its core at 3 px (void_mote.geo.json).
+        float px = VoidMote.MODEL_SCALE / 16.0F;
+        h.assertTrue(m.getBbWidth() >= 3.6F * px && m.getBbWidth() <= 4.6F * px, "box width " + m.getBbWidth() + " is not the frame's " + 3.6F * px);
+        h.assertTrue(m.getBbHeight() >= 4.8F * px && m.getBbHeight() <= 5.8F * px, "box height " + m.getBbHeight() + " does not reach the frame's top " + 4.8F * px);
+        h.assertTrue(Math.abs(m.getEyeHeight() - 3.0F * px) < 0.05F, "eye height " + m.getEyeHeight() + " is not at the core");
+        m.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "motes")
     public static void moteCannotBeHurt(GameTestHelper h) {
         VoidMote m = h.spawn(ModMotes.VOID_MOTE.get(), new BlockPos(1, 2, 1));
         m.setPersistenceRequired();

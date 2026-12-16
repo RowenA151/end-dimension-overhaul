@@ -46,9 +46,6 @@ public final class ModLith {
         ENTITIES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.BUILDING_BLOCKS) e.accept(WORN_END_STONE_ITEM.get());
-        });
         var bus2 = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onPlace);
         // Last, so a claim mod that cancels the break leaves the Mooring known.
