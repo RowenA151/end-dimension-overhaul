@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.HeartRegistry;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.lattice.DomainLife;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModGrazers;
 import net.minecraft.core.BlockPos;
@@ -41,24 +42,28 @@ public class BloomGameTests {
     }
 
     @GameTest(template = "empty5", batch = "bloom_alarm")
-    public static void bloomSignalRisesAsTheDragonNears(GameTestHelper h) {
-        int r = EndOverhaulConfig.bloomRange();
-        h.assertTrue(BreathbloomBlock.signal(0, r) == 15, "no full signal beside the dragon");
-        h.assertTrue(BreathbloomBlock.signal(r, r) == 1, "no faint signal at the edge of range");
-        h.assertTrue(BreathbloomBlock.signal(r + 1, r) == 0, "a signal past range");
-        h.assertTrue(BreathbloomBlock.signal(r / 4.0, r) > BreathbloomBlock.signal(r / 2.0, r), "the signal does not rise as the dragon nears");
+    public static void bloomPowerComesFromItsPlaceInTheDomain(GameTestHelper h) {
+        h.assertTrue(DomainLife.bloomPower(0, 800) == 15, "no full power at the domain's centre");
+        h.assertTrue(DomainLife.bloomPower(800, 800) == 1, "no faint power at the domain's edge");
+        h.assertTrue(DomainLife.bloomPower(801, 800) == 0, "power outside the domain");
+        h.assertTrue(DomainLife.bloomPower(200, 800) > DomainLife.bloomPower(400, 800), "power does not rise toward the centre");
+        h.assertTrue(DomainLife.withTide(14, 1.0, EndOverhaulConfig.bloomTideBonus()) == 15, "the tide lifted a bloom past 15");
         BlockPos b = bed(h);
         BlockPos abs = h.absolutePos(b);
         BlockState s = h.getBlockState(b);
         h.assertTrue(s.getAnalogOutputSignal(h.getLevel(), abs) == 0, "a shut bloom gives a signal");
+        // The test world is no End domain: no power here, and a random tick leaves the bud shut.
+        h.assertTrue(BreathbloomBlock.domainPower(h.getLevel(), abs) == 0, "power outside any domain");
+        s.randomTick(h.getLevel(), abs, h.getLevel().random);
+        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "a bloom opened outside any domain");
         BreathbloomBlock.open(h.getLevel(), abs, s, 9);
         BlockState open = h.getBlockState(b);
         h.assertTrue(open.getValue(BreathbloomBlock.OPEN), "the bloom did not open");
         h.assertTrue(open.getLightEmission(h.getLevel(), abs) == EndOverhaulConfig.bloomLight(), "an open bloom gives no light");
-        h.assertTrue(open.getAnalogOutputSignal(h.getLevel(), abs) == 9, "a comparator does not read the dragon's distance");
-        // With no dragon about (and no Heart), its re-check shuts it.
+        h.assertTrue(open.getAnalogOutputSignal(h.getLevel(), abs) == 9, "a comparator does not read the bloom's power");
+        // Outside a living domain (and with no Heart), its re-check shuts it.
         open.tick(h.getLevel(), abs, h.getLevel().random);
-        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the dragon gone");
+        h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open outside a living domain");
         h.assertTrue(h.getBlockState(b).getLightEmission(h.getLevel(), abs) == 0, "a shut bloom gives light");
         h.succeed();
     }
@@ -78,7 +83,7 @@ public class BloomGameTests {
             HeartRegistry.get(h.getLevel().getServer()).remove(dim, abs.below());
         }
         h.getBlockState(b).tick(h.getLevel(), abs, h.getLevel().random);
-        // Another test's Heart or dragon nearby may still hold it open: only then is open right.
+        // Another test's Heart nearby may still hold it open: only then is open right.
         boolean held = io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(h.getLevel(), Vec3.atCenterOf(abs))
                 || h.getBlockState(b).getValue(BreathbloomBlock.POWER) > 0;
         if (!held) h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "the bloom stayed open with the Heart gone");
@@ -117,7 +122,7 @@ public class BloomGameTests {
             BlockState s = h.getBlockState(b);
             h.assertTrue(g.isInLove(), "the Grazer did not come into breeding mode");
             h.assertTrue(s.getValue(BreathbloomBlock.SPENT) && !s.getValue(BreathbloomBlock.OPEN), "the eaten bloom did not shut");
-            // A spent bloom ignores the dragon and its Heart until its day is up.
+            // A spent bloom ignores its domain and its Heart until its day is up.
             BreathbloomBlock.open(h.getLevel(), abs, s, 12);
             h.assertFalse(h.getBlockState(b).getValue(BreathbloomBlock.OPEN), "a spent bloom opened");
             g.resetLove();

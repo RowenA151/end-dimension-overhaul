@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableSet;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
 import io.github.rowena151.endoverhaul.bloom.BreathbloomFeature;
-import io.github.rowena151.endoverhaul.bloom.Breathblooms;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -58,7 +57,6 @@ public final class ModBloom {
         ITEMS.register(bus);
         FEATURES.register(bus);
         POI_TYPES.register(bus);
-        NeoForge.EVENT_BUS.addListener(Breathblooms::onLevelTick);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(BREATHBLOOM_ITEM.get());
         });

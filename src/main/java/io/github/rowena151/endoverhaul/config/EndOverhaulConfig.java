@@ -135,7 +135,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_RANGE, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
@@ -975,10 +975,10 @@ public final class EndOverhaulConfig {
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
         b.pop();
-        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that open and glow while the cluster dragon is near.").push("breathbloom");
-        BLOOM_RANGE = b.comment("Blocks from a cluster dragon within which Breathblooms open; a comparator reads 15 beside the dragon down to 1 at this range.").defineInRange("range", 48, 4, 128);
+        b.comment("Breathblooms (ecosystem v2, Chorus Grove): buds that are open and glow wherever their domain lives, stronger toward its centre.").push("breathbloom");
+        BLOOM_TIDE_BONUS = b.comment("Most power a high Breath Tide adds to a Breathbloom (full moon; none at new moon). A bloom's own power is 15 at its domain's centre down to 1 at the edge, and the sum never passes 15.").defineInRange("tideBonus", 2, 0, 14);
         BLOOM_LIGHT = b.comment("Light level of an open Breathbloom.").defineInRange("light", 6, 0, 15);
-        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks for its dragon (it closes on the first check with the dragon gone).").defineInRange("recheckTicks", 20, 1, 1200);
+        BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks of its domain and for a Grazer over it (it shuts on the first check with the domain dead).").defineInRange("recheckTicks", 40, 1, 1200);
         BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
         BLOOM_GRAZER_REACH = b.comment("Blocks sideways within which a Breath Grazer eats an open bloom (it may hover two higher).").defineInRange("grazerReach", 1.5, 0.5, 8.0);
         BLOOM_PLANT_RADIUS = b.comment("Blocks sideways within which a bottle of dragon's breath used on a bloom plants a new bud.").defineInRange("plantRadius", 3, 1, 8);
@@ -1803,9 +1803,9 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
-    public static int bloomRange() { return safe(BLOOM_RANGE, 48); }
+    public static int bloomTideBonus() { return safe(BLOOM_TIDE_BONUS, 2); }
     public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
-    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 20); }
+    public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 40); }
     public static int bloomSpentTicks() { return safe(BLOOM_SPENT, 24000); }
     public static double bloomGrazerReach() { return safeD(BLOOM_GRAZER_REACH, 1.5); }
     public static int bloomPlantRadius() { return safe(BLOOM_PLANT_RADIUS, 3); }

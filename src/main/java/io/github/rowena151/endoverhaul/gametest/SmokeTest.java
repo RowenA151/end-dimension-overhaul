@@ -70,6 +70,19 @@ public final class SmokeTest {
             int y = top(end, spawn.centerX() * e, spawn.centerZ() * e);
             require(y > 40, "Eyrie top y " + y + " at " + spawn.centerX() * e + "," + spawn.centerZ() * e);
         }));
+        add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
+            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
+            int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
+            int centre = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx, 80, cz));
+            int half = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad / 2, 80, cz));
+            int edge = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad - 8, 80, cz));
+            int out = io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(end, new BlockPos(cx + rad + 64, 80, cz));
+            require(centre == 15, "power " + centre + " at the domain's centre");
+            require(half >= 8 && half <= 8 + bonus, "power " + half + " half way out");
+            require(edge >= 1 && edge <= 1 + bonus, "power " + edge + " at the domain's edge");
+            require(out == 0, "power " + out + " outside the domain");
+            require(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.domainPower(ow, new BlockPos(spawn.centerX(), 80, spawn.centerZ())) == 0, "power in the Overworld");
+        }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {
                 int y = top(end, s.x() * e, s.z() * e);
