@@ -166,6 +166,14 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
+# Optional: an empty bundle (Metal Bundles' Leather Bundle, or vanilla's) crafts into an Ender Bundle with an Echo Shard and a fragment.
+[[dependencies.${mod_id}]]
+    modId="metalbundles"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Optional, client: a bundled pack of mob variants and glow layers, on by default with Entity Texture Features.
 [[dependencies.${mod_id}]]
     modId="entity_texture_features"
