@@ -102,6 +102,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     @Nullable private Boolean layerOverride;
     /** Ticks until it may swoop on a flower again. */
     private int swoopCooldown = 100;
+    /** The last tick a goal steered it by hand (no idle bob over that). */
+    private int steeredTick = -100;
     /** Each orb's own hitbox, in {@link GrazerOrbs} order. */
     private final GrazerOrbPart[] parts;
 
@@ -307,9 +309,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         // Now and then, at rest, it peeks about.
         if (!feeding && !fleeing && getDeltaMovement().lengthSqr() < 1.0E-3 && random.nextInt(600) == 0) triggerAnim(ACTION, "idle_peek");
         // Idle in the air it bobs gently up and down.
-        if (!fleeing && motion() == MOTION_NONE && getNavigation().isDone() && !isLeashed()) {
-            double bob = EndOverhaulConfig.grazerBob() * net.minecraft.util.Mth.sin((tickCount + getId() * 13) * 0.07F);
-            setDeltaMovement(getDeltaMovement().add(0, bob, 0));
+        // A set vertical speed, not a push each tick (which would build up), and never over a hand-steered flight.
+        if (!fleeing && !feeding && motion() == MOTION_NONE && getNavigation().isDone() && !isLeashed() && tickCount - steeredTick > 10) {
+            double bob = EndOverhaulConfig.grazerBob() * net.minecraft.util.Mth.cos((tickCount + getId() * 13) * 0.07F);
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(dm.x, net.minecraft.util.Mth.lerp(0.2, dm.y, bob), dm.z);
         }
         if (swoopCooldown > 0) swoopCooldown--;
     }
@@ -340,7 +344,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     @Nullable
     public BlockPos findFlower(ServerLevel sl) {
         int range = EndOverhaulConfig.grazerFlowerRange();
-        BlockPos best = sl.getPoiManager().findClosest(h -> h.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_POI_TYPE.getKey()), blockPosition(), range,
+        // Looked for from the ground under it: from the breath layer the blooms are far below, out of a 3D radius.
+        BlockPos under = new BlockPos(getBlockX(), sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()), getBlockZ());
+        BlockPos best = sl.getPoiManager().findClosest(h -> h.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_POI_TYPE.getKey()), under, range,
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).orElse(null);
         for (int i = 0; i < 12; i++) {
             int x = getBlockX() + random.nextInt(2 * range + 1) - range, z = getBlockZ() + random.nextInt(2 * range + 1) - range;
@@ -420,7 +426,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
             Vec3 over = Vec3.atBottomCenterOf(flower).add(0, 1.2, 0);
             switch (phase) {
                 case MOTION_SWOOP -> {
-                    if (!flower(sl.getBlockState(flower)) || ticks > 200) {
+                    if (!flower(sl.getBlockState(flower)) || ticks > 600) { // from the layer the dive is long
                         toRise();
                         return;
                     }
@@ -464,6 +470,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         }
 
         private void steer(Vec3 to, double speed, double ease) {
+            steeredTick = tickCount;
             double d = to.length();
             if (d < 1.0E-3) return;
             setDeltaMovement(getDeltaMovement().lerp(to.scale(speed / d), ease));
@@ -600,6 +607,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
                     aim = null;
                     return;
                 }
+                steeredTick = tickCount;
                 // Steered by hand: the flying move control climbs at a crawl. A slow, buoyant drift that eases in and out.
                 double speed = Math.min(aimSpeed * 0.3, d * 0.05);
                 Vec3 want = to.scale(speed / d);
@@ -835,6 +843,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public void tick() {
+            steeredTick = tickCount;
             // Steered by hand, like the rise to the layer: the flying move control is far too slow for a flight.
             double speed = EndOverhaulConfig.grazerFleeSpeed();
             setDeltaMovement(getDeltaMovement().lerp(new Vec3(awayX * speed, speed * 0.5, awayZ * speed), 0.2));

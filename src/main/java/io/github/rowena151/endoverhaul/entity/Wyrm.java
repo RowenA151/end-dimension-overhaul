@@ -208,7 +208,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
         @Override
         public boolean canUse() {
-            return state() == STATE_ANGRY && getTarget() != null && getTarget().isAlive()
+            return state() == STATE_ANGRY && !isFalling() && getTarget() != null && getTarget().isAlive()
                     && (level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL || !(getTarget() instanceof Player));
         }
 
@@ -294,6 +294,14 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         @Override
         public void tick() {
             if (isCurled()) {
+                // Its hollow filled in (a block placed, sand fallen): it gets up rather than lie inside it.
+                if (nook != null && (tickCount + getId()) % 10 == 0 && WyrmNook.size((ox, oy, oz) -> {
+                    BlockPos q = nook.offset(ox, oy, oz);
+                    return !level().getBlockState(q).getCollisionShape(level(), q).isEmpty();
+                }) == 0) {
+                    wake();
+                    return;
+                }
                 setDeltaMovement(Vec3.ZERO);
                 if (nook != null && distanceToSqr(Vec3.atBottomCenterOf(nook)) > 0.25) moveTo(nook.getX() + 0.5, nook.getY(), nook.getZ() + 0.5, getYRot(), 0);
                 if (--restTicks <= 0) wake();
@@ -327,6 +335,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) {
+            if (isCurled()) wake(); // anything that hurts it in its nook wakes it
             if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
             if (state() != STATE_WARNING) playAction("hurt");
         }
@@ -507,6 +516,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     /** Its fate outside a living domain: the breath that held it up is gone, and it drops from the sky. */
     public void fall() {
         if (isFalling()) return;
+        if (state() != STATE_CALM) calmDown(); // no will left: no anger, no rest
         entityData.set(DATA_FALLING, true);
         setNoAi(false); // a NoAI mob doesn't move at all; a falling Wyrm has no will left anyway
         getNavigation().stop();

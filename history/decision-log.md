@@ -1215,7 +1215,11 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   recoloured ones from the QA folder.
 - Orbs: each orb now has its own real hitbox (GrazerOrbPart, a PartEntity like the dragon's and the Lith's;
   `orbHitbox` 0.6). A hit on it pops that orb; a stump can't be hit, so the swing goes to the body. The body keeps the
-  old aim-based choice for hits that land on it.
+  old aim-based choice for hits that land on it. Cost noted in review: NeoForge's entity queries scan every part in the
+  level, so each Grazer adds three boxes to every query; Grazer caps (maxCap 8 per player, breedCap 16) keep that to a
+  few dozen boxes. If it ever shows in profiling, merge the three into one part.
+- Domain Grazers keep the herd cycle: high in the breath layer (where they now swoop down onto flowers below, found
+  from the ground under them) and resting low at the nest. Grazers with no nest cruise at cruiseMin-cruiseMax.
 - Grazer clips (new, by `scripts/models/grazer_wyrm_anims.py`): hover_bob, cruise, swoop, graze, rise, orb_flinch (on
   its own root-only controller, over the pop clip) and breed (played when it comes into love). Base state: flee > swoop/
   graze/rise > feed > cruise/drift by speed > rest (leashed) > hover_bob/idle. Client breath puffs from the mouth while
