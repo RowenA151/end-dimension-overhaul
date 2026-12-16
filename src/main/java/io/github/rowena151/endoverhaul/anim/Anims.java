@@ -73,6 +73,24 @@ public final class Anims {
         return new Idles(c);
     }
 
+    /**
+     * How fast to play a locomotion clip so its feet (or wings, or body wave) match the ground covered: the creature's
+     * speed over {@code nominal} (the blocks per second the clip was made for), kept within {@code min}..{@code max}.
+     * Use it from a base controller's handler, {@code state.setControllerSpeed(Anims.gait(this, 3.0, 0.6F, 1.8F))}
+     * while a walk/run/swim/fly clip is chosen, and {@code state.setControllerSpeed(1)} otherwise.
+     */
+    public static float gait(net.minecraft.world.entity.Entity e, double nominal, float min, float max) {
+        double dx = e.getX() - e.xo, dz = e.getZ() - e.zo, dy = e.getY() - e.yo;
+        double speed = Math.sqrt(dx * dx + dz * dz + (e.isNoGravity() ? dy * dy : 0)) * 20;
+        return gaitFor(speed, nominal, min, max);
+    }
+
+    /** The pure part of {@link #gait}: speed over nominal, clamped. */
+    public static float gaitFor(double speed, double nominal, float min, float max) {
+        if (nominal <= 0) return 1;
+        return (float) Math.max(min, Math.min(max, speed / nominal));
+    }
+
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */
     public static <T extends GeoAnimatable> AnimationController<T> actions(T owner, String model, String... anims) {
         AnimationController<T> c = new AnimationController<>(owner, ACTION, 3, state -> PlayState.STOP);

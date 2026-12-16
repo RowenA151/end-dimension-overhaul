@@ -75,5 +75,11 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         public ResourceLocation getAnimationResource(ClusterDragon dragon) {
             return ANIMATIONS;
         }
+
+        @Override
+        public void setCustomAnimations(ClusterDragon e, long instanceId, software.bernie.geckolib.animation.AnimationState<ClusterDragon> state) {
+            super.setCustomAnimations(e, instanceId, state);
+            LifeLayer.apply(this, e, instanceId, state, "cluster_dragon");
+        }
     }
 }
