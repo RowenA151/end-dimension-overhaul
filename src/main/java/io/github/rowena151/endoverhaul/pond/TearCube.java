@@ -86,7 +86,8 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
             if (a == null) a = isDeadOrDying() ? "death" : !onGround() && !isInFluidType() ? (getY() - yo > 0.01 ? "hop" : "fall") : null;
             return state.setAndContinue(a == null ? IDLES.pick(this) : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
-        // The crouch has its own controller ahead of the actions, so a landing or a hurt plays over it, not instead of it.
+        // The crouch has its own controller ahead of the actions, so a hurt plays over it, not instead of it (a crouch
+        // stops a landing ring that is still playing).
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
                 .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt"));
@@ -100,17 +101,26 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
         if (grounded && !wasGrounded && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
         if (!grounded && wasGrounded) stopCrouch(); // it hopped (or was knocked up): the hop takes over
         wasGrounded = grounded;
-        int countdown = ((io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor) getMoveControl()).endoverhaul$jumpDelay();
+        // its own control (getMoveControl() is the vehicle's while it rides a mob)
+        if (!(moveControl instanceof io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor control)) return;
+        int countdown = control.endoverhaul$jumpDelay();
         if (countdown != lastCountdown) {
             if (countdown < lastCountdown) ticksPerStep = Math.max(1, Math.min(2, tickCount - countdownChanged));
             lastCountdown = countdown;
             countdownChanged = tickCount;
         }
         if (crouchTicks >= 0 && ++crouchTicks > CROUCH_LEAD * 3) stopCrouch(); // it stopped meaning to hop
-        if (grounded && crouchTicks < 0 && isAlive() && getMoveControl().hasWanted() && countdown * ticksPerStep <= CROUCH_LEAD) {
+        if (grounded && crouchTicks < 0 && isAlive() && moveControl.hasWanted() && countdown * ticksPerStep <= CROUCH_LEAD) {
             crouchTicks = 0;
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land"); // a quick hunter's next hop cuts the ring short
             triggerAnim(ANTICIPATE, "crouch");
         }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        stopCrouch(); // a held crouch would cover the death clip
+        super.die(source);
     }
 
     private void stopCrouch() {
