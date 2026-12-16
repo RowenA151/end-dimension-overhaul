@@ -66,6 +66,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
         io.github.rowena151.endoverhaul.registry.ModChorus.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMaterials.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModFoods.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChorusWood.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);

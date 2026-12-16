@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "endoverhaul:driftberries"
+    },
+    {
+      "item": "endoverhaul:breath_gel"
+    },
+    {
+      "item": "endoverhaul:driftberries"
+    },
+    {
+      "item": "endoverhaul:cooked_grazer_flank"
+    },
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "endoverhaul:cooked_grazer_flank"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    {
+      "item": "endoverhaul:breath_gel"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:breath_glazed_grazer_block"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "platter": "minecraft:block/purpur_block",
+    "top": "endoverhaul:block/breath_glazed_grazer_top",
+    "side": "endoverhaul:block/breath_glazed_grazer_side",
+    "inner": "endoverhaul:block/breath_glazed_grazer_inner",
+    "particle": "endoverhaul:block/breath_glazed_grazer_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        1,
+        15
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#platter"
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#platter"
+        },
+        "north": {
+          "uv": [
+            1,
+            15,
+            15,
+            16
+          ],
+          "texture": "#platter"
+        },
+        "south": {
+          "uv": [
+            1,
+            15,
+            15,
+            16
+          ],
+          "texture": "#platter"
+        },
+        "east": {
+          "uv": [
+            1,
+            15,
+            15,
+            16
+          ],
+          "texture": "#platter"
+        },
+        "west": {
+          "uv": [
+            1,
+            15,
+            15,
+            16
+          ],
+          "texture": "#platter"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        5
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            5,
+            13,
+            13
+          ],
+          "texture": "#top"
+        },
+        "south": {
+          "uv": [
+            3,
+            9,
+            13,
+            15
+          ],
+          "texture": "#side"
+        },
+        "north": {
+          "uv": [
+            3,
+            9,
+            13,
+            15
+          ],
+          "texture": "#inner"
+        },
+        "east": {
+          "uv": [
+            3,
+            9,
+            11,
+            15
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            5,
+            9,
+            13,
+            15
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}
