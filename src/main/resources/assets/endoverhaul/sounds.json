@@ -895,5 +895,94 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.entity.seam_crawler.drop"
+  },
+  "entity.vaulter.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:block.chorus_flower.grow",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.ambient"
+  },
+  "entity.vaulter.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.hurt",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.hurt"
+  },
+  "entity.vaulter.death": {
+    "sounds": [
+      {
+        "name": "minecraft:block.chorus_flower.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.death"
+  },
+  "entity.vaulter.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.step"
+  },
+  "entity.vaulter.leap": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.long_jump",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.leap"
+  },
+  "entity.vaulter.land": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.land"
+  },
+  "entity.vaulter.eat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.eat",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.eat"
+  },
+  "entity.vaulter.refuse": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.close",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.refuse"
+  },
+  "entity.vaulter.charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.charge"
   }
 }

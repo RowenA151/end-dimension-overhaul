@@ -1,0 +1,76 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.Vaulter;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.GeoRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/**
+ * The Vaulter (GeckoLib, scripts/models/vaulter.py): a pale chorus-husk inchworm. The end-rod nubs along its spine are
+ * its charge meter: an emissive layer with as many nubs lit as the synced charge allows, tail to head, and its seam.
+ */
+public class VaulterRenderer extends GeoEntityRenderer<Vaulter> {
+    /** The bones the arch bends (scripts/models/vaulter.py). */
+    private static final String[] ARCH_BONES = {"seg_mid", "seg_f1", "seg_f2", "seg_f3", "head", "seg_b1", "seg_b2", "seg_b3", "tail"};
+    private static final ResourceLocation[] NUBS = new ResourceLocation[Vaulter.NUBS + 1];
+
+    static {
+        for (int k = 0; k <= Vaulter.NUBS; k++) NUBS[k] = EndOverhaul.id("textures/entity/vaulter_nubs_" + k + ".png");
+    }
+
+    public VaulterRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new NamedGeoModel<>("vaulter") {
+            @Override
+            public void setCustomAnimations(Vaulter v, long instanceId, AnimationState<Vaulter> state) {
+                super.setCustomAnimations(v, instanceId, state);
+                // The charge clip holds the full arch; drawn part way, it is that pose scaled by the charge.
+                if (v.phase() != Vaulter.GROUND || v.charge() <= 0 || v.isInSittingPose()) return;
+                float k = v.arch(state.getPartialTick());
+                for (String name : ARCH_BONES)
+                    getBone(name).ifPresent(b -> {
+                        b.setRotX(b.getRotX() * k);
+                        b.setPosY(b.getPosY() * k);
+                    });
+            }
+        });
+        addRenderLayer(new NubLayer(this));
+        shadowRadius = 0.9F;
+    }
+
+    @Override
+    public void preRender(PoseStack pose, Vaulter v, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
+            float partialTick, int light, int overlay, int colour) {
+        super.preRender(pose, v, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (!isReRender && v.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
+    }
+
+    @Override
+    protected float getDeathMaxRotation(Vaulter v) {
+        return 0.0F; // it rolls over by its own death animation
+    }
+
+    private static final class NubLayer extends GeoRenderLayer<Vaulter> {
+        NubLayer(GeoRenderer<Vaulter> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack pose, Vaulter v, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
+                float partialTick, int light, int overlay) {
+            if (v.isInvisible()) return;
+            RenderType glow = RenderType.eyes(NUBS[v.isBaby() ? 0 : v.litNubs()]);
+            getRenderer().reRender(model, pose, buffers, v, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+        }
+    }
+}

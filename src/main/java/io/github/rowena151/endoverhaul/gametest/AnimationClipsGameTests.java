@@ -67,7 +67,8 @@ public class AnimationClipsGameTests {
      * The dragon at rest stirs now and then (T13a): it gets up where it lies, stays up a while (its perch idles), lies
      * down again without its sit starting over; provoked while up, it roars into the fight at once.
      */
-    @GameTest(template = "empty5", timeoutTicks = 200)
+    // Its own batch: no other test's dragon or player about.
+    @GameTest(template = "empty5", batch = "dragon_stir", timeoutTicks = 200)
     public static void aCalmDragonStirsOnItsPerchAndLiesDownAgain(GameTestHelper h) {
         var d = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new net.minecraft.core.BlockPos(2, 20, 2));
         d.setNoAi(true);
@@ -80,7 +81,8 @@ public class AnimationClipsGameTests {
             h.assertTrue(d.isStirring() && d.calm(), "its stir ended at once, or stirring provoked it");
             h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING,
                     "it left its perch while stirring");
-            h.runAfterDelay(45, () -> {
+            // it lies down at its next rest check after the stir (once a second)
+            h.succeedWhen(() -> {
                 h.assertTrue(d.isResting() && !d.isStirring(), "it did not lie down again after its stir");
                 d.stirNow(400);
                 d.provoke();
@@ -88,7 +90,6 @@ public class AnimationClipsGameTests {
                 h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING,
                         "provoked while up, it did not roar into the fight");
                 d.discard();
-                h.succeed();
             });
         });
     }

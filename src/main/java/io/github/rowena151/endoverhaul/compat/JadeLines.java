@@ -179,6 +179,22 @@ final class JadeLines {
         }
     }
 
+    enum VaulterInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Vaulter v)) return;
+            grey(t, v.isTame() ? "vaulter.tame" : "vaulter.wild");
+            if (v.isTame() && v.isInSittingPose()) grey(t, "vaulter.sitting");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("vaulter");
+        }
+    }
+
     enum LithInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
         INSTANCE;
 
