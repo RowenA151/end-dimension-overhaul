@@ -110,10 +110,31 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         return true; // so a bottle can be used on it
     }
 
+    /** Client: on its way somewhere (with a little hysteresis), for the base clip. */
+    private boolean moving;
+    /** Ticks before it can shy from someone again. */
+    private int startleCooldown;
+
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, h2 = dx * dx + dz * dz;
+            double sp = Math.sqrt(h2 + dy * dy);
+            // Its own drift tops out near 0.04 blocks a tick: that is what the idles carry (bob, trail streaming behind
+            // its facing); the travelling lean is for being carried faster than it drifts.
+            moving = moving ? sp > 0.042 : sp > 0.052;
+            return;
+        }
+        // Shies from someone who comes right up to it (now and then, not at every step they take).
+        if (startleCooldown > 0) startleCooldown--;
+        else if (!fading && tickCount > 20) {
+            Player near = level().getNearestPlayer(this, STARTLE_RANGE);
+            if (near != null && !near.isSpectator()) {
+                triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "startle");
+                startleCooldown = 100;
+            }
+        }
         if (++age > EndOverhaulConfig.moteLifetime() && !isPersistenceRequired()) {
             discard(); // faded
             return;
@@ -150,6 +171,14 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         Vec3 to = target.subtract(position());
         double speed = 0.02;
         setDeltaMovement(getDeltaMovement().scale(0.9).add(to.normalize().scale(speed * 0.2)));
+        // It has no facing of its own: turned (slowly) toward its way, so its trail streams behind it when it goes.
+        Vec3 v = getDeltaMovement();
+        if (v.horizontalDistanceSqr() > 1.0E-5) {
+            float want = (float) (net.minecraft.util.Mth.atan2(v.z, v.x) * (180 / Math.PI)) - 90;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), want, 6));
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
     }
 
     // ---- model (GeckoLib) ----
@@ -159,24 +188,27 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
     static final int RELEASE_ANIM_TICK = 3;
     /** The length of the "fade" animation, played out before a wild mote goes. */
     static final int FADE_TICKS = 40;
+    /** How close (blocks) someone comes before it shies (an animation only: it does not flee). */
+    private static final double STARTLE_RANGE = 1.5;
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_pulse", "drift_spin", "drift_flutter");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_pulse", "drift_gyre", "drift_flutter", "drift_peer", "drift_play");
     private static final software.bernie.geckolib.animation.RawAnimation FOLLOW = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "follow");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        // Drifting: one of its idles (a pulse, a spin of its lattice, a nervous flutter); drawn along on a lead or in a
-        // hurry, it leans into its way with its trail streaming (T13a).
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> {
-            double dx = getX() - xo, dz = getZ() - zo;
-            return state.setAndContinue(isLeashed() || dx * dx + dz * dz > 0.01 ? FOLLOW : IDLES.pick(this));
+        // Drifting: one of its idles (a pulse, its lattice opening, a nervous flutter, a peer, its sparks at play);
+        // going faster than it drifts, it leans into its way with its trail streaming, at the pace it goes.
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 8, state -> {
+            state.setControllerSpeed(moving ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, 1.2, 0.7F, 1.6F) : 1.0F);
+            return state.setAndContinue(moving ? FOLLOW : IDLES.pick(this));
         }));
         software.bernie.geckolib.animation.AnimationController<VoidMote> actions =
                 new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.ACTION, 0,
                         state -> software.bernie.geckolib.animation.PlayState.STOP);
         actions.triggerableAnim("released", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "released"));
+        actions.triggerableAnim("startle", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "startle"));
         actions.triggerableAnim("fade", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "fade")); // stays gone until it is removed
         controllers.add(actions);
     }

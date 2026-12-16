@@ -148,6 +148,12 @@ public final class LifeState {
             float a = Blinks.flick(in.time(), in.seed() ^ t.bone().hashCode(), t.interval(), t.freq());
             if (a != 0) of(t.bone())[axis(t.axis())] += t.amp() * a * k;
         }
+
+        // spins: steady turns on the creature's clock (a per-creature start angle, so two never turn in step)
+        for (LifeProfile.Spin sp : profile.spins) {
+            float start = ((in.seed() ^ sp.bone().hashCode()) & 0xFFFF) * (360F / 0x10000);
+            of(sp.bone())[axis(sp.axis())] += spinAngle(in.time(), sp.speed(), start);
+        }
         return offsets;
     }
 
@@ -165,7 +171,13 @@ public final class LifeState {
         return a.ordinal();
     }
 
-    static float clamp(float v, float max) {
+    /** A steady turn's angle at {@code time} seconds, kept within 0..360 (a whole turn looks the same as none). */
+    static float spinAngle(float time, float degreesPerSecond, float start) {
+        float a = (float) ((start + (double) time * degreesPerSecond) % 360.0);
+        return a < 0 ? a + 360 : a;
+    }
+
+        static float clamp(float v, float max) {
         return Math.max(-max, Math.min(max, v));
     }
 

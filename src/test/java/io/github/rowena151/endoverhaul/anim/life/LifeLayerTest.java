@@ -37,6 +37,15 @@ class LifeLayerTest {
     }
 
     @Test
+    void spinsTurnSteadilyWithinOneTurn() {
+        assertEquals(30, LifeState.spinAngle(0.5F, 60, 0), 1e-3);
+        assertEquals(350, LifeState.spinAngle(0.5F, -60, 20), 1e-3); // backwards wraps into 0..360
+        float a = LifeState.spinAngle(1000.25F, 75, 10); // late in a long life: still in range and still advancing
+        assertTrue(a >= 0 && a < 360, "out of range: " + a);
+        assertEquals((a + 75 * 0.1F) % 360, LifeState.spinAngle(1000.35F, 75, 10), 0.05);
+    }
+
+    @Test
     void blinksAreBriefAndRegular() {
         int shut = 0, n = 0;
         for (float t = 0; t < 600; t += 0.02F, n++) {

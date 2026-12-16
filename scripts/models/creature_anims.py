@@ -36,39 +36,7 @@ def humanoid_look(L, e, yaw=40.0, period=None):
 # Peeled: scripts/models/peeled_anims.py
 
 
-# ------------------------------------------------------------------ Void Mote
-def mote():
-    m = "void_mote"
-    drift = base_of(m, "drift")
-    clips = {}
-    L = 6.0
-    # Pulse: the core swells and dims in slow heartbeats, the lattice breathing open.
-    beat = lambda t: bump(1.0, 0.25)(t % 2.0) + 0.6 * bump(1.4, 0.2)(t % 2.0)
-    clips["drift_pulse"] = over(drift, L, {
-        "core": {"scale": mul(lambda t: [1 + 0.25 * beat(t)] * 3)},
-        "lattice": {"scale": mul(lambda t: [1 + 0.15 * beat(t)] * 3)},
-        "lattice_inner": {"scale": mul(lambda t: [1 - 0.1 * beat(t)] * 3)}})
-    # Spin: the lattice spins up and the sparks fly wider, then settle.
-    e = env(L, 0.3, 0.4)
-    clips["drift_spin"] = over(drift, L, {
-        "lattice": {"rotation": add(lambda t: [0, 360 * (1 - math.cos(math.pi * t / L)), 0])},
-        "lattice_inner": {"rotation": add(lambda t: [0, -360 * (1 - math.cos(math.pi * t / L)), 0])},
-        "spark_1": {"position": add(lambda t: [1.2 * e(t), 0, 0])},
-        "spark_2": {"position": add(lambda t: [-1.2 * e(t), 0.6 * e(t), 0])},
-        "spark_3": {"position": add(lambda t: [0, -0.6 * e(t), 1.2 * e(t)])}})
-    # Flutter: a quick nervous dart up and aside, the trail whipping.
-    e = env(L, 0.1, 0.4, start=1.0, end=3.5)
-    clips["drift_flutter"] = over(drift, L, {
-        "root": {"position": add(lambda t: [1.5 * e(t) * sn(0.5, t), 1.8 * e(t), 0])},
-        "trail": {"rotation": add(lambda t: [0, 0, 30 * e(t) * sn(0.5, t, -1)])},
-        "core": {"scale": mul(lambda t: [1 - 0.1 * e(t)] * 3)}})
-    # Follow: drawn along (on a lead or after a player): tilted into its way, the trail streaming back.
-    L = 3.0
-    clips["follow"] = over(drift, L, {
-        "root": {"rotation": add(lambda t: [18, 0, 0])},
-        "trail": {"rotation": add(lambda t: [-30, 0, 12 * sn(L / 2, t)]), "scale": mul(lambda t: [1, 1.4, 1])},
-        "lattice": {"rotation": add(lambda t: [0, 360 * t / L, 0])}}, rate=2.0)
-    return m, clips
+# Void Mote: scripts/models/void_mote.py
 
 
 # ------------------------------------------------------------------ Shellless Shulker
@@ -369,7 +337,7 @@ def dragon():
 
 
 def main():
-    for gen in (mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
