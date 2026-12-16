@@ -87,6 +87,9 @@ def main():
     sprout, litter = os.path.join(BLOCK, 'grove_sprout.png'), os.path.join(BLOCK, 'chorus_litter.png')
     for name, stops in (('stable', STABLE), ('unstable', UNSTABLE)):
         save(remap(sprout, stops, 0.9), BLOCK, name + '_grove_sprout')
+        # T8's 3D sprout model samples grove_sprout_3d: give each type its own.
+        if os.path.exists(os.path.join(BLOCK, 'grove_sprout_3d.png')):
+            save(remap(os.path.join(BLOCK, 'grove_sprout_3d.png'), stops, 0.9), BLOCK, name + '_grove_sprout_3d')
         save(remap(litter, stops), BLOCK, name + '_chorus_litter')
     # The litter palette.
     for i, (prefix, stops) in enumerate((('', PLAIN), ('stable_', STABLE), ('unstable_', UNSTABLE))):

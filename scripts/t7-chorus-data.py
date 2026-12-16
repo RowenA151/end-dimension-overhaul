@@ -111,7 +111,8 @@ def main():
         if prefix:
             sp = prefix + 'grove_sprout'
             bs(sp, {'variants': {'': {'model': f'{M}:block/{sp}'}}})
-            bm(sp, {'parent': f'{M}:block/grove_sprout', 'textures': {'cross': f'{M}:block/{sp}'}})
+            # The plain sprout's model (T8's 3D one: texture "0"), with this type's textures.
+            bm(sp, {'parent': f'{M}:block/grove_sprout', 'textures': {'0': f'{M}:block/{sp}_3d', 'cross': f'{M}:block/{sp}', 'particle': f'{M}:block/{sp}'}})
             im(sp, {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{M}:block/{sp}'}})
             loot(sp, drop_self(sp))
             lang(f'block.endoverhaul.{sp}', f'{label.replace(" Chorus", "")} Grove Sprout')
