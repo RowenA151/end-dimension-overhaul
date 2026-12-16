@@ -143,7 +143,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
-            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_SCAN_SAMPLES;
+            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
@@ -1061,6 +1061,8 @@ public final class EndOverhaulConfig {
         CRAWLER_NEST_REGROW = b.comment("Ticks an under-filled natural nest takes to gain a Crawler (a wild colony renews itself).").defineInRange("nestRegrowTicks", 24000, 20, 720000);
         CRAWLER_NEST_MIN = b.comment("Fewest Crawlers in a nest when it generates.").defineInRange("nestCrawlersMin", 2, 0, 16);
         CRAWLER_NEST_MAX = b.comment("Most Crawlers in a nest when it generates.").defineInRange("nestCrawlersMax", 3, 0, 16);
+        CRAWLER_NEST_HANG_MIN = b.comment("Lowest a generated nest hangs off its chorus stem, blocks above the plant's root.").defineInRange("nestHangMin", 2, 1, 16);
+        CRAWLER_NEST_HANG_MAX = b.comment("Highest a generated nest hangs off its chorus stem, blocks above the plant's root.").defineInRange("nestHangMax", 5, 1, 16);
         CRAWLER_DRAW_RANGE = b.comment("Blocks within which a crafted hive with room draws in nest-dwelling or homeless Crawlers.").defineInRange("hiveDrawRange", 16, 0, 64);
         CRAWLER_NYMPH_TICKS = b.comment("Ticks a nymph stays near the hive before it works.").defineInRange("nymphTicks", 24000, 20, 720000);
         CRAWLER_SCAN_SAMPLES = b.comment("Random spots a Crawler checks each time it looks for chorus to feed on (it doesn't scan the whole cube in reach).").defineInRange("scanSamples", 256, 1, 4096);
@@ -1880,6 +1882,8 @@ public final class EndOverhaulConfig {
     public static int crawlerNestRegrowTicks() { return safe(CRAWLER_NEST_REGROW, 24000); }
     public static int crawlerNestMin() { return safe(CRAWLER_NEST_MIN, 2); }
     public static int crawlerNestMax() { return Math.max(crawlerNestMin(), safe(CRAWLER_NEST_MAX, 3)); }
+    public static int crawlerNestHangMin() { return safe(CRAWLER_NEST_HANG_MIN, 2); }
+    public static int crawlerNestHangMax() { return Math.max(crawlerNestHangMin(), safe(CRAWLER_NEST_HANG_MAX, 5)); }
     public static int crawlerDrawRange() { return safe(CRAWLER_DRAW_RANGE, 16); }
     public static int crawlerNymphTicks() { return safe(CRAWLER_NYMPH_TICKS, 24000); }
     public static int crawlerScanSamples() { return safe(CRAWLER_SCAN_SAMPLES, 256); }

@@ -20,9 +20,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * A Chorus Nest on a chorus plant's stem, with its Crawlers stored in the block entity (no entity is made in world
+ * A Chorus Nest hanging off a chorus plant's stem as an offshoot (a one-block chorus stalk with the nest on its end), with its Crawlers stored in the block entity (no entity is made in world
  * gen). One roll per chunk from the seed: likelier in a Chorus Grove, rare elsewhere. It looks only at chorus rooted in
- * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features, and writes one block inside
+ * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features, and writes only inside
  * the chunk, so it is safe on any world-gen thread and never touches the ServerLevel.
  */
 public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
@@ -59,15 +59,22 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
                 BlockState under = level.getBlockState(p.below());
                 if (!under.is(Blocks.END_STONE) && !under.is(CHORUS_LOGS)) continue;
                 BlockPos root = p.immutable();
-                // Hang it on the stem one to three above the root.
-                for (int up = 1; up <= 3; up++) {
+                // An offshoot of the stem, a few blocks above the root: a one-block chorus stalk out to the side with the nest on its end.
+                int lo = EndOverhaulConfig.crawlerNestHangMin(), hi = EndOverhaulConfig.crawlerNestHangMax();
+                Direction first = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+                for (int up = 1; up <= hi; up++) {
                     BlockPos stem = root.above(up);
-                    if (!(level.getBlockState(stem).getBlock() instanceof ChorusPlantBlock)) break;
-                    Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(r);
-                    BlockPos at = stem.relative(d);
-                    if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0 || !clear(level, at)) continue;
-                    place(level, at, r);
-                    return true;
+                    BlockState stemState = level.getBlockState(stem);
+                    if (!(stemState.getBlock() instanceof ChorusPlantBlock)) break;
+                    if (up < lo) continue;
+                    for (int turn = 0; turn < 4; turn++) {
+                        Direction d = Direction.from2DDataValue(first.get2DDataValue() + turn);
+                        BlockPos stalk = stem.relative(d), at = stalk.relative(d);
+                        if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0) continue;
+                        if (!hangs(level, stalk, at)) continue;
+                        place(level, stem, stemState, d, r);
+                        return true;
+                    }
                 }
                 break;
             }
@@ -82,13 +89,36 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static void place(WorldGenLevel level, BlockPos at, RandomSource r) {
+    /**
+     * Room for the stalk and the nest on its end: both air, open above and below (so the stalk stands as a side branch
+     * and the nest hangs in the air, never sits on the ground), and no other chorus touching the stalk.
+     */
+    private static boolean hangs(WorldGenLevel level, BlockPos stalk, BlockPos at) {
+        if (!clear(level, stalk) || !clear(level, at)) return false;
+        if (!level.isEmptyBlock(stalk.above()) || !level.isEmptyBlock(stalk.below())) return false;
+        if (!level.isEmptyBlock(at.above()) || !level.isEmptyBlock(at.below())) return false;
+        int stems = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(stalk.relative(d)).getBlock() instanceof ChorusPlantBlock) stems++;
+        return stems == 1;
+    }
+
+    /**
+     * The offshoot: {@code stem} grows an arm toward {@code d}, a chorus stalk one block out, and the nest on the
+     * stalk's end with its own short stalk drawn back to it. Public for tests.
+     */
+    public static void place(WorldGenLevel level, BlockPos stem, BlockState stemState, Direction d, RandomSource r) {
+        BlockPos stalk = stem.relative(d), at = stalk.relative(d);
+        var arm = net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION;
+        if (stemState.hasProperty(arm.get(d))) level.setBlock(stem, stemState.setValue(arm.get(d), true), 2);
+        // The nest draws the last bit of stalk itself (a chorus stem makes no arm toward anything but chorus).
+        level.setBlock(stalk, Blocks.CHORUS_PLANT.defaultBlockState().setValue(arm.get(d.getOpposite()), true), 2);
+        int n = EndOverhaulConfig.crawlerNestMin() + r.nextInt(EndOverhaulConfig.crawlerNestMax() - EndOverhaulConfig.crawlerNestMin() + 1);
+        n = Math.min(n, EndOverhaulConfig.crawlerHiveCapacity());
         // A ProtoChunk would keep a stale block entity at the spot: clear it before the nest goes in.
         level.getChunk(at).removeBlockEntity(at);
-        level.setBlock(at, ModCrawlers.CHORUS_NEST.get().defaultBlockState(), 2);
-        if (level.getBlockEntity(at) instanceof ChorusHiveBlockEntity nest) {
-            int n = EndOverhaulConfig.crawlerNestMin() + r.nextInt(EndOverhaulConfig.crawlerNestMax() - EndOverhaulConfig.crawlerNestMin() + 1);
-            for (int i = 0; i < Math.min(n, EndOverhaulConfig.crawlerHiveCapacity()); i++) nest.storeNew(r.nextInt(EndOverhaulConfig.crawlerRestTicks()));
-        }
+        level.setBlock(at, ChorusHiveBlock.withCrawlers(ModCrawlers.CHORUS_NEST.get().defaultBlockState(), n)
+                .setValue(ChorusHiveBlock.STALK, ChorusHiveBlock.Stalk.of(d.getOpposite())), 2);
+        if (level.getBlockEntity(at) instanceof ChorusHiveBlockEntity nest)
+            for (int i = 0; i < n; i++) nest.storeNew(r.nextInt(EndOverhaulConfig.crawlerRestTicks()));
     }
 }

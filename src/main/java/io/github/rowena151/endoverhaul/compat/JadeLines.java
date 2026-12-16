@@ -65,6 +65,32 @@ final class JadeLines {
         }
     }
 
+    /** A Chorus Nest or Hive: how many Crawlers are inside, of how many it holds (both the server's to tell). */
+    enum HiveInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity hive)) return;
+            data.putInt("Crawlers", hive.occupants());
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerHiveCapacity());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.contains("Crawlers")) grey(t, "hive.crawlers", d.getInt("Crawlers"), d.getInt("Max"));
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL) && s.getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL))
+                grey(t, "hive.full");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("chorus_hive");
+        }
+    }
+
     /** Charge and pours toward the next charge; the limits are the server's config, which clients don't get. */
     enum AnchorInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

@@ -14,6 +14,7 @@ import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -132,6 +133,75 @@ public class CrawlerGameTests {
             ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
             h.assertTrue(hive.stableDeposits() == 1, "the deposit was not counted as Stabilised");
             h.assertTrue(hive.occupants() == 1 && !c.isAlive(), "the Crawler did not go in");
+        });
+    }
+
+    /** Playtest: the nest shows how many Crawlers are home (eyes in its holes), from the block state the client gets. */
+    @GameTest(template = "empty5", batch = "crawler_look")
+    public static void aHiveShowsHowManyCrawlersAreHome(GameTestHelper h) {
+        floor(h);
+        BlockPos hivePos = new BlockPos(2, 1, 2);
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 0, "an empty hive shows Crawlers");
+        hive.storeNew(0);
+        hive.storeNew(0);
+        h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 2, "two Crawlers home, the hive shows " + h.getBlockState(hivePos));
+        hive.deposit(false);
+        h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 2 && h.getBlockState(hivePos).getValue(ChorusHiveBlock.FILL) == 1,
+                "a deposit lost the Crawler count: " + h.getBlockState(hivePos));
+        List<ChorusCrawler> out = hive.releaseAll(false, true);
+        h.assertTrue(out.size() == 2 && h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 0, "let out, the hive still shows " + h.getBlockState(hivePos));
+        out.forEach(ChorusCrawler::discard);
+        // One set down from an item with its Crawlers inside catches up on its next tick.
+        ((ChorusHiveBlockEntity) h.getBlockEntity(hivePos)).applyComponents(net.minecraft.core.component.DataComponentMap.builder()
+                .set(DataComponents.BEES, List.of(new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(
+                        net.minecraft.world.item.component.CustomData.of(crawlerTag()), 0, 1_000_000))).build(), net.minecraft.core.component.DataComponentPatch.EMPTY);
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 1, "a hive placed with a Crawler inside shows " + h.getBlockState(hivePos));
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.nbt.CompoundTag crawlerTag() {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(ModCrawlers.CHORUS_CRAWLER.get()).toString());
+        return tag;
+    }
+
+    /**
+     * Playtest: a generated nest is an offshoot of a chorus stem (a chorus stalk out to the side with the nest on its
+     * end, off the ground), and a full Crawler still gets home to it.
+     */
+    @GameTest(template = "empty5", batch = "crawler_offshoot", timeoutTicks = 400)
+    public static void aNestHangsOffAChorusStemAndItsCrawlersGetHome(GameTestHelper h) {
+        floor(h);
+        var level = h.getLevel();
+        for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(1, y, 2), Blocks.CHORUS_PLANT.defaultBlockState());
+        for (int y = 1; y <= 4; y++) {
+            BlockPos abs = h.absolutePos(new BlockPos(1, y, 2));
+            level.setBlock(abs, net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, abs, Blocks.CHORUS_PLANT.defaultBlockState()), 2);
+        }
+        BlockPos stem = new BlockPos(1, 3, 2), stalk = new BlockPos(2, 3, 2), nestPos = new BlockPos(3, 3, 2);
+        Direction east = h.getTestRotation().rotate(Direction.EAST);
+        io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.place(level, h.absolutePos(stem), level.getBlockState(h.absolutePos(stem)), east, level.random);
+        h.assertTrue(h.getBlockState(stalk).is(Blocks.CHORUS_PLANT) && h.getBlockState(stalk).canSurvive(level, h.absolutePos(stalk)), "no standing chorus stalk joins the nest to its stem");
+        h.assertTrue(h.getBlockState(stem).getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(east)), "the stem grows no arm to the stalk");
+        BlockState nestState = h.getBlockState(nestPos);
+        h.assertTrue(nestState.is(ModCrawlers.CHORUS_NEST.get()) && nestState.getValue(ChorusHiveBlock.STALK).dir() == east.getOpposite(), "the nest draws no stalk back to the stem: " + nestState);
+        h.assertTrue(h.getBlockState(nestPos.below()).isAir(), "the nest sits on something");
+        ChorusHiveBlockEntity nest = (ChorusHiveBlockEntity) h.getBlockEntity(nestPos);
+        h.assertTrue(nest.occupants() >= 1 && nestState.getValue(ChorusHiveBlock.CRAWLERS) == Math.min(3, nest.occupants()), "the generated nest shows the wrong count: " + nestState);
+        // The stalk broken, the nest stays but its own bit of stalk goes.
+        nest.releaseAll(false, true).forEach(ChorusCrawler::discard);
+        ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
+        c.setHive(h.absolutePos(nestPos), false);
+        c.fillUp(false);
+        h.succeedWhen(() -> {
+            h.assertTrue(nest.occupants() == 1 && !c.isAlive(), "the Crawler did not get home to the hanging nest");
+            h.assertTrue(h.getBlockState(nestPos).getValue(ChorusHiveBlock.CRAWLERS) == 1, "the nest does not show it home");
+            level.destroyBlock(h.absolutePos(stalk), false);
+            h.assertTrue(h.getBlockState(nestPos).getValue(ChorusHiveBlock.STALK) == ChorusHiveBlock.Stalk.NONE, "the nest kept its stalk with the stem gone");
         });
     }
 
