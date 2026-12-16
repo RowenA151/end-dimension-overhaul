@@ -56,8 +56,8 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | T16 | **Overcharge**: trim-like shimmer and particles on overcharged tools; spent altars placed in POIs (cities, First villages, Spire) instead of at random; Golden Chorus Fruit (one-time overcharge of food or a potion). | done #161 |
 | T17 | **Mounts and handling**: End saddle (Chorus Saddle) for Drifter/Vaulter, mount smoothing/optimisation; End lead (Tether Lead: works across blinks, holds Drifters/Grazers); a Brewer cage that works. | done #162 |
 | T18 | **Void enchantments**: rare loot-only Void enchantments on books, applied at a Void Altar. Scope (Claude's call): three to start. | done #164 |
-| T19 | **Sounds and sculk**: updated End ambience and block/mob sounds for everything new; more sculk uses in First areas and a renewable sculk setup. | pr #165 |
-| T20 | **Balloon mob** (low-gravity floater that lowers your gravity when near/leashed). | todo |
+| T19 | **Sounds and sculk**: updated End ambience and block/mob sounds for everything new; more sculk uses in First areas and a renewable sculk setup. | done #165 |
+| T20 | **Balloon mob** (low-gravity floater that lowers your gravity when near/leashed). | pr #166 |
 
 ## Wave 6: verify and flesh out
 

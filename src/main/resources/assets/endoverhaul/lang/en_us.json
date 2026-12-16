@@ -945,5 +945,16 @@
   "subtitles.endoverhaul.ambient.mood": "Something stirs in the void",
   "subtitles.endoverhaul.ambient.eyrie": "The Eyrie stirs",
   "subtitles.endoverhaul.entity.the_first.answer": "A Wellkeeper answers the shriek",
-  "subtitles.endoverhaul.block.sculk_catalyst.well_bloom": "Sculk drinks the well's XP"
+  "subtitles.endoverhaul.block.sculk_catalyst.well_bloom": "Sculk drinks the well's XP",
+  "entity.endoverhaul.puffwisp": "Puffwisp",
+  "item.endoverhaul.puffwisp_spawn_egg": "Puffwisp Spawn Egg",
+  "tooltip.endoverhaul.puffwisp_spawn_egg": "A drifting gas sac; near it, you fall lightly",
+  "subtitles.endoverhaul.entity.puffwisp.ambient": "Puffwisp sighs",
+  "subtitles.endoverhaul.entity.puffwisp.hurt": "Puffwisp puffs",
+  "subtitles.endoverhaul.entity.puffwisp.pop": "Puffwisp pops",
+  "subtitles.endoverhaul.entity.puffwisp.pulse": "Puffwisp pulses",
+  "jade.endoverhaul.puffwisp.wild": "Lowers gravity round it",
+  "jade.endoverhaul.puffwisp.tethered": "On a lead: its holder falls slowly",
+  "config.jade.plugin_endoverhaul.puffwisp": "Puffwisp",
+  "info.endoverhaul.puffwisp_spawn_egg": "The Puffwisp is a translucent gas sac that drifts slowly, rarely, through the skies of the Wastes and the Crystal Shelf and over the edges of the Chorus Grove. Anything near it gets Floating (lower gravity, no fall damage), and now and then it pulses, lifting small creatures under it a little. Put it on a Lead or Tether Lead and it bobs above you, and you fall slowly while you hold it. It breeds and is fed on Breath Gel, and pops into a little Breath Gel when it dies."
 }

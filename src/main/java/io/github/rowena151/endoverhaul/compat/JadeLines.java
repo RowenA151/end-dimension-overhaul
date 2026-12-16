@@ -190,6 +190,22 @@ final class JadeLines {
         }
     }
 
+    /** A Puffwisp (T20): what it does, and that its lead holder falls softly. */
+    enum PuffwispInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp w)) return;
+            grey(t, w.isLeashed() ? "puffwisp.tethered" : "puffwisp.wild");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("puffwisp");
+        }
+    }
+
     enum VaulterInfo implements IEntityComponentProvider {
         INSTANCE;
 

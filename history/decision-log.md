@@ -1488,3 +1488,37 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   - A Wellkeeper called off to a shrieker still hears its well's offerings while it watches.
   - The Hush no longer cancels a biome's bed as it starts (vanilla then kept the dead instance and the bed stayed silent until you left the biome); it turns the beds down to nothing and back up instead (client mixin BiomeLoopHushMixin). Additions, moods, weather and music are still dropped as before.
 - Tests: unit SoundAssetsTest now expands block sets and requires a subtitle on every event but music, loops and block falls; game tests: every registered `endoverhaul:` sound event has a sounds.json entry and a subtitle found in lang (or vanilla's generic block lines), the new blocks use their own sound types, a Gatherer's pour blooms a catalyst and sculk spreads into the floor, no catalyst means no bloom, and a shriek by a well (the real game event) brings the Wellkeeper within reach, clears `can_summon`, and isn't answered twice in a row; a zombie killed by the village catalyst still drops its XP.
+
+### T20: the Puffwisp (balloon mob)
+- Claude's design (Rowen: "a balloon-like mob that lowers gravity"): the **Puffwisp**, a translucent pale-violet gas
+  sac with a glowing heart and five trailing tendrils (`puffwisp/Puffwisp`, an Animal and FlyingAnimal, passive).
+  It drifts slowly (`flyingSpeed` 0.07, about a block a second; it moves as an Allay does, since vanilla's mob flying speed is a fixed crawl) `cruiseMin`..`cruiseMax` (6..18) above the ground under it, `roam` (12) blocks
+  at a time; over open void or the tear sea it keeps near its height.
+- Gravity reuses T9's Floating effect rather than a new system: every 10 ticks everything living within `auraRadius`
+  (4) gets Floating `auraAmplifier` (0: -45% gravity, no fall damage) for `auraTicks` (40). Whoever holds its lead
+  (a vanilla Lead or T17's Tether Lead; it is a FlyingAnimal, so a Tether blink puts it in the air) gets Floating
+  `leashAmplifier` (1: Floating II, a steady slow fall) at any leash length, and on a player's lead it rides above the
+  holder's head. Since Floating ends Levitation, standing by one also cuts a shulker's Levitation short (kept: fitting).
+- Lift: every `pulseTicks` (100) it pulses, pushing small creatures in range (not players; width up to
+  `liftMaxWidth` 0.8: chickens, rabbits, Endermites, cats; not pigs or cows) up by `liftSpeed` (0.3), with a pulse clip,
+  sound and sparkles.
+- Breeds on Breath Gel (TemptGoal on gel too), no breeding with `breedCap` (8) within 48 blocks; calves half size.
+  Health 4. It pops when it dies: a 6-tick pop clip with a puff of cloud and End Rod sparks instead of the topple, and
+  its loot table drops 1-2 Breath Gel (+0-1 Looting).
+- Natural spawns (rare, `puffwisp/PuffwispSpawner`): every `spawnInterval` (600) ticks per player in the End, a
+  `spawnChance` (0.2) try somewhere `spawnRange` (48) away, up to `spawnCap` (3) near the player, only over the Wastes,
+  the Crystal Shelf, or the Grove's edge (a Grove spot with non-Grove `groveEdge` (24) blocks off in some direction).
+- Model, texture and nine clips by `scripts/models/puffwisp.py` (mobgen): idle, idle_pulse, idle_curl (resting,
+  cycled by the shared idle picker); drift (moving: leaning, tendrils streaming back) and tethered (on a lead: pulled
+  taut) as the active states; pulse, hurt, breed one-shots; pop (death, held). Glowmask on the heart and tendril tips.
+- Sounds (sounds.json over vanilla events): ambient (breeze idle air, high), hurt and pop (puffer fish), pulse (breeze
+  inhale). Spawn egg with a one-line tooltip, info page, Jade line (what it does / its holder falls slowly), config
+  section `puffwisp`.
+- Tests: PuffwispGameTests (Floating in range and not out of it; the lead holder gets Floating II and low gravity; a
+  pulse lifts a chicken and not a cow; breeds on Breath Gel and not wheat; pops into Breath Gel; drift height over
+  ground). No client tour run (the machine is shared; the model was checked from its generated texture only).
+- Code review (high): five findings, all fixed: the drift goal moved for one tick only (the wanted spot is now set every
+  tick, and it flies as an Allay does); the leash's own close-range pull fought the above-the-head spot
+  (`shouldStayCloseToLeashHolder` off); the tear sea counted as ground (any fluid surface now holds its height); chance
+  despawns within 128 blocks are off and a fed one stays; the pulse lifted armour stands (Mobs only now). A game test
+  now checks a wild one drifts away.
