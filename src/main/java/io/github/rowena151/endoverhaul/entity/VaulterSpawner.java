@@ -45,7 +45,9 @@ public final class VaulterSpawner {
         int near = level.getEntitiesOfClass(Vaulter.class, box, v -> !v.isTame()).size();
         if (near >= cap) return out;
         RandomSource r = level.random;
-        double angle = r.nextDouble() * Math.PI * 2, dist = 24 + r.nextDouble() * Math.max(1, range - 24);
+        // Out of sight of the player where the range allows, always inside the box the cap counts.
+        double near0 = Math.min(24, range / 2.0);
+        double angle = r.nextDouble() * Math.PI * 2, dist = near0 + r.nextDouble() * Math.max(1, range - 4 - near0);
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return out;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);

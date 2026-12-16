@@ -69,11 +69,22 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_PHASE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BYTE);
+    /**
+     * The server's leap tuning, synced: a ridden leap is launched and flown on the rider's client, and config is not
+     * synced, so the client flies it by these. (chargeTicks, leapJumpMultiple, leapForward) and (airDrag,
+     * glideFallSpeed, chainCharge).
+     */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_A = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_B = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** In the air from a leap (on the side that moves it, and on the server for the animation phase). */
     private boolean leaping;
     private int leapTicks;
+    /** Height it left the ground from, and whether it has been seen clear of it since (a ridden one is moved by its
+     *  rider's client, so the server may not see it rise for a few ticks). */
+    private double takeoffY;
+    private boolean risen;
     /** Server: height last tick, to tell the rise of a leap from its glide. */
     private double lastY;
     /** Ticks of the current charge (both sides keep their own count; the server's is synced for the nubs). */
@@ -92,6 +103,37 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             health.setBaseValue(EndOverhaulConfig.vaulterHealth());
             setHealth(getMaxHealth());
         }
+        if (!level.isClientSide) {
+            entityData.set(DATA_TUNE_A, new org.joml.Vector3f(EndOverhaulConfig.vaulterChargeTicks(), (float) EndOverhaulConfig.vaulterLeapMultiple(),
+                    (float) EndOverhaulConfig.vaulterLeapForward()));
+            entityData.set(DATA_TUNE_B, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterAirDrag(), (float) EndOverhaulConfig.vaulterGlideFallSpeed(),
+                    (float) EndOverhaulConfig.vaulterChainCharge()));
+        }
+    }
+
+    /** Ticks to a full charge (the server's config, synced). */
+    public int fullCharge() {
+        return Math.max(1, Math.round(entityData.get(DATA_TUNE_A).x));
+    }
+
+    private double leapMultiple() {
+        return entityData.get(DATA_TUNE_A).y;
+    }
+
+    private double leapForward() {
+        return entityData.get(DATA_TUNE_A).z;
+    }
+
+    private double airDrag() {
+        return entityData.get(DATA_TUNE_B).x;
+    }
+
+    private double glideSpeed() {
+        return entityData.get(DATA_TUNE_B).y;
+    }
+
+    private double chainCharge() {
+        return entityData.get(DATA_TUNE_B).z;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -104,6 +146,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         super.defineSynchedData(b);
         b.define(DATA_CHARGE, 0);
         b.define(DATA_PHASE, GROUND);
+        b.define(DATA_TUNE_A, new org.joml.Vector3f(30.0F, 5.0F, 0.5F));
+        b.define(DATA_TUNE_B, new org.joml.Vector3f(0.98F, 0.16F, 0.5F));
     }
 
     @Override
@@ -157,7 +201,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     /** The charge as a share of a full one (0..1). */
     public double chargeFraction() {
-        return VaulterLeap.charge(charge(), EndOverhaulConfig.vaulterChargeTicks());
+        return VaulterLeap.charge(charge(), fullCharge());
     }
 
     /** How many spine nubs are lit (the charge meter, drawn by the renderer). */
@@ -188,6 +232,12 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.vaulterSpeed());
         var health = getAttribute(Attributes.MAX_HEALTH);
         if (health != null) health.setBaseValue(EndOverhaulConfig.vaulterHealth());
+    }
+
+    /** Its spawner picks sturdy ground in its habitat; the End's darkness is no reason to refuse it (as with Grazers). */
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true;
     }
 
     @Override
@@ -283,7 +333,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             }
             return InteractionResult.sidedSuccess(client);
         }
-        if (isTame() && !isBaby() && !isVehicle() && !player.isSecondaryUseActive() && (held.isEmpty() || !held.is(net.minecraft.world.item.Items.LEAD))) {
+        if (isTame() && !isBaby() && !isVehicle() && !player.isSecondaryUseActive() && held.isEmpty()) {
             if (!client) {
                 setOrderedToSit(false);
                 setInSittingPose(false);
@@ -317,12 +367,12 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         yRotO = yBodyRot = yHeadRot = getYRot();
         boolean held = ((LivingEntityJumpingAccessor) player).endoverhaul$jumping();
         if (held && !leaping && standing()) {
-            int full = EndOverhaulConfig.vaulterChargeTicks();
+            int full = fullCharge();
             int before = chargeTicks;
             setCharge(Math.min(full, chargeTicks + 1));
             if (!level().isClientSide) chargeSound(before);
         } else if (!held && chargeTicks > 0) {
-            double c = VaulterLeap.charge(chargeTicks, EndOverhaulConfig.vaulterChargeTicks());
+            double c = VaulterLeap.charge(chargeTicks, fullCharge());
             setCharge(0);
             if (standing() && !leaping) leap(c);
         } else if (held && leaping && chargeTicks > 0) {
@@ -333,7 +383,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     /** A rising chime each time another nub lights. */
     private void chargeSound(int before) {
-        int full = EndOverhaulConfig.vaulterChargeTicks();
+        int full = fullCharge();
         int was = VaulterLeap.litNubs(VaulterLeap.charge(before, full), NUBS), now = litNubs();
         if (now > was) playSound(ModSounds.VAULTER_CHARGE.get(), 0.6F, 0.7F + 0.12F * now);
     }
@@ -390,14 +440,16 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
      * rider's client when ridden, the server otherwise); the server also plays the launch for everyone.
      */
     public void leap(double charge) {
-        double up = VaulterLeap.up(charge, EndOverhaulConfig.vaulterLeapMultiple());
-        double fwd = VaulterLeap.forward(charge, EndOverhaulConfig.vaulterLeapForward());
+        double up = VaulterLeap.up(charge, leapMultiple());
+        double fwd = VaulterLeap.forward(charge, leapForward());
         float rad = getYRot() * Mth.DEG_TO_RAD;
         Vec3 v = getDeltaMovement();
         setDeltaMovement(v.x * 0.5 - Mth.sin(rad) * fwd, up, v.z * 0.5 + Mth.cos(rad) * fwd);
         hasImpulse = true;
         leaping = true;
         leapTicks = 0;
+        takeoffY = getY();
+        risen = false;
         setOnGround(false);
         resetFallDistance();
         if (level() instanceof ServerLevel sl) {
@@ -418,7 +470,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         // In the air from a leap: it carries its momentum further than air would let it (vanilla keeps 91% a tick),
         // and past the top it glides, falling no faster than the configured glide speed.
         Vec3 v = getDeltaMovement();
-        double keep = EndOverhaulConfig.vaulterAirDrag() / 0.91;
+        double keep = airDrag() / 0.91;
         double vx = v.x * keep, vz = v.z * keep;
         double maxH = Math.hypot(before.x, before.z);
         double h = Math.hypot(vx, vz);
@@ -426,7 +478,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             vx *= maxH / h; // never faster than it went in (the rider's nudge steers, it does not accelerate it)
             vz *= maxH / h;
         }
-        setDeltaMovement(vx, VaulterLeap.glide(v.y, EndOverhaulConfig.vaulterGlideFallSpeed()), vz);
+        setDeltaMovement(vx, VaulterLeap.glide(v.y, glideSpeed()), vz);
     }
 
     @Override
@@ -441,7 +493,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             leapTicks++;
             resetFallDistance();
             for (Entity e : getPassengers()) e.resetFallDistance();
-            if (leapTicks > 3 && (standing() || isInWater() || isInLava())) land();
+            if (!risen && Math.abs(getY() - takeoffY) > 0.25) risen = true;
+            if ((risen || leapTicks > 60) && (standing() || isInWater() || isInLava())) land();
             else if (leapTicks > 1200) leaping = false;
         }
         if (level() instanceof ServerLevel sl) {
@@ -470,7 +523,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
                         getBbWidth() * 0.5, 0.05, getBbWidth() * 0.5, 0.15);
         }
         if (getControllingPassenger() instanceof Player p && ((LivingEntityJumpingAccessor) p).endoverhaul$jumping())
-            setCharge((int) Math.round(EndOverhaulConfig.vaulterChainCharge() * EndOverhaulConfig.vaulterChargeTicks()));
+            setCharge((int) Math.round(chainCharge() * fullCharge()));
     }
 
     @Override
@@ -505,8 +558,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
      * death (docs/19).
      */
     public boolean landingAhead(double charge) {
-        VaulterLeap.Flight f = VaulterLeap.flight(VaulterLeap.up(charge, EndOverhaulConfig.vaulterLeapMultiple()),
-                VaulterLeap.forward(charge, EndOverhaulConfig.vaulterLeapForward()), EndOverhaulConfig.vaulterAirDrag(), EndOverhaulConfig.vaulterGlideFallSpeed());
+        VaulterLeap.Flight f = VaulterLeap.flight(VaulterLeap.up(charge, leapMultiple()),
+                VaulterLeap.forward(charge, leapForward()), airDrag(), glideSpeed());
         float rad = getYRot() * Mth.DEG_TO_RAD;
         double x = getX() - Mth.sin(rad) * f.distance(), z = getZ() + Mth.cos(rad) * f.distance();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -546,7 +599,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         public void start() {
             navigation.stop();
             wildCharging = true;
-            target = Math.max(1, (int) Math.round(charge * EndOverhaulConfig.vaulterChargeTicks()));
+            target = Math.max(1, (int) Math.round(charge * fullCharge()));
             setCharge(0);
         }
 
@@ -557,7 +610,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             setCharge(chargeTicks + 1);
             chargeSound(before);
             if (chargeTicks >= target) {
-                double c = VaulterLeap.charge(chargeTicks, EndOverhaulConfig.vaulterChargeTicks());
+                double c = VaulterLeap.charge(chargeTicks, fullCharge());
                 setCharge(0);
                 wildCharging = false;
                 leap(c);
