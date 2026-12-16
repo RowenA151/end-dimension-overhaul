@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:end_stone",
+    "endoverhaul:void_slate",
+    "endoverhaul:cobbled_void_slate",
+    "endoverhaul:cobbled_void_slate_stairs",
+    "endoverhaul:cobbled_void_slate_slab",
+    "endoverhaul:cobbled_void_slate_wall"
+  ]
+}

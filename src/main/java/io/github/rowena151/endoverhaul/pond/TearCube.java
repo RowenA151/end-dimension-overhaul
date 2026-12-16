@@ -8,14 +8,21 @@ import io.github.rowena151.endoverhaul.shelf.DriftFields;
 import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -54,6 +61,20 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         mergeCooldown = tag.getInt("MergeCooldown");
+    }
+
+    /**
+     * Spelunkery's slime foods (its tag, read by name, so no class of it loads). Spelunkery teaches every slime to eat
+     * them for slime balls; a cube of tears is a slime only in body and eats nothing, so the food stays in the hand.
+     */
+    private static final TagKey<Item> SPELUNKERY_SLIME_FOODS =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("spelunkery", "slime_foods"));
+
+    // Public: Spelunkery's mixin adds a public mobInteract to Slime.
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (player.getItemInHand(hand).is(SPELUNKERY_SLIME_FOODS)) return InteractionResult.PASS;
+        return super.mobInteract(player, hand);
     }
 
     @Override

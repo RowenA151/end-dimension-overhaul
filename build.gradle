@@ -196,6 +196,12 @@ dependencies {
         localRuntime "maven.modrinth:metal-bundles:mgj2i08c"   // v21.1.1-1.21.1-NeoForge
         localRuntime "maven.modrinth:puzzles-lib:kmN5PWk9"     // v21.1.66, NeoForge 1.21.1
     }
+    // -PwithSpelunkery: Spelunkery (and its Moonlight Lib) in the dev runs, to check its tags, grindstone tables and
+    // recipes against the End's stones. Both are pinned by Modrinth version id (their Fabric files share version numbers).
+    if (project.hasProperty('withSpelunkery')) {
+        localRuntime "maven.modrinth:spelunkery:A9ac6DN7"
+        localRuntime "maven.modrinth:moonlight:RPo9xKin"
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
