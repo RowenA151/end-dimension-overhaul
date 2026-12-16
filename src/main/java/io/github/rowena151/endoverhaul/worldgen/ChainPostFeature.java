@@ -63,7 +63,7 @@ public class ChainPostFeature extends Feature<NoneFeatureConfiguration> {
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos at = new BlockPos(x, y, z);
             var below = level.getBlockState(at.below());
-            if (!below.is(Blocks.END_STONE) && !below.is(BlockTags.BASE_STONE_OVERWORLD)) continue;
+            if (!io.github.rowena151.endoverhaul.registry.ModGround.postGround(below) && !below.is(BlockTags.BASE_STONE_OVERWORLD)) continue;
             if (!level.getBlockState(at).isAir()) continue;
             level.setBlock(at, ModDomain.CHAIN_POST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
             return true;

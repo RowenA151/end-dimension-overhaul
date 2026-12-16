@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endoverhaul:block/void_slate_brick_slab"
+    },
+    "type=top": {
+      "model": "endoverhaul:block/void_slate_brick_slab_top"
+    },
+    "type=double": {
+      "model": "endoverhaul:block/void_slate_bricks"
+    }
+  }
+}

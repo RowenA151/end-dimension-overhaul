@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:scorched_end_stone_bricks"
+  },
+  "result": {
+    "id": "endoverhaul:scorched_end_stone_brick_stairs",
+    "count": 1
+  }
+}

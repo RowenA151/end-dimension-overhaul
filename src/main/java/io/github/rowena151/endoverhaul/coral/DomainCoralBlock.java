@@ -60,9 +60,9 @@ public class DomainCoralBlock extends TooltipBlock {
         return SHAPE;
     }
 
-    /** It grows on End Stone only. */
+    /** It grows on End Stone and the Grove's soils. */
     public static boolean ground(BlockState below) {
-        return below.is(Blocks.END_STONE);
+        return below.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND);
     }
 
     @Override

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "endoverhaul:block/crusted_end_stone",
+    "top": "endoverhaul:block/crusted_end_stone_top",
+    "bottom": "endoverhaul:block/crusted_end_stone_top"
+  }
+}

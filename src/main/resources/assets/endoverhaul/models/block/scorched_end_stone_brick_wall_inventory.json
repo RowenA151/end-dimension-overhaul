@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "endoverhaul:block/scorched_end_stone_bricks"
+  }
+}

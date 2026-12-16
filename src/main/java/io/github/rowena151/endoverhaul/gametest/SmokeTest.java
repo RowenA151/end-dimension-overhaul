@@ -118,7 +118,7 @@ public final class SmokeTest {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
             double[] at = {0.3, 0.85, 1.15};
-            int[] land = new int[3], cover = new int[3], chorus = new int[3];
+            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
             for (int ring = 0; ring < 3; ring++)
                 for (int k = 0; k < 10; k++) {
@@ -135,7 +135,11 @@ public final class SmokeTest {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
                                 if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())) cover[ring]++;
                                 if (st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) chorus[ring]++;
+                                if (st.is(io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get())
+                                        || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get())) soil[ring]++;
                             }
+                            for (int y = top - 4; y > top - 40 && y > end.getMinBuildHeight(); y--)
+                                if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) { slate[ring]++; break; }
                         }
                 }
             EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
@@ -144,6 +148,10 @@ public final class SmokeTest {
             require(land[0] > 200 && cover[0] > 0, "no Breath Moss or Grove Sprouts near the Eyrie (" + land[0] + " land columns)");
             require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain");
             if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
+            EndOverhaul.LOGGER.info("SMOKE ground: grove soil {} {} {}, void slate columns {} {} {}", soil[0], soil[1], soil[2], slate[0], slate[1], slate[2]);
+            require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie");
+            require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
+            require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
         }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {

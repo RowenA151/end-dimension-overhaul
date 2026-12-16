@@ -1,12 +1,16 @@
 package io.github.rowena151.endoverhaul.bloom;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -14,9 +18,19 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * The ground cover of a living domain: patches of Breath Moss and Grove Sprouts on its End Stone, as many as the
- * domain's lushness at the chunk allows ({@link GroveLushness}: full at the Eyrie, thin at the edge, none outside, none in a dead domain).
- * Uses only the chunk being decorated, the lattice's pure maths and the domain registry's world-gen view, so it is thread safe.
+ * The ground of a Chorus Grove, in two passes over one chunk.
+ *
+ * <p>Soil: End Stone turns, from the Grove's edge inward, to Crusted End Stone, then Pebbled Loam, then Chorus Loam
+ * ({@link GroundMath#soil}: a ramp of {@code ground.groveSoilRamp} End blocks with patchy noise), loam a few blocks
+ * deep. Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
+ * structures keep the End Stone they stand on. Dead domains keep their soil.
+ *
+ * <p>Cover: patches of Breath Moss (a full block now, set into the ground) and Grove Sprouts (each on moss), as many as
+ * the domain's lushness at the chunk allows ({@link GroveLushness}: full at the Eyrie, thin at the edge, none outside,
+ * none in a dead domain).
+ *
+ * <p>Uses only the chunk being decorated, the seed, the lattice's pure maths and the domain registry's world-gen view,
+ * so it is thread safe.
  */
 public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     public GroveCoverFeature() {
@@ -30,48 +44,97 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int x0 = (o.getX() >> 4) << 4, z0 = (o.getZ() >> 4) << 4;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
+        int placed = soil(level, l, x0, z0);
         double lush = GroveLushness.living(l, x0 + 8, z0 + 8);
-        if (lush <= 0) return false;
+        if (lush <= 0) return placed > 0;
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), sprout = ModBloom.GROVE_SPROUT.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++)
-            if (open(level, x0 + (i & 15), z0 + (i >> 4))) ground.add(i);
-        if (ground.isEmpty()) return false;
+            if (ground(level, x0 + (i & 15), z0 + (i >> 4)) != null) ground.add(i);
+        if (ground.isEmpty()) return placed > 0;
         double share = Math.min(1.0, ground.size() / 64.0); // a quarter chunk of ground takes the full count
-        int placed = 0;
         int patches = (int) Math.floor(EndOverhaulConfig.groveMossPatches() * lush * share + r.nextDouble());
         for (int p = 0; p < patches; p++) {
             int c = ground.get(r.nextInt(ground.size())), cx = x0 + (c & 15), cz = z0 + (c >> 4);
             for (int i = 0; i < EndOverhaulConfig.groveMossPatchSize(); i++) {
                 int bx = Math.max(x0, Math.min(x0 + 15, cx + r.nextInt(5) - 2)), bz = Math.max(z0, Math.min(z0 + 15, cz + r.nextInt(5) - 2));
-                placed += set(level, bx, bz, moss) ? 1 : 0;
+                BlockPos g = ground(level, bx, bz);
+                if (g == null) continue;
+                level.setBlock(g, moss, 2);
+                placed++;
             }
         }
         int sprouts = (int) Math.floor(EndOverhaulConfig.groveSprouts() * lush * share + r.nextDouble());
         for (int i = 0; i < sprouts; i++) {
             int c = ground.get(r.nextInt(ground.size()));
-            placed += set(level, x0 + (c & 15), z0 + (c >> 4), sprout) ? 1 : 0;
+            int x = x0 + (c & 15), z = z0 + (c >> 4);
+            BlockPos g = ground(level, x, z);
+            if (g == null) {
+                // Already moss? A sprout may still stand on it.
+                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                g = new BlockPos(x, y - 1, z);
+                if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir()) continue;
+            } else level.setBlock(g, moss, 2);
+            level.setBlock(g.above(), sprout, 2);
+            placed++;
         }
         return placed > 0;
     }
 
-    /** Whether column (x, z) is open ground: air over a soil block at the surface. */
-    private static boolean open(WorldGenLevel level, int x, int z) {
+    /** The top ground block of column (x, z) if it is open moss-able ground (End Stone or a Grove soil, air above), else null. */
+    private static BlockPos ground(WorldGenLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-        if (y <= level.getMinBuildHeight() + 1) return false;
-        BlockPos p = new BlockPos(x, y, z);
-        return level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(ModBloom.BREATHBLOOM_SOIL);
+        if (y <= level.getMinBuildHeight() + 1) return null;
+        BlockPos p = new BlockPos(x, y - 1, z);
+        return level.getBlockState(p).is(ModGround.BREATH_MOSS_REPLACEABLE) && level.getBlockState(p.above()).isAir() ? p : null;
     }
 
-    /** Sets {@code state} on the ground of column (x, z) if it is open End Stone ground inside a domain. */
-    private static boolean set(WorldGenLevel level, int x, int z, BlockState state) {
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-        if (y <= level.getMinBuildHeight() + 1) return false;
-        BlockPos p = new BlockPos(x, y, z);
-        if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(ModBloom.BREATHBLOOM_SOIL)) return false;
-        if (!state.canSurvive(level, p)) return false;
-        level.setBlock(p, state, 2);
-        return true;
+    /** How far End block (x, z) lies inside a Chorus Grove, in End blocks (negative outside). */
+    private static double inside(ClusterLattice l, int x, int z) {
+        int e = l.settings().endScale();
+        return (-EndZones.pastEdge(l, x / (double) e, z / (double) e) - EndOverhaulConfig.biomeMargin()) * e;
+    }
+
+    /** Lays the Grove's soil bands over the chunk at (x0, z0); returns how many blocks changed. */
+    static int soil(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
+        // The Grove's depth at the corners, bilinear between: smooth enough at chunk size, and 4 lattice lookups, not 256.
+        double a = inside(l, x0, z0), b = inside(l, x0 + 16, z0), c = inside(l, x0, z0 + 16), d = inside(l, x0 + 16, z0 + 16);
+        if (a <= 0 && b <= 0 && c <= 0 && d <= 0) return 0;
+        long seed = level.getSeed();
+        double ramp = EndOverhaulConfig.groveSoilRamp(), amount = EndOverhaulConfig.groveSoilNoise();
+        int scale = EndOverhaulConfig.groveSoilNoiseScale(), depth = EndOverhaulConfig.loamDepth();
+        BlockState loam = ModGround.CHORUS_LOAM.get().defaultBlockState();
+        int changed = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++)
+            for (int lz = 0; lz < 16; lz++) {
+                double fx = lx / 16.0, fz = lz / 16.0;
+                double in = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+                int x = x0 + lx, z = z0 + lz;
+                GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.noise(seed, x, z, scale), amount);
+                if (band == GroundMath.Soil.END_STONE) continue;
+                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                if (y <= level.getMinBuildHeight() + 1) continue;
+                BlockState s = level.getBlockState(m.set(x, y, z));
+                // Through vanilla chorus to the ground it stands on (chorus roots in every Grove soil).
+                while ((s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)) && y > level.getMinBuildHeight() + 1)
+                    s = level.getBlockState(m.set(x, --y, z));
+                if (!s.is(Blocks.END_STONE)) continue;
+                BlockState top = switch (band) {
+                    case CRUSTED -> ModGround.CRUSTED_END_STONE.get().defaultBlockState();
+                    case PEBBLED -> ModGround.PEBBLED_LOAM.get().defaultBlockState();
+                    default -> loam;
+                };
+                level.setBlock(m, top, 2);
+                changed++;
+                if (band == GroundMath.Soil.CRUSTED) continue;
+                for (int k = 1; k <= depth; k++) {
+                    if (!level.getBlockState(m.set(x, y - k, z)).is(Blocks.END_STONE)) break;
+                    level.setBlock(m, loam, 2);
+                    changed++;
+                }
+            }
+        return changed;
     }
 }
