@@ -51,6 +51,12 @@ public final class LifeProfile {
     /** A sudden flick now and then (ear, antenna, fin, lid): a damped wobble of {@code amp} degrees about every {@code interval} s. */
     public record Twitch(String bone, Axis axis, float amp, float interval, float freq) {}
 
+    /**
+     * A steady turn about one axis on the creature's own clock, {@code speed} degrees a second (a spinning part: a
+     * Void Mote's lattice, its sparks' orbits). Kept out of clips, so no clip change ever unwinds it backwards.
+     */
+    public record Spin(String bone, Axis axis, float speed) {}
+
     public final String model;
     public final List<Look> looks;
     public final float lookMaxYaw, lookMaxPitch, lookFreq;
@@ -59,6 +65,7 @@ public final class LifeProfile {
     public final List<Chain> chains;
     public final Lean lean;
     public final List<Twitch> twitches;
+    public final List<Spin> spins;
     /** Speed (blocks/s) counted as full exertion: breathing at its quickest and deepest. */
     public final float runSpeed;
 
@@ -73,6 +80,7 @@ public final class LifeProfile {
         chains = List.copyOf(b.chains);
         lean = b.lean;
         twitches = List.copyOf(b.twitches);
+        spins = List.copyOf(b.spins);
         runSpeed = b.runSpeed;
     }
 
@@ -85,6 +93,7 @@ public final class LifeProfile {
         chains.forEach(c -> s.addAll(c.bones()));
         if (lean != null) s.add(lean.bone());
         twitches.forEach(t -> s.add(t.bone()));
+        spins.forEach(t -> s.add(t.bone()));
         return s;
     }
 
@@ -101,6 +110,7 @@ public final class LifeProfile {
         private final List<Chain> chains = new ArrayList<>();
         private Lean lean;
         private final List<Twitch> twitches = new ArrayList<>();
+        private final List<Spin> spins = new ArrayList<>();
         private float runSpeed = 6;
 
         private Builder(String model) {
@@ -152,6 +162,11 @@ public final class LifeProfile {
 
         public Builder lean(String bone, float bank, float surge, float climb, float max) {
             lean = new Lean(bone, bank, surge, climb, max, 2.5F, 0.7F);
+            return this;
+        }
+
+        public Builder spin(String bone, Axis axis, float degreesPerSecond) {
+            spins.add(new Spin(bone, axis, degreesPerSecond));
             return this;
         }
 

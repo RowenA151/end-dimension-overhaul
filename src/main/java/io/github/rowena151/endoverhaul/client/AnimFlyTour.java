@@ -42,6 +42,37 @@ final class AnimFlyTour {
         drifter(server, x0 + 40, y, z0, sink);
         wyrm(server, x0 + 80, y, z0, sink);
         shadow(server, x0 + 120, y, z0, sink);
+        mote(server, x0 + 160, y, z0, sink);
+    }
+
+    /** Motes held where they are summoned (they drift on their own, NoAI or not): pinned back each tick. */
+    private static final java.util.Map<Entity, Vec3> pinned = new java.util.WeakHashMap<>();
+
+    /** Void Motes close up in the sky: three through the drift and each variation, a startle, then one flown round. */
+    private static void mote(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
+        String sum = OW + "summon endoverhaul:void_mote ";
+        var type = io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get();
+        List<String> row = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set midnight", "weather clear"));
+        for (int i = 0; i < 3; i++)
+            row.add(sum + (x - 1.2 + i * 1.2) + " " + (y + (i == 1 ? 0.3 : 0)) + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"anim_pin\"]}");
+        String view = tp(x, y - 1.1, z - 2.2, 0, 8);
+        row.add(view);
+        sink.add("anim-fly-mote-go", List.of("gamemode spectator @s", "kill @e[type=endoverhaul:void_mote]", view), 100, null);
+        sink.add("anim-fly-mote-drift", row, 60, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0);
+        sink.add("anim-fly-mote-drift-2", List.of(), 30, null);
+        String[] names = {"pulse", "gyre", "flutter", "peer", "play"};
+        int[] at = {82, 90, 44, 90, 70}; // ticks into each to its most telling moment
+        for (int i = 0; i < names.length; i++) {
+            int k = i + 1;
+            sink.add("anim-fly-mote-" + names[i], List.of(), at[i], () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k);
+        }
+        sink.add("anim-fly-mote-startle", List.of(), 5, () -> { io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0;
+                triggerAll(server, io.github.rowena151.endoverhaul.mote.VoidMote.class, "startle"); });
+        sink.add("anim-fly-mote-startle-2", List.of(), 12, null);
+        sink.add("anim-fly-mote-clear", List.of("kill @e[type=endoverhaul:void_mote]"), 5, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1);
+        sink.add("anim-fly-mote-follow", List.of(), 60, () -> circle(server, type, x, y + 4, z + 6, 2.5, 1.6, 1, false, 0));
+        sink.add("anim-fly-mote-follow-2", List.of(), 15, null);
+        sink.add("anim-fly-mote-done", List.of("kill @e[type=endoverhaul:void_mote]"), 5, () -> circler = null);
     }
 
     /** Wyrm-shadows in the sky: a row through the glide and its variations, then one circled both ways and dived. */
@@ -230,6 +261,12 @@ final class AnimFlyTour {
         for (var sh : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.entity.WyrmShadow.class),
                 m -> m.getTags().contains("anim_tour")))
             sh.clearFire();
+        for (var m : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.mote.VoidMote.class),
+                m -> m.getTags().contains("anim_pin"))) {
+            Vec3 at = pinned.computeIfAbsent(m, Entity::position);
+            m.setDeltaMovement(Vec3.ZERO);
+            m.moveTo(at.x, at.y, at.z, 0, 0);
+        }
         Entity en = circler;
         if (en == null || en.isRemoved()) return;
         double omega = radius <= 0 ? speed : speed / radius * 180 / Math.PI / 20; // degrees per tick (radius 0: turning on the spot at `speed` degrees a tick)
