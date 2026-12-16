@@ -90,6 +90,10 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
      * or keeps its rod while it stands. Swarm motes follow their player instead. Public for tests.
      */
     public void checkPerch() {
+        if (EndOverhaulConfig.rodMotePerchRange() <= 0) { // turned off: a mote perched before lets go and fades as usual
+            perch = null;
+            return;
+        }
         if (perch != null && level().getBlockState(perch).is(net.minecraft.world.level.block.Blocks.END_ROD) && !swarm) return;
         perch = null;
         if (swarm) return;
@@ -174,7 +178,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
                 startleCooldown = 100;
             }
         }
-        if (EndOverhaulConfig.rodMotePerchRange() > 0 && (tickCount + getId()) % EndOverhaulConfig.rodMotePerchCheckTicks() == 0) checkPerch();
+        if ((tickCount + getId()) % EndOverhaulConfig.rodMotePerchCheckTicks() == 0) checkPerch();
         if (perch == null || age <= RELEASE_ANIM_TICK) age++; // a perched mote is held by the rod's light and does not fade
         if (age > EndOverhaulConfig.moteLifetime() && !isPersistenceRequired() && perch == null) {
             discard(); // faded

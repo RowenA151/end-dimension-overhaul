@@ -55,6 +55,10 @@ public final class EndRodGameTests {
                 : (want.z() > at.getZ() ? Direction.SOUTH : Direction.NORTH);
         h.assertTrue(d == expected, "the rod points " + d + ", the gate is " + expected);
         h.assertTrue(Wayfinder.pointing(10, -3) == Direction.EAST && Wayfinder.pointing(-2, -9) == Direction.NORTH, "pointing by the larger axis");
+        // A village's stone has a purpur pillar between the obsidian and the crying obsidian.
+        h.setBlock(ROD.below(2), Blocks.PURPUR_PILLAR);
+        h.setBlock(ROD.below(3), Blocks.OBSIDIAN);
+        h.assertTrue(EndRodUses.onWayfinderStone(h.getLevel(), at), "a village-style stone (purpur pillar between) does not count");
         // On plain stone it is just a rod.
         h.setBlock(ROD.below(), Blocks.STONE);
         h.assertFalse(EndRodUses.onWayfinderStone(h.getLevel(), at), "stone counted as a Wayfinder stone");
@@ -115,6 +119,12 @@ public final class EndRodGameTests {
         p.checkRoost();
         h.assertTrue(p.roost() == null, "the Puffwisp kept a roost at a broken rod");
         p.discard();
+        // One cruising high over the rod still finds it (it looks further down than up).
+        h.setBlock(ROD, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        Puffwisp high = h.spawn(ModPuffwisps.PUFFWISP.get(), new BlockPos(0, 3 + Math.min(14, EndOverhaulConfig.rodPuffwispLureDepth()), 0));
+        high.checkRoost();
+        h.assertTrue(rod.equals(high.roost()), "a Puffwisp cruising over the rod did not roost at it: " + high.roost());
+        high.discard();
         h.succeed();
     }
 

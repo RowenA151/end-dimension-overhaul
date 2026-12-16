@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * End Rod uses beyond light (2026-12-16; the Lift Pad and light columns are in {@link LiftPadBlockEntity} and
- * {@link EndRodColumns}): an End Rod set on a Wayfinder stone (crying obsidian on obsidian, the First's marker) in the
+ * {@link EndRodColumns}): an End Rod set on a Wayfinder stone (crying obsidian over obsidian, the First's marker) in the
  * End swings to point at the nearest Lattice Gate, as the stones in First villages do; Void Motes perch on rods and
  * Puffwisps roost about them (see {@code VoidMote} and {@code Puffwisp}, which use {@link #nearestRod}).
  */
@@ -51,9 +51,14 @@ public final class EndRodUses {
         sl.sendParticles(ParticleTypes.END_ROD, e.getPos().getX() + 0.5, e.getPos().getY() + 0.5, e.getPos().getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
     }
 
-    /** A Wayfinder stone under {@code rod}: crying obsidian on obsidian, as the First build theirs. */
+    /**
+     * A Wayfinder stone under {@code rod}: crying obsidian over obsidian, directly or with a purpur pillar between as
+     * the First build theirs in a village.
+     */
     public static boolean onWayfinderStone(Level level, BlockPos rod) {
-        return level.getBlockState(rod.below()).is(Blocks.CRYING_OBSIDIAN) && level.getBlockState(rod.below(2)).is(Blocks.OBSIDIAN);
+        if (!level.getBlockState(rod.below()).is(Blocks.CRYING_OBSIDIAN)) return false;
+        var under = level.getBlockState(rod.below(2));
+        return under.is(Blocks.OBSIDIAN) || under.is(Blocks.PURPUR_PILLAR) && level.getBlockState(rod.below(3)).is(Blocks.OBSIDIAN);
     }
 
     /**
@@ -71,14 +76,16 @@ public final class EndRodUses {
         return g;
     }
 
-    /**
-     * The nearest End Rod to {@code centre} within {@code range} blocks sideways and {@code range} / 2 + 1 up and down
-     * (a flattened box, as Motes and Puffwisps keep near their height), or null. Loaded chunks only.
-     */
+    /** {@link #nearestRod(Level, BlockPos, int, int, int)} in a flattened box: {@code range} / 2 + 1 up and down. */
     @Nullable
     public static BlockPos nearestRod(Level level, BlockPos centre, int range) {
+        return nearestRod(level, centre, range, range / 2 + 1, range / 2 + 1);
+    }
+
+    /** The nearest End Rod to {@code centre} within {@code range} blocks sideways, {@code down} below and {@code up} above, or null. Loaded chunks only. */
+    @Nullable
+    public static BlockPos nearestRod(Level level, BlockPos centre, int range, int down, int up) {
         if (range <= 0) return null;
-        int v = range / 2 + 1;
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -86,7 +93,7 @@ public final class EndRodUses {
             for (int dz = -range; dz <= range; dz++) {
                 int x = centre.getX() + dx, z = centre.getZ() + dz;
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
-                for (int dy = -v; dy <= v; dy++) {
+                for (int dy = -down; dy <= up; dy++) {
                     double d = dx * dx + dy * dy + dz * dz;
                     if (d >= bestD) continue;
                     if (level.getBlockState(p.set(x, centre.getY() + dy, z)).is(Blocks.END_ROD)) {

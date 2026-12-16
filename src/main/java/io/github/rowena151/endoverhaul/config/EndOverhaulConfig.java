@@ -1395,13 +1395,15 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
         b.pop();
         b.comment("End Rod uses (2026-12-16): Wayfinder stones, mote perches and Puffwisp roosts.").push("endRods");
-        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian on obsidian) in the End turns toward the nearest Lattice Gate.").define("wayfinderStones", true);
+        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian over obsidian, or over a purpur pillar on obsidian as in a village) in the End turns toward the nearest Lattice Gate.").define("wayfinderStones", true);
         ROD_WAYFINDER_SKIP = b.comment("A Wayfinder stone ignores Lattice Gates closer than this many blocks (so one built by a gate points on to the next).").defineInRange("wayfinderIgnoreWithin", 96, 0, 4096);
         ROD_MOTE_RANGE = b.comment("Blocks from an End Rod within which a Void Mote is drawn to perch on it (0: motes ignore rods).").defineInRange("motePerchRange", 6, 0, 16);
         ROD_MOTE_CHECK = b.comment("Ticks between a mote's looks for an End Rod to perch on.").defineInRange("motePerchCheckTicks", 100, 10, 6000);
         ROD_MOTE_ROAM = b.comment("Blocks a perched mote drifts about its rod's tip.").defineInRange("motePerchRoam", 1.5, 0.25, 8.0);
         ROD_MOTE_CAP = b.comment("Most motes that perch on one End Rod.").defineInRange("motesPerRod", 3, 1, 16);
         ROD_PUFF_RANGE = b.comment("Blocks from an End Rod within which a wild Puffwisp is drawn to roost about it (0: Puffwisps ignore rods).").defineInRange("puffwispLureRange", 10, 0, 24);
+        ROD_PUFF_DEPTH = b.comment("Blocks below itself a Puffwisp looks for an End Rod to roost about (it cruises this far over the ground).").defineInRange("puffwispLureDepth", 20, 0, 64);
+        ROD_PUFF_CHECK = b.comment("Fewest ticks between a Puffwisp's looks for an End Rod when it has none.").defineInRange("puffwispRoostCheckTicks", 100, 1, 6000);
         ROD_PUFF_RADIUS = b.comment("Blocks sideways a roosting Puffwisp drifts from its rod.").defineInRange("puffwispRoostRadius", 3.0, 0.5, 12.0);
         ROD_PUFF_HEIGHT = b.comment("Most blocks over its rod a roosting Puffwisp drifts (it keeps at least one block clear of the tip).").defineInRange("puffwispRoostHeight", 4.0, 1.0, 16.0);
         b.pop();
@@ -2548,7 +2550,7 @@ public final class EndOverhaulConfig {
     public static double rodColumnMaxFall() { return safeD(ROD_COLUMN_FALL, 0.18); }
     public static double rodColumnRadius() { return safeD(ROD_COLUMN_RADIUS, 1.0); }
 
-    private static final ModConfigSpec.IntValue ROD_WAYFINDER_SKIP, ROD_MOTE_RANGE, ROD_MOTE_CHECK, ROD_MOTE_CAP, ROD_PUFF_RANGE;
+    private static final ModConfigSpec.IntValue ROD_WAYFINDER_SKIP, ROD_MOTE_RANGE, ROD_MOTE_CHECK, ROD_MOTE_CAP, ROD_PUFF_RANGE, ROD_PUFF_DEPTH, ROD_PUFF_CHECK;
     private static final ModConfigSpec.DoubleValue ROD_MOTE_ROAM, ROD_PUFF_RADIUS, ROD_PUFF_HEIGHT;
     private static final ModConfigSpec.BooleanValue ROD_WAYFINDER;
 
@@ -2559,6 +2561,8 @@ public final class EndOverhaulConfig {
     public static double rodMotePerchRoam() { return safeD(ROD_MOTE_ROAM, 1.5); }
     public static int rodMotesPerRod() { return safe(ROD_MOTE_CAP, 3); }
     public static int rodPuffwispLureRange() { return safe(ROD_PUFF_RANGE, 10); }
+    public static int rodPuffwispLureDepth() { return safe(ROD_PUFF_DEPTH, 20); }
+    public static int rodPuffwispRoostCheckTicks() { return safe(ROD_PUFF_CHECK, 100); }
     public static double rodPuffwispRoostRadius() { return safeD(ROD_PUFF_RADIUS, 3.0); }
     public static double rodPuffwispRoostHeight() { return safeD(ROD_PUFF_HEIGHT, 4.0); }
 

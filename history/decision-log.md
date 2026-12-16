@@ -1608,8 +1608,8 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 Rowen's queued ask "add more uses for End rods". Before this, a rod was a light in structures, the Lift Pad's recipe and
 range (rods on its sides), and the light columns (three stacked rods soften falls). Calls made by Claude, all inside
 existing systems, no new item or block (`lift/EndRodUses`, config section `endRods`):
-- **Wayfinder stones.** An End Rod placed on crying obsidian over obsidian in the End (the First's Wayfinder stone, as
-  built in every village) swings to point at the nearest Lattice Gate within `first.wayfinderRange`, by the larger axis,
+- **Wayfinder stones.** An End Rod placed on crying obsidian over obsidian in the End, directly or with a purpur pillar
+  between (the First's Wayfinder stone as built in every village, so re-placing a village rod works too), swings to point at the nearest Lattice Gate within `first.wayfinderRange`, by the larger axis,
   as a village's stone does; straight up if none is in reach. The action bar says which way and how far ("The rod swings
   east: a Lattice Gate 12,400 blocks that way"), with a chime. Gates closer than `endRods.wayfinderIgnoreWithin` (96)
   are passed over, so a stone built at a gate points on to the next one. Only on placement (no ticking; break and
@@ -1617,11 +1617,14 @@ existing systems, no new item or block (`lift/EndRodUses`, config section `endRo
   `Wayfinder.nearestGate`, shared by both village builders and the rod.
 - **Mote perches.** A Void Mote looks for an End Rod within `motePerchRange` (6; a flattened box, half as tall) every
   `motePerchCheckTicks` (100). It takes the rod's tip as its home, drifts within `motePerchRoam` (1.5) of it, does not
-  fade and does not despawn while the rod stands; breaking the rod lets it go (it then ages as before). At most
+  fade and does not despawn while the rod stands; breaking the rod lets it go (it then ages as before), and so does
+  setting `motePerchRange` to 0. At most
   `motesPerRod` (3) to a rod. Swarm motes keep following their player. Released (bottled) motes perch too, which makes
   them lasting living lights; a perched released mote does not keep a well receptive (that is counted at release).
   Why: rods near a First well hold the motes you want to bottle (Wayfinder offerings, Mote Lights).
-- **Puffwisp roosts.** A wild Puffwisp starting a drift keeps to the nearest End Rod within `puffwispLureRange` (10):
+- **Puffwisp roosts.** A wild Puffwisp starting a drift keeps to the nearest End Rod within `puffwispLureRange` (10)
+  sideways and `puffwispLureDepth` (20) below it (it cruises 6-18 blocks over the ground, so a rod on a deck must be
+  found from up there), looking at most every `puffwispRoostCheckTicks` (100) while it has none:
   its drift targets stay within `puffwispRoostRadius` (3) sideways and 1.5 to `puffwispRoostHeight` (4) blocks over the
   rod. A leashed one follows its lead as before. Why: a rod post keeps Puffwisps, and their Floating aura, over a
   landing or a sky base without a lead each. The roost is not saved; it is found again on the next drift.

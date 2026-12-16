@@ -172,10 +172,25 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
         return roost;
     }
 
-    /** Keeps its rod while it stands, else looks for one within {@code endRods.puffwispLureRange}. Public for tests. */
+    private long lastRoostLook = Long.MIN_VALUE;
+
+    /**
+     * Keeps its rod while it stands, else (at most every {@code puffwispRoostCheckTicks}) looks for one within
+     * {@code endRods.puffwispLureRange} sideways and {@code puffwispLureDepth} below (it cruises well over the ground).
+     * Public for tests.
+     */
     public void checkRoost() {
+        int range = EndOverhaulConfig.rodPuffwispLureRange();
+        if (range <= 0) {
+            roost = null;
+            return;
+        }
         if (roost != null && level().getBlockState(roost).is(net.minecraft.world.level.block.Blocks.END_ROD)) return;
-        roost = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level(), blockPosition(), EndOverhaulConfig.rodPuffwispLureRange());
+        roost = null;
+        long now = level().getGameTime();
+        if (lastRoostLook != Long.MIN_VALUE && now - lastRoostLook < EndOverhaulConfig.rodPuffwispRoostCheckTicks()) return;
+        lastRoostLook = now;
+        roost = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level(), blockPosition(), range, EndOverhaulConfig.rodPuffwispLureDepth(), range / 2 + 1);
     }
 
     /** A drift target about its roost: within {@code puffwispRoostRadius} sideways, 1.5 to {@code puffwispRoostHeight} over the rod. */
