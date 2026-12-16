@@ -101,6 +101,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** The base animation for a fight phase (synced to clients by vanilla). */
     private software.bernie.geckolib.animation.RawAnimation forPhase() {
         if (isDeadOrDying()) return DEATH;
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(tour));
         if (rebornTicks() < REBORN_TICKS) return RESUMMON;
         if (entityData.get(WINDUP)) return CHARGE;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
@@ -143,7 +145,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"hurt", "shed_scale", "spit", "perch_roar"})
+        for (String a : new String[] {"hurt", "shed_scale", "spit", "perch_roar", "replant"})
             action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
         controllers.add(action);
     }
@@ -173,7 +175,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return at < 0 ? Long.MAX_VALUE : level().getGameTime() - at;
     }
 
-    /** Plays a one-shot (hurt, shed_scale) on every watching client. */
+    /** Plays a one-shot (hurt, shed_scale, spit, perch_roar, replant) on every watching client. */
     public void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, anim);
     }
@@ -1043,6 +1045,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     /** Breath streams from its jaws down to the new post, and the post rings as it is driven in. */
     private void replantCue(ServerLevel end, BlockPos post) {
+        playAction("replant"); // the neck curls down to the post and the jaws open on the breath
         Vec3 from = new Vec3(head.getX(), head.getY(0.5), head.getZ()), to = Vec3.atCenterOf(post);
         int steps = Mth.clamp((int) (from.distanceTo(to) / 1.5), 8, 64);
         for (net.minecraft.server.level.ServerPlayer p : end.players()) {

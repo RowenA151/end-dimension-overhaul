@@ -899,6 +899,34 @@ public final class ClientTour {
                     40, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
             for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-ingestor-poses-" + n, List.of(), 6));
         }
+        if (only != null && only.startsWith("anim-dragon")) {
+            // Animation pass: one NoAI Cluster Dragon (it floats where summoned) posed in each clip in turn by name
+            // (anim:<clip>, looped), seen side on from far enough back to hold the whole wingspan; frames sample it. A NoAI
+            // dragon renders heading 0 (its renderer turns it by the flight history, never filled without AI), and in the
+            // flying pose's render drop, so it is summoned that much above the floor.
+            int dx = ox - 260, dy = oy + 80, dz = oz + 60;
+            String dview = ow1 + "tp @s " + (dx + 17.5) + " " + (dy + 4) + " " + (dz + 0.5) + " 90 5";
+            STOPS.add(new Stop("anim-dragon-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", "time set noon", dview), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-dragon-floor", List.of(
+                    ow1 + "fill " + (dx - 16) + " " + dy + " " + (dz - 12) + " " + (dx + 16) + " " + dy + " " + (dz + 12) + " minecraft:smooth_stone"), 20));
+            // clip, frames, ticks between frames
+            Object[][] dshots = {{"perch_idle", 1, 1}, {"perch_wing_stretch", 8, 12}, {"perch_roar", 7, 9}, {"land", 11, 5},
+                    {"takeoff", 9, 5}, {"fly", 9, 3}, {"fly_loose", 8, 12}, {"hover", 5, 6}, {"glide", 1, 1}, {"bank_left", 2, 40},
+                    {"strafe", 7, 7}, {"charge_windup", 5, 6}, {"breath", 8, 9}, {"replant", 7, 8}, {"lie_down", 9, 10},
+                    {"rest_curled", 2, 80}, {"wake_up", 8, 9}, {"resummon", 9, 10}};
+            // A dragon outside its cluster's record leaves on its 100th tick, so each frame is a fresh dragon shot
+            // `wait` ticks into its clip (the clip starts when it is summoned).
+            for (Object[] dshot : dshots) {
+                String a = (String) dshot[0];
+                int frames = (Integer) dshot[1], gap = (Integer) dshot[2];
+                for (int f = 0; f < frames; f++)
+                    STOPS.add(new Stop("anim-dragon-" + a + "-" + f, List.of("kill @e[type=endoverhaul:cluster_dragon]",
+                            ow1 + "summon endoverhaul:cluster_dragon " + (dx + 0.5) + " " + (dy + 1 + io.github.rowena151.endoverhaul.dragon.ClusterDragon.DROP) + " " + (dz + 0.5)
+                                    + " {NoAI:1b,PersistenceRequired:1b,CustomName:'\"anim:" + a + "\"'}", dview), Math.min(95, 8 + f * gap)));
+            }
+            STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
