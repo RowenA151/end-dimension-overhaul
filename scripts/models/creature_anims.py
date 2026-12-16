@@ -217,58 +217,7 @@ def drifter():
     return m, clips
 
 
-# ------------------------------------------------------------------ The First (every role shares the model)
-def the_first():
-    m = "the_first"
-    idle, walk = base_of(m, "idle"), base_of(m, "stretch_walk")
-    halos = ["halo_%d" % i for i in range(1, 5)]
-    clips = {}
-    L = 8.0
-    # Halo: its halo turns faster and tilts while it tips its head to watch it.
-    e = env(L, 0.2, 0.25)
-    mods = {"halo": {"rotation": add(lambda t: [8 * e(t) * sn(L / 2, t), 90 * e(t) * sn(L, t), 0])},
-            "head": {"rotation": add(lambda t: [-14 * e(t), 0, 12 * e(t) * sn(L / 2, t)])},
-            "neck": {"rotation": add(lambda t: [-6 * e(t), 0, 0])}}
-    for k, h in enumerate(halos):
-        mods[h] = {"position": add(lambda t, k=k: [0, 0.8 * e(t) * sn(2.0, t, k), 0])}
-    clips["idle_halo"] = over(idle, L, mods)
-    # Sway: a long slow sway from the hips, arms trailing like weeds in water.
-    e = env(L, 0.2, 0.2)
-    sw = lambda t: math.sin(TAU * t / 4.0)
-    clips["idle_sway"] = over(idle, L, {
-        "pelvis": {"rotation": add(lambda t: [0, 0, 5 * sw(t) * e(t)])},
-        "torso": {"rotation": add(lambda t: [0, 0, -3 * math.sin(TAU * t / 4.0 - 0.6) * e(t)])},
-        "chest": {"rotation": add(lambda t: [0, 0, -3 * math.sin(TAU * t / 4.0 - 1.2) * e(t)])},
-        "head": {"rotation": add(lambda t: [0, 0, 4 * math.sin(TAU * t / 4.0 - 1.8) * e(t)])},
-        "upper_arm_right": {"rotation": add(lambda t: [0, 0, 10 + 8 * math.sin(TAU * t / 4.0 - 1.4) * e(t) - 10 * (1 - e(t))])},
-        "upper_arm_left": {"rotation": add(lambda t: [0, 0, -10 + 8 * math.sin(TAU * t / 4.0 - 1.4) * e(t) + 10 * (1 - e(t))])},
-        "forearm_right": {"rotation": add(lambda t: [-6 * e(t), 0, 6 * math.sin(TAU * t / 4.0 - 2.0) * e(t)])},
-        "forearm_left": {"rotation": add(lambda t: [-6 * e(t), 0, 6 * math.sin(TAU * t / 4.0 - 2.0) * e(t)])},
-        "tabard_front": {"rotation": add(lambda t: [0, 0, -4 * math.sin(TAU * t / 4.0 - 1.0) * e(t)])},
-        "tabard_back": {"rotation": add(lambda t: [0, 0, -4 * math.sin(TAU * t / 4.0 - 1.0) * e(t)])}})
-    # Hands: it lifts its long hands and turns them over, studying them, as if surprised they are still there.
-    e = env(L, 0.2, 0.25)
-    turn = lambda t: math.sin(TAU * t / 2.67)
-    clips["idle_hands"] = over(idle, L, {
-        "upper_arm_right": {"rotation": add(lambda t: [-52 * e(t), 0, -14 * e(t)])},
-        "upper_arm_left": {"rotation": add(lambda t: [-46 * e(t), 0, 14 * e(t)])},
-        "forearm_right": {"rotation": add(lambda t: [-40 * e(t), 0, 0])},
-        "forearm_left": {"rotation": add(lambda t: [-44 * e(t), 0, 0])},
-        "hand_right": {"rotation": add(lambda t: [0, 60 * turn(t) * e(t), 0])},
-        "hand_left": {"rotation": add(lambda t: [0, -60 * turn(t) * e(t), 0])},
-        "head": {"rotation": add(lambda t: [22 * e(t), 6 * turn(t) * e(t), 0])},
-        "neck": {"rotation": add(lambda t: [8 * e(t), 0, 0])}})
-    # Stalk: the hunt for an Aberrant: the long walk, faster, low, the arms reaching ahead.
-    L = 2.0
-    clips["stalk"] = over(walk, L, {
-        "torso": {"rotation": add(lambda t: [14, 0, 0])},
-        "head": {"rotation": add(lambda t: [-16, 0, 0])},
-        "upper_arm_right": {"rotation": add(lambda t: [-38, 0, -6])},
-        "upper_arm_left": {"rotation": add(lambda t: [-38, 0, 6])},
-        "hand_right": {"rotation": add(lambda t: [-10, 0, 0])},
-        "hand_left": {"rotation": add(lambda t: [-10, 0, 0])},
-        "halo": {"rotation": add(lambda t: [10, 360 * t / L, 0])}}, rate=1.3)
-    return m, clips
+# The First: scripts/models/the_first_anims.py
 
 
 # ------------------------------------------------------------------ Hollow
@@ -679,7 +628,7 @@ def dragon():
 
 
 def main():
-    for gen in (keeper, drifter, the_first, hollow, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
+    for gen in (keeper, drifter, hollow, peeled, mote, shellless, lith, brewer, ingestor, seam_crawler, tear_cube, dragon):
         model, clips = gen()
         write(model, clips)
 
