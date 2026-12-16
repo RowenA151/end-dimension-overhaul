@@ -1,0 +1,56 @@
+import math, random, sys
+# Atmosphere textures (T4): the storm's soft cloud puffs (2x2 atlas) and the void-tear star. Usage: python3 -I scripts/atmosphere-textures.py src/main/resources/assets/endoverhaul/textures/environment
+from PIL import Image
+out = sys.argv[1]
+# Cloud puffs: a 2x2 atlas of four soft lumpy puffs, white, alpha soft at the edges, a little self-shading inside.
+S = 64
+atlas = Image.new("RGBA", (S * 2, S * 2), (0, 0, 0, 0))
+for v in range(4):
+    rnd = random.Random(1000 + v)
+    blobs = [(0.0, 0.05, 0.55)]
+    for _ in range(6 + v):
+        a = rnd.random() * math.tau
+        d = 0.15 + rnd.random() * 0.25
+        blobs.append((math.cos(a) * d, math.sin(a) * d * 0.8 - 0.05, 0.28 + rnd.random() * 0.16))
+    img = Image.new("RGBA", (S, S))
+    px = img.load()
+    for y in range(S):
+        for x in range(S):
+            u = (x + 0.5) / S * 2 - 1
+            w = (y + 0.5) / S * 2 - 1
+            dens = 0.0
+            top = 0.0
+            for bx, by, br in blobs:
+                d2 = ((u - bx) ** 2 + (w - by) ** 2) / (br * br)
+                g = math.exp(-d2 * 1.6)
+                dens += g
+                # lit from above: the upper part of each lump is brighter
+                top += g * max(0.0, (by - w) / br + 0.6)
+            r = math.hypot(u, w)
+            # Soft all the way out: no rim, so heaped puffs read as one body, not a pile of discs.
+            edge = max(0.0, min(1.0, (1.0 - r) / 0.5))
+            edge = edge * edge * (3 - 2 * edge)
+            a = (1.0 - math.exp(-dens * 1.1)) ** 1.8 * edge
+            lum = 0.78 + 0.22 * max(0.0, min(1.0, top / max(dens, 1e-6) / 1.4))
+            c = int(255 * lum)
+            px[x, y] = (c, c, c, int(255 * a))
+    atlas.paste(img, ((v % 2) * S, (v // 2) * S))
+atlas.save(out + "/storm_puff.png")
+# A star: a soft round core with a faint four-point glint.
+T = 16
+star = Image.new("RGBA", (T, T))
+p = star.load()
+for y in range(T):
+    for x in range(T):
+        u = (x + 0.5) / T * 2 - 1
+        w = (y + 0.5) / T * 2 - 1
+        r = math.hypot(u, w)
+        core = math.exp(-(r * r) * 9.0)
+        glint = math.exp(-abs(u) * 10) * math.exp(-abs(w) * 2.4) + math.exp(-abs(w) * 10) * math.exp(-abs(u) * 2.4)
+        a = max(0.0, min(1.0, core + 0.35 * glint))
+        p[x, y] = (255, 255, 255, int(255 * a))
+star.save(out + "/void_star.png")
+# Smooth sampling: both are stretched over many blocks, so nearest-texel sampling would show steps.
+for name in ("storm_puff", "void_star"):
+    with open(out + "/" + name + ".png.mcmeta", "w") as f:
+        f.write('{\n  "texture": {\n    "blur": true,\n    "clamp": true\n  }\n}\n')

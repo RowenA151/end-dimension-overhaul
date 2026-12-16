@@ -22,6 +22,11 @@ public final class GroveFog {
     private static final ResourceKey<Biome> GROVE = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, EndOverhaul.id("chorus_grove"));
     /** The haze's current far plane, eased so passing over a chorus plant or an island edge does not pop it. */
     private static float eased = Float.NaN;
+    private static long lastNanos;
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDimension;
+    private static net.minecraft.world.phys.Vec3 lastEye;
+    /** A camera move longer than this in one frame is a jump, not flight, blocks. */
+    private static final double JUMP = 48.0;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ViewportEvent.RenderFog e) -> {
@@ -32,14 +37,32 @@ public final class GroveFog {
                 return;
             }
             float vanilla = e.getFarPlaneDistance();
-            float target = vanilla;
-            var at = e.getCamera().getBlockPosition();
-            if (level.getBiome(at).is(GROVE)) {
-                float clear = EndOverhaulConfig.groveHazeClear();
-                float t = Mth.clamp(groundBelow(level, e.getCamera().getPosition(), clear) / clear, 0.0F, 1.0F);
-                target = Mth.lerp(t * t, EndOverhaulConfig.groveFogDistance(), vanilla);
+            // A new dimension or a long jump (teleport, respawn) starts fresh: only moving through the world eases.
+            var eyeAt = e.getCamera().getPosition();
+            if (level.dimension() != lastDimension || lastEye == null || lastEye.distanceToSqr(eyeAt) > JUMP * JUMP) eased = Float.NaN;
+            lastDimension = level.dimension();
+            lastEye = eyeAt;
+            // How deep among the grove's chorus the camera is (0..1), averaged over the ground under it and a ring of
+            // points round it: flying off an island's edge the haze thins over a few blocks, not at the edge's block.
+            var eye = e.getCamera().getPosition();
+            float clear = EndOverhaulConfig.groveHazeClear();
+            double spread = EndOverhaulConfig.groveHazeSpread();
+            float among = 0.0F;
+            int samples = spread > 0 ? 5 : 1;
+            for (int i = 0; i < samples; i++) {
+                double ox = i == 0 ? 0 : (i == 1 ? spread : i == 2 ? -spread : 0), oz = i == 3 ? spread : i == 4 ? -spread : 0;
+                var at = net.minecraft.core.BlockPos.containing(eye.x + ox, eye.y, eye.z + oz);
+                if (!level.getBiome(at).is(GROVE)) continue;
+                float up = Mth.clamp(groundBelow(level, eye.add(ox, 0, oz), clear) / clear, 0.0F, 1.0F);
+                among += 1.0F - io.github.rowena151.endoverhaul.domain.StormFogCurve.smooth(up);
             }
-            eased = Float.isNaN(eased) ? target : eased + (target - eased) * 0.08F;
+            among /= samples;
+            float target = Mth.lerp(among, vanilla, EndOverhaulConfig.groveFogDistance());
+            // Eased in time, the same at any frame rate.
+            long now = System.nanoTime();
+            double dt = lastNanos == 0 ? 0 : Math.min(0.25, (now - lastNanos) / 1.0E9);
+            lastNanos = now;
+            eased = io.github.rowena151.endoverhaul.domain.StormFogCurve.ease(eased, target, dt, EndOverhaulConfig.groveHazeEaseSeconds());
             float far = Math.min(eased, vanilla);
             if (far >= vanilla - 0.5F) return;
             // the near plane keeps vanilla's ratio and only closes to half the far plane in the full haze (no pop)

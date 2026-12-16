@@ -68,4 +68,17 @@ class StormFogCurveTest {
             assertEquals(s, StormFogCurve.strengthOf(192.0F, 48.0F, StormFogCurve.blend(192.0F, 48.0F, s)), 1e-5F);
         assertEquals(0.0F, StormFogCurve.strengthOf(32.0F, 48.0F, 32.0F));
     }
+
+    /** The fog eases the same at any frame rate, and never overshoots. */
+    @Test
+    void easingIsFrameRateIndependent() {
+        float a = 0, b = 0;
+        for (int i = 0; i < 60; i++) a = StormFogCurve.ease(a, 100, 1 / 60.0, 1.5);
+        for (int i = 0; i < 20; i++) b = StormFogCurve.ease(b, 100, 1 / 20.0, 1.5);
+        org.junit.jupiter.api.Assertions.assertEquals(a, b, 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(100 * (1 - Math.exp(-1 / 1.5)), a, 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(42, StormFogCurve.ease(Float.NaN, 42, 0.1, 1.5));
+        org.junit.jupiter.api.Assertions.assertEquals(42, StormFogCurve.ease(7, 42, 0.1, 0));
+        org.junit.jupiter.api.Assertions.assertTrue(StormFogCurve.ease(0, 1, 100, 1.5) <= 1);
+    }
 }

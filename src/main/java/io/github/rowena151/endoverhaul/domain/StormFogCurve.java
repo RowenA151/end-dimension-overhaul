@@ -52,4 +52,20 @@ public final class StormFogCurve {
         if (vanillaFar <= targetFar) return far < vanillaFar ? 1.0F : 0.0F;
         return Math.max(0.0F, Math.min(1.0F, (vanillaFar - far) / (vanillaFar - targetFar)));
     }
+
+    /**
+     * Frame-rate independent easing: where {@code current} gets to on its way to {@code target} after {@code dt}
+     * seconds, closing about 63% of the gap every {@code tau} seconds (0 or less: straight there). NaN current: target.
+     */
+    public static float ease(float current, float target, double dt, double tau) {
+        if (Float.isNaN(current) || tau <= 0) return target;
+        double k = 1.0 - Math.exp(-Math.max(0.0, dt) / tau);
+        return (float) (current + (target - current) * k);
+    }
+
+    /** Smoothstep of {@code t} clamped to 0..1: no corner where a fade starts or ends. */
+    public static float smooth(float t) {
+        float c = Math.max(0.0F, Math.min(1.0F, t));
+        return c * c * (3.0F - 2.0F * c);
+    }
 }

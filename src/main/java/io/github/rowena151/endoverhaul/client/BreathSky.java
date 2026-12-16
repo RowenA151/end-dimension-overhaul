@@ -4,14 +4,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
 import java.util.Arrays;
-import java.util.List;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -21,30 +20,34 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.joml.Matrix4f;
 
 /**
- * The breath storm over a living domain, drawn as bodies of cloud at the tide's height: storm cells built of chunky
- * boxes (slabs, lumps, towers, thin wisps at the fringe), dark violet above and magenta beneath, that drift in from
- * the domain's rim to the eye over its centre on a slight spiral ({@link BreathDeck} has the maths). Thin and
- * scattered at the low tide, a heavy towering deck at the high one. The mesh is rebuilt a few times a second (sorted
- * far to near, faded with distance and at the fog's end) and glides with the drift in between. Visible from the
- * ground, from outside the domain and from above; the particles in {@link BreathLayer} add the close-up texture.
+ * The breath storm over a living domain, drawn as soft cloud at the tide's height: each storm cell is a heap of round,
+ * soft-edged puffs of many sizes (a wide flat base, lumps heaped on it, a tower in a strong storm, thin puffs at the
+ * fringe), lit pale violet-grey on top and dark at the base, that drift in slowly from the domain's rim toward its
+ * centre on a gentle spiral ({@link BreathDeck} has the maths; the spiral's turn is capped near the centre). Thin and
+ * scattered at the low tide, a heavy towering deck at the high one. The list of puffs is worked out a few times a
+ * second (sorted far to near, faded with distance and at the fog's end) and glides with the drift in between; each
+ * frame the puffs are drawn as sprites turned to the camera. Visible from the ground, from outside the domain and
+ * from above; the particles in {@link BreathLayer} add the close-up texture.
  */
 public final class BreathSky {
     private BreathSky() {}
 
-    /** Bodies and wisps: the bodies write depth (they hide what is behind them), the wisps only blend. */
-    private static VertexBuffer cores, wisps;
-    private static boolean hasCores, hasWisps;
+    private static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
     private static double builtX = Double.NaN, builtY, builtZ, builtTime;
     private static long builtKey;
-    /** A face is left out of the mesh only when the camera is this far behind it (it may move before the next build). */
-    private static final float FACE_MARGIN = 14.0F;
     private static final double MOVE_REBUILD = 8.0;
 
-    /** Underside, top of the deck, and the inner glow: r, g, b. */
-    private static final float[] LOW = {0.74F, 0.30F, 0.86F}, HIGH = {0.19F, 0.09F, 0.31F}, GLOW = {1.0F, 0.80F, 1.0F};
+    /**
+     * The puffs of the last build, far to near, each 12 floats: centre (relative to where the camera stood), radius,
+     * base colour r g b (how high in the deck), alpha, glow, the sprite (0..3), and the world-y spread of its shading.
+     */
+    private static float[] puffs = new float[12 * 1024];
+    private static int puffCount;
+
+    /** Muted violet-grey: the lit tops, the dark bases, and an inner glow. */
+    private static final float[] TOP = {0.70F, 0.65F, 0.78F}, BASE = {0.17F, 0.14F, 0.23F}, GLOW = {0.86F, 0.76F, 0.98F};
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
@@ -102,57 +105,87 @@ public final class BreathSky {
             build(mc, cam, time, cx, cz, radius, view, fast, p);
             builtKey = key;
         }
-        if (!hasCores && !hasWisps) return;
-        // Between builds the whole mesh glides with the drift where the camera is: the cells in view all move very
+        if (puffCount == 0) return;
+        // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
         double[] drift = BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p);
         double dt = time - builtTime;
-        // This stage runs with the camera's rotation already on the model-view stack (LevelRenderer pushes it before
-        // the section layers); the mesh is relative to where the camera stood when it was built.
-        Matrix4f pose = new Matrix4f(RenderSystem.getModelViewMatrix())
-                .translate((float) (builtX - cam.x + drift[0] * dt), (float) (builtY - cam.y), (float) (builtZ - cam.z + drift[1] * dt));
+        float ox = (float) (builtX - cam.x + drift[0] * dt), oy = (float) (builtY - cam.y), oz = (float) (builtZ - cam.z + drift[1] * dt);
+        var left = e.getCamera().getLeftVector();
+        var up = e.getCamera().getUpVector();
+        // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        // Colour blends normally; the target's alpha is left alone (Fabulous composites by it).
+        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
-        RenderSystem.enableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        if (hasCores) {
-            RenderSystem.depthMask(true);
-            cores.bind();
-            cores.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, PUFF);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int i = 0; i < puffCount; i++) {
+            int o = i * 12;
+            float x = puffs[o] + ox, y = puffs[o + 1] + oy, z = puffs[o + 2] + oz, r = puffs[o + 3];
+            // A puff the camera is in (or nearly) thins away, so a body is never a wall of sprite in the face.
+            float d = (float) Math.sqrt(x * x + y * y + z * z);
+            float near = Mth.clamp((d - r * 0.5F) / (r * 1.2F), 0.0F, 1.0F);
+            float a = puffs[o + 7] * near;
+            if (a < 0.01F) continue;
+            float s = r * 1.7F; // the puff fills about the middle 60% of its sprite, its soft edge fading out past that
+            int sprite = (int) puffs[o + 9];
+            float u0 = (sprite & 1) * 0.5F, v0 = (sprite >> 1) * 0.5F;
+            float lx = left.x() * s, ly = left.y() * s, lz = left.z() * s, ux = up.x() * s, uy = up.y() * s, uz = up.z() * s;
+            corner(b, x + lx - ux, y + ly - uy, z + lz - uz, u0, v0 + 0.5F, o, y, a);
+            corner(b, x - lx - ux, y - ly - uy, z - lz - uz, u0 + 0.5F, v0 + 0.5F, o, y, a);
+            corner(b, x - lx + ux, y - ly + uy, z - lz + uz, u0 + 0.5F, v0, o, y, a);
+            corner(b, x + lx + ux, y + ly + uy, z + lz + uz, u0, v0, o, y, a);
         }
-        if (hasWisps) {
-            RenderSystem.depthMask(false);
-            wisps.bind();
-            wisps.drawWithShader(pose, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
-        }
-        VertexBuffer.unbind();
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
         RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
-    /** Scratch for a build: each box is 12 floats (min corner, max corner, four colour terms, alpha, glow). */
-    private static float[] boxes = new float[12 * 512];
-    private static long[] order = new long[512];
+    /**
+     * One sprite corner, shaded by where it lies in the world over or under the puff's centre: lit above, dark below
+     * (so the shading stays true whichever way the camera looks), then the inner glow.
+     */
+    private static void corner(BufferBuilder b, float x, float y, float z, float u, float v, int o, float cy, float a) {
+        float spread = puffs[o + 10];
+        float t = Mth.clamp(0.5F + (y - cy) / Math.max(1.0F, spread), 0.0F, 1.0F);
+        float lit = 0.86F + 0.24F * t; // gentle: the deck's own height carries most of the light, so puffs never read as balls
+        float glow = puffs[o + 8];
+        float r = puffs[o + 4] * lit, g = puffs[o + 5] * lit, bl = puffs[o + 6] * lit;
+        r += (GLOW[0] - r) * glow;
+        g += (GLOW[1] - g) * glow;
+        bl += (GLOW[2] - bl) * glow;
+        b.addVertex(x, y, z).setUv(u, v).setColor(Math.min(1.0F, r), Math.min(1.0F, g), Math.min(1.0F, bl), a);
+    }
+
+    private static long[] order = new long[1024];
+    private static float[] scratch = new float[12 * 1024];
 
     private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p) {
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
         double fastShare = EndOverhaulConfig.deckFastShare();
-                // Only a close fog (a grove's haze, a storm's) pulls the deck in; the End's ordinary fog does not, so the deck
+        // Only a close fog (a grove's haze, a storm's) pulls the deck in; the End's ordinary fog does not, so the deck
         // reads across the sky like vanilla's clouds and fades softly with distance instead.
         float fogEnd = RenderSystem.getShaderFogEnd();
         float limit = fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
         float opacity = (float) EndOverhaulConfig.deckOpacity();
         double flashChance = EndOverhaulConfig.deckFlashChance();
         double tall = thickness(strength);
-        int n = 0, coreCount = 0;
-        // Only the lanes that pass near the camera, and near the centre (where every lane meets) only cells in reach.
+        int n = 0;
         double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
         int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
         int all = BreathDeck.cells(radius, p);
-        // Near the centre every lane is in play: a cell's life alone (no curve, no cell) says whether it is in reach.
         double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
         for (int k = lanes[0]; k <= lanes[1]; k++) {
             int i = all > 0 ? k % all : k;
@@ -162,127 +195,59 @@ public final class BreathSky {
             BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
             if (c.weight() <= 0.01) continue;
             double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
-            double far = Math.hypot(wx, wz);
-            if (far > limit + 80) continue;
+            if (Math.hypot(wx, wz) > limit + 80) continue;
             // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
             double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
             float flash = (float) BreathDeck.flash(seed, i, time, strength, flashChance);
-            List<BreathDeck.Box> shape = BreathDeck.shape(c.shape(), grow, strength);
-            for (BreathDeck.Box box : shape) {
-                if (fast && !box.core()) continue;
-                double bx = wx + box.x(), bz = wz + box.z(), by = base + box.y() - cam.y;
-                double d = Math.sqrt(bx * bx + bz * bz + (by + box.sy() / 2) * (by + box.sy() / 2) * 0.25);
-                float fade = (float) Mth.clamp((limit - d) / (limit * 0.25), 0.0, 1.0);
-                float a = (float) c.weight() * fade * (box.core() ? opacity : opacity * (0.28F + 0.22F * box.shade()));
+            int j = 0;
+            for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength)) {
+                j++;
+                if (fast && !puff.core()) continue;
+                // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
+                if (!puff.core() && Math.hypot(wx, wz) > limit * 0.4) continue;
+                double px = wx + puff.x(), pz = wz + puff.z(), py = base + puff.y() - cam.y;
+                double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
+                float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
+                float a = (float) c.weight() * fade * (puff.core() ? opacity : opacity * 0.45F);
                 if (a < 0.012F) continue;
-                if ((n + 1) * 12 > boxes.length) {
-                    boxes = Arrays.copyOf(boxes, boxes.length * 2);
+                if ((n + 1) * 12 > scratch.length) {
+                    scratch = Arrays.copyOf(scratch, scratch.length * 2);
                     order = Arrays.copyOf(order, order.length * 2);
                 }
                 int o = n * 12;
-                boxes[o] = (float) (bx - box.sx() / 2);
-                boxes[o + 1] = (float) by;
-                boxes[o + 2] = (float) (bz - box.sz() / 2);
-                boxes[o + 3] = (float) (bx + box.sx() / 2);
-                boxes[o + 4] = (float) (by + box.sy());
-                boxes[o + 5] = (float) (bz + box.sz() / 2);
-                // How high in the deck its bottom and top are (0 underside .. 1 tower top): the colour runs with it.
-                boxes[o + 6] = (float) Mth.clamp((box.y() + 2) / tall, 0.0, 1.0);
-                boxes[o + 7] = (float) Mth.clamp((box.y() + box.sy() + 2) / tall, 0.0, 1.0);
-                boxes[o + 8] = 0.9F + 0.2F * box.shade();
-                boxes[o + 9] = a;
-                boxes[o + 10] = flash;
-                boxes[o + 11] = box.core() ? 1 : 0;
-                // Far to near: positive floats sort as their bits do.
-                order[n] = ((long) Float.floatToIntBits((float) d) << 32) | n;
+                // How high in the deck it sits (0 underside .. 1 tower top): the colour runs from the dark base up.
+                float h = (float) Math.sqrt(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0));
+                float shade = 0.9F + 0.2F * puff.shade();
+                scratch[o] = (float) px;
+                scratch[o + 1] = (float) py;
+                scratch[o + 2] = (float) pz;
+                scratch[o + 3] = (float) puff.r();
+                scratch[o + 4] = (BASE[0] + (TOP[0] - BASE[0]) * h) * shade;
+                scratch[o + 5] = (BASE[1] + (TOP[1] - BASE[1]) * h) * shade;
+                scratch[o + 6] = (BASE[2] + (TOP[2] - BASE[2]) * h) * shade;
+                scratch[o + 7] = a;
+                scratch[o + 8] = flash * (1.0F - h * 0.6F);
+                scratch[o + 9] = (float) ((c.shape() + j) & 3);
+                scratch[o + 10] = (float) (puff.r() * 2.6);
+                // Far to near: positive floats sort as their bits do (negated so the farthest comes first).
+                order[n] = ((long) (Integer.MAX_VALUE - Float.floatToIntBits((float) d)) << 32) | n;
                 n++;
-                if (box.core()) coreCount++;
             }
         }
         Arrays.sort(order, 0, n);
-        hasCores = upload(true, n, coreCount);
-        hasWisps = upload(false, n, n - coreCount);
+        // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
+        // falloff, never a hard ring in the sky.
+        int max = Math.min(n, EndOverhaulConfig.deckMaxPuffs()), skip = n - max;
+        if (puffs.length < max * 12) puffs = new float[Math.max(max * 12, puffs.length * 2)];
+        int ramp = skip > 0 ? Math.max(1, max / 5) : 0;
+        for (int k = 0; k < max; k++) {
+            System.arraycopy(scratch, (int) (order[skip + k] & 0xffffffffL) * 12, puffs, k * 12, 12);
+            if (k < ramp) puffs[k * 12 + 7] *= (k + 1) / (float) (ramp + 1);
+        }
+        puffCount = max;
         builtX = cam.x;
         builtY = cam.y;
         builtZ = cam.z;
         builtTime = time;
-    }
-
-    private static boolean upload(boolean core, int n, int count) {
-        if (count <= 0) return false;
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int k = n - 1; k >= 0; k--) {
-            int o = (int) (order[k] & 0xffffffffL) * 12;
-            if ((boxes[o + 11] > 0.5F) == core) box(b, o);
-        }
-        var mesh = b.build();
-        if (mesh == null) return false;
-        VertexBuffer vbo = core ? cores : wisps;
-        if (vbo == null) {
-            vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-            if (core) cores = vbo;
-            else wisps = vbo;
-        }
-        vbo.bind();
-        vbo.upload(mesh);
-        VertexBuffer.unbind();
-        return true;
-    }
-
-    /** One box's faces (those the camera could see), wound outward; sides run from the underside's colour to the top's. */
-    private static void box(BufferBuilder b, int o) {
-        float x0 = boxes[o], y0 = boxes[o + 1], z0 = boxes[o + 2], x1 = boxes[o + 3], y1 = boxes[o + 4], z1 = boxes[o + 5];
-        float lo = boxes[o + 6], hi = boxes[o + 7], shade = boxes[o + 8], a = boxes[o + 9], flash = boxes[o + 10];
-        float m = FACE_MARGIN;
-        if (y1 < m) { // top: a touch lighter than the sides, so the deck reads from above
-            float s = shade * 1.25F;
-            v(b, x0, y1, z0, hi, s, a, flash * 0.3F);
-            v(b, x0, y1, z1, hi, s, a, flash * 0.3F);
-            v(b, x1, y1, z1, hi, s, a, flash * 0.3F);
-            v(b, x1, y1, z0, hi, s, a, flash * 0.3F);
-        }
-        if (y0 > -m) { // underside: the brightest face, and where the inner glow shows
-            float s = shade * 1.05F;
-            v(b, x0, y0, z0, lo, s, a, flash);
-            v(b, x1, y0, z0, lo, s, a, flash);
-            v(b, x1, y0, z1, lo, s, a, flash);
-            v(b, x0, y0, z1, lo, s, a, flash);
-        }
-        float sx = shade * 0.90F, sz = shade * 0.76F, fl = flash * 0.7F, fh = flash * 0.3F;
-        if (x1 < m) {
-            v(b, x1, y0, z0, lo, sx, a, fl);
-            v(b, x1, y1, z0, hi, sx, a, fh);
-            v(b, x1, y1, z1, hi, sx, a, fh);
-            v(b, x1, y0, z1, lo, sx, a, fl);
-        }
-        if (x0 > -m) {
-            v(b, x0, y0, z0, lo, sx, a, fl);
-            v(b, x0, y0, z1, lo, sx, a, fl);
-            v(b, x0, y1, z1, hi, sx, a, fh);
-            v(b, x0, y1, z0, hi, sx, a, fh);
-        }
-        if (z1 < m) {
-            v(b, x0, y0, z1, lo, sz, a, fl);
-            v(b, x1, y0, z1, lo, sz, a, fl);
-            v(b, x1, y1, z1, hi, sz, a, fh);
-            v(b, x0, y1, z1, hi, sz, a, fh);
-        }
-        if (z0 > -m) {
-            v(b, x0, y0, z0, lo, sz, a, fl);
-            v(b, x0, y1, z0, hi, sz, a, fh);
-            v(b, x1, y1, z0, hi, sz, a, fh);
-            v(b, x1, y0, z0, lo, sz, a, fl);
-        }
-    }
-
-    /** A vertex {@code t} of the way up the deck (0 magenta underside .. 1 dark violet top), lit by {@code glow}. */
-    private static void v(BufferBuilder b, float x, float y, float z, float t, float shade, float a, float glow) {
-        // Most of the change is low down: the undersides glow, the bodies above are dark.
-        float k = (float) Math.sqrt(t);
-        float r = (LOW[0] + (HIGH[0] - LOW[0]) * k) * shade, g = (LOW[1] + (HIGH[1] - LOW[1]) * k) * shade, bl = (LOW[2] + (HIGH[2] - LOW[2]) * k) * shade;
-        r += (GLOW[0] - r) * glow;
-        g += (GLOW[1] - g) * glow;
-        bl += (GLOW[2] - bl) * glow;
-        b.addVertex(x, y, z).setColor(Math.min(1.0F, r), Math.min(1.0F, g), Math.min(1.0F, bl), a);
     }
 }

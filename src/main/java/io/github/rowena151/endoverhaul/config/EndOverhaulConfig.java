@@ -18,9 +18,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
-    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM;
+    private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
+    private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, DECK_MAX_PUFFS;
+    private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
     private static final ModConfigSpec.BooleanValue DECK;
-    private static final ModConfigSpec.IntValue DECK_FOG_NEAR;
+    private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
@@ -271,9 +273,15 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
-        VOID_SURFACE = b.comment("Draw the surface of the void-tear sea as a moving, unknowable surface like the End portal's, opaque from above (client side).",
-                "Off: the sea shows the floor through its tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
-        VOID_SURFACE_TINT = b.comment("How strongly the void-tear surface is washed toward the End's dark violet (0 = the bare portal look).").defineInRange("voidSurfaceTint", 0.55, 0.0, 1.0);
+        VOID_SURFACE = b.comment("Draw a field of faint stars over the void-tear sea, fixed in the world, with a thin violet wash over the tears beneath (client side).",
+                "Off: the bare tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
+        VOID_SURFACE_TINT = b.comment("Opacity of the thin violet wash laid over the void tears under the stars (0: none, 1: hides the tears).").defineInRange("voidSurfaceWash", 0.35, 0.0, 1.0);
+        VOID_STARS = b.comment("Stars over each chunk of the void-tear sea.").defineInRange("voidStarsPerChunk", 14, 0, 128);
+        VOID_STAR_RANGE = b.comment("Stars are drawn over the sea out to this many chunks (the wash goes to the render distance).").defineInRange("voidStarRange", 8, 1, 32);
+        VOID_STAR_SIZE = b.comment("Largest star's size, blocks.").defineInRange("voidStarSize", 0.32, 0.02, 4.0);
+        VOID_STAR_BRIGHT = b.comment("Brightness of the brightest stars (0..1).").defineInRange("voidStarBrightness", 0.8, 0.0, 1.0);
+        VOID_STAR_TWINKLE = b.comment("How much a star dims as it twinkles (0: steady).").defineInRange("voidStarTwinkle", 0.45, 0.0, 1.0);
+        VOID_STAR_TWINKLE_SPEED = b.comment("How fast the stars twinkle, radians a tick (slow: they never seem to move).").defineInRange("voidStarTwinkleSpeed", 0.02, 0.0, 1.0);
         VOID_SURFACE_FOG_DIM = b.comment("Brightness of the fog colour the void-tear surface fades into with distance (1 = the fog's own colour).").defineInRange("voidSurfaceFogDim", 0.3, 0.0, 1.0);
         b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
                 "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
@@ -473,11 +481,12 @@ public final class EndOverhaulConfig {
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
-        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre.").defineInRange("deckCycle", 24000, 200, 480000);
-        DECK_CURVE = b.comment("1: a cell drifts in at one speed; lower: it speeds up as it nears the centre (and the deck is evener).").defineInRange("deckCurve", 0.6, 0.1, 1.0);
+        DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre (renamed from deckCycle when it slowed down).").defineInRange("deckDriftTicks", 72000, 200, 480000);
+        DECK_CURVE = b.comment("1: a cell drifts in at one even speed; lower: it speeds up as it nears the centre.").defineInRange("deckInwardCurve", 1.0, 0.1, 1.0);
+        DECK_SWIRL_CORE = b.comment("Inside this radius, blocks, the storm's spiral turns no faster (the clouds near the centre never whip round).").defineInRange("deckSwirlCore", 220, 1, 4096);
         DECK_SPIRAL = b.comment("A cell's sideways speed as a share of its inward speed (0: straight in).").defineInRange("deckSpiral", 0.35, -2.0, 2.0);
-        DECK_EYE = b.comment("Radius of the clear eye at the storm's centre, blocks.").defineInRange("deckEye", 40, 0, 1024);
-        DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the eye.").defineInRange("deckEyeFade", 90, 1, 1024);
+        DECK_EYE = b.comment("Radius of a clear eye at the storm's centre, blocks (0: none; a clear eye reads as a black hole from below).").defineInRange("deckEyeRadius", 0, 0, 1024);
+        DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the centre (or the eye).").defineInRange("deckCentreFade", 140, 1, 1024);
         DECK_RIM_FADE = b.comment("A cell gathers over this many blocks in from the rim.").defineInRange("deckRimFade", 110, 1, 1024);
         DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.25, 0.0, 1.0);
         DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited to 1.5 times the render distance, and never under 256).").defineInRange("deckView", 640, 64, 2048);
@@ -486,6 +495,8 @@ public final class EndOverhaulConfig {
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
         DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
         DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.97, 0.05, 1.0);
+        DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 12000, 100, 100000);
+        STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
 
@@ -763,6 +774,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("deepWastes", 600, 1, 100000);
         GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). It thins to nothing groveHazeClear blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
         GROVE_CLEAR = b.comment("Blocks above the ground beneath you at which the Chorus Grove haze is gone.").defineInRange("groveHazeClear", 24, 1, 256);
+        GROVE_EASE = b.comment("Seconds the Chorus Grove haze takes to settle as you climb, drop or fly off an island's edge (eased every frame).").defineInRange("groveHazeEaseSeconds", 2.5, 0.0, 30.0);
+        GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
         SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
                 .defineInRange("crystalShelf", 400, 1, 100000);
         b.pop();
@@ -1231,7 +1244,17 @@ public final class EndOverhaulConfig {
     }
 
     public static boolean voidSurface() { return safeB(VOID_SURFACE, true); }
-    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.55); }
+    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.35); }
+    public static int voidStarsPerChunk() { return safe(VOID_STARS, 14); }
+    public static int voidStarRange() { return safe(VOID_STAR_RANGE, 8); }
+    public static double voidStarSize() { return safeD(VOID_STAR_SIZE, 0.32); }
+    public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
+    public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
+    public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
+    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 12000); }
+    public static double stormFogEaseSeconds() { return safeD(STORM_FOG_EASE, 1.5); }
+    public static double groveHazeEaseSeconds() { return safeD(GROVE_EASE, 2.5); }
+    public static double groveHazeSpread() { return safeD(GROVE_SPREAD, 8.0); }
     public static double voidSurfaceFogDim() { return safeD(VOID_SURFACE_FOG_DIM, 0.3); }
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
     public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
@@ -1407,7 +1430,7 @@ public final class EndOverhaulConfig {
         var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;
         return new io.github.rowena151.endoverhaul.domain.BreathDeck.Params(safeD(DECK_SPACING, d.spacing()), safe(DECK_MAX_CELLS, d.maxCells()), safe(DECK_CYCLE, (int) d.cycle()),
                 safeD(DECK_CURVE, d.curve()), safeD(DECK_SPIRAL, d.spiral()), safe(DECK_EYE, (int) d.eye()), safe(DECK_EYE_FADE, (int) d.eyeFade()),
-                safe(DECK_RIM_FADE, (int) d.rimFade()), safeD(DECK_CALM, d.calm()));
+                safe(DECK_RIM_FADE, (int) d.rimFade()), safeD(DECK_CALM, d.calm()), safe(DECK_SWIRL_CORE, (int) d.swirlCore()));
     }
     public static int deckView() { return safe(DECK_VIEW, 640); }
     public static int deckFogNear() { return safe(DECK_FOG_NEAR, 120); }

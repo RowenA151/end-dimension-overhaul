@@ -132,9 +132,11 @@ public final class EndOverhaulClient {
         GroveAmbience.register();
         EndMusic.register();
         SkyRenderer.register();
+        // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
+        // and the dome wall must draw over them.
+        VoidSurface.register();
         BreathSky.register();
         DomeEdge.register();
-        VoidSurface.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
