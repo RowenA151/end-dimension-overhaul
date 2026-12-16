@@ -1,0 +1,269 @@
+package io.github.rowena151.endoverhaul.lift;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.registry.ModLift;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EndRodBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A Lift Pad's column and store (general list, Gravity lift). Ticks on both sides: the server carries mobs, pays for
+ * the ride from stored XP and hops riders between pads; each client carries only its own player, whose movement is its
+ * own to predict (like a bubble column). Power is the block state's {@link LiftPadBlock#POWERED}, set by the server.
+ */
+public class LiftPadBlockEntity extends BlockEntity {
+    private static final String COOLDOWN = "endoverhaul.liftHop";
+
+    private int storedXp;
+    private int height;
+    private boolean topPad;
+    private boolean domain;
+    private long carried;
+    private int scanIn;
+    private int domainIn;
+    private boolean riding;
+
+    public LiftPadBlockEntity(BlockPos pos, BlockState state) {
+        super(ModLift.LIFT_PAD_BE.get(), pos, state);
+    }
+
+    public int storedXp() {
+        return storedXp;
+    }
+
+    /** Free blocks of column above the pad (as last scanned). */
+    public int height() {
+        return height;
+    }
+
+    /** Whether the column ends at another Lift Pad, which riders are hopped onto. */
+    public boolean endsAtPad() {
+        return topPad;
+    }
+
+    public boolean domainPowered() {
+        return domain;
+    }
+
+    /** Adds XP points (capped); returns how many were taken. */
+    public int store(int points) {
+        int took = Math.max(0, Math.min(points, EndOverhaulConfig.liftMaxStoredXp() - storedXp));
+        storedXp += took;
+        setChanged();
+        return took;
+    }
+
+    public void setStoredXp(int xp) {
+        storedXp = Math.max(0, xp);
+        setChanged();
+    }
+
+    /** End Rods set on the pad's four sides, each pointing away from it. */
+    public static int rods(Level level, BlockPos pos) {
+        int n = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockState s = level.getBlockState(pos.relative(d));
+            if (s.is(Blocks.END_ROD) && s.getValue(EndRodBlock.FACING) == d) n++;
+        }
+        return n;
+    }
+
+    public static int reach(Level level, BlockPos pos) {
+        return LiftMath.reach(EndOverhaulConfig.liftReach(), EndOverhaulConfig.liftReachPerRod(), rods(level, pos), EndOverhaulConfig.liftMaxReach());
+    }
+
+    static boolean passable(Level level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return !(s.getBlock() instanceof LiftPadBlock) && s.getCollisionShape(level, p).isEmpty();
+    }
+
+    /** Scans the column now: its free height and whether it ends at a pad. */
+    public void rescan(Level level) {
+        int reach = reach(level, worldPosition);
+        int blocked = reach + 1;
+        boolean pad = false;
+        BlockPos.MutableBlockPos p = worldPosition.mutable();
+        for (int i = 1; i <= reach + 1; i++) {
+            p.setY(worldPosition.getY() + i);
+            if (level.isOutsideBuildHeight(p)) { blocked = i; break; }
+            if (level.getBlockState(p).getBlock() instanceof LiftPadBlock) { blocked = i; pad = i <= reach + 1; break; }
+            if (!passable(level, p)) { blocked = i; break; }
+        }
+        int h = LiftMath.height(reach, blocked);
+        boolean t = pad && h > 0;
+        if (h != height || t != topPad) {
+            height = h;
+            topPad = t;
+            // The client rides the server's column (its own STARTUP config may differ).
+            if (!level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
+    }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, LiftPadBlockEntity be) {
+        if (!level.isClientSide && --be.scanIn <= 0) {
+            be.rescan(level);
+            be.scanIn = 10;
+        }
+        if (!level.isClientSide) be.updatePower((ServerLevel) level, pos, state);
+        // The way down is the lower pad's column, so an unpowered upper pad still lets you drop through.
+        if (!level.isClientSide) be.hopDown((ServerLevel) level, pos);
+        state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof LiftPadBlock) || !state.getValue(LiftPadBlock.POWERED)) return;
+        if (level.isClientSide) be.sparkle(level, pos);
+        if (be.height <= 0) return;
+        double top = pos.getY() + 1 + be.height;
+        AABB box = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, top, pos.getZ() + 1);
+        List<LivingEntity> in = level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && !e.isSpectator() && !e.isPassenger() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(e instanceof Player p && p.getAbilities().flying));
+        boolean players = false, aloft = false;
+        boolean spent = state.getValue(LiftPadBlock.SINKING);
+        for (LivingEntity e : in) {
+            if (e instanceof Player) players = true;
+            if (!e.onGround()) aloft = true;
+            e.resetFallDistance();
+            // Hovering in a column touches no block, which vanilla would count as flying (kicked after 4 s).
+            if (e instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null)
+                ((io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) sp.connection).endoverhaul$setAboveGroundTickCount(0);
+            boolean mine = level.isClientSide ? e.isControlledByLocalInstance() : !(e instanceof Player);
+            // Out of XP mid-ride, the column lets everyone down gently before it goes out.
+            boolean crouching = e.isShiftKeyDown() || spent;
+            double hover = LiftMath.hoverFeet(top, e.getBbHeight(), 0.05);
+            if (mine) carry(e, hover, crouching);
+            if (!level.isClientSide && be.topPad && !crouching && e.getY() >= hover - 0.35) hop(e, pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
+        }
+        if (!level.isClientSide) be.riding = aloft;
+        // Only players pay: a mob that wanders in rides free rather than draining a pad nobody is using.
+        if (!level.isClientSide && players && !be.domain) {
+            be.carried++;
+            if (LiftMath.drains(be.carried, EndOverhaulConfig.liftDrainTicks()) && be.storedXp > 0) {
+                be.storedXp--;
+                be.setChanged();
+            }
+        }
+    }
+
+    /** One tick of lift: ease the vertical speed toward the column's target. */
+    public static void carry(LivingEntity e, double hover, boolean crouching) {
+        Vec3 v = e.getDeltaMovement();
+        double was = e.isNoGravity() ? v.y : LiftMath.undoGravity(v.y, e.getGravity(), 0.98);
+        double target = LiftMath.targetSpeed(e.getY(), hover, EndOverhaulConfig.liftRiseSpeed(), EndOverhaulConfig.liftSinkSpeed(),
+                EndOverhaulConfig.liftEaseBlocks(), crouching);
+        e.setDeltaMovement(v.x, LiftMath.step(was, target, EndOverhaulConfig.liftAcceleration()), v.z);
+        e.hasImpulse = true;
+    }
+
+    private static boolean coolingDown(LivingEntity e) {
+        return e.getPersistentData().getLong(COOLDOWN) > e.level().getGameTime();
+    }
+
+    private static void hop(LivingEntity e, double x, double y, double z) {
+        if (coolingDown(e)) return;
+        if (!e.level().noCollision(e, e.getBoundingBox().move(x - e.getX(), y - e.getY(), z - e.getZ()))) return;
+        e.getPersistentData().putLong(COOLDOWN, e.level().getGameTime() + EndOverhaulConfig.liftHopCooldown());
+        e.teleportTo(x, y, z);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.resetFallDistance();
+        e.level().playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.4F);
+    }
+
+    /** A crouching player on a pad that a column below ends at drops through it into that column. */
+    private void hopDown(ServerLevel level, BlockPos pos) {
+        AABB on = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, pos.getY() + 1.3, pos.getZ() + 1);
+        List<Player> crouchers = level.getEntitiesOfClass(Player.class, on, p -> p.isShiftKeyDown() && !p.isSpectator() && !coolingDown(p));
+        if (crouchers.isEmpty()) return;
+        BlockPos below = padBelow(level, pos);
+        if (below == null) return;
+        for (Player p : crouchers) {
+            double feet = pos.getY() - p.getBbHeight() - 0.05;
+            if (feet < below.getY() + 1) continue;
+            hop(p, pos.getX() + 0.5, feet, pos.getZ() + 0.5);
+        }
+    }
+
+    /** The powered pad whose column ends at this one, or null. */
+    public static BlockPos padBelow(Level level, BlockPos pos) {
+        int max = EndOverhaulConfig.liftMaxReach() + 1;
+        BlockPos.MutableBlockPos p = pos.mutable();
+        for (int i = 1; i <= max; i++) {
+            p.setY(pos.getY() - i);
+            if (level.isOutsideBuildHeight(p)) return null;
+            BlockState s = level.getBlockState(p);
+            if (s.getBlock() instanceof LiftPadBlock) {
+                if (!s.getValue(LiftPadBlock.POWERED) || !(level.getBlockEntity(p) instanceof LiftPadBlockEntity be)) return null;
+                be.rescan(level);
+                return be.topPad && be.height == i - 1 ? p.immutable() : null;
+            }
+            if (!passable(level, p)) return null;
+        }
+        return null;
+    }
+
+    private void updatePower(ServerLevel level, BlockPos pos, BlockState state) {
+        if (--domainIn <= 0) {
+            domain = EndOverhaulConfig.liftDomainPowered() && Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5) != null;
+            domainIn = 100;
+        }
+        if (!(state.getBlock() instanceof LiftPadBlock)) return;
+        boolean fuel = domain || storedXp > 0;
+        boolean sinking = !fuel && state.getValue(LiftPadBlock.POWERED) && riding;
+        boolean powered = fuel || sinking;
+        if (state.getValue(LiftPadBlock.POWERED) != powered || state.getValue(LiftPadBlock.SINKING) != sinking)
+            level.setBlock(pos, state.setValue(LiftPadBlock.POWERED, powered).setValue(LiftPadBlock.SINKING, sinking), 3);
+    }
+
+    /** Forces the next tick to re-read the domain (tests, a domain dying). */
+    public void recheckDomain() {
+        domainIn = 0;
+    }
+
+    private void sparkle(Level level, BlockPos pos) {
+        if (height <= 0 || level.random.nextDouble() >= EndOverhaulConfig.liftParticleChance()) return;
+        double y = pos.getY() + 1 + level.random.nextDouble() * height;
+        level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.5, y,
+                pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 0.5, 0.0, 0.03 + level.random.nextDouble() * 0.04, 0.0);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("Height", height);
+        tag.putBoolean("TopPad", topPad);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("StoredXp", storedXp);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        storedXp = tag.getInt("StoredXp");
+        if (tag.contains("Height")) {
+            height = tag.getInt("Height");
+            topPad = tag.getBoolean("TopPad");
+        }
+    }
+}

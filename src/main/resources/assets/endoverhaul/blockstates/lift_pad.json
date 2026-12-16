@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "powered=false,sinking=false": { "model": "endoverhaul:block/lift_pad" },
+    "powered=false,sinking=true": { "model": "endoverhaul:block/lift_pad" },
+    "powered=true,sinking=false": { "model": "endoverhaul:block/lift_pad_on" },
+    "powered=true,sinking=true": { "model": "endoverhaul:block/lift_pad_on" }
+  }
+}

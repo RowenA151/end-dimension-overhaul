@@ -206,4 +206,32 @@ final class JadeLines {
             return EndOverhaul.id("lith");
         }
     }
+
+    /** A Lift Pad: what powers it (the domain, or how much stored XP) and how tall its column is. */
+    enum LiftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.lift.LiftPadBlockEntity pad)) return;
+            data.putBoolean("Domain", pad.domainPowered());
+            data.putInt("Xp", pad.storedXp());
+            data.putInt("Column", pad.height());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Xp")) return;
+            if (d.getBoolean("Domain")) grey(t, "lift.domain");
+            else if (d.getInt("Xp") > 0) grey(t, "lift.xp", d.getInt("Xp"));
+            else grey(t, "lift.off");
+            grey(t, "lift.column", d.getInt("Column"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("lift_pad");
+        }
+    }
 }

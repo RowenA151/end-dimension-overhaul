@@ -1182,6 +1182,23 @@ public final class EndOverhaulConfig {
         DEAD_SPACING = b.comment("Blocks between pocket rooms in the Dead Lattice dimension (a grid 256 wide). A world keeps the value it had when its first pocket was made.")
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
+        b.comment("Gravity Lift (general list): the Lift Pad's column of End Rod light, and End Rod light columns.").push("lift");
+        LIFT_REACH = b.comment("Blocks a Lift Pad's column reaches up before End Rods are added (it stops early at a block or another pad).").defineInRange("reach", 24, 1, 256);
+        LIFT_PER_ROD = b.comment("Extra blocks of reach for each End Rod set on a Lift Pad's sides (pointing away from it).").defineInRange("reachPerRod", 8, 0, 64);
+        LIFT_MAX_REACH = b.comment("Most blocks a Lift Pad's column can reach, rods and all.").defineInRange("maxReach", 64, 1, 384);
+        LIFT_RISE = b.comment("Speed the column carries you up, blocks per tick.").defineInRange("riseSpeed", 0.4, 0.05, 2.0);
+        LIFT_SINK = b.comment("Speed you sink while crouching in a column, blocks per tick.").defineInRange("sinkSpeed", 0.2, 0.05, 2.0);
+        LIFT_ACCEL = b.comment("Most the column changes your vertical speed in one tick, blocks per tick (smoothness).").defineInRange("acceleration", 0.06, 0.01, 2.0);
+        LIFT_EASE = b.comment("Blocks below the top of the column over which the rise eases to a hover.").defineInRange("easeBlocks", 1.5, 0.0, 16.0);
+        LIFT_DOMAIN = b.comment("Whether a Lift Pad inside a living dragon domain runs on the domain, with no XP.").define("domainPowered", true);
+        LIFT_MAX_XP = b.comment("Most XP points a Lift Pad stores (crouch-use with an empty hand feeds it one level).").defineInRange("maxStoredXp", 1000, 1, 1000000);
+        LIFT_DRAIN = b.comment("Ticks of carrying that use up one stored XP point (outside a domain; 0: free).").defineInRange("drainTicks", 40, 0, 72000);
+        LIFT_COOLDOWN = b.comment("Ticks after a pad-to-pad hop before another (so a crouch on arrival doesn't drop you straight back).").defineInRange("hopCooldown", 15, 0, 200);
+        LIFT_PARTICLES = b.comment("Chance per tick that a powered column shows an End Rod spark (client).").defineInRange("particleChance", 0.35, 0.0, 1.0);
+        ROD_COLUMN_MIN = b.comment("End Rods stacked in a straight vertical line that make a light column (0 turns light columns off).").defineInRange("rodColumnMin", 3, 0, 64);
+        ROD_COLUMN_FALL = b.comment("Fastest anything falls beside a light column, blocks per tick.").defineInRange("rodColumnMaxFall", 0.18, 0.02, 2.0);
+        ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
 
@@ -2070,4 +2087,24 @@ public final class EndOverhaulConfig {
     public static int crawlerScanSamples() { return safe(CRAWLER_SCAN_SAMPLES, 256); }
     public static double crawlerNestChanceGrove() { return safeD(CRAWLER_NEST_GROVE, 0.2); }
     public static double crawlerNestChanceWastes() { return safeD(CRAWLER_NEST_WASTES, 0.02); }
+
+    private static final ModConfigSpec.IntValue LIFT_REACH, LIFT_PER_ROD, LIFT_MAX_REACH, LIFT_MAX_XP, LIFT_DRAIN, LIFT_COOLDOWN, ROD_COLUMN_MIN;
+    private static final ModConfigSpec.DoubleValue LIFT_RISE, LIFT_SINK, LIFT_ACCEL, LIFT_EASE, LIFT_PARTICLES, ROD_COLUMN_FALL, ROD_COLUMN_RADIUS;
+    private static final ModConfigSpec.BooleanValue LIFT_DOMAIN;
+
+    public static int liftReach() { return safe(LIFT_REACH, 24); }
+    public static int liftReachPerRod() { return safe(LIFT_PER_ROD, 8); }
+    public static int liftMaxReach() { return safe(LIFT_MAX_REACH, 64); }
+    public static double liftRiseSpeed() { return safeD(LIFT_RISE, 0.4); }
+    public static double liftSinkSpeed() { return safeD(LIFT_SINK, 0.2); }
+    public static double liftAcceleration() { return safeD(LIFT_ACCEL, 0.06); }
+    public static double liftEaseBlocks() { return safeD(LIFT_EASE, 1.5); }
+    public static boolean liftDomainPowered() { return safeB(LIFT_DOMAIN, true); }
+    public static int liftMaxStoredXp() { return safe(LIFT_MAX_XP, 1000); }
+    public static int liftDrainTicks() { return safe(LIFT_DRAIN, 40); }
+    public static int liftHopCooldown() { return safe(LIFT_COOLDOWN, 15); }
+    public static double liftParticleChance() { return safeD(LIFT_PARTICLES, 0.35); }
+    public static int rodColumnMin() { return safe(ROD_COLUMN_MIN, 3); }
+    public static double rodColumnMaxFall() { return safeD(ROD_COLUMN_FALL, 0.18); }
+    public static double rodColumnRadius() { return safeD(ROD_COLUMN_RADIUS, 1.0); }
 }
