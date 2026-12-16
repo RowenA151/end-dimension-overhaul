@@ -61,9 +61,29 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             tops[i] = y;
             land++;
         }
-        if (land == 0) return false;
+        // The rim: islets that reach over the chunk's edge (a neighbour's end_island may set them after that
+        // neighbour's own shelf has been made), up to 8 blocks into the chunks around.
+        int[] rim = new int[32 * 32];
+        int rimLand = 0;
+        for (int i = 0; i < rim.length; i++) {
+            int lx = (i & 31) - 8, lz = (i >> 5) - 8, x = x0 + lx, z = z0 + lz;
+            rim[i] = Integer.MIN_VALUE;
+            if (lx >= 0 && lx < 16 && lz >= 0 && lz < 16) continue; // the chunk's own
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
+            if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
+            if (!level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME)) continue;
+            rim[i] = y;
+            rimLand++;
+        }
+        if (land == 0 && rimLand == 0) return false;
         java.util.List<BlockPos> placed = new java.util.ArrayList<>();
-        crust(level, r, tops, land, x0, z0, minY, crystal, placed);
+        if (land > 0) crust(level, r, tops, 16, land, x0, z0, minY, crystal, placed);
+        if (rimLand > 0) crust(level, r, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, placed);
+        if (land == 0) {
+            buds(level, r, placed);
+            return true;
+        }
 
         BlockPos tallestTop = null;
         int tallest = 0, spires = 0;
@@ -118,30 +138,32 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
      * Crusts the island: patches of its top turn to Shelf Crystal (the patches follow a noise of position, so they run
      * across chunks), and crystal hangs in short teeth from its underside.
      */
-    private static void crust(WorldGenLevel level, RandomSource r, int[] tops, int land, int x0, int z0, int minY, BlockState crystal,
+    private static void crust(WorldGenLevel level, RandomSource r, int[] tops, int w, int land, int x0, int z0, int minY, BlockState crystal,
             java.util.List<BlockPos> placed) {
         double share = ShelfShapes.crustShare(land, EndOverhaulConfig.shelfSmallIsland(), EndOverhaulConfig.shelfCrustSmall(), EndOverhaulConfig.shelfCrustLarge());
         double hang = EndOverhaulConfig.shelfHangChance() * (land <= EndOverhaulConfig.shelfSmallIsland() ? 2 : 1);
         if (share <= 0 && hang <= 0) return;
         var n = noise(level.getSeed());
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        // The patches follow a noise of position; the line is set per chunk so that exactly the share of this chunk's
-        // land lies above it (an islet in a low patch of the noise is crusted all the same).
-        double[] v = new double[256];
-        double[] sorted = new double[land];
-        for (int i = 0, k = 0; i < 256; i++) {
+        // The patches follow a noise of position; the line is set per call so that exactly the share of the land looked at
+        // lies above it (an islet in a low patch of the noise is crusted all the same).
+        double[] v = new double[tops.length];
+        int cnt = 0;
+        for (int t : tops) if (t != Integer.MIN_VALUE) cnt++;
+        double[] sorted = new double[cnt];
+        for (int i = 0, k = 0; i < tops.length; i++) {
             if (tops[i] == Integer.MIN_VALUE) continue;
-            int x = x0 + (i & 15), z = z0 + (i >> 4);
+            int x = x0 + i % w, z = z0 + i / w;
             v[i] = 0.75 * n.getValue(x / 20.0, z / 20.0) + 0.25 * n.getValue(x / 5.0, z / 5.0);
             sorted[k++] = v[i];
         }
         java.util.Arrays.sort(sorted);
-        int crusted = (int) Math.ceil(share * land);
-        double line = crusted <= 0 ? Double.MAX_VALUE : sorted[Math.max(0, land - crusted)];
-        for (int i = 0; i < 256; i++) {
+        int crusted = (int) Math.ceil(share * cnt);
+        double line = crusted <= 0 ? Double.MAX_VALUE : sorted[Math.max(0, cnt - crusted)];
+        for (int i = 0; i < tops.length; i++) {
             int top = tops[i];
             if (top == Integer.MIN_VALUE) continue;
-            int x = x0 + (i & 15), z = z0 + (i >> 4);
+            int x = x0 + i % w, z = z0 + i / w;
             if (v[i] >= line) {
                 level.setBlock(m.set(x, top, z), crystal, Block.UPDATE_CLIENTS);
                 placed.add(m.immutable());

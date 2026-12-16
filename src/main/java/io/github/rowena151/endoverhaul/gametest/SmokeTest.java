@@ -101,7 +101,9 @@ public final class SmokeTest {
                             int y = -1;
                             while (y > end.getMinBuildHeight() && ch.getBlockState(new BlockPos(wx, y, wz)).is(tears)) y--;
                             highestFloor = Math.max(highestFloor, y);
-                        } else if (!below.isAir() && at.isAir()) { // solid ground at the surface with open air on it: a shoal
+                        } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, 0, wz))) {
+                            // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
+                            // steps sideways as it rises, so it has stone beside it)
                             shoals++;
                             if (shoalAt.isEmpty()) shoalAt = wx + ",-1," + wz + " " + below;
                         }
@@ -117,6 +119,7 @@ public final class SmokeTest {
             // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
             double[] at = {0.3, 0.85, 1.15};
             int[] land = new int[3], cover = new int[3], chorus = new int[3];
+            var tops0 = new java.util.TreeMap<String, Integer>();
             for (int ring = 0; ring < 3; ring++)
                 for (int k = 0; k < 10; k++) {
                     double a = k * Math.PI / 5 + 0.2;
@@ -127,6 +130,7 @@ public final class SmokeTest {
                             int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                             if (top < 8) continue;
                             land[ring]++;
+                            if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
                             for (int y = top; y > top - 3; y--) {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
                                 if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())) cover[ring]++;
@@ -136,6 +140,7 @@ public final class SmokeTest {
                 }
             EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
                     land[0], land[1], land[2], cover[0], cover[1], cover[2], chorus[0], chorus[1], chorus[2]);
+            EndOverhaul.LOGGER.info("SMOKE domain life: tops near the centre {}", tops0);
             require(land[0] > 200 && cover[0] > 0, "no Breath Moss or Grove Sprouts near the Eyrie (" + land[0] + " land columns)");
             require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain");
             if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
@@ -2503,6 +2508,13 @@ public final class SmokeTest {
             require(!st.is(net.minecraft.tags.BlockTags.PLANKS) && !st.is(net.minecraft.tags.BlockTags.LOGS), "the shelter at " + c + " holds wood: " + st);
         }
         require(endBlocks >= 12, "the shelter at " + c + " has only " + endBlocks + " purpur, Worn End Stone, End Rod and amethyst blocks");
+    }
+
+    /** No solid block in the 3x3 around {@code p} at its height and the one above. */
+    private static boolean open(ServerLevel level, BlockPos p) {
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, 0, -1), p.offset(1, 1, 1)))
+            if (level.getBlockState(q).isSolid()) return false;
+        return true;
     }
 
     /** Highest non-air block in the column after full generation, or -1 if the column is empty. */
