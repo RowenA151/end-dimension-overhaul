@@ -77,6 +77,13 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
         return super.mobInteract(player, hand);
     }
 
+    // Spelunkery's mixin also makes every Slime pick up dropped slime foods (eats them, spits slime balls, may grow
+    // past the merge cap); a Tear Cube picks up nothing, as a vanilla slime.
+    @Override
+    public boolean canPickUpLoot() {
+        return false;
+    }
+
     @Override
     protected ParticleOptions getParticleType() {
         return ParticleTypes.PORTAL;

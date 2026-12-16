@@ -134,6 +134,7 @@ public final class SpelunkeryGameTests {
         InteractionResult r = cube.mobInteract(p, InteractionHand.MAIN_HAND);
         h.assertTrue(!r.consumesAction(), "the Tear Cube took the beetroot: " + r);
         h.assertTrue(p.getMainHandItem().getCount() == 4, "the beetroot was eaten");
+        h.assertTrue(!cube.canPickUpLoot(), "the Tear Cube picks up dropped food");
         p.getInventory().clearContent();
         h.succeed();
     }
