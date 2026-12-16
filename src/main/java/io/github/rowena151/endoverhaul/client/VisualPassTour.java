@@ -289,6 +289,10 @@ final class VisualPassTour {
         sink.add("vp-mobs-grazers", List.of(tp(bx + 29.5, my + 3, mzz - 6.0, 0, 12)), 40, null);
         sink.add("vp-mobs-wyrm", List.of(tp(wx + 0.5, my + 3.0, wz - 3.0, 0, 50)), 40, null);
         sink.add("vp-mobs-wyrm-side", List.of(tp(wx - 3.0, my + 1.2, wz + 5.5, -90, 15)), 40, null);
+        // The open-ground curl up close: a three-quarter view and straight down on the ring.
+        // (Chat feedback off from here on and a long wait, so the teleport lines have faded from the shots.)
+        sink.add("vp-mobs-wyrm-close", List.of("gamerule sendCommandFeedback false", tp(wx + 1.9, my + 1.3, wz + 4.1, 45, 27)), 220, null);
+        sink.add("vp-mobs-wyrm-top", List.of(tp(wx + 0.5, my + 2.3, wz + 5.5, 0, 90)), 40, null);
         sink.add("vp-mobs-crawlers", List.of(tp(cx - 0.5, my + 2.5, cz - 5.5, 0, 15)), 160, null);
         sink.add("vp-mobs-crawlers-2", List.of(), 200, null);
         sink.add("vp-mobs-crawlers-3", List.of(), 300, null);
