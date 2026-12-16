@@ -332,7 +332,7 @@ public final class ClientTour {
         STOPS.add(new Stop("vaulter-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
         STOPS.add(new Stop("vaulter", List.of("time set noon", "kill @e[type=endoverhaul:vaulter]",
                 ow1 + "fill " + ox + " " + vtY + " " + (vtZ - 4) + " " + (ox + 15) + " " + vtY + " " + (vtZ + 6) + " minecraft:end_stone",
-                sumV + (ox + 2.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f]}",
+                sumV + (ox + 2.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],ChorusSaddle:1b}", // T17: saddled
                 sumV + (ox + 7.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],Charge:15}",
                 sumV + (ox + 12.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],Charge:30}",
                 ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
@@ -784,7 +784,7 @@ public final class ClientTour {
                     // The first large one carries a rider-sized stand, to check the seat against the model.
                     end + "run summon endoverhaul:void_drifter " + (x + 26) + " -0.45 " + (z - 2)
                             + " {PersistenceRequired:1b,NoAI:1b,Large:1b,Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b}]}",
-                    end + "run summon endoverhaul:void_drifter " + (x + 31) + " -0.45 " + (z + 3) + " " + String.format(nbt, 1),
+                    end + "run summon endoverhaul:void_drifter " + (x + 31) + " -0.45 " + (z + 3) + " {PersistenceRequired:1b,NoAI:1b,Large:1b,ChorusSaddle:1b}", // T17: saddled
                     end + "run summon endoverhaul:void_drifter " + (x + 24) + " -1.3 " + (z + 2) + " " + String.format(nbt, 0),
                     end + "run summon endoverhaul:void_drifter " + (x + 25) + " -1.3 " + (z + 4) + " " + String.format(nbt, 0),
                     end + "run summon endoverhaul:void_drifter " + (x + 28) + " -1.3 " + (z - 4) + " " + String.format(nbt, 0),

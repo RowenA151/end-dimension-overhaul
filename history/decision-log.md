@@ -1349,6 +1349,7 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Trunk nests: a generated pith tree's trunk holds a Chorus Nest set into a hollow (pith above and below, open air in front, no stalk) with `crawler.trunkNestChance` (0.3). Smoke: 18 in the seed's first chunks.
 - Jade: a crafted hive shows "Weaving: N%" or "No chorus plant to tend". Info pages for the frog, nest, hive and Crawler rewritten. Extension point for T14: ChorusCrawler.WORK_RATE (Ember Fall doubles work speed).
 - Tour stops frogs-crawler*: the three frog colours and a Crawler by a hive.
+
 ### T17: mounts and handling (Chorus Saddle, Tether Lead, a Brewer's Cage that works)
 - Saddles are not required to steer (the call asked for): Rowen's Vaulter was made saddle-free ("no saddle needed")
   and the large Drifter always was, so taking that away would undo accepted designs. The Chorus Saddle instead makes a
@@ -1388,6 +1389,8 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   the Brewer inside, where it is used, fed and brewed through the bars as before. Breaking a whole cage still frees
   its Brewer (and gives back the empty cage). No GUI. Jade now has a cage line (holds a Brewer / empty / broken open),
   which settles the deferred "Jade can't see a caged Brewer" note.
+- Tour: the resting Vaulter on the `vaulter` deck and one large Drifter at `drifter` now wear saddles (checked: the seat
+  and girth sit on the plate and the second segment).
 - Also: a duplicated `info.endoverhaul.driftberries` lang key is now one entry (the fuller text, with the dye recipe).
 - Test layout: `anUnsteadiedHollowAtAWellStaysHollow` moved to its own batch. With the new tests shifting the grid, a
   mote released in a neighbouring Hollow test landed in range of it and steadied it beside its well (the Hollow was
