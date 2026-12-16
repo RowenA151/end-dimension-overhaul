@@ -27,6 +27,7 @@ public class AberrantGameTests {
         h.setBlock(HEART, ModFirst.WELL_HEART.get());
         WellHeartBlockEntity heart = (WellHeartBlockEntity) h.getBlockEntity(HEART);
         heart.settle(h.getLevel());
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         heart.count(h.getLevel());
         var firsts = heart.first(h.getLevel());
         h.assertFalse(firsts.isEmpty(), "the test village has no First");
@@ -38,6 +39,7 @@ public class AberrantGameTests {
         h.assertFalse(heart.members().contains(f.getUUID()), "the converted First is still a member");
         h.assertTrue(a.isPersistenceRequired(), "an Aberrant would despawn");
         // The next census doesn't replace it: the village is less.
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         heart.count(h.getLevel());
         h.assertTrue(heart.population() == before - 1 && heart.members().size() == before - 1, "the census replaced the converted First");
         for (var id : heart.members()) if (h.getLevel().getEntity(id) != null) h.getLevel().getEntity(id).discard();

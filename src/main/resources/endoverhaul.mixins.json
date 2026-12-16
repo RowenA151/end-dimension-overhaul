@@ -51,7 +51,8 @@
     "DriftProjectileGravityMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
-    "SculkCatalystWellMixin"
+    "SculkCatalystWellMixin",
+    "GameTestBatchCleanupMixin"
   ],
   "injectors": {
     "defaultRequire": 1

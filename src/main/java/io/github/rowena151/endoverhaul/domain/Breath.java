@@ -122,7 +122,11 @@ public final class Breath {
      * clouds around {@code center} that hang for {@code duration} ticks.
      */
     public static int storm(ServerLevel level, BlockPos center, int count, int duration) {
-        int spread = EndOverhaulConfig.breathStormSpread();
+        return storm(level, center, count, duration, EndOverhaulConfig.breathStormSpread());
+    }
+
+    /** {@link #storm} over {@code spread} blocks round {@code center} (tests keep it inside their own ground). */
+    public static int storm(ServerLevel level, BlockPos center, int count, int duration, int spread) {
         int made = 0;
         for (int i = 0; i < count * 3 && made < count; i++) {
             int x = center.getX() + level.random.nextInt(2 * spread + 1) - spread, z = center.getZ() + level.random.nextInt(2 * spread + 1) - spread;

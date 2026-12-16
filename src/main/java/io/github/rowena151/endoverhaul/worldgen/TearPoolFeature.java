@@ -19,7 +19,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * A small standalone void-tear pool on an island's flat top (T11): the Tear Frogs' and Tear Cubes' pools outside the
  * deep Wastes, whose crater pools ({@link RoughWastesFeature}) were until now the only void tears on the surface, so
  * violet (Grove) and pale (Wastes) frogs never found a pool to spawn at. One roll per chunk from the seed
- * ({@code tearPond.poolChanceGrove}, {@code poolChanceWastes}); none in the deep Wastes, the Eyrie's nest or the Spire.
+ * ({@code tearPond.poolChanceGrove}, {@code poolChanceWastes}); none in the deep Wastes, the Eyrie's nest or the Spire, nor in
+ * a chunk any structure reaches.
  * A round bowl {@code tearPond.poolDepth} deep at its middle, its surface level with the lowest block of its rim, so it
  * cannot spill. Reads and writes only its own chunk, so it is safe on any world-gen thread.
  */
@@ -48,6 +49,9 @@ public class TearPoolFeature extends Feature<NoneFeatureConfiguration> {
         EndZones.Zone zone = EndZones.zone(l, cx * 16 + 8.5, cz * 16 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
                 EndOverhaulConfig.shelfStart());
         if (io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 1, cz, 29) >= chance(zone)) return false;
+        // Pools come in the lakes step, before structures: one in a chunk a structure reaches (an End City, a village,
+        // a gate) would sit in its floor or under its walls, and a Domain City must stand whole. Its own chunk only.
+        if (level.getChunk(cx, cz).hasAnyStructureReferences()) return false;
         RandomSource r = RandomSource.create(seed ^ (cx * 668265263L + cz * 374761393L) ^ 0x5DEECE66DL);
         for (int t = 0; t < 4; t++) {
             int x = (cx << 4) + 4 + r.nextInt(8), z = (cz << 4) + 4 + r.nextInt(8);

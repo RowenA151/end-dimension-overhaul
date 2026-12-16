@@ -24,6 +24,7 @@ public class FirstRoleGameTests {
         h.setBlock(HEART, ModFirst.WELL_HEART.get());
         WellHeartBlockEntity be = (WellHeartBlockEntity) h.getBlockEntity(HEART);
         be.settle(h.getLevel());
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         return be;
     }

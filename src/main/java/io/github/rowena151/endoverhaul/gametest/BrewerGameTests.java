@@ -108,6 +108,7 @@ public class BrewerGameTests {
         AABB around = new AABB(h.absolutePos(heart)).inflate(EndOverhaulConfig.firstWellRadius() * 3);
         java.util.Set<java.util.UUID> old = new java.util.HashSet<>();
         h.getLevel().getEntitiesOfClass(EndBrewer.class, around).forEach(b -> old.add(b.getUUID()));
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         h.assertTrue(h.getLevel().getEntitiesOfClass(EndBrewer.class, around, b -> !old.contains(b.getUUID())).isEmpty(), "a village placed a Brewer");
         be.first(h.getLevel()).forEach(f -> f.discard());

@@ -153,6 +153,9 @@ public final class ShelllessLithGameTests {
 
     @GameTest(template = "empty5", batch = "shellless_lith", timeoutTicks = 200)
     public static void aLodgedShelllessHoldsOnWhileItsLithLimpsAndEndsAshore(GameTestHelper h) {
+        // The shore points lie 3.5 blocks past the lane's ends, outside the structure: a crumbling Lith set down there
+        // must keep ticking to finish its crumble (TestChunks).
+        TestChunks.force(h, 8);
         floor(h);
         Lith lith = crossing(h, 2.0);
         LithLanes.Lane lane = LithLanes.get(h.getLevel()).lane(lith.laneId());
@@ -170,12 +173,20 @@ public final class ShelllessLithGameTests {
             h.assertTrue(s.lodged() && s.lodgedIn() == lith, "it left its pit as the Lith began to limp");
             h.assertTrue(s.position().distanceTo(lith.pitPosition(s.pit(), 0.25)) < 0.05, "it is not held to its pit while limping");
         });
+        // Where it was the tick it left its pit: the crumble plays for a few seconds after that, and a Shellless on the
+        // shore walks off on its own business meanwhile.
+        Vec3[] landed = {null};
+        h.onEachTick(() -> {
+            if (landed[0] == null && !s.lodged()) landed[0] = s.position();
+        });
         h.succeedWhen(() -> {
             h.assertTrue(lith.isRemoved(), "the Lith has not crumbled yet");
             h.assertFalse(s.lodged(), "it is still lodged in a crumbled Lith");
-            // Put on the shore point (it may have settled onto the ground since): never left where the Lith was.
-            double flat = Math.hypot(s.getX() - shore.x, s.getZ() - shore.z);
-            h.assertTrue(s.isAlive() && flat < 1.0 && Math.abs(s.getY() - shore.y) < 3.0, "it was not put ashore at " + shore + " but at " + s.position());
+            // Put on the shore point: never left where the Lith was.
+            Vec3 at = landed[0];
+            h.assertTrue(at != null, "it never left its pit");
+            double flat = Math.hypot(at.x - shore.x, at.z - shore.z);
+            h.assertTrue(s.isAlive() && flat < 1.0 && Math.abs(at.y - shore.y) < 3.0, "it was not put ashore at " + shore + " but at " + at);
             p.discard();
             s.discard();
         });

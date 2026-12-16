@@ -115,6 +115,7 @@ public class WellGameTests {
     @GameTest(template = "empty5")
     public static void theVillageKnowsItsOwnAndCannotBeMultiplied(GameTestHelper h) {
         WellHeartBlockEntity be = well(h);
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         int n = be.population();
         h.assertTrue(be.members().size() == n, "the census did not fill the village: " + be.members().size() + " of " + n);
@@ -123,6 +124,7 @@ public class WellGameTests {
         TheFirst member = be.first(h.getLevel()).stream().findFirst().orElse(null);
         h.assertTrue(member != null && !member.canBeLeashed(), "a First can be leashed");
         member.discard(); // led off and lost from sight
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         h.assertTrue(stranger.isRemoved(), "a stranger claiming the well stayed");
         h.assertTrue(be.population() == n - 1 && be.members().size() == n - 1, "a lost First was replaced: " + be.population() + "/" + be.members().size());
@@ -133,6 +135,7 @@ public class WellGameTests {
     public static void aKillOrRepeatedDrainingMakesTheVillageLess(GameTestHelper h) {
         WellHeartBlockEntity be = well(h);
         int start = be.population();
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         // One of its First that is here (a member placed in a far chunk may not be found by UUID).
         TheFirst f = be.first(h.getLevel()).stream().findFirst().orElse(null);
