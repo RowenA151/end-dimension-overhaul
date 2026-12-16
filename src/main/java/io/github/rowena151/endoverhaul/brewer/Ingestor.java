@@ -91,15 +91,15 @@ public class Ingestor extends EndBrewer {
         return seed().isEmpty() && stock() == 0;
     }
 
-    /** Its own clips play at their own speed (the Brewer's gait speeds are for the Brewer's pegs). */
+    /** Blocks a second its lumber's feet are planted at (scripts/models/ingestor_anims.py: step / (duty * cycle)). */
     @Override
     protected double gaitSpeed(String pose) {
-        return 0;
+        return "walk".equals(pose) ? 0.17 : 0;
     }
 
     @Override
     protected String[] idleVariants() {
-        return new String[] {"idle_look", "idle_swirl", "idle_gulp"};
+        return new String[] {"idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn"};
     }
 
     @Override
@@ -111,6 +111,8 @@ public class Ingestor extends EndBrewer {
     @Override
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return tour;
         if (moving) return "walk";
         return seed().isEmpty() ? "idle" : "cultivate";
     }
