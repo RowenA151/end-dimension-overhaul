@@ -50,11 +50,13 @@ public final class ModEnchanting {
 
     /** The Eyrie Vault: a vanilla vault keyed to a Dragon Scale, in obsidian and dragon-scale red (see KeyedVaultBlock). */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.KeyedVaultBlock> EYRIE_VAULT = BLOCKS.register("eyrie_vault",
-            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable()));
+            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable(),
+                    ModItems.DRAGON_SCALE, io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> EYRIE_VAULT_ITEM = ITEMS.registerSimpleBlockItem(EYRIE_VAULT);
     /** A Threshold Ruin's vault: a vanilla vault keyed to the Keeper's Trial Key, in weathered verdigris. */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.KeyedVaultBlock> RUIN_VAULT = BLOCKS.register("ruin_vault",
-            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable()));
+            () -> new io.github.rowena151.endoverhaul.block.KeyedVaultBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.VAULT).noLootTable(),
+                    ModItems.TRIAL_KEY, io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> RUIN_VAULT_ITEM = ITEMS.registerSimpleBlockItem(RUIN_VAULT);
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.VoidAltarBlock> VOID_ALTAR = BLOCKS.register("void_altar",

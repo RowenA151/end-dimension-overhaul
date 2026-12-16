@@ -93,8 +93,7 @@ public class TopVaultGameTests {
                 h.fail(vaults[i] + " has no vault block entity");
                 return;
             }
-            vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT,
-                    4.0, 4.5, new net.minecraft.world.item.ItemStack(keys[i]), java.util.Optional.empty()));
+            // No config set by hand: the block's own key and loot, as one placed from the creative tab gets.
             var p = h.makeMockServerPlayerInLevel();
             p.setGameMode(GameType.SURVIVAL);
             p.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5, 0, 0);
