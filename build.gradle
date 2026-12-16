@@ -202,6 +202,17 @@ dependencies {
         localRuntime "maven.modrinth:spelunkery:A9ac6DN7"
         localRuntime "maven.modrinth:moonlight:RPo9xKin"
     }
+    // Field Guide (optional): written entries for every End creature, its biomes, drops and variants; all data but one
+    // game-test probe (compat/fieldguide). -PwithFieldGuide puts it in the dev runs with what it needs on Modrinth
+    // (Item Descriptions, Immersive Overlays, whose Asphodel API needs YACL).
+    compileOnly "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
+    if (project.hasProperty('withFieldGuide')) {
+        localRuntime "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
+        localRuntime "maven.modrinth:item-descriptions:2.8.0+1.21.1-neoforge"
+        localRuntime "maven.modrinth:immersive-overlays:1.8.9+1.21.1-neoforge"
+        localRuntime "maven.modrinth:asphodel-api:1.4.4+1.21.1-neoforge"
+        localRuntime "maven.modrinth:yacl:3.8.2+1.21.1-neoforge"
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
