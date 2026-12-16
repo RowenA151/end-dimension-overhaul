@@ -86,8 +86,8 @@ public final class SmokeTest {
         add.accept(new Check("Inside and near a domain the void-tear sea floor never breaks the surface: no shoals in the sea", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
-            int sea = 0, shoals = 0, highestFloor = Integer.MIN_VALUE;
-            String shoalAt = "";
+            int sea = 0, shoals = 0, flanks = 0, highestFloor = Integer.MIN_VALUE;
+            String shoalAt = "", floorAt = "";
             for (int k = 0; k < 12; k++) {
                 double a = k * Math.PI / 6, rr = rad * (k % 3 == 0 ? 0.7 : k % 3 == 1 ? 1.05 : 1.4);
                 var ch = end.getChunk((cx + (int) (Math.cos(a) * rr)) >> 4, (cz + (int) (Math.sin(a) * rr)) >> 4);
@@ -100,6 +100,13 @@ public final class SmokeTest {
                             sea++;
                             int y = -1;
                             while (y > end.getMinBuildHeight() && ch.getBlockState(new BlockPos(wx, y, wz)).is(tears)) y--;
+                            // A tear spire is a cone wider under the tears than where it breaks them: the columns ringing
+                            // it meet its flank a few blocks down. That is the spire, not the sea floor rising.
+                            if (y > -8 && spireNear(end, wx, wz)) {
+                                flanks++;
+                                continue;
+                            }
+                            if (y > highestFloor) floorAt = wx + "," + y + "," + wz + " " + ch.getBlockState(new BlockPos(wx, y, wz));
                             highestFloor = Math.max(highestFloor, y);
                         } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, 0, wz))) {
                             // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
@@ -111,8 +118,8 @@ public final class SmokeTest {
             }
             require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
             require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
-            require(highestFloor <= -8, "the sea floor rises to y " + highestFloor + " near the spawn domain");
-            EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns, highest floor y {}, no shoals", sea, highestFloor);
+            require(highestFloor <= -8, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
+            EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns ({} on a tear spire's flank), highest floor y {}, no shoals", sea, flanks, highestFloor);
         }));
         add.accept(new Check("A living domain is lush toward its Eyrie and its grove flora stops at the edge", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
@@ -120,6 +127,7 @@ public final class SmokeTest {
             double[] at = {0.3, 0.85, 1.15};
             int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
+            String[] outsideAt = {""};
             for (int ring = 0; ring < 3; ring++)
                 for (int k = 0; k < 10; k++) {
                     double a = k * Math.PI / 5 + 0.2;
@@ -133,7 +141,10 @@ public final class SmokeTest {
                             if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
                             for (int y = top; y > top - 3; y--) {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
-                                if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())) cover[ring]++;
+                                if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())) {
+                                    cover[ring]++;
+                                    if (ring == 2 && outsideAt[0].isEmpty()) outsideAt[0] = wx + "," + y + "," + wz + " " + st.getBlock().getDescriptionId();
+                                }
                                 if (st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) chorus[ring]++;
                                 if (st.is(io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get())
                                         || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get())) soil[ring]++;
@@ -146,7 +157,7 @@ public final class SmokeTest {
                     land[0], land[1], land[2], cover[0], cover[1], cover[2], chorus[0], chorus[1], chorus[2]);
             EndOverhaul.LOGGER.info("SMOKE domain life: tops near the centre {}", tops0);
             require(land[0] > 200 && cover[0] > 0, "no Breath Moss or Grove Sprouts near the Eyrie (" + land[0] + " land columns)");
-            require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain");
+            require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain, e.g. at " + outsideAt[0]);
             if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
             EndOverhaul.LOGGER.info("SMOKE ground: grove soil {} {} {}, void slate columns {} {} {}", soil[0], soil[1], soil[2], slate[0], slate[1], slate[2]);
             require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie");
@@ -1160,6 +1171,7 @@ public final class SmokeTest {
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get())) {
                             pools++;
+                            if (alive && pools == 1) EndOverhaul.LOGGER.info("SMOKE tears in the Domain City at {}", q);
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
                         else if (st.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) require(false, "an ender chest survived in the city at " + q);
@@ -2626,6 +2638,17 @@ public final class SmokeTest {
     }
 
     /** No solid block in the 3x3 around {@code p} at its height and the one above. */
+    /** Whether a tear spire breaks the tears' surface within {@code SPIRE_REACH} blocks of column (x, z). */
+    private static boolean spireNear(ServerLevel level, int x, int z) {
+        for (int dx = -SPIRE_REACH; dx <= SPIRE_REACH; dx++)
+            for (int dz = -SPIRE_REACH; dz <= SPIRE_REACH; dz++)
+                if (dx * dx + dz * dz <= SPIRE_REACH * SPIRE_REACH && level.getBlockState(new BlockPos(x + dx, 0, z + dz)).isSolid()) return true;
+        return false;
+    }
+
+    /** A tear spire's widest base (configured_feature/tear_spire base_max 4.4) plus its lean. */
+    private static final int SPIRE_REACH = 6;
+
     private static boolean open(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, 0, -1), p.offset(1, 1, 1)))
             if (level.getBlockState(q).isSolid()) return false;

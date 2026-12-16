@@ -43,7 +43,9 @@ public class LithCarryGameTests {
 
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void aPlayerAndAPigStandingOnAMovingTurningLithStayOnIt(GameTestHelper h) {
-        // High above the test area, clear of the neighbouring tests' structures.
+        // High above the test area, clear of the neighbouring tests' structures. It crosses out of the structure's
+        // own chunks as it goes: keep the chunks round it ticking (TestChunks).
+        TestChunks.force(h, 24);
         Lith lith = lith(h, new Vec3(0.5, 24, 2.5), new Vec3(16.5, 24, 2.5), 0.1);
         LithLanes.Lane lane = LithLanes.get(h.getLevel()).lane(lith.laneId());
         double top = lith.getY() + lith.getBbHeight();
@@ -122,6 +124,7 @@ public class LithCarryGameTests {
 
     @GameTest(template = "empty5", timeoutTicks = 60)
     public static void aLithFromItsEggMakesALaneAndSetsOff(GameTestHelper h) {
+        TestChunks.force(h, EndOverhaulConfig.lithEggLaneLength() + 4);
         Lith lith = ModLith.LITH.get().spawn(h.getLevel(), h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)), MobSpawnType.SPAWN_EGG);
         h.assertTrue(lith != null, "the egg made no Lith");
         LithLanes.Lane lane = LithLanes.get(h.getLevel()).lane(lith.laneId());

@@ -286,11 +286,16 @@ public final class DragonGameTests {
         h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start()) == 0.0F, "the fog did not ease in");
         h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start() + old.duration()) == 0.0F, "the fog outlasted the storm");
         h.assertTrue(old.strength(at.getX() + 200, at.getY(), at.getZ(), mid) == 0.0F, "fog 200 blocks from the storm");
-        // the fog is the clouds': it lasts while they hang and goes when they are gone
-        int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000);
+        // the fog is the clouds': it lasts while they hang and goes when they are gone. The clouds settle on ground
+        // above the world's floor (the superflat ground is too low to count), so the test lays its own and keeps the
+        // storm on it: spread over the configured 32 blocks they landed only by luck, on a neighbouring test's blocks.
+        // (a block up: the clouds keep off ground within 5 of the bottom of the world, as over the void)
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000, 2);
         h.assertTrue(made > 0, "no storm clouds settled");
         io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
         h.assertTrue(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog cleared while its clouds hung");
+        // as far round as checkClouds looks
         int spread = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathStormSpread() + 3;
         level.getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, new net.minecraft.world.phys.AABB(at).inflate(spread, 64, spread),
                 c -> c.getTags().contains(io.github.rowena151.endoverhaul.domain.Breath.STORM_TAG)).forEach(net.minecraft.world.entity.Entity::discard);

@@ -47,11 +47,16 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         int placed = soil(level, l, x0, z0);
         double lush = GroveLushness.living(l, x0 + 8, z0 + 8);
         if (lush <= 0) return placed > 0;
+        // A chunk the domain's edge crosses: its count comes from its middle, but only columns inside the domain take
+        // cover, so the flora stops at the edge and not up to a chunk's half-width past it.
+        boolean edge = GroveLushness.at(l, x0, z0) <= 0 || GroveLushness.at(l, x0 + 15, z0) <= 0 || GroveLushness.at(l, x0, z0 + 15) <= 0
+                || GroveLushness.at(l, x0 + 15, z0 + 15) <= 0;
+        java.util.function.IntPredicate inside = c -> !edge || GroveLushness.at(l, x0 + (c & 15) + 0.5, z0 + (c >> 4) + 0.5) > 0;
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++)
-            if (ground(level, x0 + (i & 15), z0 + (i >> 4)) != null) ground.add(i);
+            if (inside.test(i) && ground(level, x0 + (i & 15), z0 + (i >> 4)) != null) ground.add(i);
         if (ground.isEmpty()) return placed > 0;
         double share = Math.min(1.0, ground.size() / 64.0); // a quarter chunk of ground takes the full count
         int patches = (int) Math.floor(EndOverhaulConfig.groveMossPatches() * lush * share + r.nextDouble());
@@ -59,6 +64,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
             int c = ground.get(r.nextInt(ground.size())), cx = x0 + (c & 15), cz = z0 + (c >> 4);
             for (int i = 0; i < EndOverhaulConfig.groveMossPatchSize(); i++) {
                 int bx = Math.max(x0, Math.min(x0 + 15, cx + r.nextInt(5) - 2)), bz = Math.max(z0, Math.min(z0 + 15, cz + r.nextInt(5) - 2));
+                if (!inside.test((bx - x0) | (bz - z0) << 4)) continue;
                 BlockPos g = ground(level, bx, bz);
                 if (g == null) continue;
                 level.setBlock(g, moss, 2);

@@ -59,11 +59,21 @@ public final class CaveGameTests {
     private static void stepped(GameTestHelper h, java.util.function.BooleanSupplier settled, Runnable setup, java.util.function.IntConsumer check) {
         int[] tick = {0}, setupAt = {-1};
         String[] broken = {null};
+        // The light engine applies queued block changes on its own thread, up to 1000 a run, publishing each run's
+        // result as it goes; with a whole batch of caves built in one tick, one good reading can come from a run that
+        // hasn't reached every block of this cave yet. Wait for the engine to have worked through everything queued
+        // for the cave's chunks (a marker task queued behind the cave's blocks), then for the reading.
+        var engine = h.getLevel().getChunkSource().getLightEngine();
+        var bounds = h.getBounds();
+        java.util.List<java.util.concurrent.CompletableFuture<?>> lightDone = new java.util.ArrayList<>();
+        for (int cx = (int) Math.floor(bounds.minX) >> 4; cx <= (int) Math.floor(bounds.maxX) >> 4; cx++)
+            for (int cz = (int) Math.floor(bounds.minZ) >> 4; cz <= (int) Math.floor(bounds.maxZ) >> 4; cz++)
+                lightDone.add(engine.waitForPendingTasks(cx, cz));
         h.succeedWhen(() -> {
             if (broken[0] != null) throw new net.minecraft.gametest.framework.GameTestAssertException(broken[0]);
             int t = ++tick[0];
             if (setupAt[0] < 0) {
-                if (t < SETUP || !settled.getAsBoolean()) throw new net.minecraft.gametest.framework.GameTestAssertException("the light in the cave never settled");
+                if (t < SETUP || !lightDone.stream().allMatch(java.util.concurrent.CompletableFuture::isDone) || !settled.getAsBoolean()) throw new net.minecraft.gametest.framework.GameTestAssertException("the light in the cave never settled");
                 setupAt[0] = t;
                 try {
                     setup.run();
