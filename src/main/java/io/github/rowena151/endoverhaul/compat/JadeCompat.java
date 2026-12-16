@@ -26,7 +26,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade hover lines (docs/14): the End Brewer's potion and progress, a Breath Grazer's bottle, a Drift Crystal's field.
+ * Jade hover lines (docs/14): the End Brewer's potion and progress, a Breath Grazer's orbs, a Drift Crystal's field.
  * Jade finds this class by its annotation and only when it is installed; nothing else in the mod refers to it.
  */
 @WailaPlugin
@@ -125,17 +125,19 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public void appendServerData(CompoundTag data, EntityAccessor a) {
             if (!(a.getEntity() instanceof BreathGrazer g) || !(g.level() instanceof ServerLevel sl)) return;
-            data.putInt("Cooldown", g.bottleCooldown());
+            data.putInt("Regrow", g.regrowTicks());
             data.putBoolean("Fed", BreathGrazer.nourishing(sl, g.position()));
         }
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            // The orbs are synced with the Grazer itself; what the server adds is the wait and whether it is fed.
+            if (a.getEntity() instanceof BreathGrazer g && !g.isBaby())
+                t.add(Component.translatable("jade.endoverhaul.grazer.orbs", g.intactOrbs(), io.github.rowena151.endoverhaul.entity.GrazerOrbs.COUNT).withStyle(ChatFormatting.GRAY));
             CompoundTag d = a.getServerData();
-            if (!d.contains("Cooldown")) return;
+            if (!d.contains("Regrow")) return;
             if (!d.getBoolean("Fed")) t.add(Component.translatable("jade.endoverhaul.grazer.unfed").withStyle(ChatFormatting.GRAY));
-            else if (d.getInt("Cooldown") > 0) t.add(Component.translatable("jade.endoverhaul.grazer.filling", (d.getInt("Cooldown") + 19) / 20).withStyle(ChatFormatting.GRAY));
-            else t.add(Component.translatable("jade.endoverhaul.grazer.ready").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Regrow") > 0) t.add(Component.translatable("jade.endoverhaul.grazer.regrowing", (d.getInt("Regrow") + 19) / 20).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

@@ -79,6 +79,7 @@ public final class EndInfo {
             "architectural_fragment",
             "bleached_domain_coral",
             "breath_grazer_spawn_egg",
+            "breath_bulb",
             "brewer_cage",
             "chorus_button",
             "chorus_door",

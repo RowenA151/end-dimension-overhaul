@@ -40,12 +40,17 @@ public final class ModGrazers {
                 }
             });
 
+    /** What a popped orb drops: a skin of dragon's breath, bottled at a crafting grid. */
+    public static final DeferredItem<Item> BREATH_BULB = ITEMS.register("breath_bulb",
+            () -> new io.github.rowena151.endoverhaul.item.TooltipItem(new Item.Properties()));
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(BREATH_GRAZER.get(), BreathGrazer.createAttributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(BREATH_GRAZER_SPAWN_EGG.get());
+            else if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(BREATH_BULB.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(GrazerSpawner::onLevelTick);
     }

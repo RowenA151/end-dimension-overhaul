@@ -117,9 +117,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
     private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
-    private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_BOTTLE, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
+    private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_ORB_REGROW, GRAZER_FLEE_TICKS, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD, GRAZER_LAYER_TICKS, GRAZER_NEST_TICKS;
-    private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY;
+    private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY, GRAZER_FLEE_SPEED;
     private static final ModConfigSpec.IntValue WYRM_SHED_MIN, WYRM_SHED_MAX, WYRM_BURST_COOLDOWN, WYRM_SEEK, WYRM_HEIGHT_MIN, WYRM_HEIGHT_MAX,
             WYRM_INTERVAL, WYRM_BASE_CAP, WYRM_MAX_CAP, WYRM_RANGE, SHADOW_INTERVAL, SHADOW_CAP, SHADOW_RANGE, SHADOW_CAT_RADIUS;
     private static final ModConfigSpec.IntValue CORAL_BLEACH, CORAL_BLEACH_SPREAD, CORAL_PATCH, CORAL_BREATH_GROWTH, CORAL_MEMBRANE_GROWTH, CORAL_CROWD;
@@ -797,8 +797,9 @@ public final class EndOverhaulConfig {
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
         DRIFTER_SHADOW = b.comment("Horizontal reach within which a wild Drifter steers to stay under a passing Lith (0 turns it off).").defineInRange("lithShadowRange", 48.0, 0.0, 256.0);
         DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
-        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); 1.0 clears about 6 blocks.").defineInRange("leapPower", 1.0, 0.0, 3.0);
-        DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap.").defineInRange("leapForward", 0.9, 0.0, 3.0);
+        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); height grows with its square: 1.5 clears about 13 blocks, 1.0 about 6. A tap gives 0.4 of it.")
+                .defineInRange("leapPower", 1.5, 0.0, 3.0);
+        DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap; 1.25 with leapPower 1.5 carries about 32 blocks.").defineInRange("leapForward", 1.25, 0.0, 3.0);
         DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
         b.pop();
         b.comment("Void Kelp Forest (deep Wastes): climbable Void Tendrils, Tendril Pods and the Tendril Mat").push("kelpForest");
@@ -904,7 +905,10 @@ public final class EndOverhaulConfig {
         b.comment("Breath Grazers (bestiary sphere 3): filter feeders of active domains. Their death outside a domain is in domain.fates").push("grazers");
         GRAZER_EXHALE = b.comment("Ticks a Grazer feeds in a breath cloud before it breathes out a new one.").defineInRange("exhaleTicks", 1200, 20, 72000);
         GRAZER_CAP_FACTOR = b.comment("Grazers may breathe clouds up to this many times the usual breath cap around them.").defineInRange("cloudCapFactor", 2, 1, 16);
-        GRAZER_BOTTLE = b.comment("Ticks before a Grazer drawn from with a glass bottle gives breath again.").defineInRange("bottleCooldown", 2400, 0, 72000);
+        GRAZER_ORB_REGROW = b.comment("Ticks a popped orb takes to grow back (6000 = 5 minutes). Orbs grow back one at a time, and only where the Grazer is fed.")
+                .defineInRange("orbRegrowTicks", 6000, 1, 720000);
+        GRAZER_FLEE_TICKS = b.comment("Ticks a Grazer flees, rising and drifting away, after its second orb is popped.").defineInRange("fleeTicks", 200, 0, 72000);
+        GRAZER_FLEE_SPEED = b.comment("Blocks a tick a fleeing Grazer drifts away (it rises at half of it).").defineInRange("fleeSpeed", 0.45, 0.0, 3.0);
         GRAZER_SEEK = b.comment("Blocks within which a Grazer drifts to a breath cloud.").defineInRange("seekRange", 32, 4, 128);
         GRAZER_INTERVAL = b.comment("Ticks between spawn attempts per player in an active domain.").defineInRange("spawnInterval", 200, 1, 72000);
         GRAZER_BASE_CAP = b.comment("Grazers within spawnRange of a player in a freshly (re)summoned domain (0 turns spawning off).").defineInRange("baseCap", 2, 0, 64);
@@ -1649,8 +1653,8 @@ public final class EndOverhaulConfig {
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
     public static double drifterLithShadowRange() { return safeD(DRIFTER_SHADOW, 48.0); }
     public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
-    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.0); }
-    public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 0.9); }
+    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.5); }
+    public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 1.25); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
     public static double kelpPodLureRange() { return safeD(KELP_LURE_RANGE, 10.0); }
     public static double kelpPodChance() { return safeD(KELP_POD_CHANCE, 0.06); }
@@ -1744,7 +1748,9 @@ public final class EndOverhaulConfig {
     public static int grazerLayerTicks() { return safe(GRAZER_LAYER_TICKS, 6000); }
     public static int grazerNestTicks() { return safe(GRAZER_NEST_TICKS, 3600); }
     public static int grazerCloudCapFactor() { return safe(GRAZER_CAP_FACTOR, 2); }
-    public static int grazerBottleCooldown() { return safe(GRAZER_BOTTLE, 2400); }
+    public static int grazerOrbRegrowTicks() { return safe(GRAZER_ORB_REGROW, 6000); }
+    public static int grazerFleeTicks() { return safe(GRAZER_FLEE_TICKS, 200); }
+    public static double grazerFleeSpeed() { return safeD(GRAZER_FLEE_SPEED, 0.45); }
     public static int grazerSeekRange() { return safe(GRAZER_SEEK, 32); }
     public static int grazerInterval() { return safe(GRAZER_INTERVAL, 200); }
     public static int grazerBaseCap() { return safe(GRAZER_BASE_CAP, 2); }
