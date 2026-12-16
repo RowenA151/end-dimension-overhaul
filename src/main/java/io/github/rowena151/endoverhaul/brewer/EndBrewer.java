@@ -97,18 +97,36 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         return 47;
     }
 
+    /** Its idle variations, played among "idle" on a timer (T13a). */
+    protected String[] idleVariants() {
+        return new String[] {"idle_look", "idle_stir", "idle_bubble"};
+    }
+
+    /** Every base pose {@link #basePose} names but "idle". */
+    protected String[] basePoses() {
+        return new String[] {"death", "walk", "flee", "brewing", "ready"};
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         String model = modelName();
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, basePose(state.isMoving())))));
+        io.github.rowena151.endoverhaul.anim.Anims.Idles idles = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", idleVariants());
+        java.util.Map<String, software.bernie.geckolib.animation.RawAnimation> poses = new java.util.HashMap<>();
+        for (String p : basePoses()) poses.put(p, io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, p));
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> {
+            String p = basePose(state.isMoving());
+            return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 
-    /** Dead, walking, brewing, holding clumps, or standing. */
+    /** Dead, running (feral, from a player), walking, brewing, holding clumps, or standing. */
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
-        if (moving) return "walk";
+        if (moving) {
+            double dx = getX() - xo, dz = getZ() - zo;
+            return feral() && dx * dx + dz * dz > 0.0064 ? "flee" : "walk";
+        }
         return state() == BREWING ? "brewing" : state() == READY ? "ready" : "idle";
     }
 
@@ -465,12 +483,29 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return false;
+        return looseWild(); // a wild Grove one nobody has dealt with wanders off; every other is kept
     }
 
     @Override
     public boolean requiresCustomPersistence() {
-        return true; // kept like a pet, and out of the spawn cap's count of wild creatures
+        return !looseWild(); // kept like a pet, and out of the spawn cap's count of wild creatures
+    }
+
+    /** Placed wild in the Chorus Grove (T13a, GroveBrewerSpawner). */
+    private boolean groveWild;
+
+    public void setGroveWild(boolean wild) {
+        groveWild = wild;
+    }
+
+    /** A wild Grove one nobody has calmed, led, named or fed yet: it may despawn like any wild creature. */
+    public boolean looseWild() {
+        return groveWild && untouched() && !isLeashed() && !hasCustomName();
+    }
+
+    /** Not yet dealt with by a player (a Brewer: still feral). */
+    protected boolean untouched() {
+        return feral();
     }
 
     @Override
@@ -481,6 +516,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         tag.putInt("Clumps", clumps);
         tag.putBoolean("Budding", budding);
         tag.putBoolean("Feral", feral());
+        if (groveWild) tag.putBoolean("GroveWild", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
         if (isBaby()) tag.putInt("GrowTicks", growTicks);
@@ -493,6 +529,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         brewTicks = tag.getInt("BrewTicks");
         clumps = tag.getInt("Clumps");
         setFeral(tag.getBoolean("Feral"));
+        groveWild = tag.getBoolean("GroveWild");
         nextBud = tag.getLong("NextBud");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
         budding = false;

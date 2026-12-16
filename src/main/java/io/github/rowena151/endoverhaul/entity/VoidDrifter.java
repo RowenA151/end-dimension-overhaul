@@ -55,7 +55,14 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             TURN_RIGHT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "turn_right"),
             STRANDED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stranded"),
             LOVE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "love"),
+            SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
+            LEAP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments");
+    /** Client: in the air (a leap out of the tears, or thrown off a ledge), checked once a tick. */
+    private boolean inAir;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Client: out of the tears (checked once a tick, not every frame). */
@@ -104,16 +111,19 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
     }
 
-    /** Dead, stranded out of the tears, boosted, ridden, in love, turning, or drifting. */
+    /** Dead, in the air from a leap, stranded out of the tears, boosted, ridden, in love, swimming, turning, or drifting. */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
+        if (inAir) return LEAP;
         if (stranded) return STRANDED;
         if (isVehicle()) return steering.boostFactor() > 1.0F ? BOOST : RIDDEN;
         if (loveTicks > 0) return LOVE;
         float turn = net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO);
         if (turn > 1.5F) return TURN_RIGHT;
         if (turn < -1.5F) return TURN_LEFT;
-        return DRIFT;
+        double dx = getX() - xo, dz = getZ() - zo;
+        if (dx * dx + dz * dz > 0.012) return SWIM; // hurrying (fleeing, led, pushed along): the strong stroke
+        return IDLES.pick(this);
     }
 
     @Override
@@ -131,7 +141,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public void tick() {
         super.tick();
         if (loveTicks > 0) loveTicks--;
-        if (level().isClientSide) stranded = Double.isNaN(tearsSurface());
+        if (level().isClientSide) {
+            stranded = Double.isNaN(tearsSurface());
+            inAir = leaping || (!onGround() && !isInFluidType() && Math.abs(getY() - yo) > 0.12);
+        }
     }
 
     @Override

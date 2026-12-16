@@ -282,6 +282,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        setAggressive(getTarget() != null); // synced: the client shows its hunting freeze
         if (dropCooldown > 0) dropCooldown--;
         // Waiting on a wall, now and then it works its spinnerets.
         if (isClimbing() && getTarget() == null && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(600) == 0) playAction("spin");
@@ -291,14 +292,25 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "seam_crawler";
+    private static final software.bernie.geckolib.animation.RawAnimation DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death"),
+            WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
+            CLIMB = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "climb"),
+            FREEZE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "freeze");
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_groom", "idle_taste", "idle_twitch");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Short jerky bursts and dead-still freezes: no blend into or out of a walk.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 1, state -> {
-            String a = isDeadOrDying() ? "death" : state.isMoving() ? "walk" : onGround() && !isClimbing() ? "freeze" : "idle";
-            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+            // Hunting, it freezes dead still between bursts; at peace it grooms, tastes the air, twitches (T13a).
+            if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            // on a wall it climbs even straight up (no sideways motion, so GeckoLib doesn't call it moving)
+            if (isClimbing() && !onGround() && (state.isMoving() || Math.abs(getY() - yo) > 0.01)) return state.setAndContinue(CLIMB);
+            if (state.isMoving()) return state.setAndContinue(isClimbing() ? CLIMB : WALK);
+            if (isAggressive() && onGround() && !isClimbing()) return state.setAndContinue(FREEZE);
+            return state.setAndContinue(IDLES.pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "attack", "spin", "hurt"));
     }

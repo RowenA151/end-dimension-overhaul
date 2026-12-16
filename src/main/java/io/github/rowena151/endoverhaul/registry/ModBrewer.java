@@ -77,6 +77,7 @@ public final class ModBrewer {
             e.put(INGESTOR.get(), io.github.rowena151.endoverhaul.brewer.Ingestor.createAttributes().build());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.IngestorSpawner::onLevelTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.GroveBrewerSpawner::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent e) ->
                 e.getBuilder().addRecipe(ClumpBottlingRecipe.CONTAINER));
     }
