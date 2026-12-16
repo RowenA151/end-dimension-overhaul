@@ -1428,6 +1428,50 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tests: unit (scheduler, Enhanced Grove weight, river field); game tests for the scorch, the storm's blooms/Wyrm/Grazer, Ember Fall growth and Crawler rate, a Hush keeping the dragon down, a storm waking it to circle, the Mote Light, a swarm mote following. Game tests force weather in their own box (DomainWeather.testWeather), as the superflat test world has no domains. aReleasedMoteSteadiesAHollow moved to its own batch: a release steadies every Hollow within 16 blocks, and with the new tests' layout it restored a neighbouring test's Hollow. Smoke: a forced storm at the spawn Eyrie strikes the pillar ring and clears.
 - Tour stops weather-*: the storm over the Roost (and bolts on three pillars), the storm in the grove, Ember Fall, Hush, Mote Swarm by night, clear.
 
+### T18: Void enchantments (rare, loot-only, bound at a Void Altar)
+- Read of Rowen's ask against what exists: the Void Enchantment item (+1 over max) and the altars stay as they are. What
+  was missing was "a special, rare type of Void enchantment" that drops as loot on a book and goes on at an altar. Homing
+  and Pinning were already End-only books; with the new three they form `#endoverhaul:void` ("Void enchantments");
+  the new three are `#endoverhaul:void_rare`.
+- The rare three (Claude's call, data-driven enchantment JSON, behaviour in `enchant/RareVoidEnchants`):
+  - **Voidstep** (boots, I): falling `voidstepBelow` (8) blocks under the world's floor, the wearer blinks back to the
+    last solid ground they stood on (within `voidstepRange` 64, same dimension, room to stand), then rests
+    `voidstepCooldownTicks` (3600, 3 min). With no such ground it lifts them to `voidstepLift` (48) above the world's floor
+    with Slow Falling (`voidstepSlowFallTicks` 300) and rests only that long, so it can catch them again. Each blink
+    costs `voidstepDurability` (20). No falling-motion test (a passenger's server motion reads zero); not while flying
+    or gliding.
+    Void tears still carry you to the Overworld (that fall is the design); Voidstep only answers the open void.
+  - **Starsight** (helmets, spyglasses, I): the Overworld sky's lights read by eye. Lights within
+    `starsightConeDegrees` (12) of the look are named under their figures, even unscanned ones ("without scanning");
+    holding the look `starsightTicks` (10) within `starsightDegrees` (3) puts name and distance (End blocks) on the
+    action bar. A glance never counts as a scan (so a Name Tag in hand can't rename lights by a look); a raised spyglass
+    still scans. On a spyglass: the same read, faster, with the distance.
+  - **Voidbane** (swords, axes, I-III): +2.5 per level (Smite's) melee damage against
+    `#endoverhaul:sensitive_to_voidbane` (Endermen, Endermites, shulkers, Aberrants, Peeled, Seam Crawlers, Shellless,
+    Tear Cubes, Wyrms, Ingestors; never dragons). Exclusive with Sharpness/Smite/Bane. A `minecraft:damage` effect in its
+    JSON, as Smite's is, so it scales with the attack's charge and never lands on Thorns; its number lives in the datapack,
+    not the config (the one exception, for correct vanilla scaling).
+  - Dropped from the suggested set: Tidebound (an item lost to the void comes back), because the Anchored upgrade
+    already does exactly that, and Homing covers drops. Voidbane took its place.
+- Loot only: none of the five is in the enchanting-table, tradeable, random-loot or mob/trade-equipment tags (game test).
+  Each vault table got an extra pool, a book with one random `#endoverhaul:void_rare` enchantment (`enchant_randomly`):
+  Domain City vault 8%, top vault 25%, Decaying vault 5%, Eyrie Vault 50%, Threshold Ruin vault 15%.
+- Binding: any Void Altar, spent or not, binds a Void book in either hand onto the item in the other hand for
+  `voidEnchantments.bindLevels` (3) levels, with no anvil prior-work penalty, and does not spend the altar. Only the
+  book's Void enchantments bind (others stay on the book; an empty book is left a plain Book). Refused with a message
+  when the item can't take it, it clashes, the item already has it, or levels are short. A Void Enchantment item used
+  on an altar works as it does in hand. Anvils still take these books too, as they always did for Homing and Pinning.
+  A Void book in the off hand now takes priority over an unspent altar's rune (the book is plainly what was meant).
+- One-line tooltip on Void books ("bind it at any Void Altar"); books for all five in the creative tab; info pages
+  per Void enchantment on its book (JEI/REI/EMI via `EndInfo.pages(registries)`; InfoPagesTest checks each enchantment
+  JSON has one). No Jade line (nothing new to look at). Config section `voidEnchantments`.
+- Tests: VoidEnchantGameTests (no table/villager tags; altar binding from the off hand on a rune altar, refusals,
+  levels; Voidstep back to ground and its rest; Voidbane on an Enderman vs a pig; Eyrie Vault rolls give rare books).
+- Code review (high): six findings, all fixed: Starsight glances could rename lights with a Name Tag in hand (now no
+  scan without a spyglass); Voidbane ignored attack charge and hit on Thorns (now data-driven); Voidstep's upward lift
+  could not save anyone (now a fixed height with a short rest), passengers were never caught (motion test dropped), and
+  a blink back could land inside a block (room checked).
+
 ### T19: sounds for everything new; sculk in the First's places
 - Block sound types (`ModSounds.blockSet(name)`: five events `block.<name>.break|step|place|hit|fall`, each one re-pitched vanilla sound in sounds.json, so a pack can swap any of them; written by `scripts/t19-sounds.py`, which checks every vanilla event it names against the asset index): Void Slate as deepslate at 0.82 pitch, with raw/cobbled, polished, bricks and tiles each keeping their own deepslate family; Chorus and Pebbled Loam as rooted dirt (0.8); Scorched End Stone and its bricks as basalt (0.9); Breath Gel Block honey to break and place, slime to step, hit and land (1.25); Lift Pad as lodestone (0.85); Pith Joint as bamboo wood (0.75); Driftvine as cave vines (1.25); Mote Light as a quiet amethyst cluster (1.6); Brewer's Cage as copper grate (0.8, a cage you rattle); Scale Pile as decorated pot (1.35, ceramic clinks); loose chorus litter (all three types) as pink petals (0.75); unstable chorus plant and flower as nether wood (1.3). Crusted End Stone stays End Stone's stone, packed litter keeps moss and the litter bricks mud bricks (they already read right). Falls carry no subtitle (vanilla's never do); the rest use vanilla's generic "Block broken/placed/Footsteps" lines.
 - Creatures: the Ingestor had the Brewer's voice; it now has its own ambient churn, hurt, death (glass shattering) and heavy sticky steps. The Chorus Crawler got its own step. The older step events got vanilla's "Footsteps" subtitle. Every other creature of tonight's tickets (Vaulter, Grazer, Wyrm, Tear Frog, Endermites are vanilla) already had a full set; fliers have no step.

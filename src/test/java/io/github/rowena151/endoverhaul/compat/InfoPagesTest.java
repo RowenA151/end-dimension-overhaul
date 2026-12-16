@@ -33,6 +33,14 @@ class InfoPagesTest {
             }
         }
         for (String id : EndInfo.ids()) if (!lang.has("info.endoverhaul." + id)) bad.add("no info text: " + id);
+        // Every End enchantment has a page on its book (T18).
+        try (Stream<Path> en = Files.list(root.resolve("src/main/resources/data/endoverhaul/enchantment"))) {
+            for (Path e : en.toList()) {
+                String id = e.getFileName().toString().replace(".json", "");
+                if (!EndInfo.ENCHANTMENTS.contains(id)) bad.add("no info page for enchantment: " + id);
+            }
+        }
+        for (String id : EndInfo.ENCHANTMENTS) if (!lang.has("info.endoverhaul.enchantment." + id)) bad.add("no info text: enchantment " + id);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 }
