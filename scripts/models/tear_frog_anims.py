@@ -270,19 +270,21 @@ for s, k in SIDES:
     mods[f"foot_{s}"] = {"rotation": add(lambda t: [70 * out(t) - 30 * reach(t), 0, 0])}
     mods[f"arm_{s}"] = {"rotation": add(lambda t, k=k: [70 * out(t) - 120 * reach(t), 0, -8 * k * out(t)])}
 for n, f in jl.items():
-    mods[n] = {"scale": (lambda f: lambda t, b: [1 - 0.06 * f(t), 1 + 0.12 * f(t), 1 - 0.06 * f(t)])(f),
-               "rotation": (lambda f: add(lambda t: [10 * f(t) * (1 if 'sac' else 0), 0, 0]))(f)}
+    mods[n] = {"scale": (lambda f: lambda t, b: [1 - 0.06 * f(t), 1 + 0.12 * f(t), 1 - 0.06 * f(t)])(f)}
+    if n.startswith("sac"):
+        mods[n]["rotation"] = (lambda f: add(lambda t: [10 * f(t), 0, 0]))(f)
 clips["leap"] = fresh(L, mods, loop="hold", steps=40)
 
-# Land (one-shot after a long jump): arms first, then the body thumps down, squashes and wobbles back up.
+# Land (one-shot after a long jump): the body thumps down, squashes and wobbles back up, sacs and eyes after it.
 L = 0.7
 thump = lambda t: math.exp(-((t - 0.08) / 0.06) ** 2)
 settle = lambda t: math.exp(-max(0, t - 0.08) / 0.12) * math.cos(TAU * max(0, t - 0.08) / 0.3) if t > 0.08 else 0
 dropy = lambda t: -1.4 * thump(t) + 0.4 * settle(t)
 jl = {n: jiggle_once(dropy, L, f, 0.2) for n, f in (("sac_left", 3.4), ("sac_right", 3.9), ("sac_mid", 4.5), ("throat", 5.0), ("belly", 3.0))}
+# Only the body and what hangs on it: an action overrides the base clip's channels, and the frog may already be
+# hopping off (the walk's root offset and IK'd legs must stay its own).
 mods = {
-    "root": {"position": add(lambda t: [0, dropy(t), 0])},
-    "body": {"scale": lambda t, b: [1 + 0.08 * thump(t), 1 - 0.14 * thump(t) + 0.04 * settle(t), 1 + 0.06 * thump(t)],
+    "body": {"position": add(lambda t: [0, dropy(t), 0]), "scale": lambda t, b: [1 + 0.08 * thump(t), 1 - 0.14 * thump(t) + 0.04 * settle(t), 1 + 0.06 * thump(t)],
              "rotation": add(lambda t: [8 * thump(t) - 3 * settle(t), 0, 0])},
     "head": {"rotation": add(lambda t: [-5 * thump(t), 0, 0])},
     "eye_left": {"position": add(lambda t: [0, -0.6 * thump(t), 0])},
@@ -290,10 +292,6 @@ mods = {
 }
 for n, f in jl.items():
     mods[n] = {"scale": (lambda f: lambda t, b: [1 - 0.08 * f(t), 1 + 0.16 * f(t), 1 - 0.08 * f(t)])(f)}
-for s, k in SIDES:
-    mods[f"arm_{s}"] = {"rotation": add(lambda t: [-20 * math.exp(-t / 0.05), 0, 0])}
-    mods[f"thigh_{s}"] = {"rotation": add(lambda t: [-14 * thump(t), 0, 0])}
-    mods[f"shin_{s}"] = {"rotation": add(lambda t: [18 * thump(t), 0, 0])}
 clips["land"] = fresh(L, mods, loop=False, steps=42)
 
 # ------------------------------------------------------------------ croak (loops while it croaks: twice in its 3 s)

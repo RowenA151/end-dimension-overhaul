@@ -174,7 +174,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 5, state -> {
             state.setControllerSpeed(1);
             String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
-            if (a == null) a = basePose(state.isMoving());
+            if (a == null) a = basePose();
             if (a == null) return state.setAndContinue(IDLES.pick(this));
             // Hops and strokes play at the speed that keeps the feet planted (clip speeds at controller speed 1).
             double dx = getX() - xo, dz = getZ() - zo, dy = getY() - yo;
@@ -197,7 +197,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
     private boolean hoppingFast;
 
     /** The frog's own poses (synced): leaping, croaking, its tongue out; else swimming, hopping, or null to sit (idles). */
-    private String basePose(boolean moving) {
+    private String basePose() {
         if (isDeadOrDying()) return "death";
         return switch (getPose()) {
             case LONG_JUMPING -> "leap";
@@ -206,7 +206,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
             default -> {
                 if (isInWater() || inTears()) yield "swim";
                 double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
-                if (!moving && ground < 0.05) {
+                if (ground < 0.05) { // by ground covered alone: a frog pushing at a wall must not hop on the spot
                     hoppingFast = false;
                     yield null;
                 }
@@ -298,7 +298,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
         super.customServerAiStep();
         // Down from a long jump: it lands with a thump (the leap clip holds its flight pose until then).
         boolean jumping = getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING;
-        if (wasLongJumping && !jumping) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
+        if (wasLongJumping && !jumping && onGround() && !isInWater() && !inTears()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
         wasLongJumping = jumping;
         // Idle moments, sitting still: it looks round, or puffs its back sacs.
         if (getPose() == net.minecraft.world.entity.Pose.STANDING && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(320) == 0)
