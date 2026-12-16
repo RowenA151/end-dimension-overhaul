@@ -59,7 +59,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * released, it snaps straight and leaps, about five normal jumps high at a full charge, then glides down. Neither it nor
  * its rider takes fall damage. Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
  */
-public class Vaulter extends TamableAnimal implements GeoEntity {
+public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "vaulter";
     /** Nubs on its spine (the model's charge meter). */
     public static final int NUBS = 7;
@@ -76,6 +76,10 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
      */
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_A = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_B = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
+    /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
+    private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** In the air from a leap (on the side that moves it, and on the server for the animation phase). */
@@ -108,6 +112,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
                     (float) EndOverhaulConfig.vaulterLeapForward()));
             entityData.set(DATA_TUNE_B, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterAirDrag(), (float) EndOverhaulConfig.vaulterGlideFallSpeed(),
                     (float) EndOverhaulConfig.vaulterChainCharge()));
+            entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+            entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.vaulterTurnDegrees(), 0.0));
         }
     }
 
@@ -148,6 +154,9 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
         b.define(DATA_PHASE, GROUND);
         b.define(DATA_TUNE_A, new org.joml.Vector3f(30.0F, 5.0F, 0.5F));
         b.define(DATA_TUNE_B, new org.joml.Vector3f(0.98F, 0.16F, 0.5F));
+        b.define(DATA_SADDLED, false);
+        b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
+        b.define(DATA_TURNING, new org.joml.Vector3f(15.0F, 0.35F, 0.0F));
     }
 
     @Override
@@ -189,14 +198,62 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     // ---- state ----
 
-    /** Ticks of charge held now (synced). */
+    /** Ticks of charge held now (the server's own count; on a client, as last synced or as its rider builds it). */
     public int charge() {
-        return entityData.get(DATA_CHARGE);
+        return level().isClientSide ? entityData.get(DATA_CHARGE) : chargeTicks;
     }
 
+    /**
+     * Sets the charge. The server sends it only when a nub lights or goes out, or the charge starts, fills or is spent
+     * (T17: a packet a nub, not a packet a tick); watchers' clients ease the arch between, and the rider's client keeps
+     * its own count.
+     */
     private void setCharge(int ticks) {
+        int before = chargeTicks;
         chargeTicks = ticks;
-        entityData.set(DATA_CHARGE, ticks);
+        int full = fullCharge();
+        if (level().isClientSide || ticks == 0 || before == 0 || ticks >= full
+                || VaulterLeap.litNubs(VaulterLeap.charge(before, full), NUBS) != VaulterLeap.litNubs(VaulterLeap.charge(ticks, full), NUBS))
+            entityData.set(DATA_CHARGE, ticks);
+    }
+
+    // ---- the Chorus Saddle (T17) ----
+
+    @Override
+    public boolean isChorusSaddled() {
+        return entityData.get(DATA_SADDLED);
+    }
+
+    @Override
+    public void setChorusSaddled(boolean saddled) {
+        entityData.set(DATA_SADDLED, saddled);
+    }
+
+    @Override
+    public boolean canWearChorusSaddle() {
+        return isTame() && !isBaby();
+    }
+
+    @Override
+    public org.joml.Vector3f mountHandling() {
+        return entityData.get(DATA_HANDLING);
+    }
+
+    @Override
+    public org.joml.Vector3f mountTurning() {
+        return entityData.get(DATA_TURNING);
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        io.github.rowena151.endoverhaul.mount.Mounts.dropSaddle(this);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isChorusSaddled()) tag.putBoolean("ChorusSaddle", true);
     }
 
     /** The charge as a share of a full one (0..1). */
@@ -227,6 +284,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Charge")) setCharge(Math.max(0, tag.getInt("Charge"))); // a held charge, for summons (the screenshot tour)
+        setChorusSaddled(tag.getBoolean("ChorusSaddle"));
         // Speed and health are config: a kept Vaulter takes the current values rather than the ones saved with it.
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.vaulterSpeed());
@@ -345,11 +403,11 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
     }
 
     /**
-     * Hook for the Chorus Saddle (T17): whether {@code rider} can steer it. For now any rider of a tamed Vaulter can, no
-     * saddle needed; T17 may require one here.
+     * Whether {@code rider} can steer it: any rider of a grown tamed Vaulter, no saddle needed, unless config
+     * mounts.saddleRequired asks for a Chorus Saddle (T17).
      */
     protected boolean steerableBy(Player rider) {
-        return isTame() && !isBaby();
+        return isTame() && !isBaby() && io.github.rowena151.endoverhaul.mount.Mounts.steers(this);
     }
 
     @Nullable
@@ -361,8 +419,8 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
-        // Turns to where the rider looks, a little slower than a horse.
-        setYRot(Mth.approachDegrees(getYRot(), player.getYRot(), 15.0F));
+        // Turns to where the rider looks, a little slower than a horse, easing out at the end of a turn (a saddle turns it faster).
+        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
         setXRot(0.0F);
         yRotO = yBodyRot = yHeadRot = getYRot();
         boolean held = ((LivingEntityJumpingAccessor) player).endoverhaul$jumping();
@@ -398,7 +456,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
 
     @Override
     protected float getRiddenSpeed(Player player) {
-        return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+        return (float) getAttributeValue(Attributes.MOVEMENT_SPEED) * io.github.rowena151.endoverhaul.mount.Mounts.speed(this);
     }
 
     @Override
@@ -489,10 +547,10 @@ public class Vaulter extends TamableAnimal implements GeoEntity {
             float target = (float) Math.sin(chargeFraction() * Math.PI / 2);
             arch += (target - arch) * 0.5F;
         }
+        io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (leaping) {
             leapTicks++;
             resetFallDistance();
-            for (Entity e : getPassengers()) e.resetFallDistance();
             if (!risen && Math.abs(getY() - takeoffY) > 0.25) risen = true;
             if ((risen || leapTicks > 60) && (standing() || isInWater() || isInLava())) land();
             else if (leapTicks > 1200) leaping = false;

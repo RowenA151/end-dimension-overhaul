@@ -46,7 +46,8 @@ import net.minecraft.world.phys.Vec3;
  * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. No drops. Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity {
+public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity,
+        io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
             RIDDEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "ridden"),
@@ -73,6 +74,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     private static final EntityDataAccessor<Integer> DATA_BOOST_TIME = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_STEERABLE = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FROM_BUCKET = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
+    /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
+    private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
     /** How far below the surface each kind floats: the large one rides high enough to keep a rider's feet dry. */
     private static final double LARGE_DRAFT = 0.35, SMALL_DRAFT = 1.2;
     /** How far up a Drifter under the surface looks for it. */
@@ -99,6 +104,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public VoidDrifter(EntityType<? extends VoidDrifter> type, Level level) {
         super(type, level);
         setNoGravity(true); // it floats; travel() applies its own fall when out of the tears
+        if (!level.isClientSide) {
+            entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+            entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.drifterTurnDegrees(), EndOverhaulConfig.drifterPitchShare()));
+        }
         driftYaw = getYRot();
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.drifterSpeed());
@@ -140,6 +149,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void tick() {
         super.tick();
+        io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (loveTicks > 0) loveTicks--;
         if (level().isClientSide) {
             stranded = Double.isNaN(tearsSurface());
@@ -165,6 +175,42 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         b.define(DATA_BOOST_TIME, 0);
         b.define(DATA_STEERABLE, true); // no saddle: a large Drifter can always be steered
         b.define(DATA_FROM_BUCKET, false);
+        b.define(DATA_SADDLED, false);
+        b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
+        b.define(DATA_TURNING, new org.joml.Vector3f(12.0F, 0.35F, 0.5F));
+    }
+
+    // ---- the Chorus Saddle (T17) ----
+
+    @Override
+    public boolean isChorusSaddled() {
+        return entityData.get(DATA_SADDLED);
+    }
+
+    @Override
+    public void setChorusSaddled(boolean saddled) {
+        entityData.set(DATA_SADDLED, saddled);
+    }
+
+    @Override
+    public boolean canWearChorusSaddle() {
+        return carries(this);
+    }
+
+    @Override
+    public org.joml.Vector3f mountHandling() {
+        return entityData.get(DATA_HANDLING);
+    }
+
+    @Override
+    public org.joml.Vector3f mountTurning() {
+        return entityData.get(DATA_TURNING);
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        io.github.rowena151.endoverhaul.mount.Mounts.dropSaddle(this);
     }
 
     /** A mount the tears let a rider keep: a grown large Drifter. */
@@ -198,6 +244,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Large", isLarge());
         tag.putBoolean("FromBucket", fromBucket());
+        if (isChorusSaddled()) tag.putBoolean("ChorusSaddle", true);
     }
 
     @Override
@@ -205,6 +252,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         super.readAdditionalSaveData(tag);
         setLarge(tag.getBoolean("Large"));
         setFromBucket(tag.getBoolean("FromBucket"));
+        setChorusSaddled(tag.getBoolean("ChorusSaddle"));
         refreshDimensions();
         // Speed is config: a kept Drifter takes the current value rather than the one saved with it.
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
@@ -450,19 +498,24 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         return super.mobInteract(player, hand);
     }
 
-    /** Ridden like a horse: whoever sits on a large Drifter steers it (a Chorus Fruit on a Stick still gives a burst). */
+    /**
+     * Ridden like a horse: whoever sits on a large Drifter steers it (a Chorus Fruit on a Stick still gives a burst),
+     * unless config mounts.saddleRequired asks for a Chorus Saddle (T17); then an unsaddled one drifts on with its rider.
+     */
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        if (carries(this) && getFirstPassenger() instanceof Player p) return p;
+        if (carries(this) && io.github.rowena151.endoverhaul.mount.Mounts.steers(this) && getFirstPassenger() instanceof Player p) return p;
         return super.getControllingPassenger();
     }
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
-        // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing.
-        setYRot(Mth.approachDegrees(getYRot(), player.getYRot(), 12.0F));
-        setXRot(player.getXRot() * 0.5F);
+        // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing. The turn eases out
+        // and the nose follows the rider's pitch gently, rather than snapping to it (a saddle turns it faster).
+        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
+        org.joml.Vector3f turning = mountTurning();
+        setXRot(io.github.rowena151.endoverhaul.mount.MountMath.ease(getXRot(), player.getXRot() * turning.z, turning.y));
         yBodyRot = yHeadRot = getYRot();
         driftYaw = getYRot();
         steering.tickBoost();
@@ -478,7 +531,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     protected float getRiddenSpeed(Player player) {
         double sprint = player.isSprinting() ? EndOverhaulConfig.drifterSprintFactor() : 1.0;
-        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * sprint * steering.boostFactor());
+        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * sprint * steering.boostFactor() * io.github.rowena151.endoverhaul.mount.Mounts.speed(this));
     }
 
     /** The rider may sprint on it (vanilla only lets that happen for a vehicle that says so). */
@@ -532,6 +585,17 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public void handleStopJump() {
+    }
+
+    /** Off its back in the middle of a leap: Slow Falling long enough to come down from the top of one (T17). */
+    @Override
+    protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && (leaping || airborne) && passenger instanceof LivingEntity l && EndOverhaulConfig.drifterDismountSlowFall() > 0) {
+            l.resetFallDistance();
+            l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,
+                    EndOverhaulConfig.drifterDismountSlowFall(), 0, false, false, true));
+        }
     }
 
     @Override

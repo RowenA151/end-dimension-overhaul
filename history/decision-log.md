@@ -1369,6 +1369,52 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tests: ConsumableBoostTest (unit). GoldenChorusGameTests: a potion is refused without a fruit, then overcharged once with Strength II, and a tool still takes XP; one bread of three is overcharged and gives the extra saturation and Regeneration; the fruit blinks forward short of a wall and gives Absorption; a point-of-interest altar is spent, keeps `whole` through a save, and charges in full while a plain one charges at the Decaying share. Smoke: the ruin and Spire altars exist and are whole; city room altars stand by a vault and are whole only in a Domain City (seed 20261214: 2 per city). Tour stops `overcharge-*`; shots in research/overcharge-2026-12-16/.
 - After CI: `anUnsteadiedHollowAtAWellStaysHollow` now has its own batch. T16's four new tests shifted the game-test grid, which put its Hollow within the steady range of `aReleasedMoteSteadiesAHollow`'s mote. That mote steadied it, and the test failed every run. GoldenChorusGameTests also take their mock players out of the player list when they finish.
 - Code review (high): no findings on T16's code. It raised seven points about planning text in TICKETS.md and earlier log entries, all outside T16's scope (T2, T6, T7, T12's spec against docs/19, T14's Hush freezing Endermen against T5, T18 against the built Void Enchantments). They are left for Rowen.
+
+### T17: mounts and handling (Chorus Saddle, Tether Lead, a Brewer's Cage that works)
+- Saddles are not required to steer (the call asked for): Rowen's Vaulter was made saddle-free ("no saddle needed")
+  and the large Drifter always was, so taking that away would undo accepted designs. The Chorus Saddle instead makes a
+  mount handle better: `mounts.saddleSpeedMultiplier` (1.15) and `saddleTurnMultiplier` (1.5). A server that wants
+  saddles to matter sets `mounts.saddleRequired`: then an unsaddled mount can be sat on but not steered (a Drifter
+  drifts on with its rider). Saddle settings are synced per mount (config is not synced, and a ridden mount is moved
+  by its rider's client).
+- Chorus Saddle: three Husk Segments over two Wyrm Scales or Leather (or Wyrm Scale/Leather, Chorus Bale, Wyrm
+  Scale/Leather in a row). Right-click a large grown Drifter or a tamed grown Vaulter to put it on; Shears take it off;
+  it drops when its mount dies; saved in NBT ("ChorusSaddle"). Which creatures take one is the entity tag
+  `endoverhaul:chorus_saddleable` plus the `mount/ChorusSaddleable` interface. Drawn as an overlay layer (the model
+  re-rendered with `textures/entity/<model>_saddle.png`, painted onto the saddle bone's faces by
+  `scripts/t17-mount-textures.py`, which checks no other face shares those texels). Jade shows "Wearing a Chorus Saddle".
+- Smoother riding: both mounts now turn toward the rider's heading by a share of the angle left (`mounts.turnEase`,
+  0.35) capped at their turn rate (`drifterTurnDegrees` 12, `vaulterTurnDegrees` 15, as before), so a turn eases out
+  instead of stopping dead; the Drifter's nose follows the rider's pitch the same way (`drifterPitchShare` 0.5) rather
+  than snapping. Pure maths in `mount/MountMath` (unit tested). The turning settings are synced per mount too, so a
+  rider's client turns its mount as the server does.
+- Less network churn: the Vaulter's charge was synced every tick while held; the server now sends it only when a nub
+  lights or goes out, or the charge starts, fills or is spent (about 8 packets a full charge instead of 30). Watchers'
+  clients already ease the arch toward it; the rider's client keeps its own count.
+- Fall damage: a rider's fall distance is cleared every tick they ride either mount (it used to be cleared only during
+  a Vaulter's leap), so a player who got on mid-fall no longer takes that old fall on getting off. Getting off a Drifter
+  in the middle of a leap gives Slow Falling (`mounts.drifterDismountSlowFallTicks` 60), as the Vaulter already did.
+- Tether Lead: a Lead with a Wyrm Scale or an Ender Pearl (shapeless). Built on the vanilla leash rather than a new
+  one, so fence knots, rendering and saving all just work: a tied creature is marked in its persistent data, and a
+  small `Mob.leashTooFarBehaviour` mixin keeps a marked leash from snapping at 10 blocks. Past 10 it is pulled as
+  within; past `tetherLead.followDistance` (12) it blinks to a free spot round its holder (`blinkRadius` 3,
+  `blinkTries` 16) with Enderman sounds and particles: onto ground, into a fluid (a Drifter into the tears), or
+  anywhere free for a flier (a Breath Grazer); never into lava, fire or onto anything that hurts. With nowhere safe to
+  land (a holder gliding over the void) it is held where it is, not dragged off an edge after them, and tries again
+  each tick.
+  It snaps past `breakDistance` (64). Whatever unties it (holder, knot, snap, death) drops a Tether Lead: vanilla's
+  lead drop at the creature's feet is swapped as it spawns. A vanilla lead is unchanged. It holds whatever a lead
+  holds (Drifters and Grazers could already be leashed; what failed them was the 10-block snap).
+- Brewer's Cage (existing block from the city work): now craftable (iron bars over purpur slabs) and a whole cage
+  drops itself (a broken one still gives 2 iron bars), which retires the "creative-only" note. Use an empty cage item
+  on a calm Brewer (not feral, not an Ingestor, not leashed or riding) to catch it: the Brewer is saved into the item
+  whole (brew, clumps, growth) and the item is named "Brewer's Cage with a Brewer"; placing it sets the cage down with
+  the Brewer inside, where it is used, fed and brewed through the bars as before. Breaking a whole cage still frees
+  its Brewer (and gives back the empty cage). No GUI. Jade now has a cage line (holds a Brewer / empty / broken open),
+  which settles the deferred "Jade can't see a caged Brewer" note.
+- Tour: the resting Vaulter on the `vaulter` deck and one large Drifter at `drifter` now wear saddles (checked: the seat
+  and girth sit on the plate and the second segment).
+- Also: a duplicated `info.endoverhaul.driftberries` lang key is now one entry (the fuller text, with the dye recipe).
 ### T14: domain weather
 - Per living domain, server-driven (weather/DomainWeather, SavedData `endoverhaul_weather` on the Overworld beside the domain registry). Once a second the server sees which domains have a player in them; a weather under way ends when its time is up (a Mote Swarm also at dawn), then a cooldown of clear sky (`weather.*CooldownSeconds`), then a roll every `weather.checkTicks` (1200). Domains nobody stands in keep their state frozen; a weather past its end reads as clear. Pure scheduler in weather/WeatherMath (unit tested): weights per kind blend from young to old over `weather.matureDays` (10; age since the world began or the resummon, as for Wyrm eggs); clear has a weight too (6 young, 4 old), so most checks stay clear. Young domains: storms rare (0.6 vs 1.5) and Mote Swarms rarer (0.3 vs 2.0, night only). Lengths: storm 150-300 s, Ember Fall 300-600 s, Hush 180-420 s, Mote Swarm 240-480 s.
 - Enhanced Grove hook: EyrieLayout.weatherWeight(kind, enhanced, factor) now returns `weather.enhancedEmberWeight` (1.5) for Ember Fall when the roll is made with a (non-spectator) player on the Eyrie's own island; 1 otherwise.
