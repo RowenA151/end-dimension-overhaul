@@ -43,7 +43,7 @@ public class StabilisedChorusPlantBlock extends ChorusPlantBlock {
 
     /** This stem's state at {@code pos}, joined to the stems and flowers around it and to End Stone below. */
     public static BlockState connections(BlockGetter level, BlockPos pos, BlockState state) {
-        return state.setValue(DOWN, joins(level.getBlockState(pos.below()), state) || level.getBlockState(pos.below()).is(Blocks.END_STONE))
+        return state.setValue(DOWN, joins(level.getBlockState(pos.below()), state) || level.getBlockState(pos.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND))
                 .setValue(UP, joins(level.getBlockState(pos.above()), state))
                 .setValue(NORTH, joins(level.getBlockState(pos.north()), state))
                 .setValue(EAST, joins(level.getBlockState(pos.east()), state))
@@ -59,7 +59,7 @@ public class StabilisedChorusPlantBlock extends ChorusPlantBlock {
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
         BlockState s = super.updateShape(state, dir, other, level, pos, otherPos);
-        return s.is(this) ? s.setValue(PROPERTY_BY_DIRECTION.get(dir), joins(other, s) || (dir == Direction.DOWN && other.is(Blocks.END_STONE))) : s;
+        return s.is(this) ? s.setValue(PROPERTY_BY_DIRECTION.get(dir), joins(other, s) || (dir == Direction.DOWN && other.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND))) : s;
     }
 
     @Override

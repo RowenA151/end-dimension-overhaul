@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/scorched_end_stone_bricks",
+    "top": "endoverhaul:block/scorched_end_stone_bricks",
+    "side": "endoverhaul:block/scorched_end_stone_bricks"
+  }
+}

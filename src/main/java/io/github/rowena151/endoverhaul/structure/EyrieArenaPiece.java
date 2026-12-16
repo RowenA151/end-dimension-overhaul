@@ -82,6 +82,7 @@ public class EyrieArenaPiece extends BuildPiece {
                 fill(x, 1, z, x, 8, z, AIR);
             }
         fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
+        scorchRings();
         vault();
 
         List<DragonArena.Pillar> pillars = pillars();
@@ -105,6 +106,30 @@ public class EyrieArenaPiece extends BuildPiece {
                 }
             }
         }
+    }
+
+    /**
+     * Rings of Scorched End Stone round the perch, where the dragon's fire has fallen for ages: the open End Stone
+     * ground within {@code ground.scorchedRadius} of the perch, in rings ({@link io.github.rowena151.endoverhaul.ground.GroundMath#scorched}).
+     * Only End Stone under open air turns, so the dais and anything built stay as they are.
+     */
+    /** How far above the dais and how far down the scorched-ring scan looks for ground. */
+    private static final int SCORCH_SCAN_UP = 4, SCORCH_SCAN_DOWN = 64;
+
+    private void scorchRings() {
+        int radius = Math.min(EndOverhaulConfig.scorchedRadius(), EndOverhaulConfig.pillarRing() + 6);
+        BlockState scorched = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get().defaultBlockState();
+        for (int x = -radius; x <= radius; x++)
+            for (int z = -radius; z <= radius; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d <= 6 || !io.github.rowena151.endoverhaul.ground.GroundMath.scorched(d, radius, EndOverhaulConfig.scorchedRingPeriod(),
+                        EndOverhaulConfig.scorchedRingShare(), io.github.rowena151.endoverhaul.ground.GroundMath.unit(seed, x, 3, z))) continue;
+                if (!inClip(x, 0, z)) continue;
+                // Scan down for the ground: the _WG heightmaps do not see the hill this piece has just raised.
+                BlockPos.MutableBlockPos p = at(x, SCORCH_SCAN_UP, z).mutable();
+                for (int k = 0; k < SCORCH_SCAN_DOWN && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
+                if (level().getBlockState(p).is(Blocks.END_STONE) && level().getBlockState(p.above()).isAir()) level().setBlock(p, scorched, 2);
+            }
     }
 
     /** The hill's flat top (the dais and a ledge round it), and how far out its foot reaches. */

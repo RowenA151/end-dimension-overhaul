@@ -12,16 +12,20 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Low growth of a living domain's floor (Rowen: the domain "needs more blocks and life"): Breath Moss, a faintly
- * glowing carpet, and the Grove Sprout, a small chorus shoot. Both sit on any sturdy top face and pop off when it goes;
- * world gen sets them thickest toward the Eyrie and never outside a domain.
+ * Low growth of a living domain's floor (Rowen: the domain "needs more blocks and life"): the Breath Moss Carpet, a
+ * faintly glowing carpet that sits on any sturdy top face, and the Grove Sprout, a small chorus shoot that roots only
+ * in Breath Moss (tag {@code endoverhaul:breathbloom_soil}). Both pop off when what holds them goes; world gen sets
+ * sprouts thickest toward the Eyrie and never outside a domain.
  */
 public class GroveFloorBlock extends TooltipBlock {
     private final VoxelShape shape;
+    /** What it roots in, or null for any sturdy top face. */
+    private final @org.jetbrains.annotations.Nullable net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> soil;
 
-    public GroveFloorBlock(Properties properties, VoxelShape shape) {
+    public GroveFloorBlock(Properties properties, VoxelShape shape, @org.jetbrains.annotations.Nullable net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> soil) {
         super(properties);
         this.shape = shape;
+        this.soil = soil;
     }
 
     @Override
@@ -31,7 +35,8 @@ public class GroveFloorBlock extends TooltipBlock {
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+        BlockState below = level.getBlockState(pos.below());
+        return soil != null ? below.is(soil) : below.isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
     @Override

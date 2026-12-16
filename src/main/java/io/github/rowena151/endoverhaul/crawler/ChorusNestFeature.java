@@ -57,7 +57,7 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
                 p.set(x, y, z);
                 if (!(level.getBlockState(p).getBlock() instanceof ChorusPlantBlock)) continue;
                 BlockState under = level.getBlockState(p.below());
-                if (!under.is(Blocks.END_STONE) && !under.is(CHORUS_LOGS)) continue;
+                if (!under.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) && !under.is(CHORUS_LOGS)) continue;
                 BlockPos root = p.immutable();
                 // An offshoot of the stem, a few blocks above the root: the nest hangs on its side, joined by its own stalk.
                 int lo = EndOverhaulConfig.crawlerNestHangMin(), hi = EndOverhaulConfig.crawlerNestHangMax();

@@ -277,6 +277,8 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 // The smoke-test server starts from a fresh world with a fixed seed and an accepted EULA.
 def smokeDir = file('run-smoke')
 def smokeSeed = providers.gradleProperty('smokeSeed').getOrElse('20261214')
+// -PsmokePort=N lets several smoke servers run side by side.
+def smokePort = providers.gradleProperty('smokePort').getOrElse('25565')
 tasks.matching { it.name == 'runSmokeTest' }.configureEach {
     doFirst {
         new File(smokeDir, 'world').deleteDir()
@@ -284,7 +286,7 @@ tasks.matching { it.name == 'runSmokeTest' }.configureEach {
         new File(smokeDir, 'config').listFiles({ f -> f.name.startsWith('endoverhaul-') } as FileFilter)?.each { it.delete() }
         smokeDir.mkdirs()
         new File(smokeDir, 'eula.txt').text = 'eula=true\n'
-        new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\n"
+        new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\nserver-port=${smokePort}\n"
     }
 }
 

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.domain;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
 import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -120,7 +120,7 @@ public final class PostReplant {
                 BlockPos q = ground.offset(dx, 0, dz);
                 if (!end.hasChunk(q.getX() >> 4, q.getZ() >> 4)) return false; // never load a neighbour to look
                 var s = end.getBlockState(q);
-                if (dx == 0 && dz == 0 ? !s.is(Blocks.END_STONE) : !(s.is(Blocks.END_STONE) || s.isAir())) return false;
+                if (dx == 0 && dz == 0 ? !ModGround.postGround(s) : !(ModGround.postGround(s) || s.isAir())) return false;
             }
         return true;
     }

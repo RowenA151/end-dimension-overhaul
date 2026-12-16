@@ -8,7 +8,6 @@ import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -51,7 +50,7 @@ public class StabilisedChorusFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos ground = new BlockPos(x, y - 1, z);
-            if (!level.getBlockState(ground).is(Blocks.END_STONE)) continue;
+            if (!level.getBlockState(ground).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
             if (StabilisedChorusFlowerBlock.generate(level, ground)) return true;
         }
         return false;

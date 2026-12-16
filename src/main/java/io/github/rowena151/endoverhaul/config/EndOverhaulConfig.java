@@ -89,6 +89,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
+    private static final ModConfigSpec.DoubleValue SKY_VISIT_RADIUS;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue SKY_FIGURE_MIN, SKY_FIGURE_MAX;
@@ -154,6 +155,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
+    private static final ModConfigSpec.BooleanValue VOID_SLATE;
+    private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_NOISE_SCALE, LOAM_DEPTH, SCORCH_RADIUS, SCORCH_PERIOD,
+            MOSS_MEAL_RADIUS, MOSS_MEAL_TRIES, MOSS_CORAL_RANGE;
+    private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_NOISE, SCORCH_SHARE, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
+            MOSS_CARPET, MOSS_SPROUT;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
@@ -573,6 +579,7 @@ public final class EndOverhaulConfig {
         SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
         SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, the lights it adds past the horizon merge among themselves within this share of the usual angle (the lights seen by eye stay as they are).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
+        SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
         SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
@@ -1068,6 +1075,26 @@ public final class EndOverhaulConfig {
         GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 7.0, 0.0, 64.0);
         BREATH_MOSS_LIGHT = b.comment("Light level of Breath Moss.").defineInRange("breathMossLight", 3, 0, 15);
         b.pop();
+        b.comment("Ground blocks (ecosystem, Chorus Grove): Void Slate under the islands, the Grove's soils, Scorched End Stone and Breath Moss.").push("ground");
+        VOID_SLATE = b.comment("Whether island cores and undersides are Void Slate (world gen).").define("voidSlate", true);
+        SLATE_DEPTH = b.comment("Blocks of rock between open air above and the first Void Slate (world gen): the surface stays End Stone.").defineInRange("slateDepth", 10, 1, 128);
+        SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
+        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which End Stone turns, through Crusted End Stone and Pebbled Loam, to Chorus Loam (world gen).").defineInRange("groveSoilRamp", 400.0, 1.0, 100000.0);
+        SOIL_NOISE = b.comment("How patchy the Grove's soil bands are: noise added to the ramp's 0..1 (world gen).").defineInRange("groveSoilNoise", 0.35, 0.0, 2.0);
+        SOIL_NOISE_SCALE = b.comment("Size in blocks of the Grove's soil patches.").defineInRange("groveSoilNoiseScale", 24, 2, 512);
+        LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
+        SCORCH_RADIUS = b.comment("Blocks from the dragon's perch within which the ground lies in rings of Scorched End Stone (world gen).").defineInRange("scorchedRadius", 30, 0, 128);
+        SCORCH_PERIOD = b.comment("Blocks from one scorched ring to the next.").defineInRange("scorchedRingPeriod", 7, 2, 64);
+        SCORCH_SHARE = b.comment("Share of each ring period that is scorched (0..1; edges are dithered).").defineInRange("scorchedRingShare", 0.5, 0.0, 1.0);
+        FIREBALL_SCORCH = b.comment("Radius in blocks within which a dragon fireball that lands turns End Stone to Scorched End Stone (0 turns it off).").defineInRange("fireballScorchRadius", 2.5, 0.0, 8.0);
+        MOSS_MEAL_RADIUS = b.comment("Blocks sideways bone meal on Breath Moss can spread it.").defineInRange("mossBonemealRadius", 3, 1, 8);
+        MOSS_MEAL_TRIES = b.comment("Blocks bone meal on Breath Moss tries to turn to moss (doubled by Domain Coral nearby).").defineInRange("mossBonemealTries", 10, 1, 64);
+        MOSS_SPREAD = b.comment("Chance a random tick spreads Breath Moss onto a neighbouring soil block.").defineInRange("mossSpreadChance", 0.02, 0.0, 1.0);
+        MOSS_CORAL_RANGE = b.comment("Blocks within which living Domain Coral speeds Breath Moss.").defineInRange("mossCoralRange", 4, 0, 16);
+        MOSS_CORAL_BOOST = b.comment("How many times faster Breath Moss spreads with Domain Coral in range.").defineInRange("mossCoralBoost", 4.0, 1.0, 64.0);
+        MOSS_CARPET = b.comment("Chance each block bone meal turns to moss also gets a Breath Moss Carpet on top.").defineInRange("mossCarpetChance", 0.1, 0.0, 1.0);
+        MOSS_SPROUT = b.comment("Chance each block bone meal turns to moss also gets a Grove Sprout on top.").defineInRange("mossSproutChance", 0.04, 0.0, 1.0);
+        b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
@@ -1479,6 +1506,7 @@ public final class EndOverhaulConfig {
     public static double skyMergeDegrees() { return safeD(SKY_MERGE, 2.0); }
     public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
+    public static double skyVisitRadius() { return safeD(SKY_VISIT_RADIUS, 32.0); }
     public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 2.0); }
     public static double skyAmethystMerge() { return safeD(SKY_AMETHYST_MERGE, 0.5); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
@@ -1940,6 +1968,24 @@ public final class EndOverhaulConfig {
     public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 14); }
     public static double groveSprouts() { return safeD(GROVE_SPROUTS, 7.0); }
     public static int breathMossLight() { return safe(BREATH_MOSS_LIGHT, 3); }
+    public static boolean voidSlate() { return safeB(VOID_SLATE, true); }
+    public static int slateDepth() { return safe(SLATE_DEPTH, 10); }
+    public static int slateJitter() { return safe(SLATE_JITTER, 3); }
+    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 400.0); }
+    public static double groveSoilNoise() { return safeD(SOIL_NOISE, 0.35); }
+    public static int groveSoilNoiseScale() { return safe(SOIL_NOISE_SCALE, 24); }
+    public static int loamDepth() { return safe(LOAM_DEPTH, 2); }
+    public static int scorchedRadius() { return safe(SCORCH_RADIUS, 30); }
+    public static int scorchedRingPeriod() { return safe(SCORCH_PERIOD, 7); }
+    public static double scorchedRingShare() { return safeD(SCORCH_SHARE, 0.5); }
+    public static double fireballScorchRadius() { return safeD(FIREBALL_SCORCH, 2.5); }
+    public static int mossBonemealRadius() { return safe(MOSS_MEAL_RADIUS, 3); }
+    public static int mossBonemealTries() { return safe(MOSS_MEAL_TRIES, 10); }
+    public static double mossSpreadChance() { return safeD(MOSS_SPREAD, 0.02); }
+    public static int mossCoralRange() { return safe(MOSS_CORAL_RANGE, 4); }
+    public static double mossCoralBoost() { return safeD(MOSS_CORAL_BOOST, 4.0); }
+    public static double mossCarpetChance() { return safeD(MOSS_CARPET, 0.1); }
+    public static double mossSproutChance() { return safeD(MOSS_SPROUT, 0.04); }
     public static int bloomTideBonus() { return safe(BLOOM_TIDE_BONUS, 2); }
     public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
     public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 40); }

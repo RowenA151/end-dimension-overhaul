@@ -38,8 +38,8 @@ public final class SkyRenderer {
     private static SkySync.Graph cachedGraph;
     private static double cachedX = Double.NaN, cachedZ = Double.NaN;
     private static List<SkyMath.Light> cached = List.of();
-    /** Each cached light's figure, made the first time it is drawn after the lights were rebuilt (or the figure config changed). */
-    private static SkyMath.Star[][] figures = new SkyMath.Star[0][];
+    /** Each cached light's figure shape, made the first time it is drawn after the lights were rebuilt (or the figure config changed). */
+    private static SkyMath.Shape[] figures = new SkyMath.Shape[0];
     private static SkyMath.Figure figuresFor;
     private static int spyTicks;
     private static SkyMath.Light spied;
@@ -51,8 +51,9 @@ public final class SkyRenderer {
             SkySync.clientGraph = SkySync.Graph.EMPTY;
             cachedGraph = null;
             cached = List.of();
-            figures = new SkyMath.Star[0][];
+            figures = new SkyMath.Shape[0];
             spied = null;
+            SkySync.clientKnown = io.github.rowena151.endoverhaul.sky.SkyLore.Known.EMPTY;
         });
     }
 
@@ -74,7 +75,7 @@ public final class SkyRenderer {
                 ? SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), merge,
                         g.horizon() * EndOverhaulConfig.skyAmethystRange(), merge * EndOverhaulConfig.skyAmethystMerge())
                 : SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), merge);
-        figures = new SkyMath.Star[cached.size()][];
+        figures = new SkyMath.Shape[cached.size()];
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;
@@ -82,15 +83,29 @@ public final class SkyRenderer {
         return cached;
     }
 
-    /** The figure of light {@code i} of the current list, cached until the lights are rebuilt or the figure config changes. */
+    /**
+     * The figure of light {@code i} of the current list where it is this frame: its shape is cached until the lights are
+     * rebuilt or the figure config changes, and put on the sky at the light's direction each frame.
+     */
     private static SkyMath.Star[] figure(int i, SkyMath.Light l, SkyMath.Figure fig) {
         if (!fig.equals(figuresFor) || figures.length != cached.size()) {
-            figures = new SkyMath.Star[cached.size()][];
+            figures = new SkyMath.Shape[cached.size()];
             figuresFor = fig;
         }
-        SkyMath.Star[] stars = figures[i];
-        if (stars == null) stars = figures[i] = SkyMath.figure(l, SkyMath.figureDegrees(l.kind(), l.reach(), fig), fig);
-        return stars;
+        SkyMath.Shape shape = figures[i];
+        if (shape == null) shape = figures[i] = SkyMath.shape(l.seed(), fig);
+        return SkyMath.figure(l.dir(), shape, SkyMath.figureDegrees(l.kind(), l.reach(), fig));
+    }
+
+    /**
+     * The lights where they are seen from the camera this frame. The merged list is only rebuilt now and then (as the
+     * viewer moves); each light's direction follows the camera every frame, so the sky glides instead of stepping.
+     */
+    private static List<SkyMath.Light> seen(List<SkyMath.Light> lights, double camX, double camZ) {
+        double s = SkySync.clientGraph.viewerScale(), ex = camX * s, ez = camZ * s;
+        List<SkyMath.Light> out = new java.util.ArrayList<>(lights.size());
+        for (SkyMath.Light l : lights) out.add(l.seenFrom(ex, ez));
+        return out;
     }
 
     /** How the sky is being looked at: plainly, or through an Amethyst Spyglass set to a kind (null: all). */
@@ -148,6 +163,7 @@ public final class SkyRenderer {
         var cam = e.getCamera().getPosition();
         List<SkyMath.Light> lights = lights(cam.x, cam.z);
         if (lights.isEmpty()) return;
+        lights = seen(lights, cam.x, cam.z);
         boolean scoped = mc.player != null && mc.player.isScoping();
         float zoom = zoom(e.getProjectionMatrix());
         // Through a spyglass (and further still with a zoom mod) a star would swell to a blot filling the glass: keep it
@@ -227,8 +243,21 @@ public final class SkyRenderer {
         buffers.endBatch();
     }
 
-    /** What a light is called: its kind, its state, how many it stands for. */
+    /**
+     * What a light is called. Not yet scanned: "Unknown light". Scanned: its name (a player's, else its seeded one).
+     * Visited too: its name and what it is (its kind, its state, how many it stands for).
+     */
     private static Component name(SkyMath.Light l) {
+        var known = SkySync.clientKnown;
+        boolean visited = known.visited().contains(l.id());
+        if (!visited && !known.scanned().contains(l.id())) return Component.translatable("sky.endoverhaul.unknown");
+        String own = known.names().get(l.id());
+        Component called = Component.literal(own != null ? own : io.github.rowena151.endoverhaul.sky.SkyNames.generate(SkySync.clientGraph.nameSeed(), l.id()));
+        return visited ? Component.translatable("sky.endoverhaul.named", called, describe(l)) : called;
+    }
+
+    /** What a light is: its kind, its state, how many it stands for. */
+    private static Component describe(SkyMath.Light l) {
         Component name = Component.translatable(SkyMath.nameKey(l.kind()));
         if (l.tint() != SkyGraph.Tint.NONE) name = Component.translatable("sky.endoverhaul.tinted", name,
                 Component.translatable("sky.endoverhaul.tint." + l.tint().name().toLowerCase(java.util.Locale.ROOT)));
@@ -253,7 +282,7 @@ public final class SkyRenderer {
         SkyMath.Dir view = new SkyMath.Dir(look.x, look.y, look.z);
         double threshold = Math.toRadians(EndOverhaulConfig.skySpyglassDegrees());
         var cam = camera.getPosition();
-        List<SkyMath.Light> lights = lights(cam.x, cam.z);
+        List<SkyMath.Light> lights = seen(lights(cam.x, cam.z), cam.x, cam.z);
         // Keep the light already held while the view stays on it, even if the lights were just recomputed.
         if (spied != null) {
             SkyMath.Light again = null;
@@ -277,6 +306,12 @@ public final class SkyRenderer {
         }
         int hold = lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks();
         if (++spyTicks == hold) {
+            // Read: its name is known from now on (and with a named Name Tag in the other hand, the server renames it).
+            long id = spied.id();
+            if (!SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
+            var conn = mc.getConnection();
+            if (conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE))
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id));
             mc.gui.setOverlayMessage(name(spied), false);
         }
     }

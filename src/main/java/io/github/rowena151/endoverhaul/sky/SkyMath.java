@@ -40,7 +40,19 @@ public final class SkyMath {
      * the strongest tint among them, whether any flickers, how many, a seed from the lead (stable, for its figure and
      * its flicker) and how far the lead is, as a share of its kind's halfway distance (1 = 45 degrees up).
      */
-    public record Light(Dir dir, SkyGraph.Kind kind, SkyGraph.Tint tint, boolean flicker, int count, long seed, double reach) {}
+    public record Light(Dir dir, SkyGraph.Kind kind, SkyGraph.Tint tint, boolean flicker, int count, long seed, double reach,
+            long id, double x, double z, double halfway) {
+        /**
+         * This light as seen from End (x, z): its lead's direction and reach worked out again (the merge is kept).
+         * The sky draws every frame from the camera where it is that frame, so lights glide as you walk instead of
+         * stepping each time the merged list is rebuilt.
+         */
+        public Light seenFrom(double viewerX, double viewerZ) {
+            Dir d = direction(viewerX, viewerZ, x, z, halfway);
+            double r = Math.hypot(x - viewerX, z - viewerZ) / Math.max(1.0E-9, halfway);
+            return new Light(d, kind, tint, flicker, count, seed, r, id, x, z, halfway);
+        }
+    }
 
     /**
      * The graph seen from End (x, z), lights within {@code mergeRadians} merged. Directions are bucketed in cube cells
@@ -104,7 +116,8 @@ public final class SkyMath {
                     }
                 }
             }
-            out.add(new Light(dirs[i], lead.kind(), tint, flicker, count, seed(lead), reach[i]));
+            double h = lead.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            out.add(new Light(dirs[i], lead.kind(), tint, flicker, count, seed(lead), reach[i], lead.id(), lead.x(), lead.z(), h));
         }
         return out;
     }
@@ -147,7 +160,8 @@ public final class SkyMath {
             }
             Light l = out.get(into);
             SkyGraph.Tint tint = x.tint().ordinal() > l.tint().ordinal() ? x.tint() : l.tint();
-            out.set(into, new Light(l.dir(), l.kind(), tint, l.flicker() || x.flicker(), l.count() + x.count(), l.seed(), l.reach()));
+            out.set(into, new Light(l.dir(), l.kind(), tint, l.flicker() || x.flicker(), l.count() + x.count(), l.seed(), l.reach(), l.id(), l.x(), l.z(),
+                    l.halfway()));
         }
         return out;
     }
@@ -210,11 +224,22 @@ public final class SkyMath {
      * {@code degrees}, joined by the shortest tree over them. Upright on the sky, turned by the seed.
      */
     public static Star[] figure(Light l, double degrees, Figure f) {
+        return figure(l.dir(), shape(l.seed(), f), degrees);
+    }
+
+    /** A light's figure before it is put on the sky: its stars in the unit disc and its turn (cache it; it only depends on the seed). */
+    public record Shape(ConstellationShape.Point[] points, double turn) {}
+
+    public static Shape shape(long seed, Figure f) {
         int lo = Math.max(1, Math.min(f.minStars(), f.maxStars())), hi = Math.max(lo, f.maxStars());
-        int n = lo + (int) (ConstellationShape.unit(l.seed(), 7) * (hi - lo + 1));
-        ConstellationShape.Point[] pts = ConstellationShape.figure(l.seed(), Math.min(n, hi));
-        double turn = ConstellationShape.unit(l.seed(), 8) * Math.PI * 2, c = Math.cos(turn), s = Math.sin(turn);
-        Dir d = l.dir();
+        int n = lo + (int) (ConstellationShape.unit(seed, 7) * (hi - lo + 1));
+        return new Shape(ConstellationShape.figure(seed, Math.min(n, hi)), ConstellationShape.unit(seed, 8) * Math.PI * 2);
+    }
+
+    /** {@code shape} put on the sky at {@code d}, {@code degrees} in radius. */
+    public static Star[] figure(Dir d, Shape shape, double degrees) {
+        ConstellationShape.Point[] pts = shape.points();
+        double turn = shape.turn(), c = Math.cos(turn), s = Math.sin(turn);
         // A frame on the sky at the light: a along the horizon, b up the sky (straight overhead: any fixed pair).
         double ax, ay, az;
         double h = Math.hypot(d.x(), d.z());
