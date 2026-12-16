@@ -187,6 +187,9 @@ dependencies {
         localRuntime "maven.modrinth:quark:4.1-490"
         localRuntime "maven.modrinth:zeta:1.1-41"
     }
+    // -PwithDnt: Dungeons and Taverns (a datapack in a mod jar, mod id mr_dungeons_andtaverns) in the dev runs, to check
+    // its End structures stay out of our End. Pinned by Modrinth version id (v4.4.4+mod for NeoForge 1.21.1).
+    if (project.hasProperty('withDnt')) localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

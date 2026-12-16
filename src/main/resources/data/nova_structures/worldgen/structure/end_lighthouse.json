@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mr_dungeons_andtaverns"
+    }
+  ],
+  "type": "minecraft:jigsaw",
+  "start_pool": "nova_structures:end_lighthouse/start",
+  "biomes": [],
+  "start_height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": {
+      "absolute": 64
+    },
+    "max_inclusive": {
+      "absolute": 78
+    }
+  },
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "use_expansion_hack": true,
+  "max_distance_from_center": 80,
+  "size": 4,
+  "terrain_adaptation": "none"
+}

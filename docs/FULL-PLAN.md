@@ -532,6 +532,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Death and inventory mods | No priority rules needed; recall handles loss |
 | Creature, biome, tech mods | Check overlap with the First, Drifters and Endermen variants; biome mods join the domain registry by tag; tech mods may answer the End's economic identity |
 | Any mod adding elytra | Loot-table check in the compatibility pass |
+| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Ruins |
 
 ### Server presets
 
