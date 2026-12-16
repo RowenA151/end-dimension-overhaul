@@ -99,7 +99,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     /** Its idle variations, played among "idle" on a timer (T13a). */
     protected String[] idleVariants() {
-        return new String[] {"idle_look", "idle_stir", "idle_bubble"};
+        return new String[] {"idle_look", "idle_stir", "idle_bubble", "idle_shake", "idle_settle"};
     }
 
     /** Every base pose {@link #basePose} names but "idle". */
@@ -113,16 +113,28 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         io.github.rowena151.endoverhaul.anim.Anims.Idles idles = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", idleVariants());
         java.util.Map<String, software.bernie.geckolib.animation.RawAnimation> poses = new java.util.HashMap<>();
         for (String p : basePoses()) poses.put(p, io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, p));
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> {
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 5, state -> {
             String p = basePose(state.isMoving());
+            double nominal = gaitSpeed(p);
+            state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 2.0F) : 1F);
             return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 
+    /**
+     * Blocks a second a locomotion pose's pegs are planted at (scripts/models/end_brewer_anims.py: step / (duty * cycle)),
+     * so it plays at the speed the Brewer really covers ground; 0 plays a pose at its own speed.
+     */
+    protected double gaitSpeed(String pose) {
+        return "walk".equals(pose) ? 0.60 : "flee".equals(pose) ? 2.08 : 0;
+    }
+
     /** Dead, running (feral, from a player), walking, brewing, holding clumps, or standing. */
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return tour;
         if (moving) {
             double dx = getX() - xo, dz = getZ() - zo;
             return feral() && dx * dx + dz * dz > 0.0064 ? "flee" : "walk";

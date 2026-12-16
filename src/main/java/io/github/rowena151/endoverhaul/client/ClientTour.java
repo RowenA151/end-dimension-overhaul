@@ -782,6 +782,55 @@ public final class ClientTour {
                         if (kp.getNavigation().isDone()) kp.getNavigation().moveTo(kx - 12.5, ky + 1, kz - 1.5, 0.8);
                 })));
         }
+        if (only != null && only.startsWith("anim-brewer")) {
+            // Animation pass: two End Brewers held in each idle, one-shots triggered on them, the states and gaits bposed
+            // (named anim:<clip>), then one walking past; shot close, as it is small.
+            int bx = ox - 150, by = oy + 70, bz = oz + 60;
+            String bview = ow1 + "tp @s " + (bx + 0.5) + " " + (by + 1.9) + " " + (bz - 3.2) + " 0 18";
+            String bstill = "{NoAI:1b,PersistenceRequired:1b,Rotation:[%sf,0f]%s}";
+            STOPS.add(new Stop("anim-brewer-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", bview), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-brewer-idle-0", List.of("time set noon", "kill @e[type=endoverhaul:end_brewer]",
+                    ow1 + "fill " + (bx - 8) + " " + by + " " + (bz - 6) + " " + (bx + 8) + " " + by + " " + (bz + 4) + " minecraft:smooth_stone",
+                    ow1 + "summon endoverhaul:end_brewer " + (bx - 0.4) + " " + (by + 1) + " " + (bz + 0.5) + " " + String.format(bstill, "160", ""),
+                    ow1 + "summon endoverhaul:end_brewer " + (bx + 1.6) + " " + (by + 1) + " " + (bz + 0.5) + " " + String.format(bstill, "215", ""),
+                    bview), 80, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 5; n++) {
+                int k = n;
+                for (int f = 0; f < 3; f++)
+                    STOPS.add(new Stop("anim-brewer-idle-" + n + "-" + f, List.of(), f == 0 ? 45 : 30,
+                            () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            for (String a : List.of("feed", "take_clump", "hurt"))
+                for (int f = 0; f < 3; f++) {
+                    int ff = f;
+                    STOPS.add(new Stop("anim-brewer-" + a + "-" + f, List.of(), f == 0 ? 25 : 5, () -> {
+                        if (ff == 0) server.execute(() -> {
+                            for (var b : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class,
+                                    new net.minecraft.world.phys.AABB(bx - 8, by, bz - 6, bx + 8, by + 4, bz + 4)))
+                                b.triggerAnim("action", a);
+                        });
+                    }));
+                }
+            STOPS.add(new Stop("anim-brewer-clear", List.of("kill @e[type=endoverhaul:end_brewer]"), 60));
+            List<String> bposed = List.of("walk", "flee", "brewing", "ready", "demonstrate");
+            List<String> bcmds = new java.util.ArrayList<>(List.of("kill @e[type=item]", ow1 + "tp @s " + (bx + 0.5) + " " + (by + 2.0) + " " + (bz - 4.6) + " 0 16"));
+            for (int i = 0; i < bposed.size(); i++)
+                bcmds.add(ow1 + "summon endoverhaul:end_brewer " + (bx - 3.5 + 1.75 * i) + " " + (by + 1) + " " + (bz + 0.5) + " "
+                        + String.format(bstill, i < 2 ? "90" : "180", ",CustomName:'\"anim:" + bposed.get(i) + "\"'"));
+            STOPS.add(new Stop("anim-brewer-poses", bcmds, 60, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+            for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-brewer-poses-" + n, List.of(), 3));
+            STOPS.add(new Stop("anim-brewer-clear-2", List.of("kill @e[type=endoverhaul:end_brewer]"), 60));
+            STOPS.add(new Stop("anim-brewer-walk-go", List.of("kill @e[type=item]",
+                    ow1 + "summon endoverhaul:end_brewer " + (bx + 2.5) + " " + (by + 1) + " " + (bz - 0.5) + " {PersistenceRequired:1b,Rotation:[90f,0f],Tags:[\"tourwalker\"]}",
+                    ow1 + "tp @s " + (bx + 0.5) + " " + (by + 2.0) + " " + (bz - 4.6) + " 0 16"), 20));
+            for (int n = 0; n < 24; n++)
+                STOPS.add(new Stop("anim-brewer-walk-" + n, List.of(), 2, () -> server.execute(() -> {
+                    for (var b : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class,
+                            new net.minecraft.world.phys.AABB(bx - 8, by, bz - 6, bx + 8, by + 4, bz + 4), x -> x.getTags().contains("tourwalker")))
+                        if (b.getNavigation().isDone()) b.getNavigation().moveTo(bx - 6.5, by + 1, bz - 0.5, 1.0);
+                })));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);

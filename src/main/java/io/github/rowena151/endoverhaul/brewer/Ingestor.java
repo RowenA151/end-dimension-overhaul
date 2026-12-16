@@ -91,6 +91,12 @@ public class Ingestor extends EndBrewer {
         return seed().isEmpty() && stock() == 0;
     }
 
+    /** Its own clips play at their own speed (the Brewer's gait speeds are for the Brewer's pegs). */
+    @Override
+    protected double gaitSpeed(String pose) {
+        return 0;
+    }
+
     @Override
     protected String[] idleVariants() {
         return new String[] {"idle_look", "idle_swirl", "idle_gulp"};
