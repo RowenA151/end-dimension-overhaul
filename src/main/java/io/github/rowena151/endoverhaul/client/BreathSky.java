@@ -115,7 +115,10 @@ public final class BreathSky {
         var up = e.getCamera().getUpVector();
         // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        // Colour blends normally; the target's alpha is left alone (Fabulous composites by it).
+        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -144,6 +147,7 @@ public final class BreathSky {
         if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
@@ -199,6 +203,8 @@ public final class BreathSky {
             for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength)) {
                 j++;
                 if (fast && !puff.core()) continue;
+                // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
+                if (!puff.core() && Math.hypot(wx, wz) > limit * 0.4) continue;
                 double px = wx + puff.x(), pz = wz + puff.z(), py = base + puff.y() - cam.y;
                 double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
                 float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
@@ -229,10 +235,15 @@ public final class BreathSky {
             }
         }
         Arrays.sort(order, 0, n);
-        // Past the cap only the nearest are kept: the farthest are the faintest.
+        // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
+        // falloff, never a hard ring in the sky.
         int max = Math.min(n, EndOverhaulConfig.deckMaxPuffs()), skip = n - max;
         if (puffs.length < max * 12) puffs = new float[Math.max(max * 12, puffs.length * 2)];
-        for (int k = 0; k < max; k++) System.arraycopy(scratch, (int) (order[skip + k] & 0xffffffffL) * 12, puffs, k * 12, 12);
+        int ramp = skip > 0 ? Math.max(1, max / 5) : 0;
+        for (int k = 0; k < max; k++) {
+            System.arraycopy(scratch, (int) (order[skip + k] & 0xffffffffL) * 12, puffs, k * 12, 12);
+            if (k < ramp) puffs[k * 12 + 7] *= (k + 1) / (float) (ramp + 1);
+        }
         puffCount = max;
         builtX = cam.x;
         builtY = cam.y;

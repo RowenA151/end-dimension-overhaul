@@ -23,6 +23,10 @@ public final class GroveFog {
     /** The haze's current far plane, eased so passing over a chorus plant or an island edge does not pop it. */
     private static float eased = Float.NaN;
     private static long lastNanos;
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDimension;
+    private static net.minecraft.world.phys.Vec3 lastEye;
+    /** A camera move longer than this in one frame is a jump, not flight, blocks. */
+    private static final double JUMP = 48.0;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ViewportEvent.RenderFog e) -> {
@@ -33,6 +37,11 @@ public final class GroveFog {
                 return;
             }
             float vanilla = e.getFarPlaneDistance();
+            // A new dimension or a long jump (teleport, respawn) starts fresh: only moving through the world eases.
+            var eyeAt = e.getCamera().getPosition();
+            if (level.dimension() != lastDimension || lastEye == null || lastEye.distanceToSqr(eyeAt) > JUMP * JUMP) eased = Float.NaN;
+            lastDimension = level.dimension();
+            lastEye = eyeAt;
             // How deep among the grove's chorus the camera is (0..1), averaged over the ground under it and a ring of
             // points round it: flying off an island's edge the haze thins over a few blocks, not at the edge's block.
             var eye = e.getCamera().getPosition();

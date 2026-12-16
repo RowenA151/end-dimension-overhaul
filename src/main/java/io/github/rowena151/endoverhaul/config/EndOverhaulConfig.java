@@ -489,7 +489,7 @@ public final class EndOverhaulConfig {
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
         DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
         DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.97, 0.05, 1.0);
-        DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 6000, 100, 100000);
+        DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 12000, 100, 100000);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
@@ -1224,7 +1224,7 @@ public final class EndOverhaulConfig {
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
-    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 6000); }
+    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 12000); }
     public static double stormFogEaseSeconds() { return safeD(STORM_FOG_EASE, 1.5); }
     public static double groveHazeEaseSeconds() { return safeD(GROVE_EASE, 2.5); }
     public static double groveHazeSpread() { return safeD(GROVE_SPREAD, 8.0); }

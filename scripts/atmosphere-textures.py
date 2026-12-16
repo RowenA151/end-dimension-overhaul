@@ -50,3 +50,7 @@ for y in range(T):
         a = max(0.0, min(1.0, core + 0.35 * glint))
         p[x, y] = (255, 255, 255, int(255 * a))
 star.save(out + "/void_star.png")
+# Smooth sampling: both are stretched over many blocks, so nearest-texel sampling would show steps.
+for name in ("storm_puff", "void_star"):
+    with open(out + "/" + name + ".png.mcmeta", "w") as f:
+        f.write('{\n  "texture": {\n    "blur": true,\n    "clamp": true\n  }\n}\n')

@@ -55,7 +55,6 @@ public final class StormFog {
     /** The storm fog to draw now: {@link #raw} eased every frame; null once it has fully cleared. */
     private static Thick thickest(net.minecraft.world.phys.Vec3 eye) {
         Thick want = raw(eye);
-        if (want != null) lastFar = want.far;
         long now = System.nanoTime();
         double dt = lastNanos == 0 ? 0 : Math.min(0.25, (now - lastNanos) / 1.0E9);
         lastNanos = now;
@@ -64,7 +63,10 @@ public final class StormFog {
             easedStrength = 0.0F;
             return null;
         }
-        easedStrength = StormFogCurve.ease(easedStrength, want == null ? 0.0F : want.strength, dt, EndOverhaulConfig.stormFogEaseSeconds());
+        double tau = EndOverhaulConfig.stormFogEaseSeconds();
+        // The far plane eases too, so switching from one storm's fog to another's never snaps it.
+        if (want != null) lastFar = easedStrength <= 0.002F ? want.far : StormFogCurve.ease(lastFar, want.far, dt, tau);
+        easedStrength = StormFogCurve.ease(easedStrength, want == null ? 0.0F : want.strength, dt, tau);
         if (easedStrength <= 0.002F) return null;
         return new Thick(easedStrength, lastFar);
     }

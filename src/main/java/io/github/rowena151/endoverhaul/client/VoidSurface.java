@@ -70,7 +70,10 @@ public final class VoidSurface {
     private static final float[][] STAR_COLOURS = {{0.55F, 0.95F, 0.90F}, {0.62F, 0.80F, 1.0F}, {0.82F, 0.70F, 1.0F}, {0.95F, 0.95F, 1.0F}};
 
     private static void render(RenderLevelStageEvent e) {
-        // After the translucent layer: the tears are drawn by then, and the wash and stars lie over them.
+        // After the translucent layer: the tears are drawn by then, and the wash and stars lie over them. (A known gap:
+        // seen through glass or another translucent block, the sea shows bare there; drawing earlier would put the
+        // tears over the wash.) Colour blends normally, but the target's alpha is kept as the tears left it, so the
+        // Fabulous composite treats the sea the same as Fancy.
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !EndOverhaulConfig.voidSurface()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
@@ -86,7 +89,9 @@ public final class VoidSurface {
         Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
@@ -116,7 +121,9 @@ public final class VoidSurface {
             double time = mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false);
             var left = e.getCamera().getLeftVector();
             var up = e.getCamera().getUpVector();
-            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+            RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO,
+                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, STAR);
             b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -147,8 +154,8 @@ public final class VoidSurface {
             }
             var mesh = b.build();
             if (mesh != null) BufferUploader.drawWithShader(mesh);
-            RenderSystem.defaultBlendFunc();
         }
+        RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
