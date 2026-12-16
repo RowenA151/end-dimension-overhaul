@@ -1311,6 +1311,22 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_FALL = b.comment("Fastest anything falls beside a light column, blocks per tick.").defineInRange("rodColumnMaxFall", 0.18, 0.02, 2.0);
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
         b.pop();
+        b.comment("Creature animation (T13a): idle variations and the dragon's stirring at its perch.").push("animation");
+        ANIM_SLOT = b.comment("Ticks each pick of a creature's idle lasts before it may change to another (each creature changes at its own moment).").defineInRange("idleSlotTicks", 200, 20, 12000);
+        ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
+        STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
+        STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
+        STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
+        PERCH_ROAR = b.comment("Chance per second that a stirring dragon roars at the sky (no fight follows).").defineInRange("dragonPerchRoarChance", 0.02, 0.0, 1.0);
+        b.pop();
+        b.comment("Wild End Brewers (T13a): a few live in the Chorus Grove, besides the cities' ones; an Ingestor very rarely.").push("groveBrewers");
+        GB_ON = b.comment("Whether End Brewers spawn wild in the Chorus Grove.").define("enabled", true);
+        GB_INTERVAL = b.comment("Ticks between tries at placing a wild Brewer near each player in the Chorus Grove.").defineInRange("interval", 1200, 20, 72000);
+        GB_CHANCE = b.comment("Chance each try places one.").defineInRange("chance", 0.25, 0.0, 1.0);
+        GB_CAP = b.comment("Most Brewers (wild or not) within range of the player before no more are placed.").defineInRange("cap", 2, 0, 32);
+        GB_RANGE = b.comment("Blocks round the player counted for the cap; a wild Brewer is placed between a third of this and all of it away.").defineInRange("range", 48, 8, 256);
+        GB_INGESTOR = b.comment("Chance a placed wild Brewer is an Ingestor instead (very rare).").defineInRange("ingestorChance", 0.02, 0.0, 1.0);
+        b.pop();
         b.comment("The Vaulter (T12, the Looper): a chorus-husk inchworm mount of the outer-island Chorus Grove; tamed with Driftberries while it is not stared at, charged with a held jump, leaps about five normal jumps high and glides down.").push("vaulter");
         VAULTER_HEALTH = b.comment("Its health points.").defineInRange("health", 30.0, 1.0, 1024.0);
         VAULTER_SPEED = b.comment("Its movement speed attribute (a horse walks at about 0.17-0.25): it inches; the leap is how it covers ground.").defineInRange("speed", 0.2, 0.01, 1.0);
@@ -2338,6 +2354,23 @@ public final class EndOverhaulConfig {
     public static int dragonFlightMax() { return Math.max(dragonFlightMin(), safe(FLIGHT_MAX, 1200)); }
     public static int dragonCalmAfter() { return safe(CALM_AFTER, 1200); }
     public static int dragonTrespassRadius() { return safe(TRESPASS, 7); }
+
+    // ---- animation, groveBrewers (T13a) ----
+    private static ModConfigSpec.IntValue ANIM_SLOT, STIR_MIN, STIR_MAX, GB_INTERVAL, GB_CAP, GB_RANGE;
+    private static ModConfigSpec.DoubleValue ANIM_MAIN, STIR_CHANCE, PERCH_ROAR, GB_CHANCE, GB_INGESTOR;
+    private static ModConfigSpec.BooleanValue GB_ON;
+    public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
+    public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
+    public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
+    public static int dragonStirMin() { return safe(STIR_MIN, 300); }
+    public static int dragonStirMax() { return Math.max(dragonStirMin(), safe(STIR_MAX, 700)); }
+    public static double dragonPerchRoarChance() { return safeD(PERCH_ROAR, 0.02); }
+    public static boolean groveBrewers() { return safeB(GB_ON, true); }
+    public static int groveBrewerInterval() { return safe(GB_INTERVAL, 1200); }
+    public static double groveBrewerChance() { return safeD(GB_CHANCE, 0.25); }
+    public static int groveBrewerCap() { return safe(GB_CAP, 2); }
+    public static int groveBrewerRange() { return safe(GB_RANGE, 48); }
+    public static double groveIngestorChance() { return safeD(GB_INGESTOR, 0.02); }
 
     private static final ModConfigSpec.DoubleValue VAULTER_HEALTH, VAULTER_SPEED, VAULTER_TAME, VAULTER_STARE_RANGE, VAULTER_STARE_CONE, VAULTER_FACE_CONE,
             VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP;

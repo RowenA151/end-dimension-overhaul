@@ -36,8 +36,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Hollow extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "hollow";
-    private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
-            LOOSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift_loose"),
+    /** Drifting whole: the drift, an arm reaching out, a look back the way it came, curled up like a seed (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_reach", "drift_look", "drift_curl");
+    private static final software.bernie.geckolib.animation.RawAnimation LOOSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift_loose"),
             STEADY_POSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "steady"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
@@ -46,14 +48,14 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> state.setAndContinue(basePose())));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "restore", "fade_away"));
     }
 
     /** Dead, steadied by a mote, coming loose (more than half faded), or drifting. */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         if (steady()) return STEADY_POSE;
-        return fade() > 0.5F ? LOOSE : DRIFT;
+        return fade() > 0.5F ? LOOSE : DRIFTS.pick(this);
     }
 
     @Override
@@ -93,6 +95,13 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
         b.define(STEADY, false);
     }
 
+    /** fade_away's length (3.2 s). */
+    private static final int FADE_AWAY_TICKS = 64;
+
+    private void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
+    }
+
     /** 0 whole, 1 gone. */
     public float fade() {
         return entityData.get(FADE);
@@ -114,6 +123,7 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
     public void steady(Player by, long now) {
         steadyUntil = now + EndOverhaulConfig.hollowWindow();
         leader = by.getUUID();
+        if (!steady()) playAction("restore"); // its form draws itself back together
         entityData.set(STEADY, true);
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2, getZ(), 12, 0.3, 0.8, 0.3, 0.01);
@@ -144,7 +154,11 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
             if (tickCount % 10 == 0) BottledVoidMoteItem.nearestWell(level, blockPosition(), EndOverhaulConfig.hollowRestoreRange()).ifPresent(w -> restore(level, w));
             return;
         }
+        float before = fade();
         setFade(fade() + 1F / Math.max(1, EndOverhaulConfig.hollowFadeTicks()));
+        // Its last few seconds: it comes apart (the clip runs out as it goes).
+        float last = FADE_AWAY_TICKS / (float) Math.max(1, EndOverhaulConfig.hollowFadeTicks());
+        if (before < 1F - last && fade() >= 1F - last) playAction("fade_away");
         if (fade() >= 1F) {
             fadeAway(level);
             return;

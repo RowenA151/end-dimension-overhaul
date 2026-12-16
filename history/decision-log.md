@@ -1300,6 +1300,41 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Tests: VaulterLeapTest (unit); VaulterGameTests: refused under a stare and tamed from behind, a carved pumpkin is no stare, a full charge rises about five jumps and lands unhurt, a tap rises about one, a rider and mount dropped 14 blocks are unhurt, a rider's held jump lights the nubs one by one and letting go leaps. Tour stops `vaulter*`.
 - After review: the Vaulter overrides checkSpawnRules (the End's darkness failed the vanilla animal light check, so natural spawns never happened); a ridden leap flies by the server's tuning, synced in entity data (config is not synced, and the rider's client flies the leap); herds spawn inside the counted range even with a small `spawnRange`; only an empty hand mounts; a leap only lands once it has been seen off the ground (a ridden one is moved by its rider's client).
 
+### T13a: animation overhaul for the rest of the bestiary; wild Brewers in the Grove
+- Clips by script: `scripts/models/creature_anims.py` (run after any base model script) on a shared library
+  `scripts/models/animlib.py`. New idles are built *over* each creature's base idle (sampled from the file), so they keep
+  its breathing and every bone, add only their own motion, and blend cleanly. Files are now one compact clip per line
+  (smaller, still diffable). `mobgen.py` now keeps clips another script added when it rewrites a file.
+- Idle variations on a timer: `anim/IdleCycle` (pure, unit tested) picks the main idle or a variation per slot of
+  `animation.idleSlotTicks` (200), main share `animation.idleMainShare` (0.4), offset per creature by UUID so every
+  client sees the same pick with no sync. `Anims.idles(...)`/`Idles.pick(entity)` wire it.
+- Per creature (new clips): Keeper idle_scan/idle_chains/idle_shift + combat_stance, stalk, run (Bared Eye), slam,
+  glare, phase_shift (the slam and glare finally have their own telegraph; it sets itself aggressive while it has a
+  target so the client knows it is fighting). Drifter drift_roll/yawn/filaments + swim (hurrying) + leap (in the air).
+  First idle_halo/sway/hands (consider kept as an idle) + stalk (hunting an Aberrant); attack and convert (the check
+  before it turns) now play. Hollow drift_reach/look/curl; restore plays when a mote steadies it, fade_away in its last
+  3.2 s. Peeled idle_pick/twitch/look. Mote drift_pulse/spin/flutter + follow (leashed or hurrying). Shellless
+  idle_look/curl/shiver + cling (lodged, now synced). Lith drift_roll/stir/tendrils + limp (limping synced). Brewer
+  idle_look/stir/bubble + flee (feral, fast); Ingestor idle_look/swirl/gulp. Seam Crawler idle_groom/taste/twitch +
+  climb; the hunting freeze now only while it has a target. Tear Cube idle_wobble/swirl/settle + hop (in the air).
+- Aberrant Enderman: kept on the vanilla Enderman model (no GeckoLib rig to animate), with a procedural
+  `client/AberrantModel`: four idles on the same timer (wrong sway, head jerks, hands to its face, hunch), a lurching
+  walk, and both arms reaching while angry. Vanilla Endermen untouched.
+- Dragon at rest: a calm dragon curled on its perch now stirs (`animation.dragonStirChance` per second, up for
+  `dragonStirMinTicks..MaxTicks`): wake_up, then perch idles (perch_breathe, perch_look, perch_wing_stretch,
+  perch_tail_sweep), now and then a perch_roar to the sky (`dragonPerchRoarChance`, no fight); then it lies down again
+  and its sit keeps its timer. Provoked while up it roars straight into the fight.
+- Transitions: base controllers blend 3-8 ticks (jerky creatures shorter, drifting ones longer).
+- Wild Brewers (`groveBrewers.*`): a tick spawner like the others (not a biome spawn entry, so every number is config):
+  every `interval` (1200) ticks, chance `chance` (0.25) per player, on solid ground in the Chorus Grove, under `cap` (2)
+  Brewers within `range` (48). They come feral (flee until calmed, as a Decaying City's). Unlike the cities' ones a
+  wild one despawns like any wild creature until a player calms, leads, names or feeds it (then it is kept like every
+  Brewer), so roaming the Grove can't pile them up. `ingestorChance` (0.02) of them are an Ingestor instead (outside
+  the Roost's wild-Ingestor count; despawns until it is given a seed).
+- Test: `AnimationClipsGameTests` registers every GeckoLib creature's controllers and checks every clip name the code
+  can play (static poses and idle sets, triggerables, names built through Anims) exists in its file. Plus stir and
+  wild-Brewer tests. Client tour stop `menagerie`.
+
 ### T11: Tear Frog and Chorus Crawler
 - Tear Frog remodel (scripts/models/tear_frog.py, by script): a round body of dark glass from three overlapping boxes, a sagging belly, a wide flat head with domed glowing eyes, a big throat sac and three soft sacs on its back (two over the hips, one between the shoulders) in a lighter membrane of its colour, faintly glowing (glowmask). Behaviour unchanged (Tear Cubes, colours, breeding).
 - Frog clips: idle (breathing, sacs pulsing out of step, a blink), look and sac_puff (random idle moments, server-triggered about every 16 s while sitting still), walk (a squat hop with the sacs wobbling), leap, swim (riding high on its sacs), croak (throat sac balloons twice, back sacs answer), tongue, eat (a gulp: eyes pressed down, the lump goes to the belly; on every tongue hit), hurt, death.

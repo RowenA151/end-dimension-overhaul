@@ -64,13 +64,18 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "tear_cube";
+    private static final software.bernie.geckolib.animation.RawAnimation DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death"),
+            HOP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hop");
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_wobble", "idle_swirl", "idle_settle");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 2,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, isDeadOrDying() ? "death" : "idle"))));
+        // In the air mid-hop it stretches tall; sitting, it wobbles, swirls its motes, slumps and gathers itself (T13a).
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3,
+                state -> state.setAndContinue(isDeadOrDying() ? DEATH : !onGround() && !isInFluidType() ? HOP : IDLES.pick(this))));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
     }
 

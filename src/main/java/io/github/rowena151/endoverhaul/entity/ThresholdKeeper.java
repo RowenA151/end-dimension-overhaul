@@ -72,10 +72,15 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** Ticks the death animation plays before the body is removed (4 s, the animation's length). */
     public static final int DEATH_TICKS = 80;
     private static final String ACTION = "action";
-    private static final software.bernie.geckolib.animation.RawAnimation IDLE = software.bernie.geckolib.animation.RawAnimation.begin().thenLoop("animation.threshold_keeper.idle"),
-            WALK = software.bernie.geckolib.animation.RawAnimation.begin().thenLoop("animation.threshold_keeper.walk"),
-            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold("animation.threshold_keeper.death"),
-            DORMANT_POSE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold("animation.threshold_keeper.dormant");
+    private static final String MODEL = "threshold_keeper";
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_scan", "idle_chains", "idle_shift");
+    private static final software.bernie.geckolib.animation.RawAnimation WALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "walk"),
+            STALK = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stalk"),
+            RUN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "run"),
+            STANCE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "combat_stance"),
+            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death"),
+            DORMANT_POSE = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dormant");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
     public ThresholdKeeper(EntityType<? extends IronGolem> type, Level level) {
@@ -169,17 +174,18 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        // Base: dormant it holds the first frame of its rising (the `dormant` pose); then idle or walk; dead, the fall.
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5, state -> {
+        // Base: dormant it holds the first frame of its rising (the `dormant` pose); dead, the fall. Awake with no one to
+        // fight it idles (scanning the hall, swinging its chains, shifting its weight) or walks; in a fight it holds a
+        // crouched stance, stalks, and in the Bared Eye phase runs.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> {
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
             if (syncedPhase() == DORMANT) return state.setAndContinue(DORMANT_POSE);
-            return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+            boolean fighting = isAggressive();
+            if (state.isMoving()) return state.setAndContinue(!fighting ? WALK : syncedPhase() >= BARED ? RUN : STALK);
+            return state.setAndContinue(fighting ? STANCE : IDLES.pick(this));
         }));
-        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 2,
-                state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"emerge", "chain_pull", "sweep", "vulnerable", "hurt"})
-            action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.threshold_keeper." + a));
-        controllers.add(action);
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "vulnerable", "hurt",
+                "slam", "glare", "phase_shift"));
     }
 
     @Override
@@ -250,6 +256,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         // One huge blow can't skip a phase: the Unbound phase is always fought.
         if (next == UNBOUND) setHealth(Math.max(getHealth(), (float) (getMaxHealth() * EndOverhaulConfig.keeperPhase3()) + 1.0F));
         shifting = EndOverhaulConfig.keeperShiftTicks();
+        play("phase_shift");
         sweepWindup = slamWindup = glareWindup = -1;
         sweepsLeft = 0;
         getNavigation().stop();
@@ -275,6 +282,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.customServerAiStep();
         if (peaceful() && getTarget() != null) setTarget(null);
         LivingEntity t = getTarget();
+        setAggressive(phase != DORMANT && t != null); // synced: the client shows its fighting stance
         if (phase == DORMANT) {
             getNavigation().stop();
             if (t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
@@ -551,6 +559,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         public void start() {
             slamWindup = EndOverhaulConfig.keeperSlamWindup();
             getNavigation().stop();
+            play("slam");
             level().playSound(null, blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.0F, 0.5F);
         }
 
@@ -615,6 +624,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             aim = getTarget();
             glareWindup = EndOverhaulConfig.keeperGlareWindup();
             getNavigation().stop();
+            play("glare");
             level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.5F, 0.6F);
         }
 

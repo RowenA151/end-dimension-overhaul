@@ -86,6 +86,21 @@ public class Ingestor extends EndBrewer {
         return 59;
     }
 
+    @Override
+    protected boolean untouched() {
+        return seed().isEmpty() && stock() == 0;
+    }
+
+    @Override
+    protected String[] idleVariants() {
+        return new String[] {"idle_look", "idle_swirl", "idle_gulp"};
+    }
+
+    @Override
+    protected String[] basePoses() {
+        return new String[] {"death", "walk", "cultivate"};
+    }
+
     /** Dead, lumbering, churning a culture, or standing. */
     @Override
     protected String basePose(boolean moving) {
