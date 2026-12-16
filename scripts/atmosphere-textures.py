@@ -1,5 +1,5 @@
 import math, random, sys
-# Atmosphere textures (T4, T22d): the storm's soft cloud puffs (2x2 atlas), its top sheet and the void-tear star. Usage: python3 -I scripts/atmosphere-textures.py src/main/resources/assets/endoverhaul/textures/environment
+# Atmosphere textures (T4, T22d): the storm's atlas (2x2 soft cloud puffs and its top sheet) and the void-tear star. Usage: python3 -I scripts/atmosphere-textures.py src/main/resources/assets/endoverhaul/textures/environment
 from PIL import Image
 out = sys.argv[1]
 # Cloud puffs: a 2x2 atlas of four soft puffs of different shapes (T22d: they were four near-round lumps, so the storm
@@ -46,7 +46,6 @@ for v in range(4):
             c = int(255 * lum)
             px[x, y] = (c, c, c, int(255 * a))
     atlas.paste(img, ((v % 2) * S, (v // 2) * S))
-atlas.save(out + "/storm_puff.png")
 # The deck's top sheet (T22d): a broad flat cloud top seen from above, ragged at its edge and mottled with lumps, so
 # overlapping sheets merge into one cloud deck. White; alpha carries the shape, luminance the mottling.
 T2 = 128
@@ -68,7 +67,11 @@ for y in range(T2):
         lum = 0.86 + 0.14 * max(0.0, min(1.0, mott))
         c = int(255 * lum)
         sp[x, y] = (c, c, c, int(255 * a))
-sheet.save(out + "/storm_sheet.png")
+# One atlas for the storm (puffs and sheet drawn in one sorted batch): the 2x2 puffs on the left, the sheet on the right.
+combined = Image.new("RGBA", (S * 4, S * 2), (0, 0, 0, 0))
+combined.paste(atlas, (0, 0))
+combined.paste(sheet.resize((S * 2, S * 2), Image.LANCZOS), (S * 2, 0))
+combined.save(out + "/storm_puff.png")
 # A star: a soft round core with a faint four-point glint.
 T = 16
 star = Image.new("RGBA", (T, T))
@@ -84,6 +87,6 @@ for y in range(T):
         p[x, y] = (255, 255, 255, int(255 * a))
 star.save(out + "/void_star.png")
 # Smooth sampling: both are stretched over many blocks, so nearest-texel sampling would show steps.
-for name in ("storm_puff", "storm_sheet", "void_star"):
+for name in ("storm_puff", "void_star"):
     with open(out + "/" + name + ".png.mcmeta", "w") as f:
         f.write('{\n  "texture": {\n    "blur": true,\n    "clamp": true\n  }\n}\n')

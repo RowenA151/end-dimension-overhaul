@@ -35,26 +35,23 @@ public final class BreathSky {
     private BreathSky() {}
 
     private static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
-    private static final net.minecraft.resources.ResourceLocation SHEET = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_sheet.png");
-    private static double builtX = Double.NaN, builtY, builtZ, builtTime, builtBase, builtStorm;
+    private static double builtX = Double.NaN, builtY, builtZ, builtTime, builtStorm;
+    private static boolean builtAbove;
     private static long builtKey;
     private static final double MOVE_REBUILD = 8.0;
 
     /**
-     * The puffs of the last build, far to near, each {@link #F} floats: centre (relative to where the camera stood),
-     * radius, base colour r g b (how high in the deck), alpha, glow, the sprite (0..3), the world-y spread of its
-     * shading, how much wider than tall it is, 1 if it stands above its cell's sheet, and a phase for its churn.
+     * The quads of the last build, each {@link #F} floats, in draw order: cells far to near, and within a cell its
+     * layers in the order the camera needs (from above: base, top sheet, towers; from below the reverse). A puff:
+     * centre (relative to where the camera stood), radius, base colour r g b (how high in the deck), alpha, glow, the
+     * sprite (0..3), the world-y spread of its shading, how much wider than tall it is, its kind ({@link #LOWER} or
+     * {@link #UPPER}) and a phase for its churn. A sheet: centre, half-width, colour r g b (its lit top or dark
+     * underside, whichever the camera sees), alpha, turn, kind {@link #SHEET_KIND}.
      */
     private static final int F = 14;
+    private static final float LOWER = 0, UPPER = 1, SHEET_KIND = 2;
     private static float[] puffs = new float[F * 1024];
     private static int puffCount;
-    /**
-     * The cells' top sheets of the last build, far to near, each {@link #SF} floats: centre (relative to where the camera
-     * stood), half-width, turn, lit top colour r g b, dark underside colour r g b, alpha.
-     */
-    private static final int SF = 12;
-    private static float[] sheets = new float[SF * 256];
-    private static int sheetCount;
 
     /**
      * Muted violet-grey: the lit tops, the dark bases and an inner glow, for the full storm and for calm air (T22d: the
@@ -119,12 +116,14 @@ public final class BreathSky {
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
         boolean fast = mc.options.getCloudsType() == CloudStatus.FAST;
         long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view);
+        // Crossing the deck's sheet level flips each cell's layer order: rebuild then too.
+        boolean above = cam.y > BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude) + BreathDeck.SHEET_Y;
         if (Double.isNaN(builtX) || key != builtKey || time - builtTime >= EndOverhaulConfig.deckRebuildTicks() || time < builtTime
-                || cam.distanceToSqr(builtX, builtY, builtZ) > MOVE_REBUILD * MOVE_REBUILD) {
+                || cam.distanceToSqr(builtX, builtY, builtZ) > MOVE_REBUILD * MOVE_REBUILD || above != builtAbove) {
             build(mc, cam, time, cx, cz, radius, view, fast, p);
             builtKey = key;
         }
-        if (puffCount == 0 && sheetCount == 0) return;
+        if (puffCount == 0) return;
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
         double[] drift = BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p);
@@ -132,6 +131,10 @@ public final class BreathSky {
         float ox = (float) (builtX - cam.x + drift[0] * dt), oy = (float) (builtY - cam.y), oz = (float) (builtZ - cam.z + drift[1] * dt);
         var left = e.getCamera().getLeftVector();
         var up = e.getCamera().getUpVector();
+        // A storm churns: its puffs heave and swell; calm air hardly moves. Two phases at fixed rates, each wrapped to a
+        // whole turn in double first, so they stay smooth however old the world is.
+        float churn = (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
+        float heavePhase = (float) ((time * 0.04) % (Math.PI * 2)), swellPhase = (float) ((time * 0.052) % (Math.PI * 2));
         // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
         RenderSystem.enableBlend();
         // Colour blends normally; the target's alpha is left alone (Fabulous composites by it).
@@ -143,71 +146,56 @@ public final class BreathSky {
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        // The sheets lie between the cells' lower puffs (the base) and their upper ones (lumps and towers poking up):
-        // from above the base is drawn first, then the sheets over it, then the towers; from below the other way round.
-        boolean above = cam.y > builtBase + BreathDeck.SHEET_Y;
-        // A storm churns: its puffs heave and swell; calm air hardly moves.
-        float churn = (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
-        float clock = (float) (time * (0.02 + 0.03 * builtStorm));
-        drawPuffs(above ? 0 : 1, ox, oy, oz, left, up, churn, clock);
-        drawSheets(ox, oy, oz, above);
-        drawPuffs(above ? 1 : 0, ox, oy, oz, left, up, churn, clock);
+        RenderSystem.setShaderTexture(0, PUFF);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int i = 0; i < puffCount; i++) {
+            int o = i * F;
+            if (puffs[o + 12] == SHEET_KIND) sheet(b, o, ox, oy, oz);
+            else puff(b, o, ox, oy, oz, left, up, churn, heavePhase, swellPhase);
+        }
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
-    /** The puffs that are (upper 1) or are not (upper 0) above their cell's sheet, far to near, turned to the camera. */
-    private static void drawPuffs(int upper, float ox, float oy, float oz, org.joml.Vector3f left, org.joml.Vector3f up, float churn, float clock) {
-        RenderSystem.setShaderTexture(0, PUFF);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (int i = 0; i < puffCount; i++) {
-            int o = i * F;
-            if ((int) puffs[o + 12] != upper) continue;
-            float phase = puffs[o + 13], r0 = puffs[o + 3];
-            float heave = Mth.sin(clock + phase) * churn, swell = 1.0F + 0.5F * churn * Mth.sin(clock * 1.3F + phase * 1.7F);
-            float x = puffs[o] + ox, y = puffs[o + 1] + oy + heave * r0, z = puffs[o + 2] + oz, r = r0 * swell;
-            // A puff the camera is in (or nearly) thins away, so a body is never a wall of sprite in the face.
-            float d = (float) Math.sqrt(x * x + y * y + z * z);
-            float near = Mth.clamp((d - r * 0.5F) / (r * 1.2F), 0.0F, 1.0F);
-            float a = puffs[o + 7] * near;
-            if (a < 0.01F) continue;
-            // The puff fills about the middle 60% of its sprite, its soft edge fading out past that; wider than tall by its stretch.
-            float st = puffs[o + 11], sw = r * 1.7F * (float) Math.sqrt(st), sh = r * 1.7F / (float) Math.sqrt(st);
-            int sprite = (int) puffs[o + 9];
-            float u0 = (sprite & 1) * 0.5F, v0 = (sprite >> 1) * 0.5F;
-            float lx = left.x() * sw, ly = left.y() * sw, lz = left.z() * sw, ux = up.x() * sh, uy = up.y() * sh, uz = up.z() * sh;
-            corner(b, x + lx - ux, y + ly - uy, z + lz - uz, u0, v0 + 0.5F, o, y, a);
-            corner(b, x - lx - ux, y - ly - uy, z - lz - uz, u0 + 0.5F, v0 + 0.5F, o, y, a);
-            corner(b, x - lx + ux, y - ly + uy, z - lz + uz, u0 + 0.5F, v0, o, y, a);
-            corner(b, x + lx + ux, y + ly + uy, z + lz + uz, u0, v0, o, y, a);
-        }
-        var mesh = b.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    /** One puff, a soft sprite turned to the camera (the atlas's left half: four sprites, 2x2). */
+    private static void puff(BufferBuilder b, int o, float ox, float oy, float oz, org.joml.Vector3f left, org.joml.Vector3f up, float churn, float heavePhase,
+            float swellPhase) {
+        float phase = puffs[o + 13], r0 = puffs[o + 3];
+        float heave = Mth.sin(heavePhase + phase) * churn, swell = 1.0F + 0.5F * churn * Mth.sin(swellPhase + phase * 1.7F);
+        float x = puffs[o] + ox, y = puffs[o + 1] + oy + heave * r0, z = puffs[o + 2] + oz, r = r0 * swell;
+        // A puff the camera is in (or nearly) thins away, so a body is never a wall of sprite in the face.
+        float d = (float) Math.sqrt(x * x + y * y + z * z);
+        float near = Mth.clamp((d - r * 0.5F) / (r * 1.2F), 0.0F, 1.0F);
+        float a = puffs[o + 7] * near;
+        if (a < 0.01F) return;
+        // The puff fills about the middle 60% of its sprite, its soft edge fading out past that; wider than tall by its stretch.
+        float st = puffs[o + 11], sw = r * 1.7F * (float) Math.sqrt(st), sh = r * 1.7F / (float) Math.sqrt(st);
+        int sprite = (int) puffs[o + 9];
+        float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F;
+        float lx = left.x() * sw, ly = left.y() * sw, lz = left.z() * sw, ux = up.x() * sh, uy = up.y() * sh, uz = up.z() * sh;
+        corner(b, x + lx - ux, y + ly - uy, z + lz - uz, u0, v0 + 0.5F, o, y, a);
+        corner(b, x - lx - ux, y - ly - uy, z - lz - uz, u0 + 0.25F, v0 + 0.5F, o, y, a);
+        corner(b, x - lx + ux, y - ly + uy, z - lz + uz, u0 + 0.25F, v0, o, y, a);
+        corner(b, x + lx + ux, y + ly + uy, z + lz + uz, u0, v0, o, y, a);
     }
 
-    /** The cells' top sheets: flat, lying level in the world, lit on top and dark beneath, far to near. */
-    private static void drawSheets(float ox, float oy, float oz, boolean above) {
-        if (sheetCount == 0) return;
-        RenderSystem.setShaderTexture(0, SHEET);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (int i = 0; i < sheetCount; i++) {
-            int o = i * SF;
-            float x = sheets[o] + ox, y = sheets[o + 1] + oy, z = sheets[o + 2] + oz, h = sheets[o + 3], turn = sheets[o + 4];
-            float cr = above ? sheets[o + 5] : sheets[o + 8], cg = above ? sheets[o + 6] : sheets[o + 9], cb = above ? sheets[o + 7] : sheets[o + 10];
-            // Seen edge-on a sheet would be a hard line: it fades as the eye nears its level.
-            float level = Mth.clamp(Math.abs(y) / Math.max(4.0F, h * 0.12F), 0.0F, 1.0F);
-            float a = sheets[o + 11] * level;
-            if (a < 0.01F) continue;
-            float c = Mth.cos(turn) * h, sn = Mth.sin(turn) * h;
-            b.addVertex(x - c + sn, y, z - sn - c).setUv(0, 0).setColor(cr, cg, cb, a);
-            b.addVertex(x + c + sn, y, z + sn - c).setUv(1, 0).setColor(cr, cg, cb, a);
-            b.addVertex(x + c - sn, y, z + sn + c).setUv(1, 1).setColor(cr, cg, cb, a);
-            b.addVertex(x - c - sn, y, z - sn + c).setUv(0, 1).setColor(cr, cg, cb, a);
-        }
-        var mesh = b.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    /** One cell's top sheet: flat, lying level in the world (the atlas's right half). */
+    private static void sheet(BufferBuilder b, int o, float ox, float oy, float oz) {
+        float x = puffs[o] + ox, y = puffs[o + 1] + oy, z = puffs[o + 2] + oz, h = puffs[o + 3], turn = puffs[o + 8];
+        float cr = puffs[o + 4], cg = puffs[o + 5], cb = puffs[o + 6];
+        // Seen edge-on a sheet would be a hard line: it fades as the eye nears its level.
+        float level = Mth.clamp(Math.abs(y) / Math.max(4.0F, h * 0.12F), 0.0F, 1.0F);
+        float a = puffs[o + 7] * level;
+        if (a < 0.01F) return;
+        float c = Mth.cos(turn) * h, sn = Mth.sin(turn) * h;
+        b.addVertex(x - c + sn, y, z - sn - c).setUv(0.5F, 0).setColor(cr, cg, cb, a);
+        b.addVertex(x + c + sn, y, z + sn - c).setUv(1, 0).setColor(cr, cg, cb, a);
+        b.addVertex(x + c - sn, y, z + sn + c).setUv(1, 1).setColor(cr, cg, cb, a);
+        b.addVertex(x - c - sn, y, z - sn + c).setUv(0.5F, 1).setColor(cr, cg, cb, a);
     }
 
     /**
@@ -226,18 +214,29 @@ public final class BreathSky {
         b.addVertex(x, y, z).setUv(u, v).setColor(Math.min(1.0F, r), Math.min(1.0F, g), Math.min(1.0F, bl), a);
     }
 
+    /** Sort keys: the cell's distance (high 32 bits), the layer (2 bits), the puff's distance in its cell (10 bits), the index (20 bits). */
     private static long[] order = new long[1024];
     private static float[] scratch = new float[F * 1024];
-    private static long[] sheetOrder = new long[256];
-    private static float[] sheetScratch = new float[SF * 256];
+    private static final long INDEX = (1L << 20) - 1;
+
+    /** The scratch offset for entry {@code n}, growing the arrays when full (and never past what the index bits hold). */
+    private static int room(int n) {
+        if ((n + 1) * F > scratch.length) {
+            scratch = Arrays.copyOf(scratch, scratch.length * 2);
+            order = Arrays.copyOf(order, order.length * 2);
+        }
+        return n * F;
+    }
 
     private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p) {
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
         double fastShare = EndOverhaulConfig.deckFastShare();
-        // How stormy, 0 (the calm floor) .. 1 (full storm): sets the colours, the density and the churn.
-        float storm = (float) Mth.clamp((strength - p.calm()) / Math.max(0.05, 1 - p.calm()), 0.0, 1.0);
+        // How stormy, 0 (the calm floor) .. 1 (full storm): sets the colours, the density and the churn. With no tide
+        // to speak of (deckCalm at or near 1) the sky is simply as stormy as its strength.
+        double span = 1 - p.calm();
+        float storm = (float) (span < 0.05 ? strength : Mth.clamp((strength - p.calm()) / span, 0.0, 1.0));
         float[] top = new float[3], bottom = new float[3];
         for (int c = 0; c < 3; c++) {
             top[c] = CALM_TOP[c] + (TOP[c] - CALM_TOP[c]) * storm;
@@ -252,12 +251,14 @@ public final class BreathSky {
         double flashChance = EndOverhaulConfig.deckFlashChance();
         double tall = thickness(strength), towerShare = EndOverhaulConfig.deckTowerShare();
         boolean camAbove = cam.y > base + BreathDeck.SHEET_Y;
-        int n = 0, ns = 0;
+        // Each cell's layers in the order the camera needs: from above base, sheet, towers; from below the reverse.
+        int lowerRank = camAbove ? 0 : 2, upperRank = camAbove ? 2 : 0;
+        int n = 0;
         double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
         int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
         int all = BreathDeck.cells(radius, p);
         double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
-        for (int k = lanes[0]; k <= lanes[1]; k++) {
+        for (int k = lanes[0]; k <= lanes[1] && n < INDEX - 64; k++) { // a cell adds at most a few dozen quads
             int i = all > 0 ? k % all : k;
             double life = BreathDeck.life(seed, i, time, p);
             if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
@@ -266,6 +267,9 @@ public final class BreathSky {
             if (c.weight() <= 0.01) continue;
             double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
             if (Math.hypot(wx, wz) > limit + 80) continue;
+            // Cells sort far to near by their centre; a cell's own quads keep its layer order.
+            float cellD = (float) Math.sqrt(wx * wx + wz * wz + (base - cam.y) * (base - cam.y) * 0.25);
+            long cellKey = (long) (Integer.MAX_VALUE - Float.floatToIntBits(cellD)) << 32;
             // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
             double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
             float flash = (float) BreathDeck.flash(seed, i, time, strength, flashChance);
@@ -276,24 +280,18 @@ public final class BreathSky {
                     float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
                     float a = (float) (c.weight() * sh.density()) * fade * sheetOpacity * opacity;
                     if (a < 0.012F) continue;
-                    if ((ns + 1) * SF > sheetScratch.length) {
-                        sheetScratch = Arrays.copyOf(sheetScratch, sheetScratch.length * 2);
-                        sheetOrder = Arrays.copyOf(sheetOrder, sheetOrder.length * 2);
-                    }
-                    int o = ns * SF;
-                    sheetScratch[o] = (float) px;
-                    sheetScratch[o + 1] = (float) py;
-                    sheetScratch[o + 2] = (float) pz;
-                    sheetScratch[o + 3] = (float) sh.half();
-                    sheetScratch[o + 4] = (float) sh.turn();
-                    // Its top lit a little under the tower tops; its underside the deck's dark base.
-                    for (int q = 0; q < 3; q++) {
-                        sheetScratch[o + 5 + q] = bottom[q] + (top[q] - bottom[q]) * 0.8F;
-                        sheetScratch[o + 8 + q] = bottom[q];
-                    }
-                    sheetScratch[o + 11] = a;
-                    sheetOrder[ns] = ((long) (Integer.MAX_VALUE - Float.floatToIntBits((float) d)) << 32) | ns;
-                    ns++;
+                    int o = room(n);
+                    scratch[o] = (float) px;
+                    scratch[o + 1] = (float) py;
+                    scratch[o + 2] = (float) pz;
+                    scratch[o + 3] = (float) sh.half();
+                    // From above its top, lit a little under the tower tops; from below the deck's dark base.
+                    for (int q = 0; q < 3; q++) scratch[o + 4 + q] = camAbove ? bottom[q] + (top[q] - bottom[q]) * 0.8F : bottom[q];
+                    scratch[o + 7] = a;
+                    scratch[o + 8] = (float) sh.turn();
+                    scratch[o + 12] = SHEET_KIND;
+                    order[n] = cellKey | (1L << 30) | n; // the sheet: the middle layer
+                    n++;
                 }
             int j = 0;
             for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength, towerShare)) {
@@ -306,11 +304,7 @@ public final class BreathSky {
                 float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
                 float a = (float) c.weight() * fade * (puff.core() ? opacity : opacity * 0.45F);
                 if (a < 0.012F) continue;
-                if ((n + 1) * F > scratch.length) {
-                    scratch = Arrays.copyOf(scratch, scratch.length * 2);
-                    order = Arrays.copyOf(order, order.length * 2);
-                }
-                int o = n * F;
+                int o = room(n);
                 // How high in the deck it sits (0 underside .. 1 tower top): the colour runs from the dark base up.
                 // A storm's base is dark well up into the body; calm air's lightens quickly (pale, thin).
                 float h = (float) Math.pow(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0), 0.5 + 0.7 * storm);
@@ -329,10 +323,13 @@ public final class BreathSky {
                 scratch[o + 9] = (float) ((c.shape() + j) & 3);
                 scratch[o + 10] = (float) (puff.r() * 2.6);
                 scratch[o + 11] = (float) puff.stretch();
-                scratch[o + 12] = puff.upper() ? 1 : 0;
+                scratch[o + 12] = puff.upper() ? UPPER : LOWER;
                 scratch[o + 13] = (float) (puff.shade() * Math.PI * 2 + j);
-                // Far to near: positive floats sort as their bits do (negated so the farthest comes first).
-                order[n] = ((long) (Integer.MAX_VALUE - Float.floatToIntBits((float) d)) << 32) | n;
+                // Within the cell: its layer, then far to near by the puff's own distance (a quarter block steps, 256
+                // blocks either side of the cell's centre), then the scratch index in the low 20 bits.
+                long rank = puff.upper() ? upperRank : lowerRank;
+                long near = Math.max(0, Math.min(1023, 1023 - (long) ((d - cellD + 128) * 4)));
+                order[n] = cellKey | (rank << 30) | (near << 20) | n;
                 n++;
             }
         }
@@ -343,19 +340,15 @@ public final class BreathSky {
         if (puffs.length < max * F) puffs = new float[Math.max(max * F, puffs.length * 2)];
         int ramp = skip > 0 ? Math.max(1, max / 5) : 0;
         for (int k = 0; k < max; k++) {
-            System.arraycopy(scratch, (int) (order[skip + k] & 0xffffffffL) * F, puffs, k * F, F);
+            System.arraycopy(scratch, (int) (order[skip + k] & INDEX) * F, puffs, k * F, F);
             if (k < ramp) puffs[k * F + 7] *= (k + 1) / (float) (ramp + 1);
         }
         puffCount = max;
-        Arrays.sort(sheetOrder, 0, ns);
-        if (sheets.length < ns * SF) sheets = new float[Math.max(ns * SF, sheets.length * 2)];
-        for (int k = 0; k < ns; k++) System.arraycopy(sheetScratch, (int) (sheetOrder[k] & 0xffffffffL) * SF, sheets, k * SF, SF);
-        sheetCount = ns;
         builtX = cam.x;
         builtY = cam.y;
         builtZ = cam.z;
         builtTime = time;
-        builtBase = base;
         builtStorm = storm;
+        builtAbove = camAbove;
     }
 }

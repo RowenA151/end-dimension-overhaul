@@ -68,4 +68,4 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 | T22 | Sweep: info pages, Jade lines, JEI/EMI, sounds, lang, recipes and loot for everything new; review sweep of existing systems; final zip to `/mnt/project-files/end-mod-builds/`. | todo |
 | T22b | Visual pass: look at tonight's visuals in game (client tour `vp`), fix what looks wrong. | done #170 |
 | T22c | Systems check (main player loops end to end in game tests) and leftovers from the overnight reports. | done #169 |
-| T22d | Polish what T22b left weak: Puffwisp silhouette, Chorus Hive textures, curled Wyrm pose, storm deck and calm/storm contrast, Breath Moss tone, Void Slate value, the Grove's soil gradient in real terrain. | pr |
+| T22d | Polish what T22b left weak: Puffwisp silhouette, Chorus Hive textures, curled Wyrm pose, storm deck and calm/storm contrast, Breath Moss tone, Void Slate value, the Grove's soil gradient in real terrain. | pr #171 |
