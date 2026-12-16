@@ -15,11 +15,19 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
-/** Villages may build an Ender Relay plot along a street (docs/10: Relays stand at village edges), weighted like a house. */
+/**
+ * Villages may build an Ender Relay plot along a street (docs/10: Relays stand at village edges), weighted like a house:
+ * an open pavilion or a lean-to kiosk, each in the village's own materials (scripts/village-relay-plots.py).
+ */
 public final class VillageRelays {
     private VillageRelays() {}
 
     public static final String TEMPLATE = EndOverhaul.MODID + ":village/ender_relay";
+
+    /** The plots a village of kind {@code v} may build: its pavilion and its kiosk. Every one's name starts with {@link #TEMPLATE}. */
+    public static List<String> templates(String v) {
+        return List.of(v.equals("plains") ? TEMPLATE : TEMPLATE + "_" + v, TEMPLATE + "_kiosk_" + v);
+    }
     public static final List<String> VILLAGES = List.of("plains", "desert", "savanna", "snowy", "taiga");
 
     public static void register() {
@@ -35,11 +43,17 @@ public final class VillageRelays {
         for (String v : VILLAGES) {
             StructureTemplatePool pool = pools.get(ResourceLocation.withDefaultNamespace("village/" + v + "/houses"));
             if (pool == null || holds(pool)) continue;
-            StructurePoolElement element = StructurePoolElement.single(TEMPLATE).apply(StructureTemplatePool.Projection.RIGID);
             StructureTemplatePoolAccessor a = (StructureTemplatePoolAccessor) pool;
-            for (int i = 0; i < weight; i++) a.endoverhaul$templates().add(element);
             List<Pair<StructurePoolElement, Integer>> raw = new ArrayList<>(a.endoverhaul$rawTemplates());
-            raw.add(Pair.of(element, weight));
+            // The weight is the plot's, shared between its two layouts (the pavilion takes the odd one).
+            List<String> plots = templates(v);
+            for (int i = 0; i < plots.size(); i++) {
+                int w = weight / plots.size() + (i < weight % plots.size() ? 1 : 0);
+                if (w <= 0) continue;
+                StructurePoolElement element = StructurePoolElement.single(plots.get(i)).apply(StructureTemplatePool.Projection.RIGID);
+                for (int j = 0; j < w; j++) a.endoverhaul$templates().add(element);
+                raw.add(Pair.of(element, w));
+            }
             a.endoverhaul$setRawTemplates(raw);
             n++;
         }

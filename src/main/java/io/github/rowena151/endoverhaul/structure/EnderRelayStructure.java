@@ -31,7 +31,7 @@ public class EnderRelayStructure extends Structure {
         int floor = ctx.heightAccessor().getMinBuildHeight() + 2;
         int y = height(ctx, x, z);
         if (y <= floor) return Optional.empty(); // the void
-        for (int[] d : new int[][] {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}}) { // whole ground under the shrine, roughly level
+        for (int[] d : new int[][] {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}, {-4, 0}, {4, 0}, {0, -4}, {0, 4}}) { // whole ground under the shrine, roughly level
             int h = height(ctx, x + d[0], z + d[1]);
             if (h <= floor || Math.abs(h - y) > 2) return Optional.empty();
         }

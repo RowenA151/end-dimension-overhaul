@@ -52,16 +52,34 @@ public class FirstVillageStructure extends Structure {
         // floor meets the ground there; the rest of its footprint may fall away up to 3 (a foundation fills under it)
         // but rise no more than 1 (it is never dug into a slope).
         int[] sites = new int[4];
-        int[][] out = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        int[][] out = FirstVillagePiece.OUT;
         for (int k = 0; k < 4; k++) {
             int cx = x + out[k][0] * FirstVillagePiece.SITE, cz = z + out[k][1] * FirstVillagePiece.SITE;
             int h = ground(ctx, cx - out[k][0] * 3, cz - out[k][1] * 3);
             boolean ok = h > floor && Math.abs(h - y) <= 3;
-            for (int[] d : new int[][] {{0, 0}, {-2, -2}, {-2, 2}, {2, -2}, {2, 2}}) {
-                int hh = ground(ctx, cx + d[0], cz + d[1]);
+            // The whole footprint (2 in front of the centre to 3 behind it, 3 either side) and its eaves.
+            for (int[] d : new int[][] {{0, 0}, {-2, -3}, {-2, 3}, {3, -3}, {3, 3}, {3, 0}, {0, -3}, {0, 3}}) {
+                int hh = ground(ctx, cx + out[k][0] * d[0] - out[k][1] * d[1], cz + out[k][1] * d[0] + out[k][0] * d[1]);
                 if (hh <= floor || hh - h > 1 || h - hh > 3) ok = false;
             }
             sites[k] = ok ? h - y + 1 : FirstVillagePiece.NO_SITE; // the first air over the ground at the door, relative to the well's surface
+        }
+        int[] camps = new int[4], gateways = new int[4];
+        for (int q = 0; q < 4; q++) {
+            // A small camp on each diagonal where the ground is dry and near level under its 5x5.
+            int cx = x + FirstVillagePiece.DIAG[q][0] * FirstVillagePiece.CAMP, cz = z + FirstVillagePiece.DIAG[q][1] * FirstVillagePiece.CAMP;
+            int h = ground(ctx, cx, cz);
+            boolean ok = h > floor && Math.abs(h - y) <= 3;
+            for (int[] d : new int[][] {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}})
+                if (Math.abs(ground(ctx, cx + d[0], cz + d[1]) - h) > 1) ok = false;
+            camps[q] = ok ? h - y + 1 : FirstVillagePiece.NO_SITE;
+            // A gateway across each cardinal path: two posts either side of it, on dry ground near level.
+            int gx = x + out[q][0] * FirstVillagePiece.GATE, gz = z + out[q][1] * FirstVillagePiece.GATE;
+            int h1 = ground(ctx, gx - out[q][1] * 2, gz + out[q][0] * 2), h2 = ground(ctx, gx + out[q][1] * 2, gz - out[q][0] * 2);
+            // ...and with ground beyond it, so it doesn't open onto the void.
+            int beyond = ground(ctx, gx + out[q][0] * 4, gz + out[q][1] * 4);
+            gateways[q] = h1 > floor && h2 > floor && beyond > floor && Math.abs(h1 - h2) <= 1 && Math.abs(h1 - y) <= 3 && Math.abs(h2 - y) <= 3
+                    && Math.abs(beyond - y) <= 4 ? Math.max(h1, h2) - y + 1 : FirstVillagePiece.NO_SITE;
         }
         // The Wayfinder points to the nearest Lattice Gate within wayfinderRange, by its larger axis.
         int gateDir = -1;
@@ -72,7 +90,7 @@ public class FirstVillageStructure extends Structure {
         }
         long seed = ctx.seed();
         int gate = gateDir;
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed, sites, gate))));
+        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed, sites, gate, camps, gateways))));
     }
 
     /**

@@ -39,7 +39,12 @@ public class LatticeGateStructure extends Structure {
                 if (next.isPresent()) {
                     gateDir = io.github.rowena151.endoverhaul.first.Wayfinder.pointing(next.get().x() - centre.getX(), next.get().z() - centre.getZ()).get2DDataValue();
                 }
-                b.addPiece(new FirstVillagePiece(centre, seed, sites, gateDir));
+                // Camps on the two diagonals away from the portal, and a gateway across the way to it.
+                int[] camps = {1, 1, 1, 1}, gateways = {FirstVillagePiece.NO_SITE, FirstVillagePiece.NO_SITE, FirstVillagePiece.NO_SITE, FirstVillagePiece.NO_SITE};
+                for (int q = 0; q < 4; q++)
+                    if ((spansX ? FirstVillagePiece.DIAG[q][0] : FirstVillagePiece.DIAG[q][1]) < 0) camps[q] = FirstVillagePiece.NO_SITE;
+                gateways[spansX ? 2 : 3] = 1;
+                b.addPiece(new FirstVillagePiece(centre, seed, sites, gateDir, camps, gateways));
             });
         });
     }
