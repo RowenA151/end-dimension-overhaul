@@ -59,6 +59,29 @@ def chorus(L, roll, amp=2.5):
             for i in (1, 2, 3)}
 
 
+def blend(var, base, e):
+    """A drift variation that starts and ends exactly on the drift (Anims.Idles plays one once and hands back to the
+    main idle): every keyframe is drift + e(t) * (variation - drift). Both clips are sampled at the same times."""
+    L = var["animation_length"]
+    out = {k: v for k, v in var.items() if k != "bones"}
+    bones = {}
+    names = set(var["bones"]) | set(base["bones"])
+    for b in names:
+        for ch in set(var["bones"].get(b, {})) | set(base["bones"].get(b, {})):
+            rest = [1, 1, 1] if ch == "scale" else [0, 0, 0]
+            fv = var["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})
+            fb = base["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})
+            times = sorted(set(fv) | set(fb), key=float)
+            at = lambda f, k: (f.get(k) or f["0.0"])["post"]["vector"]
+            frames = {}
+            for k in times:
+                w = e(float(k))
+                frames[k] = {"post": {"vector": [round(d + w * (x - d), 3) for x, d in zip(at(fv, k), at(fb, k))]}, "lerp_mode": "catmullrom"}
+            bones.setdefault(b, {})[ch] = frames
+    out["bones"] = bones
+    return out
+
+
 def merge(*ms):
     out = {}
     for m in ms:
@@ -75,7 +98,7 @@ roll = lambda t: 1.0 * sn(L, t, 1.2)
 lag = jiggle(bob, L, 0.45, 0.35)
 clips["drift"] = fresh(L, merge(
     {"root": {"rotation": add(lambda t: [1.2 * sn(L, t), 0, roll(t)]), "position": add(lambda t: [0, bob(t), 0])}},
-    chunks(L, lag), chorus(L, roll), tendrils(L, lag=lambda t: -4 * lag(t))), steps=100)
+    chunks(L, lag), chorus(L, roll), tendrils(L, lag=lambda t: -4 * lag(t))), steps=200)
 
 # Roll: a long, slow list to one side and back, as if a current turned it; the chunks shift downhill a little, late.
 L = 10.0
@@ -84,7 +107,7 @@ lag = jiggle(roll, L, 0.35, 0.3)
 clips["drift_roll"] = fresh(L, merge(
     {"root": {"rotation": add(lambda t: [1.4 * sn(L, t, 1.4), 0, roll(t)]), "position": add(lambda t: [0, 0.4 * sn(L / 2, t), 0])}},
     chunks(L, lambda t: 0.0, slide=lambda t, x: (-0.25 * (roll(t) + lag(t)), -0.012 * x * (roll(t) + 0.5 * lag(t)))),
-    chorus(L, roll, amp=3), tendrils(L, lag=lambda t: 2 * lag(t))), steps=100)
+    chorus(L, roll, amp=3), tendrils(L, lag=lambda t: 2 * lag(t))), steps=200)
 
 # Stir: its loose chunks lift and grind round one at a time and drop back with a clack the slab feels.
 L = 10.0
@@ -98,7 +121,7 @@ mods = merge({"root": {"rotation": add(lambda t: [1.0 * sn(L, t) + 0.25 * jolt(t
              chorus(L, lambda t: 0.8 * sn(L, t, 1.2)), tendrils(L))
 for k in CHUNKS:
     mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 1.4 * lift[k](t) + 1.5 * clack[k](t) + 0.2 * sn(L / 2, t, k), 0]),
-                          "rotation": add(lambda t, k=k: [5 * lift[k](t) + 6 * clack[k](t), 14 * ease((t - ATS[k]) / 0.5) * (1 - ease((t - ATS[k] - 4.0) / 2.0)),
+                          "rotation": add(lambda t, k=k: [5 * lift[k](t) + 6 * clack[k](t), 14 * ease((t - ATS[k]) / 0.5) * (1 - ease((t - ATS[k] - 0.8) / 0.6)),
                                                           -4 * lift[k](t) + 4 * clack[k](t)])}
 clips["drift_stir"] = fresh(L, mods, steps=200)
 
@@ -111,7 +134,11 @@ for s, n in TENDRILS.items():
     for j in range(1, n + 1):
         mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t, s=s, j=j: [5 + (8 + 2.5 * j) * e(t) * sn(L / 2, t, -s - 0.5 * j) + (4 + j) * sn(L / 2, t, -0.7 * j),
                                                                        0, (6 + 1.5 * j) * e(t) * sn(L / 2, t, -1.3 * s - 0.4 * j)])}
-clips["drift_tendrils"] = fresh(L, mods, steps=120)
+clips["drift_tendrils"] = fresh(L, mods, steps=200)
+
+# Each variation fades in from the drift and back out to it.
+for name in ("drift_roll", "drift_stir", "drift_tendrils"):
+    clips[name] = blend(clips[name], clips["drift"], env(10.0, 0.2, 0.2))
 
 # ------------------------------------------------------------------ the shore
 # Dock: it slows, noses in, and its weight comes down on the shore in a thud; the slab rocks back once and settles,
@@ -174,7 +201,7 @@ mods = {"body": {"rotation": add(lambda t: [1.0 * shake(t), 0.4 * shake(t), 1.4 
         "seams": {"scale": mul(lambda t: [1 + 0.1 * trem(t), 1 + 1.2 * ease(t / 1.5) - 0.9 * ease((t - 2.2) / 0.7), 1 + 0.1 * trem(t)])}}
 G = 170.0  # px/s^2: slower than real gravity, so the eye can follow a chunk
 for i, (k, (x, y, z)) in enumerate(sorted(CHUNKS.items())):
-    t0 = 0.45 + 0.33 * i
+    t0 = 0.25 + 0.22 * i  # the last is gone by ~2.5 s: the Lith is removed ~2.7 s into the clip
     out = (1 if x > 0 else -1, 1 if z > 0 else -1)
 
     def fall(t, t0=t0):
@@ -183,7 +210,7 @@ for i, (k, (x, y, z)) in enumerate(sorted(CHUNKS.items())):
     mods[f"chunk_{k}"] = {
         "position": add(lambda t, t0=t0, out=out: [out[0] * (6 * fall(t, t0) + 0.3 * trem(t) * math.sin(30 * t)), 1.5 * bump(t0, 0.2)(t) - 0.5 * G * fall(t, t0) ** 2, out[1] * 6 * fall(t, t0)]),
         "rotation": add(lambda t, t0=t0, k=k: [(110 if k % 2 else -110) * fall(t, t0), 70 * fall(t, t0), (90 if k % 3 else -90) * fall(t, t0)]),
-        "scale": mul(lambda t, t0=t0: [1 - 0.99 * ease((fall(t, t0) - 0.9) / 0.3)] * 3)}
+        "scale": mul(lambda t, t0=t0: [1 - 0.99 * ease((fall(t, t0) - 0.8) / 0.3)] * 3)}
 for s, n in TENDRILS.items():
     for j in range(1, n + 1):
         mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t, s=s, j=j: [5 * (1 - sag(t)) + 3 * trem(t) * sn(0.3, t, j + s) - 6 * sag(t) * (j == 1), 0, 2 * trem(t) * sn(0.4, t, j)])}
