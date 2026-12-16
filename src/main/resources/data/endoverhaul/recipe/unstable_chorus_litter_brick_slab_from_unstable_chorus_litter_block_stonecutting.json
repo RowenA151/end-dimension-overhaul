@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:unstable_chorus_litter_block"
+  },
+  "result": {
+    "count": 2,
+    "id": "endoverhaul:unstable_chorus_litter_brick_slab"
+  }
+}

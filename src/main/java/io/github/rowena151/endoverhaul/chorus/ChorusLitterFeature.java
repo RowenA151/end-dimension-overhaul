@@ -4,19 +4,16 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
-import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Chorus Litter under chorus, in every End biome and thickest in the Groves: bare End Stone beside a chorus stem may
+ * Chorus Litter under chorus (each type's own litter under its own chorus), in every End biome and thickest in the Groves: bare End Stone beside a chorus stem may
  * get a layer. Runs after vegetal decoration, so the chorus is there; writes only inside its own chunk and reads at
  * most two blocks past it, so it is safe on any world-gen thread.
  */
@@ -37,7 +34,6 @@ public class ChorusLitterFeature extends Feature<NoneFeatureConfiguration> {
                 EndOverhaulConfig.shelfStart()) == EndZones.Zone.GROVE;
         double chance = grove ? EndOverhaulConfig.litterGenChanceGrove() : EndOverhaulConfig.litterGenChanceElsewhere();
         if (chance <= 0) return false;
-        BlockState litter = ModChorusWood.CHORUS_LITTER.get().defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
         int placed = 0;
         // Only columns whose whole 5x5 look-around lies in this chunk, so litter never depends on which neighbour decorated first.
@@ -47,23 +43,24 @@ public class ChorusLitterFeature extends Feature<NoneFeatureConfiguration> {
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 p.set(x, y, z);
                 if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
-                if (r.nextDouble() >= chance || !nearChorus(level, p, q)) continue;
-                level.setBlock(p, litter, 2);
+                if (r.nextDouble() >= chance) continue;
+                ChorusType type = nearChorus(level, p, q);
+                if (type == null) continue;
+                level.setBlock(p, type.litter().defaultBlockState(), 2);
                 placed++;
             }
         return placed > 0;
     }
 
-    /** A chorus stem or flower within two blocks sideways at this height or one above. */
-    private static boolean nearChorus(WorldGenLevel level, BlockPos at, BlockPos.MutableBlockPos q) {
+    /** The type of the nearest-found chorus stem or flower within two blocks sideways at this height or one above, or null. */
+    private static ChorusType nearChorus(WorldGenLevel level, BlockPos at, BlockPos.MutableBlockPos q) {
         for (int dy = 0; dy <= 1; dy++)
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++) {
                     if (dx == 0 && dz == 0) continue;
-                    BlockState s = level.getBlockState(q.setWithOffset(at, dx, dy, dz));
-                    if (s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER) || s.is(io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_PLANT.get())
-                            || s.is(io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_FLOWER.get())) return true;
+                    ChorusType t = ChorusType.of(level.getBlockState(q.setWithOffset(at, dx, dy, dz)));
+                    if (t != null) return t;
                 }
-        return false;
+        return null;
     }
 }

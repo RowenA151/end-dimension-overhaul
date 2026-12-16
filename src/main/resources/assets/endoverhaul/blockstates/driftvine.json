@@ -1,0 +1,160 @@
+{
+  "variants": {
+    "age=0,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=0,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=1,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=1,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=2,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=2,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=3,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=3,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=4,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=4,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=5,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=5,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=6,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=6,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=7,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=7,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=8,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=8,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=9,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=9,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=10,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=10,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=11,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=11,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=12,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=12,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=13,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=13,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=14,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=14,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=15,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=15,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=16,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=16,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=17,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=17,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=18,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=18,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=19,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=19,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=20,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=20,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=21,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=21,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=22,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=22,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=23,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=23,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=24,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=24,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    },
+    "age=25,berries=false": {
+      "model": "endoverhaul:block/driftvine_tip"
+    },
+    "age=25,berries=true": {
+      "model": "endoverhaul:block/driftvine_tip_berries"
+    }
+  }
+}

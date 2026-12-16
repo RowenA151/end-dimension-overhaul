@@ -1,0 +1,6 @@
+{
+  "parent": "endoverhaul:block/grove_sprout",
+  "textures": {
+    "cross": "endoverhaul:block/stable_grove_sprout"
+  }
+}

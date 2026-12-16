@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/stable_chorus_litter_bricks",
+    "top": "endoverhaul:block/stable_chorus_litter_bricks",
+    "side": "endoverhaul:block/stable_chorus_litter_bricks"
+  }
+}

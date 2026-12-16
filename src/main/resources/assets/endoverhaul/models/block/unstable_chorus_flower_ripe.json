@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_chorus_flower",
+  "textures": {
+    "texture": "endoverhaul:block/unstable_chorus_flower_ripe"
+  }
+}
