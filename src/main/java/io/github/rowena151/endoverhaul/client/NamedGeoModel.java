@@ -43,8 +43,15 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
     @Override
     public void setCustomAnimations(T animatable, long instanceId, software.bernie.geckolib.animation.AnimationState<T> state) {
         super.setCustomAnimations(animatable, instanceId, state);
+        beforeLife(animatable, state);
         LifeLayer.apply(this, animatable, instanceId, state, name);
     }
+
+    /**
+     * Changes to the clips' pose that the life layer should go on top of (it adds look, breath and sway to whatever
+     * the bones hold by then), e.g. a pose scaled by a synced value. Nothing by default.
+     */
+    protected void beforeLife(T animatable, software.bernie.geckolib.animation.AnimationState<T> state) {}
 
     @Override
     public RenderType getRenderType(T animatable, ResourceLocation texture) {
