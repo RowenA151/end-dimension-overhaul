@@ -1412,7 +1412,7 @@ public final class EndOverhaulConfig {
         WX_EMBER_LIGHT = b.comment("How much warm light an Ember Fall adds to the dark (client, 0..1).").defineInRange("emberLight", 0.06, 0.0, 1.0);
         WX_HUSH_HITS = b.comment("Hits a resting dragon takes in a Hush before it wakes and fights (it sleeps deeply).").defineInRange("hushProvokeHits", 4, 1, 100);
         WX_HUSH_FOG = b.comment("Share of the grove haze and the deck's haze a Hush lifts (client, 0..1).").defineInRange("hushFogLift", 0.8, 0.0, 1.0);
-        WX_SWARM_MOTES = b.comment("Real, catchable Void Motes a Mote Swarm keeps round each player.").defineInRange("swarmMotesPerPlayer", 4, 0, 64);
+        WX_SWARM_MOTES = b.comment("Real, catchable Void Motes a Mote Swarm brings to each player, at most, over the whole swarm (a caught one is not replaced).").defineInRange("swarmMotesPerPlayer", 4, 0, 64);
         WX_SWARM_RANGE = b.comment("Blocks from a player within which swarm motes appear and follow.").defineInRange("swarmMoteRange", 16, 2, 128);
         WX_SWARM_FOLLOW = b.comment("Share of the way a swarm mote's drift moves toward its player each second (it follows a little).").defineInRange("swarmFollow", 0.15, 0.0, 1.0);
         WX_SWARM_PARTICLES = b.comment("Glowing river particles a Mote Swarm makes each tick round the player (client).").defineInRange("swarmParticles", 14, 0, 200);

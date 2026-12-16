@@ -74,6 +74,9 @@ public final class WeatherGameTests {
         floor(h, ModBloom.BREATH_MOSS.get());
         BlockPos bloom = new BlockPos(2, 2, 2);
         h.setBlock(bloom, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.SPENT, true));
+        // a Grazer ate it: shut for a day
+        level.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(h.absolutePos(bloom)));
+        level.scheduleTick(h.absolutePos(bloom), ModBloom.BREATHBLOOM.get(), 24000);
         Wyrm wyrm = h.spawn(ModWyrms.WYRM.get(), new BlockPos(1, 3, 1));
         BreathGrazer grazer = h.spawn(ModGrazers.BREATH_GRAZER.get(), new BlockPos(3, 3, 3));
         wyrm.setNoAi(true);
@@ -96,6 +99,35 @@ public final class WeatherGameTests {
             DomainWeather.clearTest(z);
             wyrm.discard();
             grazer.discard();
+        }
+        // The storm over, the bloom's usual re-check reads its place again (no domain here: it shuts), not a day later.
+        h.runAfterDelay(EndOverhaulConfig.bloomRecheckTicks() + 5, () -> {
+            h.assertFalse(level.getBlockState(h.absolutePos(bloom)).getValue(BreathbloomBlock.OPEN), "the storm's bloom stayed open after the storm");
+            h.succeed();
+        });
+    }
+
+    /** A Mote Swarm brings each player only a few real motes: a caught one is not replaced. */
+    @GameTest(template = "empty5", batch = "weather_swarm")
+    public static void aMoteSwarmBringsOnlyAFewMotes(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.makeMockServerPlayerInLevel();
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        int want = EndOverhaulConfig.swarmMotesPerPlayer(), total = 0;
+        long start = level.getGameTime() + 7;
+        AABB box = p.getBoundingBox().inflate(EndOverhaulConfig.swarmMoteRange() + 4);
+        try {
+            for (int i = 0; i < 10; i++) total += DomainWeather.topUpMotes(level, p, start);
+            h.assertTrue(total > 0 && total <= want, "the swarm brought " + total + " motes (want 1.." + want + ")");
+            // all caught: none come back in the same swarm
+            level.getEntitiesOfClass(VoidMote.class, box, VoidMote::swarm).forEach(VoidMote::discard);
+            int more = 0;
+            for (int i = 0; i < 10; i++) more += DomainWeather.topUpMotes(level, p, start);
+            h.assertTrue(total + more <= want, "caught motes were replaced: " + (total + more) + " in one swarm");
+        } finally {
+            level.getEntitiesOfClass(VoidMote.class, box, VoidMote::swarm).forEach(VoidMote::discard);
+            p.discard();
         }
         h.succeed();
     }

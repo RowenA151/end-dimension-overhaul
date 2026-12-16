@@ -184,6 +184,7 @@ public final class DomainWeather extends SavedData {
             present = Map.of();
             strikeIn.clear();
             sent.clear();
+            brought.clear();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> sent.remove(e.getEntity().getUUID()));
         // Chorus Crawlers work at double speed in an Ember Fall.
@@ -289,7 +290,8 @@ public final class DomainWeather extends SavedData {
             }
             case EMBER_FALL -> touchBlocks(end, p.players(), k);
             case MOTE_SWARM -> {
-                if (now % 20 == 0) for (ServerPlayer sp : p.players()) if (!sp.isSpectator()) topUpMotes(end, sp);
+                long start = get(end.getServer()).state(p.cluster().cell()).start();
+                if (now % 20 == 0) for (ServerPlayer sp : p.players()) if (!sp.isSpectator()) topUpMotes(end, sp, start);
             }
             default -> {}
         }
@@ -369,18 +371,29 @@ public final class DomainWeather extends SavedData {
         if (!s.is(ModBloom.BREATHBLOOM.get())) return false;
         if (s.getValue(BreathbloomBlock.OPEN) && s.getValue(BreathbloomBlock.POWER) == 15) return false;
         BlockState fresh = s.setValue(BreathbloomBlock.SPENT, false);
-        if (fresh != s) level.setBlock(pos, fresh, Block.UPDATE_ALL);
+        if (fresh != s) {
+            level.setBlock(pos, fresh, Block.UPDATE_ALL);
+            // A spent bloom's day-long tick would keep the storm's power on it long after; its usual re-check takes over.
+            level.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos));
+        }
         BreathbloomBlock.open(level, pos, fresh, 15);
         return true;
     }
 
-    /** Keeps {@code weather.swarmMotesPerPlayer} swarm motes round a player in a Mote Swarm. Returns the ones it added. */
-    public static int topUpMotes(ServerLevel level, ServerPlayer p) {
+    /** Swarm motes brought to each player in the swarm that started at [0]: [1] of them so far. Server thread only. */
+    private static final Map<UUID, long[]> brought = new HashMap<>();
+
+    /**
+     * Brings a player in a Mote Swarm (that started at {@code swarmStart}) up to {@code weather.swarmMotesPerPlayer}
+     * real swarm motes, at most that many over the whole swarm: a caught one is not replaced. Returns the ones it added.
+     */
+    public static int topUpMotes(ServerLevel level, ServerPlayer p, long swarmStart) {
         int want = EndOverhaulConfig.swarmMotesPerPlayer(), r = EndOverhaulConfig.swarmMoteRange();
-        if (want <= 0) return 0;
+        long[] b = brought.compute(p.getUUID(), (k, v) -> v == null || v[0] != swarmStart ? new long[] {swarmStart, 0} : v);
+        if (want <= 0 || b[1] >= want) return 0;
         int have = level.getEntitiesOfClass(VoidMote.class, p.getBoundingBox().inflate(r), VoidMote::swarm).size();
         int added = 0;
-        for (int i = 0; i < 4 && have + added < want; i++) {
+        for (int i = 0; i < 4 && have + added < want && b[1] < want; i++) {
             double a = level.random.nextDouble() * Math.PI * 2, d = 4 + level.random.nextDouble() * (r - 4);
             int x = (int) Math.floor(p.getX() + Math.cos(a) * d), z = (int) Math.floor(p.getZ() + Math.sin(a) * d);
             BlockPos ground = Roost.ground(level, x, z);
@@ -396,6 +409,7 @@ public final class DomainWeather extends SavedData {
             if (m.isSpawnCancelled()) continue;
             level.addFreshEntity(m);
             added++;
+            b[1]++;
             STATS.motes++;
         }
         return added;

@@ -285,6 +285,10 @@ public final class EndOverhaulCommands {
             src.sendFailure(Component.literal(end == null ? "No End" : "Unknown weather; one of clear, dragon_storm, ember_fall, hush, mote_swarm"));
             return 0;
         }
+        if (k == io.github.rowena151.endoverhaul.weather.WeatherKind.MOTE_SWARM && !io.github.rowena151.endoverhaul.weather.WeatherMath.night(end.getDayTime())) {
+            src.sendFailure(Component.literal("A Mote Swarm comes only at night (it ends at dawn); set the time to night first"));
+            return 0;
+        }
         CellPos cell;
         if (here) {
             Vec3 at = src.getPosition();
@@ -298,9 +302,7 @@ public final class EndOverhaulCommands {
         int ticks = seconds > 0 ? seconds * 20
                 : io.github.rowena151.endoverhaul.weather.WeatherMath.duration(k, end.random.nextDouble(), EndOverhaulConfig.weatherTiming());
         io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, cell, k, ticks);
-        String msg = "Domain " + cell + " weather: " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR ? "" : " for " + ticks / 20 + " s")
-                + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.MOTE_SWARM && !io.github.rowena151.endoverhaul.weather.WeatherMath.night(end.getDayTime())
-                        ? " (a Mote Swarm shows only at night)" : "");
+        String msg = "Domain " + cell + " weather: " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR ? "" : " for " + ticks / 20 + " s");
         src.sendSuccess(() -> Component.literal(msg), true);
         return 1;
     }
