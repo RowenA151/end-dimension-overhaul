@@ -28,14 +28,17 @@ public final class MaterialEvents {
         boolean front = sign.isFacingFrontText(p);
         GlowInkSacItem sac = (GlowInkSacItem) Items.GLOW_INK_SAC;
         if (!sac.canApplyToSign(sign.getText(front), p)) return;
+        // From here both sides cancel, so the carpet is never placed against the sign (as vanilla's sac path).
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!level.isClientSide) {
+            java.util.UUID editor = sign.getPlayerWhoMayEdit();
+            if (editor != null && !editor.equals(p.getUUID())) return;
             if (!sac.tryApplyToSign(level, sign, front, p)) return;
             sign.executeClickCommandsIfPresent(p, level, pos, front);
             p.awardStat(Stats.ITEM_USED.get(held.getItem()));
             level.gameEvent(GameEvent.BLOCK_CHANGE, sign.getBlockPos(), GameEvent.Context.of(p, sign.getBlockState()));
             held.consume(1, p);
         }
-        e.setCanceled(true);
-        e.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
     }
 }

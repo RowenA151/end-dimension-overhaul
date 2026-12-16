@@ -195,8 +195,8 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     /** How big it is drawn: a Brewer swells with the breath it is fed. */
     public float renderScale() {
-        // Swells to about 1.9x by the last feed, whatever ingestorGel is set to.
-        return 1.0F + 0.9F * entityData.get(DATA_SWELL) / Math.max(1, EndOverhaulConfig.ingestorGel());
+        // Drawn on the client, so no config here: about 1.9x at the default 8 feeds, never past 2x.
+        return Math.min(2.0F, 1.0F + 0.1125F * entityData.get(DATA_SWELL));
     }
 
     public int breathFed() {
