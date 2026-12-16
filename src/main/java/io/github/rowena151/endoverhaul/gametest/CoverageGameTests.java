@@ -57,7 +57,8 @@ public class CoverageGameTests {
     static final Set<String> NO_LOOT = Set.of(
             // Portals, fluids and world features: never an item.
             "threshold_frame", "threshold_portal", "lattice_portal", "dead_portal", "dimensional_tear", "void_tears",
-            // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either).
+            // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like
+            // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",
             // Drops itself from code, with its tether data (RiftGateBlock#playerWillDestroy).
             "rift_gate",
@@ -178,7 +179,7 @@ public class CoverageGameTests {
             boolean tooled = s.is(BlockTags.MINEABLE_WITH_PICKAXE) || s.is(BlockTags.MINEABLE_WITH_AXE) || s.is(BlockTags.MINEABLE_WITH_SHOVEL)
                     || s.is(BlockTags.MINEABLE_WITH_HOE) || s.is(net.minecraft.tags.BlockTags.SWORD_EFFICIENT);
             if (s.requiresCorrectToolForDrops() && !tooled) bad.add("block needs a tool but is in no mineable tag: " + p);
-            if (hardness >= 1.0F && !tooled && !s.liquid() && s.getBlock().asItem() != Items.AIR) bad.add("hard block (" + hardness + ") in no mineable tag: " + p);
+            if (hardness >= 1.0F && !tooled && !NO_LOOT.contains(p) && !s.liquid() && s.getBlock().asItem() != Items.AIR) bad.add("hard block (" + hardness + ") in no mineable tag: " + p);
         }
         fail(h, bad);
     }
