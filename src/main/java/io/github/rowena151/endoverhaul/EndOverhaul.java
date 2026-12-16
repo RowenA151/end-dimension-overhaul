@@ -56,6 +56,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.compat.Trinkets.construct();
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));

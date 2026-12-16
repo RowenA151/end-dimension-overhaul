@@ -58,6 +58,17 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         released = true;
     }
 
+    /** A mote a Mote Swarm brought (T14): it drifts after the nearest player a little. */
+    private boolean swarm;
+
+    public void setSwarm(boolean swarm) {
+        this.swarm = swarm;
+    }
+
+    public boolean swarm() {
+        return swarm;
+    }
+
     public boolean released() {
         return released;
     }
@@ -118,6 +129,15 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
             else stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "fade");
         }
         if (home.equals(BlockPos.ZERO)) home = blockPosition();
+        if (swarm && (tickCount + getId()) % 20 == 0) {
+            // A swarm mote follows a little: its home drifts a share of the way toward the nearest player each second.
+            net.minecraft.world.entity.player.Player p = level().getNearestPlayer(this, EndOverhaulConfig.swarmMoteRange());
+            if (p != null && !p.isSpectator()) {
+                Vec3 h = Vec3.atCenterOf(home), want = p.getEyePosition().add(0, 0.5, 0);
+                BlockPos next = BlockPos.containing(h.add(want.subtract(h).scale(EndOverhaulConfig.swarmFollow())));
+                if (openAt(level(), next)) home = next;
+            }
+        }
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
             double r = EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
@@ -188,6 +208,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         tag.putLong("Home", home.asLong());
         tag.putInt("Age", age);
         tag.putBoolean("Released", released);
+        tag.putBoolean("Swarm", swarm);
     }
 
     @Override
@@ -196,6 +217,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         home = BlockPos.of(tag.getLong("Home"));
         age = tag.getInt("Age");
         released = tag.getBoolean("Released");
+        swarm = tag.getBoolean("Swarm");
     }
 
     @Override

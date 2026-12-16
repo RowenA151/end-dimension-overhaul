@@ -29,7 +29,11 @@ public final class Scorching {
      * {@code at} to Scorched End Stone; returns how many.
      */
     public static int scorch(ServerLevel level, Vec3 at) {
-        double r = EndOverhaulConfig.fireballScorchRadius();
+        return scorch(level, at, EndOverhaulConfig.fireballScorchRadius());
+    }
+
+    /** As {@link #scorch(ServerLevel, Vec3)}, within {@code r} blocks (a Dragon Storm's lightning). */
+    public static int scorch(ServerLevel level, Vec3 at, double r) {
         if (r <= 0) return 0;
         int n = 0, ri = (int) Math.ceil(r);
         BlockPos c = BlockPos.containing(at);

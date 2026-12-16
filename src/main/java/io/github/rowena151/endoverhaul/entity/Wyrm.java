@@ -253,6 +253,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     }
 
     /** Now and then a calm Wyrm goes to find a hollow in the ground and curls up in it to rest. */
+    /** Whether a Dragon Storm is over it (T14). */
+    public boolean stormy(ServerLevel sl) {
+        return io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(sl, getX(), getZ()) == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM;
+    }
+
     private class RestGoal extends Goal {
         @Nullable private BlockPos target;
         private int travel;
@@ -265,7 +270,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         public boolean canUse() {
             if (isCurled()) return true;
             if (state() != STATE_CALM || hatchling || isFalling() || isLeashed() || !(level() instanceof ServerLevel sl)) return false;
-            if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance()) return false;
+            if (stormy(sl)) {
+                // A Dragon Storm sends every Wyrm to hide in a nook (T14).
+                if ((tickCount + getId()) % 20 != 0) return false;
+            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance()) return false;
             target = findNook(sl);
             return target != null;
         }
@@ -304,7 +312,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
                 }
                 setDeltaMovement(Vec3.ZERO);
                 if (nook != null && distanceToSqr(Vec3.atBottomCenterOf(nook)) > 0.25) moveTo(nook.getX() + 0.5, nook.getY(), nook.getZ() + 0.5, getYRot(), 0);
-                if (--restTicks <= 0) wake();
+                if (--restTicks <= 0) {
+                    if (level() instanceof ServerLevel sl && stormy(sl)) restTicks = 100; // stays hidden while the storm lasts
+                    else wake();
+                }
                 return;
             }
             if (target == null) return;

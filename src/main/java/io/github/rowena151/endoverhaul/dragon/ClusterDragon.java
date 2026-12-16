@@ -485,7 +485,14 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) provoke();
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+            // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
+                    && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
+                if (level() instanceof ServerLevel server)
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+            } else provoke();
+        }
         return super.hurt(part, source, amount);
     }
 
@@ -497,6 +504,15 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     /** Server: game time until which it stays provoked (a player hit it, broke a crystal, or stood on its perch). */
     private long provokedUntil;
+    /** Server, refreshed each second by the rest cycle: its domain's weather (T14). */
+    private io.github.rowena151.endoverhaul.weather.WeatherKind weather = io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR;
+    /** Server: hits taken in this Hush while asleep. */
+    private int hushHits;
+
+    /** Its domain's weather, as the rest cycle last read it (tests). */
+    public io.github.rowena151.endoverhaul.weather.WeatherKind weather() {
+        return weather;
+    }
     /** Server: when a calm dragon next gets up off its perch, or comes down from its flight (0 = not yet set). */
     private long calmTurnAt;
     /** Server: game time a calm dragon that stirred on its perch lies down again (0 = not stirring). */
@@ -561,6 +577,11 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
         } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
             stirUntil = 0;
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM) {
+                calmTurnAt = 0; // circles while the storm lasts
+                return;
+            }
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calmTurnAt != 0) calmTurnAt = Math.min(calmTurnAt, now); // goes down to sleep
             if (calmTurnAt == 0)
                 calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonFlightMin(), EndOverhaulConfig.dragonFlightMax(), getRandom().nextDouble());
             else if (now >= calmTurnAt && !isPatrolling() && plannedPatrol.isEmpty()) {
@@ -599,13 +620,20 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private void restCycle() {
         scanDomain();
         BlockPos o = getFightOrigin();
+        var was = weather;
+        weather = level() instanceof ServerLevel sl ? io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(sl, o)
+                : io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR;
+        if (weather != io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) hushHits = 0;
+        boolean storm = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM;
+        boolean hush = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH;
+        if (storm && was != weather && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.6F);
         double r = EndOverhaulConfig.dragonWakeRadius();
         boolean near = !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(r, 128, r),
                 p -> p.isAlive() && !p.isSpectator()).isEmpty();
         aloneTicks = near ? 0 : aloneTicks + 20;
         perchWatched = near;
         int t = EndOverhaulConfig.dragonTrespassRadius();
-        if (t > 0 && !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(t, 8, t),
+        if (t > 0 && !hush && !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(t, 8, t),
                 p -> p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild && p.distanceToSqr(o.getX() + 0.5, p.getY(), o.getZ() + 0.5) <= (double) t * t).isEmpty())
             provoke();
         // A calm dragon (at rest, unprovoked) is not stirred by players near; only an attack is.
@@ -622,6 +650,18 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
         if (entityData.get(RESTING)) {
             if (near || phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) wake();
+            else if (calm && storm) {
+                // A Dragon Storm wakes it: up at once, and it circles while the storm lasts.
+                calmTurnAt = Math.max(1, level().getGameTime());
+                stirUntil = 0;
+                calmGetUp(phases);
+                return;
+            }
+            else if (calm && hush) {
+                // A Hush: it sleeps deeply; no getting up, no stirring.
+                stirUntil = 0;
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+            }
             else if (calm && calmGetUp(phases)) return;
             else if (calm && getRandom().nextDouble() < EndOverhaulConfig.dragonStirChance()) {
                 // T13a: now and then it stirs: gets up where it lies, looks about, stretches, lies down again

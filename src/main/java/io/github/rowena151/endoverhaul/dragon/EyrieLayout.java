@@ -34,10 +34,11 @@ public final class EyrieLayout {
     }
 
     /**
-     * T14 hook (Ember Fall weighting): how much more often a weather of the given kind comes to the Enhanced Grove.
-     * 1 for every kind until T14 decides.
+     * How much more often a weather of the given kind ({@code WeatherKind} id) comes to the Enhanced Grove: Ember Fall
+     * is {@code emberFactor} times as likely there ({@code weather.enhancedEmberWeight}); every other kind, and
+     * anywhere else, 1.
      */
-    public static double weatherWeight(String kind, boolean enhanced) {
-        return 1.0;
+    public static double weatherWeight(String kind, boolean enhanced, double emberFactor) {
+        return enhanced && "ember_fall".equals(kind) ? Math.max(0.0, emberFactor) : 1.0;
     }
 }

@@ -87,7 +87,8 @@ public class HollowGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "hollow")
+    /** Its own batch: a release steadies every Hollow within hollowSteadyRange, the neighbouring tests' too. */
+    @GameTest(template = "empty5", batch = "hollow_release")
     public static void aReleasedMoteSteadiesAHollow(GameTestHelper h) {
         ServerPlayer p = player(h);
         Hollow x = hollow(h, AT);

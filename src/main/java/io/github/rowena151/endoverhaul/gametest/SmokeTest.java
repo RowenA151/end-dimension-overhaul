@@ -547,6 +547,20 @@ public final class SmokeTest {
             int want = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount();
             require(crystals == want, crystals + " crystals around the perch, expected " + want);
         }));
+        add.accept(new Check("domain weather (T14): a forced Dragon Storm reaches the Roost, strikes a pillar or the perch, and clears", () -> {
+            io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, 400);
+            require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
+                    == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, "no storm at the perch after forcing one");
+            BlockPos hit = io.github.rowena151.endoverhaul.weather.DomainWeather.stormStrike(end, spawn, java.util.List.of());
+            require(hit != null, "the storm found nowhere to strike");
+            require(Math.hypot(hit.getX() - perch[0], hit.getZ() - perch[1]) <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() + 8,
+                    "the strike at " + hit + " is not on the pillar ring round " + perch[0] + ", " + perch[1]);
+            io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR, 0);
+            require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
+                    == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR, "forcing clear left the storm");
+            EndOverhaul.LOGGER.info("SMOKE weather: storm strike at {}, domain age {} days", hit,
+                    String.format(java.util.Locale.ROOT, "%.2f", io.github.rowena151.endoverhaul.weather.DomainWeather.ageDays(end, spawn)));
+        }));
         Cluster other = l.cluster(1, 0);
         // The far cluster's arena has no ticket here, so its dragon is not visible by UUID yet: keep the references.
         var dragons = new io.github.rowena151.endoverhaul.dragon.ClusterDragon[2];

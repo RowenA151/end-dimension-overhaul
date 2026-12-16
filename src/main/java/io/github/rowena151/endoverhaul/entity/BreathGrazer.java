@@ -118,6 +118,21 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     // ---- the orbs' own hitboxes ----
 
+
+    /** Whether a Dragon Storm is over it (T14): Grazers dive, cruising low. */
+    private boolean storm() {
+        return level() instanceof ServerLevel sl
+                && io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(sl, getX(), getZ()) == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM;
+    }
+
+    /** Lowest cruising height over the ground: lower in a Dragon Storm. */
+    public int cruiseMin() {
+        return storm() ? EndOverhaulConfig.stormGrazerCruiseMin() : EndOverhaulConfig.grazerCruiseMin();
+    }
+
+    public int cruiseMax() {
+        return storm() ? EndOverhaulConfig.stormGrazerCruiseMax() : EndOverhaulConfig.grazerCruiseMax();
+    }
     @Override
     public void setId(int id) {
         super.setId(id);
@@ -464,7 +479,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
         private void toRise() {
             int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
-            int lo = EndOverhaulConfig.grazerCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.grazerCruiseMax());
+            int lo = cruiseMin(), hi = Math.max(lo, cruiseMax());
             riseTo = Math.max(riseTo, ground + lo + random.nextInt(hi - lo + 1));
             phase = MOTION_RISE;
             ticks = 0;
@@ -664,7 +679,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
                 if (!level().getFluidState(new BlockPos((int) Math.floor(x), ground - 1, (int) Math.floor(z))).isEmpty()) continue;
                 if (level() instanceof ServerLevel sl && sl.dimension() == Level.END && !nourishing(sl, new Vec3(x, ground, z))) continue;
                 tx = x;
-                int lo = EndOverhaulConfig.grazerCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.grazerCruiseMax());
+                int lo = cruiseMin(), hi = Math.max(lo, cruiseMax());
                 // At the nest it rests low; otherwise it keeps high, at its cruising height.
                 ty = ground + (nest != null ? 1 + random.nextInt(2) : lo + random.nextInt(hi - lo + 1));
                 tz = z;
