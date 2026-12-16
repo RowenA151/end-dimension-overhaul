@@ -41,6 +41,38 @@ final class AnimFlyTour {
         grazer(server, x0, y, z0, sink);
         drifter(server, x0 + 40, y, z0, sink);
         wyrm(server, x0 + 80, y, z0, sink);
+        shadow(server, x0 + 120, y, z0, sink);
+    }
+
+    /** Wyrm-shadows in the sky: a row through the glide and its variations, then one circled both ways and dived. */
+    private static void shadow(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
+        String sum = OW + "summon endoverhaul:wyrm_shadow ";
+        var type = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get();
+        List<String> row = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear"));
+        for (int i = 0; i < 3; i++)
+            row.add(sum + (x - 2.5 + i * 2.5) + " " + y + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"anim_tour\"],Rotation:[" + (165 + i * 15) + "f,0f]}");
+        row.add(sum + x + " " + (y + 10) + " " + (z + 16) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"anim_tour\",\"anim_circle\"]}");
+        String view = tp(x, y + 1.4, z - 3.6, 0, 28);
+        row.add(view);
+        sink.add("anim-fly-shadow-go", List.of("gamemode spectator @s", "kill @e[type=endoverhaul:wyrm_shadow]", view), 100, null);
+        sink.add("anim-fly-shadow-glide", row, 80, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0);
+        sink.add("anim-fly-shadow-glide-2", List.of(), 13, null);
+        String[] names = {"ripple", "roll", "snap", "soar"};
+        int[] at = {72, 80, 66, 100}; // ticks into each to its most telling moment
+        for (int i = 0; i < names.length; i++) {
+            int k = i + 1;
+            sink.add("anim-fly-shadow-" + names[i], List.of(), at[i], () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k);
+        }
+        sink.add("anim-fly-shadow-bite", List.of(), 5, () -> { io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1;
+                triggerAll(server, io.github.rowena151.endoverhaul.entity.WyrmShadow.class, "bite"); });
+        sink.add("anim-fly-shadow-bite-2", List.of(), 3, null);
+        sink.add("anim-fly-shadow-right", List.of(), 80, () -> circle(server, type, x, y + 10, z + 16, 5, 5, 1, false, 0));
+        sink.add("anim-fly-shadow-right-chase", List.of(), 60, () -> circle(server, type, x, y + 10, z + 16, 5, 5, 1, true, 0));
+        sink.add("anim-fly-shadow-left-chase", List.of(), 80, () -> circle(server, type, x, y + 10, z + 16, 5, 5, -1, true, 0));
+        // Dives and climbs (one every 2 s, 1.5 s up and down 7 blocks), shot every 4 ticks through one.
+        sink.add("anim-fly-shadow-dive-0", List.of(), 80, () -> circle(server, type, x, y + 10, z + 16, 8, 5, 1, false, 7));
+        for (int i = 1; i <= 8; i++) sink.add("anim-fly-shadow-dive-" + i, List.of(), 4, null);
+        sink.add("anim-fly-shadow-done", List.of("kill @e[type=endoverhaul:wyrm_shadow]"), 5, () -> circler = null);
     }
 
     /** Fires a one-shot clip on every creature of a class that is NoAI (the posed row), on the server thread. */
@@ -194,6 +226,10 @@ final class AnimFlyTour {
 
     /** Each server tick: the circler a step further round its circle (yaw rising for a right turn), the camera after it. */
     private static void fly(MinecraftServer server) {
+        // The shadows are phantoms: kept from burning in the noon sun of the tour (cleared before the flag syncs).
+        for (var sh : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.entity.WyrmShadow.class),
+                m -> m.getTags().contains("anim_tour")))
+            sh.clearFire();
         Entity en = circler;
         if (en == null || en.isRemoved()) return;
         double omega = radius <= 0 ? speed : speed / radius * 180 / Math.PI / 20; // degrees per tick (radius 0: turning on the spot at `speed` degrees a tick)

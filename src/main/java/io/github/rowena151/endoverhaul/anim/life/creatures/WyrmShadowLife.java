@@ -13,7 +13,7 @@ public final class WyrmShadowLife {
                 .chain("tail_1", "tail_2").turn(Y, 0.04F, 1).drag(0, -2).sway(Y, 2, 2, 0.7F).feel(1.6F, 0.45F, 1.2F, 20).done()
                 .chain("skirt_left_1", "skirt_left_2", "skirt_left_3", "skirt_left_4", "skirt_left_5").sway(Z, 3, 1.6F, 0.8F).feel(2, 0.5F, 1, 20).done()
                 .chain("skirt_right_1", "skirt_right_2", "skirt_right_3", "skirt_right_4", "skirt_right_5").sway(Z, -3, 1.6F, 0.8F).feel(2, 0.5F, 1, 20).done()
-                .lean("body_1", 0.01F, 1, 3, 25)
+                .lean("body_1", 0.012F, 1, 3, 14)
                 .runSpeed(10)
                 .build();
     }
