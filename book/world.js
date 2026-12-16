@@ -289,6 +289,18 @@ function vaulterModel(){
   pose(0);
   return g;
 }
+function puffwispModel(){
+  // the Puffwisp (PR 166): a translucent gas sac with a glowing heart and five trailing tendrils
+  const g = new TH.Group(), sac = new TH.Group(), tds = []; g.add(sac);
+  bx(sac,0,1.6,0,1.1,1,1.1,'#cdb8f0',{op:.55}); bx(sac,0,1.65,0,.8,.75,.8,'#e8dcff',{op:.35});
+  bx(sac,0,1.55,0,.32,.32,.32,'#f5d0ff',{glow:1});
+  for (let i=0;i<5;i++){ const a = i/5*Math.PI*2, t = new TH.Group(); t.position.set(Math.cos(a)*.32,1.12,Math.sin(a)*.32); sac.add(t);
+    bx(t,0,-.3,0,.08,.6,.08,'#b9a0e0',{op:.8}); bx(t,0,-.66,0,.1,.1,.1,'#f0b8ff',{glow:1}); tds.push(t); }
+  g.userData.anim = t => { sac.position.y = Math.sin(t*1.1)*.12; const s = 1 + Math.sin(t*2.2)*.04; sac.scale.set(s,1/s,s);
+    tds.forEach((d,i) => { d.rotation.x = Math.sin(t*1.4+i)*.25; d.rotation.z = Math.cos(t*1.2+i*1.7)*.2; }); };
+  g.userData.anim(0);
+  return g;
+}
 function tearFrogModel(col='#7a4fd0'){
   const g = new TH.Group(), G = {op:.82}, r = rng(col.length*7 + col.charCodeAt(2));
   bx(g,0,.42,0,.9,.48,1.15,col,G); bx(g,0,.72,.38,.78,.32,.55,col,G);
@@ -379,7 +391,7 @@ const BEASTS = {
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
   shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter (proposed)', vaulterModel], custodian:['The Custodian (proposed)', custodianModel], onlooker:['The Onlooker (proposed)', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian (proposed)', custodianModel], onlooker:['The Onlooker (proposed)', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
@@ -1224,10 +1236,10 @@ SC.beh = () => {
     wyrm:{name:'Wyrms shed, shadows follow', build(g){
       this.w = wyrmModel(); this.w.scale.setScalar(1.3); g.add(this.w);
       this.sc = Array.from({length:4}, () => bx(g,0,0,0,.35,.08,.35,'#8a6aa0'));
-      this.mem = itemModel('phantom-membrane',.06); g.add(this.mem);
+      this.mem = itemModel('wyrm-scale',.06); g.add(this.mem);
       this.pl = person(); g.add(this.pl); this.puff = burst(g,'#ff9ae6');
       this.sh = shadowModel(); g.add(this.sh); this.cat = catModel(); g.add(this.cat);
-    }, film:{dur:20, steps:[[0,'Wyrms are wingless lesser draconics drifting through the breath at mid-height.'],[3,'Now and then they shed scales, which drift down. On the ground a scale is Phantom Membrane, renewable without a fight.'],[8,'Get too close and a Wyrm puffs breath and repositions. It does no damage.'],[12,'Wyrm-shadow phantoms spawn near Wyrms, never from insomnia.'],[16,'A tamed cat keeps them out of a base-sized radius.']],
+    }, film:{dur:20, steps:[[0,'Wyrms are wingless lesser draconics drifting through the breath at mid-height.'],[3,'Now and then they shed scales, which drift down. A Wyrm Scale crafts into Phantom Membrane, renewable without a fight.'],[8,'Get too close and it puffs breath and moves off. Hit it and it warns for a second, then bites.'],[12,'Wyrm-shadow phantoms spawn near Wyrms, never from insomnia.'],[16,'A tamed cat keeps them out of a base-sized radius.']],
       cam:t => ({p:kf([[0,-4,14,24],[8,8,14,22],[12,0,17,27],[16,2,12,20],[20,4,9,14]],t), t:kf([[0,0,6,0],[8,1,7,0],[12,0,8,0],[16,3,4,2],[20,4,3,2]],t)})},
     upd(t,T,L){ const d = defs.wyrm;
       const flee = t > 8.6 ? Math.min(1,(t-8.6)/2) : 0, a = T*.35;
@@ -1240,7 +1252,7 @@ SC.beh = () => {
       if (t > 16) d.sh.position.y += (t-16)*3;
       d.cat.visible = t > 15.5; d.cat.position.set(5.2, .5, 3.6); d.cat.rotation.y = -1.8; d.cat.userData.anim(T);
       L[0].hide = false; L[0].t = 'Wyrm'; L[0].p.copy(wp).add(V3(0,1.8,0));
-      L[1].hide = t < 6; L[1].t = 'Phantom Membrane'; L[1].p.set(4.2,2.2,-1.4);
+      L[1].hide = t < 6; L[1].t = 'Wyrm Scale'; L[1].p.set(4.2,2.2,-1.4);
       L[2].hide = !d.sh.visible; L[2].t = 'Wyrm-shadow'; L[2].p.copy(d.sh.position).add(V3(0,1,0));
       L[3].hide = t < 15.5; L[3].t = 'Tamed cat'; L[3].p.set(5.2,1.6,3.6);
     }},

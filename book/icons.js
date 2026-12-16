@@ -600,7 +600,30 @@ const D = {
  'book-pinning':['book',{B:'#6a3fd0',b:'#b9a8ff',R:'#e07fc2',r:'#ffd6f1'}],
  'spyglass':['tether',{C:'#c9a27a',G:'#b48ee8',h:'#f2e6ff'}],
  'chorus-hive':['block',{O:'#a596b0',o:'#c4b8cc',G:'#6a4e7a',g:'#d0c0dc'}],
- 'ender-chest':['block',{O:'#1f3a3a',o:'#2a5a55',G:'#0f2222',g:'#3fd0b0'}]
+ 'ender-chest':['block',{O:'#1f3a3a',o:'#2a5a55',G:'#0f2222',g:'#3fd0b0'}],
+ 'xp-orb':['orb',{A:'#9ee35a',B:'#4f8a2a',h:'#efffb0',p:'#c8f080'}],
+ 'breath-gel':['cube',{H:'#e07fc2',h:'#ffd6f1',D:'#a8468f',A:'#f2a6dc',a:'#ffe6f6',c:'#ffffff'}],
+ 'gel-block':['block',{O:'#d86bb8',o:'#ffd6f1',G:'#e98fcc',g:'#ffe6f6'}],
+ 'driftberries':['fruit',{S:'#2a8f7f',P:'#7fc8f0',p:'#e6f6ff',Q:'#3f7fc0'}],
+ 'unstable-chorus':['fruit',{S:'#2a1a2e',P:'#e0307a',p:'#ffb0d8',Q:'#3a0a24'}],
+ 'golden-chorus':['fruit',{S:'#4a7a5a',P:'#e8c048',p:'#fff2b0',Q:'#a07818'}],
+ 'wyrm-scale':['scale',{S:'#5ad0c8',D:'#7a4fd0',h:'#f0e0ff'}],
+ 'grazer-flank':['scale',{S:'#d87a8a',D:'#a8505e',h:'#ffd6dc'}],
+ 'tether-lead':['thread',{S:'#5ad0c8'}],
+ 'husk-segment':['pod',{T:'#5c3d66',P:'#a98fbf',p:'#e2ccff',D:'#6a4e7a'}],
+ 'chorus-saddle':['template',{T:'#6a4e7a',t:'#d0c0dc'}],
+ 'lift-pad':['block',{O:'#2a1450',o:'#6a3fd0',G:'#1a0d36',g:'#f5f0ff'}],
+ 'chorus-loam':['block',{O:'#5c4458',o:'#7a5e74',G:'#4a3446',g:'#8a6e84'}],
+ 'void-slate':['block',{O:'#1e2234',o:'#343a54',G:'#151826',g:'#3e4660'}],
+ 'scorched-stone':['block',{O:'#4a3a32',o:'#6a5244',G:'#2e2420',g:'#d0603a'}],
+ 'breath-moss':['block',{O:'#7a3f8a',o:'#c06ad0',G:'#5a2a6a',g:'#f0a6ff'}],
+ 'scale-pile':['block',{O:'#3d2650',o:'#9a6cc0',G:'#22132f',g:'#d14fc8'}],
+ 'mote-light':['bottle',{L:'#c9b8ff',D:'#8f7ad8',l:'#ffffff'}],
+ 'brewer-cage':['vault',{O:'#5a5560',G:'#a77ba7',c:'#d8b8d8'}],
+ 'pith-joint':['log',{B:'#6a4e7a',R:'#e2ccff',r:'#b49ac4',c:'#d8b8e8',C:'#ffffff'}],
+ 'book-voidstep':['book',{B:'#1a1036',b:'#6a3fd0',R:'#5ad0c8',r:'#d6fff6'}],
+ 'book-starsight':['book',{B:'#1a1036',b:'#6a3fd0',R:'#f0b648',r:'#fff0bf'}],
+ 'book-voidbane':['book',{B:'#1a1036',b:'#6a3fd0',R:'#d14fc8',r:'#ffd6f1'}]
 };
 const cache = {};
 window.ICON = function(name, label){
