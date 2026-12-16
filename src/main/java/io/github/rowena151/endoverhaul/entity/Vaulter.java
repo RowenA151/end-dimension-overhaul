@@ -79,6 +79,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
     private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** In the air from a leap (on the side that moves it, and on the server for the animation phase). */
@@ -112,6 +113,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
             entityData.set(DATA_TUNE_B, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterAirDrag(), (float) EndOverhaulConfig.vaulterGlideFallSpeed(),
                     (float) EndOverhaulConfig.vaulterChainCharge()));
             entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+            entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.vaulterTurnDegrees(), 0.0));
         }
     }
 
@@ -154,6 +156,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
         b.define(DATA_TUNE_B, new org.joml.Vector3f(0.98F, 0.16F, 0.5F));
         b.define(DATA_SADDLED, false);
         b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
+        b.define(DATA_TURNING, new org.joml.Vector3f(15.0F, 0.35F, 0.0F));
     }
 
     @Override
@@ -234,6 +237,11 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     @Override
     public org.joml.Vector3f mountHandling() {
         return entityData.get(DATA_HANDLING);
+    }
+
+    @Override
+    public org.joml.Vector3f mountTurning() {
+        return entityData.get(DATA_TURNING);
     }
 
     @Override
@@ -412,7 +420,7 @@ public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowen
     @Override
     protected void tickRidden(Player player, Vec3 input) {
         // Turns to where the rider looks, a little slower than a horse, easing out at the end of a turn (a saddle turns it faster).
-        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot(), EndOverhaulConfig.vaulterTurnDegrees()));
+        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
         setXRot(0.0F);
         yRotO = yBodyRot = yHeadRot = getYRot();
         boolean held = ((LivingEntityJumpingAccessor) player).endoverhaul$jumping();

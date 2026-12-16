@@ -42,6 +42,11 @@ public final class Mounts {
                 EndOverhaulConfig.saddleRequired() ? 1.0F : 0.0F);
     }
 
+    /** The server's ridden turning at {@code degrees} a tick and nose pitch share {@code pitch}, to sync into {@link ChorusSaddleable#mountTurning()}. */
+    public static Vector3f turning(double degrees, double pitch) {
+        return new Vector3f((float) degrees, (float) EndOverhaulConfig.mountTurnEase(), (float) pitch);
+    }
+
     /** Whether its rider can steer it: always, unless the server requires a saddle and it has none. */
     public static boolean steers(ChorusSaddleable m) {
         return m.isChorusSaddled() || m.mountHandling().z < 0.5F;
@@ -52,10 +57,11 @@ public final class Mounts {
         return m.isChorusSaddled() ? m.mountHandling().x : 1.0F;
     }
 
-    /** One tick of a ridden mount turning toward {@code target}, at {@code baseRate} degrees a tick unsaddled. */
-    public static float turn(ChorusSaddleable m, float current, float target, double baseRate) {
-        float rate = (float) baseRate * (m.isChorusSaddled() ? m.mountHandling().y : 1.0F);
-        return MountMath.turn(current, target, rate, (float) EndOverhaulConfig.mountTurnEase());
+    /** One tick of a ridden mount turning toward {@code target}, by its synced turning (faster saddled). */
+    public static float turn(ChorusSaddleable m, float current, float target) {
+        Vector3f t = m.mountTurning();
+        float rate = t.x * (m.isChorusSaddled() ? m.mountHandling().y : 1.0F);
+        return MountMath.turn(current, target, rate, t.y);
     }
 
     /**

@@ -22,4 +22,11 @@ public interface ChorusSaddleable {
      * {@link Mounts#handling()} makes one from config.
      */
     Vector3f mountHandling();
+
+    /**
+     * The server's ridden turning, synced for the same reason: x most degrees a tick it turns unsaddled, y the share
+     * of the angle left it turns through a tick (mounts.turnEase), z the share of the rider's pitch it tips its nose to.
+     * {@link Mounts#turning(double, double)} makes one from config.
+     */
+    Vector3f mountTurning();
 }

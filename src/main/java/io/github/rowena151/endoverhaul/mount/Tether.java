@@ -8,6 +8,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -19,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -28,7 +31,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * The Tether Lead (T17): a vanilla leash that holds on. Tied with a Tether Lead, a creature is marked (persistent data)
  * and its leash, which vanilla snaps at 10 blocks, holds out to tetherLead.breakDistance: past 10 blocks it is pulled
  * on, as within them, and past followDistance (a holder who blinked, pearled or drifted far in low gravity) it blinks
- * to its holder's side, Enderman-style, onto ground (or anywhere, for a flier or a swimmer in the tears). Whatever
+ * to its holder's side, Enderman-style, onto safe ground, into water or the tears, or (a flier) into the air; with
+ * nowhere safe to land it stays where it is, held, rather than being dragged after its holder. Whatever
  * unties it (its holder, a fence knot, a snap, death) drops a Tether Lead, not a lead. Any creature a lead holds, a
  * Tether Lead holds, Void Drifters and Breath Grazers among them. A vanilla lead is unchanged.
  */
@@ -104,7 +108,12 @@ public final class Tether {
         if (holder == null || holder.level() != mob.level()) return false;
         float d = mob.distanceTo(holder);
         if (d > EndOverhaulConfig.tetherBreakDistance()) return false;
-        if (d > EndOverhaulConfig.tetherFollowDistance() && blink(sl, mob, holder)) return true;
+        if (d > EndOverhaulConfig.tetherFollowDistance()) {
+            // Blinked over, or held where it is until there is somewhere to land: never dragged off an edge toward a
+            // holder over the void (a lead would have snapped; this one waits).
+            blink(sl, mob, holder);
+            return true;
+        }
         mob.elasticRangeLeashBehaviour(holder, d);
         mob.checkSlowFallDistance();
         return true;
@@ -129,19 +138,34 @@ public final class Tether {
                 BlockPos at = BlockPos.containing(x, y, z);
                 below.set(at.getX(), y - 1, at.getZ());
                 boolean ground = sl.getBlockState(below).isFaceSturdy(sl, below, Direction.UP);
-                boolean wet = !sl.getFluidState(at).isEmpty() || !sl.getFluidState(below).isEmpty();
+                boolean wet = safeWet(sl.getFluidState(at)) || safeWet(sl.getFluidState(below));
                 if (!ground && !wet && !floats) continue;
+                if (harmful(WalkNodeEvaluator.getPathTypeStatic(mob, at))) continue;
                 Vec3 to = new Vec3(x, y, z);
                 if (!sl.noCollision(mob, mob.getBoundingBox().move(to.subtract(mob.position())))) continue;
                 move(sl, mob, to);
                 return true;
             }
         }
-        if (floats && sl.noCollision(mob, mob.getBoundingBox().move(holder.position().subtract(mob.position())))) {
+        if (floats && sl.noCollision(mob, mob.getBoundingBox().move(holder.position().subtract(mob.position())))
+                && !harmful(WalkNodeEvaluator.getPathTypeStatic(mob, holder.blockPosition()))) {
             move(sl, mob, holder.position());
             return true;
         }
         return false;
+    }
+
+    /** Water or the tears, not lava. */
+    private static boolean safeWet(net.minecraft.world.level.material.FluidState f) {
+        return !f.isEmpty() && !f.is(FluidTags.LAVA);
+    }
+
+    /** A spot that would hurt it: lava, fire, magma, cactus, berry bushes, powder snow. */
+    private static boolean harmful(PathType t) {
+        return switch (t) {
+            case LAVA, DAMAGE_FIRE, DANGER_FIRE, DAMAGE_OTHER, DANGER_OTHER, POWDER_SNOW, DAMAGE_CAUTIOUS -> true;
+            default -> false;
+        };
     }
 
     private static void move(ServerLevel sl, Mob mob, Vec3 to) {

@@ -1366,7 +1366,8 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Smoother riding: both mounts now turn toward the rider's heading by a share of the angle left (`mounts.turnEase`,
   0.35) capped at their turn rate (`drifterTurnDegrees` 12, `vaulterTurnDegrees` 15, as before), so a turn eases out
   instead of stopping dead; the Drifter's nose follows the rider's pitch the same way (`drifterPitchShare` 0.5) rather
-  than snapping. Pure maths in `mount/MountMath` (unit tested).
+  than snapping. Pure maths in `mount/MountMath` (unit tested). The turning settings are synced per mount too, so a
+  rider's client turns its mount as the server does.
 - Less network churn: the Vaulter's charge was synced every tick while held; the server now sends it only when a nub
   lights or goes out, or the charge starts, fills or is spent (about 8 packets a full charge instead of 30). Watchers'
   clients already ease the arch toward it; the rider's client keeps its own count.
@@ -1378,7 +1379,9 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
   small `Mob.leashTooFarBehaviour` mixin keeps a marked leash from snapping at 10 blocks. Past 10 it is pulled as
   within; past `tetherLead.followDistance` (12) it blinks to a free spot round its holder (`blinkRadius` 3,
   `blinkTries` 16) with Enderman sounds and particles: onto ground, into a fluid (a Drifter into the tears), or
-  anywhere free for a flier (a Breath Grazer). With nowhere to land it keeps being pulled and tries again next tick.
+  anywhere free for a flier (a Breath Grazer); never into lava, fire or onto anything that hurts. With nowhere safe to
+  land (a holder gliding over the void) it is held where it is, not dragged off an edge after them, and tries again
+  each tick.
   It snaps past `breakDistance` (64). Whatever unties it (holder, knot, snap, death) drops a Tether Lead: vanilla's
   lead drop at the creature's feet is swapped as it spawns. A vanilla lead is unchanged. It holds whatever a lead
   holds (Drifters and Grazers could already be leashed; what failed them was the 10-block snap).

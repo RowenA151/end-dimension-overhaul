@@ -152,6 +152,11 @@ public class MountGameTests {
             public Vector3f mountHandling() {
                 return new Vector3f(1.15F, 1.5F, required ? 1.0F : 0.0F);
             }
+
+            @Override
+            public Vector3f mountTurning() {
+                return new Vector3f(12.0F, 0.35F, 0.5F);
+            }
         };
     }
 
@@ -246,6 +251,26 @@ public class MountGameTests {
             h.assertTrue(dropped(h, b.position(), 1.5, ModMounts.TETHER_LEAD.get()).size() == 1, "a snapped Tether Lead did not drop as one");
             for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(8))) e.discard();
             done(h, p);
+        });
+    }
+
+    /** Its holder far off over open air (no ground to land on): it is neither blinked into the air nor dragged after them. */
+    @GameTest(template = "empty5", batch = "mount_tether_wait", timeoutTicks = 60)
+    public static void aTetheredCreatureWithNowhereToLandWaitsAndIsNotDragged(GameTestHelper h) {
+        floor(h);
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        double y0 = pig.getY();
+        ServerPlayer p = survivor(h, new Vec3(2.5, 1, 2.5));
+        Tether.tie(pig, p);
+        Vec3 up = h.absoluteVec(new Vec3(2.5, 1 + EndOverhaulConfig.tetherFollowDistance() + 8, 2.5));
+        p.teleportTo(up.x, up.y, up.z);
+        p.setNoGravity(true);
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(pig.isLeashed() && pig.getLeashHolder() == p, "the Tether Lead let go well inside its break distance");
+            h.assertTrue(pig.getY() < y0 + 1.5, "the pig was dragged up toward its holder: " + (pig.getY() - y0));
+            pig.discard();
+            done(h, p);
+            h.succeed();
         });
     }
 

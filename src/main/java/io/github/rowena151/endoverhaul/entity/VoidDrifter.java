@@ -77,6 +77,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
     private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
     /** How far below the surface each kind floats: the large one rides high enough to keep a rider's feet dry. */
     private static final double LARGE_DRAFT = 0.35, SMALL_DRAFT = 1.2;
     /** How far up a Drifter under the surface looks for it. */
@@ -103,7 +104,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public VoidDrifter(EntityType<? extends VoidDrifter> type, Level level) {
         super(type, level);
         setNoGravity(true); // it floats; travel() applies its own fall when out of the tears
-        if (!level.isClientSide) entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+        if (!level.isClientSide) {
+            entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+            entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.drifterTurnDegrees(), EndOverhaulConfig.drifterPitchShare()));
+        }
         driftYaw = getYRot();
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.drifterSpeed());
@@ -173,6 +177,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         b.define(DATA_FROM_BUCKET, false);
         b.define(DATA_SADDLED, false);
         b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
+        b.define(DATA_TURNING, new org.joml.Vector3f(12.0F, 0.35F, 0.5F));
     }
 
     // ---- the Chorus Saddle (T17) ----
@@ -195,6 +200,11 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public org.joml.Vector3f mountHandling() {
         return entityData.get(DATA_HANDLING);
+    }
+
+    @Override
+    public org.joml.Vector3f mountTurning() {
+        return entityData.get(DATA_TURNING);
     }
 
     @Override
@@ -503,9 +513,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     protected void tickRidden(Player player, Vec3 input) {
         // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing. The turn eases out
         // and the nose follows the rider's pitch gently, rather than snapping to it (a saddle turns it faster).
-        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot(), EndOverhaulConfig.drifterTurnDegrees()));
-        setXRot(io.github.rowena151.endoverhaul.mount.MountMath.ease(getXRot(), player.getXRot() * (float) EndOverhaulConfig.drifterPitchShare(),
-                (float) EndOverhaulConfig.mountTurnEase()));
+        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
+        org.joml.Vector3f turning = mountTurning();
+        setXRot(io.github.rowena151.endoverhaul.mount.MountMath.ease(getXRot(), player.getXRot() * turning.z, turning.y));
         yBodyRot = yHeadRot = getYRot();
         driftYaw = getYRot();
         steering.tickBoost();
