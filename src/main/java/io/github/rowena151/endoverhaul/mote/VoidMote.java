@@ -39,6 +39,9 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
     private boolean released;
     /** Playing its last two seconds (not saved: worked out again from its age). */
     private boolean fading;
+    /** The End Rod it perches on (2026-12-16): it drifts about the rod's tip and does not fade while the rod stands. */
+    @javax.annotation.Nullable
+    private BlockPos perch;
 
     public VoidMote(EntityType<? extends VoidMote> type, Level level) {
         super(type, level);
@@ -73,6 +76,33 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         return released;
     }
 
+    @javax.annotation.Nullable
+    public BlockPos perch() {
+        return perch;
+    }
+
+    public int age() {
+        return age;
+    }
+
+    /**
+     * Looks for an End Rod to perch on (within {@code endRods.motePerchRange}, at most {@code motesPerRod} to a rod),
+     * or keeps its rod while it stands. Swarm motes follow their player instead. Public for tests.
+     */
+    public void checkPerch() {
+        if (perch != null && level().getBlockState(perch).is(net.minecraft.world.level.block.Blocks.END_ROD) && !swarm) return;
+        perch = null;
+        if (swarm) return;
+        BlockPos rod = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level(), blockPosition(), EndOverhaulConfig.rodMotePerchRange());
+        if (rod == null) return;
+        int there = level().getEntitiesOfClass(VoidMote.class, new net.minecraft.world.phys.AABB(rod).inflate(EndOverhaulConfig.rodMotePerchRange() + 2),
+                m -> m != this && rod.equals(m.perch)).size();
+        if (there >= EndOverhaulConfig.rodMotesPerRod()) return;
+        perch = rod;
+        home = rod.relative(level().getBlockState(rod).getValue(net.minecraft.world.level.block.EndRodBlock.FACING));
+        target = null;
+    }
+
     /** Inside an island (End caves): under the top of its column with a roof close overhead; not on, over or under the island. */
     public static boolean inCave(Level level, BlockPos pos) {
         return io.github.rowena151.endoverhaul.crawler.SeamCrawlerSpawner.underRoof(level, pos, EndOverhaulConfig.crawlerSpawnDepth());
@@ -81,6 +111,12 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
     /** Open air a mote may sit in: no collision at the block. */
     public static boolean openAt(Level level, BlockPos pos) {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Always: a summoned mote's NBT (no NoGravity tag) would otherwise turn its gravity on, and with no physics it sank through the ground. */
+    @Override
+    public boolean isNoGravity() {
+        return true;
     }
 
     @Override
@@ -138,14 +174,16 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
                 startleCooldown = 100;
             }
         }
-        if (++age > EndOverhaulConfig.moteLifetime() && !isPersistenceRequired()) {
+        if (EndOverhaulConfig.rodMotePerchRange() > 0 && (tickCount + getId()) % EndOverhaulConfig.rodMotePerchCheckTicks() == 0) checkPerch();
+        if (perch == null || age <= RELEASE_ANIM_TICK) age++; // a perched mote is held by the rod's light and does not fade
+        if (age > EndOverhaulConfig.moteLifetime() && !isPersistenceRequired() && perch == null) {
             discard(); // faded
             return;
         }
         // A few ticks after it appears, so the players who can see it are already tracking it.
         // (By its saved age, so one that is unloaded and comes back doesn't rise out of its bottle again.)
         if (released && age == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
-        boolean going = !isPersistenceRequired() && age >= EndOverhaulConfig.moteLifetime() - FADE_TICKS;
+        boolean going = !isPersistenceRequired() && perch == null && age >= EndOverhaulConfig.moteLifetime() - FADE_TICKS;
         if (going != fading) {
             // Also on the first tick of one loaded mid-fade; one made persistent while fading (a name tag) comes back.
             fading = going;
@@ -163,7 +201,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
             }
         }
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
-            double r = EndOverhaulConfig.moteRoam();
+            double r = perch != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
             // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.
             BlockPos at = BlockPos.containing(next);
@@ -234,7 +272,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
 
     @Override
     public boolean removeWhenFarAway(double distSqr) {
-        return !isPersistenceRequired();
+        return !isPersistenceRequired() && perch == null;
     }
 
     @Override
@@ -244,6 +282,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         tag.putInt("Age", age);
         tag.putBoolean("Released", released);
         tag.putBoolean("Swarm", swarm);
+        if (perch != null) tag.putLong("Perch", perch.asLong());
     }
 
     @Override
@@ -253,6 +292,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         age = tag.getInt("Age");
         released = tag.getBoolean("Released");
         swarm = tag.getBoolean("Swarm");
+        perch = tag.contains("Perch") ? BlockPos.of(tag.getLong("Perch")) : null;
     }
 
     @Override

@@ -163,6 +163,28 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
     }
 
     /** A slow wander through the sky, keeping between cruiseMin and cruiseMax above whatever ground is under it. */
+    /** The End Rod it roosts about (2026-12-16): its drifts stay near the rod's light. Not saved: found again on its next drift. */
+    @Nullable
+    private BlockPos roost;
+
+    @Nullable
+    public BlockPos roost() {
+        return roost;
+    }
+
+    /** Keeps its rod while it stands, else looks for one within {@code endRods.puffwispLureRange}. Public for tests. */
+    public void checkRoost() {
+        if (roost != null && level().getBlockState(roost).is(net.minecraft.world.level.block.Blocks.END_ROD)) return;
+        roost = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level(), blockPosition(), EndOverhaulConfig.rodPuffwispLureRange());
+    }
+
+    /** A drift target about its roost: within {@code puffwispRoostRadius} sideways, 1.5 to {@code puffwispRoostHeight} over the rod. */
+    public Vec3 roostTarget(BlockPos rod) {
+        double r = EndOverhaulConfig.rodPuffwispRoostRadius(), hMax = Math.max(1.5, EndOverhaulConfig.rodPuffwispRoostHeight());
+        return new Vec3(rod.getX() + 0.5 + (random.nextDouble() * 2 - 1) * r, rod.getY() + 1.5 + random.nextDouble() * (hMax - 1.5),
+                rod.getZ() + 0.5 + (random.nextDouble() * 2 - 1) * r);
+    }
+
     private class DriftGoal extends Goal {
         private int ticks;
         private Vec3 target = Vec3.ZERO;
@@ -183,6 +205,12 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
 
         @Override
         public void start() {
+            ticks = 400;
+            checkRoost();
+            if (roost != null) {
+                target = roostTarget(roost);
+                return;
+            }
             int roam = EndOverhaulConfig.puffwispRoam();
             double x = getX() + (random.nextDouble() * 2 - 1) * roam, z = getZ() + (random.nextDouble() * 2 - 1) * roam;
             double y = cruiseY(level(), Mth.floor(x), Mth.floor(z), getY(), random.nextDouble());

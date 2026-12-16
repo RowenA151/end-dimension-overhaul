@@ -1,0 +1,106 @@
+package io.github.rowena151.endoverhaul.lift;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.first.Wayfinder;
+import io.github.rowena151.endoverhaul.lattice.LatticeGates;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EndRodBlock;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+/**
+ * End Rod uses beyond light (2026-12-16; the Lift Pad and light columns are in {@link LiftPadBlockEntity} and
+ * {@link EndRodColumns}): an End Rod set on a Wayfinder stone (crying obsidian on obsidian, the First's marker) in the
+ * End swings to point at the nearest Lattice Gate, as the stones in First villages do; Void Motes perch on rods and
+ * Puffwisps roost about them (see {@code VoidMote} and {@code Puffwisp}, which use {@link #nearestRod}).
+ */
+public final class EndRodUses {
+    private EndRodUses() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(EndRodUses::onPlace);
+        NeoForge.EVENT_BUS.addListener(EndRodUses::onTooltip);
+    }
+
+    private static void onPlace(BlockEvent.EntityPlaceEvent e) {
+        if (!e.getPlacedBlock().is(Blocks.END_ROD) || !(e.getLevel() instanceof ServerLevel sl) || !Level.END.equals(sl.dimension())) return;
+        if (!EndOverhaulConfig.rodWayfinderStones() || !onWayfinderStone(sl, e.getPos())) return;
+        LatticeGates.Gate gate = orient(sl, e.getPos(), sl.getSeed());
+        if (e.getEntity() instanceof Player p) {
+            Direction d = sl.getBlockState(e.getPos()).getValue(EndRodBlock.FACING);
+            p.displayClientMessage(gate == null ? Component.translatable("message.endoverhaul.wayfinder_rod.none")
+                    : Component.translatable("message.endoverhaul.wayfinder_rod.points",
+                            Component.translatable("message.endoverhaul.wayfinder_rod." + d.getSerializedName()),
+                            String.format(java.util.Locale.ROOT, "%,d", Math.round(gate.distance(e.getPos().getX(), e.getPos().getZ())))), true);
+        }
+        sl.playSound(null, e.getPos(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 0.7F);
+        sl.sendParticles(ParticleTypes.END_ROD, e.getPos().getX() + 0.5, e.getPos().getY() + 0.5, e.getPos().getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
+    }
+
+    /** A Wayfinder stone under {@code rod}: crying obsidian on obsidian, as the First build theirs. */
+    public static boolean onWayfinderStone(Level level, BlockPos rod) {
+        return level.getBlockState(rod.below()).is(Blocks.CRYING_OBSIDIAN) && level.getBlockState(rod.below(2)).is(Blocks.OBSIDIAN);
+    }
+
+    /**
+     * Turns the rod at {@code rod} toward the nearest Lattice Gate (by the larger axis, as a village's stone), or
+     * straight up if there is none in reach. Returns the gate. Gates closer than {@code endRods.wayfinderIgnoreWithin}
+     * are passed over, so a stone built at a gate points on to the next one.
+     */
+    @Nullable
+    public static LatticeGates.Gate orient(Level level, BlockPos rod, long seed) {
+        LatticeGates.Gate g = Wayfinder.nearestGate(seed, rod.getX(), rod.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin());
+        Direction d = g == null ? Direction.UP : Wayfinder.pointing(g.x() - rod.getX(), g.z() - rod.getZ());
+        var state = level.getBlockState(rod);
+        if (state.is(Blocks.END_ROD) && state.getValue(EndRodBlock.FACING) != d)
+            level.setBlock(rod, state.setValue(EndRodBlock.FACING, d), Block.UPDATE_ALL);
+        return g;
+    }
+
+    /**
+     * The nearest End Rod to {@code centre} within {@code range} blocks sideways and {@code range} / 2 + 1 up and down
+     * (a flattened box, as Motes and Puffwisps keep near their height), or null. Loaded chunks only.
+     */
+    @Nullable
+    public static BlockPos nearestRod(Level level, BlockPos centre, int range) {
+        if (range <= 0) return null;
+        int v = range / 2 + 1;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -range; dx <= range; dx++)
+            for (int dz = -range; dz <= range; dz++) {
+                int x = centre.getX() + dx, z = centre.getZ() + dz;
+                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                for (int dy = -v; dy <= v; dy++) {
+                    double d = dx * dx + dy * dy + dz * dz;
+                    if (d >= bestD) continue;
+                    if (level.getBlockState(p.set(x, centre.getY() + dy, z)).is(Blocks.END_ROD)) {
+                        best = p.immutable();
+                        bestD = d;
+                    }
+                }
+            }
+        return best;
+    }
+
+    /** One line on the vanilla End Rod saying what it does in this End. */
+    private static void onTooltip(ItemTooltipEvent e) {
+        if (e.getItemStack().is(Items.END_ROD))
+            e.getToolTip().add(Math.min(1, e.getToolTip().size()), Component.translatable("tooltip.endoverhaul.end_rod").withStyle(ChatFormatting.GRAY));
+    }
+}

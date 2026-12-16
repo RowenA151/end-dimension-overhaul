@@ -40,5 +40,6 @@ public final class ModLift {
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
         EndRodColumns.register();
+        io.github.rowena151.endoverhaul.lift.EndRodUses.register();
     }
 }

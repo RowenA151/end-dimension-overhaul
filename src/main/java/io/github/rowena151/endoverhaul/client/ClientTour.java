@@ -298,6 +298,34 @@ public final class ClientTour {
         STOPS.add(new Stop("flora-models-gates", List.of(ow1 + "tp @s " + (ox + 19.5) + " " + (floraY + 3.4) + " " + (oz - 16.8) + " 0 25"), 40));
         STOPS.add(new Stop("flora-models-post", List.of(ow1 + "tp @s " + (ox + 18.5) + " " + (floraY + 2.2) + " " + (oz - 15.5) + " 60 10"), 40));
         STOPS.add(new Stop("flora-models-close", List.of(ow1 + "tp @s " + (ox + 4.0) + " " + (floraY + 2.0) + " " + (oz - 16.5) + " 0 20"), 40));
+        // End Rod uses (2026-12-16): a Wayfinder stone whose rod turns to the nearest Lattice Gate, Void Motes perched on
+        // a rod, a Puffwisp roosting over a rod post. With endRods.* at 0/false (the "before") the rods are only lights.
+        int rodY = gy + 20, rodZ = oz - 26;
+        List<String> rods = new ArrayList<>();
+        for (String t : new String[] {"void_mote", "puffwisp"}) // a kept tour world still has the last run's
+            rods.add(ow1 + "kill @e[type=endoverhaul:" + t + ",x=" + (ox - 10) + ",y=" + (rodY - 10) + ",z=" + (rodZ - 20) + ",dx=40,dy=40,dz=40]");
+        rods.add(ow1 + "fill " + (ox + 1) + " " + rodY + " " + (rodZ - 5) + " " + (ox + 20) + " " + rodY + " " + (rodZ + 4) + " minecraft:end_stone");
+        rods.add(ow1 + "fill " + (ox + 1) + " " + (rodY + 1) + " " + (rodZ - 5) + " " + (ox + 20) + " " + (rodY + 12) + " " + (rodZ + 4) + " minecraft:air");
+        rods.add(at + (ox + 4) + " " + (rodY + 1) + " " + rodZ + " minecraft:obsidian");
+        rods.add(at + (ox + 4) + " " + (rodY + 2) + " " + rodZ + " minecraft:crying_obsidian");
+        rods.add(at + (ox + 4) + " " + (rodY + 3) + " " + rodZ + " minecraft:end_rod[facing=up]");
+        rods.add(at + (ox + 10) + " " + (rodY + 1) + " " + rodZ + " minecraft:end_rod[facing=up]");
+        for (int[] m : new int[][] {{2, 2, -3}, {-1, 3, 3}, {1, 4, -2}})
+            rods.add(ow1 + "summon endoverhaul:void_mote " + (ox + 10.5 + m[0]) + " " + (rodY + m[1]) + " " + (rodZ + 0.5 + m[2]) + " {PersistenceRequired:1b}");
+        for (int k = 1; k <= 3; k++) rods.add(at + (ox + 16) + " " + (rodY + k) + " " + rodZ + " minecraft:end_rod[facing=up]");
+        rods.add(ow1 + "summon endoverhaul:puffwisp " + (ox + 18.5) + " " + (rodY + 6) + " " + (rodZ - 6.5) + " {PersistenceRequired:1b}");
+        rods.add("time set 18000");
+        String rodView = ow1 + "tp @s " + (ox + 10.5) + " " + (rodY + 5.5) + " " + (rodZ - 13.5) + " 0 18";
+        STOPS.add(new Stop("endrods-go", List.of("gamemode spectator @s", rodView), 100)); // load the chunks first
+        rods.add(rodView);
+        STOPS.add(new Stop("endrods-build", rods, 20));
+        BlockPos wayRod = new BlockPos(ox + 4, rodY + 3, rodZ);
+        STOPS.add(new Stop("endrods", List.of(), 600, () -> {
+            var owl = Minecraft.getInstance().getSingleplayerServer().overworld();
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.rodWayfinderStones())
+                io.github.rowena151.endoverhaul.lift.EndRodUses.orient(owl, wayRod, owl.getSeed());
+        }));
+        STOPS.add(new Stop("endrods-close", List.of(ow1 + "tp @s " + (ox + 10.5) + " " + (rodY + 3.2) + " " + (rodZ - 5.5) + " 0 20"), 40));
         // T10: the three Grazer colours side by side, and a Wyrm curled in a hollow (stone deck in the sky, noon).
         int cy = gy + 20;
         String sumG = ow1 + "summon endoverhaul:breath_grazer ";
