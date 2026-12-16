@@ -127,7 +127,7 @@ public final class Tending {
             if (stem(level.getBlockState(side))) {
                 if (capped) return false;
                 BlockState under = level.getBlockState(side.below());
-                if (stem(under) || under.is(Blocks.END_STONE)) return true;
+                if (stem(under) || under.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) return true;
             }
         }
         TriState soil = below.canSustainPlant(level, pos.below(), Direction.UP, state);

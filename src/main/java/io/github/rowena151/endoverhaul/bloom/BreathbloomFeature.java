@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Breathblooms on Chorus Grove floors, in small patches, likelier toward the Eyrie. Writes only inside its own chunk
+ * Breathblooms on Chorus Grove floors, in small patches, likelier toward the Eyrie, each set into a block of Breath Moss. Writes only inside its own chunk
  * and reads only lattice maths and that chunk, so it is safe on any world-gen thread.
  */
 public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
@@ -53,7 +53,12 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos p = new BlockPos(bx, y, bz);
-            if (!level.getBlockState(p).isAir() || !bud.canSurvive(level, p)) continue;
+            if (!level.getBlockState(p).isAir()) continue;
+            // Blooms root only in Breath Moss: a wild bloom brings its bed of moss with it.
+            BlockState under = level.getBlockState(p.below());
+            if (under.is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_REPLACEABLE))
+                level.setBlock(p.below(), ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+            if (!bud.canSurvive(level, p)) continue;
             int power = living ? DomainLife.bloomPower(c.distance((bx + 0.5) / e, (bz + 0.5) / e), c.domainRadius()) : 0;
             level.setBlock(p, power > 0 ? bud.setValue(BreathbloomBlock.OPEN, true).setValue(BreathbloomBlock.POWER, power) : bud, 2);
             if (power > 0) level.scheduleTick(p, bud.getBlock(), EndOverhaulConfig.bloomRecheckTicks() + r.nextInt(40));

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:void_slate_tiles"
+  },
+  "result": {
+    "id": "endoverhaul:void_slate_tile_stairs",
+    "count": 1
+  }
+}

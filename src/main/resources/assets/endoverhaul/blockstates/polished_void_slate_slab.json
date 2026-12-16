@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endoverhaul:block/polished_void_slate_slab"
+    },
+    "type=top": {
+      "model": "endoverhaul:block/polished_void_slate_slab_top"
+    },
+    "type=double": {
+      "model": "endoverhaul:block/polished_void_slate"
+    }
+  }
+}

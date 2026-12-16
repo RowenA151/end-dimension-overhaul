@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_side",
+  "textures": {
+    "wall": "endoverhaul:block/void_slate_tiles"
+  }
+}

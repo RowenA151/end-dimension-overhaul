@@ -60,7 +60,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         if (age >= RIPE) return;
         if (!fed(level, pos)) {
             // Outside stable space it is only chorus: on bare End Stone it grows as the ordinary kind; on its own stem it waits.
-            if (level.getBlockState(pos.below()).is(Blocks.END_STONE))
+            if (level.getBlockState(pos.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND))
                 level.setBlock(pos, Blocks.CHORUS_FLOWER.defaultBlockState().setValue(AGE, Math.min(age, 4)), Block.UPDATE_ALL);
             return;
         }
@@ -90,7 +90,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
             n++;
             q = q.below();
         }
-        return level.getBlockState(q).is(Blocks.END_STONE) ? n : -1;
+        return level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) ? n : -1;
     }
 
     /** One step of the shape for the flower of {@code age} at {@code pos}; returns whether it grew. Public for tests. */
@@ -182,7 +182,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         BlockPos pos = e.getPos();
         if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER)) pos = pos.below();
         // Only one rooted in End Stone: a vanilla stem below would not carry the new kind.
-        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !level.getBlockState(pos.below()).is(Blocks.END_STONE) || !fed(level, pos)) return;
+        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !level.getBlockState(pos.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) || !fed(level, pos)) return;
         level.setBlock(pos, flower(level, pos, TRUNK), Block.UPDATE_ALL);
         e.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }

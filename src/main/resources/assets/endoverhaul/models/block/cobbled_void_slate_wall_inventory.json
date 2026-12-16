@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "endoverhaul:block/cobbled_void_slate"
+  }
+}

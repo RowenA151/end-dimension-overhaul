@@ -46,7 +46,7 @@ public class ChorusLitterFeature extends Feature<NoneFeatureConfiguration> {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 p.set(x, y, z);
-                if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(Blocks.END_STONE)) continue;
+                if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) continue;
                 if (r.nextDouble() >= chance || !nearChorus(level, p, q)) continue;
                 level.setBlock(p, litter, 2);
                 placed++;

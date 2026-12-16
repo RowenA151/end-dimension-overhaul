@@ -1,9 +1,5 @@
 {
   "values": [
-    "minecraft:end_stone",
-    {
-      "id": "endoverhaul:worn_end_stone",
-      "required": false
-    }
+    "endoverhaul:breath_moss"
   ]
 }

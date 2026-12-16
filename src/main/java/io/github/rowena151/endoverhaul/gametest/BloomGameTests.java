@@ -28,7 +28,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class BloomGameTests {
     private static BlockPos bed(GameTestHelper h) {
-        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        // Blooms root only in Breath Moss.
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), ModBloom.BREATH_MOSS.get());
         BlockPos b = new BlockPos(2, 1, 2);
         h.setBlock(b, ModBloom.BREATHBLOOM.get());
         return b;
@@ -137,17 +138,70 @@ public class BloomGameTests {
     }
 
     @GameTest(template = "empty5", batch = "bloom_floor")
-    public static void groveFloorGrowthSitsOnStoneAndGoesWithIt(GameTestHelper h) {
+    public static void sproutsAndBloomsRootOnlyInBreathMoss(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
-        BlockPos moss = new BlockPos(1, 1, 1), sprout = new BlockPos(3, 1, 3);
+        var level = h.getLevel();
+        BlockPos moss = new BlockPos(1, 0, 1), sprout = new BlockPos(1, 1, 1), carpet = new BlockPos(3, 1, 3);
         h.setBlock(moss, ModBloom.BREATH_MOSS.get());
+        h.assertTrue(h.getBlockState(moss).getLightEmission(level, h.absolutePos(moss)) == EndOverhaulConfig.breathMossLight(), "Breath Moss gives no glow");
+        h.assertTrue(h.getBlockState(moss).isCollisionShapeFullBlock(level, h.absolutePos(moss)), "Breath Moss is not a full block");
+        // On End Stone, or any ground but moss, neither a sprout nor a bloom holds.
+        h.assertFalse(ModBloom.GROVE_SPROUT.get().defaultBlockState().canSurvive(level, h.absolutePos(new BlockPos(2, 1, 2))), "a sprout roots in End Stone");
+        h.assertFalse(ModBloom.BREATHBLOOM.get().defaultBlockState().canSurvive(level, h.absolutePos(new BlockPos(2, 1, 2))), "a bloom roots in End Stone");
+        h.setBlock(new BlockPos(2, 0, 2), io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get());
+        h.assertFalse(ModBloom.GROVE_SPROUT.get().defaultBlockState().canSurvive(level, h.absolutePos(new BlockPos(2, 1, 2))), "a sprout roots in Chorus Loam");
+        h.assertTrue(ModBloom.GROVE_SPROUT.get().defaultBlockState().canSurvive(level, h.absolutePos(sprout)), "a sprout will not root in Breath Moss");
+        h.assertTrue(ModBloom.BREATHBLOOM.get().defaultBlockState().canSurvive(level, h.absolutePos(sprout)), "a bloom will not root in Breath Moss");
         h.setBlock(sprout, ModBloom.GROVE_SPROUT.get());
-        h.assertTrue(h.getBlockState(moss).getLightEmission(h.getLevel(), h.absolutePos(moss)) == EndOverhaulConfig.breathMossLight(), "Breath Moss gives no glow");
-        h.assertFalse(ModBloom.BREATH_MOSS.get().defaultBlockState().canSurvive(h.getLevel(), h.absolutePos(new BlockPos(2, 2, 2))), "moss would hang in the air");
-        h.setBlock(moss.below(), Blocks.AIR);
-        h.setBlock(sprout.below(), Blocks.AIR);
-        h.assertBlockNotPresent(ModBloom.BREATH_MOSS.get(), moss);
+        // The carpet lies on any sturdy top and glows like the moss.
+        h.setBlock(carpet, io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_CARPET.get());
+        h.assertTrue(h.getBlockState(carpet).getLightEmission(level, h.absolutePos(carpet)) == EndOverhaulConfig.breathMossLight(), "the carpet gives no glow");
+        h.assertFalse(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_CARPET.get().defaultBlockState().canSurvive(level,
+                h.absolutePos(new BlockPos(2, 3, 2))), "a carpet would hang in the air");
+        h.setBlock(moss, Blocks.END_STONE);
+        h.setBlock(carpet.below(), Blocks.AIR);
         h.assertBlockNotPresent(ModBloom.GROVE_SPROUT.get(), sprout);
+        h.assertBlockNotPresent(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_CARPET.get(), carpet);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_floor")
+    public static void boneMealSpreadsBreathMossFasterNearCoral(GameTestHelper h) {
+        var level = h.getLevel();
+        // Two beds side by side would share their coral: run the plain one first, then add coral and run again.
+        int plain = 0, coral = 0;
+        for (int round = 0; round < 2; round++) {
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+                h.setBlock(new BlockPos(x, 1, z), x % 2 == 0 ? Blocks.END_STONE : io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get());
+                h.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
+            }
+            if (round == 1) h.setBlock(new BlockPos(0, 2, 0), io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL_BLOCK.get());
+            BlockPos m = new BlockPos(2, 1, 2);
+            h.setBlock(m, ModBloom.BREATH_MOSS.get());
+            var abs = h.absolutePos(m);
+            h.assertTrue(io.github.rowena151.endoverhaul.ground.BreathMossBlock.coralNear(level, abs) == (round == 1), "coral seen wrong in round " + round);
+            var block = (io.github.rowena151.endoverhaul.ground.BreathMossBlock) ModBloom.BREATH_MOSS.get();
+            for (int i = 0; i < 6; i++) block.performBonemeal(level, net.minecraft.util.RandomSource.create(100 + i), abs, h.getBlockState(m));
+            int n = 0;
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (h.getBlockState(new BlockPos(x, 1, z)).is(ModBloom.BREATH_MOSS.get())) n++;
+            if (round == 0) plain = n; else coral = n;
+        }
+        h.assertTrue(plain > 3, "bone meal spread Breath Moss to only " + (plain - 1) + " blocks");
+        h.assertTrue(coral > plain, "coral did not speed the moss (" + coral + " with, " + plain + " without)");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "bloom_floor")
+    public static void chorusRootsInTheGrovesSoils(GameTestHelper h) {
+        var level = h.getLevel();
+        var soils = new net.minecraft.world.level.block.Block[] {io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get(),
+                io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get(), io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()};
+        for (int i = 0; i < soils.length; i++) {
+            BlockPos g = new BlockPos(i + 1, 1, 2);
+            h.setBlock(g, soils[i]);
+            h.assertTrue(Blocks.CHORUS_FLOWER.defaultBlockState().canSurvive(level, h.absolutePos(g.above())), "a chorus flower will not stand on " + soils[i]);
+            h.assertTrue(Blocks.CHORUS_PLANT.defaultBlockState().canSurvive(level, h.absolutePos(g.above())), "a chorus stem will not stand on " + soils[i]);
+        }
         h.succeed();
     }
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "endoverhaul:cobbled_void_slate"
+  },
+  "result": {
+    "id": "endoverhaul:void_slate"
+  }
+}

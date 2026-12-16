@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:polished_void_slate"
+  },
+  "result": {
+    "id": "endoverhaul:polished_void_slate_slab",
+    "count": 2
+  }
+}
