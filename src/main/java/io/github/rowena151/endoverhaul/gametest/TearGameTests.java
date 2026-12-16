@@ -125,6 +125,29 @@ public class TearGameTests {
         h.succeed();
     }
 
+    /** Playtest: a tear says what it is waiting for (a frame, then a Rift Gate), and an empty hand on it changes nothing. */
+    @GameTest(template = "empty5", batch = "tear")
+    public static void aTearTellsAnEmptyHandWhatItNeeds(GameTestHelper h) {
+        framedTear(h, true);
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        h.assertTrue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(h.getLevel(), at).endsWith("hint.bare"), "a tear with a gap in its frame does not ask for a frame");
+        h.setBlock(new BlockPos(3, 3, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+        h.assertTrue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(h.getLevel(), at).endsWith("hint.framed"), "a framed tear does not ask for a Rift Gate");
+        @SuppressWarnings("removal")
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
+        var result = p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(result.consumesAction(), "an empty hand on a tear did nothing: " + result);
+        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
+        // A block in hand is still set against it (the frame is built round the tear).
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN));
+        var side = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, side);
+        h.assertBlockPresent(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN, new BlockPos(2, 2, 1));
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "tear")
     public static void aTearWithAGapInItsFrameStaysATear(GameTestHelper h) {
         framedTear(h, true);

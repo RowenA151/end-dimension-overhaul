@@ -248,6 +248,34 @@ public class BrewerGameTests {
         h.succeed();
     }
 
+    /**
+     * Playtest ("the ingestor doesn't seem to accept ingredients"): through the packet a real client sends, a seed is
+     * taken from a survival hand, and anything else (a potion ingredient a Brewer would take) is turned down out loud.
+     */
+    @GameTest(template = "empty5", batch = "ingestor_feed")
+    public static void aRightClickFeedsAnIngestorItsSeedAndItSaysWhatItTakes(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
+        i.setNoAi(true);
+        ServerPlayer p = player(h);
+        p.moveTo(i.getX() + 2.0, i.getY(), i.getZ());
+        h.assertTrue(!io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames().getString().isEmpty(), "the Ingestor names no seeds");
+        // Nether Wart: a Brewer's ingredient, not a seed. It is kept, and nothing is cultivated.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHER_WART, 3));
+        p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(i, false, InteractionHand.MAIN_HAND));
+        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 3, "Nether Wart was taken as a seed");
+        for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(io.github.rowena151.endoverhaul.brewer.Ingestor.SEEDS)) {
+            // Every seed, one after another, from a stack: one is taken and the culture is that seed.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(id, 2));
+            p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(i, false, InteractionHand.MAIN_HAND));
+            h.assertTrue(i.seed().is(id), id.value() + " did not seed the Ingestor (it holds " + i.seed() + ")");
+            h.assertTrue(p.getMainHandItem().getCount() == 1, id.value() + " was not taken from the hand");
+        }
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+        i.discard();
+        h.succeed();
+    }
+
     /** The Ingestor cultivates its seed: one a day up to its stock; an empty hand takes them; a new seed loses the old. */
     @GameTest(template = "empty5", batch = "ingestor_culture", timeoutTicks = 200)
     public static void anIngestorCultivatesItsSeed(GameTestHelper h) {

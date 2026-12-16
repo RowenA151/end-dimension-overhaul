@@ -32,6 +32,9 @@ public final class CrackedShells {
         }
     }
 
+    /** How far a split shulker lands from its parent at most (vanilla teleports it within 8 blocks). */
+    private static final double SPLIT_RANGE = 9.0;
+
     public static boolean cracked(Shulker s) {
         return s.getData(ModShellless.CRACKED);
     }
@@ -47,11 +50,21 @@ public final class CrackedShells {
                     if (level.getEntity(payload.entity()) instanceof Shulker s) crack(s);
                 })));
         // A cracked shell drops as a Cracked Shulker Shell, not a whole one (whole shells key a Domain City's vaults).
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
+        // Last of all the listeners, so shells another mod adds to a shulker's drops are swapped too.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
             if (!(e.getEntity() instanceof Shulker s) || !cracked(s)) return;
             for (var drop : e.getDrops())
                 if (drop.getItem().is(net.minecraft.world.item.Items.SHULKER_SHELL))
                     drop.setItem(new net.minecraft.world.item.ItemStack(ModShellless.CRACKED_SHELL.get(), drop.getItem().getCount()));
+        });
+        // A cracked shulker hit by its own kind's bullet splits like any other: the new one's shell is cracked too.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (e.getLevel().isClientSide() || e.loadedFromDisk() || !(e.getEntity() instanceof Shulker born) || cracked(born)) return;
+            for (Shulker near : e.getLevel().getEntitiesOfClass(Shulker.class, born.getBoundingBox().inflate(SPLIT_RANGE), o -> o != born && cracked(o)))
+                if (near.getLastDamageSource() != null && near.getLastDamageSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.ShulkerBullet) {
+                    crack(born);
+                    return;
+                }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof Shulker s && cracked(s) && e.getEntity() instanceof ServerPlayer p

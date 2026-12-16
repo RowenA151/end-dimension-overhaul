@@ -57,8 +57,10 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
         r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
         r.registerBlockComponent(JadeLines.HiveInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.class);
+        r.registerBlockComponent(JadeLines.TearInfo.INSTANCE, io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
         r.registerEntityComponent(JadeLines.FrogInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearFrog.class);
+        r.registerEntityComponent(JadeLines.CrackedInfo.INSTANCE, net.minecraft.world.entity.monster.Shulker.class);
         r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
         r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
     }
@@ -86,7 +88,10 @@ public class JadeCompat implements IWailaPlugin {
             CompoundTag d = a.getServerData();
             if (b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor i) {
                 // Seed and stock are synced: no server data needed.
-                if (i.seed().isEmpty()) t.add(Component.translatable("jade.endoverhaul.ingestor.empty").withStyle(ChatFormatting.GRAY));
+                if (i.seed().isEmpty()) {
+                    t.add(Component.translatable("jade.endoverhaul.ingestor.empty").withStyle(ChatFormatting.GRAY));
+                    t.add(Component.translatable("jade.endoverhaul.ingestor.seeds", io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames()).withStyle(ChatFormatting.DARK_GRAY));
+                }
                 else t.add(Component.translatable("jade.endoverhaul.ingestor.culture", i.seed().getHoverName(), i.stock(),
                         d.contains("Cap") ? d.getInt("Cap") : 8).withStyle(ChatFormatting.GRAY));
                 return;
