@@ -68,11 +68,14 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_wobble", "idle_swirl", "idle_settle");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
-    /** Ticks before a hop that it crouches (its anticipation; the "crouch" clip holds until the jump takes over). */
+    /** About how many ticks before a hop it crouches (its anticipation; the "crouch" clip holds until the hop). */
     private static final int CROUCH_LEAD = 6;
-    /** Server side: a mirror of the slime move control's jump countdown (it counts only on the ground, while moving). */
-    private int jumpCountdown;
-    private boolean crouched, wasGrounded = true;
+    private static final String ANTICIPATE = "anticipate";
+    /** Server side: the move control's jump countdown as last seen, the tick it last changed, the ticks one step of
+     *  it took (1 while hunting, 2 while wandering: the goals ask to move every tick or every other), and whether the
+     *  crouch for the coming hop is playing. */
+    private int lastCountdown = -1, countdownChanged, ticksPerStep = 1, crouchTicks = -1;
+    private boolean wasGrounded = true;
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
@@ -83,16 +86,10 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
             if (a == null) a = isDeadOrDying() ? "death" : !onGround() && !isInFluidType() ? (getY() - yo > 0.01 ? "hop" : "fall") : null;
             return state.setAndContinue(a == null ? IDLES.pick(this) : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "crouch", "land", "hurt"));
-    }
-
-    @Override
-    protected int getJumpDelay() {
-        int d = super.getJumpDelay();
-        // SlimeMoveControl divides it by 3 when it hunts (its "aggressive" flag is isDealsDamage() in the attack goal).
-        jumpCountdown = getTarget() != null && isDealsDamage() ? d / 3 : d;
-        crouched = false;
-        return d;
+        // The crouch has its own controller ahead of the actions, so a landing or a hurt plays over it, not instead of it.
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
+                .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt"));
     }
 
     /** Runs just before the move control in the same tick: crouches a few ticks ahead of a hop, splats on landing. */
@@ -101,14 +98,24 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
         super.customServerAiStep();
         boolean grounded = onGround();
         if (grounded && !wasGrounded && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
+        if (!grounded && wasGrounded) stopCrouch(); // it hopped (or was knocked up): the hop takes over
         wasGrounded = grounded;
-        if (grounded && getMoveControl().hasWanted()) {
-            if (!crouched && jumpCountdown <= CROUCH_LEAD && isAlive()) {
-                crouched = true;
-                triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "crouch");
-            }
-            jumpCountdown--;
+        int countdown = ((io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor) getMoveControl()).endoverhaul$jumpDelay();
+        if (countdown != lastCountdown) {
+            if (countdown < lastCountdown) ticksPerStep = Math.max(1, Math.min(2, tickCount - countdownChanged));
+            lastCountdown = countdown;
+            countdownChanged = tickCount;
         }
+        if (crouchTicks >= 0 && ++crouchTicks > CROUCH_LEAD * 3) stopCrouch(); // it stopped meaning to hop
+        if (grounded && crouchTicks < 0 && isAlive() && getMoveControl().hasWanted() && countdown * ticksPerStep <= CROUCH_LEAD) {
+            crouchTicks = 0;
+            triggerAnim(ANTICIPATE, "crouch");
+        }
+    }
+
+    private void stopCrouch() {
+        if (crouchTicks >= 0) stopTriggeredAnim(ANTICIPATE, "crouch");
+        crouchTicks = -1;
     }
 
     @Override
