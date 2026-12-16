@@ -8,6 +8,9 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -23,6 +26,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * world-gen heightmap does not: spires used to be set in the air above a terraced island, or not at all). Spire bases
  * stay 3 blocks inside the chunk and lean at most 3 blocks, so every write stays in the area a feature may touch. Uses
  * only the chunk being decorated; the crust's patches are a pure function of position and seed, so chunks agree.
+ * Spires are drawn first from the feature's random; the crust and its buds use randoms seeded from the world seed and
+ * the chunk or column, so the rim (whose land depends on the order chunks are made in) cannot shift them. Columns
+ * under a structure piece (a village's paving, a gate's court) are left as built.
  */
 public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
     private static final java.util.concurrent.ConcurrentHashMap<Long, net.minecraft.world.level.levelgen.synth.SimplexNoise> NOISE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -45,6 +51,8 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = cx << 4, z0 = cz << 4, minY = level.getMinBuildHeight();
         BlockState crystal = ModShelf.SHELF_CRYSTAL.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        // Structure pieces over this chunk and its rim (a village's paving, a gate's court): their floors stay as built.
+        java.util.List<BoundingBox> built = structureBoxes(level, cx, cz);
         // The island tops of this chunk that lie in the biome (asked once per 4x4, the grain biomes have).
         int[] tops = new int[256];
         int land = 0;
@@ -55,43 +63,45 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a tear spire, someone's structure
+            if (built(built, x, y, z)) continue;
             int q = ((i & 15) >> 2) + ((i >> 4) >> 2) * 4;
             if (shelf[q] == 0) shelf[q] = (byte) (level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME) ? 1 : 2);
             if (shelf[q] != 1) continue; // follow the biome's edge, not the chunk's
             tops[i] = y;
             land++;
         }
-        // The rim: islets that reach over the chunk's edge (a neighbour's end_island may set them after that
-        // neighbour's own shelf has been made), up to 8 blocks into the chunks around.
+        // The rim: islets that reach over the chunk's edge into a neighbour that has already been decorated (its own
+        // shelf could not see them), up to 8 blocks into the chunks around. A neighbour not yet decorated crusts its
+        // own columns when its turn comes, so every column is crusted once, by the same rule whichever chunk does it.
         int[] rim = new int[32 * 32];
         int rimLand = 0;
+        boolean[] done = new boolean[9];
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                done[(dx + 1) + (dz + 1) * 3] = (dx != 0 || dz != 0) && decorated(level, cx + dx, cz + dz);
         for (int i = 0; i < rim.length; i++) {
             int lx = (i & 31) - 8, lz = (i >> 5) - 8, x = x0 + lx, z = z0 + lz;
             rim[i] = Integer.MIN_VALUE;
-            if (lx >= 0 && lx < 16 && lz >= 0 && lz < 16) continue; // the chunk's own
+            if (!done[((lx >> 4) + 1) + ((lz >> 4) + 1) * 3]) continue; // the chunk's own, or a neighbour still to come
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
+            if (built(built, x, y, z)) continue;
             if (!level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME)) continue;
             rim[i] = y;
             rimLand++;
         }
         if (land == 0 && rimLand == 0) return false;
-        java.util.List<BlockPos> placed = new java.util.ArrayList<>();
-        if (land > 0) crust(level, r, tops, 16, land, x0, z0, minY, crystal, placed);
-        if (rimLand > 0) crust(level, r, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, placed);
-        if (land == 0) {
-            buds(level, r, placed);
-            return true;
-        }
 
+        // Spires first, with the feature's own random, so they do not hang on what the rim happened to hold.
+        java.util.List<BlockPos> placed = new java.util.ArrayList<>();
         BlockPos tallestTop = null;
         int tallest = 0, spires = 0;
         // Spires stand on land 3 blocks inside the chunk: pick among the columns that are land, so an islet is not missed.
         java.util.List<Integer> feet = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++)
             if (tops[i] != Integer.MIN_VALUE && (i & 15) >= 3 && (i & 15) <= 12 && (i >> 4) >= 3 && (i >> 4) <= 12) feet.add(i);
-        for (int n = Math.min(EndOverhaulConfig.shelfSpires(), 1 + feet.size() / 24); spires < n && !feet.isEmpty(); ) {
+        for (int n = land == 0 ? 0 : Math.min(EndOverhaulConfig.shelfSpires(), 1 + feet.size() / 24); spires < n && !feet.isEmpty(); ) {
             int i = feet.remove(r.nextInt(feet.size()));
             int x = x0 + (i & 15), z = z0 + (i >> 4), y = tops[i] + 1;
             int h = 4 + r.nextInt(9);
@@ -131,14 +141,62 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             suspend(level, r, tallestTop.above(), cx, cz);
         }
         buds(level, r, placed);
+
+        // Then the crust, with randoms of its own (seeded from the world seed and the chunk, or the column), never the
+        // feature's: what the rim holds depends on the order chunks are made in, and must not shift anything else.
+        long seed = level.getSeed();
+        java.util.List<BlockPos> crusted = new java.util.ArrayList<>();
+        if (land > 0) crust(level, seed, tops, 16, land, x0, z0, minY, crystal, crusted);
+        if (rimLand > 0) crust(level, seed, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, crusted);
+        buds(level, RandomSource.create(seed ^ net.minecraft.world.level.ChunkPos.asLong(cx, cz) * 0x9E3779B97F4A7C15L), crusted);
         return true;
+    }
+
+    /** Whether chunk (cx, cz) has had its features (its own shelf) made already. */
+    private static boolean decorated(WorldGenLevel level, int cx, int cz) {
+        if (!level.hasChunk(cx, cz)) return false;
+        return level.getChunk(cx, cz).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES);
+    }
+
+    /**
+     * The bounding boxes of the structure pieces that reach this chunk or the chunks around it (looked up from the
+     * chunks' structure references, as the structure manager does; the starts are in reach of a feature).
+     */
+    private static java.util.List<BoundingBox> structureBoxes(WorldGenLevel level, int cx, int cz) {
+        java.util.List<BoundingBox> boxes = new java.util.ArrayList<>();
+        java.util.Set<StructureStart> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        int minX = (cx << 4) - 8, maxX = (cx << 4) + 23, minZ = (cz << 4) - 8, maxZ = (cz << 4) + 23;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                if (!level.hasChunk(cx + dx, cz + dz)) continue;
+                for (var e : level.getChunk(cx + dx, cz + dz).getAllReferences().entrySet())
+                    for (long ref : e.getValue()) {
+                        int sx = net.minecraft.world.level.ChunkPos.getX(ref), sz = net.minecraft.world.level.ChunkPos.getZ(ref);
+                        if (!level.hasChunk(sx, sz)) continue;
+                        StructureStart start = level.getChunk(sx, sz, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
+                        if (start == null || !start.isValid() || !seen.add(start)) continue;
+                        for (var piece : start.getPieces()) {
+                            BoundingBox b = piece.getBoundingBox();
+                            if (b.maxX() >= minX && b.minX() <= maxX && b.maxZ() >= minZ && b.minZ() <= maxZ) boxes.add(b);
+                        }
+                    }
+            }
+        return boxes;
+    }
+
+    /** Whether a structure piece stands on, or holds, the column's top at (x, y, z) or the island under it. */
+    private static boolean built(java.util.List<BoundingBox> boxes, int x, int y, int z) {
+        for (BoundingBox b : boxes)
+            if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ() && b.minY() <= y + 1 && b.maxY() >= y - 48) return true;
+        return false;
     }
 
     /**
      * Crusts the island: patches of its top turn to Shelf Crystal (the patches follow a noise of position, so they run
-     * across chunks), and crystal hangs in short teeth from its underside.
+     * across chunks), and crystal hangs in short teeth from its underside. The teeth are drawn from a random of the
+     * column's own, so they do not depend on which chunk crusts it or in what order.
      */
-    private static void crust(WorldGenLevel level, RandomSource r, int[] tops, int w, int land, int x0, int z0, int minY, BlockState crystal,
+    private static void crust(WorldGenLevel level, long seed, int[] tops, int w, int land, int x0, int z0, int minY, BlockState crystal,
             java.util.List<BlockPos> placed) {
         double share = ShelfShapes.crustShare(land, EndOverhaulConfig.shelfSmallIsland(), EndOverhaulConfig.shelfCrustSmall(), EndOverhaulConfig.shelfCrustLarge());
         double hang = EndOverhaulConfig.shelfHangChance() * (land <= EndOverhaulConfig.shelfSmallIsland() ? 2 : 1);
@@ -168,7 +226,9 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(m.set(x, top, z), crystal, Block.UPDATE_CLIENTS);
                 placed.add(m.immutable());
             }
-            if (hang <= 0 || r.nextDouble() >= hang) continue;
+            if (hang <= 0) continue;
+            RandomSource r = RandomSource.create(seed ^ net.minecraft.util.Mth.getSeed(x, 0, z)); // the column's own, whoever crusts it
+            if (r.nextDouble() >= hang) continue;
             // The island's underside: down through its stone to the first air.
             int y = top;
             while (y > minY + 6 && top - y < 48 && !level.getBlockState(m.set(x, y - 1, z)).isAir()) y--;
