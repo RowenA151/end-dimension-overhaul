@@ -159,32 +159,7 @@ def pebbled(seed):
     return px
 
 
-def crusted(seed):
-    R = random.Random(seed)
-    pts = [(R.uniform(0, 16), R.uniform(0, 16)) for _ in range(9)]
-    px = [[None] * 16 for _ in range(16)]
-
-    def dd(x, y, p):
-        dx = min(abs(x - p[0]), 16 - abs(x - p[0]))
-        dy = min(abs(y - p[1]), 16 - abs(y - p[1]))
-        return math.hypot(dx, dy)
-    for y in range(16):
-        for x in range(16):
-            ds = sorted(dd(x + .5, y + .5, p) for p in pts)
-            edge = ds[1] - ds[0]
-            if edge < .7:
-                px[y][x] = ramp(LO, .1 + R.random() * .35)
-            elif edge < 1.6:
-                px[y][x] = ramp(ES, .05 + R.random() * .2)
-            else:
-                p = min(pts, key=lambda q: dd(x + .5, y + .5, q))
-                sx = ((x + .5 - p[0] + 8) % 16 - 8) + ((y + .5 - p[1] + 8) % 16 - 8)
-                px[y][x] = ramp(ES, .55 - sx * .05 + R.uniform(-.1, .1))
-    return px
-
-
 save('pebbled_loam', pebbled(7))
 save('pebbled_loam_top', pebbled(13))
-save('crusted_end_stone', crusted(3))
-save('crusted_end_stone_top', crusted(9))
+# Crusted End Stone was redrawn on 2026-12-16 (it vanished at a distance): see scripts/crusted-end-stone-texture.py.
 print('ok')
