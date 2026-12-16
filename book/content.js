@@ -80,7 +80,7 @@ ${tb(['Item','Why','Status'],[
 ['Crystal tempering','Rowen (Dec 15): interesting, but it would be bad to play. Void Enchantments and Overcharge already cover power past max.',st('Dropped')],
 ['Tear Glass, Tear Seep, Drifter Roe','Plain glass already blocks the stare; bottling tears is End-only; small Drifters already spawn.',st('Dropped')],
 ['Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass, Cracked End Stone Bricks','Flair with no use.',st('Dropped')],
-['The deer-like Vaulter','Rowen (Dec 15) didn’t like its look. The leaping mount is back as a new three-legged design; see the maybes chapter.',st('Dropped')],
+['The deer-like Vaulter','Rowen (Dec 15) didn’t like its look. The leaping mount is back as a chorus inchworm; see the maybes chapter.',st('Dropped')],
 ['Still Reaches, Void Shard','Closed in the resolved questions: the biome name is cut, the shard had no job.',st('Dropped')],
 ['Chorus Crawler','Cut on Dec 14, then brought back by Rowen on Dec 15 as a chorus-hive creature (see the bestiary).',st('Proposed')]])}
 <h3>What replaced vanilla</h3>
@@ -679,10 +679,10 @@ ${tb(['Idea','Verdict','Status'],[
 <h3>A Peeled becomes a First ${st('Proposed')}</h3>
 <p>Lead a Peeled to a village’s Void Well as today. It steps in, the well supercharges as built, and a full First steps out and joins the village, every time. It takes a role like any new villager. A village tops out at eight this way. Restoring a Hollow was the one way a village could grow; this is the second.</p>`},
 {ch:'maybes', title:'The Vaulter', html:`
-${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','The first Vaulter was a gaunt deer, and a deer is an Overworld animal. This one is built from things only the End has: three thin black legs like an Enderman’s, a narrow body plated in chorus husk, no head, and one pale crest like an end rod. It stands dead still between steps.','Nothing. Breeds on Popped Chorus Fruit.')}
+${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','The first Vaulter was a gaunt deer, and a deer is an Overworld animal. Rowen then turned down every body on thin Enderman legs and, from eight sketches, said “Maybe F” (Dec 16). So for now it is a fat chorus inchworm about five blocks long: husk segments in two violets, stubby prolegs at each end, a blunt faceless front, and a pale plate in the middle to sit on. It inches along, and to leap it pulls into a high arch and snaps straight.','Nothing. Breeds on Popped Chorus Fruit.')}
 <ul>
 <li><b>The leap:</b> hold jump to charge. Up to 24 blocks forward and 8 up, twice as far in a Drift field. No fall damage for it or its rider.</li>
-<li><b>The crest is the charge meter.</b> It lights from the base up. If there is no landing in range it stays dark and the Vaulter refuses.</li>
+<li><b>The spine is the charge meter.</b> Small end-rod nubs along its back light from tail to head. If there is no landing in range they stay dark and it will not arch.</li>
 <li><b>Taming:</b> it bolts from anything that looks straight at it, the Enderman’s rule turned inside out. Walk up looking elsewhere, or in a carved pumpkin or dragon head, and offer Popped Chorus Fruit.</li>
 <li><b>Wild herds</b> of two to four live on island tops in the Wastes and the First Margin. They only take gaps they can clear, so a herd shows you a route.</li>
 <li><b>If it falls</b> into the void tears, a tamed one comes back to its last island after a minute.</li>
@@ -781,7 +781,7 @@ ${ent('coral','Domain Coral and Stabilised Chorus','Flora','Built','Coral glows 
 {ch:'bestiary', title:'New creatures', html:`
 <h3>New in the ecosystem plan</h3>
 <p class="small">Four go ahead. The Vaulter and the Custodian were redesigned on Dec 15 (the maybes chapter has both in full). The Tear Frog, Tear Cube and Seam Crawler wait for their build step; the Vaulter and the Custodian are designed and not scheduled. Each needs a GeckoLib model. The Onlooker and the Lith are in the chapter on the Wastes. Pick any of them in the model viewer at the start of this chapter.</p>
-${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','Redesigned Dec 15. Three thin black legs like an Enderman’s, a narrow chorus-husk body, no head, and one pale crest like an end rod. It folds flat and snaps straight to leap: up to 24 blocks forward and 8 up, no fall damage. The crest lights as the leap charges and stays dark when there is no landing. It bolts from a direct look, so walk up with your eyes elsewhere and offer Popped Chorus Fruit.','Nothing. Breeds on Popped Chorus Fruit.')}
+${ent('vaulter','Vaulter','Sphere 2 · Passive, tameable','Proposed','Redesigned Dec 15 and 16. A fat chorus inchworm about five blocks long, in husk segments with stubby prolegs at each end and no face. It pulls into a high arch and snaps straight to leap: up to 24 blocks forward and 8 up, no fall damage. Nubs along its spine light as the leap charges and stay dark when there is no landing. It bolts from a direct look, so walk up with your eyes elsewhere and offer Popped Chorus Fruit.','Nothing. Breeds on Popped Chorus Fruit.')}
 ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Planned','Frogs that came through a portal long ago: glass skin with the void inside, violet eyes. Violet, teal and pale grey by where they hatch. They sit at void-tear pools and eat small Tear Cubes, leaving a Void Froglight. They leave Endermites alone.','XP only. Breeds on Tendril Pods; tadpoles go in a Bucket of Void Tears.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Planned','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
 ${ent('crawlerseam','Seam Crawler','Sphere 2 · Hostile','Planned','A pale six-legged crawler on the walls of End caves. It moves in jerky bursts, waits at the top of fissures and drops on players. It will not enter light 10 or brighter. Crawler Sacs on cave walls hatch it in the dark.','String, 0 to 2: the End’s string farm.')}

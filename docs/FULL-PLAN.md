@@ -387,7 +387,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Built |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it (designed 2026-12-15: and a full First steps out) | Core |
-| Vaulter | 2 | Three-legged leaping mount for island tops, gaps and cliffs; tamed with averted eyes and Popped Chorus Fruit | Designed, not scheduled |
+| Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with averted eyes and Popped Chorus Fruit | Designed, not scheduled |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Designed, not scheduled |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Designed, not scheduled |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
@@ -669,7 +669,7 @@ Everything on this page is design only. Rowen (2026-12-15): "Don't start on idea
 | Crystal tempering | Cut | Removed from the plan. See below |
 | First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
 | A young First from a Peeled | Changed | A Peeled led into a Void Well comes out a full First |
-| The Vaulter (leaping mount) | Brought back, redesigned | A three-legged End animal, nothing like a deer |
+| The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is |
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
@@ -707,23 +707,27 @@ _Sphere 2 · Passive, tameable · Designed, not scheduled_
 
 Rowen cut the first Vaulter for its look: it was a gaunt deer, and a deer is an Overworld animal with the colours changed. The job was good. This version keeps the job and starts the body again from things only the End has.
 
-**Look.** Three legs and no head. A tall, narrow body shaped like a closed seed, plated in the dull violet of chorus husk, carried two blocks up on three thin black legs jointed twice: an Enderman's limbs. No neck, no tail, no fur, no face. From the top of the body rises one pale crest like an end rod, dark at rest. It walks the way a tripod walks, one leg arriving at a time, and it stands perfectly still between steps. To leap it folds all three legs flat against its body, drops to a block high, and snaps them straight. About three blocks tall standing. The rider sits on the slope of the shell behind the crest. No saddle.
+Eight bodies were sketched on 2026-12-16 ([first sheet](../research/maybes-2026-12-16/vaulter-concepts-sheet.png), [second sheet](../research/maybes-2026-12-16/vaulter-concepts-sheet-2.png)). Rowen turned down every one that stood on thin Enderman legs, the tripod first written up here included, and from the second sheet said "Maybe F": the Looper. That is the body below. It is a lean, not a final pick.
 
-**Why it reads as the End.** Every part is borrowed from something a player already knows from there: Enderman legs, chorus husk, an end rod. Nothing is borrowed from a horse, a deer or a goat.
+**Look.** A fat chorus inchworm about five blocks long and most of a block thick. Its body is a row of husk segments in two alternating chorus violets, thickest in the middle. No legs to speak of: a few stubby dark prolegs under the first two and last two segments, and nothing in between. The front end is blunt and has no face, only one short violet seam. A small pale nub like the tip of an end rod sits on every other segment along its spine, dark at rest. A broad pale plate on the middle segment is where the rider sits. No saddle.
+
+**How it moves.** It inches: the back end walks up to the front, the middle rises into a low hump, and the front reaches out again. To leap it draws its back end up toward its front as the charge builds, until at full charge the body stands in a tight arch about three blocks high with the rider at the top. Then it snaps straight. It lands flat and slides a little.
+
+**Why it reads as the End.** Chorus husk in segments, the banding of an Endermite grown large, end-rod lights. Nothing is borrowed from a horse, a deer or a goat, and nothing stands on Enderman legs.
 
 **Habitat.** The Wastes and the First Margin, in herds of two to four, on the tops of islands. They browse chorus at island edges and move on by leaping. Never in the deep Wastes, where the gaps are too wide for them.
 
 **The leap.**
 - Hold jump to charge, release to go: up to 24 blocks forward and 8 up at full charge (`vaulter.leapForward`, `vaulter.leapUp`). Twice as far inside a Drift field.
-- **The crest is the charge meter.** It lights from the base upward as the charge builds, and it is fully lit at full charge. No bar on the screen.
-- **It will not jump to its death.** If no landing is in range along the way it faces, the crest stays dark and it refuses. A dark crest at a cliff edge means "not from here".
+- **The spine is the charge meter.** Its nubs light one by one from the tail to the head as the charge builds, and all of them are lit at full charge. The arch tightens as they light. No bar on the screen.
+- **It will not jump to its death.** If no landing is in range along the way it faces, the nubs stay dark and it will not arch. A dark spine at a cliff edge means "not from here".
 - No fall damage for it or its rider, from any height.
 - Land with jump still held and the next charge starts half full, so a good rider chains leaps across a broken island.
-- On the flat it walks at about a horse's walking pace. The leap is how it covers ground.
+- On the flat it inches along at about a horse's walking pace. The leap is how it covers ground.
 
-**Taming.** It bolts, one leap away, from anything that looks straight at it within 16 blocks: the Enderman's rule turned inside out. Walk up to it looking somewhere else, or wearing a carved pumpkin or a dragon head, and offer it Popped Chorus Fruit. After a few it lowers its body to the ground for you. A tamed Vaulter no longer minds being looked at, stays where you leave it, takes a lead, and is kept like a tamed Drifter (the ethereal rule does not fade it).
+**Taming.** It bolts, one leap away, from anything that looks straight at it within 16 blocks: the Enderman's rule turned inside out. Walk up to it looking somewhere else, or wearing a carved pumpkin or a dragon head, and offer it Popped Chorus Fruit. After a few it flattens its back and holds still for you. A tamed Vaulter no longer minds being looked at, stays where you leave it, takes a lead, and is kept like a tamed Drifter (the ethereal rule does not fade it).
 
-**Breeding.** Popped Chorus Fruit for two tamed ones. The young has the same shape at half size, its crest unlit until it grows. It cannot be ridden for a day.
+**Breeding.** Popped Chorus Fruit for two tamed ones. The young has the same shape at half size and fewer segments, its nubs unlit until it grows. It cannot be ridden for a day.
 
 **What it tells you for free.** A wild herd only takes gaps it can clear. Watching where a herd crosses shows a route a tamed one can follow.
 
@@ -744,7 +748,7 @@ The End is eight times slower to cross on foot, and the rough Wastes terrain (bu
 
 **Uses for a useless item.** Popped Chorus Fruit has had one job in vanilla, purpur. Taming and breeding give it a second.
 
-**Building it, when it is scheduled.** The steering and charged leap reuse the ridden Drifter's code (PR 108). The landing check is a short arc trace done on the server when the charge starts and again at release. It needs its own GeckoLib model: three legs with a fold pose, a crouch, a leap, a landing and the crest's lit stages as a texture strip.
+**Building it, when it is scheduled.** The steering and charged leap reuse the ridden Drifter's code (PR 108). The landing check is a short arc trace done on the server when the charge starts and again at release. It needs its own GeckoLib model: one bone per segment so the arch is a pose, an inching walk, the arch, the snap, a landing slide, and the nubs' lit stages as a texture strip. The rider's seat follows the middle segment up the arch.
 
 ### Pinstone (something to mine)
 
