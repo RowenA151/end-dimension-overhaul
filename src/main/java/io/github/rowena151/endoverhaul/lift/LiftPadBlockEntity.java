@@ -35,6 +35,7 @@ public class LiftPadBlockEntity extends BlockEntity {
     private long carried;
     private int scanIn;
     private int domainIn;
+    private boolean riding;
 
     public LiftPadBlockEntity(BlockPos pos, BlockState state) {
         super(ModLift.LIFT_PAD_BE.get(), pos, state);
@@ -102,12 +103,18 @@ public class LiftPadBlockEntity extends BlockEntity {
             if (level.getBlockState(p).getBlock() instanceof LiftPadBlock) { blocked = i; pad = i <= reach + 1; break; }
             if (!passable(level, p)) { blocked = i; break; }
         }
-        height = LiftMath.height(reach, blocked);
-        topPad = pad && height > 0;
+        int h = LiftMath.height(reach, blocked);
+        boolean t = pad && h > 0;
+        if (h != height || t != topPad) {
+            height = h;
+            topPad = t;
+            // The client rides the server's column (its own STARTUP config may differ).
+            if (!level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, LiftPadBlockEntity be) {
-        if (--be.scanIn <= 0) {
+        if (!level.isClientSide && --be.scanIn <= 0) {
             be.rescan(level);
             be.scanIn = 10;
         }
@@ -121,21 +128,27 @@ public class LiftPadBlockEntity extends BlockEntity {
         double top = pos.getY() + 1 + be.height;
         AABB box = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, top, pos.getZ() + 1);
         List<LivingEntity> in = level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e.isAlive() && !e.isSpectator() && !e.isPassenger() && !(e instanceof Player p && p.getAbilities().flying));
-        boolean any = false;
+                e -> e.isAlive() && !e.isSpectator() && !e.isPassenger() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(e instanceof Player p && p.getAbilities().flying));
+        boolean players = false, aloft = false;
+        boolean spent = state.getValue(LiftPadBlock.SINKING);
         for (LivingEntity e : in) {
-            any = true;
+            if (e instanceof Player) players = true;
+            if (!e.onGround()) aloft = true;
             e.resetFallDistance();
             // Hovering in a column touches no block, which vanilla would count as flying (kicked after 4 s).
             if (e instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null)
                 ((io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) sp.connection).endoverhaul$setAboveGroundTickCount(0);
             boolean mine = level.isClientSide ? e.isControlledByLocalInstance() : !(e instanceof Player);
-            boolean crouching = e.isShiftKeyDown();
+            // Out of XP mid-ride, the column lets everyone down gently before it goes out.
+            boolean crouching = e.isShiftKeyDown() || spent;
             double hover = LiftMath.hoverFeet(top, e.getBbHeight(), 0.05);
             if (mine) carry(e, hover, crouching);
             if (!level.isClientSide && be.topPad && !crouching && e.getY() >= hover - 0.35) hop(e, pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
         }
-        if (!level.isClientSide && any && !be.domain) {
+        if (!level.isClientSide) be.riding = aloft;
+        // Only players pay: a mob that wanders in rides free rather than draining a pad nobody is using.
+        if (!level.isClientSide && players && !be.domain) {
             be.carried++;
             if (LiftMath.drains(be.carried, EndOverhaulConfig.liftDrainTicks()) && be.storedXp > 0) {
                 be.storedXp--;
@@ -160,6 +173,7 @@ public class LiftPadBlockEntity extends BlockEntity {
 
     private static void hop(LivingEntity e, double x, double y, double z) {
         if (coolingDown(e)) return;
+        if (!e.level().noCollision(e, e.getBoundingBox().move(x - e.getX(), y - e.getY(), z - e.getZ()))) return;
         e.getPersistentData().putLong(COOLDOWN, e.level().getGameTime() + EndOverhaulConfig.liftHopCooldown());
         e.teleportTo(x, y, z);
         e.setDeltaMovement(Vec3.ZERO);
@@ -204,9 +218,12 @@ public class LiftPadBlockEntity extends BlockEntity {
             domain = EndOverhaulConfig.liftDomainPowered() && Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5) != null;
             domainIn = 100;
         }
-        boolean powered = domain || storedXp > 0;
-        if (state.getBlock() instanceof LiftPadBlock && state.getValue(LiftPadBlock.POWERED) != powered)
-            level.setBlock(pos, state.setValue(LiftPadBlock.POWERED, powered), 3);
+        if (!(state.getBlock() instanceof LiftPadBlock)) return;
+        boolean fuel = domain || storedXp > 0;
+        boolean sinking = !fuel && state.getValue(LiftPadBlock.POWERED) && riding;
+        boolean powered = fuel || sinking;
+        if (state.getValue(LiftPadBlock.POWERED) != powered || state.getValue(LiftPadBlock.SINKING) != sinking)
+            level.setBlock(pos, state.setValue(LiftPadBlock.POWERED, powered).setValue(LiftPadBlock.SINKING, sinking), 3);
     }
 
     /** Forces the next tick to re-read the domain (tests, a domain dying). */
@@ -222,6 +239,19 @@ public class LiftPadBlockEntity extends BlockEntity {
     }
 
     @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("Height", height);
+        tag.putBoolean("TopPad", topPad);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("StoredXp", storedXp);
@@ -231,5 +261,9 @@ public class LiftPadBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         storedXp = tag.getInt("StoredXp");
+        if (tag.contains("Height")) {
+            height = tag.getInt("Height");
+            topPad = tag.getBoolean("TopPad");
+        }
     }
 }

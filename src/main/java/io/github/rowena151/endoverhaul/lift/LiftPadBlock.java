@@ -36,10 +36,12 @@ import net.minecraft.world.phys.Vec3;
 public class LiftPadBlock extends BaseEntityBlock {
     public static final MapCodec<LiftPadBlock> CODEC = simpleCodec(LiftPadBlock::new);
     public static final BooleanProperty POWERED = BooleanProperty.create("powered");
+    /** Out of XP with riders still aloft: the column stays lit but lets them down. */
+    public static final BooleanProperty SINKING = BooleanProperty.create("sinking");
 
     public LiftPadBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(POWERED, false));
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(SINKING, false));
     }
 
     @Override
@@ -49,7 +51,7 @@ public class LiftPadBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(POWERED);
+        b.add(POWERED, SINKING);
     }
 
     @Override
@@ -69,6 +71,8 @@ public class LiftPadBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        // Holding something: let it be placed (End Rods on the sides) rather than reading the pad.
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof LiftPadBlockEntity pad)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) feed(level, pos, player, pad);
@@ -93,7 +97,9 @@ public class LiftPadBlock extends BaseEntityBlock {
             player.giveExperienceLevels(-1);
             points = player.getXpNeededForNextLevel();
         }
-        pad.store(points);
+        int took = pad.store(points);
+        // A nearly full pad takes only what fits; the rest goes back to the player.
+        if (!free && took < points) player.giveExperiencePoints(points - took);
         level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 1.6F);
         report(player, pad);
         return true;

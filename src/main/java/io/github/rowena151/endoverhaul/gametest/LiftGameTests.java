@@ -91,8 +91,8 @@ public final class LiftGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 200)
-    public static void aFedColumnCarriesAMobUpAndDrains(GameTestHelper h) {
+    @GameTest(template = "empty5", timeoutTicks = 300)
+    public static void aFedColumnCarriesAMobUpFreeAndLetsItDownWhenSpent(GameTestHelper h) {
         floor(h);
         clearCeiling(h, 5, 9);
         shaft(h, 2, 7);
@@ -102,11 +102,49 @@ public final class LiftGameTests {
         Pig pig = h.spawn(EntityType.PIG, PAD.above());
         pig.setPersistenceRequired();
         double start = pig.getY();
-        h.succeedWhen(() -> {
+        h.runAfterDelay(60, () -> {
             h.assertTrue(pig.getY() > start + 3.0, "the pig is at " + (pig.getY() - start) + " above the pad");
             h.assertTrue(pig.fallDistance == 0.0F, "the column did not cancel the fall");
-            h.assertTrue(pad.storedXp() < 100, "carrying used no XP");
+            h.assertTrue(pad.storedXp() == 100, "a mob's ride used XP: " + pad.storedXp());
+            pad.setStoredXp(0);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(h.getBlockState(PAD).getValue(LiftPadBlock.POWERED) && h.getBlockState(PAD).getValue(LiftPadBlock.SINKING),
+                        "a spent pad with a rider aloft went straight out");
+                h.succeedWhen(() -> {
+                    h.assertTrue(pig.onGround() && pig.getY() < start + 0.5, "the pig was not let down: " + (pig.getY() - start));
+                    h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "the pig was hurt coming down");
+                    h.assertFalse(h.getBlockState(PAD).getValue(LiftPadBlock.POWERED), "the spent pad stayed lit with nobody aloft");
+                });
+            });
         });
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aPlayerRidingDrainsThePad(GameTestHelper h) {
+        floor(h);
+        LiftPadBlockEntity pad = pad(h, PAD);
+        pad.setStoredXp(100);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = Vec3.atBottomCenterOf(h.absolutePos(PAD.above()));
+        p.teleportTo(at.x, at.y, at.z);
+        h.succeedWhen(() -> h.assertTrue(pad.storedXp() < 100, "a player's ride used no XP"));
+    }
+
+    @GameTest(template = "empty5")
+    public static void aNearlyFullPadGivesBackWhatDoesNotFit(GameTestHelper h) {
+        floor(h);
+        LiftPadBlockEntity pad = pad(h, PAD);
+        int max = EndOverhaulConfig.liftMaxStoredXp();
+        pad.setStoredXp(max - 3);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.giveExperienceLevels(20);
+        LiftPadBlock.feed(h.getLevel(), h.absolutePos(PAD), p, pad);
+        h.assertTrue(pad.storedXp() == max, "the pad holds " + pad.storedXp());
+        h.assertTrue(p.experienceLevel == 19 && p.experienceProgress > 0.5F, "the rest of the level was not given back: level "
+                + p.experienceLevel + " + " + p.experienceProgress);
+        h.succeed();
     }
 
     @GameTest(template = "empty5", timeoutTicks = 200)

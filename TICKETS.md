@@ -52,7 +52,7 @@ Status: `todo`, `wip`, `pr #N`, `done #N`.
 
 | # | Ticket | Status |
 | --- | --- | --- |
-| T15 | **Gravity lift block** (domain- or XP-powered, carries players up/down a column; used by the Spire) and **End Rods** (End Rod light columns, rods mounted on Chain Posts / used as lift beacons). | wip |
+| T15 | **Gravity lift block** (domain- or XP-powered, carries players up/down a column; used by the Spire) and **End Rods** (End Rod light columns, rods mounted on Chain Posts / used as lift beacons). | pr #152 |
 | T16 | **Overcharge**: trim-like shimmer and particles on overcharged tools; spent altars placed in POIs (cities, First villages, Spire) instead of at random; Golden Chorus Fruit (one-time overcharge of food or a potion). | todo |
 | T17 | **Mounts and handling**: End saddle (Chorus Saddle) for Drifter/Vaulter, mount smoothing/optimisation; End lead (Tether Lead: works across blinks, holds Drifters/Grazers); a Brewer cage that works. | todo |
 | T18 | **Void enchantments**: rare loot-only Void enchantments on books, applied at a Void Altar. Scope (Claude's call): three to start. | todo |
