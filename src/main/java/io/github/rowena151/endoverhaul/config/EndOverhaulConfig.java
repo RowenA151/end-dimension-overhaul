@@ -139,6 +139,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
+    private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
+    private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
@@ -995,6 +997,11 @@ public final class EndOverhaulConfig {
         BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
+        GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
+        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.5, 0.0, 16.0);
+        GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 14, 0, 64);
+        GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 7.0, 0.0, 64.0);
+        BREATH_MOSS_LIGHT = b.comment("Light level of Breath Moss.").defineInRange("breathMossLight", 3, 0, 15);
         b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
@@ -1819,6 +1826,11 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static double groveLushnessEdge() { return safeD(GROVE_LUSH_EDGE, 0.35); }
+    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 2.5); }
+    public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 14); }
+    public static double groveSprouts() { return safeD(GROVE_SPROUTS, 7.0); }
+    public static int breathMossLight() { return safe(BREATH_MOSS_LIGHT, 3); }
     public static int bloomTideBonus() { return safe(BLOOM_TIDE_BONUS, 2); }
     public static int bloomLight() { return safe(BLOOM_LIGHT, 6); }
     public static int bloomRecheckTicks() { return safe(BLOOM_RECHECK, 40); }

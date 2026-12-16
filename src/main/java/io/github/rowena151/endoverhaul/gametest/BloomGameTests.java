@@ -135,4 +135,19 @@ public class BloomGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty5", batch = "bloom_floor")
+    public static void groveFloorGrowthSitsOnStoneAndGoesWithIt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        BlockPos moss = new BlockPos(1, 1, 1), sprout = new BlockPos(3, 1, 3);
+        h.setBlock(moss, ModBloom.BREATH_MOSS.get());
+        h.setBlock(sprout, ModBloom.GROVE_SPROUT.get());
+        h.assertTrue(h.getBlockState(moss).getLightEmission(h.getLevel(), h.absolutePos(moss)) == EndOverhaulConfig.breathMossLight(), "Breath Moss gives no glow");
+        h.assertFalse(ModBloom.BREATH_MOSS.get().defaultBlockState().canSurvive(h.getLevel(), h.absolutePos(new BlockPos(2, 2, 2))), "moss would hang in the air");
+        h.setBlock(moss.below(), Blocks.AIR);
+        h.setBlock(sprout.below(), Blocks.AIR);
+        h.assertBlockNotPresent(ModBloom.BREATH_MOSS.get(), moss);
+        h.assertBlockNotPresent(ModBloom.GROVE_SPROUT.get(), sprout);
+        h.succeed();
+    }
 }

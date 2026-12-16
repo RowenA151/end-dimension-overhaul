@@ -75,6 +75,8 @@ public final class EndInfo {
             "tendril_pods",
             "tendril_mat",
             "breathbloom",
+            "breath_moss",
+            "grove_sprout",
             "aberrant_enderman_spawn_egg",
             "architectural_fragment",
             "bleached_domain_coral",
