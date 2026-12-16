@@ -41,7 +41,8 @@ public final class LifeProfile {
             float swayPeriod, float phaseLag, float freq, float damping, float grow, float max) {}
 
     /**
-     * The whole body leaning into its motion: banks on Z into a turn ({@code bank} degrees per (deg/s x block/s)),
+     * The whole body leaning into its motion: banks on Z into a turn ({@code bank} degrees per (deg/s x block/s); positive
+     * rolls the inside of the turn down, as a flier banks, checked in game),
      * pitches on X when it speeds up or slows down ({@code surge} degrees per block/s/s) and with climb or fall
      * ({@code climb} degrees per block/s, positive: nose up when rising), clamped to +-{@code max}.
      */

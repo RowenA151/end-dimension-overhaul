@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.domain.Destabilisation;
@@ -74,17 +75,23 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     /** The pop animation of each orb, in {@link GrazerOrbs} order. */
     private static final String[] POPS = {"pop_left", "pop_right", "pop_top"};
     private static final String ACTION = "action";
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.breath_grazer.idle"),
-            HOVER_BOB = RawAnimation.begin().thenLoop("animation.breath_grazer.hover_bob"),
-            CRUISE = RawAnimation.begin().thenLoop("animation.breath_grazer.cruise"),
-            SWOOP = RawAnimation.begin().thenLoop("animation.breath_grazer.swoop"),
-            GRAZE = RawAnimation.begin().thenLoop("animation.breath_grazer.graze"),
-            RISE = RawAnimation.begin().thenLoop("animation.breath_grazer.rise"),
-            DRIFT = RawAnimation.begin().thenLoop("animation.breath_grazer.drift"),
-            REST = RawAnimation.begin().thenLoop("animation.breath_grazer.rest_drift"),
-            FEED = RawAnimation.begin().thenLoop("animation.breath_grazer.feed"),
-            FLEE = RawAnimation.begin().thenLoop("animation.breath_grazer.flee"),
-            DEATH = RawAnimation.begin().thenPlayAndHold("animation.breath_grazer.death");
+    private static final String MODEL = "breath_grazer";
+    /** At rest: the hand-made idle and its variations, picked on a timer (anim/IdleCycle). */
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "hover_bob", "idle_stretch", "idle_preen", "idle_loll");
+    private static final RawAnimation CRUISE = Anims.loop(MODEL, "cruise"),
+            SWOOP = Anims.loop(MODEL, "swoop"),
+            GRAZE = Anims.loop(MODEL, "graze"),
+            RISE = Anims.loop(MODEL, "rise"),
+            DRIFT = Anims.loop(MODEL, "drift"),
+            TURN_LEFT = Anims.loop(MODEL, "turn_left"),
+            TURN_RIGHT = Anims.loop(MODEL, "turn_right"),
+            REST = Anims.loop(MODEL, "rest_drift"),
+            FEED = Anims.loop(MODEL, "feed"),
+            FLEE = Anims.loop(MODEL, "flee"),
+            DEATH = Anims.hold(MODEL, "death");
+    /** Client: its body's turn, smoothed (degrees per tick, + to the right), and the turn clip it plays (-1 left, 1 right, 0 none). */
+    private float turnRate;
+    private int turning;
     /** Ticks the death animation plays before the body goes (its 3 s). */
     public static final int DEATH_TICKS = 60;
 
@@ -338,6 +345,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide || isDeadOrDying()) return;
+        // A turn held a moment plays its banking turn clip (with hysteresis, so it doesn't flicker in and out). From its
+        // yaw, which the client has lerped by now (yBodyRot only follows later in the tick, in tickHeadTurn).
+        turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.3F;
+        if (Math.abs(turnRate) > 2.5F) turning = turnRate > 0 ? 1 : -1;
+        else if (Math.abs(turnRate) < 1.0F || Math.signum(turnRate) != turning) turning = 0;
         int m = motion();
         double speed = getDeltaMovement().length();
         int every = m == MOTION_GRAZE || isFeeding() ? 4 : m != MOTION_NONE || speed > 0.12 ? 7 : 30;
@@ -647,7 +659,10 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
     @Nullable
     public AreaEffectCloud exhale(ServerLevel level) {
         AreaEffectCloud c = Breath.settle(level, blockPosition(), EndOverhaulConfig.grazerCloudCapFactor());
-        if (c != null) level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
+        if (c != null) {
+            level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
+            triggerAnim(ACTION, "exhale");
+        }
         return c;
     }
 
@@ -1042,22 +1057,38 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "base", 8, state -> state.setAndContinue(basePose())));
+        controllers.add(new AnimationController<>(this, "base", 8, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(poseSpeed(pose));
+            return state.setAndContinue(pose);
+        }));
         AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
-        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed"})
-            action.triggerableAnim(a, RawAnimation.begin().then("animation.breath_grazer." + a, software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
+        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale"})
+            action.triggerableAnim(a, Anims.once(MODEL, a));
         controllers.add(action);
         // The whole-body flinch when an orb pops: on the root bone only, so it plays over the orb's own pop.
         AnimationController<BreathGrazer> flinch = new AnimationController<>(this, FLINCH, 2, state -> PlayState.STOP);
-        flinch.triggerableAnim("orb_flinch", RawAnimation.begin().then("animation.breath_grazer.orb_flinch", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
+        flinch.triggerableAnim("orb_flinch", Anims.once(MODEL, "orb_flinch"));
         controllers.add(flinch);
+    }
+
+    /**
+     * How fast a pose plays: the wingbeat clips at the speed matched to how fast it flies (each clip was made for the
+     * blocks per second given here), and a calf's plain hover a little quicker and bouncier.
+     */
+    private float poseSpeed(RawAnimation pose) {
+        if (pose == CRUISE) return Anims.gait(this, 3.5, 0.8F, 1.5F);
+        if (pose == DRIFT) return Anims.gait(this, 1.2, 0.7F, 1.4F);
+        if (pose == FLEE) return Anims.gait(this, 5.0, 0.85F, 1.5F);
+        // a calf: its plain hover idles only (the variations are timed to the idle slot)
+        return isBaby() && (pose == IDLES.clips().get(0) || pose == IDLES.clips().get(1)) ? 1.25F : 1.0F;
     }
 
     private static final String FLINCH = "flinch";
 
     /**
      * Active states first (dying, fleeing, a swoop's dive, graze and climb, feeding in a cloud), then by speed: a fast
-     * cruise or a slow drift; still, it bobs in the air (rest drift on a lead or resting at its nest).
+     * cruise, a banking turn (slow or still) or a slow drift; still, its idles (rest drift on a lead).
      */
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
@@ -1073,9 +1104,10 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
         double speed = Math.sqrt(dx * dx + dz * dz);
         if (dy > 0.08 && speed < 0.15) return RISE;
         if (speed > 0.14) return CRUISE;
+        if (turning != 0) return turning > 0 ? TURN_RIGHT : TURN_LEFT; // slow or still: a banking turn (at speed the life layer banks it)
         if (speed > 0.02) return DRIFT;
         if (isLeashed()) return REST;
-        return tickCount % 400 < 300 ? HOVER_BOB : IDLE;
+        return IDLES.pick(this);
     }
 
     @Override

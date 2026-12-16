@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T10: new GeckoLib clips for the Breath Grazer and the Wyrm, added to their existing animation files.
+"""T10: new GeckoLib clips for the Wyrm (the Breath Grazer's moved to breath_grazer.py), added to their existing animation files.
 
 Usage: python3 scripts/models/grazer_wyrm_anims.py
 Every existing clip is kept as it is (the game still names them); the clips below are (re)written each run. Clips are
@@ -53,121 +53,6 @@ def env(length, attack=0.15, release=0.35):
             return math.sin((1 - u) / release * math.pi / 2)
         return 1.0
     return f
-
-
-# ------------------------------------------------------------------ Breath Grazer
-def grazer():
-    clips = {}
-    tethers = [("tether_left_a", "tether_left_b", "sac_left", 1), ("tether_right_a", "tether_right_b", "sac_right", -1),
-               ("tether_top_a", "tether_top_b", "sac_top", 0)]
-
-    def trailing(L, amp, lag, speed=1.0):
-        """The orbs on their tethers sway after the body, each a little behind the one before."""
-        out = {}
-        for k, (a, b, sac, side) in enumerate(tethers):
-            ph = k * 0.9
-            out[a] = {"rotation": lambda t, ph=ph, side=side: [amp * math.sin(TAU * t / L * speed + ph), amp * 0.6 * side * math.sin(TAU * t / L * speed + ph + 0.7), 0]}
-            out[b] = {"rotation": lambda t, ph=ph: [amp * 0.8 * math.sin(TAU * t / L * speed + ph - lag), 0, amp * 0.4 * math.sin(TAU * t / L * speed + ph)]}
-            out[sac] = {"scale": lambda t, ph=ph: [1 + 0.03 * math.sin(TAU * t / L * 2 + ph)] * 3}
-        return out
-
-    def wings(L, amp, base=0.0, speed=1.0):
-        return {"wing_left": {"rotation": lambda t: [0, 0, -(base + amp * math.sin(TAU * t / L * speed))]},
-                "wing_right": {"rotation": lambda t: [0, 0, base + amp * math.sin(TAU * t / L * speed)]},
-                "wing_left_tip": {"rotation": lambda t: [0, 0, -(amp * 0.6 * math.sin(TAU * t / L * speed - 0.8))]},
-                "wing_right_tip": {"rotation": lambda t: [0, 0, amp * 0.6 * math.sin(TAU * t / L * speed - 0.8)]}}
-
-    # Idle hover: a slow, deep bob, wings sculling, orbs trailing the bob.
-    L = 4.0
-    b = {"body": {"position": lambda t: [0, 1.6 * math.sin(TAU * t / L), 0], "rotation": lambda t: [2.5 * math.sin(TAU * t / L + 1.2), 0, 1.0 * math.sin(TAU * t / L * 0.5)]},
-         "head": {"rotation": lambda t: [-2.0 * math.sin(TAU * t / L + 1.6), 3.0 * math.sin(TAU * t / L * 0.5), 0]},
-         "tail": {"rotation": lambda t: [3.0 * math.sin(TAU * t / L + 2.2), 4.0 * math.sin(TAU * t / L * 0.5 + 0.4), 0]},
-         "tail_end": {"rotation": lambda t: [4.0 * math.sin(TAU * t / L + 2.8), 5.0 * math.sin(TAU * t / L * 0.5 + 0.9), 0]},
-         "lid": {"rotation": lambda t: [1.5 + 1.5 * math.sin(TAU * t / L), 0, 0]}}
-    b.update(wings(L, 9, base=3))
-    b.update(trailing(L, 5, 0.8))
-    clips["hover_bob"] = clip(L, b)
-
-    # Flying cruise: leaned forward, steady strong wing beats, tethers streaming back.
-    L = 1.2
-    b = {"body": {"rotation": lambda t: [9 + 1.5 * math.sin(TAU * t / L), 0, 0], "position": lambda t: [0, 0.6 * math.sin(TAU * t / L - 0.6), 0]},
-         "head": {"rotation": lambda t: [-6 - 1.0 * math.sin(TAU * t / L - 0.4), 0, 0]},
-         "tail": {"rotation": lambda t: [-6 + 4 * math.sin(TAU * t / L - 1.0), 0, 0]},
-         "tail_end": {"rotation": lambda t: [-4 + 6 * math.sin(TAU * t / L - 1.6), 0, 0]}}
-    b.update(wings(L, 26, base=2))
-    tr = trailing(L, 4, 1.0)
-    for k in ("tether_left_a", "tether_right_a", "tether_top_a"):
-        f = tr[k]["rotation"]
-        tr[k]["rotation"] = lambda t, f=f: [f(t)[0] - 14, f(t)[1], f(t)[2]]
-    b.update(tr)
-    clips["cruise"] = clip(L, b)
-
-    # Swoop dive: nose down hard, wings swept back and half folded, a shiver along the tail.
-    L = 0.8
-    b = {"body": {"rotation": lambda t: [34 + 2 * math.sin(TAU * t / L), 0, 1.5 * math.sin(TAU * t / L * 2)]},
-         "head": {"rotation": lambda t: [-10, 0, 0]},
-         "mouth": {"scale": lambda t: [1.08, 1.08, 1.12]},
-         "tail": {"rotation": lambda t: [-18 + 3 * math.sin(TAU * t / L * 2), 0, 0]},
-         "tail_end": {"rotation": lambda t: [-12 + 6 * math.sin(TAU * t / L * 2 - 0.8), 0, 0]},
-         "wing_left": {"rotation": lambda t: [0, -28, 16 + 3 * math.sin(TAU * t / L * 2)]},
-         "wing_right": {"rotation": lambda t: [0, 28, -16 - 3 * math.sin(TAU * t / L * 2)]},
-         "wing_left_tip": {"rotation": lambda t: [0, 0, 22]},
-         "wing_right_tip": {"rotation": lambda t: [0, 0, -22]}}
-    tr = trailing(L, 3, 0.6, speed=2)
-    for k in ("tether_left_a", "tether_right_a", "tether_top_a"):
-        f = tr[k]["rotation"]
-        tr[k]["rotation"] = lambda t, f=f: [f(t)[0] - 32, f(t)[1], f(t)[2]]
-    b.update(tr)
-    clips["swoop"] = clip(L, b)
-
-    # Graze: hanging nose-down over the flower, the head dipping and the mouth working.
-    L = 1.6
-    b = {"body": {"rotation": lambda t: [16 + 2 * math.sin(TAU * t / L), 0, 0], "position": lambda t: [0, -1.0 + 0.5 * math.sin(TAU * t / L), 0]},
-         "head": {"rotation": lambda t: [14 + 8 * max(0.0, math.sin(TAU * t / L * 2)), 2 * math.sin(TAU * t / L), 0]},
-         "mouth": {"scale": lambda t: [1 + 0.22 * max(0.0, math.sin(TAU * t / L * 2))] * 2 + [1.1 + 0.3 * max(0.0, math.sin(TAU * t / L * 2))]},
-         "lid": {"rotation": lambda t: [4, 0, 0]},
-         "tail": {"rotation": lambda t: [-8 + 3 * math.sin(TAU * t / L), 5 * math.sin(TAU * t / L * 0.5), 0]},
-         "tail_end": {"rotation": lambda t: [-6 + 4 * math.sin(TAU * t / L - 0.7), 6 * math.sin(TAU * t / L * 0.5 - 0.5), 0]}}
-    b.update(wings(L, 7, base=6, speed=2))
-    b.update(trailing(L, 4, 0.9))
-    clips["graze"] = clip(L, b)
-
-    # Rise: nose up, big slow downstrokes lifting it back to cruising height.
-    L = 1.0
-    b = {"body": {"rotation": lambda t: [-16 + 3 * math.sin(TAU * t / L), 0, 0], "position": lambda t: [0, 1.0 * math.sin(TAU * t / L - 0.5), 0]},
-         "head": {"rotation": lambda t: [8, 0, 0]},
-         "tail": {"rotation": lambda t: [10 + 4 * math.sin(TAU * t / L - 1.0), 0, 0]},
-         "tail_end": {"rotation": lambda t: [8 + 5 * math.sin(TAU * t / L - 1.6), 0, 0]}}
-    b.update(wings(L, 32, base=6))
-    tr = trailing(L, 4, 1.0)
-    for k in ("tether_left_a", "tether_right_a", "tether_top_a"):
-        f = tr[k]["rotation"]
-        tr[k]["rotation"] = lambda t, f=f: [f(t)[0] + 16, f(t)[1], f(t)[2]]
-    b.update(tr)
-    clips["rise"] = clip(L, b)
-
-    # Orb-pop flinch: the whole body jerks away and shudders (root only, over the orb's own pop clip).
-    L = 0.6
-    e = env(L, 0.08, 0.6)
-    clips["orb_flinch"] = clip(L, {"root": {"rotation": lambda t: [-10 * e(t), 0, 6 * e(t) * math.sin(TAU * t / L * 4)],
-                                            "position": lambda t: [0, 1.5 * e(t), 1.0 * e(t)]}}, loop=False, steps=18)
-
-    # Breed: a happy loop-the-loop wobble, wings fluttering, orbs swelling.
-    L = 1.6
-    e = env(L, 0.2, 0.3)
-    b = {"body": {"rotation": lambda t: [-12 * e(t) * math.sin(TAU * t / L), 0, 10 * e(t) * math.sin(TAU * t / L * 2)],
-                  "position": lambda t: [0, 2.0 * e(t) * math.sin(TAU * t / L * 0.5), 0]},
-         "head": {"rotation": lambda t: [-6 * e(t), 8 * e(t) * math.sin(TAU * t / L * 2), 0]},
-         "lid": {"rotation": lambda t: [-4 * e(t), 0, 0]}}
-    for sac in ("sac_left", "sac_right", "sac_top"):
-        b[sac] = {"scale": lambda t: [1 + 0.15 * e(t) * (0.5 + 0.5 * math.sin(TAU * t / L * 3))] * 3}
-    w = wings(L, 20, speed=4)
-    for k in w:
-        f = w[k]["rotation"]
-        w[k]["rotation"] = lambda t, f=f: [v * e(t) for v in f(t)]
-    b.update(w)
-    clips["breed"] = clip(L, b, loop=False, steps=32)
-    return "breath_grazer", clips
 
 
 # ------------------------------------------------------------------ Wyrm
@@ -316,7 +201,7 @@ def wyrm():
 
 
 def main():
-    for model, clips in (grazer(), wyrm()):
+    for model, clips in (wyrm(),):
         path = os.path.join(ROOT, model + ".animation.json")
         with open(path) as f:
             text = f.read()

@@ -672,6 +672,8 @@ public final class ClientTour {
                         if (f.getNavigation().isDone()) f.getNavigation().moveTo(ax0 + 10.5, ay0 + 1, az0 - 2.5, 1.0);
                 }));
         }
+        // Animation pass (fliers): AnimFlyTour.
+        if (only != null && only.startsWith("anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);

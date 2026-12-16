@@ -88,6 +88,11 @@ class LifeLayerTest {
             maxX = Math.max(maxX, o.get("body")[0]);
         }
         assertTrue(maxX > 1, "body did not tip up when climbing: " + maxX);
+        // a right turn at speed: the Grazer banks into it, right side down (-Z; +Z lifts a GeckoLib bone's right side)
+        st = new LifeState(Lives.get("breath_grazer"));
+        float yaw2 = 0;
+        for (int i = 0; i < 90; i++) o = st.update(new LifeInput(i / 60F, 7, yaw2 += 1.5F, 3.5F, 0, 0, 0, 0, true, false, false), 1);
+        assertTrue(o.get("body")[2] < -1, "banked out of a right turn: " + o.get("body")[2]);
     }
 
     @Test
