@@ -1174,3 +1174,28 @@ Design only. Rowen: "Don't start on ideas only." Nothing below is queued with a 
 - Recipe: End Rod over crying obsidian / Eye of Ender / crying obsidian over three crying obsidian. Diamond pickaxe, like crying obsidian.
 - End Rod light columns: End Rods stacked end to end in a straight vertical line of `lift.rodColumnMin` (3) or more slow anything falling within `lift.rodColumnRadius` (1) blocks of them to `lift.rodColumnMaxFall` (0.18 blocks/tick) and clear its fall distance, so a rod line at the foot of a drop is a landing light. Only fast falls are checked (a 3x3x2 block look), so standing and walking cost nothing. Left out (log only): End Rods on Chain Posts (TICKETS' summary line; not in the brief); the Spire (T13) uses the lift.
 - Tests: unit tests for reach, height, the speed curve and easing, gravity undo, drain and slow fall (LiftMathTest); game tests: crouch-use feeds one level (and not without one), the column stops at a block or a pad and outward rods extend it, a fed column lifts a pig and drains, an empty pad outside a domain lifts nothing, a column ending at a pad hops a pig onto it, crouching on the upper pad drops a player into the column, and a 3-rod line lets a pig fall 25 blocks unhurt beside it while a control pig is hurt.
+
+### T8: Flora and set pieces (Breathbloom XP, 3D flora, Chain Post, Rift Gate shrine)
+- Built: the mock-up Java block models (mockups-v2) are now the default models for Domain Coral, coral fans, Breathbloom
+  (shut/open) and Grove Sprout, made by `scripts/t8-flora-models.py` (cutout; glow through NeoForge light data where
+  the mock-ups use it). Bleached coral/fans reuse the shapes with a greyed texture and no glow; wall fans are the floor
+  fan's two blades swung out of the wall (no mock-up existed). Item icons stay the flat sprites.
+- Call: the old flat models live on as an optional built-in resource pack, "End Overhaul: flat flora" (off by default),
+  so the doc's "3D model through a resource pack" is the other way round now: 3D by default, flat by pack.
+- Chain Post: the mock-up's 28-element model (veined anchor, heart crystal, four chains). Flicker is one animated texture
+  (3 frames, interpolated, irregular beat): lit links climb each chain. Every link is emissive (light data can't change
+  per frame), so the unlit frames are drawn darker to read as unlit. No block-state change, no client tick.
+- Rift Gate: one block, the mock-up's core frame + glowing rim; the window in the middle of each face is the vanilla
+  End-portal star field (block entity renderer, RenderType.endPortal, faces against solid blocks skipped). Crack stages
+  1-3 are drawn on the frame; chained halves lose the rim glow and carry a chain cross over each window.
+- World gen: every lattice half (satellite arrival rooms and the Eyrie ring) now floats one block over the centre of a
+  5x5 shrine (structure/RiftShrine; Void Slate floor and brick pillars, purpur corners and steps, End Rods, a little
+  dead chorus). Decoration only; built through the piece's setter (no level access). The chain column hangs over the
+  floating half as before. Wild mobs no longer walk onto these halves (they float); leashed mobs still cross with you.
+- Breathbloom XP: while open, a bloom condenses a small XP orb every `breathbloom.xpTicks` (2400) worth `xpAmount` (2).
+  It drops under the bloom's soil block when that space has no collision (a collector under a bloom bed), else at the
+  bloom's foot. Timed per bloom with its own phase (bloom/BloomXp, pure), checked on the existing re-check tick, so no
+  block entity and a bed doesn't pop in unison. Selection shapes match the taller 3D models.
+- Tests: BloomXpTest (unit), FloraGameTests (orb under the soil / at the foot; shrine leaves the gate floating with its
+  chain column clear). Smoke 69/69 (seed 20261214). Tour stops `flora-models*` (screenshots checked: models, star
+  windows, chain cross, shrines on a satellite and around the Eyrie).

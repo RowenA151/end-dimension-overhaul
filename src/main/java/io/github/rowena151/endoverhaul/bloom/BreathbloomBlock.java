@@ -46,7 +46,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * lives, or over a placed Heart's zone. Its power comes from where it stands: 15 at the centre of the domain falling to
  * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
  * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
- * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing.
+ * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing. While open it
+ * condenses the dragon's presence into a small XP orb every couple of minutes, dropped below it ({@link #condense}).
  * <p>
  * World gen sets blooms already open; a shut one re-reads its domain on a random tick, and an open one re-checks itself
  * on a short scheduled tick and shuts when its domain has died.
@@ -56,7 +57,7 @@ public class BreathbloomBlock extends TooltipBlock {
     /** Spent: eaten by a Grazer, shut until its long scheduled tick comes round. */
     public static final BooleanProperty SPENT = BooleanProperty.create("spent");
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
-    private static final VoxelShape CLOSED = Block.box(5, 0, 5, 11, 10, 11), OPENED = Block.box(2, 0, 2, 14, 8, 14);
+    private static final VoxelShape CLOSED = Block.box(5, 0, 5, 11, 16, 11), OPENED = Block.box(1, 0, 1, 15, 12, 15);
 
     public BreathbloomBlock(Properties p) {
         super(p);
@@ -150,7 +151,28 @@ public class BreathbloomBlock extends TooltipBlock {
         }
         BlockState next = state.setValue(OPEN, open).setValue(POWER, open ? power : 0);
         if (next != level.getBlockState(pos)) level.setBlock(pos, next, Block.UPDATE_ALL);
-        if (open) level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
+        if (open) {
+            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong()))
+                condense(level, pos);
+            level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
+        }
+    }
+
+    /**
+     * The open bloom condenses the dragon's presence into a small XP orb, dropped below it: under its soil block when
+     * that space is open (so a collector under a bloom bed drains it), otherwise at the bloom's foot. Returns where.
+     */
+    public static Vec3 condense(ServerLevel level, BlockPos pos) {
+        BlockPos under = pos.below(2);
+        Vec3 at = level.getBlockState(under).getCollisionShape(level, under).isEmpty()
+                ? new Vec3(pos.getX() + 0.5, under.getY() + 0.6, pos.getZ() + 0.5)
+                : new Vec3(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5);
+        net.minecraft.world.entity.ExperienceOrb orb = new net.minecraft.world.entity.ExperienceOrb(level, at.x, at.y, at.z, EndOverhaulConfig.bloomXpAmount());
+        orb.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(orb);
+        level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 4, 0.15, 0.1, 0.15, 0.0);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.4F, 1.4F + level.random.nextFloat() * 0.3F);
+        return at;
     }
 
     /** An adult Breath Grazer over the open bloom eats it and comes into breeding mode; returns whether one did. */

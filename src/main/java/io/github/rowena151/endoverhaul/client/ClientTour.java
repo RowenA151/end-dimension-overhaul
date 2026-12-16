@@ -268,6 +268,28 @@ public final class ClientTour {
                 at + (ox + 10) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=2]",
                 at + (ox + 12) + " " + (gy + 1) + " " + (oz - 14) + " endoverhaul:rift_gate[cracks=3]",
                 ow1 + "tp @s " + (ox + 8.5) + " " + (gy + 4) + " " + (oz - 19.5) + " 0 30"), 140));
+        // T8: the 3D flora, the Chain Post and the gates' star windows, on a strip of Breath Moss at night.
+        int floraY = gy + 10;
+        String[] flora = {"domain_coral", "bleached_domain_coral", "domain_coral_fan", "bleached_domain_coral_fan", "breathbloom[open=false]",
+                "breathbloom[open=true]", "grove_sprout", "chain_post", "rift_gate[cracks=0]", "rift_gate[chained=true]"};
+        List<String> bed = new ArrayList<>();
+        bed.add(ow1 + "fill " + (ox + 1) + " " + floraY + " " + (oz - 16) + " " + (ox + 22) + " " + floraY + " " + (oz - 12) + " endoverhaul:breath_moss");
+        bed.add(ow1 + "fill " + (ox + 1) + " " + (floraY + 1) + " " + (oz - 16) + " " + (ox + 22) + " " + (floraY + 4) + " " + (oz - 12) + " minecraft:air");
+        for (int i = 0; i < flora.length; i++)
+            bed.add(at + (ox + 2 + i * 2) + " " + (floraY + (flora[i].startsWith("rift_gate") ? 2 : 1)) + " " + (oz - 14) + " endoverhaul:" + flora[i]);
+        bed.add(at + (ox + 2) + " " + (floraY + 1) + " " + (oz - 13) + " endoverhaul:domain_coral_wall_fan[facing=north]");
+        bed.add(at + (ox + 2) + " " + (floraY + 1) + " " + (oz - 12) + " minecraft:end_stone");
+        bed.add("time set 18000");
+        bed.add("gamemode spectator @s");
+        String floraView = ow1 + "tp @s " + (ox + 8.5) + " " + (floraY + 3.5) + " " + (oz - 19.5) + " 0 25";
+        STOPS.add(new Stop("flora-models-go", List.of("gamemode spectator @s", floraView), 100)); // load the chunks first
+        bed.add(floraView);
+        STOPS.add(new Stop("flora-models", bed, 100));
+        STOPS.add(new Stop("flora-models-right", List.of(ow1 + "tp @s " + (ox + 17.5) + " " + (floraY + 2.5) + " " + (oz - 18.0) + " 0 20"), 60));
+        STOPS.add(new Stop("flora-models-right-2", List.of(), 15));
+        STOPS.add(new Stop("flora-models-gates", List.of(ow1 + "tp @s " + (ox + 19.5) + " " + (floraY + 3.4) + " " + (oz - 16.8) + " 0 25"), 40));
+        STOPS.add(new Stop("flora-models-post", List.of(ow1 + "tp @s " + (ox + 18.5) + " " + (floraY + 2.2) + " " + (oz - 15.5) + " 60 10"), 40));
+        STOPS.add(new Stop("flora-models-close", List.of(ow1 + "tp @s " + (ox + 4.0) + " " + (floraY + 2.0) + " " + (oz - 16.5) + " 0 20"), 40));
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
