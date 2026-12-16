@@ -156,6 +156,40 @@ final class VisualPassTour {
         sink.add("vp-blocks-lift", List.of(tp(bx + 4.5, by + 3, kz - 7.5, 0, -25)), 40, null);
         sink.add("vp-blocks-dark", List.of("time set midnight", tp(bx + 22.5, by + 6, kz - 12.5, 0, 22)), 40, null);
 
+        // --- The five vaults side by side (visual pass, vaults): resting (sealed / inactive), open or active, and the two
+        // keyed vaults ejecting, seen from 3, 10 and 25 blocks. Ticks are frozen so no vault's own logic flips the state
+        // that was set (vanilla vaults go inactive without a player in range; guarded ones unseal with no shulkers).
+        int vz = bz + 110;
+        String[] rest = {"guarded_vault[facing=north,sealed=true]", "top_vault[facing=north,sealed=true]", "cracked_vault[facing=north]",
+                "eyrie_vault[facing=north,vault_state=inactive]", "ruin_vault[facing=north,vault_state=inactive]"};
+        String[] open = {"guarded_vault[facing=north,sealed=false]", "top_vault[facing=north,sealed=false]", "cracked_vault[facing=north]",
+                "eyrie_vault[facing=north,vault_state=active]", "ruin_vault[facing=north,vault_state=active]"};
+        String[] eject = {"eyrie_vault[facing=north,vault_state=ejecting]", "ruin_vault[facing=north,vault_state=ejecting]"};
+        List<String> v = new ArrayList<>();
+        v.add("tick unfreeze");
+        v.add(END + "fill " + (bx - 4) + " " + (by - 1) + " " + (vz - 32) + " " + (bx + 56) + " " + (by - 1) + " " + (vz + 6) + " minecraft:end_stone");
+        v.add(END + "fill " + (bx - 4) + " " + by + " " + (vz - 32) + " " + (bx + 56) + " " + (by + 10) + " " + (vz + 6) + " minecraft:air");
+        // Facing south, +x is on the left: each row runs left to right from higher x. Resting at the right of the deck's
+        // middle, open/active left of it, the two ejecting at the far left.
+        for (int i = 0; i < 5; i++) {
+            v.add(END + "setblock " + (bx + 42 - i * 2) + " " + by + " " + vz + " endoverhaul:" + rest[i]);
+            v.add(END + "setblock " + (bx + 26 - i * 2) + " " + by + " " + vz + " endoverhaul:" + open[i]);
+        }
+        for (int i = 0; i < 2; i++) v.add(END + "setblock " + (bx + 12 - i * 2) + " " + by + " " + vz + " endoverhaul:" + eject[i]);
+        v.add("tick freeze");
+        sink.add("vp-vaults-go", List.of(setup, "time set noon", tp(bx + 26.5, by + 6, vz - 24.5, 0, 12)), 160, () -> gui(false));
+        sink.add("vp-vaults-deck", v, 40, null);
+        sink.add("vp-vaults-25", List.of(tp(bx + 26.5, by + 6, vz - 24.5, 0, 12)), 40, null);
+        sink.add("vp-vaults-rest-10", List.of(tp(bx + 38.5, by + 2.5, vz - 9.5, 0, 14)), 40, null);
+        sink.add("vp-vaults-rest-3a", List.of(tp(bx + 40.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
+        sink.add("vp-vaults-rest-3b", List.of(tp(bx + 36.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
+        sink.add("vp-vaults-open-10", List.of(tp(bx + 22.5, by + 2.5, vz - 9.5, 0, 14)), 40, null);
+        sink.add("vp-vaults-open-3a", List.of(tp(bx + 24.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
+        sink.add("vp-vaults-open-3b", List.of(tp(bx + 20.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
+        sink.add("vp-vaults-eject-3", List.of(tp(bx + 11.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
+        sink.add("vp-vaults-angle", List.of(tp(bx + 32.5, by + 2.0, vz - 3.5, -50, 22)), 30, null);
+        sink.add("vp-vaults-end", List.of("tick unfreeze"), 5, null);
+
         // --- Trees: both pith-tree shapes for each chorus type, and a sprout-grown chorus plant of each type between them.
         int tz = bz + 60, ty = by - 30;
         List<String> t = new ArrayList<>();

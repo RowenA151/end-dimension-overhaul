@@ -462,6 +462,6 @@ if __name__ == '__main__':
     compass()
     clump()
     stabilised_fruit()
-    vaults()
+    # vaults() is superseded: scripts/vault-visuals.py draws the five vaults (own faces, models and glow) now.
     sheet(icons)
     print('done')
