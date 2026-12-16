@@ -1057,7 +1057,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "base", 8, state -> {
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 8, state -> {
             RawAnimation pose = basePose();
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);

@@ -60,7 +60,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 8, state -> {
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 8, state -> {
             var pose = basePose();
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
@@ -80,8 +80,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         return 1.0F;
     }
 
-    /** Client: the tick it was first seen curled (a Wyrm already curled when it loads in skips the coiling down). */
-    private int curledSince = -1;
+    /** Client: the tick it curled up (synced state change, not the load-in), and the curl clip chosen for this rest. */
+    private int curledAt = Integer.MIN_VALUE / 2;
+    @Nullable private software.bernie.geckolib.animation.RawAnimation curlPose;
 
     /**
      * Dead, falling from a cleared sky, curled up resting, hunting whoever angered it; else by its flight: a swoop
@@ -91,10 +92,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         if (isDeadOrDying()) return DEATH;
         if (isFalling()) return FALL;
         if (isCurled()) {
-            if (curledSince < 0) curledSince = tickCount;
-            return curledSince > 20 ? COIL : CURL; // the coil (landing) plays when it curls up in view, not on load
+            // The coil (landing) only when it curled up just now; a Wyrm found already asleep shows the curl.
+            if (curlPose == null) curlPose = tickCount - curledAt < 40 ? COIL : CURL;
+            return curlPose;
         }
-        curledSince = -1;
+        curlPose = null;
         double speed = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)); // steadier than the client's motion
         double dy = getY() - yo;
         if (state() == STATE_ANGRY && speed > 0.02) return HUNT;
@@ -128,7 +130,13 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_STATE.equals(key)) refreshDimensions();
+        if (DATA_STATE.equals(key)) {
+            refreshDimensions();
+            if (level().isClientSide) {
+                curlPose = null;
+                if (isCurled() && tickCount > 0) curledAt = tickCount; // tickCount 0: the data that came with it on load
+            }
+        }
     }
 
     /** Curled up it is a small coil that fits its nook. */
