@@ -183,3 +183,39 @@ def check_loop(name, c, tol=0.05):
                 d = [min(v % 360, 360 - v % 360) for v in d]
             if any(v > tol for v in d):
                 raise SystemExit("%s: %s.%s does not close its loop: %s vs %s" % (name, bone, ch, a, b))
+
+
+# ---------------------------------------------------------------- legs
+def leg_ik(fwd, up, hip, l1, l2):
+    """Two-bone leg in the side plane: hip `hip` px above the ground, the foot end wanted `fwd` px ahead of the hip
+    and `up` px above the ground. Returns (thigh X, shin X) in JSON degrees (thigh -X swings forward, shin +X bends
+    the knee); a target out of reach straightens the leg toward it."""
+    dx, dy = fwd, up - hip
+    d = math.hypot(dx, dy)
+    d = max(1e-6, min(d, l1 + l2 - 1e-4))
+    phi = math.atan2(dx, -dy)
+    knee = math.pi - math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1))
+    alpha = math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
+    return -math.degrees(phi + alpha), math.degrees(knee)
+
+
+def foot_path(u, step, stance=0.6, lift=3.0, toe=0.0):
+    """Where a foot is over one cycle (u in 0..1, 0 = it touches down): on the ground sliding back from +step/2 to
+    -step/2 (stance: it stays put while the body passes over it), then lifted and carried forward on an eased arc.
+    Returns (fwd, up, on_ground 0..1)."""
+    u %= 1.0
+    if u < stance:
+        v = u / stance
+        return step / 2 - step * v, 0.0, 1.0
+    v = (u - stance) / (1 - stance)
+    e = v * v * (3 - 2 * v)
+    return -step / 2 + step * e, lift * math.sin(math.pi * v) ** 1.2 + toe * math.sin(math.pi * v * 0.5), 0.0
+
+
+def hip_height(feet, rest, l1, l2, slack=0.4):
+    """The highest the hips can ride with every grounded foot still reaching the ground (feet: [(fwd, up, ground)])."""
+    h = rest
+    for f, up, g in feet:
+        if g > 0:
+            h = min(h, math.sqrt(max(0.0, (l1 + l2 - slack) ** 2 - f * f)))
+    return h

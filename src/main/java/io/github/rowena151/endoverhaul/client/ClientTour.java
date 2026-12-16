@@ -702,6 +702,31 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-hollow-death", List.of("kill @e[type=endoverhaul:hollow]"), 14,
                     () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
         }
+        if (only != null && only.startsWith("anim-peeled")) {
+            // Animation pass: two Peeled on a deck held in each idle in turn, then one walking past, shot every two ticks.
+            int pdx = ox - 70, pdy = oy + 70, pdz = oz + 60;
+            String view = ow1 + "tp @s " + (pdx + 0.5) + " " + (pdy + 2.6) + " " + (pdz - 6.5) + " 0 8";
+            STOPS.add(new Stop("anim-peeled-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", view), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-peeled-idle-0", List.of("time set noon", "kill @e[type=endoverhaul:peeled]",
+                    ow1 + "fill " + (pdx - 12) + " " + pdy + " " + (pdz - 6) + " " + (pdx + 12) + " " + pdy + " " + (pdz + 4) + " minecraft:end_stone",
+                    ow1 + "summon endoverhaul:peeled " + (pdx - 1.5) + " " + (pdy + 1) + " " + (pdz + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[160f,0f]}",
+                    ow1 + "summon endoverhaul:peeled " + (pdx + 2.5) + " " + (pdy + 1) + " " + (pdz + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[220f,0f]}",
+                    view), 100, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = 0));
+            for (int n = 1; n <= 6; n++) {
+                int k = n;
+                STOPS.add(new Stop("anim-peeled-idle-" + n, List.of(), 70, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = k));
+            }
+            STOPS.add(new Stop("anim-peeled-walk-go", List.of("kill @e[type=endoverhaul:peeled]",
+                    ow1 + "summon endoverhaul:peeled " + (pdx + 4.5) + " " + (pdy + 1) + " " + (pdz - 1.5) + " {PersistenceRequired:1b,Rotation:[90f,0f],Tags:[\"tourwalker\"]}",
+                    ow1 + "tp @s " + (pdx + 0.5) + " " + (pdy + 1.8) + " " + (pdz - 7.5) + " 0 5"), 20, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
+            for (int n = 0; n < 24; n++)
+                STOPS.add(new Stop("anim-peeled-walk-" + n, List.of(), 2, () -> {
+                    for (var pe : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.peeled.Peeled.class,
+                            new net.minecraft.world.phys.AABB(pdx - 14, pdy, pdz - 8, pdx + 14, pdy + 6, pdz + 6), x -> x.getTags().contains("tourwalker")))
+                        if (pe.getNavigation().isDone()) pe.getNavigation().moveTo(pdx - 10.5, pdy + 1, pdz - 1.5, 0.8);
+                }));
+        }
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
