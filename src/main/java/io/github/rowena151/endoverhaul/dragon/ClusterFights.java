@@ -270,7 +270,7 @@ public final class ClusterFights {
         BlockPos origin = dragon.getFightOrigin();
         BlockPos floor = EyrieRewards.floor(end, origin.getX(), origin.getZ());
         EyrieRewards.drop(end, floor, firstKill, age, true);
-        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) EyrieRewards.exitPortal(end, floor, true);
+        // No exit portal opens (Rowen, 2026-12-16): the Eyrie's arrival portal is the way home, and the nest is not a portal.
         Fight f = FIGHTS.get(cell.key());
         if (f != null) {
             f.bar.removeAllPlayers();
@@ -332,7 +332,6 @@ public final class ClusterFights {
             return false;
         }
         for (EndCrystal x : placed) x.discard();
-        EyrieRewards.exitPortal(end, floor, false); // the way home closes again while the new dragon lives
         io.github.rowena151.endoverhaul.domain.BreathStormFog.end(end, floor); // the risen dragon draws its storm back in
         for (BlockPos top : tops) {
             BlockPos at = top.above();

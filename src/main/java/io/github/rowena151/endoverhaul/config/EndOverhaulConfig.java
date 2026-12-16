@@ -41,6 +41,9 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue STEPPING_STONE_SPACING;
     public static final ModConfigSpec.DoubleValue SMALL_DEBRIS_SHARE;
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
+    private static final ModConfigSpec.BooleanValue LIGHT_PAIRS;
+    private static final ModConfigSpec.IntValue PAIR_SEARCH;
+    private static final ModConfigSpec.IntValue PAIR_REACH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
     private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN, BIG_SPIRES;
@@ -84,6 +87,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
     private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
+    private static final ModConfigSpec.DoubleValue SKY_VISIT_RADIUS;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_MERGE, SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE, SKY_AMETHYST_MERGE;
     private static final ModConfigSpec.IntValue SKY_FIGURE_MIN, SKY_FIGURE_MAX;
@@ -308,6 +312,12 @@ public final class EndOverhaulConfig {
                 .defineInRange("endLandingSearchRadius", 64, 0, 512);
         FRAME_RETURN_SEARCH = b.comment("Leaving the End by a frame, come out beside a lit Overworld frame within this many blocks of the mapped point, at any depth (0 = always the surface).")
                 .defineInRange("frameReturnSearch", 24, 0, 32);
+        LIGHT_PAIRS = b.comment("Going through a frame lights its pair on the other side (Eyes set, opening filled) and you arrive standing on one of that frame's blocks.")
+                .define("lightPairs", true);
+        PAIR_SEARCH = b.comment("Arriving in the End by a frame, look this far (End blocks) around the Eyrie portal or satellite point for the frame to arrive on.")
+                .defineInRange("pairSearch", 12, 0, 32);
+        PAIR_REACH = b.comment("An End frame within this many End blocks of an Eyrie portal or satellite point is that point's frame, paired with its stronghold or Threshold Ruin.")
+                .defineInRange("pairReach", 48, 0, 512);
         FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
                 .defineInRange("frameSnapDistance", 1024, 0, 16_384);
         END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")
@@ -558,6 +568,7 @@ public final class EndOverhaulConfig {
         SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
         SKY_AMETHYST_MERGE = b.comment("While an Amethyst Spyglass is held, the lights it adds past the horizon merge among themselves within this share of the usual angle (the lights seen by eye stay as they are).").defineInRange("amethystMerge", 0.5, 0.0, 1.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
+        SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
         SKY_LIGHT_SCALE = b.comment("Size multiplier for every light in the sky.").defineInRange("lightScale", 1.0, 0.1, 5.0);
         SKY_FIGURE_MIN = b.comment("Fewest stars in a light's constellation (its lead star is the gate itself).").defineInRange("figureMinStars", 4, 1, 16);
         SKY_FIGURE_MAX = b.comment("Most stars in a light's constellation.").defineInRange("figureMaxStars", 7, 1, 16);
@@ -1250,6 +1261,9 @@ public final class EndOverhaulConfig {
     public static int roughCraterDepth() { return safe(ROUGH_CRATER_DEPTH, 4); }
 
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
+    public static boolean lightPairs() { return safeB(LIGHT_PAIRS, true); }
+    public static int pairSearch() { return safe(PAIR_SEARCH, 12); }
+    public static int pairReach() { return safe(PAIR_REACH, 48); }
 
     public static int endLandingSearchRadius() { return safe(END_SEARCH_RADIUS, 64); }
     public static int frameSnapDistance() { return safe(FRAME_SNAP, 1024); }
@@ -1469,6 +1483,7 @@ public final class EndOverhaulConfig {
     public static double skyMergeDegrees() { return safeD(SKY_MERGE, 2.0); }
     public static double skySpyglassDegrees() { return safeD(SKY_SPYGLASS, 1.5); }
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
+    public static double skyVisitRadius() { return safeD(SKY_VISIT_RADIUS, 32.0); }
     public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 2.0); }
     public static double skyAmethystMerge() { return safeD(SKY_AMETHYST_MERGE, 0.5); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }

@@ -384,7 +384,7 @@
   "info.endoverhaul.drifting_ender_eye": "Thrown in the End, it drifts toward the nearest Lattice Gate and comes back to you instead of shattering.",
   "info.endoverhaul.first_liquid": "Bottled from a Void Well, or slowly from the thin cloud around it. The First's own substance: it brews the Potion of Spatial Anchoring, charges an End Respawn Anchor, and used near an XP Altar it seeps into plain ground as Seeped Sculk.",
   "info.endoverhaul.void_well": "The heart of a First village. Throw an offering in and the First answer if they are near. A glass bottle drains it in one go; it refills over a day.",
-  "info.endoverhaul.amethyst_spyglass": "Reads the sky further than a plain spyglass: Lattice Gates and the lights of the End lift off the horizon. Sneak and use it to choose which lights it shows.",
+  "info.endoverhaul.amethyst_spyglass": "Reads the sky further than a plain spyglass: Lattice Gates and the lights of the End lift off the horizon. Sneak and use it to choose which lights it shows. Hold any spyglass on a light to read its name (an unread light is an Unknown light); once you have been to its place, the name says what and where it is too. Hold a spyglass on a light with a named Name Tag in your other hand to give it that name, for everyone; the tag is kept.",
   "info.endoverhaul.void_enchantment": "Found in End City vaults and the Eyrie Vault. Hold it in your main hand with an item in your off hand and use it to enchant that item with its one enchantment.",
   "info.endoverhaul.void_altar": "Found in End Cities. Use it once with an item in your main hand: it lays an enchantment on the item one level past its usual limit (a Domain City's altar names its rune's enchantment; a decaying one picks). A spent altar can then Overcharge an item: sneak and use it, with levels to spend, for a temporary boost.",
   "info.endoverhaul.guarded_vault": "A Domain City's vault, sealed with chains. It opens when every shulker guarding it nearby is dead, once for each player. When the city decays it cracks open.",
@@ -753,5 +753,8 @@
   "info.endoverhaul.scorched_end_stone_brick_slab": "Half blocks of Scorched End Stone Bricks: three make six, or a stonecutter cuts two from one.",
   "block.endoverhaul.scorched_end_stone_brick_wall": "Scorched End Stone Brick Wall",
   "tooltip.endoverhaul.scorched_end_stone_brick_wall": "A wall of Scorched End Stone Bricks",
-  "info.endoverhaul.scorched_end_stone_brick_wall": "A wall of Scorched End Stone Bricks: six make six, or cut one for one."
+  "info.endoverhaul.scorched_end_stone_brick_wall": "A wall of Scorched End Stone Bricks: six make six, or cut one for one.",
+  "sky.endoverhaul.unknown": "Unknown light",
+  "sky.endoverhaul.named": "%s: %s",
+  "sky.endoverhaul.renamed": "This light is now called %s"
 }
