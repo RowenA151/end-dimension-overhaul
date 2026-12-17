@@ -57,7 +57,8 @@ public class EyrieArenaPiece extends BuildPiece {
     }
 
     private static BoundingBox box(BlockPos o, int count, int rise) {
-        int r = Math.max(EndOverhaulConfig.pillarRing() + 6, HILL_TOP + rise + 5), top = 22 + 3 * Math.max(0, count - 1) + 5;
+        int maxRadius = 2 + 3 * Math.max(0, count - 1) / 9; // DragonArena: the tallest pillar is the thickest
+        int r = Math.max(EndOverhaulConfig.pillarRing() + Math.max(6, maxRadius + 3), HILL_TOP + rise + 5), top = 22 + 3 * Math.max(0, count - 1) + 5;
         return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + top, o.getZ() + r);
     }
 
@@ -70,18 +71,7 @@ public class EyrieArenaPiece extends BuildPiece {
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         begin(level, box);
         hill();
-        // The perch: a dais of end stone bricks ringed in purpur, an obsidian collar and a bedrock post.
-        for (int x = -6; x <= 6; x++)
-            for (int z = -6; z <= 6; z++) {
-                int d2 = x * x + z * z;
-                if (d2 > 36) continue;
-                fill(x, -3, z, x, -1, z, Blocks.END_STONE.defaultBlockState());
-                // No exit portal bowl (Rowen, 2026-12-16: "the nest is not a portal"): the dais is solid round the post.
-                set(x, 0, z, d2 > 25 ? Blocks.PURPUR_BLOCK.defaultBlockState() : d2 == 0 ? Blocks.OBSIDIAN.defaultBlockState()
-                        : Blocks.END_STONE_BRICKS.defaultBlockState());
-                fill(x, 1, z, x, 8, z, AIR);
-            }
-        fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
+        dais();
         scorchRings();
         // T13: the nest. The vault room under the dais is gone (the Eyrie Vault is in the Spire's vault pod).
         nestGround();
@@ -93,11 +83,7 @@ public class EyrieArenaPiece extends BuildPiece {
         List<DragonArena.Pillar> pillars = pillars();
         for (int i = 0; i < pillars.size(); i++) {
             DragonArena.Pillar p = pillars.get(i);
-            int r = p.radius();
-            for (int x = -r; x <= r; x++)
-                for (int z = -r; z <= r; z++)
-                    if (x * x + z * z <= r * r + 1) fill(p.dx() + x, bases[i], p.dz() + z, p.dx() + x, p.height() - 1, p.dz() + z,
-                            Blocks.OBSIDIAN.defaultBlockState());
+            pillar(p, bases[i], i);
             set(p.dx(), p.height(), p.dz(), Blocks.BEDROCK.defaultBlockState());
             set(p.dx(), p.height() + 1, p.dz(), Blocks.FIRE.defaultBlockState());
             if (p.caged()) cage(p);
@@ -111,6 +97,75 @@ public class EyrieArenaPiece extends BuildPiece {
                 }
             }
         }
+    }
+
+    /**
+     * One crystal pillar: an obsidian shaft veined with crying obsidian, rooted in the ground by four fins on a plinth of
+     * void slate, and a corbelled collar of void slate under its bedrock top. The top (bedrock at the pillar's height, the
+     * crystal on it) stays where the fight and the resummon look for it.
+     */
+    private void pillar(DragonArena.Pillar p, int base, int index) {
+        int r = p.radius(), h = p.height();
+        BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState(), crying = Blocks.CRYING_OBSIDIAN.defaultBlockState();
+        // Where the ground is at the pillar's foot: the base is sunk four blocks into it (EyrieArenaStructure).
+        boolean grounded = base > -30 - rise;
+        int foot = base + 4;
+        int vein = (int) (rand(7100 + index) * 4);
+        for (int x = -r; x <= r; x++)
+            for (int z = -r; z <= r; z++) {
+                if (x * x + z * z > r * r + 1) continue;
+                if (!inClip(p.dx() + x, 0, p.dz() + z)) continue;
+                boolean rim = x * x + z * z > (r - 1) * (r - 1) + 1;
+                // a vein runs up one face: crying obsidian in broken runs
+                boolean onVein = rim && (vein == 0 ? x == r : vein == 1 ? x == -r : vein == 2 ? z == r : z == -r);
+                for (int y = base; y < h; y++) {
+                    boolean cry = onVein ? Math.floorMod(y * 7 + index, 11) < 4 : rim && rand(7200 + index * 977 + x * 131 + z * 17 + y * 3) < .04;
+                    set(p.dx() + x, y, p.dz() + z, cry ? crying : obsidian);
+                }
+            }
+        BlockState slateBricks = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
+        BlockState polished = io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
+        // The collar: void slate brick corbels under a polished ring two blocks below the top.
+        for (int x = -r - 1; x <= r + 1; x++)
+            for (int z = -r - 1; z <= r + 1; z++) {
+                int d2 = x * x + z * z;
+                if (d2 <= r * r + 1 || d2 > (r + 1) * (r + 1) + 1) continue;
+                set(p.dx() + x, h - 2, p.dz() + z, polished);
+                set(p.dx() + x, h - 3, p.dz() + z, io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICK_STAIRS.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.StairBlock.FACING, inwardOf(x, z)).setValue(net.minecraft.world.level.block.StairBlock.HALF,
+                                net.minecraft.world.level.block.state.properties.Half.TOP));
+            }
+        if (!grounded) return;
+        // The roots: four fins stepping out from the shaft, on a plinth of void slate round the foot.
+        int finTop = foot + Math.max(3, (h - foot) / 5);
+        for (Direction d : Direction.Plane.HORIZONTAL)
+            for (int k = 1; k <= 2; k++) {
+                int x = p.dx() + d.getStepX() * (r + k), z = p.dz() + d.getStepZ() * (r + k);
+                if (!inClip(x, 0, z)) continue;
+                BlockPos g = surface(x, foot + 3, z);
+                // no fin over a drop: only where the ground is near the pillar's foot
+                if (g == null || g.getY() - origin.getY() < foot - 5) continue;
+                int top = k == 1 ? finTop : foot + 2;
+                int from = Math.min(foot, g.getY() - origin.getY() + 1);
+                fill(x, from, z, x, top, z, obsidian);
+                set(x, top + 1, z, io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE_STAIRS.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.StairBlock.FACING, d.getOpposite()));
+            }
+        for (int x = -r - 2; x <= r + 2; x++)
+            for (int z = -r - 2; z <= r + 2; z++) {
+                int d2 = x * x + z * z;
+                if (d2 <= r * r + 1 || d2 > (r + 2) * (r + 2) + 1 || !inClip(p.dx() + x, 0, p.dz() + z)) continue;
+                BlockPos g = surface(p.dx() + x, foot + 3, p.dz() + z);
+                if (g == null) continue;
+                int y = g.getY() - origin.getY();
+                if (y < foot - 4 || y > foot + 2) continue;
+                if (!level().getBlockState(g.above()).isAir()) continue;
+                boolean outer = d2 > (r + 1) * (r + 1) + 1;
+                set(p.dx() + x, y + 1, p.dz() + z, outer
+                        ? io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICK_STAIRS.get().defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.StairBlock.FACING, inwardOf(x, z))
+                        : rand(7300 + x * 31 + z) < .3 ? polished : slateBricks);
+            }
     }
 
     /**
@@ -137,6 +192,39 @@ public class EyrieArenaPiece extends BuildPiece {
             }
     }
 
+    /**
+     * The perch: a dais of end stone bricks ringed in purpur with a bevelled rim, inlaid with spokes of polished void
+     * slate and crying obsidian studs, an obsidian collar and the bedrock post. No exit
+     * portal bowl (Rowen, 2026-12-16: "the nest is not a portal"): the dais is solid round the post.
+     */
+    private void dais() {
+        BlockState polished = io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
+        for (int x = -7; x <= 7; x++)
+            for (int z = -7; z <= 7; z++) {
+                int d2 = x * x + z * z;
+                if (d2 > 53) continue;
+                if (d2 > 36) { // the bevelled rim: purpur stairs stepping down outward
+                    if (lane(x, z)) continue;
+                    set(x, 0, z, Blocks.PURPUR_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, inwardOf(x, z)));
+                    continue;
+                }
+                fill(x, -3, z, x, -1, z, Blocks.END_STONE.defaultBlockState());
+                boolean spoke = (x == 0 || z == 0 || Math.abs(x) == Math.abs(z)) && d2 > 4 && d2 <= 20;
+                BlockState m = d2 > 25 ? (Math.floorMod(x + z, 2) == 0 ? Blocks.PURPUR_BLOCK.defaultBlockState() : Blocks.PURPUR_PILLAR.defaultBlockState())
+                        : d2 == 0 ? Blocks.OBSIDIAN.defaultBlockState() : d2 <= 2 ? polished
+                        : spoke ? (d2 == 16 || d2 == 18 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : polished)
+                        : Blocks.END_STONE_BRICKS.defaultBlockState();
+                set(x, 0, z, m);
+                fill(x, 1, z, x, 8, z, AIR);
+            }
+        fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
+    }
+
+    /** The horizontal side facing the perch from (x, z). */
+    private static Direction inwardOf(int x, int z) {
+        return Math.abs(x) >= Math.abs(z) ? (x > 0 ? Direction.WEST : Direction.EAST) : (z > 0 ? Direction.NORTH : Direction.SOUTH);
+    }
+
     /** The hill's flat top (the dais and a ledge round it), and how far out its foot reaches. */
     public static final int HILL_TOP = 9;
 
@@ -150,6 +238,8 @@ public class EyrieArenaPiece extends BuildPiece {
         // Never out to the arrival room at the Eyrie centre (perchOffset away), whatever the config.
         int foot = Math.min(HILL_TOP + rise + 2, EndOverhaulConfig.perchOffset() - 14);
         BlockState stone = Blocks.END_STONE.defaultBlockState();
+        BlockState slate = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get().defaultBlockState();
+        BlockState crustedStone = io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get().defaultBlockState();
         for (int x = -foot; x <= foot; x++)
             for (int z = -foot; z <= foot; z++) {
                 double d = Math.sqrt(x * x + z * z);
@@ -166,7 +256,11 @@ public class EyrieArenaPiece extends BuildPiece {
                     }
                 }
                 if (bottom == Integer.MIN_VALUE || bottom > top) continue;
-                fill(x, bottom, z, x, top - 1, z, stone);
+                // Strata: bands of Void Slate and Crusted End Stone through the End Stone, tilted and broken by the wobble.
+                for (int y = bottom; y < top; y++) {
+                    int band = Math.floorMod(y + (int) Math.round(x * 0.25 + z * 0.15) + wobble / 2, 7);
+                    set(x, y, z, band == 0 ? slate : band == 3 && d > HILL_TOP + 1 ? crustedStone : stone);
+                }
                 // The Roost's terraces: treads of Scorched End Stone, risers of End Stone (T13).
                 if (d > 6) set(x, top, z, d > HILL_TOP ? scorched() : stone);
             }
@@ -233,10 +327,17 @@ public class EyrieArenaPiece extends BuildPiece {
             }
     }
 
+    /** Whether a scale pile may lie on this block: the hill's own ground, never the stair, the dais or a pillar. */
+    private static boolean pileGround(BlockState s) {
+        return s.is(Blocks.END_STONE) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) || s.is(scorched().getBlock())
+                || s.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get());
+    }
+
     /** A stair of Scorched End Stone Bricks up the hill's north face, from the Spire's side to the dais. */
     private void roostStair() {
         if (rise <= 0) return;
         BlockState bricks = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE_BRICKS.get().defaultBlockState();
+        BlockState wall = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE_BRICK_WALL.get().defaultBlockState();
         BlockState stair = io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE_BRICK_STAIRS.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH);
         int foot = Math.min(HILL_TOP + rise + 2, EndOverhaulConfig.perchOffset() - 14);
@@ -253,10 +354,20 @@ public class EyrieArenaPiece extends BuildPiece {
                 if (from < y - 1) fill(x, from + 1, z, x, y - 1, z, bricks);
                 set(x, y, z, below > y ? stair : bricks);
                 fill(x, y + 1, z, x, y + 4, z, AIR);
-                if (Math.abs(x) == 1 && z % 4 == 0) {
-                    set(x * 2, y, z, bricks);
-                    set(x * 2, y + 1, z, Blocks.END_ROD.defaultBlockState());
-                }
+            }
+            // The cheek walls: brick down to the hill, a balustrade along the top, lamp posts every fourth step.
+            for (int cx = -2; cx <= 2; cx += 4) {
+                if (!inClip(cx, y, z)) continue;
+                BlockPos cg = surface(cx, y, z);
+                if (cg == null) continue;
+                int cfrom = Math.max(y - 12, cg.getY() - origin.getY() + 1);
+                if (cfrom <= y) fill(cx, cfrom, z, cx, y, z, bricks);
+                boolean post = Math.floorMod(z, 4) == 0;
+                net.minecraft.world.level.block.state.properties.WallSide side = post ? net.minecraft.world.level.block.state.properties.WallSide.NONE
+                        : net.minecraft.world.level.block.state.properties.WallSide.LOW;
+                set(cx, y + 1, z, wall.setValue(net.minecraft.world.level.block.WallBlock.UP, post)
+                        .setValue(net.minecraft.world.level.block.WallBlock.NORTH_WALL, side).setValue(net.minecraft.world.level.block.WallBlock.SOUTH_WALL, side));
+                set(cx, y + 2, z, post ? Blocks.END_ROD.defaultBlockState() : AIR);
             }
         }
     }
@@ -335,7 +446,7 @@ public class EyrieArenaPiece extends BuildPiece {
                     int dx = x - cx, dz = z - cz;
                     if (dx * dx + dz * dz > 4 + rand(6300 + i * 31 + dx * 7 + dz) * 2 || !inClip(x, 0, z) || lane(x, z)) continue;
                     BlockPos g = surface(x, SCORCH_SCAN_UP, z);
-                    if (g == null || !level().getBlockState(g.above()).isAir()) continue;
+                    if (g == null || !level().getBlockState(g.above()).isAir() || !pileGround(level().getBlockState(g))) continue;
                     int y = g.getY() - origin.getY();
                     set(x, y, z, worn);
                     int layers = dx * dx + dz * dz <= 1 ? 2 + (int) (rand(6400 + i) * 2) : 1;

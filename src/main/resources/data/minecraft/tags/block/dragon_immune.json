@@ -21,6 +21,19 @@
     "endoverhaul:eyrie_vault",
     "endoverhaul:ruin_vault",
     "endoverhaul:scorched_end_stone",
-    "endoverhaul:scorched_end_stone_bricks"
+    "endoverhaul:scorched_end_stone_bricks",
+    "endoverhaul:scorched_end_stone_brick_stairs",
+    "endoverhaul:scorched_end_stone_brick_slab",
+    "endoverhaul:scorched_end_stone_brick_wall",
+    "endoverhaul:crusted_end_stone",
+    "endoverhaul:void_slate",
+    "endoverhaul:cobbled_void_slate",
+    "endoverhaul:polished_void_slate",
+    "endoverhaul:polished_void_slate_stairs",
+    "endoverhaul:void_slate_bricks",
+    "endoverhaul:void_slate_brick_stairs",
+    "endoverhaul:void_slate_brick_slab",
+    "endoverhaul:void_slate_brick_wall",
+    "endoverhaul:void_slate_tiles"
   ]
 }
