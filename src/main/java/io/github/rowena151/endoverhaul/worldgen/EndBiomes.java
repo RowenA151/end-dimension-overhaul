@@ -15,7 +15,7 @@ public final class EndBiomes {
 
     /** The biome zone of End block (x, z). */
     public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), ribbons(l));
     }
 
     /**
@@ -47,8 +47,14 @@ public final class EndBiomes {
         }
         int i = ((qx & 3) << 2) | (qz & 3);
         EndZones.Zone z = b.zones[i];
-        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites);
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, ribbons(lattice));
         return z;
+    }
+
+    /** The Ribbons of a world (V1-J), or null where they are off: what the biome rule follows. */
+    public static io.github.rowena151.endoverhaul.terrain.Ribbons ribbons(ClusterLattice l) {
+        var s = io.github.rowena151.endoverhaul.config.TerrainShapeConfig.ribbons();
+        return s.enabled() ? io.github.rowena151.endoverhaul.terrain.Ribbons.of(l.seed(), s) : null;
     }
 
     /** Roughly how many End blocks into a Chorus Grove pocket (x, z) lies; 0 or less outside one. */

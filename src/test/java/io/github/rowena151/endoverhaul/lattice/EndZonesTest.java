@@ -19,7 +19,7 @@ class EndZonesTest {
         for (long seed = 0; seed < 6; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
             Random r = new Random(seed);
-            int[] n = new int[5];
+            int[] n = new int[EndZones.Zone.values().length];
             for (int i = 0; i < 4000; i++) n[zone(l, r.nextInt(60000) - 30000, r.nextInt(60000) - 30000).ordinal()]++;
             for (EndZones.Zone z : EndZones.Zone.values())
                 if (z != EndZones.Zone.WASTES) assertTrue(n[EndZones.Zone.WASTES.ordinal()] > n[z.ordinal()], "seed " + seed + ": " + java.util.Arrays.toString(n));

@@ -143,7 +143,13 @@
         }
       },
       "argument2": {
-        "type": "endoverhaul:big_spire"
+        "type": "minecraft:max",
+        "argument1": {
+          "type": "endoverhaul:big_spire"
+        },
+        "argument2": {
+          "type": "endoverhaul:tall_terrain"
+        }
       }
     },
     "fluid_level_floodedness": 0.0,

@@ -51,7 +51,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         return switch (zone) {
             case GROVE -> 0;
             case MARGIN -> EndOverhaulConfig.roughMargin();
-            case WASTES, SHELF -> EndOverhaulConfig.roughWastes();
+            case WASTES, SHELF, RIBBON -> EndOverhaulConfig.roughWastes();
             case DEEP -> EndOverhaulConfig.roughDeep();
         };
     }
@@ -81,9 +81,11 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
             }
         long seed = lattice.seed();
         int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight() - 1;
-        boolean sheared = shear(level, lattice, seed, x0, z0, minY, maxY);
+        // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
+        boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
+        boolean sheared = !lifted && shear(level, lattice, seed, x0, z0, minY, maxY);
         if (sheared) STATS.incrementAndGet(0);
-        boolean stepped = terrace(level, seed, x0, z0, rough, minY);
+        boolean stepped = !lifted && terrace(level, seed, x0, z0, rough, minY);
         if (stepped) STATS.incrementAndGet(1);
         boolean changed = sheared | stepped;
         // Per-chunk features roll from the seed and the chunk, not the decorator's random: same world, same spires.

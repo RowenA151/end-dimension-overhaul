@@ -41,12 +41,31 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         int depth = EndOverhaulConfig.slateDepth(), jitter = EndOverhaulConfig.slateJitter(), min = level.getMinBuildHeight();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int placed = 0;
+        // V1-J: the Ribbons are thin strips and stay End Stone through (slate on them shows as a comb from the side)
+        var ribbons = io.github.rowena151.endoverhaul.worldgen.EndBiomes.ribbons(EndLattice.forSeed(seed));
+        io.github.rowena151.endoverhaul.terrain.Ribbons.Column strip = new io.github.rowena151.endoverhaul.terrain.Ribbons.Column();
+        ClusterLattice rl = ribbons == null ? null : EndLattice.forSeed(seed);
+        // V1-J: a lifted island's cliffs stay End Stone (the vanilla look), its keel below still turns to slate
+        ClusterLattice tl = EndLattice.forSeed(seed);
+        boolean lifted = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.liftedIn(tl, x0 >> 4, z0 >> 4);
+        // and so do the stacked islands' tops and the arches
+        java.util.List<Object> features = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.featuresIn(tl, x0 >> 4, z0 >> 4);
         for (int lx = 0; lx < 16; lx++)
             for (int lz = 0; lz < 16; lz++) {
                 int x = x0 + lx, z = z0 + lz;
                 int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
                 if (top <= min + depth) continue;
                 SpireShape spire = lattice == null ? null : BigSpireDensity.spireFor(lattice, x, z);
+                double ribbonLo = Double.POSITIVE_INFINITY, ribbonHi = Double.NEGATIVE_INFINITY;
+                double liftFloor = lifted ? io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.liftFloor(tl, x, z) - 3 : Double.POSITIVE_INFINITY;
+                if (ribbons != null && ribbons.mayHold(x, z)) {
+                    int e = rl.settings().endScale();
+                    ribbons.column(x, z, io.github.rowena151.endoverhaul.lattice.EndZones.pastAnyEdge(rl, x / (double) e, z / (double) e), strip);
+                    if (strip.layers > 0) {
+                        ribbonLo = strip.minY() - 1;
+                        ribbonHi = strip.maxY() + 1;
+                    }
+                }
                 int limit = GroundMath.slateDepth(seed, x, z, depth, jitter);
                 int run = 0;
                 for (int y = top; y >= min; y--) {
@@ -60,6 +79,9 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     // A ragged line, not a flat one: the first block past the limit is slate half the time.
                     if (run == limit + 1 && GroundMath.unit(seed, x, y, z) < 0.5) continue;
                     if (spire != null && spire.density(x, y, z) > 0) continue;
+                    if (y >= ribbonLo && y <= ribbonHi) continue;
+                    if (y >= liftFloor) continue;
+                    if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tl, features, x, y, z)) continue;
                     chunk.setBlockState(m, slate, false);
                     placed++;
                 }

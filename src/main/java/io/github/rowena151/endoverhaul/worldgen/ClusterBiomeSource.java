@@ -17,16 +17,19 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.fieldOf("margin").forGetter(s -> s.margin),
             Biome.CODEC.fieldOf("wastes").forGetter(s -> s.wastes),
             Biome.CODEC.fieldOf("deep").forGetter(s -> s.deep),
-            Biome.CODEC.optionalFieldOf("shelf").forGetter(s -> java.util.Optional.of(s.shelf))).apply(i, ClusterBiomeSource::new));
+            Biome.CODEC.optionalFieldOf("shelf").forGetter(s -> java.util.Optional.of(s.shelf)),
+            Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon))).apply(i, ClusterBiomeSource::new));
 
-    private final Holder<Biome> grove, margin, wastes, deep, shelf;
+    private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
 
-    public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf) {
+    public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
+            java.util.Optional<Holder<Biome>> ribbon) {
         this.grove = grove;
         this.margin = margin;
         this.wastes = wastes;
         this.deep = deep;
         this.shelf = shelf.orElse(wastes); // a data pack without a Shelf keeps End Wastes there
+        this.ribbon = ribbon.orElse(wastes); // likewise without a Ribbon biome (V1-J)
     }
 
     @Override
@@ -36,7 +39,7 @@ public class ClusterBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(grove, margin, wastes, shelf, deep).distinct();
+        return Stream.of(grove, margin, wastes, shelf, deep, ribbon).distinct();
     }
 
     @Override
@@ -49,6 +52,7 @@ public class ClusterBiomeSource extends BiomeSource {
             case WASTES -> wastes;
             case SHELF -> shelf;
             case DEEP -> deep;
+            case RIBBON -> ribbon;
         };
     }
 }

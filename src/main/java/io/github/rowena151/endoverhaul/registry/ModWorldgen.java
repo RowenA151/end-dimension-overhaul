@@ -23,6 +23,7 @@ public final class ModWorldgen {
             DENSITY_TYPES.register("cluster_islands", () -> ClusterIslandsDensity.MAP_CODEC);
     static {
         DENSITY_TYPES.register("big_spire", () -> io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.MAP_CODEC);
+        DENSITY_TYPES.register("tall_terrain", () -> io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.MAP_CODEC);
         DENSITY_TYPES.register("cave_mask", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Mask.MAP_CODEC);
         DENSITY_TYPES.register("cave_room", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Room.MAP_CODEC);
         DENSITY_TYPES.register("cave_gate", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Gate.MAP_CODEC);

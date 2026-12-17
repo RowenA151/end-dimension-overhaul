@@ -9,7 +9,8 @@
       "margin": "endoverhaul:first_margin",
       "wastes": "endoverhaul:end_wastes",
       "deep": "endoverhaul:void_kelp_forest",
-      "shelf": "endoverhaul:crystal_shelf"
+      "shelf": "endoverhaul:crystal_shelf",
+      "ribbon": "endoverhaul:ribbons"
     }
   }
 }

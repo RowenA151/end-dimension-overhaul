@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * Natural Puffwisp spawns (rare): now and then near a player in the End, one drifts in over the Wastes, the Crystal
+ * Natural Puffwisp spawns (rare): now and then near a player in the End, one drifts in over the Wastes, the Ribbons, the Crystal
  * Shelf, or the edge of a Chorus Grove (a Grove spot with non-Grove within {@code groveEdge} blocks), up to a small cap.
  */
 public final class PuffwispSpawner {
@@ -27,6 +27,7 @@ public final class PuffwispSpawner {
 
     static final ResourceKey<Biome> WASTES = ResourceKey.create(Registries.BIOME, EndOverhaul.id("end_wastes"));
     static final ResourceKey<Biome> SHELF = ResourceKey.create(Registries.BIOME, EndOverhaul.id("crystal_shelf"));
+    static final ResourceKey<Biome> RIBBONS = ResourceKey.create(Registries.BIOME, EndOverhaul.id("ribbons"));
     static final ResourceKey<Biome> GROVE = ResourceKey.create(Registries.BIOME, EndOverhaul.id("chorus_grove"));
 
     public static void onLevelTick(LevelTickEvent.Post e) {
@@ -40,7 +41,7 @@ public final class PuffwispSpawner {
     /** Whether a Puffwisp may drift in at (x, z): the Wastes, the Shelf, or the Grove's edge. */
     public static boolean fits(ServerLevel level, int x, int z, int y) {
         var b = level.getBiome(new BlockPos(x, y, z));
-        if (b.is(WASTES) || b.is(SHELF)) return true;
+        if (b.is(WASTES) || b.is(SHELF) || b.is(RIBBONS)) return true;
         if (!b.is(GROVE)) return false;
         int d = EndOverhaulConfig.puffwispGroveEdge();
         int[][] dirs = {{d, 0}, {-d, 0}, {0, d}, {0, -d}};
