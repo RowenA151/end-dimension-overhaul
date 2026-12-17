@@ -1,0 +1,12 @@
+{
+  "type": "endoverhaul:endermite_pearl",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:entities/endermite"
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ]
+}

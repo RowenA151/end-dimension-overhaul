@@ -42,6 +42,12 @@ public final class ModFoods {
     public static final DeferredItem<DishItem> GRAZER_STEW = ITEMS.register("grazer_stew", () -> new DishItem(bowl(FarmersDelight.effect(
             new FoodProperties.Builder().nutrition(12).saturationModifier(0.8F), FarmersDelight.COMFORT, EndOverhaulConfig::stewComfortTicks)), true));
 
+    /** Duskcap simmered with chorus (audit 2026-12-17): mushroom stew's nourishment and a little Night Vision. Stacks to 1, as stews do. */
+    public static final DeferredItem<DishItem> DUSKCAP_STEW = ITEMS.register("duskcap_stew", () -> new DishItem(new Item.Properties().stacksTo(1)
+            .food(new FoodProperties.Builder().nutrition(6).saturationModifier(0.6F)
+                    .effect(() -> new MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, EndOverhaulConfig.duskcapNightVisionSeconds() * 20), 1.0F)
+                    .usingConvertsTo(Items.BOWL).build()), false));
+
     /** Breath Gel set round Driftberries: a sweet that leaves you Floating for a few seconds. */
     public static final DeferredItem<DishItem> DRIFTBERRY_JELLY = ITEMS.register("driftberry_jelly", () -> new DishItem(bowl(
             new FoodProperties.Builder().nutrition(6).saturationModifier(0.6F).alwaysEdible()

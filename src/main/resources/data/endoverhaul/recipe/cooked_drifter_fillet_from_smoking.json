@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "cookingtime": 100,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "endoverhaul:drifter_fillet"
+  },
+  "result": {
+    "id": "endoverhaul:cooked_drifter_fillet"
+  }
+}

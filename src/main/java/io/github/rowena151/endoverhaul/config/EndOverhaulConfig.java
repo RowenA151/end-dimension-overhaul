@@ -75,7 +75,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
-    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED;
+    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED, ALTAR_MEND;
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue DRAGON_CHARGE_WINDUP, DRAGON_STRAFE_AIM, DRAGON_PERCH_MIN, DRAGON_PERCH_MAX;
     private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
@@ -152,7 +152,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue LITH_SWAY, LITH_TURN;
     private static final ModConfigSpec.IntValue LITH_SWAY_PERIOD, LITH_EGG_LANE;
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
-    private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
+    private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION, MITE_PEARL;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     // T10: Grazer and Wyrm behaviour.
     private static final ModConfigSpec.IntValue GB_CRUISE_MIN, GB_CRUISE_MAX, GB_SWOOP_MIN, GB_SWOOP_MAX, GB_FLOWER_RANGE, GB_GRAZE_TICKS, GB_ROOST_RANGE;
@@ -177,8 +177,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
-    private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
-    private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH;
+    private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE, FURNACE_CHORUS_BURN, FURNACE_FAST_COOK;
+    private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH, DISH_DUSKCAP_NIGHT_VISION, POPPED_CHORUS_BURN;
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
@@ -226,7 +226,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
-    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY;
+    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
+    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD;
     private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
     private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
@@ -247,7 +248,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
-    private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK;
+    private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK, SHELF_FUEL_MAX, SHELF_FUEL_DRAIN, SHELF_FUEL_FEED;
     private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
@@ -549,6 +550,7 @@ public final class EndOverhaulConfig {
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         ALTAR_SEEPED = b.comment("Seeped Sculk one bottle of First Liquid grows when poured within an XP Altar's reach.").defineInRange("altarSeepedPerBottle", 8, 1, 64);
+        ALTAR_MEND = b.comment("Durability the XP Altar mends on a worn tool, weapon or armour piece used on it for each sculk block it absorbs (0: it mends only Rift Gates).").defineInRange("altarDurabilityPerSculk", 32, 0, 100000);
         b.pop();
 
         b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
@@ -1030,7 +1032,7 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
-        DRIFT_RANGE = b.comment("A Drifting Ender Eye seeks the nearest standing Lattice Gate within this many End blocks.").defineInRange("driftRange", 400000, 1000, 10000000);
+        DRIFT_RANGE = b.comment("While travel is on, a Drifting Ender Eye and an End Rod on a Wayfinder stone seek the nearest standing Lattice Gate within this many End blocks (off: the nearest First well, firstWells.wayfinderRange).").defineInRange("driftRange", 400000, 1000, 10000000);
         b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
@@ -1096,6 +1098,10 @@ public final class EndOverhaulConfig {
         RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
+        TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
+                .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
+        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (used on an End Respawn Anchor it charges it fully instead).")
+                .defineInRange("sealedLiquidYield", 4, 1, 16);
         b.pop();
         b.comment("The First's wells (1.0.0): each well of First Liquid is their portal; they live around it, raise cairns and totems,",
                 "tend small crops, hold rites and hunt. Distances in blocks unless said.").push("firstWells");
@@ -1108,7 +1114,7 @@ public final class EndOverhaulConfig {
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
-        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, or an End Rod on a Wayfinder stone) points to the nearest well within this many End blocks.")
+        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye while latticeGates.travel is off) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
@@ -1197,6 +1203,9 @@ public final class EndOverhaulConfig {
         SHELF_PROJECTILE_GRAVITY = b.comment("Gravity of arrows and thrown items (snowballs, eggs, pearls, potions, bottles) inside a field, as a fraction of their normal (1 turns it off).")
                 .defineInRange("projectileGravityScale", 0.25, 0.0, 1.0);
         SHELF_PROJECTILE_CHECK = b.comment("Ticks between field checks for one arrow or thrown item in flight.").defineInRange("projectileCheckTicks", 4, 1, 40);
+        SHELF_FUEL_MAX = b.comment("Most XP points a placed Drift Crystal stores to hold its field outside a Dragon Heart's zone (crouch-use with an empty hand feeds it).").defineInRange("placedMaxStoredXp", 1000, 1, 1000000);
+        SHELF_FUEL_DRAIN = b.comment("Ticks of field outside a Heart's zone that use up one XP point a placed Drift Crystal stores (0: free; a redstone signal stops the drain).").defineInRange("placedDrainTicks", 100, 0, 72000);
+        SHELF_FUEL_FEED = b.comment("XP levels one crouch-use with an empty hand feeds a placed Drift Crystal.").defineInRange("placedFeedLevels", 1, 1, 100);
         b.pop();
         b.comment("Void Motes (bestiary sphere 1): drifting lights that mark First territory").push("motes");
         MOTE_INTERVAL = b.comment("Ticks between mote spawn attempts per player in the End.").defineInRange("spawnInterval", 60, 1, 72000);
@@ -1383,6 +1392,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
+        MITE_PEARL = b.comment("Chance an Endermite killed by a player drops an Ender Pearl (loot modifier endoverhaul:endermite_pearl).").defineInRange("pearlChance", 0.2, 0.0, 1.0);
         MITE_CRACK = b.comment("Added chance per crack stage (0 to 3) of the half crossed from: degrading gates draw more.").defineInRange("crackChance", 0.06, 0.0, 1.0);
         MITE_POTION = b.comment("Chance a Phase or Spatial Anchoring jump leaves an Endermite where the drinker left.").defineInRange("potionChance", 0.1, 0.0, 1.0);
         MITE_LURE = b.comment("Blocks within which an Endermite goes after a thrown Ender Pearl.").defineInRange("lureRange", 16, 0, 64);
@@ -1465,16 +1475,22 @@ public final class EndOverhaulConfig {
         LITTER_GEN_GROVE = b.comment("Chance each bare End Stone column next to a chorus plant in a Chorus Grove gets Chorus Litter (world gen).").defineInRange("litterGenChanceGrove", 0.35, 0.0, 1.0);
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
+        POPPED_CHORUS_BURN = b.comment("Ticks one Popped Chorus Fruit burns in a furnace (100, like a stick; 0: not a fuel).").defineInRange("poppedChorusBurnTicks", 100, 0, 32000);
         b.pop();
-        b.comment("End materials (T9): Breath Gel and its block.").push("materials");
+        b.comment("End materials (T9): Breath Gel and its block, and the End Furnace.").push("materials");
         GEL_BLOCK_LIGHT = b.comment("Light from a Breath Gel Block.").defineInRange("gelBlockLight", 10, 0, 15);
         GEL_BLOCK_BOUNCE = b.comment("A Breath Gel Block throws you back up at this share of your landing speed (slime: 1.0).").defineInRange("gelBlockBounce", 0.6, 0.0, 1.0);
+        FURNACE_CHORUS_BURN = b.comment("An End Furnace burns chorus fuels (item tag endoverhaul:chorus_fuel) this many times as long as a furnace does.")
+                .defineInRange("endFurnaceChorusBurn", 2.0, 1.0, 16.0);
+        FURNACE_FAST_COOK = b.comment("An End Furnace cooks End foods and End stone (item tag endoverhaul:end_furnace_fast) in this share of the usual time (0.5: twice as fast).")
+                .defineInRange("endFurnaceFastCook", 0.5, 0.05, 1.0);
         b.pop();
         b.comment("End dishes: Grazer Stew, Driftberry Jelly, Seared Grazer Flank and the Breath-Glazed Grazer feast. Comfort and",
                 "Nourishment are Farmer's Delight's effects and are given only when it is installed (STARTUP: read at launch).").push("dishes");
         DISH_JELLY_FLOAT = b.comment("Ticks of Floating from a bowl of Driftberry Jelly (200 = 10 s).").defineInRange("jellyFloatingTicks", 200, 1, 12000);
         DISH_STEW_COMFORT = b.comment("Ticks of Comfort from Grazer Stew (3600, as Farmer's Delight's stews).").defineInRange("stewComfortTicks", 3600, 1, 72000);
         DISH_SEARED_NOURISH = b.comment("Ticks of Nourishment from Seared Grazer Flank (3600, as Farmer's Delight's plated meals).").defineInRange("searedNourishmentTicks", 3600, 1, 72000);
+        DISH_DUSKCAP_NIGHT_VISION = b.comment("Seconds of Night Vision from a bowl of Duskcap Stew.").defineInRange("duskcapStewNightVisionSeconds", 30, 1, 3600);
         DISH_FEAST_NOURISH = b.comment("Ticks of Nourishment from a serving of Breath-Glazed Grazer (6000, as Farmer's Delight's feasts).").defineInRange("feastNourishmentTicks", 6000, 1, 72000);
         b.pop();
         b.comment("Chorus types (T7): plain, stable and unstable chorus, harvesting by hand, Grove Sprouts, pith-tree shapes and Driftvine.").push("chorus");
@@ -2298,6 +2314,7 @@ public final class EndOverhaulConfig {
     public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
     public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
     public static int altarSeepedPerBottle() { return safe(ALTAR_SEEPED, 8); }
+    public static int altarDurabilityPerSculk() { return safe(ALTAR_MEND, 32); }
     public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
     public static int perchRise() { return safe(PERCH_RISE, 16); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
@@ -2542,6 +2559,8 @@ public final class EndOverhaulConfig {
     public static int recoilTicks() { return safe(RECOIL_TICKS, 12000); }
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
+    public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
+    public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
     public static int firstSpawnSweep() { return safe(FIRST_SPAWN_SWEEP, 8); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
@@ -2604,6 +2623,9 @@ public final class EndOverhaulConfig {
     public static int shelfSuspendedClusters() { return safe(SHELF_SUSPENDED_CLUSTERS, 4); }
     public static double shelfProjectileGravity() { return safeD(SHELF_PROJECTILE_GRAVITY, 0.25); }
     public static int shelfProjectileCheck() { return safe(SHELF_PROJECTILE_CHECK, 4); }
+    public static int driftMaxStoredXp() { return safe(SHELF_FUEL_MAX, 1000); }
+    public static int driftDrainTicks() { return safe(SHELF_FUEL_DRAIN, 100); }
+    public static int driftFeedLevels() { return safe(SHELF_FUEL_FEED, 1); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 1000); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
@@ -2877,6 +2899,7 @@ public final class EndOverhaulConfig {
     public static double lithTurnRate() { return safeD(LITH_TURN, 1.5); }
     public static int lithEggLaneLength() { return safe(LITH_EGG_LANE, 32); }
     public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
+    public static double mitePearlChance() { return safeD(MITE_PEARL, 0.2); }
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
     public static int miteLureRange() { return safe(MITE_LURE, 16); }
@@ -2971,12 +2994,16 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static int poppedChorusBurnTicks() { return safe(POPPED_CHORUS_BURN, 100); }
     public static int gelBlockLight() { return safe(GEL_BLOCK_LIGHT, 10); }
     public static int jellyFloatingTicks() { return safe(DISH_JELLY_FLOAT, 200); }
     public static int stewComfortTicks() { return safe(DISH_STEW_COMFORT, 3600); }
     public static int searedNourishmentTicks() { return safe(DISH_SEARED_NOURISH, 3600); }
     public static int feastNourishmentTicks() { return safe(DISH_FEAST_NOURISH, 6000); }
+    public static int duskcapNightVisionSeconds() { return safe(DISH_DUSKCAP_NIGHT_VISION, 30); }
     public static double gelBlockBounce() { return safeD(GEL_BLOCK_BOUNCE, 0.6); }
+    public static double endFurnaceChorusBurn() { return safeD(FURNACE_CHORUS_BURN, 2.0); }
+    public static double endFurnaceFastCook() { return safeD(FURNACE_FAST_COOK, 0.5); }
     public static int harvestResetAge() { return safe(HARVEST_RESET, 4); }
     public static int harvestFruitMin() { return safe(HARVEST_MIN, 1); }
     public static int harvestFruitMax() { return safe(HARVEST_MAX, 2); }

@@ -73,4 +73,36 @@ public class EndStoneGameTests {
         furnace.setItem(1, new ItemStack(Items.COAL));
         h.succeedWhen(() -> h.assertTrue(furnace.getItem(2).is(Items.IRON_INGOT), "no iron yet: " + furnace.getItem(2)));
     }
+
+    /** Chorus fuel burns longer in an End Furnace (coal does not), and End things cook in less time, for real ticks. */
+    @GameTest(template = "empty5", batch = "end_stone")
+    public static void theEndFurnaceBurnsChorusLongerAndCooksEndThingsFaster(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModEndStone.END_FURNACE.get());
+        EndFurnaceBlockEntity furnace = h.getBlockEntity(at);
+        ItemStack litter = new ItemStack(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LITTER_ITEM.get());
+        h.assertTrue(litter.is(EndFurnaceBlockEntity.CHORUS_FUEL), "Chorus Litter is not chorus fuel");
+        int base = litter.getBurnTime(RecipeType.SMELTING), want = (int) Math.round(base * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.endFurnaceChorusBurn());
+        h.assertTrue(base > 0 && furnace.burnDurationOf(litter) == want, "litter burns " + furnace.burnDurationOf(litter) + " ticks, not " + want);
+        ItemStack coal = new ItemStack(Items.COAL);
+        h.assertTrue(furnace.burnDurationOf(coal) == coal.getBurnTime(RecipeType.SMELTING), "coal burns longer in an End Furnace");
+        // Cook times: End Cobblestone faster, raw iron as a furnace.
+        int fast = EndFurnaceBlockEntity.cookTime(new ItemStack(ModEndStone.END_COBBLESTONE.get()), 200);
+        h.assertTrue(fast < 200, "End Cobblestone is not quicker in an End Furnace");
+        furnace.setItem(0, new ItemStack(ModEndStone.END_COBBLESTONE.get()));
+        h.assertTrue(furnace.totalCookTime() == fast, "End Cobblestone cooks in " + furnace.totalCookTime() + ", not " + fast);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON));
+        h.assertTrue(furnace.totalCookTime() == 200, "raw iron cooks in " + furnace.totalCookTime() + ", not 200");
+        // Real ticks, run here in one go so the world's own ticks don't add any: a Grazer Flank is done in the fast time.
+        furnace.setItem(0, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get()));
+        furnace.setItem(1, new ItemStack(Items.COAL));
+        int flank = furnace.totalCookTime();
+        h.assertTrue(flank == EndFurnaceBlockEntity.cookTime(furnace.getItem(0), 200) && flank < 200, "a Grazer Flank cooks in " + flank);
+        BlockPos abs = h.absolutePos(at);
+        for (int i = 0; i < flank - 1; i++) net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(h.getLevel(), abs, h.getLevel().getBlockState(abs), furnace);
+        h.assertTrue(furnace.getItem(2).isEmpty(), "the flank was done early: " + furnace.getItem(2));
+        net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(h.getLevel(), abs, h.getLevel().getBlockState(abs), furnace);
+        h.assertTrue(furnace.getItem(2).is(io.github.rowena151.endoverhaul.registry.ModMaterials.COOKED_GRAZER_FLANK.get()), "no cooked flank after " + flank + " ticks: " + furnace.getItem(2));
+        h.succeed();
+    }
 }

@@ -56,6 +56,7 @@
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
+    "EndFurnaceCookTimeMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {

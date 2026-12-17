@@ -73,6 +73,22 @@ public class EndDishesGameTests {
         done(h, p);
     }
 
+    /** Duskcap Stew (audit 2026-12-17): mushroom stew's 6 hunger, Night Vision, the bowl back; a c:foods/soup. */
+    @GameTest(template = "empty5")
+    public static void duskcapStewFeedsAndGivesNightVision(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getFoodData().setFoodLevel(2);
+        ItemStack left = new ItemStack(ModFoods.DUSKCAP_STEW.get()).finishUsingItem(h.getLevel(), p);
+        h.assertTrue(left.is(Items.BOWL), "Duskcap Stew gave back " + left + ", not a bowl");
+        h.assertTrue(p.getFoodData().getFoodLevel() == 8, "Duskcap Stew filled to " + p.getFoodData().getFoodLevel() + ", expected 8");
+        var nv = p.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+        h.assertTrue(nv != null && nv.getDuration() == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.duskcapNightVisionSeconds() * 20,
+                "Duskcap Stew gave Night Vision " + nv);
+        h.assertTrue(new ItemStack(ModFoods.DUSKCAP_STEW.get()).getMaxStackSize() == 1, "Duskcap Stew stacks");
+        h.assertTrue(new ItemStack(ModFoods.DUSKCAP_STEW.get()).is(tag("c", "foods/soup")), "Duskcap Stew is not a c:foods/soup");
+        done(h, p);
+    }
+
     @GameTest(template = "empty5")
     public static void feastServesFourThenClears(GameTestHelper h) {
         ServerPlayer p = player(h);

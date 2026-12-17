@@ -146,11 +146,12 @@ public class GrazerGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void breathGelAndABottleMakeNoDragonsBreath(GameTestHelper h) {
+    public static void breathGelAndABottleMakeDragonsBreath(GameTestHelper h) {
         var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE)));
         var made = h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, h.getLevel())
                 .map(r -> r.value().assemble(input, h.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
-        h.assertFalse(made.is(Items.DRAGON_BREATH), "Breath Gel and a glass bottle still craft Dragon's Breath (T9: Grazers give none)");
+        // Grazers themselves give none (T9); their gel bottles back into it at the crafting table (audit 2026-12-17).
+        h.assertTrue(made.is(Items.DRAGON_BREATH), "Breath Gel and a glass bottle do not craft Dragon's Breath");
         h.succeed();
     }
 

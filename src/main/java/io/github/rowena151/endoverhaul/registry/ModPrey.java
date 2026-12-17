@@ -37,6 +37,10 @@ public final class ModPrey {
     public static final DeferredHolder<EntityType<?>, EntityType<Shardmole>> SHARDMOLE = ENTITIES.register("shardmole",
             () -> EntityType.Builder.of(Shardmole::new, MobCategory.CREATURE).sized(0.6F, 0.5F).eyeHeight(0.35F).clientTrackingRange(8).build("shardmole"));
 
+    /** The Chorus Moth's drop: a bone meal for chorus things only. */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.prey.MothDustItem> MOTH_DUST = ITEMS.register("moth_dust",
+            () -> new io.github.rowena151.endoverhaul.prey.MothDustItem(new Item.Properties()));
+
     public static final DeferredItem<DeferredSpawnEggItem> SCUTTER_SPAWN_EGG = egg("scutter", SCUTTER, 0xD9D49C, 0x6B4F86);
     public static final DeferredItem<DeferredSpawnEggItem> CHORUS_MOTH_SPAWN_EGG = egg("chorus_moth", CHORUS_MOTH, 0x5C3C82, 0xE7DFF0);
     public static final DeferredItem<DeferredSpawnEggItem> SHARDMOLE_SPAWN_EGG = egg("shardmole", SHARDMOLE, 0x3A3248, 0xA0D6DE);

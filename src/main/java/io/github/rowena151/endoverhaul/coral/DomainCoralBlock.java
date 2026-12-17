@@ -170,8 +170,29 @@ public class DomainCoralBlock extends TooltipBlock {
         return grown;
     }
 
+    /**
+     * Coral Dust on bleached coral (audit 2026-12-17): wakes it to {@code living} at once, but only where living coral could
+     * live (fed: an active domain or a placed Heart's zone); elsewhere it fails with a hint. One dust per use.
+     */
+    public static ItemInteractionResult wake(ItemStack dust, Level level, BlockPos pos, Player player, BlockState living) {
+        if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
+        if (!fed(sl, pos)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.coral_dust.starved"), true);
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+            return ItemInteractionResult.FAIL;
+        }
+        level.setBlock(pos, living, Block.UPDATE_ALL);
+        level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE, pos);
+        sl.sendParticles(ParticleTypes.GLOW, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0.0);
+        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, 0.0);
+        level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.2F);
+        dust.consume(1, player);
+        return ItemInteractionResult.SUCCESS;
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!living && held.is(ModCoral.CORAL_DUST.get())) return wake(held, level, pos, player, ModCoral.DOMAIN_CORAL.get().defaultBlockState());
         boolean breath = held.is(Items.DRAGON_BREATH), membrane = held.is(Items.PHANTOM_MEMBRANE) || held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get());
         if (!living || (!breath && !membrane)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;

@@ -289,4 +289,40 @@ public class DrifterGameTests {
         d.discard();
         h.succeed();
     }
+
+    /** The loot table rolled with fixed seeds: a small Drifter gives one raw fillet, a large one one or two, a burning one cooked. */
+    @GameTest(template = "empty5")
+    public static void aDrifterDropsFilletsCookedIfItBurned(GameTestHelper h) {
+        var table = h.getLevel().getServer().reloadableRegistries().getLootTable(ModDrifters.VOID_DRIFTER.get().getDefaultLootTable());
+        VoidDrifter small = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()), large = ModDrifters.VOID_DRIFTER.get().create(h.getLevel());
+        large.setLarge(true);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 2, 2.5));
+        small.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        large.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        java.util.function.Function<VoidDrifter, net.minecraft.world.level.storage.loot.LootParams> params = d -> new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, d)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, d.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, h.getLevel().damageSources().generic())
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+        boolean sawTwo = false;
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params.apply(small), seed);
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() == 1, "a small Drifter dropped " + drops);
+            drops = table.getRandomItems(params.apply(large), seed);
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() <= 2, "a large Drifter dropped " + drops);
+            sawTwo |= drops.get(0).getCount() == 2;
+        }
+        h.assertTrue(sawTwo, "a large Drifter never dropped two fillets in 200 kills");
+        small.setRemainingFireTicks(100);
+        var burnt = table.getRandomItems(params.apply(small), 7L);
+        h.assertTrue(burnt.size() == 1 && burnt.get(0).is(ModDrifters.COOKED_DRIFTER_FILLET.get()), "a burning Drifter dropped " + burnt);
+        h.assertTrue(new ItemStack(ModDrifters.DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 2, "a raw fillet is not cod's food");
+        h.assertTrue(new ItemStack(ModDrifters.COOKED_DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 6, "a cooked fillet is not cooked salmon's food");
+        var cook = h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(ModDrifters.DRIFTER_FILLET.get())), h.getLevel());
+        h.assertTrue(cook.isPresent() && cook.get().value().getResultItem(h.getLevel().registryAccess()).is(ModDrifters.COOKED_DRIFTER_FILLET.get()), "a fillet does not cook");
+        small.discard();
+        large.discard();
+        h.succeed();
+    }
 }

@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.lift;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.first.Wayfinder;
-import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.lattice.Locators;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /**
  * End Rod uses beyond light (2026-12-16; the Lift Pad and light columns are in {@link LiftPadBlockEntity} and
  * {@link EndRodColumns}): an End Rod set on a Wayfinder stone (crying obsidian over obsidian, the First's marker) in the
- * End swings to point at the nearest First well; Void Motes perch on rods and
+ * End swings to point at the nearest First well (a Lattice Gate while gate travel is on); Void Motes perch on rods and
  * Puffwisps roost about them (see {@code VoidMote} and {@code Puffwisp}, which use {@link #nearestRod}).
  */
 public final class EndRodUses {
@@ -39,11 +39,12 @@ public final class EndRodUses {
     private static void onPlace(BlockEvent.EntityPlaceEvent e) {
         if (!e.getPlacedBlock().is(Blocks.END_ROD) || !(e.getLevel() instanceof ServerLevel sl) || !Level.END.equals(sl.dimension())) return;
         if (!EndOverhaulConfig.rodWayfinderStones() || !onWayfinderStone(sl, e.getPos())) return;
-        FirstWellSites.Site gate = orient(sl, e.getPos());
+        Locators.Target gate = orient(sl, e.getPos());
         if (e.getEntity() instanceof Player p) {
             Direction d = sl.getBlockState(e.getPos()).getValue(EndRodBlock.FACING);
-            p.displayClientMessage(gate == null ? Component.translatable("message.endoverhaul.wayfinder_rod.none")
-                    : Component.translatable("message.endoverhaul.wayfinder_rod.points",
+            boolean gates = EndOverhaulConfig.latticeTravel();
+            p.displayClientMessage(gate == null ? Component.translatable("message.endoverhaul.wayfinder_rod.none" + (gates ? "_gate" : ""))
+                    : Component.translatable("message.endoverhaul.wayfinder_rod.points" + (gate.kind() == Locators.Kind.GATE ? "_gate" : ""),
                             Component.translatable("message.endoverhaul.wayfinder_rod." + d.getSerializedName()),
                             String.format(java.util.Locale.ROOT, "%,d", Math.round(gate.distance(e.getPos().getX(), e.getPos().getZ())))), true);
         }
@@ -62,13 +63,13 @@ public final class EndRodUses {
     }
 
     /**
-     * Turns the rod at {@code rod} toward the nearest First well (by the larger axis), or straight up if there is none
-     * in reach. Returns the well. Wells closer than {@code endRods.wayfinderIgnoreWithin} are passed over, so a stone
-     * built at a well points on to the next one.
+     * Turns the rod at {@code rod} toward the nearest First well (by the larger axis; the nearest Lattice Gate instead
+     * while {@code latticeGates.travel} is on), or straight up if there is none in reach. Returns the target. Targets
+     * closer than {@code endRods.wayfinderIgnoreWithin} are passed over, so a stone built at a well points on to the next one.
      */
     @Nullable
-    public static FirstWellSites.Site orient(ServerLevel level, BlockPos rod) {
-        FirstWellSites.Site g = io.github.rowena151.endoverhaul.first.Wells.nearest(level, rod.getX(), rod.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin()).orElse(null);
+    public static Locators.Target orient(ServerLevel level, BlockPos rod) {
+        Locators.Target g = io.github.rowena151.endoverhaul.first.Wells.locate(level, rod.getX(), rod.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin()).orElse(null);
         Direction d = g == null ? Direction.UP : Wayfinder.pointing(g.x() - rod.getX(), g.z() - rod.getZ());
         var state = level.getBlockState(rod);
         if (state.is(Blocks.END_ROD) && state.getValue(EndRodBlock.FACING) != d)

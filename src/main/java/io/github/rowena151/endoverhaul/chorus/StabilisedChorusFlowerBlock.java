@@ -104,6 +104,16 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         return rootsIn(level.getBlockState(q)) ? n : -1;
     }
 
+    /**
+     * Moth Dust: one step of the shape now, fed or not, with no chance roll (outside stable space it grows tended, as a
+     * Crawler's tending does); a picked bud ripens. Returns whether it did anything (a ripe flower takes no dust).
+     */
+    public static boolean dustStep(LevelAccessor level, BlockPos pos, int age) {
+        if (age >= RIPE) return false;
+        if (age == RIPE - 1) return ripen(level, pos);
+        return grow(level, pos, age);
+    }
+
     /** One step of the shape for the flower of {@code age} at {@code pos}; returns whether it grew. Public for tests. */
     public static boolean grow(LevelAccessor level, BlockPos pos, int age) {
         BlockPos up = pos.above();

@@ -261,7 +261,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
 <li><b>Void Drifter</b>: ride it through the void tears like a horse, and leap ashore.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
-<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest Lattice Gate (a ruin, in 1.0.0).</li>
+<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First well (the nearest Lattice Gate if gate travel is turned on).</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
@@ -422,7 +422,7 @@ ${fig('portal','The Rift Gate. Pick a dye for its frame and step through its deg
 <p>A pair links only within the End until tuned with the ${I('tuning-fork','Tuning Fork')} and a dimension material. Retuning overwrites; the material is spent. The fork’s tooltip lists the materials, and since 1.0.0 striking a gate with the fork and nothing in your other hand reads it: the action bar says what the gate still lacks (its chains, its other half, tuning and the material for it, or a half in the End) or that it is complete.</p>
 <div class="strip">${I('debris','Nether')}${I('diamond','Overworld')}${I('eye','End')}${I('echo-shard','Dead pocket')}</div>
 <h3>Degradation and repair</h3>
-<p>Each move after the first adds a crack, three stages like an anvil. After six moves (config) it becomes a ${I('broken-portal','Broken Rift Gate')}: never destroyed, unusable until repaired. Two ways: the ${I('xp-altar','XP Altar')}, a rare structure that eats eight sculk blocks within 6 blocks (pour First Liquid by it to grow Seeped Sculk), or a First well’s Mender, for one bottle of First Liquid. Recall adds no damage.</p>
+<p>Each move after the first adds a crack, three stages like an anvil. After six moves (config) it becomes a ${I('broken-portal','Broken Rift Gate')}: never destroyed, unusable until repaired. Two ways: the ${I('xp-altar','XP Altar')}, a rare structure that eats eight sculk blocks within 6 blocks (pour First Liquid by it to grow Seeped Sculk), or a First well’s Mender, for one bottle of First Liquid. Recall adds no damage. The altar mends worn tools, weapons and armour as well: one sculk block for every 32 durability.</p>
 <h3>Supply and permanence</h3>
 <p>Gates come from satellites, the main stronghold’s portal room, the Eyrie Vault and the Keeper’s vault. They can be crafted, at a price only the End pays: a Nether Star, two Lodestones, two Shulker Shells and four Crying Obsidian make one pair, so a gate is a way back, never a way in. A link travelled both ways never shuts off again.</p>`},
 
@@ -505,7 +505,7 @@ ${tb(['Offering','Usually','Sometimes'],[
 <p class="small">The time of day and a well’s Elder make the rarer answer likelier. A goat horn blown in the End echoes back through the void, lower and longer.</p>
 <p>The First won’t enter an active domain. If a dragon is resummoned over First who colonised a former domain, the colonists become Aberrant Endermen, and their kin mourn in silence and then hunt them. It is their only hostility.</p>
 <h3>Lattice Gates: ruins since 1.0.0 ${st('Built')}</h3>
-<p>Rare structures in the Wastes, never within 10,000 blocks of a domain. Since 1.0.0 every gate is a dead ruin: its frame of dull obsidian broken and unlit, its lintel fallen, and no portal. A Lattice portal block set by hand is inert too. The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault still drifts toward the nearest gate. The Lattice and its travel code stay in the mod for a later version (<code>latticeGates.travel</code>, off).</p>`},
+<p>Rare structures in the Wastes, never within 10,000 blocks of a domain. Since 1.0.0 every gate is a dead ruin: its frame of dull obsidian broken and unlit, its lintel fallen, and no portal. A Lattice portal block set by hand is inert too. The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault drifts toward the nearest well too, and so does an End Rod set on a Wayfinder stone (both go back to gates if a server turns gate travel on). The Lattice and its travel code stay in the mod for a later version (<code>latticeGates.travel</code>, off).</p>`},
 
 {ch:'first', title:'An offering', html:`
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
@@ -781,7 +781,7 @@ ${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furna
 {ch:'ecosystem', title:'Gravity', html:`
 <h3>More gravity play ${st('Built')}</h3>
 <p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide.</p>
-${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing.')}
+${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing. Away from a Heart, a placed crystal runs on XP instead, fed like a Lift Pad (crouch-use, empty hand), and goes out when it runs dry.')}
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
 ${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}

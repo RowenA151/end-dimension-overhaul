@@ -488,4 +488,43 @@ public final class RiftGameTests {
         h.assertTrue(io.github.rowena151.endoverhaul.rift.RiftGates.carryMob(h.getLevel(), half, pig), "a pig did not cross the gate");
         h.succeed();
     }
+
+    /** The XP Altar mends a worn iron pickaxe with nearby sculk, one block per altarDurabilityPerSculk; a sound one is left alone. */
+    @GameTest(template = "empty5")
+    public static void theXpAltarMendsAWornPickaxeWithSculk(GameTestHelper h) {
+        floor(h);
+        ServerLevel l = h.getLevel();
+        ServerPlayer p = player(h, new BlockPos(4, 1, 4));
+        int per = EndOverhaulConfig.altarDurabilityPerSculk();
+        if (per <= 0 || EndOverhaulConfig.altarRadius() < 4) { done(h, p); return; }
+        BlockPos altar = h.absolutePos(new BlockPos(2, 1, 2));
+        l.setBlock(altar, ModRift.XP_ALTAR.get().defaultBlockState(), 3);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (x != 2 || z != 2) h.setBlock(x, 0, z, Blocks.SCULK);
+        ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+        int damage = Math.min(pick.getMaxDamage() - 1, 3 * per + per / 2); // needs four sculk blocks
+        pick.setDamageValue(damage);
+        p.setItemInHand(InteractionHand.MAIN_HAND, pick);
+        int before = io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size();
+        int need = io.github.rowena151.endoverhaul.block.XpAltarBlock.sculkFor(damage, per);
+        h.assertTrue(before >= need, "too little sculk round the altar: " + before + " for " + need);
+        var r = l.getBlockState(altar).useItemOn(pick, l, p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(altar), Direction.UP, altar, false));
+        h.assertTrue(r.consumesAction(), "the altar did not take the pickaxe: " + r);
+        ItemStack held = p.getMainHandItem();
+        h.assertTrue(held.is(Items.IRON_PICKAXE) && held.getDamageValue() == 0, "the pickaxe was not mended: damage " + held.getDamageValue());
+        int after = io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size();
+        h.assertTrue(before - after == need, "the altar burnt " + (before - after) + " sculk, not " + need);
+        // A sound pickaxe costs nothing.
+        var again = l.getBlockState(altar).useItemOn(held, l, p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(altar), Direction.UP, altar, false));
+        h.assertFalse(again.consumesAction(), "the altar worked on a sound pickaxe");
+        h.assertTrue(io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(l, altar).size() == after, "a sound pickaxe burnt sculk");
+        // Short of sculk, it mends as far as the sculk goes.
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(Math.min(sword.getMaxDamage() - 1, (after + 3) * per));
+        int swordDamage = sword.getDamageValue();
+        p.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        l.getBlockState(altar).useItemOn(sword, l, p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(altar), Direction.UP, altar, false));
+        if (io.github.rowena151.endoverhaul.block.XpAltarBlock.sculkFor(swordDamage, per) > after)
+            h.assertTrue(p.getMainHandItem().getDamageValue() == swordDamage - after * per, "partly mended to " + p.getMainHandItem().getDamageValue());
+        done(h, p);
+    }
 }
