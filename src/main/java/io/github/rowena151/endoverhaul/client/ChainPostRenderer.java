@@ -39,6 +39,9 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
     private static final int S = ChainPostPose.SEGMENTS;
     /** Scratch pose: rendering happens on the render thread only. */
     private static final float[][][] JOINTS = new float[ChainPostPose.CHAINS][S + 1][3];
+    private static final float[][] A1 = new float[S + 1][3], A2 = new float[S + 1][3];
+    private static final float[] D = new float[3], SHADES = new float[S + 1];
+    private static final int[] LIGHTS = new int[S + 1];
 
     public ChainPostRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -47,7 +50,7 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
         Level level = be.getLevel();
         BlockPos pos = be.getBlockPos();
         boolean animate = EndOverhaulConfig.postAnimate();
-        float time = level == null || !animate ? 0F : ((level.getGameTime() % 2_400_000L) + partialTick) / 20F;
+        float time = level == null || !animate ? 0F : ((level.getGameTime() % 480_000L) + partialTick) / 20F;
         float phase = ChainPostPose.phaseOf(pos.getX(), pos.getY(), pos.getZ());
         float[] toward = react(be, pos, time, partialTick, animate);
         float stir = be.stir, strain = be.strain;
@@ -116,23 +119,27 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
         float[][] j = JOINTS[ch];
         float sx = (ch & 1) == 0 ? -1 : 1, sz = (ch & 2) == 0 ? -1 : 1;
         float qx = -sz, qz = sx; // across the chain's diagonal (unnormalised; only its direction matters)
-        float[][] a1 = new float[S + 1][3], a2 = new float[S + 1][3];
+        float[][] a1 = A1, a2 = A2;
+        float[] d = D;
         for (int i = 0; i <= S; i++) {
-            float[] d = new float[3];
+            d[0] = d[1] = d[2] = 0F;
             if (i > 0) add(d, j[i], j[i - 1], 1);
             if (i < S) add(d, j[i + 1], j[i], 1);
             norm(d);
             // a1 = d x q, a2 = d x a1
-            float[] x1 = {d[1] * qz, d[2] * qx - d[0] * qz, -d[1] * qx};
+            float[] x1 = a1[i], x2 = a2[i];
+            x1[0] = d[1] * qz;
+            x1[1] = d[2] * qx - d[0] * qz;
+            x1[2] = -d[1] * qx;
             norm(x1);
-            float[] x2 = {d[1] * x1[2] - d[2] * x1[1], d[2] * x1[0] - d[0] * x1[2], d[0] * x1[1] - d[1] * x1[0]};
+            x2[0] = d[1] * x1[2] - d[2] * x1[1];
+            x2[1] = d[2] * x1[0] - d[0] * x1[2];
+            x2[2] = d[0] * x1[1] - d[1] * x1[0];
             norm(x2);
-            a1[i] = x1;
-            a2[i] = x2;
         }
         int bl = LightTexture.block(light), sl = LightTexture.sky(light);
-        int[] lights = new int[S + 1];
-        float[] shades = new float[S + 1];
+        int[] lights = LIGHTS;
+        float[] shades = SHADES;
         for (int i = 0; i <= S; i++) {
             float g = ChainPostPose.glow(time, phase, ch, i, stir, strain);
             int lit = Math.round(15 * g);
@@ -210,6 +217,6 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
     @Override
     public AABB getRenderBoundingBox(ChainPostBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 1.5, p.getY(), p.getZ() - 1.5, p.getX() + 2.5, p.getY() + 2.6, p.getZ() + 2.5);
+        return new AABB(p.getX() - 1.5, p.getY() - 0.75, p.getZ() - 1.5, p.getX() + 2.5, p.getY() + 2.6, p.getZ() + 2.5);
     }
 }

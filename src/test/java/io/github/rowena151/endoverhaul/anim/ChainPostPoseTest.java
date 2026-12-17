@@ -73,4 +73,16 @@ class ChainPostPoseTest {
         }
         assertEquals(1F, ChainPostPose.glow(3F, 0F, 0, 2F, 0F, 1F), 1e-6, "straining lights every link");
     }
+
+    @Test
+    void aFlierStraightBelowNeverCollapsesASegment() {
+        for (float ty = -40F; ty <= 0F; ty += 0.5F) {
+            float[][][] p = pose(3.1F, 1F, 1F, 1F, 0.5F, ty, 0.5F);
+            for (float[][] chain : p)
+                for (int i = 0; i < ChainPostPose.SEGMENTS; i++) {
+                    float dx = chain[i + 1][0] - chain[i][0], dy = chain[i + 1][1] - chain[i][1], dz = chain[i + 1][2] - chain[i][2];
+                    assertEquals(ChainPostPose.SEGMENT, Math.sqrt(dx * dx + dy * dy + dz * dz), 1e-4);
+                }
+        }
+    }
 }

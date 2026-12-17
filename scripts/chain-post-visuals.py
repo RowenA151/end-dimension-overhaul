@@ -179,7 +179,8 @@ def anchor_elements():
     # the anchor stone
     els.append(box([2, 3, 2], [14, 10, 14], {
         "north": face([2, 6, 14, 13], "#stone"), "east": face([1, 7, 13, 14], "#stone"),
-        "south": face([3, 5, 15, 12], "#stone"), "west": face([2, 8, 14, 15], "#stone")}))
+        "south": face([3, 5, 15, 12], "#stone"), "west": face([2, 8, 14, 15], "#stone"),
+        "up": face([2, 2, 14, 14], "#stone")}))
     # its veins, full-bright, breathing (animated texture), just proud of the stone
     els.append(box([1.98, 3, 1.98], [14.02, 10, 14.02], {
         "north": face([2, 6, 14, 13], "#vein"), "east": face([1, 7, 13, 14], "#vein"),

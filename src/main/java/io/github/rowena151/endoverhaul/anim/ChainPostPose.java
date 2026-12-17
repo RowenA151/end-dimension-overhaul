@@ -68,6 +68,14 @@ public final class ChainPostPose {
                     }
                 }
                 float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (dl < 0.2F) {
+                    // The pull points nearly against the chain (a flier below): keep the unpulled direction rather than
+                    // let the blend collapse the segment and flip it.
+                    dx = rx * sp * cy + qx * sy;
+                    dy = cpch * cy;
+                    dz = rz * sp * cy + qz * sy;
+                    dl = 1F;
+                }
                 px += dx / dl * SEGMENT;
                 py += dy / dl * SEGMENT;
                 pz += dz / dl * SEGMENT;
