@@ -182,12 +182,12 @@ final class StructTourGate {
         }
         int bx = 300, by = 140, bz = 360;
         long[] salts = {0, 1, 4, 5, 8, 9};
-        sink.add("st-gate-shrine-deck", List.of("execute in minecraft:overworld run fill " + (bx - 6) + " " + (by - 1) + " " + (bz - 6) + " " + (bx + 6 + 10 * salts.length)
-                + " " + (by - 1) + " " + (bz + 6) + " minecraft:end_stone", "execute in minecraft:overworld run fill " + (bx - 6) + " " + by + " " + (bz - 6)
-                + " " + (bx + 6 + 10 * salts.length) + " " + (by + 10) + " " + (bz + 6) + " minecraft:air"), 20, null);
-        // A stop's action runs before its commands: build on the cleared deck in the next stop.
+        // The Overworld deck's chunks are not loaded while the player is in the End, so a fill command would fail:
+        // lay the deck with setBlock, which loads them.
         sink.add("st-gate-shrine-deck-build", List.of(), 60, () -> {
             var ow = server.overworld();
+            for (BlockPos q : BlockPos.betweenClosed(bx - 6, by - 1, bz - 6, bx + 6 + 10 * salts.length, by + 10, bz + 6))
+                ow.setBlock(q, (q.getY() == by - 1 ? net.minecraft.world.level.block.Blocks.END_STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
             for (int i = 0; i < salts.length; i++) {
                 int x = bx + i * 10;
                 io.github.rowena151.endoverhaul.structure.RiftShrine.build((px, py, pz, st) -> ow.setBlock(new BlockPos(px, py, pz), st, 2), x, by - 1, bz, salts[i]);
