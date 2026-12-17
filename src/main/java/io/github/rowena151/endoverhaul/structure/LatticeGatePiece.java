@@ -82,6 +82,13 @@ public class LatticeGatePiece extends BuildPiece {
         return (int) (rand(7) * LatticeGateForms.FORMS);
     }
 
+    /** Whether the gate's own island has ground under (a, c): inside its ragged rim (whole where it joins a village's ground). */
+    boolean onIsland(int a, int c) {
+        int bucket = Math.floorMod((int) Math.floor(Math.atan2(c, a - 0.5) / (2 * Math.PI) * 22), 22);
+        double rim = village && a > 0 ? 0 : rand(5100 + bucket) * 1.6;
+        return Math.hypot(a - 0.5, c) + rim <= R + 0.5;
+    }
+
     /** Offset along the portal's plane (a) and across it (c) to piece-relative x, z. */
     int[] xz(int a, int c) {
         return spansX ? new int[] {a, c} : new int[] {c, a};
@@ -117,9 +124,7 @@ public class LatticeGatePiece extends BuildPiece {
         for (int a = -R - 1; a <= R + 2; a++)
             for (int c = -R - 1; c <= R + 1; c++) {
                 double r = Math.hypot(a - 0.5, c);
-                int bucket = Math.floorMod((int) Math.floor(Math.atan2(c, a - 0.5) / (2 * Math.PI) * 22), 22);
-                double rim = village && a > 0 ? 0 : rand(5100 + bucket) * 1.6;
-                if (r + rim > R + 0.5) continue;
+                if (!onIsland(a, c)) continue;
                 double t = Math.max(0, 1 - r / (R + 0.5));
                 int depth = 1 + (int) Math.round((DEPTH - 3) * Math.pow(t, 0.8) + rand(a * 41 + c) * 2);
                 if (r < R - 2.5 && rand(a * 59 + c * 31 + 6000) < 0.07) depth += 3 + (int) (rand(a * 61 + c * 3 + 6100) * 4);

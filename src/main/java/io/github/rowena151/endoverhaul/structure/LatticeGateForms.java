@@ -157,6 +157,7 @@ final class LatticeGateForms {
             int a = (int) Math.round(0.5 + Math.cos(ang) * r), c = (int) Math.round(Math.sin(ang) * r);
             if (a >= -2 && a <= 3) continue; // the avenue's gap, both ways
             if (p.village() && a > 0) continue;
+            if (!p.onIsland(a, c) || !p.onIsland(a + (Math.cos(ang) > 0 ? 1 : -1), c)) continue; // never over the rim
             int h = 2 + (int) (p.rand(4300 + i) * 3);
             for (int y = 0; y < h; y++) {
                 double m = p.rand(4400 + i * 7 + y);
@@ -193,14 +194,17 @@ final class LatticeGateForms {
             int c0 = 1 + (int) (p.rand(5110 + k) * 3);
             int len = 2 + (int) (p.rand(5120 + k) * 2);
             boolean alongC = p.rand(5130 + k) < 0.6;
+            if (p.village() && side > 0) continue; // the village's way in runs over that side
             for (int i = 0; i < len; i++) {
                 int pa = alongC ? a : a + side * i, pc = alongC ? side * (c0 + i) : side * c0;
+                if (!p.onIsland(pa, pc)) break;
                 p.put(pa, 0, pc, Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, p.axis(alongC)));
             }
         }
         // The lintel lying broken in front of the frame, off the way through.
         for (int dc = -1; dc <= 1; dc += 2) {
             int c = dc * (5 + (int) (p.rand(5200 + dc) * 2));
+            if (!p.onIsland(-4, c)) continue;
             p.put(-4, 0, c, stair(p, ModGround.VOID_SLATE_BRICK_STAIRS.get(), 1, 0, false));
             p.put(-3, 0, c, b(ModGround.VOID_SLATE_BRICKS.get()));
             if (p.rand(5210 + dc) < 0.5) p.put(-3, 1, c, slab(ModGround.VOID_SLATE_BRICK_SLAB.get(), false));
@@ -210,7 +214,7 @@ final class LatticeGateForms {
         for (int i = 0; i < 16; i++) {
             double ang = p.rand(5300 + i) * Math.PI * 2, d = 3 + p.rand(5400 + i) * 4.5;
             int a = (int) Math.round(0.5 + Math.cos(ang) * d), c = (int) Math.round(Math.sin(ang) * d);
-            if (onWay(a, c) || a >= -3 && a <= 4 && Math.abs(c) <= 1) continue;
+            if (onWay(a, c) || a >= -3 && a <= 4 && Math.abs(c) <= 1 || !p.onIsland(a, c) || p.village() && a > 2) continue;
             double m = p.rand(5500 + i);
             if (m < 0.4) p.put(a, 0, c, slab(m < 0.2 ? ModGround.COBBLED_VOID_SLATE_SLAB.get() : Blocks.PURPUR_SLAB, false));
             else if (m < 0.6) p.put(a, 0, c, b(ModCities.CRUMBLED_PURPUR.get()));

@@ -221,6 +221,8 @@ final class StructTourGate {
             }
         EndOverhaul.LOGGER.info("STRUCT TOUR shrine from {} {}: no gate at {} {}", fx, fz, x, z);
         return null;
+    }
+
     // ---- Lattice Gates ----
 
     /** Six gates, two of each form, out past the smoke test's own (fresh chunks): across the plane, from the side, from below, at the arrival stand. */
