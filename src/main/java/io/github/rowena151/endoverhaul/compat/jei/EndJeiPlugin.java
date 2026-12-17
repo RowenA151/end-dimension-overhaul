@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 
-/** JEI (optional): an information page for each End item, and the ingredient list kept off the ender chest's Relay panel. */
+/** JEI (optional): an information page for each End item, the End Furnace as a furnace, and the ingredient list kept off the ender chest's Relay panel. */
 @JeiPlugin
 public final class EndJeiPlugin implements IModPlugin {
     @Override
@@ -55,6 +55,13 @@ public final class EndJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration r) {
         for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess())) r.addItemStackInfo(p.item(), p.text());
+    }
+
+    /** The End Furnace smelts and burns fuel as vanilla's furnace does. */
+    @Override
+    public void registerRecipeCatalysts(mezz.jei.api.registration.IRecipeCatalystRegistration r) {
+        r.addRecipeCatalyst(new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get()),
+                mezz.jei.api.constants.RecipeTypes.SMELTING, mezz.jei.api.constants.RecipeTypes.FUELING);
     }
 
     @Override

@@ -28,6 +28,10 @@ public final class EndEmiPlugin implements EmiPlugin {
             String path = p.key();
             r.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(p.item())), List.of(p.text()), EndOverhaul.id("/info/" + path)));
         }
+        // The End Furnace smelts and burns fuel as vanilla's furnace does.
+        EmiStack furnace = EmiStack.of(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get());
+        r.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMELTING, furnace);
+        r.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.FUEL, furnace);
         r.addExclusionArea(ContainerScreen.class, (screen, out) ->
                 RelayPanel.area(screen).ifPresent(a -> out.accept(new Bounds(a.getX(), a.getY(), a.getWidth(), a.getHeight()))));
     }

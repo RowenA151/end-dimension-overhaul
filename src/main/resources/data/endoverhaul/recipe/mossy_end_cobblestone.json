@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "endoverhaul:end_cobblestone"
+    },
+    {
+      "item": "endoverhaul:breath_moss"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:mossy_end_cobblestone"
+  }
+}

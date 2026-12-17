@@ -9,6 +9,10 @@
     "endoverhaul:scorched_end_stone_brick_slab",
     "endoverhaul:chorus_litter_brick_slab",
     "endoverhaul:stable_chorus_litter_brick_slab",
-    "endoverhaul:unstable_chorus_litter_brick_slab"
+    "endoverhaul:unstable_chorus_litter_brick_slab",
+    "endoverhaul:end_stone_slab",
+    "endoverhaul:end_cobblestone_slab",
+    "endoverhaul:mossy_end_cobblestone_slab",
+    "endoverhaul:mossy_end_stone_brick_slab"
   ]
 }

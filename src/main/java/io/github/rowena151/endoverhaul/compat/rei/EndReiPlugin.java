@@ -12,7 +12,7 @@ import me.shedaniel.rei.forge.REIPluginClient;
 import me.shedaniel.rei.plugin.client.BuiltinClientPlugin;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 
-/** REI (optional): an information page for each End item, and the overlay kept off the ender chest's Relay panel. */
+/** REI (optional): an information page for each End item, the End Furnace as a furnace, and the overlay kept off the ender chest's Relay panel. */
 @REIPluginClient
 public final class EndReiPlugin implements REIClientPlugin {
     @Override
@@ -22,6 +22,15 @@ public final class EndReiPlugin implements REIClientPlugin {
                 lines.add(p.text());
                 return lines;
             });
+    }
+
+    /** The End Furnace smelts and burns fuel as vanilla's furnace does. */
+    @Override
+    public void registerCategories(me.shedaniel.rei.api.client.registry.category.CategoryRegistry registry) {
+        registry.addWorkstations(me.shedaniel.rei.plugin.common.BuiltinPlugin.SMELTING,
+                EntryStacks.of(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get()));
+        registry.addWorkstations(me.shedaniel.rei.plugin.common.BuiltinPlugin.FUEL,
+                EntryStacks.of(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get()));
     }
 
     @Override
