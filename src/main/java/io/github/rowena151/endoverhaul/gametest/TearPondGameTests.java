@@ -32,8 +32,13 @@ public final class TearPondGameTests {
             for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
     }
 
+    /**
+     * This test's own box (its barrier walls included) and nothing past it. A wider search reaches the neighbouring tests
+     * of the batch, which run at the same time five blocks off: the froglight test's frog, walking to its cube, was
+     * counted as a second new frog by the breeding test.
+     */
     private static AABB area(GameTestHelper h) {
-        return new AABB(h.absolutePos(BlockPos.ZERO)).inflate(8);
+        return h.getBounds().inflate(1);
     }
 
     private static TearCube cube(GameTestHelper h, BlockPos at, int size) {

@@ -8,13 +8,16 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SculkCatalystBlock;
 import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -56,7 +59,7 @@ public final class VillageSculk {
         if (c <= 0) return null;
         BlockPos at = nearest(level, well, EndOverhaulConfig.catalystRadius(), SculkCatalystBlockEntity.class);
         if (at == null || !(level.getBlockEntity(at) instanceof SculkCatalystBlockEntity catalyst)) return null;
-        catalyst.getListener().getSculkSpreader().addCursors(at.above(), c);
+        catalyst.getListener().getSculkSpreader().addCursors(start(level, at), c);
         BlockState s = level.getBlockState(at);
         // Vanilla's bloom, with the well's own sound: a pulse, souls rising, and the catalyst drinking.
         level.setBlock(at, s.setValue(SculkCatalystBlock.PULSE, true), Block.UPDATE_ALL);
@@ -64,6 +67,21 @@ public final class VillageSculk {
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.getX() + 0.5, at.getY() + 1.15, at.getZ() + 0.5, 2, 0.2, 0.0, 0.2, 0.0);
         level.playSound(null, at, ModSounds.CATALYST_WELL_BLOOM.get(), SoundSource.BLOCKS, 1.0F, 0.9F + level.random.nextFloat() * 0.2F);
         return at;
+    }
+
+    /**
+     * Where a bloom's charge starts: in the air over the ground beside the catalyst, as a mob dying there would leave it.
+     * Sculk veins never cover a catalyst, so a charge set over the catalyst itself finds nothing to cling to in an open
+     * court and dies within two updates. The ground is ground sculk can take or sculk already; failing all four sides,
+     * over the catalyst (which still works where a wall or sculk stands beside it).
+     */
+    static BlockPos start(ServerLevel level, BlockPos at) {
+        for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(level.random)) {
+            BlockPos ground = at.relative(d);
+            BlockState g = level.getBlockState(ground);
+            if ((g.is(BlockTags.SCULK_REPLACEABLE) || g.is(Blocks.SCULK)) && level.getBlockState(ground.above()).isAir()) return ground.above();
+        }
+        return at.above();
     }
 
     /** Whether a catalyst at {@code pos} stands by a First well (within {@code sculk.catalystRadius}): it is the village's. */
