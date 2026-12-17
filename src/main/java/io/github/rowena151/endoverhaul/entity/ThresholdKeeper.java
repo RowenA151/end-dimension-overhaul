@@ -63,6 +63,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
     private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
+    /** The players who have attacked it: only they see its bar. */
+    private final BossFighters fighters = new BossFighters();
     /** Rising from dormancy: invulnerable and not yet showing its bar. */
     private boolean awakening;
 
@@ -239,6 +241,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide) fighters.attackedBy(source.getEntity());
         if (phase == DORMANT && !level().isClientSide) {
             // Only a player wakes it; the blow that does glances off, and the Keeper turns on whoever struck it.
             if (source.getEntity() instanceof Player p && !p.isCreative() && !p.isSpectator()) {
@@ -340,9 +343,10 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return bossBar.getPlayers();
     }
 
-    /** Only players in the fight see the bar, and only once the Keeper has woken. */
+    /** Only players who have attacked it and stay near see the bar, and only once the Keeper has woken. */
     private void updateBossBarPlayers() {
         double r = EndOverhaulConfig.keeperBossBarRange();
+        if (level() instanceof ServerLevel sl) fighters.prune(this, sl.getServer().getPlayerList().getPlayers(), EndOverhaulConfig.dragonBarRange());
         for (ServerPlayer p : new java.util.ArrayList<>(bossBar.getPlayers()))
             if (!inFight(p, r)) bossBar.removePlayer(p);
         if (level() instanceof ServerLevel sl)
@@ -350,7 +354,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     }
 
     private boolean inFight(ServerPlayer p, double r) {
-        return phase != DORMANT && !awakening && isAlive() && p.isAlive() && !p.isSpectator() && p.level() == level()
+        return phase != DORMANT && !awakening && isAlive() && fighters.has(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.level() == level()
                 && Math.abs(p.getY() - getY()) <= EndOverhaulConfig.keeperBossBarVerticalRange() && p.distanceToSqr(getX(), p.getY(), getZ()) <= r * r;
     }
 
@@ -390,6 +394,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", phase);
+        fighters.save(tag);
         tag.putInt("Shifting", shifting);
         tag.putBoolean("Awakening", awakening);
         tag.putInt("Idle", idle);
@@ -404,6 +409,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         phase = tag.getInt("Phase");
+        fighters.load(tag);
         entityData.set(DATA_PHASE, phase);
         shifting = tag.getInt("Shifting");
         awakening = tag.getBoolean("Awakening");

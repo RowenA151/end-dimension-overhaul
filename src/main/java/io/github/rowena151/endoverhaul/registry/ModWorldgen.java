@@ -53,6 +53,9 @@ public final class ModWorldgen {
     /** Small standalone void-tear pools on island tops outside the deep Wastes (T11): where Grove and Wastes Tear Frogs spawn. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearPoolFeature> TEAR_POOL =
             FEATURES.register("tear_pool", io.github.rowena151.endoverhaul.worldgen.TearPoolFeature::new);
+    /** The breath zone's scoured ground round every perch (T13): last in decoration, in every End biome. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.BreathScourFeature> BREATH_SCOUR =
+            FEATURES.register("breath_scour", io.github.rowena151.endoverhaul.worldgen.BreathScourFeature::new);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.VoidTendrilBlock> VOID_TENDRIL = BLOCKS.register("void_tendril",

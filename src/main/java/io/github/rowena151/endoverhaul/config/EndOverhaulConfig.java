@@ -15,6 +15,9 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec STARTUP_SPEC;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
+    private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
+    private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
+    private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
@@ -77,7 +80,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TRAIL_CHANCE, STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
-            DRAGON_SEEK_SECONDS;
+            DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
     private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
@@ -154,18 +157,18 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
-    private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE, TREE_ARMS_MIN, TREE_ARMS_MAX, TREE_ARM_REACH, TREE_CHORUS_SPREAD,
+    private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE, TREE_LEADERS_MIN, TREE_LEADERS_MAX, TREE_LEG_REACH, TREE_CHORUS_SPREAD,
             TREE_LITTER, LITTER_BURN;
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
     private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
     private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH;
-    private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, FORK_HEIGHT_MIN, FORK_HEIGHT_MAX, FORK_LEAN_EVERY, TREE_BRANCHES, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
-    private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, FORK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
+    private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
+    private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT;
-    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT, BLOOM_XP_STORE;
+    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_XP_RELEASE, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
@@ -240,6 +243,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
+    private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
+            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            MOLE_EMERGE;
+    private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
+            MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
     private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
@@ -379,7 +387,7 @@ public final class EndOverhaulConfig {
         KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
-        KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
+        KEEPER_BAR_RANGE = b.comment("Players who have attacked the Keeper see its boss bar while within this many blocks of it (and 8 above or below).")
                 .defineInRange("bossBarRange", 24, 4, 128);
         KEEPER_AWAKEN_RANGE = b.comment("The Keeper stands dormant at its post until a player comes this close or hurts it.")
                 .defineInRange("awakenRange", 8.0, 1.0, 64.0);
@@ -456,6 +464,8 @@ public final class EndOverhaulConfig {
         DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
+        DRAGON_BAR_RANGE = b.comment("Its boss bar and fight music show only to players who have attacked it. One who dies or goes further",
+                "than this many blocks from it must attack it again to see them. The Threshold Keeper uses the same range.").defineInRange("barRange", 200, 16, 2048);
         DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player (the charge_windup animation",
                 "runs 28). 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
         DRAGON_STRAFE_AIM = b.comment("Ticks the dragon must hold its line on a player, breath gathering at its jaws, before it spits a fireball",
@@ -517,6 +527,18 @@ public final class EndOverhaulConfig {
         DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
         DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
+        POST_ANIMATE = b.comment("Chain Posts' chains sway, pulse with light and the heart crystal beats (client side; off: they hang still).")
+                .define("postAnimate", true);
+        POST_SWAY = b.comment("How far a Chain Post's chains sway at rest (1 = default, 0 = still; client side).").defineInRange("postSway", 1.0, 0.0, 3.0);
+        POST_STIR = b.comment("A Chain Post's chains perk up and lean toward a player who comes near (client side).").define("postStir", true);
+        POST_STIR_RANGE = b.comment("How close (blocks) a player comes before a Chain Post stirs (client side).").defineInRange("postStirRange", 10, 1, 32);
+        POST_STRAIN = b.comment("A Chain Post's chains strain toward a player fall-flying within its reach (domain.postRange), every link lit: the warning",
+                "before grounding (client side).").define("postStrain", true);
+        POST_MOTES = b.comment("Portal motes drift up from Chain Posts (client side).").define("postMotes", true);
+        POST_CLINK = b.comment("Chance per ambient tick of a quiet chain clink from a Chain Post (0 = never; the default is about once a minute nearby; client side).")
+                .defineInRange("postClink", 0.04, 0.0, 1.0);
+        POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
+                .defineInRange("postRenderDistance", 96, 16, 256);
         DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
@@ -729,6 +751,42 @@ public final class EndOverhaulConfig {
         PW_CAP = b.comment("Most Puffwisps within spawnRange of a player before no more spawn.").defineInRange("spawnCap", 3, 0, 64);
         PW_RANGE = b.comment("Blocks round a player spawns land in (and the cap counts).").defineInRange("spawnRange", 48, 16, 128);
         PW_EDGE = b.comment("A Grove spot counts as its edge when a point this many blocks away in some direction is not Grove.").defineInRange("groveEdge", 24, 4, 128);
+        b.pop();
+        b.comment("Prey (2026-12-17): the Scutter of the Wastes, the Chorus Moth of the Grove and the Shardmole of the Crystal Shelf, small creatures the First hunt.",
+                "They are commonest where a dragon's domain is alive: a spot's life is full out to lifeFull of the way from a living domain's centre to its edge,",
+                "then halves every lifeHalfStep, and is nothing past lifeCutoff. Each kind spawns at its wildShare of its chance where there is no life at all.").push("prey");
+        PREY_RANGE = b.comment("Blocks round a player prey spawns land in (and the caps count).").defineInRange("spawnRange", 40, 16, 128);
+        PREY_LIFE_FULL = b.comment("Share of a living domain's radius out to which life is full.").defineInRange("lifeFull", 0.7, 0.0, 2.0);
+        PREY_LIFE_HALF = b.comment("Life halves every this much of the radius past lifeFull.").defineInRange("lifeHalfStep", 0.05, 0.001, 1.0);
+        PREY_LIFE_CUTOFF = b.comment("Past this share of a living domain's radius there is no life.").defineInRange("lifeCutoff", 1.05, 0.0, 4.0);
+        PREY_FIRST_HUNT = b.comment("A First (not an Elder or a Mourner) looks for prey to hunt about once in this many ticks (0: the First never hunt prey).").defineInRange("firstHuntInterval", 400, 0, 72000);
+        SC_INTERVAL = b.comment("Scutter: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("scutterSpawnInterval", 400, 0, 72000);
+        SC_CHANCE = b.comment("Scutter: chance each try spawns a group, at full life.").defineInRange("scutterSpawnChance", 0.35, 0.0, 1.0);
+        SC_WILD = b.comment("Scutter: share of its spawn chance where there is no life (it is the hardy one).").defineInRange("scutterWildShare", 0.6, 0.0, 1.0);
+        SC_CAP = b.comment("Scutter: most within spawnRange of a player before no more spawn.").defineInRange("scutterSpawnCap", 6, 0, 64);
+        SC_GROUP = b.comment("Scutter: largest group that spawns together.").defineInRange("scutterGroup", 4, 1, 16);
+        SC_BREED_CAP = b.comment("Scutter: no breeding with this many Scutters within 32 blocks.").defineInRange("scutterBreedCap", 12, 2, 64);
+        SC_CURL_TICKS = b.comment("Scutter: ticks it stays rolled up after being hurt.").defineInRange("scutterCurlTicks", 80, 0, 1200);
+        SC_CURL_DAMAGE = b.comment("Scutter: share of damage it takes while rolled up.").defineInRange("scutterCurlDamage", 0.4, 0.0, 1.0);
+        SC_SCARE = b.comment("Scutter: blocks within which a player who is not sneaking, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
+        SC_FORAGE = b.comment("Scutter: about once in this many ticks a resting Scutter stops to nose the dust.").defineInRange("scutterForageInterval", 160, 1, 72000);
+        MOTH_INTERVAL = b.comment("Chorus Moth: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("mothSpawnInterval", 300, 0, 72000);
+        MOTH_CHANCE = b.comment("Chorus Moth: chance each try spawns a flutter, at full life.").defineInRange("mothSpawnChance", 0.35, 0.0, 1.0);
+        MOTH_WILD = b.comment("Chorus Moth: share of its spawn chance where there is no life.").defineInRange("mothWildShare", 0.2, 0.0, 1.0);
+        MOTH_CAP = b.comment("Chorus Moth: most within spawnRange of a player before no more spawn.").defineInRange("mothSpawnCap", 6, 0, 64);
+        MOTH_GROUP = b.comment("Chorus Moth: largest flutter that spawns together.").defineInRange("mothGroup", 3, 1, 16);
+        MOTH_FLOWER_RANGE = b.comment("Chorus Moth: blocks it looks for a chorus flower (or an End Rod) to settle on.").defineInRange("mothFlowerRange", 10, 0, 24);
+        MOTH_PERCH_MIN = b.comment("Chorus Moth: fewest ticks it rests on a flower.").defineInRange("mothPerchMin", 100, 1, 12000);
+        MOTH_PERCH_MAX = b.comment("Chorus Moth: most ticks it rests on a flower.").defineInRange("mothPerchMax", 300, 1, 12000);
+        MOTH_POLLINATE = b.comment("Chorus Moth: chance each rest on a chorus flower makes the flower grow a step (as a random tick would).").defineInRange("mothPollinateChance", 0.25, 0.0, 1.0);
+        MOLE_INTERVAL = b.comment("Shardmole: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("shardmoleSpawnInterval", 600, 0, 72000);
+        MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
+        MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
+        MOLE_CAP = b.comment("Shardmole: most within spawnRange of a player before no more spawn.").defineInRange("shardmoleSpawnCap", 3, 0, 64);
+        MOLE_GROUP = b.comment("Shardmole: largest group that spawns together.").defineInRange("shardmoleGroup", 2, 1, 16);
+        MOLE_RANGE = b.comment("Shardmole: blocks within which a player who is not sneaking, or a First, makes it dig in.").defineInRange("shardmoleBurrowRange", 7, 0, 32);
+        MOLE_EMERGE = b.comment("Shardmole: ticks with nothing near before it climbs back out.").defineInRange("shardmoleEmergeTicks", 120, 1, 12000);
+        MOLE_DAMAGE = b.comment("Shardmole: share of damage it takes while dug in.").defineInRange("shardmoleBurrowedDamage", 0.25, 0.0, 1.0);
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
@@ -1175,17 +1233,17 @@ public final class EndOverhaulConfig {
         STAB_CHANCE_CENTER = b.comment("Chance of a grown plant in a chunk at the Eyrie (world gen).").defineInRange("plantChanceCenter", 0.15, 0.0, 1.0);
         STAB_CHANCE_EDGE = b.comment("Chance of a grown plant in a chunk at the domain's edge (world gen).").defineInRange("plantChanceEdge", 0.02, 0.0, 1.0);
         b.pop();
-        b.comment("Chorus wood (placed features): large amethyst-cored chorus trees in Chorus Groves, their Chorus Pith, and Chorus Litter.").push("chorusWood");
+        b.comment("Chorus wood (placed features): Pith trees in Chorus Groves (the amethyst-cored candelabra and the slim stalk), their Chorus Pith, and Chorus Litter.").push("chorusWood");
         TREE_CHANCE_CENTER = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the Eyrie (world gen; trees are never grown, so each is a finite haul).").defineInRange("treeChanceCenter", 0.12, 0.0, 1.0);
         TREE_CHANCE_EDGE = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the domain's edge.").defineInRange("treeChanceEdge", 0.05, 0.0, 1.0);
-        TREE_HEIGHT_MIN = b.comment("Shortest trunk of a large chorus tree, blocks.").defineInRange("treeHeightMin", 10, 6, 40);
-        TREE_HEIGHT_MAX = b.comment("Tallest trunk of a large chorus tree, blocks.").defineInRange("treeHeightMax", 15, 6, 40);
-        TREE_CORE = b.comment("Height of the amethyst core inside the trunk's base, blocks (a hollow lined with amethyst, like a geode).").defineInRange("treeCoreHeight", 5, 3, 12);
-        TREE_BUDDING = b.comment("Chance each amethyst block of the core's lining is Budding Amethyst.").defineInRange("treeBuddingChance", 0.3, 0.0, 1.0);
-        TREE_ARMS_MIN = b.comment("Fewest branching arms in a tree's crown.").defineInRange("treeArmsMin", 3, 0, 4);
-        TREE_ARMS_MAX = b.comment("Most branching arms in a tree's crown.").defineInRange("treeArmsMax", 4, 0, 4);
-        TREE_ARM_REACH = b.comment("Farthest an arm reaches out from the trunk's centre, blocks.").defineInRange("treeArmReach", 4, 2, 5);
-        TREE_CHORUS_SPREAD = b.comment("How far the chorus on each arm's tip may branch sideways, blocks (vanilla chorus uses 8; kept small so a tree stays in its chunks).").defineInRange("treeChorusSpread", 3, 0, 4);
+        TREE_HEIGHT_MIN = b.comment("Shortest candelabra (large chorus tree), ground to the top of its centre leader, blocks.").defineInRange("candelabraHeightMin", 16, 10, 40);
+        TREE_HEIGHT_MAX = b.comment("Tallest candelabra, ground to the top of its centre leader, blocks.").defineInRange("candelabraHeightMax", 22, 10, 40);
+        TREE_CORE = b.comment("Height of the amethyst core up the middle of a candelabra's 3x3 trunk, blocks (a hollow floored and roofed with amethyst, like a geode).").defineInRange("treeCoreHeight", 5, 3, 12);
+        TREE_BUDDING = b.comment("Chance each Pith block walling the core's hollow is Budding Amethyst instead (one always is; it shows on the trunk's face).").defineInRange("coreBuddingChance", 0.15, 0.0, 1.0);
+        TREE_LEADERS_MIN = b.comment("Fewest side leaders a candelabra splits into beside its centre leader.").defineInRange("candelabraLeadersMin", 2, 0, 4);
+        TREE_LEADERS_MAX = b.comment("Most side leaders a candelabra splits into beside its centre leader.").defineInRange("candelabraLeadersMax", 3, 0, 4);
+        TREE_LEG_REACH = b.comment("Farthest a side leader stands from the trunk's centre, blocks.").defineInRange("candelabraLegReach", 3, 2, 4);
+        TREE_CHORUS_SPREAD = b.comment("How far the chorus on each leader's tip may branch sideways, blocks (vanilla chorus uses 8; kept small so a tree stays in its chunks).").defineInRange("treeChorusSpread", 3, 0, 4);
         TREE_LITTER = b.comment("Chorus Litter scattered round a tree's foot when it generates (tries).").defineInRange("treeLitter", 14, 0, 64);
         LITTER_DROP = b.comment("Chance a broken chorus plant block drops a Chorus Litter.").defineInRange("litterDropChance", 0.2, 0.0, 1.0);
         LITTER_DROP_DOMAIN = b.comment("Chance a chorus plant block broken inside an active domain drops a Chorus Litter.").defineInRange("litterDropChanceDomain", 0.4, 0.0, 1.0);
@@ -1211,10 +1269,9 @@ public final class EndOverhaulConfig {
         UNSTABLE_EFFECT_TICKS = b.comment("Ticks of Unstable after eating Unstable Chorus Fruit (the next hit blinks you away instead of knocking you back).").defineInRange("unstableEffectTicks", 400, 1, 72000);
         UNSTABLE_SPREAD = b.comment("How far a wild Unstable Chorus may branch sideways (world gen).").defineInRange("unstableSpread", 4, 1, 8);
         SPROUT_SPREAD = b.comment("How far a chorus plant grown from a single Grove Sprout may branch sideways.").defineInRange("sproutChorusSpread", 5, 1, 8);
-        FORK_HEIGHT_MIN = b.comment("Shortest trunk of a leaning-fork pith tree.").defineInRange("forkHeightMin", 7, 4, 20);
-        FORK_HEIGHT_MAX = b.comment("Tallest trunk of a leaning-fork pith tree.").defineInRange("forkHeightMax", 10, 4, 20);
-        FORK_LEAN_EVERY = b.comment("A leaning fork steps one block toward its lean every this many blocks of its upper half (0: no lean).").defineInRange("forkLeanEvery", 2, 0, 8);
-        TREE_BRANCHES = b.comment("Side branches (a pith limb with a Pith Joint and a little chorus) on a great pith tree.").defineInRange("treeBranches", 2, 0, 6);
+        STALK_HEIGHT_MIN = b.comment("Shortest trunk of a Pith stalk (the slim pith tree: one-wide trunk, tall chorus crown).").defineInRange("stalkHeightMin", 11, 4, 30);
+        STALK_HEIGHT_MAX = b.comment("Tallest trunk of a Pith stalk.").defineInRange("stalkHeightMax", 15, 4, 30);
+        STALK_STUBS = b.comment("Most short side stubs (a Pith limb with a Pith Joint and a little chorus) on a Pith stalk; it has at least one.").defineInRange("stalkStubsMax", 2, 1, 4);
         TREE_VINE_LENGTH = b.comment("Longest Driftvine a pith tree generates under a branch or arm.").defineInRange("treeVineLength", 5, 1, 24);
         DRIFTVINE_MAX = b.comment("Longest a Driftvine grows by itself.").defineInRange("driftvineMaxLength", 12, 1, 64);
         DRIFTVINE_LIGHT = b.comment("Light from a Driftvine segment bearing berries.").defineInRange("driftvineLight", 7, 0, 15);
@@ -1232,8 +1289,8 @@ public final class EndOverhaulConfig {
         UNSTABLE_PLANTS = b.comment("Wild Unstable Chorus plants per chunk where all chorus would be unstable (scaled by the share).").defineInRange("unstablePlants", 3.0, 0.0, 1000.0);
         STABLE_SHARE = b.comment("Share of the remaining Grove pith trees and sprouts that are stable (world gen; the rest are plain).").defineInRange("stableTreeShare", 0.08, 0.0, 1.0);
         SPROUT_BONEMEAL = b.comment("Chance one bone meal grows a Grove Sprout (like a sapling).").defineInRange("sproutBonemealChance", 0.45, 0.0, 1.0);
-        FORK_SHARE = b.comment("Share of pith trees grown in the leaning-fork shape (the rest are great trees).").defineInRange("treeForkShare", 0.4, 0.0, 1.0);
-        TREE_VINE_CHANCE = b.comment("Chance each branch or arm block of a pith tree gets a Driftvine below it (world gen and sprouts).").defineInRange("treeVineChance", 0.3, 0.0, 1.0);
+        STALK_SHARE = b.comment("Share of pith trees grown as the slim stalk (the rest are candelabras).").defineInRange("treeStalkShare", 0.4, 0.0, 1.0);
+        TREE_VINE_CHANCE = b.comment("Chance each leg or stub block of a pith tree gets a Driftvine below it (world gen and sprouts).").defineInRange("treeVineChance", 0.3, 0.0, 1.0);
         DRIFTVINE_GROW = b.comment("Chance per random tick that a Driftvine tip grows a segment.").defineInRange("driftvineGrowChance", 0.1, 0.0, 1.0);
         DRIFTVINE_RIPEN = b.comment("Chance per random tick that a Driftvine segment ripens and bears Driftberries.").defineInRange("driftvineRipenChance", 0.05, 0.0, 1.0);
         DRIFTVINE_GEN_BERRIES = b.comment("Chance each generated Driftvine segment already bears berries.").defineInRange("driftvineGenBerries", 0.3, 0.0, 1.0);
@@ -1249,7 +1306,9 @@ public final class EndOverhaulConfig {
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
         BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
-        BLOOM_XP_AMOUNT = b.comment("XP in each orb an open bloom condenses; it drops under the bloom's soil when that space is open (a collector farm), else at the bloom.").defineInRange("xpAmount", 2, 1, 100);
+        BLOOM_XP_AMOUNT = b.comment("XP in each orb's worth an open bloom condenses and holds.").defineInRange("xpAmount", 2, 1, 100);
+        BLOOM_XP_STORE = b.comment("Most orbs' worth of XP a bloom holds; a full bloom condenses no more until it lets go (16 at most).").defineInRange("xpStoreMax", 8, 1, 16);
+        BLOOM_XP_RELEASE = b.comment("Blocks within which a player makes a bloom let its held XP go as one orb (0 = only a redstone signal does). It drops under the bloom's soil when that space is open (a collector farm), else at the bloom. A redstone signal at the bloom or its soil always lets it go.").defineInRange("xpReleaseRadius", 4.0, 0.0, 16.0);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
         GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 0.6, 0.0, 16.0);
         GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 10, 0, 64);
@@ -1408,7 +1467,13 @@ public final class EndOverhaulConfig {
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
         b.comment("The Eyrie (T13): the nest round the perch, the Eyrie Spire, the Enhanced Grove and the dragon at rest.").push("eyrie");
-        NEST_RADIUS = b.comment("Blocks round the perch kept clear of trees, chorus and grove flora, where the nest's own ground lies instead (world gen).").defineInRange("nestClearRadius", 26, 0, 96);
+        NEST_RADIUS = b.comment("Blocks round the perch where the Roost lays its own patchwork of scorched and worn ground (world gen). The wider lifeless zone is the breath zone below.").defineInRange("nestClearRadius", 26, 0, 96);
+        BREATH_ZONE_MIN = b.comment("The breath zone round every perch, in every biome: the dragon's breath hangs too thick there for anything to live, so no trees, chorus, flora, coral or moss grow and no creature spawns (world gen and natural spawns; the dragon and its fight's mobs excepted). Its radius wanders round the perch with low noise and differs per Eyrie by luck, never under this many blocks.").defineInRange("breathZoneMinRadius", 48, 0, 256);
+        BREATH_ZONE_AVG = b.comment("The breath zone's usual radius: an Eyrie's luck and the noise round it centre here.").defineInRange("breathZoneAverageRadius", 64, 0, 256);
+        BREATH_ZONE_MAX = b.comment("The breath zone's radius never passes this many blocks.").defineInRange("breathZoneMaxRadius", 96, 0, 256);
+        BREATH_ZONE_EDGE = b.comment("Blocks of loose, ragged fringe at the breath zone's edge, where life thins in and the scorched ground thins out.").defineInRange("breathZoneEdge", 12, 0, 64);
+        BREATH_ZONE_SPAWNS = b.comment("Whether natural spawns (vanilla and the mod's own spawners) are refused in the breath zone.").define("breathZoneNoSpawns", true);
+        BREATH_ZONE_HAZE = b.comment("Faint breath haze motes shown to a player in the breath zone each second (0 = none).").defineInRange("breathZoneHaze", 6, 0, 64);
         PILLAR_GAP = b.comment("Degrees of the pillar ring left open toward the Eyrie centre, where the Spire and its bridge look at the perch.").defineInRange("pillarGapDegrees", 80.0, 0.0, 180.0);
         NEST_SHARDS = b.comment("Fallen pillar shards lying round the nest.").defineInRange("pillarShards", 4, 0, 16);
         NEST_PILES = b.comment("Shed-scale piles on Worn End Stone round the nest.").defineInRange("scalePiles", 7, 0, 32);
@@ -1786,6 +1851,38 @@ public final class EndOverhaulConfig {
     public static int puffwispSpawnCap() { return safe(PW_CAP, 3); }
     public static int puffwispSpawnRange() { return safe(PW_RANGE, 48); }
     public static int puffwispGroveEdge() { return safe(PW_EDGE, 24); }
+    public static int preySpawnRange() { return safe(PREY_RANGE, 40); }
+    public static double preyLifeFull() { return safeD(PREY_LIFE_FULL, 0.7); }
+    public static double preyLifeHalfStep() { return safeD(PREY_LIFE_HALF, 0.05); }
+    public static double preyLifeCutoff() { return safeD(PREY_LIFE_CUTOFF, 1.05); }
+    public static int firstHuntInterval() { return safe(PREY_FIRST_HUNT, 400); }
+    public static int scutterSpawnInterval() { return safe(SC_INTERVAL, 400); }
+    public static double scutterSpawnChance() { return safeD(SC_CHANCE, 0.35); }
+    public static double scutterWildShare() { return safeD(SC_WILD, 0.6); }
+    public static int scutterSpawnCap() { return safe(SC_CAP, 6); }
+    public static int scutterGroup() { return safe(SC_GROUP, 4); }
+    public static int scutterBreedCap() { return safe(SC_BREED_CAP, 12); }
+    public static int scutterCurlTicks() { return safe(SC_CURL_TICKS, 80); }
+    public static double scutterCurlDamage() { return safeD(SC_CURL_DAMAGE, 0.4); }
+    public static int scutterScareRange() { return safe(SC_SCARE, 6); }
+    public static int scutterForageInterval() { return safe(SC_FORAGE, 160); }
+    public static int mothSpawnInterval() { return safe(MOTH_INTERVAL, 300); }
+    public static double mothSpawnChance() { return safeD(MOTH_CHANCE, 0.35); }
+    public static double mothWildShare() { return safeD(MOTH_WILD, 0.2); }
+    public static int mothSpawnCap() { return safe(MOTH_CAP, 6); }
+    public static int mothGroup() { return safe(MOTH_GROUP, 3); }
+    public static int mothFlowerRange() { return safe(MOTH_FLOWER_RANGE, 10); }
+    public static int mothPerchMin() { return safe(MOTH_PERCH_MIN, 100); }
+    public static int mothPerchMax() { return safe(MOTH_PERCH_MAX, 300); }
+    public static double mothPollinateChance() { return safeD(MOTH_POLLINATE, 0.25); }
+    public static int shardmoleSpawnInterval() { return safe(MOLE_INTERVAL, 600); }
+    public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }
+    public static double shardmoleWildShare() { return safeD(MOLE_WILD, 0.4); }
+    public static int shardmoleSpawnCap() { return safe(MOLE_CAP, 3); }
+    public static int shardmoleGroup() { return safe(MOLE_GROUP, 2); }
+    public static int shardmoleBurrowRange() { return safe(MOLE_RANGE, 7); }
+    public static int shardmoleEmergeTicks() { return safe(MOLE_EMERGE, 120); }
+    public static double shardmoleBurrowedDamage() { return safeD(MOLE_DAMAGE, 0.25); }
     public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
     public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
     public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
@@ -1875,6 +1972,7 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
+    public static int dragonBarRange() { return safe(DRAGON_BAR_RANGE, 200); }
     public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
     public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }
@@ -1924,6 +2022,14 @@ public final class EndOverhaulConfig {
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
     public static int layerViewDistance() { return safe(LAYER_VIEW, 2048); }
     public static int postRange() { return safe(POST_RANGE, 48); }
+    public static boolean postAnimate() { return safeB(POST_ANIMATE, true); }
+    public static double postSway() { return safeD(POST_SWAY, 1.0); }
+    public static boolean postStir() { return safeB(POST_STIR, true); }
+    public static int postStirRange() { return safe(POST_STIR_RANGE, 10); }
+    public static boolean postStrain() { return safeB(POST_STRAIN, true); }
+    public static boolean postMotes() { return safeB(POST_MOTES, true); }
+    public static double postClink() { return safeD(POST_CLINK, 0.04); }
+    public static int postRenderDistance() { return safe(POST_RENDER_DISTANCE, 96); }
     public static double postChanceCenter() { return safeD(POST_CHANCE_CENTER, 0.25); }
     public static double postChanceEdge() { return safeD(POST_CHANCE_EDGE, 0.06); }
     public static int groundingDelay() { return safe(GROUNDING_DELAY, 40); }
@@ -2438,13 +2544,13 @@ public final class EndOverhaulConfig {
     public static double stabilisedChanceEdge() { return safeD(STAB_CHANCE_EDGE, 0.02); }
     public static double treeChanceCenter() { return safeD(TREE_CHANCE_CENTER, 0.12); }
     public static double treeChanceEdge() { return safeD(TREE_CHANCE_EDGE, 0.05); }
-    public static int treeHeightMin() { return safe(TREE_HEIGHT_MIN, 10); }
-    public static int treeHeightMax() { return Math.max(treeHeightMin(), safe(TREE_HEIGHT_MAX, 15)); }
+    public static int treeHeightMin() { return safe(TREE_HEIGHT_MIN, 16); }
+    public static int treeHeightMax() { return Math.max(treeHeightMin(), safe(TREE_HEIGHT_MAX, 22)); }
     public static int treeCoreHeight() { return safe(TREE_CORE, 5); }
-    public static double treeBuddingChance() { return safeD(TREE_BUDDING, 0.3); }
-    public static int treeArmsMin() { return safe(TREE_ARMS_MIN, 3); }
-    public static int treeArmsMax() { return Math.max(treeArmsMin(), safe(TREE_ARMS_MAX, 4)); }
-    public static int treeArmReach() { return safe(TREE_ARM_REACH, 4); }
+    public static double treeBuddingChance() { return safeD(TREE_BUDDING, 0.15); }
+    public static int treeLeadersMin() { return safe(TREE_LEADERS_MIN, 2); }
+    public static int treeLeadersMax() { return Math.max(treeLeadersMin(), safe(TREE_LEADERS_MAX, 3)); }
+    public static int treeLegReach() { return safe(TREE_LEG_REACH, 3); }
     public static int treeChorusSpread() { return safe(TREE_CHORUS_SPREAD, 3); }
     public static int treeLitter() { return safe(TREE_LITTER, 14); }
     public static double litterDropChance() { return safeD(LITTER_DROP, 0.2); }
@@ -2464,10 +2570,9 @@ public final class EndOverhaulConfig {
     public static int unstableEffectTicks() { return safe(UNSTABLE_EFFECT_TICKS, 400); }
     public static int unstableSpread() { return safe(UNSTABLE_SPREAD, 4); }
     public static int sproutChorusSpread() { return safe(SPROUT_SPREAD, 5); }
-    public static int forkHeightMin() { return safe(FORK_HEIGHT_MIN, 7); }
-    public static int forkHeightMax() { return safe(FORK_HEIGHT_MAX, 10); }
-    public static int forkLeanEvery() { return safe(FORK_LEAN_EVERY, 2); }
-    public static int treeBranches() { return safe(TREE_BRANCHES, 2); }
+    public static int stalkHeightMin() { return safe(STALK_HEIGHT_MIN, 11); }
+    public static int stalkHeightMax() { return Math.max(stalkHeightMin(), safe(STALK_HEIGHT_MAX, 15)); }
+    public static int stalkStubs() { return safe(STALK_STUBS, 2); }
     public static int treeVineLength() { return safe(TREE_VINE_LENGTH, 5); }
     public static int driftvineMaxLength() { return safe(DRIFTVINE_MAX, 12); }
     public static int driftvineLight() { return safe(DRIFTVINE_LIGHT, 7); }
@@ -2485,7 +2590,7 @@ public final class EndOverhaulConfig {
     public static double unstablePlants() { return safeD(UNSTABLE_PLANTS, 3.0); }
     public static double stableTreeShare() { return safeD(STABLE_SHARE, 0.08); }
     public static double sproutBonemealChance() { return safeD(SPROUT_BONEMEAL, 0.45); }
-    public static double treeForkShare() { return safeD(FORK_SHARE, 0.4); }
+    public static double treeStalkShare() { return safeD(STALK_SHARE, 0.4); }
     public static double treeVineChance() { return safeD(TREE_VINE_CHANCE, 0.3); }
     public static double driftvineGrowChance() { return safeD(DRIFTVINE_GROW, 0.1); }
     public static double driftvineRipenChance() { return safeD(DRIFTVINE_RIPEN, 0.05); }
@@ -2524,6 +2629,8 @@ public final class EndOverhaulConfig {
     public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
     public static int bloomXpTicks() { return safe(BLOOM_XP_TICKS, 2400); }
     public static int bloomXpAmount() { return safe(BLOOM_XP_AMOUNT, 2); }
+    public static int bloomXpStoreMax() { return safe(BLOOM_XP_STORE, 8); }
+    public static double bloomXpReleaseRadius() { return safeD(BLOOM_XP_RELEASE, 4.0); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }
@@ -2667,6 +2774,14 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue SPIRE, AT_REST;
 
     public static int nestClearRadius() { return safe(NEST_RADIUS, 26); }
+    private static final ModConfigSpec.IntValue BREATH_ZONE_MIN, BREATH_ZONE_AVG, BREATH_ZONE_MAX, BREATH_ZONE_EDGE, BREATH_ZONE_HAZE;
+    private static final ModConfigSpec.BooleanValue BREATH_ZONE_SPAWNS;
+    public static int breathZoneMinRadius() { return safe(BREATH_ZONE_MIN, 48); }
+    public static int breathZoneMaxRadius() { return Math.max(breathZoneMinRadius(), safe(BREATH_ZONE_MAX, 96)); }
+    public static int breathZoneAverageRadius() { return Math.max(breathZoneMinRadius(), Math.min(breathZoneMaxRadius(), safe(BREATH_ZONE_AVG, 64))); }
+    public static int breathZoneEdge() { return safe(BREATH_ZONE_EDGE, 12); }
+    public static boolean breathZoneNoSpawns() { return safeB(BREATH_ZONE_SPAWNS, true); }
+    public static int breathZoneHaze() { return safe(BREATH_ZONE_HAZE, 6); }
     public static double pillarGapDegrees() { return safeD(PILLAR_GAP, 80.0); }
     public static int nestPillarShards() { return safe(NEST_SHARDS, 4); }
     public static int nestScalePiles() { return safe(NEST_PILES, 7); }

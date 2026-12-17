@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.BreathZone;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.dragon.EyrieLayout;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
@@ -8,8 +9,8 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 
 /**
- * The Eyrie's layout on the lattice for world gen (T13): whether an End block is in a perch's nest (no trees, chorus or
- * grove flora) and how much denser the Enhanced Grove grows there. Lattice maths on the seed only: thread safe, no
+ * The Eyrie's layout on the lattice for world gen (T13): whether an End block is in a perch's breath zone (no trees,
+ * chorus, grove flora, coral or moss, in any biome) and how much denser the Enhanced Grove grows there. Lattice maths on the seed only: thread safe, no
  * ServerLevel.
  */
 public final class EyrieGen {
@@ -20,13 +21,38 @@ public final class EyrieGen {
         return l.nearestCluster(x / e, z / e);
     }
 
-    /** Whether End block (x, z) lies in the nest round its cluster's perch. */
-    public static boolean inNest(long seed, double x, double z) {
-        int r = EndOverhaulConfig.nestClearRadius();
-        if (r <= 0) return false;
+    /** The perch of the cluster nearest End block (x, z). */
+    public static int[] perch(long seed, double x, double z) {
         ClusterLattice l = EndLattice.forSeed(seed);
-        int[] p = DragonArena.perch(cluster(l, x, z), l.settings().endScale(), EndOverhaulConfig.perchOffset());
-        return EyrieLayout.inNest(x, z, p[0], p[1], r);
+        return DragonArena.perch(cluster(l, x, z), l.settings().endScale(), EndOverhaulConfig.perchOffset());
+    }
+
+    /**
+     * How deep End block (x, z) lies in the breath zone round its cluster's perch: 1 inside, falling to 0 across the
+     * zone's loose fringe, 0 outside (see {@link BreathZone}).
+     */
+    public static double breathDepth(long seed, double x, double z) {
+        int max = EndOverhaulConfig.breathZoneMaxRadius();
+        if (max <= 0) return 0;
+        int[] p = perch(seed, x, z);
+        return BreathZone.depth(BreathZone.shape(seed, p[0], p[1]), x, z, p[0], p[1], EndOverhaulConfig.breathZoneMinRadius(),
+                EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
+    }
+
+    /**
+     * Whether End block (x, z) lies in the nest's breath zone, where nothing lives (in the fringe, by a per-block draw
+     * against its depth, so life thins in across the edge).
+     */
+    public static boolean inNest(long seed, double x, double z) {
+        int max = EndOverhaulConfig.breathZoneMaxRadius(), nest = EndOverhaulConfig.nestClearRadius();
+        if (max <= 0 && nest <= 0) return false;
+        int[] p = perch(seed, x, z);
+        if (EyrieLayout.inNest(x, z, p[0], p[1], nest)) return true; // the Roost's own ground, whatever the zone
+        if (max <= 0) return false;
+        double dx = x - p[0], dz = z - p[1], reach = max + EndOverhaulConfig.breathZoneEdge();
+        if (dx * dx + dz * dz > reach * reach) return false;
+        return BreathZone.lifeless(BreathZone.shape(seed, p[0], p[1]), x, z, p[0], p[1], EndOverhaulConfig.breathZoneMinRadius(),
+                EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
     }
 
     /** The Spire's footprint (its rock, tower and forecourt) round End block (x, z), kept clear of trees too. */
@@ -50,9 +76,19 @@ public final class EyrieGen {
         return !inNest(seed, x, z) && !inSpire(seed, x, z);
     }
 
-    /** Where wild chorus may root: clear, and also outside the Spire's chorus margin (a plant sprawls round its root). */
+    /** Where wild chorus may root: no part of its sprawl in the breath zone's fringe, and outside the Spire's chorus margin. */
     public static boolean clearForChorus(long seed, double x, double z) {
-        return !inNest(seed, x, z) && !inSpire(seed, x, z, EndOverhaulConfig.spireChorusMargin());
+        return clearForChorus(seed, x, z, 8);
+    }
+
+    /** {@link #clearForChorus(long, double, double)} for a plant that reaches {@code reach} blocks from its root. */
+    public static boolean clearForChorus(long seed, double x, double z, int reach) {
+        if (inSpire(seed, x, z, EndOverhaulConfig.spireChorusMargin())) return false;
+        // None of the plant may reach into the breath zone, not even its loose fringe.
+        double diag = reach * 0.75;
+        return breathDepth(seed, x, z) <= 0 && breathDepth(seed, x + reach, z) <= 0 && breathDepth(seed, x - reach, z) <= 0
+                && breathDepth(seed, x, z + reach) <= 0 && breathDepth(seed, x, z - reach) <= 0 && breathDepth(seed, x + diag, z + diag) <= 0
+                && breathDepth(seed, x + diag, z - diag) <= 0 && breathDepth(seed, x - diag, z + diag) <= 0 && breathDepth(seed, x - diag, z - diag) <= 0;
     }
 
     /** The Enhanced Grove's density factor at End block (x, z): enhancedGroveFactor on the Eyrie's island, else 1. */
