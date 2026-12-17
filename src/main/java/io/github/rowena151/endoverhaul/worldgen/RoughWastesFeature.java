@@ -144,6 +144,27 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     // ---- shears ----
 
+    /**
+     * The most a shear may lift column (x, z): the largest {@link RoughShapes.Shear#shift} of the shears seeded in the
+     * 3x3 cells round the column's chunk (the ones {@link #shear} looks at) that pass their zone's chance. Pure lattice
+     * maths, for checks (a bound: the chunk may still skip its shears, near a structure or on a lifted island).
+     */
+    public static int shearRiseBound(ClusterLattice lattice, int x, int z) {
+        if (!EndOverhaulConfig.roughTerrain()) return 0;
+        int cell = EndOverhaulConfig.roughShearCell();
+        double radius = EndOverhaulConfig.roughShearRadius();
+        long seed = lattice.seed();
+        int ci = Math.floorDiv((x >> 4 << 4) + 8, cell), cj = Math.floorDiv((z >> 4 << 4) + 8, cell);
+        int rise = 0;
+        for (int i = ci - 1; i <= ci + 1; i++)
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                if (RoughShapes.shearRoll(seed, i, j) >= EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()))) continue;
+                rise = Math.max(rise, s.shift(x, z));
+            }
+        return rise;
+    }
+
     private static boolean shear(WorldGenLevel level, ClusterLattice lattice, long seed, int x0, int z0, int minY, int maxY) {
         int cell = EndOverhaulConfig.roughShearCell();
         double radius = EndOverhaulConfig.roughShearRadius();

@@ -145,6 +145,11 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
         return hops;
     }
 
+    /** For tests: drops its own goals (stroll, tempt, home, ...), so only {@link #moveToward} called from outside steers it. */
+    public void dropGoals() {
+        goalSelector.removeAllGoals(g -> true);
+    }
+
     /**
      * How fast it works (chewing and weaving progress per tick). 1 normally; a weather or another effect may raise it
      * (the extension point for domain weather, T14).

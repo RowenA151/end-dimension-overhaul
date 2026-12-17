@@ -22,7 +22,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  *
  * <p>Soil: End Stone stays the Grove's ground; the soils lie in small patches over it ({@link GroundMath#soil}: a
  * Crusted rim, a Pebbled ring, a Chorus Loam core a few blocks deep), their share of the ground ramping up over
- * {@code ground.groveSoilRamp} End blocks from the edge to {@code ground.groveSoilCover}. Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
+ * {@code ground.groveSoilRamp} End blocks from the edge to {@code ground.groveSoilCover} (depth read by
+ * {@link #soilDepth}, on a world-aligned grid, so every chunk's pass agrees on every column). Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
  * structures keep the End Stone they stand on. Dead domains keep their soil.
  *
  * <p>Cover: patches of Breath Moss (a full block now, set into the ground) and Grove Sprouts (each on moss), inside the
@@ -47,13 +48,10 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         int placed = soil(level, l, x0, z0);
         double lush = GroveLushness.at(l, x0 + 8, z0 + 8);
         if (lush <= 0) return placed > 0;
-        // Cover lies only in the Grove's pockets: the pocket depth at the chunk's corners, bilinear between.
-        double p00 = inside(l, x0, z0), p10 = inside(l, x0 + 16, z0), p01 = inside(l, x0, z0 + 16), p11 = inside(l, x0 + 16, z0 + 16);
-        if (p00 <= 0 && p10 <= 0 && p01 <= 0 && p11 <= 0) return placed > 0;
-        java.util.function.IntPredicate inside = i -> {
-            double fx = ((i & 15) + 0.5) / 16, fz = ((i >> 4) + 0.5) / 16;
-            return (p00 * (1 - fx) + p10 * fx) * (1 - fz) + (p01 * (1 - fx) + p11 * fx) * fz > 0;
-        };
+        // Cover lies only in the Grove's pockets, by the same world-aligned depth the soil reads.
+        double[] grid = samples(l, x0, z0, 0);
+        if (grid == null) return placed > 0;
+        java.util.function.IntPredicate inside = i -> soilDepth(grid, 0, i & 15, i >> 4) > 0;
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
@@ -108,10 +106,50 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
+     * How far End block (x, z) lies inside a Grove pocket as the soil and the cover read it: {@link #inside} sampled on
+     * a fixed 16-block grid aligned to world coordinates (the chunk corners), bilinear between. Every chunk's pass,
+     * and every test, reads the same value for the same column whichever chunk asks, so the soil ramp stays sharp and
+     * decoration order cannot change it. Pure lattice maths, thread safe.
+     */
+    public static double soilDepth(ClusterLattice l, int x, int z) {
+        int gx = x >> 4 << 4, gz = z >> 4 << 4;
+        double fx = ((x & 15) + 0.5) / 16, fz = ((z & 15) + 0.5) / 16;
+        return bilinear(inside(l, gx, gz), inside(l, gx + 16, gz), inside(l, gx, gz + 16), inside(l, gx + 16, gz + 16), fx, fz);
+    }
+
+    private static double bilinear(double a, double b, double c, double d, double fx, double fz) {
+        return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+    }
+
+    /**
+     * The grid samples of {@link #soilDepth} for the chunks within {@code reach} chunks of the one at (x0, z0) (a
+     * (2*reach+2)-square array, row-major by z), or null if none is positive (nothing in reach lies in a pocket).
+     */
+    private static double[] samples(ClusterLattice l, int x0, int z0, int reach) {
+        int n = 2 * reach + 2;
+        double[] g = new double[n * n];
+        boolean any = false;
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) {
+                g[i + j * n] = inside(l, x0 + (i - reach) * 16, z0 + (j - reach) * 16);
+                any |= g[i + j * n] > 0;
+            }
+        return any ? g : null;
+    }
+
+    /** {@link #soilDepth} at offset (lx, lz) from the chunk {@code samples} was taken around (lx, lz may reach into neighbours). */
+    private static double soilDepth(double[] g, int reach, int lx, int lz) {
+        int n = 2 * reach + 2, i = (lx >> 4) + reach, j = (lz >> 4) + reach;
+        double fx = ((lx & 15) + 0.5) / 16, fz = ((lz & 15) + 0.5) / 16;
+        return bilinear(g[i + j * n], g[i + 1 + j * n], g[i + (j + 1) * n], g[i + 1 + (j + 1) * n], fx, fz);
+    }
+
+    /**
      * Lays the Grove's soil bands over the chunk at (x0, z0), and over the 8-block rim of each neighbour already
      * decorated (land a later neighbour's features spilled into it, which its own pass could not see); returns how many
-     * blocks changed. Every column gets the same band by the same rule whichever chunk lays it, so a second pass is a
-     * no-op.
+     * blocks changed. The band of a column depends only on the column ({@link #soilDepth}, on a world-aligned grid, and
+     * the patch rank), so whichever chunk lays it lays the same band, a second pass is a no-op, and decoration order
+     * (parallel under C2ME) changes nothing.
      */
     static int soil(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
         int cx = x0 >> 4, cz = z0 >> 4;
@@ -119,10 +157,9 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
                 done[(dx + 1) + (dz + 1) * 3] = dx == 0 && dz == 0 || decorated(level, cx + dx, cz + dz);
-        // The Grove's depth at the corners of the 32x32 reach, bilinear between: smooth enough, and 4 lattice lookups.
-        int rx0 = x0 - 8, rz0 = z0 - 8;
-        double a = inside(l, rx0, rz0), b = inside(l, rx0 + 32, rz0), c = inside(l, rx0, rz0 + 32), d = inside(l, rx0 + 32, rz0 + 32);
-        if (a <= 0 && b <= 0 && c <= 0 && d <= 0) return 0;
+        // The world-aligned grid around this chunk and its neighbours: 16 lattice lookups.
+        double[] g = samples(l, x0, z0, 1);
+        if (g == null) return 0;
         long seed = level.getSeed();
         double ramp = EndOverhaulConfig.groveSoilRamp(), cover = EndOverhaulConfig.groveSoilCover();
         int scale = EndOverhaulConfig.groveSoilPatchScale(), depth = EndOverhaulConfig.loamDepth();
@@ -132,8 +169,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         for (int lx = -8; lx < 24; lx++)
             for (int lz = -8; lz < 24; lz++) {
                 if (!done[((lx >> 4) + 1) + ((lz >> 4) + 1) * 3]) continue; // a neighbour still to come lays its own
-                double fx = (lx + 8) / 32.0, fz = (lz + 8) / 32.0;
-                double in = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+                double in = soilDepth(g, 1, lx, lz);
                 int x = x0 + lx, z = z0 + lz;
                 GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.patchRank(seed, x, z, scale), cover);
                 if (band == GroundMath.Soil.END_STONE) continue;
