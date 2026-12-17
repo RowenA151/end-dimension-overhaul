@@ -94,6 +94,42 @@ public final class WildDragonGameTests {
         }
     }
 
+    /**
+     * Every wild nest has a breath zone of its own, as the Eyrie's perch does: world gen's lists of nests (flora, scour)
+     * hold it, the ground round it is lifeless out to past {@code breathZoneMinRadius} - {@code breathZoneEdge}, and
+     * natural spawns there are refused; halfway to the next cluster is outside every zone.
+     */
+    @GameTest(template = "empty5")
+    public static void aWildNestHasItsOwnBreathZone(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        long seed = end.getSeed();
+        int nx = w.centerX() * e, nz = w.centerZ() * e;
+        var nests = io.github.rowena151.endoverhaul.worldgen.EyrieGen.nests(seed, nx + 0.5, nz + 0.5);
+        h.assertTrue(nests.stream().anyMatch(p -> p[0] == nx && p[1] == nz), "the wild nest is not among the nests round it");
+        int min = EndOverhaulConfig.breathZoneMinRadius(), edge = EndOverhaulConfig.breathZoneEdge();
+        h.assertTrue(min - edge > 8, "breathZoneMinRadius is too small for this test");
+        // Not the Eyrie's zone reaching out: the main perch alone does not cover the nest.
+        int[] perch = nests.get(0);
+        h.assertTrue(io.github.rowena151.endoverhaul.dragon.BreathZone.depth(seed, java.util.List.of(perch), nx + 0.5, nz + 0.5, min,
+                EndOverhaulConfig.breathZoneAverageRadius(), EndOverhaulConfig.breathZoneMaxRadius(), edge) == 0, "the Eyrie's own zone reaches the wild nest");
+        double in = min - edge;
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4, x = nx + 0.5 + Math.cos(a) * in, z = nz + 0.5 + Math.sin(a) * in;
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, x, z) >= 1, "not deep in the wild nest's zone at " + x + "," + z);
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.inNest(seed, x, z), "flora may grow in the wild nest's zone at " + x + "," + z);
+            h.assertTrue(io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, x, z), "a natural spawn is allowed in the wild nest's zone at " + x + "," + z);
+        }
+        Cluster a = l.cluster(w.cell().i(), w.cell().j()), b = l.cluster(w.cell().i() + 1, w.cell().j());
+        double mx = (a.centerX() + b.centerX()) / 2.0 * e, mz = (a.centerZ() + b.centerZ()) / 2.0 * e;
+        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, mx, mz) == 0, "the Wastes halfway between clusters are in a breath zone");
+        h.assertFalse(io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, mx, mz), "a natural spawn out in the Wastes is refused");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void aWildNestIsAnActiveDomainFullOfLife(GameTestHelper h) {
         ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
