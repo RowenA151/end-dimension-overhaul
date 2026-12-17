@@ -89,9 +89,8 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos base = new BlockPos(x, y, z);
-            // Not in the nest or under the Spire (T13); the crown reaches 7 out, so keep that far off too.
-            if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x + 7, z) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x - 7, z)
-                    || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z + 7) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z - 7)) continue;
+            // Not under the Spire, and no part of the crown (7 out, chorus on its tips) in the breath zone (T13).
+            if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), x, z, 7) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(level.getSeed(), x, z)) continue;
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;
             ChorusType type = typeAt(l, x + 0.5, z + 0.5, r.nextDouble());
             Shape shape = r.nextDouble() < EndOverhaulConfig.treeStalkShare() ? Shape.FORK : Shape.GREAT;

@@ -1450,7 +1450,13 @@ public final class EndOverhaulConfig {
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
         b.comment("The Eyrie (T13): the nest round the perch, the Eyrie Spire, the Enhanced Grove and the dragon at rest.").push("eyrie");
-        NEST_RADIUS = b.comment("Blocks round the perch kept clear of trees, chorus and grove flora, where the nest's own ground lies instead (world gen).").defineInRange("nestClearRadius", 26, 0, 96);
+        NEST_RADIUS = b.comment("Blocks round the perch where the Roost lays its own patchwork of scorched and worn ground (world gen). The wider lifeless zone is the breath zone below.").defineInRange("nestClearRadius", 26, 0, 96);
+        BREATH_ZONE_MIN = b.comment("The breath zone round every perch, in every biome: the dragon's breath hangs too thick there for anything to live, so no trees, chorus, flora, coral or moss grow and no creature spawns (world gen and natural spawns; the dragon and its fight's mobs excepted). Its radius wanders round the perch with low noise and differs per Eyrie by luck, never under this many blocks.").defineInRange("breathZoneMinRadius", 48, 0, 256);
+        BREATH_ZONE_AVG = b.comment("The breath zone's usual radius: an Eyrie's luck and the noise round it centre here.").defineInRange("breathZoneAverageRadius", 64, 0, 256);
+        BREATH_ZONE_MAX = b.comment("The breath zone's radius never passes this many blocks.").defineInRange("breathZoneMaxRadius", 96, 0, 256);
+        BREATH_ZONE_EDGE = b.comment("Blocks of loose, ragged fringe at the breath zone's edge, where life thins in and the scorched ground thins out.").defineInRange("breathZoneEdge", 12, 0, 64);
+        BREATH_ZONE_SPAWNS = b.comment("Whether natural spawns (vanilla and the mod's own spawners) are refused in the breath zone.").define("breathZoneNoSpawns", true);
+        BREATH_ZONE_HAZE = b.comment("Faint breath haze motes shown to a player in the breath zone each second (0 = none).").defineInRange("breathZoneHaze", 6, 0, 64);
         PILLAR_GAP = b.comment("Degrees of the pillar ring left open toward the Eyrie centre, where the Spire and its bridge look at the perch.").defineInRange("pillarGapDegrees", 80.0, 0.0, 180.0);
         NEST_SHARDS = b.comment("Fallen pillar shards lying round the nest.").defineInRange("pillarShards", 4, 0, 16);
         NEST_PILES = b.comment("Shed-scale piles on Worn End Stone round the nest.").defineInRange("scalePiles", 7, 0, 32);
@@ -2736,6 +2742,14 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue SPIRE, AT_REST;
 
     public static int nestClearRadius() { return safe(NEST_RADIUS, 26); }
+    private static final ModConfigSpec.IntValue BREATH_ZONE_MIN, BREATH_ZONE_AVG, BREATH_ZONE_MAX, BREATH_ZONE_EDGE, BREATH_ZONE_HAZE;
+    private static final ModConfigSpec.BooleanValue BREATH_ZONE_SPAWNS;
+    public static int breathZoneMinRadius() { return safe(BREATH_ZONE_MIN, 48); }
+    public static int breathZoneMaxRadius() { return Math.max(breathZoneMinRadius(), safe(BREATH_ZONE_MAX, 96)); }
+    public static int breathZoneAverageRadius() { return Math.max(breathZoneMinRadius(), Math.min(breathZoneMaxRadius(), safe(BREATH_ZONE_AVG, 64))); }
+    public static int breathZoneEdge() { return safe(BREATH_ZONE_EDGE, 12); }
+    public static boolean breathZoneNoSpawns() { return safeB(BREATH_ZONE_SPAWNS, true); }
+    public static int breathZoneHaze() { return safe(BREATH_ZONE_HAZE, 6); }
     public static double pillarGapDegrees() { return safeD(PILLAR_GAP, 80.0); }
     public static int nestPillarShards() { return safe(NEST_SHARDS, 4); }
     public static int nestScalePiles() { return safe(NEST_PILES, 7); }

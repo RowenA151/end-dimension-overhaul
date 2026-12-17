@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_end",
+  "features": "endoverhaul:breath_scour",
+  "step": "top_layer_modification"
+}

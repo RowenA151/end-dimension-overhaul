@@ -603,6 +603,41 @@ public final class SmokeTest {
             int want = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount();
             require(crystals == want, crystals + " crystals around the perch, expected " + want);
         }));
+        add.accept(new Check("the breath zone round the perch is lifeless and scoured, and refuses natural spawns", () -> {
+            long seed = end.getSeed();
+            int nest = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.nestClearRadius();
+            int reach = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathZoneMaxRadius();
+            int land = 0, scoured = 0, life = 0;
+            String lifeAt = "";
+            for (int x = perch[0] - reach; x <= perch[0] + reach; x += 3)
+                for (int z = perch[1] - reach; z <= perch[1] + reach; z += 3) {
+                    double dx = x - perch[0], dz = z - perch[1];
+                    if (dx * dx + dz * dz <= (nest + 2) * (nest + 2) || io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, x + 0.5, z + 0.5) < 1
+                            || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(seed, x + 0.5, z + 0.5, 10)) continue;
+                    var ch = end.getChunk(x >> 4, z >> 4);
+                    int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                    if (y < 8) continue;
+                    land++;
+                    var topState = ch.getBlockState(new BlockPos(x, y, z));
+                    if (topState.is(io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get())
+                            || topState.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get())) scoured++;
+                    for (int k = y + 1; k > y - 3; k--) {
+                        var st = ch.getBlockState(new BlockPos(x, k, z));
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.GROVE_SPROUT.get())
+                                || st.is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) || st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)
+                                || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get())) {
+                            life++;
+                            if (lifeAt.isEmpty()) lifeAt = x + "," + k + "," + z + " " + st.getBlock().getDescriptionId();
+                        }
+                    }
+                }
+            EndOverhaul.LOGGER.info("SMOKE breath zone: {} land columns sampled deep in it, {} scoured, {} with life", land, scoured, life);
+            require(land > 50, "only " + land + " land columns deep in the breath zone round " + perch[0] + "," + perch[1]);
+            require(life == 0, life + " living blocks deep in the breath zone, e.g. at " + lifeAt);
+            require(scoured * 3 > land, "only " + scoured + " of " + land + " columns deep in the breath zone are scorched or worn");
+            require(io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, perch[0] + 30.5, perch[1] + 0.5), "a spawn 30 blocks from the perch is not refused");
+            require(!io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, perch[0] + reach + 60.5, perch[1] + 0.5), "a spawn well outside the breath zone is refused");
+        }));
         add.accept(new Check("domain weather (T14): a forced Dragon Storm reaches the Roost, strikes a pillar or the perch, and clears", () -> {
             io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, 400);
             require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
@@ -1651,7 +1686,8 @@ public final class SmokeTest {
             // The Eyrie's island is inside a domain: never there.
             var gc = pl.cluster(0, 0);
             int ge = pl.settings().endScale();
-            int ex = gc.centerX() * ge + 24, ez = gc.centerZ() * ge;
+            int[] spot = eyrieLifeSpot(server, end, gc, ge); // out of the perch's breath zone, where nothing spawns anyway
+            int ex = spot[0], ez = spot[1];
             end.getChunk(ex >> 4, ez >> 4);
             var inDomain = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, ex, ez, false);
             if (inDomain != null) inDomain.discard();
@@ -1935,8 +1971,9 @@ public final class SmokeTest {
                 var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
                 var gc = gl.cluster(0, 0);
                 int ge = gl.settings().endScale();
-                // The Eyrie's island: land for certain, inside the domain.
-                int x = gc.centerX() * ge + 24, z = gc.centerZ() * ge;
+                // The Eyrie's island: land for certain, inside the domain, but out of the perch's lifeless breath zone.
+                int[] spot = eyrieLifeSpot(server, end, gc, ge);
+                int x = spot[0], z = spot[1];
                 for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
                 fp.teleportTo(end, x + 0.5, 120, z + 0.5, 0, 0);
                 require(io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, x, z) != null, "the spot is not in an active domain");
@@ -1991,7 +2028,8 @@ public final class SmokeTest {
             var stem = io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_PLANT.get();
             int plants = 0;
             int trunk = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.stabilisedTrunk();
-            for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) {
+            // Round the Eyrie, reaching further north: the perch's breath zone to the south grows none (T13).
+            for (int cx = -6; cx <= 6; cx++) for (int cz = -8; cz <= 4; cz++) {
                 var ch = end.getChunk((x0 >> 4) + cx, (z0 >> 4) + cz);
                 for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
                     int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
@@ -2005,7 +2043,7 @@ public final class SmokeTest {
                     plants++;
                 }
             }
-            require(plants >= 1, "no grown Stabilised Chorus in the 81 chunks around the Eyrie");
+            require(plants >= 1, "no grown Stabilised Chorus in the 169 chunks around the Eyrie");
         }));
         add.accept(new Check("A large amethyst-cored chorus tree stands in the living domain's Chorus Grove: a Chorus Pith trunk round an amethyst geode", () -> {
             var gc = l.cluster(0, 0);
@@ -2020,6 +2058,7 @@ public final class SmokeTest {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
                     if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.holdsTree(l.seed(), l, ccx, ccz)) continue;
+                    if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     if (looked++ >= 8) break search;
                     var ch = end.getChunk(ccx, ccz);
                     // A tree's centre is 4 to 11 blocks into its chunk; its geode's cluster sits two above the base.
@@ -2060,6 +2099,7 @@ public final class SmokeTest {
                     if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
                             io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
                             != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) continue;
+                    if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     if (looked++ >= 24) break search;
                     var ch = end.getChunk(ccx, ccz);
                     for (var be : ch.getBlockEntities().values())
@@ -2105,7 +2145,8 @@ public final class SmokeTest {
                 var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
                 var gc = gl.cluster(0, 0);
                 int ge = gl.settings().endScale();
-                int x = gc.centerX() * ge + 24, z = gc.centerZ() * ge;
+                int[] spot = eyrieLifeSpot(server, end, gc, ge);
+                int x = spot[0], z = spot[1];
                 for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
                 fp.teleportTo(end, x + 0.5, 120, z + 0.5, 0, 0);
                 for (int i = 0; i < 64 && all.isEmpty(); i++) all.addAll(io.github.rowena151.endoverhaul.entity.WyrmSpawner.trySpawnNear(end, fp, false));
@@ -2747,6 +2788,20 @@ public final class SmokeTest {
     }
 
     /** Highest non-air block in the column after full generation, or -1 if the column is empty. */
+    /**
+     * Land on the Eyrie's island for spawn checks: the old spot 24 blocks east of the centre, walked away from the perch
+     * until it is clear of the breath zone (where nothing spawns) and still high island ground.
+     */
+    private static int[] eyrieLifeSpot(net.minecraft.server.MinecraftServer server, ServerLevel end, io.github.rowena151.endoverhaul.lattice.Cluster gc, int ge) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+        int x = gc.centerX() * ge + 24, z = gc.centerZ() * ge;
+        for (int i = 0; i < 40; i++, z -= 4)
+            if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), x + 0.5, z + 0.5) <= 0
+                    && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) >= 40)
+                return new int[] {x, z};
+        return new int[] {gc.centerX() * ge + 24, gc.centerZ() * ge};
+    }
+
     private static int top(ServerLevel level, int x, int z) {
         ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
