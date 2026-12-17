@@ -38,7 +38,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 
 The three rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15 (the Vaulter, the fourth, was built on 2026-12-16). Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
 
-Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; a large Drifter is ridden like a horse (sprint, and a charged leap that throws its rider ashore when it comes down over land), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; a large Drifter is ridden like a horse (sprint, and a charged breach that clears about a hundred blocks, up from the low sea onto the islands, and throws its rider ashore when it comes down over land), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
 ## Built (2026-12-16, overnight build)
 

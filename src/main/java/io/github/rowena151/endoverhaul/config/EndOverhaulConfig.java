@@ -19,7 +19,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
-    private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, DECK_MAX_PUFFS;
+    private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
     private static final ModConfigSpec.BooleanValue DECK;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
@@ -115,7 +115,7 @@ public final class EndOverhaulConfig {
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
-    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_FLING, DRIFTER_SHADOW;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
             POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
@@ -295,11 +295,12 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
-        VOID_SURFACE = b.comment("Draw a field of faint stars over the void-tear sea, fixed in the world, with a thin violet wash over the tears beneath (client side).",
-                "Off: the bare tears. Never drawn over the deep Wastes (Void Kelp Forest), nor from inside the tears.").define("voidSurface", true);
-        VOID_SURFACE_TINT = b.comment("Opacity of the thin violet wash laid over the void tears under the stars (0: none, 1: hides the tears).").defineInRange("voidSurfaceWash", 0.35, 0.0, 1.0);
-        VOID_STARS = b.comment("Stars over each chunk of the void-tear sea.").defineInRange("voidStarsPerChunk", 14, 0, 128);
-        VOID_STAR_RANGE = b.comment("Stars are drawn over the sea out to this many chunks (the wash goes to the render distance).").defineInRange("voidStarRange", 8, 1, 32);
+        VOID_SURFACE = b.comment("Shade the void-tear sea near-black from above, so from the islands it reads as the vanilla void (client side).",
+                "Off: the bare tears. Never drawn from inside the tears.").define("voidSurface", true);
+        VOID_SURFACE_TINT = b.comment("Opacity of the near-black shade laid over the void tears (0: none, 1: hides the tears).").defineInRange("voidSurfaceShade", 0.94, 0.0, 1.0);
+        VOID_STARS = b.comment("Faint stars lying on each chunk of the void-tear sea (0: none, the plain void).").defineInRange("voidSurfaceStars", 0, 0, 128);
+        VOID_STAR_RANGE = b.comment("Stars are drawn over the sea out to this many chunks.").defineInRange("voidStarRange", 8, 1, 32);
+        VOID_SURFACE_REACH = b.comment("Blocks out from the camera that the void-tear shade reaches, past the loaded chunks, so it meets the horizon with no edge (capped by the view's far plane).").defineInRange("voidSurfaceReach", 1024, 64, 8192);
         VOID_STAR_SIZE = b.comment("Largest star's size, blocks.").defineInRange("voidStarSize", 0.32, 0.02, 4.0);
         VOID_STAR_BRIGHT = b.comment("Brightness of the brightest stars (0..1).").defineInRange("voidStarBrightness", 0.8, 0.0, 1.0);
         VOID_STAR_TWINKLE = b.comment("How much a star dims as it twinkles (0: steady).").defineInRange("voidStarTwinkle", 0.45, 0.0, 1.0);
@@ -978,9 +979,12 @@ public final class EndOverhaulConfig {
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
         DRIFTER_SHADOW = b.comment("Horizontal reach within which a wild Drifter steers to stay under a passing Lith (0 turns it off).").defineInRange("lithShadowRange", 48.0, 0.0, 256.0);
         DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
-        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); height grows with its square: 1.5 clears about 13 blocks, 1.0 about 6. A tap gives 0.4 of it.")
-                .defineInRange("leapPower", 1.5, 0.0, 3.0);
-        DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap; 1.25 with leapPower 1.5 carries about 32 blocks.").defineInRange("leapForward", 1.25, 0.0, 3.0);
+        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); height is about its square over twice leapGravity:",
+                "3.0 with gravity 0.04 clears about 112 blocks, from the void-tear sea up onto the islands. A tap gives 0.4 of it.")
+                .defineInRange("breachPower", 3.0, 0.0, 6.0);
+        DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap; 1.25 carries it about 60 blocks along over its whole arc.").defineInRange("leapForward", 1.25, 0.0, 3.0);
+        DRIFTER_LEAP_GRAVITY = b.comment("How fast a leaping Drifter's rise slows and its fall gathers, blocks a tick a tick (vanilla entities fall 0.08): lower is floatier.")
+                .defineInRange("leapGravity", 0.04, 0.005, 0.2);
         DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
         b.pop();
         b.comment("Void Kelp Forest (deep Wastes): climbable Void Tendrils, Tendril Pods and the Tendril Mat").push("kelpForest");
@@ -1486,7 +1490,7 @@ public final class EndOverhaulConfig {
         MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
         MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
         MOUNT_DRIFTER_PITCH = b.comment("Share of the rider's pitch a ridden Void Drifter tips its nose to.").defineInRange("drifterPitchShare", 0.5, 0.0, 1.0);
-        MOUNT_DRIFTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Void Drifter in the middle of a leap.").defineInRange("drifterDismountSlowFallTicks", 60, 0, 1200);
+        MOUNT_DRIFTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Void Drifter in the middle of a leap (long enough to come down from the top of a full one).").defineInRange("drifterBreachSlowFallTicks", 300, 0, 2400);
         b.pop();
         b.comment("The Tether Lead (T17): an End lead that holds through blinks, long low-gravity drifts and the void.").push("tetherLead");
         TETHER_FOLLOW = b.comment("Blocks from its holder past which a tethered creature blinks to the holder's side, Enderman-style (a vanilla lead snaps at 10).").defineInRange("followDistance", 12.0, 10.0, 256.0);
@@ -1612,9 +1616,10 @@ public final class EndOverhaulConfig {
     }
 
     public static boolean voidSurface() { return safeB(VOID_SURFACE, true); }
-    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.35); }
-    public static int voidStarsPerChunk() { return safe(VOID_STARS, 14); }
+    public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.94); }
+    public static int voidStarsPerChunk() { return safe(VOID_STARS, 0); }
     public static int voidStarRange() { return safe(VOID_STAR_RANGE, 8); }
+    public static int voidSurfaceReach() { return safe(VOID_SURFACE_REACH, 1024); }
     public static double voidStarSize() { return safeD(VOID_STAR_SIZE, 0.32); }
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
@@ -2220,7 +2225,8 @@ public final class EndOverhaulConfig {
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
     public static double drifterLithShadowRange() { return safeD(DRIFTER_SHADOW, 48.0); }
     public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
-    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 1.5); }
+    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 3.0); }
+    public static double drifterLeapGravity() { return safeD(DRIFTER_LEAP_GRAVITY, 0.04); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 1.25); }
     public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
     public static double kelpPodLureRange() { return safeD(KELP_LURE_RANGE, 10.0); }
@@ -2756,7 +2762,7 @@ public final class EndOverhaulConfig {
     public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
     public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }
     public static double drifterPitchShare() { return safeD(MOUNT_DRIFTER_PITCH, 0.5); }
-    public static int drifterDismountSlowFall() { return safe(MOUNT_DRIFTER_DISMOUNT_FALL, 60); }
+    public static int drifterDismountSlowFall() { return safe(MOUNT_DRIFTER_DISMOUNT_FALL, 300); }
     public static double tetherFollowDistance() { return safeD(TETHER_FOLLOW, 12.0); }
     public static double tetherBreakDistance() { return Math.max(tetherFollowDistance(), safeD(TETHER_BREAK, 64.0)); }
     public static int tetherBlinkRadius() { return safe(TETHER_RADIUS, 3); }

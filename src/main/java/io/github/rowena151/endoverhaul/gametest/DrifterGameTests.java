@@ -118,9 +118,11 @@ public class DrifterGameTests {
         p.moveTo(d.position().add(0, 1, 0));
         p.startRiding(d, true);
         double power = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapPower(), forward = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapForward();
-        var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward);
-        h.assertTrue(arc.height() >= 12 && arc.distance() >= 30, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
-        var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4);
+        double gravity = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapGravity();
+        var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward, gravity);
+        // From the sea (far below) up onto the islands: a full charge must clear about a hundred blocks.
+        h.assertTrue(arc.height() >= 100 && arc.distance() >= 40, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
+        var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4, gravity);
         h.assertTrue(tap.height() < arc.height() / 3, "a tap leaps as high as a full charge");
         double y0 = d.getY();
         d.handleStartJump(100); // what the rider's client tells the server: the sound and the burst

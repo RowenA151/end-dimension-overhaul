@@ -7,11 +7,9 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.pond.TearFrog;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -20,19 +18,18 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
 /**
- * The surface of the void-tear sea: a faint field of stars lying on it, fixed in the world (they twinkle slowly but
- * never slide with the camera), over a thin violet wash that lets the tears themselves show beneath and fades into the
- * fog with distance. One wash quad per loaded chunk, stars only in the nearer ones; not over the deep Wastes (Void
- * Kelp Forest, "near the far ends", where the floor and its kelp still show), and never from inside the tears.
- * (It was the End portal's star field, drawn opaque: it slid heavily as the camera moved, Rowen 2026-12-16.)
+ * The surface of the void-tear sea, seen from above: a near-black shade over the tears that fades into the fog with
+ * distance, so from the islands the sea reads as vanilla's void (Rowen 2026-12-17: "make the void read as void"). Shade
+ * tiles out to the fog, then a wide ring to the horizon; never drawn from inside the tears. Optional faint stars lying on it (config
+ * voidSurfaceStars, off by default), fixed in the world.
  */
 public final class VoidSurface {
     private VoidSurface() {}
 
-    /** Height of the drawn surface: just over a tear source's own top (sea level 0, so y -1 + 8/9) so it hides it. */
-    static final float Y = -0.04F;
-    /** The End's dark violet, the tears' own tint. */
-    private static final float VR = 0.165F, VG = 0.055F, VB = 0.29F;
+    /** Height of the drawn surface: just over a tear source's own top (the sea level less 1, plus 8/9) so it hides it. */
+    static final float Y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 0.04F;
+    /** Near-black with the faintest violet, the void's own colour. */
+    private static final float VR = 0.012F, VG = 0.006F, VB = 0.022F;
 
     private static final LongArrayList TILES = new LongArrayList();
     private static long tilesAt = Long.MIN_VALUE, tilesTime = Long.MIN_VALUE;
@@ -46,7 +43,11 @@ public final class VoidSurface {
         });
     }
 
-    /** The loaded chunks around the camera that get the surface: every one but those of the deep Wastes. */
+    /**
+     * The chunks around the camera that get a shaded tile of their own: a square out to just past where the fog
+     * closes in (beyond it the shade is one flat colour, drawn as four wide quads instead). Loaded or not, so the shade
+     * never stops where the loaded chunks do.
+     */
     private static void tiles(Minecraft mc, int ccx, int ccz, int range) {
         long at = ChunkPos.asLong(ccx, ccz), time = mc.level.getGameTime();
         if (at == tilesAt && range == tilesRange && time - tilesTime < 20 && time >= tilesTime) return;
@@ -54,15 +55,9 @@ public final class VoidSurface {
         tilesRange = range;
         tilesTime = time;
         TILES.clear();
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int dx = -range; dx <= range; dx++)
-            for (int dz = -range; dz <= range; dz++) {
-                if (dx * dx + dz * dz > (range + 1) * (range + 1)) continue;
-                int cx = ccx + dx, cz = ccz + dz;
-                if (!mc.level.hasChunk(cx, cz)) continue;
-                if (mc.level.getBiome(m.set((cx << 4) + 8, -1, (cz << 4) + 8)).is(TearFrog.KELP_FOREST)) continue;
-                TILES.add(ChunkPos.asLong(cx, cz));
-            }
+            for (int dz = -range; dz <= range; dz++)
+                TILES.add(ChunkPos.asLong(ccx + dx, ccz + dz));
     }
 
     private static final net.minecraft.resources.ResourceLocation STAR = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/void_star.png");
@@ -79,10 +74,13 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
-        int range = mc.options.getEffectiveRenderDistance();
+        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
+        int range = Mth.clamp(Mth.ceil(fogEnd / 16.0F) + 1, 2, 64);
+        // The far plane is 4 render distances out (GameRenderer.getDepthFar); stay inside it.
+        float reach = Math.min(EndOverhaulConfig.voidSurfaceReach(), mc.options.getEffectiveRenderDistance() * 64 - 16);
         int ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
         tiles(mc, ccx, ccz, range);
-        if (TILES.isEmpty()) return;
 
         float y = (float) (Y - cam.y);
         // This stage runs with the camera's rotation already on the model-view matrix; positions are camera-relative.
@@ -96,10 +94,10 @@ public final class VoidSurface {
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
 
-        // The wash: thin violet over the tears near by, into a dimmed fog colour with distance.
+        // The shade: near-black over the tears near by, into a dimmed fog colour with distance.
         float tint = (float) EndOverhaulConfig.voidSurfaceTint();
+        dim = (float) EndOverhaulConfig.voidSurfaceFogDim(); // read once a frame, not once a vertex
         float[] fog = RenderSystem.getShaderFogColor();
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < TILES.size(); i++) {
@@ -110,11 +108,31 @@ public final class VoidSurface {
             wash(b, pose, x0 + 16, y, z0 + 16, tint, fog, fogStart, fogEnd);
             wash(b, pose, x0 + 16, y, z0, tint, fog, fogStart, fogEnd);
         }
+        // The outer ring, from the tiled square out to a round horizon at the reach: rays from the camera, each from
+        // where it leaves the square to the reach, joined into quads. All past the fog, so all one colour.
+        float in0 = (float) (((ccx - range) << 4) - cam.x), in1 = (float) (((ccx + range + 1) << 4) - cam.x);
+        float jn0 = (float) (((ccz - range) << 4) - cam.z), jn1 = (float) (((ccz + range + 1) << 4) - cam.z);
+        float out = Math.max(reach, (float) Math.sqrt(Math.max(in0 * in0, in1 * in1) + Math.max(jn0 * jn0, jn1 * jn1)) + 16);
+        double[] ang = new double[RING + 4];
+        for (int k = 0; k < RING; k++) ang[k] = k * Math.PI * 2 / RING;
+        ang[RING] = Math.atan2(jn0, in0); ang[RING + 1] = Math.atan2(jn0, in1); ang[RING + 2] = Math.atan2(jn1, in1); ang[RING + 3] = Math.atan2(jn1, in0);
+        for (int k = RING; k < RING + 4; k++) if (ang[k] < 0) ang[k] += Math.PI * 2;
+        java.util.Arrays.sort(ang);
+        for (int k = 0; k < ang.length; k++) {
+            double t0 = ang[k], t1 = k + 1 < ang.length ? ang[k + 1] : ang[0] + Math.PI * 2;
+            if (t1 - t0 < 1e-6) continue;
+            float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
+            float e0 = edge(c0, s0, in0, in1, jn0, jn1), e1 = edge(c1, s1, in0, in1, jn0, jn1);
+            wash(b, pose, c0 * e0, y, s0 * e0, tint, fog, fogStart, fogEnd);
+            wash(b, pose, c0 * out, y, s0 * out, tint, fog, fogStart, fogEnd);
+            wash(b, pose, c1 * out, y, s1 * out, tint, fog, fogStart, fogEnd);
+            wash(b, pose, c1 * e1, y, s1 * e1, tint, fog, fogStart, fogEnd);
+        }
         BufferUploader.drawWithShader(b.buildOrThrow());
 
         // The stars: soft points, each at a place in the world seeded by its chunk, glowing additively; they face the
         // camera (a flat point would vanish edge-on) but stay where they are.
-        int per = EndOverhaulConfig.voidStarsPerChunk(), starRange = Math.min(range, EndOverhaulConfig.voidStarRange());
+        int per = EndOverhaulConfig.voidStarsPerChunk(), starRange = EndOverhaulConfig.voidStarRange();
         if (per > 0) {
             float size = (float) EndOverhaulConfig.voidStarSize(), bright = (float) EndOverhaulConfig.voidStarBrightness();
             float twinkle = (float) EndOverhaulConfig.voidStarTwinkle(), speed = (float) EndOverhaulConfig.voidStarTwinkleSpeed();
@@ -127,10 +145,10 @@ public final class VoidSurface {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, STAR);
             b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (int i = 0; i < TILES.size(); i++) {
-                long t = TILES.getLong(i);
-                int cx = ChunkPos.getX(t), cz = ChunkPos.getZ(t);
+            for (int cx = ccx - starRange; cx <= ccx + starRange; cx++)
+                for (int cz = ccz - starRange; cz <= ccz + starRange; cz++) {
                 if ((cx - ccx) * (cx - ccx) + (cz - ccz) * (cz - ccz) > starRange * starRange) continue;
+                long t = ChunkPos.asLong(cx, cz);
                 long h = t * 0x9E3779B97F4A7C15L + 0x5EED;
                 for (int k = 0; k < per; k++) {
                     h = mix(h + k);
@@ -174,11 +192,23 @@ public final class VoidSurface {
         return (h >>> 11) * 0x1.0p-53;
     }
 
+    /** Segments of the round horizon. */
+    private static final int RING = 64;
+
+    /** Distance along the ray (c, s) from the camera to the edge of the box [x0, x1] x [z0, z1] around it. */
+    private static float edge(float c, float s, float x0, float x1, float z0, float z1) {
+        float t = Float.MAX_VALUE;
+        if (c > 1e-6F) t = Math.min(t, x1 / c); else if (c < -1e-6F) t = Math.min(t, x0 / c);
+        if (s > 1e-6F) t = Math.min(t, z1 / s); else if (s < -1e-6F) t = Math.min(t, z0 / s);
+        return t;
+    }
+
+    private static float dim = 0.3F;
+
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {
         float d = (float) Math.sqrt(x * x + y * y + z * z);
         float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0.0F, 1.0F);
         // Into a dimmed fog colour: the End's horizon is dark, and a surface fading to the full fog read as a glowing rim.
-        float dim = (float) EndOverhaulConfig.voidSurfaceFogDim();
         b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, VR, fog[0] * dim), Mth.lerp(f, VG, fog[1] * dim), Mth.lerp(f, VB, fog[2] * dim), Mth.lerp(f, tint, 1.0F));
     }
 }

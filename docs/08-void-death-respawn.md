@@ -4,7 +4,7 @@ _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated
 
 ## Void tears
 
-The void below the End's islands is not instant death. It is a liquid, void tears, an ocean from Y 0 down to the floor everywhere, with pools on island undersides, in crevices and as surface features. Falling into it transports the player to the Overworld at scaled coordinates (End ÷ 8), arriving at the surface or the nearest open spot. Riding a large Void Drifter across it does not trigger transport. The scaled landing, often tens of thousands of blocks from home, is the cost of the fall.
+The void below the End's islands is not instant death. It is a liquid, void tears, an ocean everywhere whose surface lies low (Y −40, over a floor just below it) and is shaded near-black from above, so from the islands it reads as the vanilla void (Rowen, 2026-12-17), with pools on island undersides, in crevices and as surface features. Falling into it transports the player to the Overworld at scaled coordinates (End ÷ 8), arriving at the surface or the nearest open spot. Riding a large Void Drifter across it does not trigger transport. The scaled landing, often tens of thousands of blocks from home, is the cost of the fall.
 
 Void tears are bottleable with a glass bottle while in the End and cannot be placed outside it. Drinking a bottle returns the player to their spawn point, a panic escape. Void tears are the ingredient that makes the Potion of Dimensional Phase, so that potion is never a first-entry route; strongholds are the only way in the first time.
 

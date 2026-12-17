@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class LithManager {
     private LithManager() {}
 
-    /** Land is a column whose surface stands this high; the void-tear sea's surface is at y 0 or 1. */
+    /** Land is a column whose surface stands this high; the void-tear sea's surface is far below (VoidTearsBlock.SEA_LEVEL). */
     private static final int LAND = 8;
 
     public static void onLevelTick(LevelTickEvent.Post e) {
@@ -185,7 +185,7 @@ public final class LithManager {
         return tickingOnly ? end.isPositionEntityTicking(new BlockPos(x, 64, z)) : end.hasChunk(x >> 4, z >> 4);
     }
 
-    /** Top of the column (void tears count, as the sea's surface near y 0). */
+    /** Top of the column (void tears count, as the sea's surface). */
     private static int surface(ServerLevel end, int x, int z) {
         return end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
     }
