@@ -15,7 +15,7 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec STARTUP_SPEC;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_TILT, DECK_CHIP_DENSITY;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -512,7 +512,7 @@ public final class EndOverhaulConfig {
         DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the centre (or the eye).").defineInRange("deckCentreFade", 140, 1, 1024);
         DECK_RIM_FADE = b.comment("A cell gathers over this many blocks in from the rim.").defineInRange("deckRimFade", 110, 1, 1024);
         DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.25, 0.0, 1.0);
-        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited to 1.5 times the render distance, and never under 256).").defineInRange("deckView", 640, 64, 2048);
+        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited by the far plane, about four times the render distance, and never under 256).").defineInRange("deckView", 1536, 64, 2048);
         DECK_FOG_NEAR = b.comment("Where the fog ends nearer than this (a grove's haze, a storm's), the storm is drawn only a little past it, blocks.").defineInRange("deckFogNear", 120, 0, 1024);
         DECK_REBUILD = b.comment("Ticks between rebuilds of the storm's mesh (it glides in between).").defineInRange("deckRebuildTicks", 3, 1, 40);
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
@@ -522,11 +522,13 @@ public final class EndOverhaulConfig {
         DECK_SHEET = b.comment("Opacity of each storm cell's flat top sheet, which merges the cells into one cloud deck seen from above (0: none; client).").defineInRange("deckSheetOpacity", 0.95, 0.0, 1.0);
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
-        DECK_MAX_PUFFS = b.comment("Most cloud sprites drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 24000, 100, 100000);
-        DECK_CHIP_SIZE = b.comment("Width of one cloud sprite, blocks: the storm is built of many soft, square, see-through sprites heaped together (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
-        DECK_CHIP_OPACITY = b.comment("Opacity of one cloud sprite: where several overlap the cloud thickens, where few do it stays see-through (client).").defineInRange("deckChipOpacity", 0.7, 0.05, 1.0);
-        DECK_CHIP_TILT = b.comment("Most a cloud sprite is turned from level, degrees (0: every square sits square to the screen; client).").defineInRange("deckChipTilt", 25.0, 0.0, 90.0);
-        DECK_CHIP_DENSITY = b.comment("How many sprites fill a cloud body (1: about one per sprite's area; client).").defineInRange("deckChipDensity", 1.3, 0.2, 4.0);
+        DECK_MAX_PUFFS = b.comment("Most cloud boxes drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 20000, 100, 100000);
+        DECK_CHIP_SIZE = b.comment("Width of one cloud box, blocks: the storm is built of many soft-edged, see-through boxes heaped together, as blocky clouds are (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
+        DECK_CHIP_OPACITY = b.comment("Opacity of one cloud box within the cloud layer (below 1, boxes show through each other; client).").defineInRange("deckChipOpacity", 0.95, 0.05, 1.0);
+        DECK_CHIP_HEIGHT = b.comment("Height of one cloud box as a share of its width (the storm is built of soft, see-through boxes lined up with the world; client).").defineInRange("deckChipHeight", 0.5, 0.1, 2.0);
+        DECK_CHIP_DENSITY = b.comment("How many boxes fill a cloud body (1: about one per box's area; client).").defineInRange("deckChipDensity", 1.2, 0.2, 4.0);
+        DECK_LAYER_OPACITY = b.comment("How see-through the storm's clouds are as a whole: the boxes are drawn as one layer and laid over the sky at this opacity (client).").defineInRange("deckLayerOpacity", 0.8, 0.05, 1.0);
+        DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
         DECK_WALL_REACH = b.comment("The far wall is drawn out to this far, blocks (client).").defineInRange("deckWallReach", 3000, 256, 16384);
@@ -1624,11 +1626,13 @@ public final class EndOverhaulConfig {
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
-    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 24000); }
+    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 20000); }
     public static double deckChipSize() { return safeD(DECK_CHIP_SIZE, 12.0); }
-    public static double deckChipOpacity() { return safeD(DECK_CHIP_OPACITY, 0.7); }
-    public static double deckChipTilt() { return safeD(DECK_CHIP_TILT, 25.0); }
-    public static double deckChipDensity() { return safeD(DECK_CHIP_DENSITY, 1.3); }
+    public static double deckChipOpacity() { return safeD(DECK_CHIP_OPACITY, 0.95); }
+    public static double deckChipHeight() { return safeD(DECK_CHIP_HEIGHT, 0.5); }
+    public static double deckLayerOpacity() { return safeD(DECK_LAYER_OPACITY, 0.8); }
+    public static double deckGreenTint() { return safeD(DECK_GREEN_TINT, 0.8); }
+    public static double deckChipDensity() { return safeD(DECK_CHIP_DENSITY, 1.2); }
     public static double deckCalmOpacity() { return safeD(DECK_CALM_OPACITY, 0.35); }
     public static double deckSheetOpacity() { return safeD(DECK_SHEET, 0.95); }
     public static double deckChurn() { return safeD(DECK_CHURN, 0.12); }
@@ -1849,7 +1853,7 @@ public final class EndOverhaulConfig {
                 safeD(DECK_CURVE, d.curve()), safeD(DECK_SPIRAL, d.spiral()), safe(DECK_EYE, (int) d.eye()), safe(DECK_EYE_FADE, (int) d.eyeFade()),
                 safe(DECK_RIM_FADE, (int) d.rimFade()), safeD(DECK_CALM, d.calm()), safe(DECK_SWIRL_CORE, (int) d.swirlCore()));
     }
-    public static int deckView() { return safe(DECK_VIEW, 640); }
+    public static int deckView() { return safe(DECK_VIEW, 1536); }
     public static int deckFogNear() { return safe(DECK_FOG_NEAR, 120); }
     public static int deckRebuildTicks() { return safe(DECK_REBUILD, 3); }
     public static double deckFastShare() { return safeD(DECK_FAST, 0.5); }
