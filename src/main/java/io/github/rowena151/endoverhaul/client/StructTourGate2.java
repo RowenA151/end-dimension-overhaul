@@ -78,6 +78,8 @@ final class StructTourGate2 {
                 {{N, 1, N, N}, {N, N, 1, N}, {N, N, N, 1}},
                 {{1, N, N, 1}, {N, 1, N, N}, {N, 1, 1, N}},
                 {{1, 1, 1, 1}, {1, 1, 1, 1}, {N, N, N, N}},
+                {{1, 1, 1, 1}, {1, 1, 1, 1}, {N, N, N, N}},
+                {{1, 1, 1, 1}, {1, 1, 1, 1}, {N, N, N, N}},
         };
         BlockPos[] wells = new BlockPos[kinds.length];
         for (int i = 0; i < kinds.length; i++) wells[i] = new BlockPos(bx + i * 50, by, bz);
@@ -89,7 +91,7 @@ final class StructTourGate2 {
                     double d = Math.hypot(q.getX() - w.getX(), q.getZ() - w.getZ());
                     ow.setBlock(q, q.getY() <= by && d <= 21 ? Blocks.END_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
                 }
-                build(ow, new FirstVillagePiece(w, 7 + i, kinds[i][0], 0, kinds[i][1], kinds[i][2]));
+                build(ow, new FirstVillagePiece(w, 7 + i, kinds[i][0], 0, kinds[i][1], kinds[i][2], new int[] {1, 1, 1, 1, 1, 1, 1, 1}));
             }
         });
         for (int i = 0; i < kinds.length; i++) {
@@ -99,7 +101,12 @@ final class StructTourGate2 {
             sink.add(n + "-wide2", List.of(), 30, () -> lookXZ(server, w, -22, 14, -18, 0, 0, 0));
             sink.add(n + "-top", List.of(), 30, () -> lookXZ(server, w, 0.5, 38, 6, 0, 0, 0));
             sink.add(n + "-court", List.of(), 30, () -> lookXZ(server, w, -5, 3.5, 5, 6, 2, 0));
-            sink.add(n + "-hall", List.of(), 30, () -> lookXZ(server, w, 4, 4, 3, 12, 4, 0));
+            for (int k = 0; k < 4; k++) {
+                int[] o = {1, 0, -1, 0}, q = {0, 1, 0, -1};
+                int ox = o[k], oz = q[k];
+                // From the court, a little off the path, at each side's front.
+                sink.add(n + "-front" + k, List.of(), 30, () -> lookXZ(server, w, ox * 3 - oz * 3, 4.5, oz * 3 + ox * 3, ox * 12, 4, oz * 12));
+            }
         }
     }
 
