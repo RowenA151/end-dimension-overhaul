@@ -80,7 +80,7 @@ final class VisualPassTour {
         int e = l.settings().endScale();
         double ramp = EndOverhaulConfig.groveSoilRamp(), edgeR = (spawn.domainRadius() - EndOverhaulConfig.biomeMargin()) * (double) e;
         double[] borders = {0.25, 0.6, 1.0}; // into the patch ramp: thin, half, full cover
-        String[] borderNames = {"crust", "pebbled", "loam"};
+        String[] borderNames = {"thin", "half", "full"};
         for (int bi = 0; bi < borders.length; bi++) {
             int[] at = null;
             // Land (the island field's height over 20) for 48 blocks either side of the border, else 24 over 0.
