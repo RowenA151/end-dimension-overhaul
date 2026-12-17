@@ -6,10 +6,13 @@ import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.dragon.EyrieLayout;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Domain;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * The Eyrie's layout on the lattice for world gen (T13): whether an End block is in a perch's breath zone (no trees,
+ * The Eyrie's layout on the lattice for world gen (T13): whether an End block is in a nest's breath zone (the perch's or a wild dragon's) (no trees,
  * chorus, grove flora, coral or moss, in any biome) and how much denser the Enhanced Grove grows there. Lattice maths on the seed only: thread safe, no
  * ServerLevel.
  */
@@ -28,20 +31,32 @@ public final class EyrieGen {
     }
 
     /**
-     * How deep End block (x, z) lies in the breath zone round its cluster's perch: 1 inside, falling to 0 across the
-     * zone's loose fringe, 0 outside (see {@link BreathZone}).
+     * The nests whose breath zones can reach End block (x, z), as End {@code {x, z}}: the perch of the nearest cluster
+     * first, then every wild nest (V1-A) of the 3x3 clusters round it. Seeded lattice maths only.
+     */
+    public static List<int[]> nests(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        List<int[]> out = new ArrayList<>(4);
+        out.add(DragonArena.perch(cluster(l, x, z), e, EndOverhaulConfig.perchOffset()));
+        for (Domain w : l.domainsAround(x / e, z / e)) if (w.isWild()) out.add(new int[] {w.centerX() * e, w.centerZ() * e});
+        return out;
+    }
+
+    /**
+     * How deep End block (x, z) lies in the breath zone round any nest (the cluster's perch or a wild nest): 1 inside,
+     * falling to 0 across the zone's loose fringe, 0 outside (see {@link BreathZone}).
      */
     public static double breathDepth(long seed, double x, double z) {
         int max = EndOverhaulConfig.breathZoneMaxRadius();
         if (max <= 0) return 0;
-        int[] p = perch(seed, x, z);
-        return BreathZone.depth(BreathZone.shape(seed, p[0], p[1]), x, z, p[0], p[1], EndOverhaulConfig.breathZoneMinRadius(),
+        return BreathZone.depth(seed, nests(seed, x, z), x, z, EndOverhaulConfig.breathZoneMinRadius(),
                 EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
     }
 
     /**
-     * Whether End block (x, z) lies in the nest's breath zone, where nothing lives (in the fringe, by a per-block draw
-     * against its depth, so life thins in across the edge).
+     * Whether End block (x, z) lies in a nest's breath zone (the Eyrie's or a wild dragon's), where nothing lives (in the
+     * fringe, by a per-block draw against its depth, so life thins in across the edge).
      */
     public static boolean inNest(long seed, double x, double z) {
         int max = EndOverhaulConfig.breathZoneMaxRadius(), nest = EndOverhaulConfig.nestClearRadius();
@@ -49,9 +64,7 @@ public final class EyrieGen {
         int[] p = perch(seed, x, z);
         if (EyrieLayout.inNest(x, z, p[0], p[1], nest)) return true; // the Roost's own ground, whatever the zone
         if (max <= 0) return false;
-        double dx = x - p[0], dz = z - p[1], reach = max + EndOverhaulConfig.breathZoneEdge();
-        if (dx * dx + dz * dz > reach * reach) return false;
-        return BreathZone.lifeless(BreathZone.shape(seed, p[0], p[1]), x, z, p[0], p[1], EndOverhaulConfig.breathZoneMinRadius(),
+        return BreathZone.lifeless(seed, nests(seed, x, z), x, z, EndOverhaulConfig.breathZoneMinRadius(),
                 EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
     }
 
