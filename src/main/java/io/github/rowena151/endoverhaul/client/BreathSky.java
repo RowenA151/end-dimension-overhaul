@@ -295,6 +295,9 @@ public final class BreathSky {
         return n;
     }
 
+    /** The chip settings, read once per build. */
+    private static double chipSize = 12, chipDensity = 1.3, chipOpacity = 0.7, chipTilt;
+
     /** The body being broken into chips: filled in as one puff would be, then {@link #chips} scatters it. */
     private static final float[] proto = new float[F];
 
@@ -310,16 +313,15 @@ public final class BreathSky {
      */
     private static int chips(int n, long seed, double d, float limit, boolean fast, long keyHi, float cellD, boolean withNear) {
         double r = proto[3], st = Math.max(0.2, proto[11]);
-        double hs = Math.max(EndOverhaulConfig.deckChipSize() * 0.5, r * 0.35);
-        int all = Mth.clamp((int) Math.round(EndOverhaulConfig.deckChipDensity() * r * r * st / (hs * hs)), 1, 12), keep = all;
+        double hs = Math.max(chipSize * 0.5, r * 0.35);
+        int all = Mth.clamp((int) Math.round(chipDensity * r * r * st / (hs * hs)), 1, 12), keep = all;
         if (d > limit * 0.5) keep = Math.max(1, Math.round(all * 0.4F));
         if (fast) keep = Math.max(1, keep / 2);
         if (keep < all) hs = Math.min(r * 1.1, hs * Math.sqrt((double) all / keep));
         double rh = Math.max(0, r * Math.sqrt(st) * 0.8 - hs * 0.4), rv = r / Math.sqrt(st) * 0.45;
-        double chipOpacity = EndOverhaulConfig.deckChipOpacity();
         float a = proto[7] * (float) (keep == 1 ? Math.max(chipOpacity, 0.85) : chipOpacity);
-        float tilt = (float) Math.toRadians(EndOverhaulConfig.deckChipTilt());
         for (int j = 0; j < keep; j++) {
+            if (n >= INDEX - 2) return n;
             long cs = BreathDeck.mix(seed, j);
             double turn = BreathDeck.unit(cs, 1) * Math.PI * 2, out = Math.sqrt(BreathDeck.unit(cs, 2)) * rh;
             double dy = (BreathDeck.unit(cs, 3) * 2 - 1) * rv;
@@ -337,7 +339,7 @@ public final class BreathSky {
             scratch[o + 10] = scratch[o + 3] * 2.6F;
             scratch[o + 11] = (float) (1.0 + 0.35 * BreathDeck.unit(cs, 7));
             scratch[o + 13] = proto[13] + j * 1.3F;
-            scratch[o + 15] = (float) ((BreathDeck.unit(cs, 8) * 2 - 1) * tilt);
+            scratch[o + 15] = (float) ((BreathDeck.unit(cs, 8) * 2 - 1) * chipTilt);
             long key = keyHi;
             if (withNear) {
                 float x = scratch[o], y = scratch[o + 1], z = scratch[o + 2];
@@ -358,11 +360,11 @@ public final class BreathSky {
     private static int sheetChips(int n, long seed, double px, double py, double pz, double half, double turn, float[] col, float a, double d, float limit,
             boolean fast, long key) {
         double tc = Math.cos(turn), ts = Math.sin(turn);
-        double size = EndOverhaulConfig.deckChipSize() * 0.8;
+        double size = chipSize * 0.8;
         if (d > limit * 0.5 || fast) size *= 2;
         double step = size * 2.0;
         int k = Math.max(1, (int) Math.ceil(half / step));
-        float chipA = a * (float) EndOverhaulConfig.deckChipOpacity() * 0.85F;
+        float chipA = a * (float) chipOpacity * 0.85F;
         for (int gx = -k; gx <= k; gx++)
             for (int gz = -k; gz <= k; gz++) {
                 long cs = BreathDeck.mix(seed, (gx + 64) * 131 + gz + 64);
@@ -405,6 +407,10 @@ public final class BreathSky {
     }
 
     private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p) {
+        chipSize = EndOverhaulConfig.deckChipSize();
+        chipDensity = EndOverhaulConfig.deckChipDensity();
+        chipOpacity = EndOverhaulConfig.deckChipOpacity();
+        chipTilt = Math.toRadians(EndOverhaulConfig.deckChipTilt());
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
@@ -498,7 +504,8 @@ public final class BreathSky {
                 pr[13] = (float) (puff.shade() * Math.PI * 2 + j);
                 // Within the cell: its layer, then far to near by each chip's own distance (see chips).
                 long rank = puff.upper() ? upperRank : lowerRank;
-                n = chips(n, BreathDeck.mix(BreathDeck.mix(seed, i), j), d, limit, fast, cellKey | (rank << 30), cellD, true);
+                // Seeded by the puff's own shade (fixed for the puff whatever else the cell adds), not its place in the list.
+                n = chips(n, BreathDeck.mix(BreathDeck.mix(seed, i), Float.floatToIntBits(puff.shade())), d, limit, fast, cellKey | (rank << 30), cellD, true);
             }
         }
         n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
