@@ -44,8 +44,6 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 public final class RiftExtraGates {
     private RiftExtraGates() {}
 
-    /** Island height (vanilla units) the far half's middle needs: a little more than a sliver of rock. */
-    private static final float SOLID = 12f;
     private static final int CACHE_MAX = 16384;
 
     private record Key(long seed, long cell, int index) {}
@@ -56,18 +54,23 @@ public final class RiftExtraGates {
         SkySync.addSource(RiftExtraGates::stars);
     }
 
-    /** Ground at End (x, z) and round it, as the island density has it (no level access). */
+    /**
+     * Ground at End (x, z) and round it, as the island density has it (no level access): at least
+     * {@code riftExtras.landSolid} high (a little more than a sliver of rock).
+     */
     public static RiftExtras.Land land(ClusterLattice l) {
+        float solid = EndOverhaulConfig.riftExtraLandSolid();
         return (x, z) -> {
-            if (ClusterIslandsDensity.height(l, x, z) < SOLID) return false;
+            if (ClusterIslandsDensity.height(l, x, z) < solid) return false;
             for (int[] d : new int[][] {{8, 0}, {-8, 0}, {0, 8}, {0, -8}}) if (ClusterIslandsDensity.height(l, x + d[0], z + d[1]) <= 0) return false;
             return true;
         };
     }
 
-    /** Off the Lattice Gates' sites. */
+    /** Off the Lattice Gates' sites (by {@code riftExtras.gateClearance}). */
     public static RiftExtras.Clear clear(ClusterLattice l) {
-        return (x, z) -> EndLattice.gates(l.seed()).near(x, z, 128).isEmpty();
+        int r = EndOverhaulConfig.riftExtraGateClearance();
+        return (x, z) -> EndLattice.gates(l.seed()).near(x, z, r).isEmpty();
     }
 
     /** Satellite {@code s}'s extra gates (empty when they are turned off). */
@@ -141,35 +144,43 @@ public final class RiftExtraGates {
     }
 
     /**
+     * Whether a mob stepping onto the half opposite {@code side} of {@code pair} should not try to cross: that half is a
+     * target gate's far half that has not been set yet (setting it is a player's job, not a wandering mob's).
+     */
+    public static boolean farTargetUnset(MinecraftServer server, RiftNetwork.Pair pair, int side) {
+        if (side != 1 || pair.extra() == null || pair.half(1).placed() != null) return false;
+        RiftExtras.Extra x = fromRef(EndLattice.get(server), pair.extra());
+        return x != null && x.kind() == RiftExtras.Kind.TARGET;
+    }
+
+    /**
      * Sets the far half of target gate {@code x} at the nearest {@code #endoverhaul:rift_gate_targets} structure to its
      * planned far point: beside where the Keeper's dungeon receives travellers (its corridor), or on the ground at the
-     * middle of any other target. Null when no target lies within {@code riftExtras.targetSearch}.
+     * middle of any other target. The structure is looked up once and saved ({@link RiftRegistry.Target}); a miss is
+     * saved too and looked up again only after {@code riftExtras.targetRetryTicks}. Null when there is none.
      */
     static BlockPos placeAtTarget(ServerLevel end, RiftExtras.Extra x, UUID pair) {
-        var reg = end.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var tag = reg.getTag(KeeperDungeonStructure.TARGETS);
-        if (tag.isEmpty()) return null;
-        BlockPos origin = new BlockPos(x.farX(), 64, x.farZ());
-        io.github.rowena151.endoverhaul.command.LocateStructures.Hit best = null;
-        for (var holder : tag.get()) {
-            for (var h : io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, origin, 1, EndOverhaulConfig.riftExtraTargetSearch()))
-                if (best == null || h.distance() < best.distance()) best = h;
+        MinecraftServer server = end.getServer();
+        long now = end.getGameTime();
+        RiftRegistry.Target t = RiftRegistry.target(server, x.ref());
+        if (t == null || (!t.found() && now >= t.retryAt())) {
+            t = lookUpTarget(end, x, now);
+            RiftRegistry.noteTarget(server, x.ref(), t);
         }
-        if (best == null) {
-            EndOverhaul.LOGGER.warn("Extra Rift Gate {}: no rift_gate_targets structure within {} blocks of {}", x.ref(), EndOverhaulConfig.riftExtraTargetSearch(), origin);
-            return null;
-        }
-        ChunkAccess chunk = end.getChunk(best.pos().getX() >> 4, best.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
-        StructureStart start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), best.structure().value(), chunk);
-        if (start == null || !start.isValid()) return null;
+        if (!t.found()) return null;
+        var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .getHolder(net.minecraft.resources.ResourceLocation.parse(t.structure())).orElse(null);
+        if (holder == null) return giveUp(server, x, "its structure " + t.structure() + " is gone", now);
+        ChunkAccess chunk = end.getChunk(t.chunkX(), t.chunkZ(), ChunkStatus.STRUCTURE_STARTS);
+        StructureStart start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
+        if (start == null || !start.isValid()) return giveUp(server, x, "no start at chunk " + t.chunkX() + ", " + t.chunkZ(), now);
         BlockPos arrive = KeeperDungeonStructure.arrival(start).orElse(null);
         List<BlockPos> spots = new ArrayList<>();
         if (arrive != null) {
-            for (Direction d : new Direction[] {Direction.WEST, Direction.EAST}) {
-                spots.add(arrive.relative(d));
-                spots.add(arrive.relative(d).south());
-                spots.add(arrive.relative(d).south(2));
-            }
+            int want = EndOverhaulConfig.riftExtraArrivalSpots();
+            for (int k = 0; spots.size() < want; k++)
+                for (Direction d : new Direction[] {Direction.WEST, Direction.EAST})
+                    if (spots.size() < want) spots.add(arrive.relative(d).south(k));
         } else {
             var bb = start.getBoundingBox();
             int cx = bb.getCenter().getX(), cz = bb.getCenter().getZ();
@@ -187,11 +198,79 @@ public final class RiftExtraGates {
                 be.set(pair, 1, null);
                 be.setExtra(x.ref());
             }
-            EndOverhaul.LOGGER.debug("Extra Rift Gate {} set its far half at {} {}", x.ref(), best.structure().getRegisteredName(), p);
+            EndOverhaul.LOGGER.debug("Extra Rift Gate {} set its far half at {} {}", x.ref(), t.structure(), p);
             return p;
         }
-        EndOverhaul.LOGGER.warn("Extra Rift Gate {}: no room for its far half at {} (arrival {})", x.ref(), best.pos(), arrive);
+        return giveUp(server, x, "no room for its far half (arrival " + arrive + ")", now);
+    }
+
+    private static BlockPos giveUp(MinecraftServer server, RiftExtras.Extra x, String why, long now) {
+        EndOverhaul.LOGGER.warn("Extra Rift Gate {}: {}; trying again in {} ticks", x.ref(), why, EndOverhaulConfig.riftExtraTargetRetry());
+        RiftRegistry.noteTarget(server, x.ref(), RiftRegistry.Target.miss(now + EndOverhaulConfig.riftExtraTargetRetry()));
         return null;
+    }
+
+    /**
+     * Finds the nearest target structure to {@code x}'s planned far point within {@code riftExtras.targetSearch}: the
+     * candidate chunks of each target's random-spread placement come from the seed alone, a Keeper's dungeon's are
+     * thinned by {@link KeeperDungeonStructure#mayStart} (no chunk touched), and only the nearest
+     * {@code riftExtras.targetChecks} left have their structure starts generated to confirm one.
+     */
+    private static RiftRegistry.Target lookUpTarget(ServerLevel end, RiftExtras.Extra x, long now) {
+        RiftRegistry.Target miss = RiftRegistry.Target.miss(now + EndOverhaulConfig.riftExtraTargetRetry());
+        var tag = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(KeeperDungeonStructure.TARGETS);
+        if (tag.isEmpty()) return miss;
+        int max = EndOverhaulConfig.riftExtraTargetSearch();
+        ClusterLattice l = EndLattice.get(end.getServer());
+        var state = end.getChunkSource().getGeneratorState();
+        var sm = end.structureManager();
+        record Cand(net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> s,
+                net.minecraft.world.level.levelgen.structure.placement.StructurePlacement pl, net.minecraft.world.level.ChunkPos cp, double d) {}
+        List<Cand> cands = new ArrayList<>();
+        for (var holder : tag.get()) {
+            for (var pl : state.getPlacementsForStructure(holder)) {
+                if (pl instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread) {
+                    int spacing = spread.spacing(), r = (int) Math.ceil(max / (spacing * 16.0)) + 1;
+                    int ox = x.farX() >> 4, oz = x.farZ() >> 4;
+                    java.util.Set<Long> seen = new HashSet<>();
+                    for (int dx = -r; dx <= r; dx++)
+                        for (int dz = -r; dz <= r; dz++) {
+                            var cp = spread.getPotentialStructureChunk(state.getLevelSeed(), ox + spacing * dx, oz + spacing * dz);
+                            if (!seen.add(cp.toLong())) continue;
+                            BlockPos at = spread.getLocatePos(cp);
+                            double d = Math.hypot(at.getX() - x.farX(), at.getZ() - x.farZ());
+                            if (d <= max) cands.add(new Cand(holder, pl, cp, d));
+                        }
+                } else {
+                    // Not a random spread (a datapack's own target): the general search, within the same radius.
+                    for (var h : io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, new BlockPos(x.farX(), 64, x.farZ()), 1, max)) {
+                        var cp = new net.minecraft.world.level.ChunkPos(h.pos());
+                        cands.add(new Cand(holder, pl, cp, h.distance()));
+                    }
+                }
+            }
+        }
+        cands.sort(java.util.Comparator.comparingDouble(Cand::d));
+        int checks = EndOverhaulConfig.riftExtraTargetChecks();
+        for (Cand c : cands) {
+            if (checks <= 0) break;
+            if (c.s().is(KeeperDungeonStructure.KEY) && !KeeperDungeonStructure.mayStart(l, c.cp().x, c.cp().z)) continue;
+            if (!c.pl().isStructureChunk(state, c.cp().x, c.cp().z)) continue;
+            checks--;
+            var r = sm.checkStructurePresence(c.cp(), c.s().value(), c.pl(), false);
+            if (r == net.minecraft.world.level.levelgen.structure.StructureCheckResult.START_NOT_PRESENT) continue;
+            if (r != net.minecraft.world.level.levelgen.structure.StructureCheckResult.START_PRESENT) {
+                ChunkAccess chunk = end.getChunk(c.cp().x, c.cp().z, ChunkStatus.STRUCTURE_STARTS);
+                StructureStart start = sm.getStartForStructure(SectionPos.bottomOf(chunk), c.s().value(), chunk);
+                if (start == null || !start.isValid()) continue;
+            }
+            EndOverhaul.LOGGER.info("Extra Rift Gate {} leads to {} at chunk {}, {} ({} blocks; {} of {} candidates confirmed)", x.ref(),
+                    c.s().getRegisteredName(), c.cp().x, c.cp().z, (int) c.d(), EndOverhaulConfig.riftExtraTargetChecks() - checks, cands.size());
+            return new RiftRegistry.Target(c.s().getRegisteredName(), c.cp().x, c.cp().z, 0);
+        }
+        EndOverhaul.LOGGER.warn("Extra Rift Gate {}: no rift_gate_targets structure within {} blocks of {}, {} ({} candidates, {} confirmed); trying again in {} ticks",
+                x.ref(), max, x.farX(), x.farZ(), cands.size(), EndOverhaulConfig.riftExtraTargetChecks() - checks, EndOverhaulConfig.riftExtraTargetRetry());
+        return miss;
     }
 
     // ---- the sky ----

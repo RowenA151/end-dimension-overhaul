@@ -24,12 +24,8 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  */
 public class RiftOutpostStructure extends Structure {
     public static final MapCodec<RiftOutpostStructure> CODEC = simpleCodec(RiftOutpostStructure::new);
-    /** Height a shrine with nothing under it hangs at. */
-    private static final int HANG_Y = 62;
     /** Crypt footprint samples (piece-local x, z): chamber, side rooms, ossuary, stair. */
     private static final int[][] SAMPLES = {{0, 0}, {-11, 0}, {11, 0}, {0, 11}, {-4, -4}, {4, 4}, {0, -10}};
-    /** Rock a crypt needs over its chamber's ceiling. */
-    private static final int COVER = 3;
 
     public RiftOutpostStructure(StructureSettings settings) {
         super(settings);
@@ -53,7 +49,7 @@ public class RiftOutpostStructure extends Structure {
                         continue;
                     }
                 }
-                b.addPiece(new RiftWaystonePiece(new BlockPos(x.farX(), ground ? y - 1 : HANG_Y, x.farZ()), seed, x, true, !ground));
+                b.addPiece(new RiftWaystonePiece(new BlockPos(x.farX(), ground ? y - 1 : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraHangY(), x.farZ()), seed, x, true, !ground));
             }
         }));
     }
@@ -79,7 +75,7 @@ public class RiftOutpostStructure extends Structure {
             minTop = Math.min(minTop, top);
             if (i == SAMPLES.length - 1) stairTop = top;
         }
-        int floor = minTop - RiftCryptPiece.CEILING - COVER;
+        int floor = minTop - RiftCryptPiece.CEILING - io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraCryptCover();
         if (floor < min + 8) return null;
         for (NoiseColumn c : cols)
             for (int y : new int[] {floor - 2, floor - 1, floor + 3}) {

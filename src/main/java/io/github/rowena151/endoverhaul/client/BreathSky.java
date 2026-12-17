@@ -87,7 +87,10 @@ public final class BreathSky {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> builtX = Double.NaN);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            builtX = Double.NaN;
+            HeartSync.clientHearts = HeartSync.Hearts.EMPTY; // the next world starts with none
+        });
     }
 
     /** The storm's strength now (0..1), from the tide. */
@@ -541,7 +544,9 @@ public final class BreathSky {
         java.util.List<Job> jobs = new java.util.ArrayList<>();
         HeartClouds.Params hp = heartParams();
         double feed = EndOverhaulConfig.heartCloudFeed();
-        // The Hearts' own cells first: they are few, and the deck's many must not crowd them out of the cap.
+        // The Hearts' cells have their own share of the cap (nearest kept), so many Hearts can't crowd out the deck and
+        // the deck's many cells can't crowd out the Hearts.
+        java.util.List<Job> heartJobs = new java.util.ArrayList<>();
         for (net.minecraft.core.BlockPos h : hearts) {
             long hs = HeartClouds.seed(h.getX(), h.getY(), h.getZ());
             boolean onDeck = deck && Math.hypot(h.getX() + 0.5 - cx, h.getZ() + 0.5 - cz) < radius;
@@ -554,15 +559,20 @@ public final class BreathSky {
                 if (c.weight() <= 0.01) continue;
                 double wx = h.getX() + 0.5 + c.x() - cam.x, wz = h.getZ() + 0.5 + c.z() - cam.z;
                 if (Math.hypot(wx, wz) > limit + 80) continue;
-                jobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
+                heartJobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
             }
         }
+        heartJobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        int heartCap = EndOverhaulConfig.heartCloudJobCap();
+        jobs.addAll(heartJobs.size() > heartCap ? heartJobs.subList(0, heartCap) : heartJobs);
+        int deckCap = EndOverhaulConfig.deckJobCap();
+        java.util.List<Job> deckJobs = new java.util.ArrayList<>();
         if (deck) {
             double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
             int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
             int all = BreathDeck.cells(radius, p);
             double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
-            for (int k = lanes[0]; k <= lanes[1] && jobs.size() < 4096; k++) {
+            for (int k = lanes[0]; k <= lanes[1] && deckJobs.size() < deckCap * 2; k++) {
                 int i = all > 0 ? k % all : k;
                 double life = BreathDeck.life(seed, i, time, p);
                 if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
@@ -578,9 +588,13 @@ public final class BreathSky {
                 double cs = Math.min(1.0, strength + fed);
                 // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
                 double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
-                jobs.add(new Job(wx, wz, base, c.weight(), c.shape(), grow, cs, (float) BreathDeck.flash(seed, i, time, cs, flashChance), BreathDeck.mix(seed, i)));
+                deckJobs.add(new Job(wx, wz, base, c.weight(), c.shape(), grow, cs, (float) BreathDeck.flash(seed, i, time, cs, flashChance), BreathDeck.mix(seed, i)));
             }
         }
+        deckJobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
+        // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
+        jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
         for (Job job : jobs) {
             if (n >= INDEX - 1024) break; // a cell adds at most a few hundred chips
             double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();

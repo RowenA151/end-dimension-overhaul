@@ -68,6 +68,26 @@ public class KeeperDungeonStructure extends Structure {
         return Optional.empty();
     }
 
+    /**
+     * Whether a dungeon could start in the chunk at (cx, cz), from the seed alone (no chunk generated): far enough
+     * from every domain and Lattice Gate, and an island under the footprint of at least one site the start would try.
+     * False means it surely does not start there; true still needs the start itself (noise columns, villages) to agree.
+     * Thread safe.
+     */
+    public static boolean mayStart(ClusterLattice l, int cx, int cz) {
+        int x0 = cx << 4, z0 = cz << 4;
+        if (!farFromDomains(l, x0 + 11, z0 + 20)) return false;
+        if (!EndLattice.gates(l.seed()).near(x0, z0, 192).isEmpty()) return false;
+        for (int dx = -SEARCH; dx <= SEARCH; dx++)
+            sites:
+            for (int dz = -SEARCH; dz <= SEARCH; dz++) {
+                int sx = x0 + dx * 16, sz = z0 + dz * 16 - 12;
+                for (int[] p : SAMPLES) if (ClusterIslandsDensity.height(l, sx + p[0], sz + p[1]) <= 0) continue sites;
+                return true;
+            }
+        return false;
+    }
+
     /** Whether End block (x, z) lies at least {@code keeper.dungeonDomainDistance} past the nearest domain's edge. */
     public static boolean farFromDomains(ClusterLattice l, double x, double z) {
         int e = l.settings().endScale();

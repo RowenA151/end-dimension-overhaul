@@ -52,7 +52,7 @@ public final class HeartSync {
         }
     }
 
-    /** On the client: the Hearts of the dimension the player is in (plain data, no client classes). */
+    /** On the client: the Hearts of the dimension the player is in (plain data, no client classes; BreathSky empties it on log out). */
     public static volatile Hearts clientHearts = Hearts.EMPTY;
 
     private static final Map<UUID, Hearts> SENT = new HashMap<>();

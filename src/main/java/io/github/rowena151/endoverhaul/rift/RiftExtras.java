@@ -128,7 +128,8 @@ public final class RiftExtras {
     }
 
     /**
-     * Satellite {@code s}'s extra gates, nearest first. The count is rolled first (each further gate needs the one
+     * Satellite {@code s}'s extra gates, nearest first; none where {@code land} finds no ground at the satellite's own
+     * point. The count is rolled first (each further gate needs the one
      * before it and its own chance); a gate whose far half finds no ground in {@code tries} sites is left out, and the
      * ones after it keep their numbers.
      */
@@ -144,6 +145,9 @@ public final class RiftExtras {
         int e = l.settings().endScale();
         Cluster c = l.cluster(s.cell());
         double sx = (double) s.x() * e, sz = (double) s.z() * e;
+        // No ground at the satellite's own point: its arrival room (and so every waystone) may not generate, so it sends
+        // out no gates at all (never a far half with no waystone, nor a star for one).
+        if (!land.at(s.x() * e, s.z() * e)) return out;
         double out0 = Math.atan2(s.z() - c.centerZ(), s.x() - c.centerX());
         boolean crypt = unit(seed, 7) < 0.5; // which of the two the first one is; they alternate from there
         boolean target = count >= 2 && unit(seed, 8) < st.targetChance();

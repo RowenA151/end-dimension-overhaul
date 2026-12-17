@@ -584,6 +584,8 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the target gate refused the hop");
             var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
             require(at != null, "the far half was not set");
+            var saved = io.github.rowena151.endoverhaul.rift.RiftRegistry.target(server, t.ref());
+            require(saved != null && saved.found(), "the target lookup was not saved: " + saved);
             BlockPos b = new BlockPos(at.x(), at.y(), at.z());
             var keeper = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.nearest(end, b, 96);
             require(keeper.isPresent(), "the far half at " + b + " is not at a Keeper's dungeon");

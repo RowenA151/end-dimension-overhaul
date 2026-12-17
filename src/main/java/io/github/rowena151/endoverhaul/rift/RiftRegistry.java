@@ -20,6 +20,33 @@ public final class RiftRegistry extends SavedData {
 
     private final RiftNetwork network = new RiftNetwork(EndOverhaulConfig.riftMoveLimit());
 
+    /**
+     * Where a target extra gate's far half leads, worked out once and kept (V1-F): the structure and its start chunk,
+     * or, for a miss, no structure and the game time it may look again.
+     */
+    public record Target(String structure, int chunkX, int chunkZ, long retryAt) {
+        public static Target miss(long retryAt) {
+            return new Target(null, 0, 0, retryAt);
+        }
+
+        public boolean found() {
+            return structure != null;
+        }
+    }
+
+    private final java.util.Map<String, Target> targets = new java.util.HashMap<>();
+
+    /** The saved lookup for extra gate {@code ref}, or null if it has never been looked up. */
+    public static Target target(MinecraftServer server, String ref) {
+        return get(server).targets.get(ref);
+    }
+
+    public static void noteTarget(MinecraftServer server, String ref, Target t) {
+        RiftRegistry r = get(server);
+        r.targets.put(ref, t);
+        r.setDirty();
+    }
+
     public static RiftRegistry get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(RiftRegistry::new, RiftRegistry::load), NAME);
     }
@@ -73,6 +100,19 @@ public final class RiftRegistry extends SavedData {
             list.add(t);
         }
         tag.put("pairs", list);
+        ListTag tl = new ListTag();
+        targets.forEach((ref, t) -> {
+            CompoundTag c = new CompoundTag();
+            c.putString("ref", ref);
+            if (t.found()) {
+                c.putString("structure", t.structure());
+                c.putInt("cx", t.chunkX());
+                c.putInt("cz", t.chunkZ());
+            }
+            c.putLong("retryAt", t.retryAt());
+            tl.add(c);
+        });
+        tag.put("targets", tl);
         return tag;
     }
 
@@ -93,6 +133,11 @@ public final class RiftRegistry extends SavedData {
                 RiftNetwork.restoreHalf(p.half(s), at, ht.getInt("moves"), ht.getBoolean("everPlaced"), ht.getBoolean("broken"),
                         ht.getBoolean("moved"));
             }
+        }
+        for (Tag raw : tag.getList("targets", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) raw;
+            r.targets.put(c.getString("ref"), new Target(c.contains("structure") ? c.getString("structure") : null, c.getInt("cx"), c.getInt("cz"),
+                    c.getLong("retryAt")));
         }
         return r;
     }

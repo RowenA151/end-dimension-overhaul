@@ -310,6 +310,10 @@ public final class RiftGates {
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
         if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
                 || io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning())) return false;
+        if (RiftExtraGates.farTargetUnset(server, pair, 1 - ref.get().side())) {
+            mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown()); // a target gate's far half waits for a player
+            return false;
+        }
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         if (other.isEmpty()) {
