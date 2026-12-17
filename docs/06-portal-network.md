@@ -38,7 +38,7 @@ The server sends each player the raw graph and the client renders it in a custom
 
 ## Built (2026-12-16, overnight build)
 
-- End frames travel to their pair (T2): a satellite's arrival frame and its Threshold Ruin's frame, the Eyrie portal and its cluster's main stronghold portal room. Going through lights the pair, and you arrive standing on one of its frame blocks, facing away from the opening.
+- End frames travel to their pair (T2): a satellite's arrival frame and its Threshold Stronghold's frame, the Eyrie portal and its cluster's main stronghold portal room. Going through lights the pair, and you arrive standing on one of its frame blocks, facing away from the opening.
 - The Eyrie portal is a 3x3 vanilla End frame, always lit, in the forecourt of the Eyrie Spire (T13), between its pylons.
 - The Rift Gate is a single block with End-portal stars in the centre of each face (T8); world gen floats it like a crystal inside a small decorative shrine.
 - The Tether Lead (T17) keeps a leashed creature with you through a blink and past ten blocks.

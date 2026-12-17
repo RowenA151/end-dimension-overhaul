@@ -169,22 +169,19 @@ public final class ClientTour {
                 fy = y;
                 break;
             }
-        // Ruin origin: frame corner is (11, 1, 42) from it.
+        // Stronghold origin: frame corner is (11, 1, 42) from it.
         int ox = s.x() - 11, oy = fy - 1, oz = s.z() - 42;
         String ow1 = "execute in minecraft:overworld run ";
         String end = "execute in minecraft:the_end run ";
         List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "effect give @s minecraft:night_vision infinite 0 true");
-        STOPS.add(new Stop("ruin-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 9.5) + " 0 55"), 160));
-        STOPS.add(new Stop("keeper-hall", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 15"), 140));
-        // Awake: its idle loop in the final model (Phase 1 = Guard, without starting a fight).
-        STOPS.add(new Stop("keeper-awake", List.of("execute in minecraft:overworld positioned " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5)
-                + " run data merge entity @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..48] {Phase:1}"), 100));
-        STOPS.add(new Stop("keeper-close", List.of("execute in minecraft:overworld positioned " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5)
-                + " as @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..48] at @s run tp @p ^ ^1 ^7 facing entity @s eyes"), 60));
-        STOPS.add(new Stop("vault", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 120));
+        STOPS.add(new Stop("stronghold-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 24.5) + " 0 40"), 160));
+        STOPS.add(new Stop("stronghold-library", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 3) + " " + (oz + 22.5) + " 0 15"), 100));
+        STOPS.add(new Stop("stronghold-storeroom", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 80));
+        StructTourKeeper.keeperStops(server, "keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        STOPS.add(new Stop("keeper-back", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 60));
         // Overcharge (T16): the shimmer on a held tool, an overcharged potion, worn armour, and the vault room's spent altar.
         STOPS.add(new Stop("overcharge-altar", List.of("gamemode creative @s",
-                ow1 + "tp @s " + (ox + 9.5) + " " + (oy + 1) + " " + (oz + 33.5) + " facing " + (ox + 14.5) + " " + (oy + 1.5) + " " + (oz + 33.5)), 60,
+                ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 1) + " " + (oz + 33.5) + " facing " + (ox + 14.5) + " " + (oy + 1.5) + " " + (oz + 33.5)), 60,
                 () -> overchargeKit(mc, net.minecraft.client.CameraType.FIRST_PERSON)));
         STOPS.add(new Stop("overcharge-hand", List.of(ow1 + "tp @s ~ ~ ~ ~ 35"), 40, () -> overchargeKit(mc, net.minecraft.client.CameraType.FIRST_PERSON)));
         STOPS.add(new Stop("overcharge-armour", List.of(), 60, () -> overchargeKit(mc, net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
@@ -582,7 +579,7 @@ public final class ClientTour {
                 end + "tp @s " + (perch[0] + 260.5) + " 150 " + (perch[1] + 260.5) + " -45 40"), 300));
         STOPS.add(new Stop("perch", List.of(end + "tp @s " + (perch[0] - 12.5) + " " + 80 + " " + (perch[1] - 12.5) + " -45 35"), 100));
         STOPS.add(new Stop("chart", List.of("gamemode creative @s", end + "tp @s " + (ax + 0.5) + " 80 " + (az + 0.5) + " 0 60",
-                "clear @s", "loot give @s loot endoverhaul:vault/threshold_ruin", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
+                "clear @s", "loot give @s loot endoverhaul:vault/keeper_dungeon", "effect give @s minecraft:slow_falling infinite 0 true"), 200));
         // M3 step 16: the network in the Overworld night sky, from the spawn area, after lighting a few clusters' links.
         List<String> light = new ArrayList<>(List.of("gamemode spectator @s", "effect clear @s", "time set 18000", "weather clear"));
         for (int i = -1; i <= 1; i++)
@@ -944,7 +941,8 @@ public final class ClientTour {
         if (only != null && only.startsWith("st-gate")) StructTourGate.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-ruin")) StructTourRuin.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-g2")) StructTourGate2.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

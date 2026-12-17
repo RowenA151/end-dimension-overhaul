@@ -192,6 +192,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
+    private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS;
+    private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
+    private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
@@ -371,7 +374,7 @@ public final class EndOverhaulConfig {
         TRIPLE_CHARGE = b.comment("...of the triple charge (Amethyst Shard).").defineInRange("tripleCharge", 3.0, 1.0, 64.0);
         b.pop();
 
-        b.comment("Threshold Keeper, the satellite ruin's guardian. Times are in ticks.").push("keeper");
+        b.comment("Threshold Keeper, the guardian of the dungeons in the End's Wastes. Times are in ticks.").push("keeper");
         KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
         KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
         KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
@@ -408,6 +411,20 @@ public final class EndOverhaulConfig {
         KEEPER_RESET_TICKS = b.comment("With no target in its hall for this long it walks home and heals to the top of its current phase.")
                 .defineInRange("resetTicks", 200, 20, 12000);
         KEEPER_BAR_VERTICAL = b.comment("...and within this many blocks above or below it.").defineInRange("bossBarVerticalRange", 8, 2, 64);
+        b.comment("The Keeper's dungeon: cut into an End island far out in the Wastes. Distances are End blocks.").push("dungeon");
+        KEEPER_DUNGEON_SPACING = b.comment("At most one dungeon per square region this wide (they need a thick island near the region's pick, so many regions have none).")
+                .defineInRange("spacing", 1536, 256, 100000);
+        KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
+        KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
+        KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
+        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("The mob that spawner makes (an entity id).").define("spawnerMob", "endoverhaul:seam_crawler");
+        b.pop();
+        b.pop();
+        b.comment("The Threshold Stronghold: the Overworld satellite entrance, and the pillagers camped at it.").push("stronghold");
+        STRONGHOLD_PILLAGERS = b.comment("Pillagers spawned with each stronghold's camp (persistent).").defineInRange("pillagers", 4, 0, 8);
+        STRONGHOLD_CAPTAIN = b.comment("Whether one of them is a captain carrying the Illager banner.").define("captain", true);
+        STRONGHOLD_CAMP_RADIUS = b.comment("How far the camp's pillagers stray from the camp.").defineInRange("campRadius", 20, 4, 128);
+        STRONGHOLD_SILVERFISH = b.comment("Whether the portal room has a silverfish spawner, as old strongholds do.").define("silverfishSpawner", true);
         b.pop();
 
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
@@ -785,7 +802,7 @@ public final class EndOverhaulConfig {
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
         OCM_CITY = b.comment("Chance each brewing room of an End City (where a Brewer's cage stands) also holds a spent Void Altar.").defineInRange("cityAltarChance", 0.35, 0.0, 1.0);
         OCM_VILLAGE = b.comment("Chance a First village has a spent Void Altar on its well court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
-        OCM_RUIN = b.comment("Chance a Threshold Ruin has a spent Void Altar in its vault room.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
+        OCM_RUIN = b.comment("Chance a Threshold Stronghold has a spent Void Altar in its storeroom.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
         OCM_SPIRE = b.comment("Whether the Eyrie Spire's forecourt holds a spent Void Altar.").define("spireAltar", true);
         OCM_BLINK = b.comment("Most blocks eating a Golden Chorus Fruit blinks you along your look (to the furthest clear spot short of a wall).").defineInRange("goldenBlinkDistance", 8.0, 0.0, 32.0);
         OCM_ABSORB_TICKS = b.comment("Ticks of Absorption from eating a Golden Chorus Fruit.").defineInRange("goldenAbsorptionTicks", 1200, 0, 72000);
@@ -1771,6 +1788,21 @@ public final class EndOverhaulConfig {
     public static double keeperArmor() { return safeD(KEEPER_ARMOR, 8.0); }
     public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
     public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
+    public static int keeperDungeonSpacing() { return safe(KEEPER_DUNGEON_SPACING, 1536); }
+    public static int keeperDungeonDomainDistance() { return safe(KEEPER_DUNGEON_DOMAIN_DISTANCE, 384); }
+    public static int keeperDungeonCover() { return safe(KEEPER_DUNGEON_COVER, 4); }
+    public static boolean keeperDungeonSpawner() { return safeB(KEEPER_DUNGEON_SPAWNER, true); }
+    public static String keeperDungeonSpawnerMob() {
+        try {
+            return KEEPER_DUNGEON_SPAWNER_MOB.get();
+        } catch (IllegalStateException e) {
+            return "endoverhaul:seam_crawler";
+        }
+    }
+    public static int strongholdPillagers() { return safe(STRONGHOLD_PILLAGERS, 4); }
+    public static boolean strongholdCaptain() { return safeB(STRONGHOLD_CAPTAIN, true); }
+    public static int strongholdCampRadius() { return safe(STRONGHOLD_CAMP_RADIUS, 20); }
+    public static boolean strongholdSilverfishSpawner() { return safeB(STRONGHOLD_SILVERFISH, true); }
     public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
     public static double keeperPullMax() { return Math.max(keeperPullMin(), safeD(KEEPER_PULL_MAX, 16.0)); }
     public static int keeperPullCooldown() { return safe(KEEPER_PULL_COOLDOWN, 100); }

@@ -60,6 +60,13 @@ public abstract class BuildPiece extends StructurePiece {
         return CLIP.get().isInside(at(x, y, z));
     }
 
+    /** Whether column (x, z) lies within {@code margin} blocks of the clip: neighbouring chunks a feature may read. */
+    protected boolean nearClip(int x, int z, int margin) {
+        BlockPos p = at(x, 0, z);
+        BoundingBox c = CLIP.get();
+        return p.getX() >= c.minX() - margin && p.getX() <= c.maxX() + margin && p.getZ() >= c.minZ() - margin && p.getZ() <= c.maxZ() + margin;
+    }
+
     protected void set(int x, int y, int z, BlockState state) {
         BlockPos p = at(x, y, z);
         if (CLIP.get().isInside(p)) LEVEL.get().setBlock(p, state, 2);

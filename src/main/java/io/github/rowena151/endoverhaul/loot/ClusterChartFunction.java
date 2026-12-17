@@ -50,8 +50,12 @@ public class ClusterChartFunction extends LootItemConditionalFunction {
     protected ItemStack run(ItemStack stack, LootContext ctx) {
         Vec3 origin = ctx.getParamOrNull(LootContextParams.ORIGIN);
         ServerLevel level = ctx.getLevel();
-        if (origin == null || level.dimension() != Level.OVERWORLD) return stack;
-        return chart(level, origin.x, origin.z);
+        if (origin == null) return stack;
+        if (level.dimension() == Level.OVERWORLD) return chart(level, origin.x, origin.z);
+        // Elsewhere (the Keeper's vault in the End): the chart of the cluster under this spot, mapped down to the Overworld.
+        var xz = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.scale().scale(level.dimension().location().toString(),
+                Level.OVERWORLD.location().toString(), origin.x, origin.z);
+        return xz.isPresent() ? chart(level.getServer().overworld(), xz.get()[0], xz.get()[1]) : stack;
     }
 
     public static ItemStack chart(ServerLevel level, double x, double z) {
