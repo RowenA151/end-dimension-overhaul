@@ -20,7 +20,7 @@ By default a pair connects only within the End. To use one across dimensions, tu
 
 ## Degradation and repair
 
-Each mine-and-place after the first on each side adds visible damage, three crack stages like an anvil. After a configurable count (default six moves) the portal becomes a Broken Portal item, unusable until repaired, never destroyed. Repair is the XP Altar, a rare naturally generated structure that absorbs nearby sculk as fuel. Degradation and the altar ship together. Recall is not a placement and adds no damage.
+Each mine-and-place after the first on each side adds visible damage, three crack stages like an anvil. After a configurable count (default six moves) the portal becomes a Broken Portal item, unusable until repaired, never destroyed. Repair is the XP Altar, a rare naturally generated structure that absorbs nearby sculk as fuel. Degradation and the altar ship together. The altar also mends any other worn, repairable item used on it (2026-12-17): one sculk block per `rift.altarDurabilityPerSculk` (32) durability, rounded up, as far as the sculk within `altarRadius` goes (a partial mend says so); an item that cannot wear passes through, a sound one costs nothing (game test `theXpAltarMendsAWornPickaxeWithSculk`). Recall is not a placement and adds no damage.
 
 ## Supply
 

@@ -60,6 +60,13 @@ public final class ModShelf {
             () -> new SuspendedEndStoneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(3.0F, 9.0F)
                     .requiresCorrectToolForDrops().lightLevel(s -> 2)));
 
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    /** A Drift Crystal's XP store (a placed one holds its field on it outside a Heart's zone). */
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity>> DRIFT_CRYSTAL_BE =
+            BLOCK_ENTITIES.register("drift_crystal", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity::new, DRIFT_CRYSTAL.get()).build(null));
+
     public static final DeferredItem<BlockItem> SHELF_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(SHELF_CRYSTAL);
     public static final DeferredItem<BlockItem> SMALL_SHELF_CRYSTAL_BUD_ITEM = ITEMS.registerSimpleBlockItem(SMALL_SHELF_CRYSTAL_BUD);
     public static final DeferredItem<BlockItem> MEDIUM_SHELF_CRYSTAL_BUD_ITEM = ITEMS.registerSimpleBlockItem(MEDIUM_SHELF_CRYSTAL_BUD);
@@ -79,6 +86,7 @@ public final class ModShelf {
         ITEMS.register(bus);
         FEATURES.register(bus);
         POI_TYPES.register(bus);
+        BLOCK_ENTITIES.register(bus);
         DriftFields.register(bus);
     }
 }

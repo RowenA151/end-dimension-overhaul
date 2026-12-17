@@ -75,7 +75,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
             KEEPER_GLARE_COOLDOWN, KEEPER_RESET_TICKS;
     private static final ModConfigSpec.DoubleValue KEEPER_PULL_MIN, KEEPER_PULL_MAX, KEEPER_SWEEP_RADIUS, KEEPER_SWEEP_DAMAGE, KEEPER_VULNERABLE_MULT;
-    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED;
+    private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED, ALTAR_MEND;
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue DRAGON_CHARGE_WINDUP, DRAGON_STRAFE_AIM, DRAGON_PERCH_MIN, DRAGON_PERCH_MAX;
     private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
@@ -247,7 +247,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
-    private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK;
+    private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK, SHELF_FUEL_MAX, SHELF_FUEL_DRAIN, SHELF_FUEL_FEED;
     private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
@@ -549,6 +549,7 @@ public final class EndOverhaulConfig {
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         ALTAR_SEEPED = b.comment("Seeped Sculk one bottle of First Liquid grows when poured within an XP Altar's reach.").defineInRange("altarSeepedPerBottle", 8, 1, 64);
+        ALTAR_MEND = b.comment("Durability the XP Altar mends on a worn tool, weapon or armour piece used on it for each sculk block it absorbs (0: it mends only Rift Gates).").defineInRange("altarDurabilityPerSculk", 32, 0, 100000);
         b.pop();
 
         b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
@@ -1030,7 +1031,7 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
-        DRIFT_RANGE = b.comment("A Drifting Ender Eye seeks the nearest standing Lattice Gate within this many End blocks.").defineInRange("driftRange", 400000, 1000, 10000000);
+        DRIFT_RANGE = b.comment("While travel is on, a Drifting Ender Eye and an End Rod on a Wayfinder stone seek the nearest standing Lattice Gate within this many End blocks (off: the nearest First well, firstWells.wayfinderRange).").defineInRange("driftRange", 400000, 1000, 10000000);
         b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
@@ -1108,7 +1109,7 @@ public final class EndOverhaulConfig {
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
-        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, or an End Rod on a Wayfinder stone) points to the nearest well within this many End blocks.")
+        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye while latticeGates.travel is off) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
@@ -1197,6 +1198,9 @@ public final class EndOverhaulConfig {
         SHELF_PROJECTILE_GRAVITY = b.comment("Gravity of arrows and thrown items (snowballs, eggs, pearls, potions, bottles) inside a field, as a fraction of their normal (1 turns it off).")
                 .defineInRange("projectileGravityScale", 0.25, 0.0, 1.0);
         SHELF_PROJECTILE_CHECK = b.comment("Ticks between field checks for one arrow or thrown item in flight.").defineInRange("projectileCheckTicks", 4, 1, 40);
+        SHELF_FUEL_MAX = b.comment("Most XP points a placed Drift Crystal stores to hold its field outside a Dragon Heart's zone (crouch-use with an empty hand feeds it).").defineInRange("placedMaxStoredXp", 1000, 1, 1000000);
+        SHELF_FUEL_DRAIN = b.comment("Ticks of field outside a Heart's zone that use up one XP point a placed Drift Crystal stores (0: free; a redstone signal stops the drain).").defineInRange("placedDrainTicks", 100, 0, 72000);
+        SHELF_FUEL_FEED = b.comment("XP levels one crouch-use with an empty hand feeds a placed Drift Crystal.").defineInRange("placedFeedLevels", 1, 1, 100);
         b.pop();
         b.comment("Void Motes (bestiary sphere 1): drifting lights that mark First territory").push("motes");
         MOTE_INTERVAL = b.comment("Ticks between mote spawn attempts per player in the End.").defineInRange("spawnInterval", 60, 1, 72000);
@@ -2298,6 +2302,7 @@ public final class EndOverhaulConfig {
     public static int altarSculkCost() { return safe(ALTAR_SCULK_COST, 8); }
     public static int altarRadius() { return safe(ALTAR_RADIUS, 6); }
     public static int altarSeepedPerBottle() { return safe(ALTAR_SEEPED, 8); }
+    public static int altarDurabilityPerSculk() { return safe(ALTAR_MEND, 32); }
     public static int perchOffset() { return safe(PERCH_OFFSET, 56); }
     public static int perchRise() { return safe(PERCH_RISE, 16); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
@@ -2604,6 +2609,9 @@ public final class EndOverhaulConfig {
     public static int shelfSuspendedClusters() { return safe(SHELF_SUSPENDED_CLUSTERS, 4); }
     public static double shelfProjectileGravity() { return safeD(SHELF_PROJECTILE_GRAVITY, 0.25); }
     public static int shelfProjectileCheck() { return safe(SHELF_PROJECTILE_CHECK, 4); }
+    public static int driftMaxStoredXp() { return safe(SHELF_FUEL_MAX, 1000); }
+    public static int driftDrainTicks() { return safe(SHELF_FUEL_DRAIN, 100); }
+    public static int driftFeedLevels() { return safe(SHELF_FUEL_FEED, 1); }
     public static int biomeDeep() { return safe(BIOME_DEEP, 1000); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
