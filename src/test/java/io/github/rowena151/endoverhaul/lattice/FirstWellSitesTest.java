@@ -1,0 +1,67 @@
+package io.github.rowena151.endoverhaul.lattice;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class FirstWellSitesTest {
+    private static FirstWellSites wells(long seed) {
+        ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+        return new FirstWellSites(l, new LatticeGates(l, 48000, 10000, 3000, 29_000_000), 256, 6, 0.55, 256, 96, 29_000_000);
+    }
+
+    @Test
+    void wellsStandInTheWastesInTheirRegionAtAChunksMiddle() {
+        for (long seed : new long[] {1, 77, 20261214L, -42}) {
+            FirstWellSites w = wells(seed);
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            int found = 0;
+            for (int ri = -40; ri <= 40; ri++)
+                for (int rj = -40; rj <= 40; rj++) {
+                    var s = w.site(ri, rj);
+                    if (s.isEmpty()) continue;
+                    found++;
+                    var x = s.get();
+                    assertEquals(ri, Math.floorDiv(x.x(), 256));
+                    assertEquals(rj, Math.floorDiv(x.z(), 256));
+                    assertEquals(8, Math.floorMod(x.x(), 16));
+                    assertEquals(8, Math.floorMod(x.z(), 16));
+                    assertTrue(FirstWellSites.inWastes(l, x.x(), x.z(), 256), "a well inside or beside a domain: " + x);
+                    assertTrue(w.siteInChunk(x.chunkX(), x.chunkZ()).isPresent());
+                    assertTrue(w.siteInChunk(x.chunkX() + 1, x.chunkZ()).isEmpty());
+                }
+            assertTrue(found > 20, "only " + found + " wells near the origin (seed " + seed + ")");
+        }
+    }
+
+    @Test
+    void nearFindsWellsNearestFirstAndTheSameSeedAgrees() {
+        FirstWellSites a = wells(9001), b = wells(9001);
+        for (int ri = -5; ri <= 5; ri++)
+            for (int rj = -5; rj <= 5; rj++) assertEquals(a.site(ri, rj), b.site(ri, rj));
+        var n = a.near(3000, -2000, 6000);
+        assertFalse(n.isEmpty());
+        for (int k = 1; k < n.size(); k++) assertTrue(n.get(k - 1).distance(3000, -2000) <= n.get(k).distance(3000, -2000));
+        var first = n.get(0);
+        assertEquals(first, a.nearest(3000, -2000, 6000, 0).orElseThrow());
+        assertNotEquals(first, a.nearest(first.x(), first.z(), 6000, 1).orElseThrow(), "ignoreWithin skips a well's own site");
+        assertEquals(first.distance(3000, -2000), a.distanceToNearest(3000, -2000, 6000), 1e-9);
+    }
+
+    @Test
+    void startersAreOneToThreeSpreadAroundTheWellAndTheFirstIsATotem() {
+        FirstWellSites w = wells(5);
+        var site = w.near(0, 0, 100000).get(0);
+        int n = FirstWellSites.starterCount(5, site, 3);
+        assertTrue(n >= 1 && n <= 3);
+        var st = FirstWellSites.starters(5, site, n, 5, 9);
+        assertEquals(n, st.size());
+        assertEquals(FirstWellSites.TOTEM, st.get(0).kind());
+        for (var s : st) {
+            double r = Math.hypot(s.dx(), s.dz());
+            assertTrue(r >= 4 && r <= 10, "starter at " + r);
+            assertTrue(s.height() >= 2 && s.height() <= 3);
+        }
+        assertEquals(st, FirstWellSites.starters(5, site, n, 5, 9));
+    }
+}

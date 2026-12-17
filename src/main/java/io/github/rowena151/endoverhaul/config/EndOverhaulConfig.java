@@ -112,8 +112,15 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
-    /** Lattice Gates inside First villages. */
-    private static final ModConfigSpec.BooleanValue GATE_VILLAGES;
+    /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
+    private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS,
+            WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
+            CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL;
+    private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
+    private static final ModConfigSpec.BooleanValue CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
+    private static final List<String> DEFAULT_RITE_OUTPUTS = List.of("endoverhaul:void_mote=5", "endoverhaul:bleached_domain_coral=3",
+            "endoverhaul:bleached_domain_coral_fan=2", "endoverhaul:first_trinket=1");
     private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
             LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
     private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE, LATTICE_CRUISE;
@@ -121,7 +128,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue DRIFT_RANGE;
-    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, WAYFINDER_RANGE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
+    private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
@@ -894,7 +901,8 @@ public final class EndOverhaulConfig {
                 .defineEnum("destructible", Choice.PRESET);
         LATTICE_REGION = b.comment("At most one Lattice Gate per square region this wide (rounded down to a multiple of 16).").defineInRange("gateRegion", 48000, 4096, 1000000);
         LATTICE_CLEARANCE = b.comment("A gate keeps this far from every domain's edge.").defineInRange("gateClearance", 10000, 0, 100000);
-        GATE_VILLAGES = b.comment("Whether each Lattice Gate stands inside a First village (its well along the portal's plane), rather than a bare camp.").define("villages", true);
+        LATTICE_TRAVEL = b.comment("Whether a Lattice portal block carries a player into the Lattice. Off since 1.0.0: the gates generate as ruins with no portal, and a portal block set by hand is inert.")
+                .define("travel", false);
         LATTICE_JITTER = b.comment("How far a gate may wander from the point where four clusters meet.").defineInRange("gateJitter", 3000, 0, 20000);
         LATTICE_FLOOR = b.comment("Height of a gate island's floor.").defineInRange("gateFloorY", 64, 0, 200);
         LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a gate before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
@@ -936,8 +944,6 @@ public final class EndOverhaulConfig {
         VILLAGE_MIN = b.comment("Fewest First in a village.").defineInRange("villageMin", 2, 0, 16);
         VILLAGE_MAX = b.comment("Most First in a village.").defineInRange("villageMax", 5, 0, 16);
         VILLAGE_CLEARANCE = b.comment("A village stands at least this many End blocks outside every domain (never inside or adjacent to one).").defineInRange("villageClearance", 256, 0, 100000);
-        WAYFINDER_RANGE = b.comment("A village's Wayfinder stone points to the nearest Lattice Gate within this many End blocks (straight up if none).")
-                .defineInRange("wayfinderRange", 64000, 0, 400000);
         WELL_REFILL = b.comment("Ticks a drained well takes to fill again (one in-game day).").defineInRange("wellRefillTicks", 24000, 20, 1000000);
         WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
         WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
@@ -982,7 +988,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
         MOURNER_LEAD_RANGE = b.comment("With a Mourner this close, the other First wait for it to start the hunt of an Aberrant.").defineInRange("mournerLeadRange", 24, 0, 128);
         ELDER_MIN_POPULATION = b.comment("Only villages of at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
-        WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to a Lattice Gate before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
+        WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to the next First well before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         GATHERER_RADIUS = b.comment("A Gatherer gathers stray XP orbs within this many blocks of its well.").defineInRange("gathererRadius", 32, 1, 128);
         GATHERER_ORB_AGE = b.comment("Ticks an XP orb must have lain before a Gatherer takes it as stray (orbs vanish at 6000).").defineInRange("gathererOrbAge", 2400, 0, 6000);
         CORAL_WELCOME = b.comment("Generosity bleached coral in a well adds while the First are pleased (a domain died; their space came back).").defineInRange("bleachedCoralGenerosity", 0.25, 0.0, 1.0);
@@ -991,6 +997,41 @@ public final class EndOverhaulConfig {
         RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
+        b.pop();
+        b.comment("The First's wells (1.0.0): each well of First Liquid is their portal; they live around it, raise cairns and totems,",
+                "tend small crops, hold rites and hunt. Distances in blocks unless said.").push("firstWells");
+        WELL_REGION = b.comment("At most one well per square region this many End blocks wide (whole chunks).").defineInRange("region", 256, 64, 100000);
+        WELL_MARGIN = b.comment("Chunks at each region's far edges a well never takes (so wells stand at least this far apart).").defineInRange("margin", 6, 0, 1000);
+        WELL_CHANCE = b.comment("Chance a region in the Wastes holds a well.").defineInRange("chance", 0.55, 0.0, 1.0);
+        WELL_GATE_CLEARANCE = b.comment("A well keeps this far from a Lattice Gate.").defineInRange("gateClearance", 96, 0, 100000);
+        WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
+        WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
+        WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
+        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, or an End Rod on a Wayfinder stone) points to the nearest well within this many End blocks.")
+                .defineInRange("wayfinderRange", 4096, 0, 100000);
+        WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
+        WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
+        CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);
+        CAIRN_RADIUS = b.comment("Cairns and totems are raised only within this many blocks of the well, on natural ground.").defineInRange("cairnRadius", 11, 3, 64);
+        CAIRN_MAX = b.comment("Most cairns and totems round one well.").defineInRange("cairnMax", 7, 0, 64);
+        CAIRN_HEIGHT = b.comment("Height a cairn (or grave cairn) grows to.").defineInRange("cairnHeight", 4, 1, 16);
+        TOTEM_HEIGHT = b.comment("Height a totem grows to.").defineInRange("totemHeight", 6, 1, 16);
+        CAIRN_INTERVAL = b.comment("Average ticks between one First's building trips (gather a block, set it on a stack).").defineInRange("buildIntervalTicks", 2400, 20, 1000000);
+        CAIRN_PER_DAY = b.comment("Most blocks the First of one well set in a day (24000 ticks): their cairns grow over days.").defineInRange("blocksPerDay", 4, 0, 1000);
+        CROPS_ON = b.comment("Whether the First (a Mender first) plant and tend chorus round their wells.").define("crops", true);
+        CROP_RADIUS = b.comment("Crops grow within this many blocks of the well.").defineInRange("cropRadius", 8, 3, 64);
+        CROP_MAX = b.comment("Most crops round one well.").defineInRange("cropMax", 5, 0, 64);
+        CROP_INTERVAL = b.comment("Average ticks between one First's visits to the crops.").defineInRange("cropIntervalTicks", 3000, 20, 1000000);
+        CROP_HEIGHT = b.comment("A chorus crop taller than this is harvested (its fruit left on the ground) and planted again.").defineInRange("cropHeight", 3, 1, 16);
+        RITES_ON = b.comment("Whether the First hold rites at a grown totem.").define("rites", true);
+        RITE_INTERVAL = b.comment("Ticks between a well's rites (half a day).").defineInRange("riteIntervalTicks", 12000, 20, 10000000);
+        RITE_TICKS = b.comment("Ticks a rite lasts before it brings something.").defineInRange("riteTicks", 160, 1, 6000);
+        RITE_MIN_TOTEM = b.comment("A totem must stand at least this high for a rite.").defineInRange("riteMinTotem", 3, 1, 16);
+        RITE_OUTPUTS = b.comment("What a rite brings, id=weight: an entity id is summoned, an item id is set down at the totem.")
+                .defineListAllowEmpty("riteOutputs", DEFAULT_RITE_OUTPUTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
+        HUNT_BEASTS = b.comment("Whether the First also hunt wild Breath Grazers and Void Drifters (never named, leashed or ridden ones).").define("huntBeasts", true);
+        MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
+        MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
         b.pop();
         b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
                 "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");
@@ -1570,8 +1611,8 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
         b.pop();
         b.comment("End Rod uses (2026-12-16): Wayfinder stones, mote perches and Puffwisp roosts.").push("endRods");
-        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian over obsidian, or over a purpur pillar on obsidian as in a village) in the End turns toward the nearest Lattice Gate.").define("wayfinderStones", true);
-        ROD_WAYFINDER_SKIP = b.comment("A Wayfinder stone ignores Lattice Gates closer than this many blocks (so one built by a gate points on to the next).").defineInRange("wayfinderIgnoreWithin", 96, 0, 4096);
+        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian over obsidian, or over a purpur pillar on obsidian as in a village) in the End turns toward the nearest First well.").define("wayfinderStones", true);
+        ROD_WAYFINDER_SKIP = b.comment("A Wayfinder stone ignores First wells closer than this many blocks (so one built by a well points on to the next).").defineInRange("wayfinderIgnoreWithin", 96, 0, 4096);
         ROD_MOTE_RANGE = b.comment("Blocks from an End Rod within which a Void Mote is drawn to perch on it (0: motes ignore rods).").defineInRange("motePerchRange", 6, 0, 16);
         ROD_MOTE_CHECK = b.comment("Ticks between a mote's looks for an End Rod to perch on.").defineInRange("motePerchCheckTicks", 100, 10, 6000);
         ROD_MOTE_ROAM = b.comment("Blocks a perched mote drifts about its rod's tip.").defineInRange("motePerchRoam", 1.5, 0.25, 8.0);
@@ -2253,7 +2294,6 @@ public final class EndOverhaulConfig {
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
     public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
-    public static boolean gateVillages() { return safeB(GATE_VILLAGES, true); }
     public static int latticeClearance() { return safe(LATTICE_CLEARANCE, 10000); }
     public static int latticeJitter() { return safe(LATTICE_JITTER, 3000); }
     public static int latticeFloorY() { return safe(LATTICE_FLOOR, 64); }
@@ -2301,7 +2341,6 @@ public final class EndOverhaulConfig {
     public static int villageMin() { return safe(VILLAGE_MIN, 2); }
     public static int villageMax() { return Math.max(villageMin(), safe(VILLAGE_MAX, 5)); }
     public static int villageClearance() { return safe(VILLAGE_CLEARANCE, 256); }
-    public static int wayfinderRange() { return safe(WAYFINDER_RANGE, 64000); }
     public static int wellRefillTicks() { return safe(WELL_REFILL, 24000); }
     public static int wellDrainMemoryTicks() { return safe(WELL_DRAIN_MEMORY, 72000); }
     public static int wellInsistentDrains() { return safe(WELL_INSISTENT, 2); }
@@ -2417,6 +2456,58 @@ public final class EndOverhaulConfig {
         for (String s : raw) {
             int i = s.indexOf('=');
             if (i > 0) m.put(s.substring(0, i).trim(), s.substring(i + 1).trim());
+        }
+        return m;
+    }
+
+    public static int wellRegion() { return safe(WELL_REGION, 256); }
+    public static int wellMargin() { return safe(WELL_MARGIN, 6); }
+    public static double wellChance() { return safeD(WELL_CHANCE, 0.55); }
+    public static int wellGateClearance() { return safe(WELL_GATE_CLEARANCE, 96); }
+    public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
+    public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
+    public static int wellRuinFragments() { return safe(WELL_FRAGMENTS, 4); }
+    public static int wellWayfinderRange() { return safe(WELL_WAYFINDER_RANGE, 4096); }
+    public static int wellReturnDistance() { return safe(WELL_RETURN_DISTANCE, 10); }
+    public static int wayfinderEdgeTicks() { return safe(WELL_EDGE_INTERVAL, 1200); }
+    public static boolean latticeTravel() { return safeB(LATTICE_TRAVEL, false); }
+    public static boolean cairnsOn() { return safeB(CAIRNS_ON, true); }
+    public static int cairnRadius() { return safe(CAIRN_RADIUS, 11); }
+    public static int cairnMax() { return safe(CAIRN_MAX, 7); }
+    public static int cairnHeight() { return safe(CAIRN_HEIGHT, 4); }
+    public static int totemHeight() { return safe(TOTEM_HEIGHT, 6); }
+    public static int cairnIntervalTicks() { return safe(CAIRN_INTERVAL, 2400); }
+    public static int cairnBlocksPerDay() { return safe(CAIRN_PER_DAY, 4); }
+    public static boolean cropsOn() { return safeB(CROPS_ON, true); }
+    public static int cropRadius() { return safe(CROP_RADIUS, 8); }
+    public static int cropMax() { return safe(CROP_MAX, 5); }
+    public static int cropIntervalTicks() { return safe(CROP_INTERVAL, 3000); }
+    public static int cropHeight() { return safe(CROP_HEIGHT, 3); }
+    public static boolean ritesOn() { return safeB(RITES_ON, true); }
+    public static int riteIntervalTicks() { return safe(RITE_INTERVAL, 12000); }
+    public static int riteTicks() { return safe(RITE_TICKS, 160); }
+    public static int riteMinTotem() { return safe(RITE_MIN_TOTEM, 3); }
+    public static boolean huntBeasts() { return safeB(HUNT_BEASTS, true); }
+    public static int moteEatIntervalTicks() { return safe(MOTE_EAT_INTERVAL, 2400); }
+    public static double moteEatChance() { return safeD(MOTE_EAT_CHANCE, 0.35); }
+
+    /** What a rite may bring: id to weight. */
+    public static java.util.Map<String, Integer> riteOutputs() {
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+        List<? extends String> raw;
+        try {
+            raw = RITE_OUTPUTS.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_RITE_OUTPUTS;
+        }
+        for (String s : raw) {
+            int i = s.indexOf('=');
+            if (i <= 0) continue;
+            try {
+                int w = Integer.parseInt(s.substring(i + 1).trim());
+                if (w > 0) m.put(s.substring(0, i).trim(), w);
+            } catch (NumberFormatException ignored) {
+            }
         }
         return m;
     }

@@ -51,7 +51,7 @@ public class KeeperDungeonStructure extends Structure {
         ClusterLattice l = EndLattice.forSeed(ctx.seed());
         if (!farFromDomains(l, x0 + 11, z0 + 20)) return Optional.empty();
         if (!EndLattice.gates(ctx.seed()).near(x0, z0, 192).isEmpty()) return Optional.empty();
-        if (FirstVillageStructure.villageMayStartNear(ctx, ctx.chunkPos(), SEARCH + 3)) return Optional.empty();
+        if (FirstWellStructure.wellMayStartNear(ctx, ctx.chunkPos(), SEARCH + 3)) return Optional.empty();
         for (int r = 0; r <= SEARCH; r++)
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {

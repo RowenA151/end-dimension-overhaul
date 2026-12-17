@@ -1,0 +1,81 @@
+package io.github.rowena151.endoverhaul.structure;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+
+/**
+ * A First well site (1.0.0, "The First"): a well of First Liquid round its Heart, the First's portal, with a few
+ * weathered ruin fragments and one to three starter cairns. No houses: "they live there but it cannot sustain them".
+ * One stands at every site of {@link FirstWellSites} (the placement offers no other chunk): on the ground where the
+ * ground is near level, else on a small islet raised for it. Registered as {@code endoverhaul:first_village}.
+ */
+public class FirstWellStructure extends Structure {
+    public static final MapCodec<FirstWellStructure> CODEC = simpleCodec(FirstWellStructure::new);
+
+    public FirstWellStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    /** True if End (x, z) and every point {@code clearance} around it lie outside every domain. Pure lattice maths. */
+    public static boolean inWastes(ClusterLattice l, int x, int z, int clearance) {
+        return FirstWellSites.inWastes(l, x, z, clearance);
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+        var site = EndLattice.wells(ctx.seed()).siteInChunk(ctx.chunkPos().x, ctx.chunkPos().z);
+        if (site.isEmpty()) return Optional.empty();
+        int x = site.get().x(), z = site.get().z();
+        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 2, ctx.chunkGenerator().getSeaLevel() + 1);
+        int y = ground(ctx, x, z);
+        // The ground holds a well where it is dry and near level under the well and its court; else an islet carries it.
+        boolean islet = y <= floor;
+        if (!islet)
+            for (int[] d : new int[][] {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}, {0, 5}, {5, 0}, {0, -5}, {-5, 0}}) {
+                int h = ground(ctx, x + d[0], z + d[1]);
+                if (h <= floor || Math.abs(h - y) > 3) islet = true;
+            }
+        if (islet) {
+            // Over the void, or ground too broken: the islet stands at its configured height, but never inside what is there.
+            int top = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+            y = Math.max(EndOverhaulConfig.wellIsletY(), Math.max(floor + 4, y > floor ? y : top));
+            y = Math.min(y, ctx.heightAccessor().getMaxBuildHeight() - 20);
+        }
+        BlockPos centre = new BlockPos(x, y, z); // the well's surface, level with the ground (or the islet's top)
+        long seed = ctx.seed();
+        boolean isl = islet;
+        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl))));
+    }
+
+    /**
+     * Whether a First well may start within {@code chunks} chunks of {@code pos}: other structures stay off a well's
+     * ground. Pure site maths, no registry lookup.
+     */
+    public static boolean wellMayStartNear(GenerationContext ctx, net.minecraft.world.level.ChunkPos pos, int chunks) {
+        var wells = EndLattice.wells(ctx.seed());
+        for (var s : wells.near(pos.getMiddleBlockX(), pos.getMiddleBlockZ(), (chunks + 1) * 16 * 1.5))
+            if (Math.abs(s.chunkX() - pos.x) <= chunks && Math.abs(s.chunkZ() - pos.z) <= chunks) return true;
+        return false;
+    }
+
+    /** Solid ground height, or the minimum build height where the column ends in the void-tear ocean. Public for the Relay. */
+    public static int ground(GenerationContext ctx, int x, int z) {
+        int solid = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
+        int surface = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        return solid == surface ? solid : ctx.heightAccessor().getMinBuildHeight();
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return ModFirst.VILLAGE_STRUCTURE.get();
+    }
+}

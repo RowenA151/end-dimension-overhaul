@@ -72,7 +72,8 @@ public class LatticePortalBlock extends Block implements Portal, net.minecraft.w
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         // Players only (the client too, for the swirl); only the server's player is ever sent anywhere.
-        if (entity instanceof net.minecraft.world.entity.player.Player && entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
+        // Dead since 1.0.0 unless latticeGates.travel is on.
+        if (EndOverhaulConfig.latticeTravel() && entity instanceof net.minecraft.world.entity.player.Player && entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
     }
 
     /** Water and lava never wash a gate out. */
@@ -98,7 +99,7 @@ public class LatticePortalBlock extends Block implements Portal, net.minecraft.w
 
     @Override
     public DimensionTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
-        return entity instanceof ServerPlayer p ? LatticeTravel.enter(level, p, pos) : null;
+        return EndOverhaulConfig.latticeTravel() && entity instanceof ServerPlayer p ? LatticeTravel.enter(level, p, pos) : null;
     }
 
     @Override
