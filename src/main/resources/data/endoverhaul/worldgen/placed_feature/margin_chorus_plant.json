@@ -16,6 +16,9 @@
       "type": "endoverhaul:eyrie_clear"
     },
     {
+      "type": "endoverhaul:well_clear"
+    },
+    {
       "type": "minecraft:heightmap",
       "heightmap": "MOTION_BLOCKING"
     },

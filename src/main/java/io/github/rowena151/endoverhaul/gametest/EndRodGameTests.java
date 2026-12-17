@@ -4,7 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.first.Wayfinder;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
-import io.github.rowena151.endoverhaul.lattice.LatticeGates;
+import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.lift.EndRodUses;
 import io.github.rowena151.endoverhaul.mote.VoidMote;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
@@ -35,25 +35,25 @@ public final class EndRodGameTests {
     private static final BlockPos ROD = new BlockPos(2, 3, 2);
 
     @GameTest(template = "empty5", batch = "endrods")
-    public static void aRodOnAWayfinderStonePointsToTheNearestGate(GameTestHelper h) {
+    public static void aRodOnAWayfinderStonePointsToTheNearestWell(GameTestHelper h) {
         h.setBlock(ROD.below(2), Blocks.OBSIDIAN);
         h.setBlock(ROD.below(), Blocks.CRYING_OBSIDIAN);
         h.setBlock(ROD, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN));
         BlockPos at = h.absolutePos(ROD);
         h.assertTrue(EndRodUses.onWayfinderStone(h.getLevel(), at), "crying obsidian on obsidian is not a Wayfinder stone");
         long seed = h.getLevel().getSeed();
-        LatticeGates.Gate g = EndRodUses.orient(h.getLevel(), at, seed);
-        // Worked out apart from the code under test: the nearest gate past the ignore distance, by the larger axis.
-        LatticeGates.Gate want = null;
-        for (LatticeGates.Gate o : EndLattice.gates(seed).near(at.getX(), at.getZ(), EndOverhaulConfig.wayfinderRange()))
-            if (o.distance(at.getX(), at.getZ()) >= EndOverhaulConfig.rodWayfinderIgnoreWithin()
+        FirstWellSites.Site g = EndRodUses.orient(h.getLevel(), at);
+        // Worked out apart from the code under test: the nearest well past the ignore distance, by the larger axis.
+        FirstWellSites.Site want = null;
+        for (FirstWellSites.Site o : EndLattice.wells(seed).near(at.getX(), at.getZ(), EndOverhaulConfig.wellWayfinderRange()))
+            if (o.distance(at.getX(), at.getZ()) >= EndOverhaulConfig.rodWayfinderIgnoreWithin() && io.github.rowena151.endoverhaul.first.Wells.stands(h.getLevel(), o)
                     && (want == null || o.distance(at.getX(), at.getZ()) < want.distance(at.getX(), at.getZ()))) want = o;
-        h.assertTrue(g == want, "found gate " + g + ", expected " + want);
+        h.assertTrue(java.util.Objects.equals(g, want), "found well " + g + ", expected " + want);
         Direction d = h.getBlockState(ROD).getValue(EndRodBlock.FACING);
         Direction expected = want == null ? Direction.UP
                 : Math.abs(want.x() - at.getX()) >= Math.abs(want.z() - at.getZ()) ? (want.x() > at.getX() ? Direction.EAST : Direction.WEST)
                 : (want.z() > at.getZ() ? Direction.SOUTH : Direction.NORTH);
-        h.assertTrue(d == expected, "the rod points " + d + ", the gate is " + expected);
+        h.assertTrue(d == expected, "the rod points " + d + ", the well is " + expected);
         h.assertTrue(Wayfinder.pointing(10, -3) == Direction.EAST && Wayfinder.pointing(-2, -9) == Direction.NORTH, "pointing by the larger axis");
         // A village's stone has a purpur pillar between the obsidian and the crying obsidian.
         h.setBlock(ROD.below(2), Blocks.PURPUR_PILLAR);

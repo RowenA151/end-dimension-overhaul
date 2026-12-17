@@ -22,6 +22,14 @@ public final class EndLattice {
                 EndOverhaulConfig.latticeClearance(), EndOverhaulConfig.latticeJitter(), 29_000_000));
     }
 
+    private static final ConcurrentHashMap<Long, FirstWellSites> WELLS = new ConcurrentHashMap<>();
+
+    /** The First's wells for a world seed (thread safe; world gen, biome rules and the Wayfinder share it). */
+    public static FirstWellSites wells(long seed) {
+        return WELLS.computeIfAbsent(seed, s -> new FirstWellSites(forSeed(s), gates(s), EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
+                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), EndOverhaulConfig.wellGateClearance(), 29_000_000));
+    }
+
     public static ClusterLattice get(MinecraftServer server) {
         return forSeed(server.getWorldData().worldGenOptions().seed());
     }

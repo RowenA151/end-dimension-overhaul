@@ -321,7 +321,7 @@ public final class ClientTour {
         STOPS.add(new Stop("endrods", List.of(), 600, () -> {
             var owl = Minecraft.getInstance().getSingleplayerServer().overworld();
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.rodWayfinderStones())
-                io.github.rowena151.endoverhaul.lift.EndRodUses.orient(owl, wayRod, owl.getSeed());
+                io.github.rowena151.endoverhaul.lift.EndRodUses.orient(owl, wayRod);
         }));
         STOPS.add(new Stop("endrods-close", List.of(ow1 + "tp @s " + (ox + 10.5) + " " + (rodY + 3.2) + " " + (rodZ - 5.5) + " 0 20"), 40));
         // T10: the three Grazer colours side by side, and a Wyrm curled in a hollow (stone deck in the sky, noon).
@@ -938,14 +938,13 @@ public final class ClientTour {
             }
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
-        if (only != null && only.startsWith("st-gate")) StructTourGate.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-well")) StructTourWell.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-g2")) StructTourGate2.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-nest")) StructTourNest.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-spire")) StructTourSpire.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

@@ -187,9 +187,22 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
                     return mob.getTarget() instanceof net.minecraft.world.entity.LivingEntity t && huntsNow(t) && super.canContinueToUse();
                 }
             });
-        goalSelector.addGoal(5, new Stroll());
+        // Their days by the well (1.0.0): rites, building, crops, motes, the Wayfinder's edge, and home again.
+        goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.WellLife.RiteGoal(this));
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.first.WellLife.BuildGoal(this));
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.first.WellLife.TendGoal(this));
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.first.WellLife.EatMoteGoal(this));
+        goalSelector.addGoal(6, new io.github.rowena151.endoverhaul.first.WellLife.EdgeGoal(this));
+        goalSelector.addGoal(6, new io.github.rowena151.endoverhaul.first.WellLife.ReturnGoal(this));
+        goalSelector.addGoal(7, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+    }
+
+    /** Tests: the next try of each of its well-life goals of {@code kind} comes now. */
+    public void hurry(Class<?> kind) {
+        for (var g : goalSelector.getAvailableGoals())
+            if (kind.isInstance(g.getGoal()) && g.getGoal() instanceof io.github.rowena151.endoverhaul.first.WellLife.Paced p) p.hurry();
     }
 
     public void mourn(int ticks, Vec3 toward) {
@@ -283,9 +296,19 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
                 k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER && k.hasLineOfSight(a)).isEmpty();
     }
 
-    /** Whether this one would hunt {@code e} now: catchable prey within 16 blocks, outside any active domain. Public for tests. */
+    /** Whether {@code e} is something the First hunt for food: the small prey, a wild Breath Grazer or Void Drifter. */
+    public static boolean quarry(@Nullable net.minecraft.world.entity.Entity e) {
+        return e instanceof io.github.rowena151.endoverhaul.prey.EndPrey || e instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer
+                || e instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter;
+    }
+
+    /**
+     * Whether this one would hunt {@code e} now: catchable prey, or a wild Breath Grazer or Void Drifter low enough to
+     * reach, within 16 blocks, outside any active domain. Public for tests.
+     */
     public boolean huntsNow(net.minecraft.world.entity.LivingEntity e) {
-        if (!(e instanceof io.github.rowena151.endoverhaul.prey.EndPrey prey) || !prey.huntable()) return false;
+        boolean prey = e instanceof io.github.rowena151.endoverhaul.prey.EndPrey p ? p.huntable() : io.github.rowena151.endoverhaul.first.WellLife.beast(this, e);
+        if (!prey) return false;
         io.github.rowena151.endoverhaul.first.FirstRole r = role();
         if (r == io.github.rowena151.endoverhaul.first.FirstRole.ELDER || r == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER) return false;
         if (mourning() || watchingNow() || escorting() || e.distanceToSqr(this) > 16 * 16) return false;
@@ -313,14 +336,14 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
             getNavigation().setSpeedModifier(reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed());
         if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
         // Prey that got away (a moth took off, a Shardmole dug in, it fled too far) is let go.
-        if (getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey && !huntsNow(getTarget())) setTarget(null);
+        if (quarry(getTarget()) && !huntsNow(getTarget())) setTarget(null);
         if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {
             if (Domains.isActive(sl, a.getX(), a.getZ())) setTarget(null); // it fled into a domain: let it go
             else if (!a.getUUID().equals(mourned)) {
                 // On first seeing an Aberrant: silence, then the hunt, with every First nearby.
                 mourned = a.getUUID();
                 if (EndOverhaulConfig.firstAberrantMournTicks() > 0) mourn(EndOverhaulConfig.firstAberrantMournTicks(), a.position().add(0, 2, 0));
-                for (TheFirst kin : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && (k.getTarget() == null || k.getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey)))
+                for (TheFirst kin : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && (k.getTarget() == null || quarry(k.getTarget()))))
                     kin.setTarget(a);
             }
         }
@@ -392,7 +415,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) playAction("hurt");
-        if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && (getTarget() == null || getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey)) setTarget(ab);
+        if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && (getTarget() == null || quarry(getTarget()))) setTarget(ab);
         // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
         if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
                 && !(attacker instanceof net.neoforged.neoforge.common.util.FakePlayer) && attacker.gameMode.getGameModeForPlayer().isSurvival() && heart() != null) {

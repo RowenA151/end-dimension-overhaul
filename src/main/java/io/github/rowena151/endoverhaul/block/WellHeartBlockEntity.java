@@ -230,6 +230,14 @@ public class WellHeartBlockEntity extends BlockEntity {
             be.lastDrainDecay += k * memory;
             be.setChanged();
         } else if (be.drains == 0) be.lastDrainDecay = now;
+        if (now % 200 == 0 && Level.END.equals(sl.dimension())) {
+            // What they have made here: the starter cairns learnt once, and every few minutes what still stands.
+            var cairns = io.github.rowena151.endoverhaul.first.Cairns.get(sl);
+            if (sl.isAreaLoaded(pos, 10)) {
+                cairns.seed(sl, pos);
+                if (now % 1200 == 0) cairns.check(sl, pos);
+            }
+        }
         if (be.hidden(now) || now % 200 != 0) return;
         be.census(sl);
         be.promote(sl);
@@ -285,8 +293,54 @@ public class WellHeartBlockEntity extends BlockEntity {
         quietUntil -= ticks;
     }
 
-    /** Spawns one First near the well, on a random spot or else the nearest free one; false if there was no room. */
+    /**
+     * Spawns one First: it rises out of the well (the well is their portal), else, the well blocked, appears on a
+     * random spot near it or the nearest free one; false if there was no room.
+     */
     private boolean spawnOne(ServerLevel level) {
+        int k = level.random.nextInt(8);
+        for (int i = 0; i < 8; i++) {
+            int[] d = RING[(k + i) % 8];
+            if (riseAt(level, worldPosition.offset(d[0], 0, d[1]))) return true;
+        }
+        return spawnNear(level);
+    }
+
+    private static final int[][] RING = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
+    /** One of this well's First rising out of the well block at {@code at}, if there is room over it. */
+    private boolean riseAt(ServerLevel level, BlockPos at) {
+        if (!level.getBlockState(at).is(ModFirst.VOID_WELL.get())) return false;
+        TheFirst f = ModFirst.THE_FIRST.get().create(level);
+        if (f == null) return false;
+        f.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        if (!level.noCollision(f)) return false;
+        f.setWell(worldPosition);
+        members.add(f.getUUID());
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
+        assignRole(level, f);
+        level.addFreshEntity(f);
+        portal(level, f.position());
+        f.playAction("phase_in");
+        return true;
+    }
+
+    /** The well as a portal: a First comes or goes through it at {@code at}. */
+    public static void portal(ServerLevel level, Vec3 at) {
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 6, 0.3, 0.1, 0.3, 0.02);
+        level.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
+    }
+
+    /** {@code f} leaves through the well: it is gone from where it stood, with the well's sound and light. */
+    public void leave(ServerLevel level, TheFirst f) {
+        portal(level, f.position());
+        portal(level, Vec3.atCenterOf(worldPosition));
+        f.discard();
+    }
+
+    /** Spawns one First near the well, on a random spot or else the nearest free one; false if there was no room. */
+    private boolean spawnNear(ServerLevel level) {
         int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
         for (int tries = 0; tries < 12; tries++) {
             int x = worldPosition.getX() + level.random.nextInt(2 * r + 1) - r, z = worldPosition.getZ() + level.random.nextInt(2 * r + 1) - r;
@@ -399,9 +453,8 @@ public class WellHeartBlockEntity extends BlockEntity {
             // Never the Wellkeeper while another could go.
             first(level).stream().min(java.util.Comparator.comparing(f -> f.getUUID().equals(keeper))).ifPresent(f -> {
                 if (f.getUUID().equals(keeper)) keeper = null;
-                f.phaseTo(f.getX(), f.getY(), f.getZ()); // the sound of going
                 members.remove(f.getUUID());
-                f.discard();
+                leave(level, f); // back through the well, for good
             });
         }
         setChanged();
@@ -417,6 +470,7 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** The Heart is gone: the well runs dry and its First belong nowhere. */
     public void abandon(ServerLevel level) {
+        io.github.rowena151.endoverhaul.first.Cairns.get(level).forget(worldPosition);
         VoidWellBlock.setFull(level, worldPosition, false);
         for (TheFirst f : first(level)) f.setWell(null);
         members.clear();
@@ -438,7 +492,7 @@ public class WellHeartBlockEntity extends BlockEntity {
             double x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
             if (attacker.randomTeleport(x, c.y + level.random.nextInt(16) - 4, z, true)) break;
         }
-        for (TheFirst f : first(level)) f.discard();
+        for (TheFirst f : first(level)) leave(level, f); // into the well, all of them
         members.clear(); // they come back, the same number, next day
         keeper = null; // and take their roles again
         long t = level.getServer().overworld().getDayTime() % 24000L;

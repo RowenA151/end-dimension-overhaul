@@ -603,8 +603,14 @@ public final class SmokeTest {
             var saved = io.github.rowena151.endoverhaul.rift.RiftRegistry.target(server, t.ref());
             require(saved != null && saved.found(), "the target lookup was not saved: " + saved);
             BlockPos b = new BlockPos(at.x(), at.y(), at.z());
-            var keeper = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.nearest(end, b, 96);
-            require(keeper.isPresent(), "the far half at " + b + " is not at a Keeper's dungeon");
+            // The dungeon the lookup saved: its start may sit up to a few chunks off its placement chunk (it looks for
+            // ground, and keeps off First wells), so ask the start itself where it receives travellers.
+            var keeperSet = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .getOrThrow(io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.KEY);
+            var keeperStart = end.getChunk(saved.chunkX(), saved.chunkZ(), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(keeperSet);
+            var keeper = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.arrival(keeperStart);
+            require(keeper.isPresent() && Math.hypot(keeper.get().getX() - b.getX(), keeper.get().getZ() - b.getZ()) < 32,
+                    "the far half at " + b + " is not at a Keeper's dungeon (its arrival: " + keeper + ")");
             EndOverhaul.LOGGER.info("SMOKE target gate {} leads to {} (dungeon at {})", t.ref(), b, keeper.get());
         }));
         add.accept(new Check("the main stronghold's portal room has a chest with a Rift Gate", () -> {
@@ -1626,7 +1632,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("Lattice Gates stand in the Wastes; a traveller crosses far through the Lattice loading no End chunks and arrives at the gate looked at; a broken frame seals a gate", () -> {
+        add.accept(new Check("Lattice Gates stand in the Wastes as dead ruins (no portal); with latticeGates.travel on, a traveller crosses far through the Lattice loading no End chunks and arrives at the gate looked at", () -> {
             var lattice = server.getLevel(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE);
             require(lattice != null, "no Lattice dimension");
             var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
@@ -1640,37 +1646,19 @@ public final class SmokeTest {
             int portals = 0;
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) portals++;
-            require(portals == 6, "the gate at " + portal + " has " + portals + " portal blocks, not 6");
-            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.gateVillages()) {
-                // The gate stands inside a First village: its well and Heart along the portal's plane, on the same floor.
-                BlockPos well = io.github.rowena151.endoverhaul.structure.LatticeGatePiece.villageCentre(portal, io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(home));
-                end.getChunk(well.getX() >> 4, well.getZ() >> 4);
-                require(end.getBlockState(well).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get()), "no First village's Heart at " + well + " by the gate");
-                require(end.getBlockState(well.east()).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get()), "no Void Well round the gate village's Heart");
-                // Its buildings stand on the island's floor, not in it: every side but the one facing the portal has one.
-                var gateVillage = end.structureManager().getAllStructuresAt(well).keySet().stream()
-                        .map(st -> end.structureManager().getStructureWithPieceAt(well, st)).filter(net.minecraft.world.level.levelgen.structure.StructureStart::isValid)
-                        .flatMap(st -> st.getPieces().stream()).filter(pc -> pc instanceof io.github.rowena151.endoverhaul.structure.FirstVillagePiece).findFirst();
-                require(gateVillage.isPresent(), "no village piece at the gate village's well " + well);
-                var gv = (io.github.rowena151.endoverhaul.structure.FirstVillagePiece) gateVillage.get();
-                int[] gSites = gv.sites(), gRoles = gv.roles();
-                int[][] gOut = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-                int shelters = 0;
-                for (int k = 0; k < 4; k++) {
-                    if (gSites[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.NO_SITE || gRoles[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER) continue;
-                    BlockPos c = well.offset(gOut[k][0] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE, gSites[k], gOut[k][1] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE);
-                    end.getChunk(c.getX() >> 4, c.getZ() >> 4);
-                    requireShelterOnSurface(end, c, gOut[k]);
-                    shelters++;
-                }
-                require(shelters >= 2, "the gate village at " + well + " has " + shelters + " shelters");
-            }
+            // Dead since 1.0.0: a ruin with no portal, and a portal block set there by hand takes no one anywhere.
+            require(portals == 0, "the dead gate at " + portal + " has " + portals + " portal blocks");
+            int frame = 0;
+            for (BlockPos q : BlockPos.betweenClosed(portal.offset(-1, -1, -1), portal.offset(2, 3, 1)))
+                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) frame++;
+            require(frame >= 4, "the dead gate at " + portal + " has no ruined frame (" + frame + " blocks)");
             double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
             BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
             end.getChunk(stand.getX() >> 4, stand.getZ() >> 4);
             require(end.getBlockState(stand.below()).isSolid() && end.getBlockState(stand).isAir() && end.getBlockState(stand.above()).isAir(),
                     "a traveller arriving at " + stand + " would not stand");
             EndOverhaul.LOGGER.info("SMOKE Lattice Gate at {} {} ({} blocks clear of every domain)", home.x(), home.z(), (int) gates.clearanceAt(home.x(), home.z()));
+            if (!io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeTravel()) return;
             // Travel: in through the portal, look at a far gate, arrive there.
             var target = gates.near(home.x(), home.z(), 260000).stream().filter(g -> g.distance(home.x(), home.z()) > 120000).findFirst().orElse(null);
             require(target != null, "no second gate between 120,000 and 260,000 blocks away");
@@ -1721,19 +1709,6 @@ public final class SmokeTest {
                     io.github.rowena151.endoverhaul.travel.LatticeTravel.tick(fp);
                 fp.setShiftKeyDown(false);
                 require(fp.level() == end && Math.abs(fp.getX() - ex[0]) < 1 && Math.abs(fp.getZ() - ex[1]) < 1, "crouching did not lead back out by the entry gate: " + fp.position());
-                // Break the home gate's frame: the portal goes out and the gate is sealed for good.
-                var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server);
-                require(!seals.sealed(home.x(), home.z()), "the home gate was sealed already");
-                BlockPos frame = io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(home) ? portal.offset(-1, 1, 0) : portal.offset(0, 1, -1);
-                require(end.getBlockState(frame).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN), "no frame at " + frame);
-                end.destroyBlock(frame, false);
-                int left = 0;
-                for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
-                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) left++;
-                require(left == 0, left + " portal blocks still lit after the frame broke");
-                require(seals.sealed(home.x(), home.z()), "the broken gate is not sealed");
-                require(io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(end, fp, portal) == null, "a sealed gate still leads in");
-                seals.unseal(home.x(), home.z());
             } finally {
                 server.getPlayerList().remove(fp);
             }
@@ -1774,37 +1749,31 @@ public final class SmokeTest {
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get())) wells++;
             require(wells == 8, "the Heart at " + heart + " has " + wells + " of 8 well blocks round it");
             require(!io.github.rowena151.endoverhaul.domain.Domains.isActive(end, heart.getX(), heart.getZ())
-                    && io.github.rowena151.endoverhaul.structure.FirstVillageStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
+                    && io.github.rowena151.endoverhaul.structure.FirstWellStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
                     "the village at " + heart + " is in or beside a domain");
             EndOverhaul.LOGGER.info("SMOKE First village at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
-            // Its role sites: each side the structure planned is built, with its role's mark.
+            // A well site (1.0.0): the site API names it, it is a well piece with no houses, and its starter cairns stand.
+            var site = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).siteInChunk(heart.getX() >> 4, heart.getZ() >> 4);
+            require(site.isPresent() && site.get().x() == heart.getX() && site.get().z() == heart.getZ(), "the site API does not name the well at " + heart + ": " + site);
+            require(io.github.rowena151.endoverhaul.first.Wells.stands(end, site.get()), "the API says no well stands at " + heart);
             var start = end.structureManager().getStructureWithPieceAt(heart, village.value());
-            require(start.isValid(), "no village structure start at " + heart);
-            var piece = (io.github.rowena151.endoverhaul.structure.FirstVillagePiece) start.getPieces().get(0);
-            int[] sites = piece.sites(), roles = piece.roles();
-            int[][] out = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-            int built = 0;
-            for (int k = 0; k < 4; k++) {
-                if (sites[k] == io.github.rowena151.endoverhaul.structure.FirstVillagePiece.NO_SITE) continue;
-                BlockPos c = heart.offset(out[k][0] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE, sites[k], out[k][1] * io.github.rowena151.endoverhaul.structure.FirstVillagePiece.SITE);
-                end.getChunk(c.getX() >> 4, c.getZ() >> 4);
-                var mark = switch (roles[k]) {
-                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.MENDER -> net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN;
-                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.GATHERER -> net.minecraft.world.level.block.Blocks.PEARLESCENT_FROGLIGHT;
-                    case io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER -> net.minecraft.world.level.block.Blocks.END_ROD;
-                    default -> net.minecraft.world.level.block.Blocks.END_STONE_BRICK_SLAB;
-                };
-                int marks = 0;
-                for (BlockPos q : BlockPos.betweenClosed(c.offset(-3, -3, -3), c.offset(3, 4, 3)))
-                    if (end.getBlockState(q).is(mark)) marks++;
-                require(marks > 0, "the village's " + roles[k] + " site at " + c + " has no " + mark);
-                if (roles[k] != io.github.rowena151.endoverhaul.structure.FirstVillagePiece.WAYFINDER) {
-                    requireShelterOnSurface(end, c, out[k]);
-                }
-                built++;
+            require(start.isValid() && start.getPieces().size() == 1 && start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.FirstWellPiece,
+                    "the structure at " + heart + " is not one well piece");
+            var piece = (io.github.rowena151.endoverhaul.structure.FirstWellPiece) start.getPieces().get(0);
+            int starters = 0;
+            for (var st : piece.starters()) {
+                BlockPos col = heart.offset(st.dx(), 0, st.dz());
+                end.getChunk(col.getX() >> 4, col.getZ() >> 4);
+                var want = io.github.rowena151.endoverhaul.first.Cairns.blockFor(st.kind(), 0, io.github.rowena151.endoverhaul.first.Cairns.targetHeight(st.kind()), col.getX(), col.getZ());
+                for (int dy = -6; dy <= 7; dy++)
+                    if (end.getBlockState(col.above(dy)).equals(want) && end.getBlockState(col.above(dy + 1)).equals(io.github.rowena151.endoverhaul.first.Cairns.blockFor(st.kind(), 1,
+                            io.github.rowena151.endoverhaul.first.Cairns.targetHeight(st.kind()), col.getX(), col.getZ()))) {
+                        starters++;
+                        break;
+                    }
             }
-            if (built == 0) EndOverhaul.LOGGER.warn("SMOKE First village at {} has no role sites (rugged island)", heart);
-            EndOverhaul.LOGGER.info("SMOKE First village: {} role sites built (roles {})", built, java.util.Arrays.toString(roles));
+            require(starters >= 1, "the well at " + heart + " shows none of its " + piece.starters().size() + " starter cairns");
+            EndOverhaul.LOGGER.info("SMOKE First well at {} ({}, {} of {} starter cairns)", heart, piece.islet() ? "on an islet" : "on the ground", starters, piece.starters().size());
             var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
             require(be != null && be.full(), "the well at " + heart + " is not full");
             be.settle(end);
@@ -2610,16 +2579,26 @@ public final class SmokeTest {
                 EndOverhaul.LOGGER.info("SMOKE Grove round wild nest {}: {} of 600", w, wg);
                 require(wg > 0, "no Grove pocket round the wild nest " + w);
             }
-            // The First Margin rings a First site.
-            int ringed = 0, sites = 0;
+            // The First Margin rings every standing First well, and the pure stand test agrees with the well set's own.
+            int ringed = 0, sites = 0, kept = 0;
             for (int i = 0; i <= 120 && sites < 20; i += 3) // out toward the Wastes between clusters, where the First live
                 for (int j = 0; j <= 120 && sites < 20; j += 3) {
-                    int[] site = io.github.rowena151.endoverhaul.worldgen.FirstSites.site(l, i, j);
-                    if (site.length == 0) continue;
+                    var site = io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).site(i, j);
+                    if (site.isEmpty()) continue;
+                    boolean pure = io.github.rowena151.endoverhaul.worldgen.FirstSites.stands(l.seed(), site.get());
+                    require(pure == io.github.rowena151.endoverhaul.first.Wells.stands(end, site.get()),
+                            "well " + site.get() + ": the biome layer says stands=" + pure + " but the well set's exclusion zone disagrees");
+                    require(pure == io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, i, j).isPresent(), "standing() disagrees at " + site.get());
+                    if (!pure) {
+                        kept++;
+                        continue;
+                    }
                     sites++;
-                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0] + 0.5, site[1] + 0.5) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MARGIN) ringed++;
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site.get().x() + 0.5, site.get().z() + 0.5)
+                            == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MARGIN) ringed++;
                 }
-            require(sites > 0 && ringed == sites, ringed + " of " + sites + " First sites lie in a First Margin");
+            EndOverhaul.LOGGER.info("SMOKE First Margin: {} of {} standing wells ringed ({} kept off by End Cities)", ringed, sites, kept);
+            require(sites > 0 && ringed == sites, ringed + " of " + sites + " First wells lie in a First Margin");
             java.util.List<String> seen = java.util.List.of(java.util.Arrays.toString(zones));
             // Tendrils hang under deep-Wastes islands.
             var rnd = new java.util.Random(7);

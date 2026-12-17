@@ -1721,3 +1721,22 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
   grows its stalk in to the tiers' inset (`chorus_hive_stalk`, from the nest's). The wild Chorus Nest stays a full
   block (it hangs off chorus by its stalk).
 - Test: `CrawlerGameTests.aCraftedHiveIsASkepAndAWildNestAFullBlock`. Before/after from tour stops `vp-mobs-crawlers*`.
+
+## 2026-12-17: V1-G, the First live around a well that is their portal (1.0.0)
+
+- Rowen (plan of record, "The First"): no houses or standard villages. Generated First villages are replaced by a
+  First well site (`structure.FirstWellStructure`/`FirstWellPiece`, ids kept `endoverhaul:first_village`): the well in
+  a worn rim, weathered ruin fragments, one to three starter cairns (the first a totem), an islet where the site has
+  no ground. Removed: `FirstVillagePiece`, `VillagePlots`, `FirstVillageLegacy`, the `st-gate`/`st-g2` tour gates and
+  `latticeGates.villages`. Old worlds out of scope.
+- Sites are pure (`lattice.FirstWellSites`, `EndLattice.wells(seed)`, placed by `worldgen.FirstWellPlacement`) so the
+  First Margin biome rules, the Wayfinder and world gen share one answer; `first.Wells.stands` drops sites an End City
+  kept off. Big spires keep clear of wells via the same API.
+- The well is their portal: the First rise out of it and leave through it. Their days (`first.WellLife`): return to the
+  well, gather and build cairns/totems (`first.Cairns`, saved data, capped, natural ground only, claims and
+  mobGriefing obeyed, `firstWells.cairns` off-switch), tend chorus, rites at a grown totem (`firstWells.riteOutputs`,
+  new First Trinket), hunt wild Breath Grazers and Void Drifters, eat Void Motes. Roles show in what each does.
+- Lattice Gates generate as dead ruins (no portal; `latticeGates.travel` off makes a hand-set portal inert).
+  Wayfinding (the Wayfinder's walk, End Rods on Wayfinder stones) points at the nearest well (`firstWells.wayfinderRange`).
+- Tests: `FirstWellSitesTest`, `FirstWellGameTests`, `EndRodGameTests` (wells), smoke checks for the well site and the
+  dead gate. Tour: `scripts/tour.sh st-well`.
