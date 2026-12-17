@@ -37,7 +37,7 @@ public final class PeeledSpawner {
         if (y <= Math.max(level.getMinBuildHeight(), 0) + 1) return null; // no ground: the void or the void-tear ocean
         BlockPos at = new BlockPos(x, y, z);
         if (tickingOnly ? !level.isPositionEntityTicking(at) : !level.isLoaded(at)) return null;
-        if (!level.getBiome(at).is(HollowSpawner.END_WASTES) || !level.getFluidState(at.below()).isEmpty()) return null;
+        if (!HollowSpawner.wastes(level.getBiome(at)) || !level.getFluidState(at.below()).isEmpty()) return null;
         if (io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) return null;
         if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.peeledWellDistance()).isPresent()) return null;
         if (!level.getEntitiesOfClass(Peeled.class, new AABB(at).inflate(EndOverhaulConfig.peeledAloneRadius())).isEmpty()) return null;

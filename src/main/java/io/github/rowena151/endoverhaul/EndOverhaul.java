@@ -48,6 +48,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModMounts.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCoral.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShelf.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPatchBiomes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSounds.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMotes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHollow.register(modBus);
@@ -85,13 +86,23 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.sound.EyrieAmbience.register();
         io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
+        io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onJoin);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onDeath);
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
-                EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> EndLattice.clearActiveSeed());
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed());
+            // The patch biomes' terrain (rough ground, spires) only where this world's End biome source has them.
+            var end = e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)
+                    .get(net.minecraft.world.level.dimension.LevelStem.END);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasPatchBiomes());
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            EndLattice.clearActiveSeed();
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
+        });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
     }
 

@@ -19,8 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * Natural Puffwisp spawns (rare): now and then near a player in the End, one drifts in over the Wastes, the Crystal
- * Shelf, or the edge of a Chorus Grove (a Grove spot with non-Grove within {@code groveEdge} blocks), up to a small cap.
+ * Natural Puffwisp spawns (rare): now and then near a player in the End, one drifts in over the Wastes (the Obsidian
+ * Wastes and the Duskcap Forest too), the Crystal Shelf, or the edge of a Chorus Grove (a Grove spot with non-Grove within {@code groveEdge} blocks), up to a small cap.
  */
 public final class PuffwispSpawner {
     private PuffwispSpawner() {}
@@ -40,7 +40,8 @@ public final class PuffwispSpawner {
     /** Whether a Puffwisp may drift in at (x, z): the Wastes, the Shelf, or the Grove's edge. */
     public static boolean fits(ServerLevel level, int x, int z, int y) {
         var b = level.getBiome(new BlockPos(x, y, z));
-        if (b.is(WASTES) || b.is(SHELF)) return true;
+        if (b.is(WASTES) || b.is(SHELF) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
+                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_FOREST)) return true;
         if (!b.is(GROVE)) return false;
         int d = EndOverhaulConfig.puffwispGroveEdge();
         int[][] dirs = {{d, 0}, {-d, 0}, {0, d}, {0, -d}};

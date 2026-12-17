@@ -32,10 +32,10 @@ class BiomePreviewTest {
         int e = l.settings().endScale();
         int cx = c.centerX() * e, cz = c.centerZ() * e;
         int half = Integer.parseInt(System.getenv().getOrDefault("BIOME_HALF", "24000")), n = 900, step = Math.max(1, half * 2 / n);
-        int[] col = {0x9A3FD0, 0xC8A050, 0x6E6E7A, 0x40C8D8, 0x1E3C9A};
+        int[] col = {0x9A3FD0, 0xC8A050, 0x6E6E7A, 0x40C8D8, 0x1E3C9A, 0xE04040, 0xF0E060};
         EndZones.Sites sites = (x, z, reach) -> FirstSites.nearest(l, x, z, reach);
         BufferedImage img = new BufferedImage(n, n, BufferedImage.TYPE_INT_RGB);
-        int[] count = new int[5];
+        int[] count = new int[EndZones.Zone.values().length];
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
                 int x = cx - half + i * step, z = cz - half + j * step;
@@ -52,6 +52,6 @@ class BiomePreviewTest {
                 if (i + a >= 0 && i + a < n && j + b >= 0 && j + b < n) img.setRGB(i + a, j + b, d.isWild() ? 0xFFD0D0 : 0xFFFFFF);
         }
         ImageIO.write(img, "png", new File(out));
-        System.out.println("BIOME shares (grove, margin, wastes, shelf, deep): " + java.util.Arrays.toString(count));
+        System.out.println("BIOME shares (grove, margin, wastes, shelf, deep, obsidian, mushroom): " + java.util.Arrays.toString(count));
     }
 }

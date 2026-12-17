@@ -1817,8 +1817,77 @@ public final class EndOverhaulConfig {
         WX_EMBER_PARTICLES = b.comment("Drifting ember particles an Ember Fall makes each tick round the player (client).").defineInRange("emberParticles", 6, 0, 200);
         WX_MOTE_LIGHT = b.comment("Light level of a Bottled Void Mote set down as a light (STARTUP: read at launch).").defineInRange("moteLightLevel", 12, 0, 15);
         b.pop();
+        b.comment("Obsidian (docs/11, V1-I): uncommon noise patches over the outer Wastes, from a domain's outer rim out. Mostly End Stone,",
+                "with obsidian outcrops, ridges and shards; crying obsidian weeps where living dragons give life. Placement changes seam existing worlds.")
+                .push("obsidian");
+        OBS_SCALE = b.comment("Rough size of an Obsidian patch, End blocks (the patch noise's grid).").defineInRange("patchScale", 192, 16, 4096);
+        OBS_COVER = b.comment("Share of the eligible End Wastes in Obsidian patches.").defineInRange("cover", 0.14, 0.0, 1.0);
+        OBS_INNER = b.comment("Share of a domain's radius inside which no Obsidian patch lies: its outer rim and the Wastes beyond are eligible.").defineInRange("innerLimit", 0.65, 0.0, 2.0);
+        OBS_GROUND = b.comment("Share of an Obsidian patch's island tops turned to obsidian ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.1, 0.0, 1.0);
+        OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
+        OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
+        OBS_SHARDS = b.comment("Most leaning obsidian shards per chunk of the biome.").defineInRange("shards", 1, 0, 8);
+        OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
+        OBS_CRYING = b.comment("Share of obsidian placed as crying obsidian where no dragon gives life (world gen reads the seeded life).").defineInRange("cryingQuiet", 0.08, 0.0, 1.0);
+        OBS_CRYING_ALIVE = b.comment("Share of obsidian placed as crying obsidian where a dragon's life is full.").defineInRange("cryingAlive", 0.3, 0.0, 1.0);
+        OBS_WEEP = b.comment("Extra tears a crying obsidian block in the End weeps, as a multiple of vanilla's, where living dragons give full life (client); none extra where life is 0.").defineInRange("weepBoost", 4.0, 0.0, 20.0);
+        b.pop();
+        b.comment("Mushroom (docs/11, V1-I): rare noise patches anywhere in the End Wastes; giant Duskcap mushrooms on pale pith stalks, mist and",
+                "light motes. Alive (living dragons near) the caps glow and spores drift; quiet, they are dim and still. Placement changes seam existing worlds.")
+                .push("mushroom");
+        MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 256, 16, 4096);
+        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.035, 0.0, 1.0);
+        MUSH_GROUND = b.comment("Share of a Mushroom patch's island tops turned to mycelium ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.2, 0.0, 1.0);
+        MUSH_GIANT = b.comment("Chance a chunk of the biome grows a giant Duskcap.").defineInRange("giantChance", 0.12, 0.0, 1.0);
+        MUSH_STALKS = b.comment("Most small Duskcap stalks per chunk of the biome.").defineInRange("stalks", 1, 0, 16);
+        MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
+        MUSH_MAX_H = b.comment("Tallest giant Duskcap stalk, blocks.").defineInRange("giantMaxHeight", 28, 4, 48);
+        MUSH_GLOW = b.comment("Live life at or above which a Duskcap's cap glows. Caps grow dim; a whole cap switches at once when its chunk loads and at each check.").defineInRange("glowLife", 0.2, 0.0, 1.0);
+        MUSH_GLOW_EVERY = b.comment("Ticks between checks of the loaded Duskcaps' glow against the live life (0: only when a chunk loads).").defineInRange("glowCheckInterval", 200, 0, 72000);
+        MUSH_GLOW_CHUNKS = b.comment("Most chunks of Duskcaps checked per tick (spreads a forest's switch over a few ticks).").defineInRange("glowChunksPerTick", 4, 1, 256);
+        MUSH_SPORES = b.comment("Drifting spores and light motes made round you per tick at full live life in the biome (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
+        MUSH_MIST = b.comment("How far you can see through the Mushroom biome's ground mist, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
+        MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
+        MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
+        b.pop();
         STARTUP_SPEC = b.build();
     }
+
+    private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_GLOW_EVERY, MUSH_GLOW_CHUNKS, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
+    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
+            MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
+
+    /** The Obsidian and Mushroom patches (V1-I) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Patches}. */
+    public static io.github.rowena151.endoverhaul.lattice.EndZones.Patches biomePatches() {
+        var p = biomePatchesCache;
+        if (p != null) return p;
+        p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.65),
+                safe(MUSH_SCALE, 256), safeD(MUSH_COVER, 0.035));
+        if (STARTUP_SPEC.isLoaded()) biomePatchesCache = p;
+        return p;
+    }
+
+    private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Patches biomePatchesCache;
+    public static double obsidianGroundShare() { return safeD(OBS_GROUND, 0.1); }
+    public static int obsidianOutcrops() { return safe(OBS_OUTCROPS, 1); }
+    public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }
+    public static int obsidianShards() { return safe(OBS_SHARDS, 1); }
+    public static double obsidianSpikeChance() { return safeD(OBS_SPIKE, 0.06); }
+    public static double obsidianCryingQuiet() { return safeD(OBS_CRYING, 0.08); }
+    public static double obsidianCryingAlive() { return safeD(OBS_CRYING_ALIVE, 0.3); }
+    public static double obsidianWeepBoost() { return safeD(OBS_WEEP, 4.0); }
+    public static double mushroomGroundShare() { return safeD(MUSH_GROUND, 0.2); }
+    public static double mushroomGiantChance() { return safeD(MUSH_GIANT, 0.12); }
+    public static int mushroomStalks() { return safe(MUSH_STALKS, 1); }
+    public static int mushroomGiantMinHeight() { return safe(MUSH_MIN_H, 15); }
+    public static int mushroomGiantMaxHeight() { return Math.max(mushroomGiantMinHeight(), safe(MUSH_MAX_H, 28)); }
+    public static double mushroomGlowLife() { return safeD(MUSH_GLOW, 0.2); }
+    public static int mushroomGlowCheckInterval() { return safe(MUSH_GLOW_EVERY, 200); }
+    public static int mushroomGlowChunksPerTick() { return safe(MUSH_GLOW_CHUNKS, 4); }
+    public static double mushroomSpores() { return safeD(MUSH_SPORES, 3.0); }
+    public static int mushroomMistDistance() { return safe(MUSH_MIST, 72); }
+    public static int mushroomMistDistanceQuiet() { return safe(MUSH_MIST_QUIET, 56); }
+    public static int mushroomMistClear() { return safe(MUSH_MIST_CLEAR, 20); }
 
     private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC, WEATHER_SOUNDS;
     private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;

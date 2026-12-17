@@ -149,6 +149,7 @@ public final class EndOverhaulClient {
         WeatherClient.register();
         WeatherSounds.register();
         GroveAmbience.register();
+        PatchBiomeAmbience.register();
         EndMusic.register();
         SkyRenderer.register();
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds

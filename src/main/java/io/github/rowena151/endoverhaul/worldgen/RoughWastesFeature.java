@@ -51,7 +51,8 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         return switch (zone) {
             case GROVE -> 0;
             case MARGIN -> EndOverhaulConfig.roughMargin();
-            case WASTES, SHELF -> EndOverhaulConfig.roughWastes();
+            case WASTES, SHELF, OBSIDIAN -> EndOverhaulConfig.roughWastes();
+            case MUSHROOM -> EndOverhaulConfig.roughMargin(); // gentler ground under the stalks
             case DEEP -> EndOverhaulConfig.roughDeep();
         };
     }

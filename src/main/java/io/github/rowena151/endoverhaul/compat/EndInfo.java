@@ -82,6 +82,7 @@ public final class EndInfo {
             "chorus_bale",
             "tendril_pods",
             "tendril_mat",
+            "duskcap",
             "breathbloom",
             "breath_moss",
             "grove_sprout",

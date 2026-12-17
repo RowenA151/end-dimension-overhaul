@@ -9,7 +9,9 @@
       "margin": "endoverhaul:first_margin",
       "wastes": "endoverhaul:end_wastes",
       "deep": "endoverhaul:void_kelp_forest",
-      "shelf": "endoverhaul:crystal_shelf"
+      "shelf": "endoverhaul:crystal_shelf",
+      "obsidian": "endoverhaul:obsidian_wastes",
+      "mushroom": "endoverhaul:duskcap_forest"
     }
   }
 }

@@ -15,15 +15,32 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *   <li>Crystal Shelf: noise patches out past {@code shelfStart}, thickening toward the deep Wastes and scattered
  *       through them.</li>
  *   <li>Void Kelp Forest: the deep Wastes, past {@code deep} (with a wandering edge).</li>
+ *   <li>Obsidian and Mushroom (V1-I): noise patches laid over land that would otherwise be End Wastes
+ *       ({@link Patches}): Obsidian uncommon, from a domain's outer rim out; Mushroom rare, anywhere in the Wastes.</li>
  * </ul>
  */
 public final class EndZones {
     private EndZones() {}
 
-    public enum Zone { GROVE, MARGIN, WASTES, SHELF, DEEP }
+    public enum Zone { GROVE, MARGIN, WASTES, SHELF, DEEP, OBSIDIAN, MUSHROOM }
 
     private static final long GROVE_SALT = 0x6A09E667F3BCC909L, SHELF_SALT = 0xBB67AE8584CAA73BL, DEEP_SALT = 0x3C6EF372FE94F82BL,
-            MARGIN_SALT = 0xA54FF53A5F1D36F1L;
+            MARGIN_SALT = 0xA54FF53A5F1D36F1L, OBSIDIAN_SALT = 0x510E527FADE682D1L, MUSHROOM_SALT = 0x9B05688C2B3E6C1FL;
+
+    /**
+     * The Obsidian and Mushroom patches (V1-I), laid over land the rules would otherwise make End Wastes (never the
+     * Eyrie's clearing, a Margin, a Grove pocket, the Shelf or the deep Wastes). End blocks unless noted.
+     *
+     * @param obsidianScale rough size of an Obsidian patch (the noise grid)
+     * @param obsidianCover share of the eligible Wastes in Obsidian patches
+     * @param obsidianInner share of a domain's radius inside which no Obsidian patch lies (its outer rim and beyond are eligible)
+     * @param mushroomScale rough size of a Mushroom patch
+     * @param mushroomCover share of the Wastes in Mushroom patches (rare; Mushroom wins where both would be)
+     */
+    public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
+        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 256, 0.035);
+        public static final Patches NONE = new Patches(192, 0, 0.65, 256, 0);
+    }
 
     /**
      * Every number the biome rules use. End blocks unless noted.
@@ -119,11 +136,35 @@ public final class EndZones {
      * site's Margin would reach it), then the Margin, the Grove pockets, and the outer Wastes' Shelf and Kelp Forest.
      */
     public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
+        return zone(lattice, x, z, r, sites, Patches.DEFAULT);
+    }
+
+    /** {@link #zone} with the Obsidian and Mushroom patches given: what would be End Wastes may be one of them. */
+    public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p) {
         if (nearEyrie(lattice, x, z, r.eyrieClear())) return Zone.WASTES;
         if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        Zone base = outer(lattice, around, x, z, r);
+        return base == Zone.WASTES ? patch(lattice, around, x, z, p) : base;
+    }
+
+    /** End Wastes, or an Obsidian or Mushroom patch over it (V1-I). */
+    private static Zone patch(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Patches p) {
+        long seed = lattice.seed();
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        if (p.mushroomCover() > 0 && GroundMath.patchRank(seed ^ MUSHROOM_SALT, ix, iz, p.mushroomScale()) > 1 - p.mushroomCover()) return Zone.MUSHROOM;
+        if (p.obsidianCover() <= 0) return Zone.WASTES;
+        double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
-        java.util.List<Domain> around = lattice.domainsAround(ox, oz);
+        for (Domain d : around) if (d.radius() > 0 && d.distance(ox, oz) < d.radius() * p.obsidianInner()) return Zone.WASTES;
+        return GroundMath.patchRank(seed ^ OBSIDIAN_SALT, ix, iz, p.obsidianScale()) > 1 - p.obsidianCover() ? Zone.OBSIDIAN : Zone.WASTES;
+    }
+
+    /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, the outer Wastes' Shelf and Kelp Forest, or End Wastes. */
+    private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
         if (groveStrength(lattice, around, x, z, r) > 0) return Zone.GROVE;
         double past = pastAnyEdge(around, ox, oz);
         if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
