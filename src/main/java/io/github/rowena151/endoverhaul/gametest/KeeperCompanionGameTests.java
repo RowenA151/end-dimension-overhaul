@@ -117,6 +117,40 @@ public final class KeeperCompanionGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty5")
+    public static void keeperAndCompanionsAreAllies(GameTestHelper h) {
+        floor(h);
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setNoAi(true);
+        ChainboundCrawler c = h.spawn(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), new BlockPos(0, 1, 0));
+        c.setPersistenceRequired();
+        c.setNoAi(true);
+        Shellward w = h.spawn(ModKeeperCompanions.SHELLWARD.get(), new BlockPos(4, 1, 4));
+        w.setNoAi(true);
+        h.assertTrue(k.isAlliedTo(c) && c.isAlliedTo(k) && k.isAlliedTo(w) && w.isAlliedTo(c), "the Keeper and its companions aren't allies");
+        // A stray blow from the Keeper (its sweep) wakes no Shellward onto it and rallies no one against the crawler.
+        w.hurt(w.damageSources().mobAttack(k), 1.0F);
+        h.assertTrue(w.getTarget() == null, "the Shellward turned on the Keeper");
+        k.hurt(k.damageSources().mobAttack(c), 1.0F);
+        h.assertTrue(c.getTarget() == null && w.getTarget() == null, "a blow from a companion rallied the others against it");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void shellwardKeepsItsPostThroughASave(GameTestHelper h) {
+        floor(h);
+        Shellward w = h.spawn(ModKeeperCompanions.SHELLWARD.get(), new BlockPos(2, 1, 2));
+        w.setNoAi(true);
+        BlockPos post = h.absolutePos(new BlockPos(2, 1, 2));
+        w.setPost(post);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        w.saveWithoutId(tag);
+        Shellward copy = ModKeeperCompanions.SHELLWARD.get().create(h.getLevel());
+        copy.load(tag);
+        h.assertTrue(copy.hasRestriction() && copy.getRestrictCenter().equals(post), "the post was lost: " + copy.getRestrictCenter());
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void keeperDeathBreaksItsShellwards(GameTestHelper h) {
         floor(h);

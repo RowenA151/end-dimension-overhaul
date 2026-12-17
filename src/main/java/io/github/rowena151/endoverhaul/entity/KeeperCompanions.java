@@ -9,13 +9,13 @@ import net.minecraft.world.phys.AABB;
 /**
  * How the Keeper's companions answer it (2026-12-17): its Shellwards wake when it does, its Chainbound Crawlers and
  * Shellwards turn on whoever hurts it (if they aren't already fighting someone), and its death breaks every Shellward
- * of its hall. "Its" is everything within {@code assistRange} of it.
+ * of its hall. "Its" is everything within {@code companionRange} of it.
  */
 public final class KeeperCompanions {
     private KeeperCompanions() {}
 
     private static AABB around(ThresholdKeeper keeper) {
-        return keeper.getBoundingBox().inflate(EndOverhaulConfig.chainboundAssistRange(), 8, EndOverhaulConfig.chainboundAssistRange());
+        return keeper.getBoundingBox().inflate(EndOverhaulConfig.companionRange(), 8, EndOverhaulConfig.companionRange());
     }
 
     /** The Keeper rises: its Shellwards wake, turning on its target if it has one. */
@@ -25,7 +25,7 @@ public final class KeeperCompanions {
 
     /** Someone hurt the Keeper: its crawlers and wards go for them. */
     public static void onHurt(ThresholdKeeper keeper, LivingEntity attacker) {
-        if (attacker instanceof Player p && (p.isCreative() || p.isSpectator())) return;
+        if (attacker instanceof KeeperAlly || attacker instanceof Player p && (p.isCreative() || p.isSpectator())) return;
         for (ChainboundCrawler c : keeper.level().getEntitiesOfClass(ChainboundCrawler.class, around(keeper), ChainboundCrawler::isAlive)) {
             LivingEntity t = c.getTarget();
             if (t == null || !t.isAlive()) c.setTarget(attacker);

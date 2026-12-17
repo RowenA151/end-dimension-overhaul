@@ -51,12 +51,9 @@ import net.minecraft.world.phys.Vec3;
  * When it breaks, the Shellless inside crawls out at {@code releaseChance}; the Keeper's death breaks every Shellward of
  * its hall ({@link KeeperCompanions}).
  */
-public class Shellward extends Monster implements software.bernie.geckolib.animatable.GeoEntity {
+public class Shellward extends Monster implements software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
     private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
-    /** Ticks with no target before it walks home and shuts. */
-    private static final int REST_TICKS = 200;
-
     private int glareCooldown = 20, glareWindup = -1, openFor, idle;
     @Nullable
     private LivingEntity aim;
@@ -73,7 +70,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
                 .add(Attributes.ATTACK_DAMAGE, EndOverhaulConfig.shellwardBash())
                 .add(Attributes.ATTACK_KNOCKBACK, 1.2)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
-                .add(Attributes.MOVEMENT_SPEED, 0.2)
+                .add(Attributes.MOVEMENT_SPEED, EndOverhaulConfig.shellwardSpeed())
                 .add(Attributes.FOLLOW_RANGE, 24.0);
     }
 
@@ -104,6 +101,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
 
     /** Wake it (the Keeper waking, a player close by or a blow); {@code target} is who to turn on, if anyone. */
     public void wake(@Nullable LivingEntity target) {
+        if (target != null && KeeperAlly.allied(this, target)) target = null;
         if (!isAwake()) {
             entityData.set(DATA_AWAKE, true);
             playSound(ModSounds.SHELLWARD_OPEN.get(), 1.0F, 0.8F);
@@ -124,7 +122,12 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     }
 
     private static boolean validTarget(LivingEntity e) {
-        return !(e instanceof Player p) || (!p.isCreative() && !p.isSpectator());
+        return !(e instanceof KeeperAlly) && (!(e instanceof Player p) || (!p.isCreative() && !p.isSpectator()));
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        return KeeperAlly.allied(this, other) || super.isAlliedTo(other);
     }
 
     @Override
@@ -133,9 +136,11 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         goalSelector.addGoal(1, new GlareGoal());
         goalSelector.addGoal(2, new AwakeGoal(new MeleeAttackGoal(this, 1.1, true)));
         goalSelector.addGoal(3, new AwakeGoal(new MoveTowardsRestrictionGoal(this, 0.9)));
+        goalSelector.addGoal(4, new AwakeGoal(new GoHomeGoal()));
         goalSelector.addGoal(7, new AwakeGoal(new LookAtPlayerGoal(this, Player.class, 10.0F)));
-        targetSelector.addGoal(1, new AwakeGoal(new HurtByTargetGoal(this)));
-        targetSelector.addGoal(2, new AwakeGoal(new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> validTarget(p))));
+        // Target goals keep running through a Glare (stopping one drops the target): they only need it awake.
+        targetSelector.addGoal(1, new AwakeGoal(new HurtByTargetGoal(this), true));
+        targetSelector.addGoal(2, new AwakeGoal(new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> validTarget(p)), true));
     }
 
     @Override
@@ -156,7 +161,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         LivingEntity t = getTarget();
         if (t != null && t.isAlive()) {
             idle = 0;
-        } else if (++idle > REST_TICKS && (!hasRestriction() || isWithinRestriction()) && !open) {
+        } else if (++idle > EndOverhaulConfig.shellwardRestTicks() && atPost() && !open) {
             entityData.set(DATA_AWAKE, false); // home and no one about: it shuts and stands guard again
             playSound(ModSounds.SHELLWARD_CLOSE.get(), 1.0F, 0.8F);
             idle = 0;
@@ -172,7 +177,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return super.hurt(source, amount);
-        if (source.getEntity() instanceof LivingEntity attacker && attacker != this) wake(attacker);
+        if (source.getEntity() instanceof LivingEntity attacker && attacker != this && !KeeperAlly.allied(this, attacker)) wake(attacker);
         float dealt = amount;
         boolean shut = !isOpen() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (shut) dealt *= (float) EndOverhaulConfig.shellwardShutDamage();
@@ -223,20 +228,31 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     /** An awake guard's goal: nothing runs while it stands shut at its post. */
     private class AwakeGoal extends Goal {
         private final Goal inner;
+        /** Runs through a Glare too (target goals); movement goals wait while it charges. */
+        private final boolean duringGlare;
+
+        AwakeGoal(Goal inner, boolean duringGlare) {
+            this.inner = inner;
+            this.duringGlare = duringGlare;
+            setFlags(inner.getFlags());
+        }
 
         AwakeGoal(Goal inner) {
-            this.inner = inner;
-            setFlags(inner.getFlags());
+            this(inner, false);
+        }
+
+        private boolean free() {
+            return isAwake() && (duringGlare || glareWindup < 0);
         }
 
         @Override
         public boolean canUse() {
-            return isAwake() && glareWindup < 0 && inner.canUse();
+            return free() && inner.canUse();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return isAwake() && glareWindup < 0 && inner.canContinueToUse();
+            return free() && inner.canContinueToUse();
         }
 
         @Override
@@ -271,7 +287,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
             LivingEntity t = getTarget();
             if (!isAwake() || t == null || !t.isAlive() || glareCooldown > 0 || !validTarget(t)) return false;
             double d = distanceTo(t);
-            return d > 2.5 && d <= EndOverhaulConfig.shellwardGlareRange() && hasLineOfSight(t);
+            return d > EndOverhaulConfig.shellwardGlareMin() && d <= EndOverhaulConfig.shellwardGlareRange() && hasLineOfSight(t);
         }
 
         @Override
@@ -313,7 +329,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
                 }
             }
             if (--glareWindup >= 0) return;
-            if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange() + 2) {
+            if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
                 aim.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
                 level().playSound(null, aim.blockPosition(), net.minecraft.sounds.SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.0F, 1.2F);
             } else {
@@ -321,6 +337,34 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
             }
             glareCooldown = EndOverhaulConfig.shellwardGlareCooldown();
             openFor = EndOverhaulConfig.shellwardOpenAfter();
+        }
+    }
+
+    /** Back at its post (within a block and a half of it), or it has none. */
+    private boolean atPost() {
+        return !hasRestriction() || getRestrictCenter().distToCenterSqr(getX(), getY(), getZ()) <= 2.25;
+    }
+
+    /** With no one to fight it walks back to its very post (MoveTowardsRestriction only brings it inside its leash). */
+    private class GoHomeGoal extends Goal {
+        GoHomeGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return getTarget() == null && hasRestriction() && !atPost();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse() && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start() {
+            BlockPos p = getRestrictCenter();
+            getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0.9);
         }
     }
 
@@ -333,6 +377,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Awake", isAwake());
+        if (hasRestriction()) tag.putLong("Post", getRestrictCenter().asLong()); // vanilla saves no restriction
         tag.putInt("GlareCooldown", glareCooldown);
     }
 
@@ -340,6 +385,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(DATA_AWAKE, tag.getBoolean("Awake"));
+        if (tag.contains("Post")) setPost(BlockPos.of(tag.getLong("Post")));
         glareCooldown = tag.getInt("GlareCooldown");
     }
 

@@ -51,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops the Trial Key.
  */
-public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, software.bernie.geckolib.animatable.GeoEntity {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
@@ -134,6 +134,11 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        return KeeperAlly.allied(this, other) || super.isAlliedTo(other);
     }
 
     public int phase() {
@@ -244,7 +249,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide) fighters.attackedBy(source.getEntity());
-        if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker && attacker != this) KeeperCompanions.onHurt(this, attacker);
+        if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof KeeperAlly)) KeeperCompanions.onHurt(this, attacker);
         if (phase == DORMANT && !level().isClientSide) {
             // Only a player wakes it; the blow that does glances off, and the Keeper turns on whoever struck it.
             if (source.getEntity() instanceof Player p && !p.isCreative() && !p.isSpectator()) {
@@ -542,7 +547,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2, getZ(), 10, 1.2, 0.2, 1.2, 0.01);
             if (--sweepWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4); // the golem's swing
-            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this)) {
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly))) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
                 e.push(away.x * 1.4, 0.4, away.z * 1.4);
@@ -609,7 +614,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (--slamWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4);
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 2, r),
-                    e -> e != ThresholdKeeper.this && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
+                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSlamDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
                 e.push(away.x * 0.6, 0.9, away.z * 0.6);

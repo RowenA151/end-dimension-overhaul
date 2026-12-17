@@ -209,10 +209,10 @@ public final class EndOverhaulConfig {
             STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
-    private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_ASSIST;
+    private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
     private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW;
     private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
-    private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH;
+    private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
@@ -490,8 +490,12 @@ public final class EndOverhaulConfig {
         CB_LASH_PULL = b.comment("Chainbound Crawler: how hard the lash yanks its target toward it.").defineInRange("lashPull", 0.8, 0.0, 4.0);
         CB_LASH_COOLDOWN = b.comment("Chainbound Crawler: ticks between lashes.").defineInRange("lashCooldown", 100, 1, 6000);
         CB_LASH_SLOW = b.comment("Chainbound Crawler: ticks of Slowness the lash leaves.").defineInRange("lashSlowTicks", 40, 0, 1200);
-        CB_ASSIST = b.comment("Chainbound Crawlers within this many blocks of a Threshold Keeper turn on whoever hurts it.").defineInRange("assistRange", 24.0, 0.0, 128.0);
+        CB_ASSIST = b.comment("The Keeper's companions within this many blocks of it answer it: Chainbound Crawlers and Shellwards turn on whoever hurts it, its rising wakes its Shellwards and its death breaks them.")
+                .defineInRange("companionRange", 24.0, 0.0, 128.0);
         SW_HEALTH = b.comment("Shellward: health (a Shellless Shulker housed in the Keeper's stone).").defineInRange("shellwardHealth", 24.0, 1.0, 1024.0);
+        SW_SPEED = b.comment("Shellward: movement speed.").defineInRange("shellwardSpeed", 0.2, 0.0, 2.0);
+        SW_REST = b.comment("Shellward: ticks with no one to fight before it walks back to its post and shuts.").defineInRange("restTicks", 200, 20, 12000);
+        SW_GLARE_MIN = b.comment("Shellward: it Glares only at targets farther than this (closer, it shoves).").defineInRange("glareMinRange", 2.5, 0.0, 16.0);
         SW_ARMOR = b.comment("Shellward: armour.").defineInRange("shellwardArmor", 4.0, 0.0, 30.0);
         SW_SHUT_DAMAGE = b.comment("Shellward: share of damage it takes while its lid is shut.").defineInRange("shutDamageTaken", 0.2, 0.0, 1.0);
         SW_BASH = b.comment("Shellward: damage of its shell bash up close.").defineInRange("bashDamage", 5.0, 0.0, 256.0);
@@ -502,7 +506,7 @@ public final class EndOverhaulConfig {
         SW_OPEN_AFTER = b.comment("Shellward: ticks its lid stays open after a Glare (it takes full damage while open).").defineInRange("openAfterGlare", 30, 0, 600);
         SW_WAKE = b.comment("Shellward: it stands shut at its post until a player comes this close, hurts it, or the Keeper wakes.").defineInRange("wakeRange", 6.0, 1.0, 64.0);
         SW_LEASH = b.comment("Shellward: blocks it strays from its post.").defineInRange("leash", 8, 1, 64);
-        SW_COUNT = b.comment("Shellwards guarding each Keeper's hall (0 to 4).").defineInRange("perHall", 2, 0, 4);
+        SW_COUNT = b.comment("Shellwards guarding each Keeper's hall (0 to 3: of its four posts, the one by the fallen corner is buried).").defineInRange("perHall", 2, 0, 3);
         SW_RELEASE = b.comment("Chance the Shellless Shulker inside crawls out when a Shellward breaks (the Keeper's death breaks every Shellward of its hall).")
                 .defineInRange("releaseChance", 0.5, 0.0, 1.0);
         b.pop();
@@ -2094,7 +2098,10 @@ public final class EndOverhaulConfig {
     public static double chainboundLashPull() { return safeD(CB_LASH_PULL, 0.8); }
     public static int chainboundLashCooldown() { return safe(CB_LASH_COOLDOWN, 100); }
     public static int chainboundLashSlow() { return safe(CB_LASH_SLOW, 40); }
-    public static double chainboundAssistRange() { return safeD(CB_ASSIST, 24.0); }
+    public static double companionRange() { return safeD(CB_ASSIST, 24.0); }
+    public static double shellwardSpeed() { return safeD(SW_SPEED, 0.2); }
+    public static int shellwardRestTicks() { return safe(SW_REST, 200); }
+    public static double shellwardGlareMin() { return safeD(SW_GLARE_MIN, 2.5); }
     public static double shellwardHealth() { return safeD(SW_HEALTH, 24.0); }
     public static double shellwardArmor() { return safeD(SW_ARMOR, 4.0); }
     public static double shellwardShutDamage() { return safeD(SW_SHUT_DAMAGE, 0.2); }

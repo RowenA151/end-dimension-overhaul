@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * lashes its chain at a target in sight: a yank toward it and a moment of Slowness, a small copy of the Keeper's chain
  * pull. Those near a Threshold Keeper turn on whoever hurts it ({@link io.github.rowena151.endoverhaul.entity.KeeperCompanions}).
  */
-public class ChainboundCrawler extends SeamCrawler {
+public class ChainboundCrawler extends SeamCrawler implements io.github.rowena151.endoverhaul.entity.KeeperAlly {
     private int lashCooldown = 40;
 
     public ChainboundCrawler(EntityType<? extends ChainboundCrawler> type, Level level) {
@@ -48,6 +48,11 @@ public class ChainboundCrawler extends SeamCrawler {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(3, new LashGoal(this));
+    }
+
+    @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        return io.github.rowena151.endoverhaul.entity.KeeperAlly.allied(this, other) || super.isAlliedTo(other);
     }
 
     @Override
