@@ -77,7 +77,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TRAIL_CHANCE, STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
-            DRAGON_SEEK_SECONDS, DRAGON_BAR_FORGET_SECONDS;
+            DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
     private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
@@ -376,7 +376,7 @@ public final class EndOverhaulConfig {
         KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
-        KEEPER_BAR_RANGE = b.comment("Players within this many blocks of the Keeper (and 8 above or below) see its boss bar.")
+        KEEPER_BAR_RANGE = b.comment("Players who have attacked the Keeper see its boss bar while within this many blocks of it (and 8 above or below).")
                 .defineInRange("bossBarRange", 24, 4, 128);
         KEEPER_AWAKEN_RANGE = b.comment("The Keeper stands dormant at its post until a player comes this close or hurts it.")
                 .defineInRange("awakenRange", 8.0, 1.0, 64.0);
@@ -439,8 +439,8 @@ public final class EndOverhaulConfig {
         DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
-        DRAGON_BAR_FORGET_SECONDS = b.comment("Its boss bar and fight music show only to players who have attacked it. One who stays out of its",
-                "domain this long is forgotten and must attack it again to see them.").defineInRange("barForgetSeconds", 120, 0, 3600);
+        DRAGON_BAR_RANGE = b.comment("Its boss bar and fight music show only to players who have attacked it. One who dies or goes further",
+                "than this many blocks from it must attack it again to see them. The Threshold Keeper uses the same range.").defineInRange("barRange", 200, 16, 2048);
         DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player (the charge_windup animation",
                 "runs 28). 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
         DRAGON_STRAFE_AIM = b.comment("Ticks the dragon must hold its line on a player, breath gathering at its jaws, before it spits a fireball",
@@ -1845,7 +1845,7 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
-    public static int dragonBarForgetSeconds() { return safe(DRAGON_BAR_FORGET_SECONDS, 120); }
+    public static int dragonBarRange() { return safe(DRAGON_BAR_RANGE, 200); }
     public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
     public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }

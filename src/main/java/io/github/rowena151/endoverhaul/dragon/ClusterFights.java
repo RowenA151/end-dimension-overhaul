@@ -56,8 +56,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * The per-cluster fight controller that replaces vanilla's singleton. For every cluster with a player near its perch it
- * keeps the arena loaded and makes sure the cluster's dragon exists while the domain is active; it shows a boss bar to
- * players inside that domain who have attacked the dragon only; and when the dragon dies it marks the domain slain and snaps the chains on every
+ * keeps the arena loaded and makes sure the cluster's dragon exists while the domain is active; it shows a boss bar only to
+ * players who have attacked the dragon and stay near it; and when the dragon dies it marks the domain slain and snaps the chains on every
  * Eyrie link of the cluster, one after another.
  */
 public final class ClusterFights {
@@ -118,7 +118,6 @@ public final class ClusterFights {
         ClusterLattice l = EndLattice.get(server);
         int e = l.settings().endScale();
         DomainRegistry domains = DomainRegistry.get(server);
-        Map<Long, List<ServerPlayer>> inDomain = new HashMap<>();
         Set<Long> nearPerch = new HashSet<>();
         Set<Long> inRoost = new HashSet<>();
         Map<Long, Cluster> clusters = new HashMap<>();
@@ -128,7 +127,6 @@ public final class ClusterFights {
             Cluster c = l.nearestCluster(p.getX() / e, p.getZ() / e);
             long key = c.cell().key();
             clusters.put(key, c);
-            if (c.inDomain(p.getX() / e, p.getZ() / e)) inDomain.computeIfAbsent(key, k -> new ArrayList<>()).add(p);
             int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
             double dx = p.getX() - perch[0], dz = p.getZ() - perch[1];
             if (dx * dx + dz * dz <= (double) arena * arena) nearPerch.add(key);
@@ -170,12 +168,12 @@ public final class ClusterFights {
                 Roost.tick(end, cell, DragonArena.perch(l.cluster(cell), e, EndOverhaulConfig.perchOffset()), d, f.roost, 20);
             }
             // The bar (and with it the fight music, which the client plays while a boss bar asks for it) shows only
-            // to players in the domain who have attacked this dragon: one flying by is scenery, not a fight.
+            // to players who have attacked this dragon: one flying by is scenery, not a fight. Dying or going
+            // dragon.barRange blocks away ends a player's fight.
             Set<ServerPlayer> want = new HashSet<>();
             if (d != null) {
-                List<ServerPlayer> here = inDomain.getOrDefault(key, List.of());
-                d.refreshEngaged(here.stream().map(ServerPlayer::getUUID).toList(), EndOverhaulConfig.dragonBarForgetSeconds() * 20L);
-                for (ServerPlayer p : here) if (d.isEngaged(p.getUUID())) want.add(p);
+                d.fighters().prune(d, end.players(), EndOverhaulConfig.dragonBarRange());
+                for (ServerPlayer p : end.players()) if (d.fighters().has(p.getUUID())) want.add(p);
                 f.bar.setProgress(d.getHealth() / d.getMaxHealth());
             }
             f.bar.setVisible(!want.isEmpty());

@@ -51,11 +51,18 @@ public final class KeeperGameTests {
         near.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 2.5)));
         var far = h.makeMockServerPlayerInLevel();
         far.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 60.5)));
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 2.5)));
+        // Only an attacker sees the bar (Rowen, 2026-12-17): near and far strike it, the watcher beside it never does.
+        k.hurt(k.damageSources().playerAttack(near), 1.0F);
+        k.hurt(k.damageSources().playerAttack(far), 1.0F);
         h.runAfterDelay(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 15, () -> {
-            h.assertTrue(k.bossBarViewers().contains(near), "player beside the Keeper has no bar");
-            h.assertFalse(k.bossBarViewers().contains(far), "player 58 blocks away sees the bar");
+            h.assertTrue(k.bossBarViewers().contains(near), "an attacker beside the Keeper has no bar");
+            h.assertFalse(k.bossBarViewers().contains(far), "an attacker 58 blocks away sees the bar");
+            h.assertFalse(k.bossBarViewers().contains(watcher), "a player who never struck it sees the bar");
             h.getLevel().getServer().getPlayerList().remove(near);
             h.getLevel().getServer().getPlayerList().remove(far);
+            h.getLevel().getServer().getPlayerList().remove(watcher);
             h.succeed();
         });
     }
@@ -96,8 +103,14 @@ public final class KeeperGameTests {
             h.assertTrue(k.phase() == ThresholdKeeper.GUARD, "a player 2 blocks away did not wake it");
             h.assertTrue(k.bossBarViewers().isEmpty(), "the bar shows while it is still rising");
         });
-        h.runAfterDelay(20 + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 12, () -> {
-            h.assertTrue(k.bossBarViewers().contains(near), "no bar once it has risen");
+        int risen = 20 + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperAwakenTicks() + 12;
+        h.runAfterDelay(risen, () -> {
+            h.assertTrue(k.bossBarViewers().isEmpty(), "a player who only walked up sees the bar");
+            k.invulnerableTime = 0;
+            k.hurt(k.damageSources().playerAttack(near), 1.0F);
+        });
+        h.runAfterDelay(risen + 12, () -> {
+            h.assertTrue(k.bossBarViewers().contains(near), "no bar once the player struck it");
             h.getLevel().getServer().getPlayerList().remove(near);
             h.succeed();
         });
