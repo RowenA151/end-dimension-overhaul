@@ -240,6 +240,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
+    private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
+            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            MOLE_EMERGE;
+    private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
+            MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
     private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
@@ -729,6 +734,42 @@ public final class EndOverhaulConfig {
         PW_CAP = b.comment("Most Puffwisps within spawnRange of a player before no more spawn.").defineInRange("spawnCap", 3, 0, 64);
         PW_RANGE = b.comment("Blocks round a player spawns land in (and the cap counts).").defineInRange("spawnRange", 48, 16, 128);
         PW_EDGE = b.comment("A Grove spot counts as its edge when a point this many blocks away in some direction is not Grove.").defineInRange("groveEdge", 24, 4, 128);
+        b.pop();
+        b.comment("Prey (2026-12-17): the Scutter of the Wastes, the Chorus Moth of the Grove and the Shardmole of the Crystal Shelf, small creatures the First hunt.",
+                "They are commonest where a dragon's domain is alive: a spot's life is full out to lifeFull of the way from a living domain's centre to its edge,",
+                "then halves every lifeHalfStep, and is nothing past lifeCutoff. Each kind spawns at its wildShare of its chance where there is no life at all.").push("prey");
+        PREY_RANGE = b.comment("Blocks round a player prey spawns land in (and the caps count).").defineInRange("spawnRange", 40, 16, 128);
+        PREY_LIFE_FULL = b.comment("Share of a living domain's radius out to which life is full.").defineInRange("lifeFull", 0.7, 0.0, 2.0);
+        PREY_LIFE_HALF = b.comment("Life halves every this much of the radius past lifeFull.").defineInRange("lifeHalfStep", 0.05, 0.001, 1.0);
+        PREY_LIFE_CUTOFF = b.comment("Past this share of a living domain's radius there is no life.").defineInRange("lifeCutoff", 1.05, 0.0, 4.0);
+        PREY_FIRST_HUNT = b.comment("A First (not an Elder or a Mourner) looks for prey to hunt about once in this many ticks (0: the First never hunt prey).").defineInRange("firstHuntInterval", 400, 0, 72000);
+        SC_INTERVAL = b.comment("Scutter: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("scutterSpawnInterval", 400, 0, 72000);
+        SC_CHANCE = b.comment("Scutter: chance each try spawns a group, at full life.").defineInRange("scutterSpawnChance", 0.35, 0.0, 1.0);
+        SC_WILD = b.comment("Scutter: share of its spawn chance where there is no life (it is the hardy one).").defineInRange("scutterWildShare", 0.6, 0.0, 1.0);
+        SC_CAP = b.comment("Scutter: most within spawnRange of a player before no more spawn.").defineInRange("scutterSpawnCap", 6, 0, 64);
+        SC_GROUP = b.comment("Scutter: largest group that spawns together.").defineInRange("scutterGroup", 4, 1, 16);
+        SC_BREED_CAP = b.comment("Scutter: no breeding with this many Scutters within 32 blocks.").defineInRange("scutterBreedCap", 12, 2, 64);
+        SC_CURL_TICKS = b.comment("Scutter: ticks it stays rolled up after being hurt.").defineInRange("scutterCurlTicks", 80, 0, 1200);
+        SC_CURL_DAMAGE = b.comment("Scutter: share of damage it takes while rolled up.").defineInRange("scutterCurlDamage", 0.4, 0.0, 1.0);
+        SC_SCARE = b.comment("Scutter: blocks within which a player who is not sneaking, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
+        SC_FORAGE = b.comment("Scutter: about once in this many ticks a resting Scutter stops to nose the dust.").defineInRange("scutterForageInterval", 160, 1, 72000);
+        MOTH_INTERVAL = b.comment("Chorus Moth: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("mothSpawnInterval", 300, 0, 72000);
+        MOTH_CHANCE = b.comment("Chorus Moth: chance each try spawns a flutter, at full life.").defineInRange("mothSpawnChance", 0.35, 0.0, 1.0);
+        MOTH_WILD = b.comment("Chorus Moth: share of its spawn chance where there is no life.").defineInRange("mothWildShare", 0.2, 0.0, 1.0);
+        MOTH_CAP = b.comment("Chorus Moth: most within spawnRange of a player before no more spawn.").defineInRange("mothSpawnCap", 6, 0, 64);
+        MOTH_GROUP = b.comment("Chorus Moth: largest flutter that spawns together.").defineInRange("mothGroup", 3, 1, 16);
+        MOTH_FLOWER_RANGE = b.comment("Chorus Moth: blocks it looks for a chorus flower (or an End Rod) to settle on.").defineInRange("mothFlowerRange", 10, 0, 24);
+        MOTH_PERCH_MIN = b.comment("Chorus Moth: fewest ticks it rests on a flower.").defineInRange("mothPerchMin", 100, 1, 12000);
+        MOTH_PERCH_MAX = b.comment("Chorus Moth: most ticks it rests on a flower.").defineInRange("mothPerchMax", 300, 1, 12000);
+        MOTH_POLLINATE = b.comment("Chorus Moth: chance each rest on a chorus flower makes the flower grow a step (as a random tick would).").defineInRange("mothPollinateChance", 0.25, 0.0, 1.0);
+        MOLE_INTERVAL = b.comment("Shardmole: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("shardmoleSpawnInterval", 600, 0, 72000);
+        MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
+        MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
+        MOLE_CAP = b.comment("Shardmole: most within spawnRange of a player before no more spawn.").defineInRange("shardmoleSpawnCap", 3, 0, 64);
+        MOLE_GROUP = b.comment("Shardmole: largest group that spawns together.").defineInRange("shardmoleGroup", 2, 1, 16);
+        MOLE_RANGE = b.comment("Shardmole: blocks within which a player who is not sneaking, or a First, makes it dig in.").defineInRange("shardmoleBurrowRange", 7, 0, 32);
+        MOLE_EMERGE = b.comment("Shardmole: ticks with nothing near before it climbs back out.").defineInRange("shardmoleEmergeTicks", 120, 1, 12000);
+        MOLE_DAMAGE = b.comment("Shardmole: share of damage it takes while dug in.").defineInRange("shardmoleBurrowedDamage", 0.25, 0.0, 1.0);
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
@@ -1772,6 +1813,38 @@ public final class EndOverhaulConfig {
     public static int puffwispSpawnCap() { return safe(PW_CAP, 3); }
     public static int puffwispSpawnRange() { return safe(PW_RANGE, 48); }
     public static int puffwispGroveEdge() { return safe(PW_EDGE, 24); }
+    public static int preySpawnRange() { return safe(PREY_RANGE, 40); }
+    public static double preyLifeFull() { return safeD(PREY_LIFE_FULL, 0.7); }
+    public static double preyLifeHalfStep() { return safeD(PREY_LIFE_HALF, 0.05); }
+    public static double preyLifeCutoff() { return safeD(PREY_LIFE_CUTOFF, 1.05); }
+    public static int firstHuntInterval() { return safe(PREY_FIRST_HUNT, 400); }
+    public static int scutterSpawnInterval() { return safe(SC_INTERVAL, 400); }
+    public static double scutterSpawnChance() { return safeD(SC_CHANCE, 0.35); }
+    public static double scutterWildShare() { return safeD(SC_WILD, 0.6); }
+    public static int scutterSpawnCap() { return safe(SC_CAP, 6); }
+    public static int scutterGroup() { return safe(SC_GROUP, 4); }
+    public static int scutterBreedCap() { return safe(SC_BREED_CAP, 12); }
+    public static int scutterCurlTicks() { return safe(SC_CURL_TICKS, 80); }
+    public static double scutterCurlDamage() { return safeD(SC_CURL_DAMAGE, 0.4); }
+    public static int scutterScareRange() { return safe(SC_SCARE, 6); }
+    public static int scutterForageInterval() { return safe(SC_FORAGE, 160); }
+    public static int mothSpawnInterval() { return safe(MOTH_INTERVAL, 300); }
+    public static double mothSpawnChance() { return safeD(MOTH_CHANCE, 0.35); }
+    public static double mothWildShare() { return safeD(MOTH_WILD, 0.2); }
+    public static int mothSpawnCap() { return safe(MOTH_CAP, 6); }
+    public static int mothGroup() { return safe(MOTH_GROUP, 3); }
+    public static int mothFlowerRange() { return safe(MOTH_FLOWER_RANGE, 10); }
+    public static int mothPerchMin() { return safe(MOTH_PERCH_MIN, 100); }
+    public static int mothPerchMax() { return safe(MOTH_PERCH_MAX, 300); }
+    public static double mothPollinateChance() { return safeD(MOTH_POLLINATE, 0.25); }
+    public static int shardmoleSpawnInterval() { return safe(MOLE_INTERVAL, 600); }
+    public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }
+    public static double shardmoleWildShare() { return safeD(MOLE_WILD, 0.4); }
+    public static int shardmoleSpawnCap() { return safe(MOLE_CAP, 3); }
+    public static int shardmoleGroup() { return safe(MOLE_GROUP, 2); }
+    public static int shardmoleBurrowRange() { return safe(MOLE_RANGE, 7); }
+    public static int shardmoleEmergeTicks() { return safe(MOLE_EMERGE, 120); }
+    public static double shardmoleBurrowedDamage() { return safeD(MOLE_DAMAGE, 0.25); }
     public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
     public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
     public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }

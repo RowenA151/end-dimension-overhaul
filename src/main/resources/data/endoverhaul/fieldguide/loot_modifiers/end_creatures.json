@@ -36,6 +36,14 @@
     {
       "entry": "endoverhaul:cluster_dragon",
       "values": ["endoverhaul:dragon_scale", "endoverhaul:dragon_heart", "minecraft:dragon_head", "endoverhaul:wing_membrane"]
+    },
+    {
+      "entry": "endoverhaul:scutter",
+      "value": "minecraft:chorus_fruit"
+    },
+    {
+      "entry": "endoverhaul:shardmole",
+      "value": "endoverhaul:small_shelf_crystal_bud"
     }
   ]
 }

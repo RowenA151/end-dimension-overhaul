@@ -206,6 +206,27 @@ final class JadeLines {
         }
     }
 
+    /** The prey (2026-12-17): what each one is doing that matters (rolled up, resting on a flower, dug in). */
+    enum PreyInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            switch (a.getEntity()) {
+                case io.github.rowena151.endoverhaul.prey.Scutter s -> grey(t, s.curled() ? "scutter.curled" : "scutter.wild");
+                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                case io.github.rowena151.endoverhaul.prey.Shardmole m -> grey(t, m.burrowed() ? "shardmole.burrowed" : "shardmole.wild");
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("prey");
+        }
+    }
+
     enum VaulterInfo implements IEntityComponentProvider {
         INSTANCE;
 

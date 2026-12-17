@@ -12,7 +12,7 @@ public final class Lives {
 
     static {
         for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), EndBrewerLife.profile(),
-                HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), SeamCrawlerLife.profile(),
+                HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), ScutterLife.profile(), ChorusMothLife.profile(), ShardmoleLife.profile(), SeamCrawlerLife.profile(),
                 ShelllessLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
                 VaulterLife.profile(), VoidDrifterLife.profile(), VoidMoteLife.profile(), WyrmLife.profile(), WyrmShadowLife.profile()})
             BY_MODEL.put(p.model, p);
