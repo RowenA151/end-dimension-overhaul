@@ -7,11 +7,9 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.pond.TearFrog;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -20,19 +18,18 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
 /**
- * The surface of the void-tear sea: a faint field of stars lying on it, fixed in the world (they twinkle slowly but
- * never slide with the camera), over a thin violet wash that lets the tears themselves show beneath and fades into the
- * fog with distance. One wash quad per loaded chunk, stars only in the nearer ones; not over the deep Wastes (Void
- * Kelp Forest, "near the far ends", where the floor and its kelp still show), and never from inside the tears.
- * (It was the End portal's star field, drawn opaque: it slid heavily as the camera moved, Rowen 2026-12-16.)
+ * The surface of the void-tear sea, seen from above: a near-black shade over the tears that fades into the fog with
+ * distance, so from the islands the sea reads as vanilla's void (Rowen 2026-12-17: "make the void read as void"). One
+ * shade quad per loaded chunk, never drawn from inside the tears. Optional faint stars lying on it (config
+ * voidSurfaceStars, off by default), fixed in the world.
  */
 public final class VoidSurface {
     private VoidSurface() {}
 
-    /** Height of the drawn surface: just over a tear source's own top (sea level 0, so y -1 + 8/9) so it hides it. */
-    static final float Y = -0.04F;
-    /** The End's dark violet, the tears' own tint. */
-    private static final float VR = 0.165F, VG = 0.055F, VB = 0.29F;
+    /** Height of the drawn surface: just over a tear source's own top (the sea level less 1, plus 8/9) so it hides it. */
+    static final float Y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 0.04F;
+    /** Near-black with the faintest violet, the void's own colour. */
+    private static final float VR = 0.012F, VG = 0.006F, VB = 0.022F;
 
     private static final LongArrayList TILES = new LongArrayList();
     private static long tilesAt = Long.MIN_VALUE, tilesTime = Long.MIN_VALUE;
@@ -46,7 +43,10 @@ public final class VoidSurface {
         });
     }
 
-    /** The loaded chunks around the camera that get the surface: every one but those of the deep Wastes. */
+    /**
+     * The chunks around the camera that get the shade: loaded or not, out to several times the render distance, so the
+     * shade runs on to the fog at the horizon instead of ending in a hard edge where the loaded chunks stop.
+     */
     private static void tiles(Minecraft mc, int ccx, int ccz, int range) {
         long at = ChunkPos.asLong(ccx, ccz), time = mc.level.getGameTime();
         if (at == tilesAt && range == tilesRange && time - tilesTime < 20 && time >= tilesTime) return;
@@ -54,14 +54,10 @@ public final class VoidSurface {
         tilesRange = range;
         tilesTime = time;
         TILES.clear();
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int dx = -range; dx <= range; dx++)
             for (int dz = -range; dz <= range; dz++) {
                 if (dx * dx + dz * dz > (range + 1) * (range + 1)) continue;
-                int cx = ccx + dx, cz = ccz + dz;
-                if (!mc.level.hasChunk(cx, cz)) continue;
-                if (mc.level.getBiome(m.set((cx << 4) + 8, -1, (cz << 4) + 8)).is(TearFrog.KELP_FOREST)) continue;
-                TILES.add(ChunkPos.asLong(cx, cz));
+                TILES.add(ChunkPos.asLong(ccx + dx, ccz + dz));
             }
     }
 
@@ -79,7 +75,7 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
-        int range = mc.options.getEffectiveRenderDistance();
+        int range = Math.max(mc.options.getEffectiveRenderDistance() * 4, 48);
         int ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
         tiles(mc, ccx, ccz, range);
         if (TILES.isEmpty()) return;
@@ -96,7 +92,7 @@ public final class VoidSurface {
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
 
-        // The wash: thin violet over the tears near by, into a dimmed fog colour with distance.
+        // The shade: near-black over the tears near by, into a dimmed fog colour with distance.
         float tint = (float) EndOverhaulConfig.voidSurfaceTint();
         float[] fog = RenderSystem.getShaderFogColor();
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());

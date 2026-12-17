@@ -17,6 +17,12 @@ import net.minecraft.world.level.material.FlowingFluid;
  * (one block of tears on solid ground, like a Decaying City's floor seep) is only wet: there is nothing to fall into.
  */
 public class VoidTearsBlock extends LiquidBlock {
+    /**
+     * The End's sea level (worldgen/noise_settings/cluster_end.json "sea_level", which must match): the tears fill every
+     * open block below it, so their surface is at this height. Low, so from the islands the sea reads as the void.
+     */
+    public static final int SEA_LEVEL = -40;
+
     public VoidTearsBlock(FlowingFluid fluid, Properties props) {
         super(fluid, props);
     }
