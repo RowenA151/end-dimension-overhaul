@@ -49,15 +49,20 @@ public class CityDecayProcessor extends StructureProcessor {
      * towers have fallen, how much sags over holes, how much of what fell lies in heaps, how overgrown, and whether this
      * piece is a base floor (whose middle keeps clear for the altar).
      */
-    public record Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, boolean baseFloor) {
+    public record Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, boolean baseFloor, int leanCut) {
         public static final Ruin NONE = new Ruin(CityRuin.NO_BASE, 0, 0, 0, 0, false);
+
+        public Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, boolean baseFloor) {
+            this(baseY, collapse, sag, debris, overgrowth, baseFloor, CityPiece.NO_CUT);
+        }
         public static final Codec<Ruin> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("base_y", CityRuin.NO_BASE).forGetter(Ruin::baseY),
                 Codec.floatRange(0, 2).optionalFieldOf("collapse", 0f).forGetter(Ruin::collapse),
                 Codec.floatRange(0, 1).optionalFieldOf("sag", 0f).forGetter(Ruin::sag),
                 Codec.floatRange(0, 2).optionalFieldOf("debris", 0f).forGetter(Ruin::debris),
                 Codec.floatRange(0, 1).optionalFieldOf("overgrowth", 0f).forGetter(Ruin::overgrowth),
-                Codec.BOOL.optionalFieldOf("base_floor", false).forGetter(Ruin::baseFloor)).apply(i, Ruin::new));
+                Codec.BOOL.optionalFieldOf("base_floor", false).forGetter(Ruin::baseFloor),
+                Codec.INT.optionalFieldOf("lean_cut", CityPiece.NO_CUT).forGetter(Ruin::leanCut)).apply(i, Ruin::new));
 
         boolean settles() {
             return collapse > 0 || sag > 0 || debris > 0 || overgrowth > 0;
@@ -197,7 +202,9 @@ public class CityDecayProcessor extends StructureProcessor {
             blocks.put(b.pos(), b.state());
             if (b.nbt() != null) keep.put(b.pos(), b);
             BlockState before = was.get(b.pos());
-            if (b.state().isAir() && before != null && CitySettle.decayable(before)) removed.add(b.pos());
+            // What a leaning or fallen top took with it is drawn whole elsewhere (CityLeanPiece), not heaped here.
+            if (b.state().isAir() && before != null && CitySettle.decayable(before)
+                    && !CityLeanPiece.above(seed, ruin.leanCut(), b.pos().getX(), b.pos().getY(), b.pos().getZ())) removed.add(b.pos());
             if (furniture(b)) {
                 protect.add(b.pos());
                 protect.add(b.pos().below());
@@ -239,6 +246,8 @@ public class CityDecayProcessor extends StructureProcessor {
         BlockPos at = current.pos();
         // Where a tower broke off, nothing of it stands: stone, banners, lamps and furniture went down together.
         if (!s.isAir() && CityRuin.collapsed(seed, ruin.baseY(), at.getX(), at.getY(), at.getZ(), ruin.collapse())) return air(current);
+        // A tower whose top leans or fell: from its cut up, the lean piece draws it tipped ({@link CityLeanPiece}).
+        if (CityLeanPiece.above(seed, ruin.leanCut(), at.getX(), at.getY(), at.getZ())) return s.isAir() ? current : air(current);
         // docs/10: the ender chest becomes the Ender Relay (no screens in the End), facing the same way
         if (s.is(Blocks.ENDER_CHEST)) return new StructureTemplate.StructureBlockInfo(at,
                 io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get().defaultBlockState()

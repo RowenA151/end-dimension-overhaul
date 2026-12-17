@@ -214,7 +214,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
     private static final ModConfigSpec.DoubleValue CITY_FIRST_GROWTH, CITY_FIRST_OBSIDIAN, CITY_FIRST_CRYING, CITY_FIRST_VEINS;
-    private static final ModConfigSpec.DoubleValue CITY_COLLAPSE, CITY_SAG, CITY_DEBRIS, CITY_OVERGROWTH;
+    private static final ModConfigSpec.DoubleValue CITY_COLLAPSE, CITY_SAG, CITY_DEBRIS, CITY_OVERGROWTH, CITY_LEAN, CITY_FALLEN;
     private static final ModConfigSpec.IntValue SHELF_SPIRES, SHELF_CLUSTER_DROPS, SHELF_SUSPENDED_CLUSTERS, SHELF_SMALL_ISLAND;
     private static final ModConfigSpec.DoubleValue SHELF_CRUST_SMALL, SHELF_CRUST_LARGE, SHELF_HANG_CHANCE;
     private static final ModConfigSpec.DoubleValue SHELF_BUD_GROWTH, SHELF_BUD_CHANCE;
@@ -662,6 +662,8 @@ public final class EndOverhaulConfig {
         CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.05, 0.0, 1.0);
         CITY_FIRST_VEINS = b.comment("Chance each open floor spot inside a First patch has sculk veins along it, where the First walked.").defineInRange("firstVeins", 0.3, 0.0, 1.0);
         CITY_COLLAPSE = b.comment("How far a Decaying City's ruined quarters have fallen: towers there break off along a slanting line, lower the more ruined the quarter (0: every tower keeps its full height; sheltered quarters always do).").defineInRange("collapse", 1.0, 0.0, 2.0);
+        CITY_LEAN = b.comment("Share of a Decaying City's broken towers (snapped in a ruined quarter, or missing their top) whose top still stands on the stump, leaning out at an angle.").defineInRange("leaningTowers", 0.3, 0.0, 1.0);
+        CITY_FALLEN = b.comment("Share of a Decaying City's broken towers whose top lies fallen beside it, across a roof, a bridge or the ground, with rubble round it (leaningTowers plus this at most 1; the rest are simply gone).").defineInRange("fallenTops", 0.45, 0.0, 1.0);
         CITY_SAG = b.comment("Chance a weathered purpur block over a hole has followed it down, so breaches open downward the way masonry falls.").defineInRange("sag", 0.45, 0.0, 1.0);
         CITY_DEBRIS = b.comment("Share of a Decaying City's fallen purpur that lies in heaps (Crumbled Purpur, slabs, Fragment Rubble) on the floor under where it fell.").defineInRange("debris", 0.55, 0.0, 2.0);
         CITY_OVERGROWTH = b.comment("How overgrown a Decaying City's open floors and broken ceilings are: Breath Moss, Chorus Litter and hanging Driftvine where light comes in (0: none).").defineInRange("overgrowth", 0.5, 0.0, 1.0);
@@ -1946,6 +1948,8 @@ public final class EndOverhaulConfig {
     public static double cityFirstVeins() { return safeD(CITY_FIRST_VEINS, 0.3); }
     public static double cityCollapse() { return safeD(CITY_COLLAPSE, 1.0); }
     public static double citySag() { return safeD(CITY_SAG, 0.45); }
+    public static double cityLeaningTowers() { return safeD(CITY_LEAN, 0.3); }
+    public static double cityFallenTops() { return safeD(CITY_FALLEN, 0.45); }
     public static double cityDebris() { return safeD(CITY_DEBRIS, 0.55); }
     public static double cityOvergrowth() { return safeD(CITY_OVERGROWTH, 0.5); }
     public static double cityTopsLost() { return safeD(CITY_TOPS, 0.6); }
