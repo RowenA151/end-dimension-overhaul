@@ -209,7 +209,8 @@ public final class ClientTour {
         STOPS.add(new Stop("satellite-island", List.of(end + "tp @s " + (ax - 60.5) + " 110 " + (az - 60.5) + " -45 25"), 260));
         int ex = c.centerX() * e, ez = c.centerZ() * e;
         STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));
-        STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " 20 " + (ez + 0.5) + " 90 10"), 260));
+        final int SEA = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; // the tears' surface
+        STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " " + (SEA + 20) + " " + (ez + 0.5) + " 90 10"), 260));
         // The open sea halfway to the next cluster, where tear spires break the surface.
         Cluster c2 = l.cluster(1, 0);
         int mx = (c.centerX() + c2.centerX()) / 2 * e, mz = (c.centerZ() + c2.centerZ()) / 2 * e;
@@ -222,7 +223,7 @@ public final class ClientTour {
                     var ch = seaL.getChunk((mx >> 4) + cx, (mz >> 4) + cz, ChunkStatus.FULL, true);
                     for (int bx = 0; bx < 16 && spire == null; bx++)
                         for (int bz = 0; bz < 16 && spire == null; bz++) {
-                            BlockPos q = new BlockPos(ch.getPos().getMinBlockX() + bx, 3, ch.getPos().getMinBlockZ() + bz);
+                            BlockPos q = new BlockPos(ch.getPos().getMinBlockX() + bx, SEA + 3, ch.getPos().getMinBlockZ() + bz);
                             var st = ch.getBlockState(q);
                             if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
                                     || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN))
@@ -237,8 +238,8 @@ public final class ClientTour {
                 "execute in minecraft:the_end at " + lithSel + " run tp @s ~7 ~3 ~7 facing entity " + lithSel), 160));
         STOPS.add(new Stop("lith-ride", List.of("gamemode creative @s", "ride @s mount " + lithSel), 120));
         STOPS.add(new Stop("lith-under", List.of("ride @s dismount", "gamemode spectator @s", "execute in minecraft:the_end at " + lithSel + " run tp @s ~6 ~-4 ~6 facing entity " + lithSel), 80));
-        STOPS.add(new Stop("void-tears-spires", List.of(end + "tp @s " + (spire[0] - 24.5) + " 14 " + (spire[1] + 0.5) + " -90 5"), 260));
-        STOPS.add(new Stop("void-tears-spires-dark", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (spire[0] + 0.5) + " 10 " + (spire[1] + 24.5) + " 180 0"), 200));
+        STOPS.add(new Stop("void-tears-spires", List.of(end + "tp @s " + (spire[0] - 24.5) + " " + (SEA + 14) + " " + (spire[1] + 0.5) + " -90 5"), 260));
+        STOPS.add(new Stop("void-tears-spires-dark", List.of("effect clear @s minecraft:night_vision", end + "tp @s " + (spire[0] + 0.5) + " " + (SEA + 10) + " " + (spire[1] + 24.5) + " 180 0"), 200));
         // M2: the chained lattice halves, an XP Altar, every gate texture stage and the items in hand.
         ServerLevel endLevel = server.getLevel(Level.END);
         int[] sh = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
@@ -941,12 +942,14 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
         if (only != null && only.startsWith("st-gate")) StructTourGate.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-ruin")) StructTourRuin.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-g2")) StructTourGate2.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-landing")) StructTourLanding.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
@@ -956,6 +959,10 @@ public final class ClientTour {
         int domR = c.domainRadius() * e;
         STOPS.add(new Stop("look-void-floor", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
                 end + "tp @s " + (ex + domR + 140.5) + " 36 " + (ez + 0.5) + " -90 35"), 260));
+        // 2026-12-17: the sea now lies low (Y -40) and shaded near-black: from an island it should read as vanilla's void.
+        STOPS.add(new Stop("void-as-void", List.of("gamemode spectator @s", "time set noon", "effect clear @s minecraft:night_vision",
+                end + "tp @s " + (ex + domR + 60.5) + " 95 " + (ez + 0.5) + " -90 40"), 260));
+        STOPS.add(new Stop("void-as-void-low", List.of(end + "tp @s " + (ex + domR + 140.5) + " 20 " + (ez + 0.5) + " -90 20"), 200));
         int lifeX = ex + domR / 2;
         var lifeChunk = seaL.getChunk(lifeX >> 4, ez >> 4, ChunkStatus.FULL, true);
         int lifeY = Math.max(70, lifeChunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lifeX & 15, ez & 15));

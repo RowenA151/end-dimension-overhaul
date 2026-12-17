@@ -13,7 +13,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * The Eyrie's landing (eyrie_landing, an {@link ArrivalRoomPiece} with {@code eyrie: true}): the hub round the Eyrie
  * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring; this lays the
  * worn paving that ties them together: a broken ring walk through the shrines and a path in from each shrine toward the
- * portal, both only over open ground, never over the Spire's forecourt.
+ * portal, both only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
+ * ({@link #grand}); the rest are light posts, so up to nine halves round the portal stay a calm ring.
  */
 public final class EyrieLanding {
     private EyrieLanding() {}
@@ -43,6 +44,49 @@ public final class EyrieLanding {
         if (!EndOverhaulConfig.spire()) return false;
         int off = EndOverhaulConfig.spireOffset();
         return Math.abs(x) <= SpireBlueprint.COURT_HALF + 1 && z >= off + SpireBlueprint.COURT_Z0 - 1 && z <= off + SpireBlueprint.COURT_Z1 + 1;
+    }
+
+    /** Whether a shrine's 5x5 plinth at (dx, dz) from the centre would stand on the Spire's forecourt or rock. */
+    public static boolean nearSpire(int dx, int dz) {
+        if (!EndOverhaulConfig.spire()) return false;
+        int off = EndOverhaulConfig.spireOffset();
+        for (int x = dx - EyrieShrine.R; x <= dx + EyrieShrine.R; x++)
+            for (int z = dz - EyrieShrine.R; z <= dz + EyrieShrine.R; z++)
+                if (court(x, z) || SpireBlueprint.oct(x, z - off, SpireBlueprint.ROCK + 2)) return true;
+        return false;
+    }
+
+    /**
+     * Which halves (x, z pairs from the Eyrie centre) stand under a grand arch; the rest get the light post. The arch
+     * goes to the half farthest from the Spire (it frames the view out from the portal), and with six or more halves a
+     * second to the one most nearly across from it, at least a right angle round. Never a half by the Spire, whose
+     * forecourt and tower stay clear. Pure in the positions, so the Spire and the landing agree.
+     */
+    public static boolean[] grand(int[] halves) {
+        int n = halves.length / 2;
+        boolean[] g = new boolean[n];
+        int first = -1;
+        for (int i = 0; i < n; i++) {
+            if (nearSpire(halves[2 * i], halves[2 * i + 1])) continue;
+            if (first < 0 || halves[2 * i + 1] < halves[2 * first + 1]
+                    || halves[2 * i + 1] == halves[2 * first + 1] && Math.abs(halves[2 * i]) < Math.abs(halves[2 * first])) first = i;
+        }
+        if (first < 0) return g;
+        g[first] = true;
+        if (n < 6) return g;
+        int second = -1;
+        double best = 0; // the dot of the unit directions: at most 0 (a right angle or more)
+        for (int i = 0; i < n; i++) {
+            if (i == first || nearSpire(halves[2 * i], halves[2 * i + 1])) continue;
+            double dot = (halves[2 * i] * (double) halves[2 * first] + halves[2 * i + 1] * (double) halves[2 * first + 1])
+                    / (Math.hypot(halves[2 * i], halves[2 * i + 1]) * Math.hypot(halves[2 * first], halves[2 * first + 1]) + 1e-9);
+            if (dot <= best) {
+                best = dot;
+                second = i;
+            }
+        }
+        if (second >= 0) g[second] = true;
+        return g;
     }
 
     private static double hash(long seed, int x, int z, int salt) {

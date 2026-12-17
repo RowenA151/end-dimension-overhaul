@@ -123,7 +123,7 @@
           "argument1": {
             "type": "minecraft:y_clamped_gradient",
             "from_y": -48,
-            "to_y": -24,
+            "to_y": -42,
             "from_value": 1.2,
             "to_value": -1.2
           },
@@ -203,7 +203,7 @@
     "vein_toggle": 0.0
   },
   "ore_veins_enabled": false,
-  "sea_level": 0,
+  "sea_level": -40,
   "spawn_target": [],
   "surface_rule": {
     "type": "minecraft:sequence",
@@ -215,7 +215,7 @@
           "invert": {
             "type": "minecraft:y_above",
             "anchor": {
-              "absolute": -8
+              "absolute": -38
             },
             "surface_depth_multiplier": 0,
             "add_stone_depth": false

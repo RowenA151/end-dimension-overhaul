@@ -154,11 +154,16 @@ public final class EndCities {
      * worn, never collapsed with the towers (it flies apart from them), never grown over.
      */
     public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY) {
+        return decaying(vanilla, template, seed, baseY, CityPiece.NO_CUT);
+    }
+
+    /** As {@link #decaying(StructurePlaceSettings, String, long, int)}, for a piece of a tower whose top leans or fell from {@code leanCut} up. */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY, int leanCut) {
         boolean ship = "ship".equals(template);
         StructurePlaceSettings s = vanilla.copy();
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
         var ruin = new CityDecayProcessor.Ruin(baseY, ship ? 0f : (float) EndOverhaulConfig.cityCollapse(), (float) EndOverhaulConfig.citySag(),
-                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), "base_floor".equals(template));
+                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), "base_floor".equals(template), leanCut);
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),

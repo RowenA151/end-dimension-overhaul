@@ -3,11 +3,11 @@ import math, random, sys
 from PIL import Image
 out = sys.argv[1]
 # Cloud chips (2026-12-17, Rowen: layered blocky clouds, not smooth round puffs): the storm is built of many soft,
-# see-through square sprites. A 2x2 atlas of four squares, each a little different in how soft its edge is and how
-# round its corners, white and a shade lighter at the top, with a faint mottle. The square's half-width is 1/1.2 of
-# the sprite's (BreathSky.CHIP_FILL); the soft edge spreads either side of that line.
+# see-through boxes, and each face of a box is one of these sprites. A 2x2 atlas of four squares, each a little
+# different in how soft its edge is and how round its corners, white and a shade lighter at the top, with a faint
+# mottle. The square's half-width is 1/1.04 of the sprite's, so a box's edges are crisp with a thin soft rim (Better Clouds-style fuzz).
 S = 64
-FILL = 1.0 / 1.2
+FILL = 1.0 / 1.04
 def chip(size, fuzz, corner, seed):
     rnd = random.Random(seed)
     bumps = [(rnd.random() * 2 - 1, rnd.random() * 2 - 1, 0.12 + rnd.random() * 0.2) for _ in range(12)]
@@ -27,7 +27,7 @@ def chip(size, fuzz, corner, seed):
             px[x, y] = (c, c, c, int(255 * a))
     return img
 atlas = Image.new("RGBA", (S * 2, S * 2), (0, 0, 0, 0))
-for v, (fuzz, corner) in enumerate(((0.10, 7.0), (0.16, 5.0), (0.22, 4.0), (0.13, 9.0))):
+for v, (fuzz, corner) in enumerate(((0.035, 30.0), (0.045, 24.0), (0.05, 20.0), (0.04, 28.0))):
     atlas.paste(chip(S, fuzz, corner, 1000 + v), ((v % 2) * S, (v // 2) * S))
 # The deck's top sheet is drawn as flat chips lying level: one larger soft square.
 sheet = chip(128, 0.14, 6.0, 2222)

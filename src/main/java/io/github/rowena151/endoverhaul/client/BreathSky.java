@@ -1,6 +1,14 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -29,13 +37,14 @@ import net.neoforged.neoforge.common.NeoForge;
  * centre on a gentle spiral ({@link BreathDeck} has the maths; the spiral's turn is capped near the centre). Thin and
  * scattered at the low tide, a heavy towering deck at the high one. The list of puffs is worked out a few times a
  * second (sorted far to near, faded with distance and at the fog's end) and glides with the drift in between; each
- * frame they are drawn as sprites turned to the camera. Visible from the ground, from outside the domain and
- * from above; the particles in {@link BreathLayer} add the close-up texture.
+ * frame they are drawn. Visible from the ground, from outside the domain and from above; the particles in
+ * {@link BreathLayer} add the close-up texture.
  *
- * <p>Rowen (2026-12-17) wanted the vanilla-plus look of layered blocky clouds rather than smooth round puffs: every
- * puff, top sheet and far wall mass is drawn as a scatter of soft-edged square sprites ("chips", {@link #chips}), each
- * see-through, a little turned and a little brighter or darker than its neighbours. Where many overlap the cloud is
- * dense; at the edges a few loose squares show, so a body keeps vanilla's square shapes but softened and layered.
+ * <p>Rowen (2026-12-17) wanted vanilla-plus blocky clouds, see-through and layered, in the End's violet and green:
+ * every puff, top sheet and far wall mass is drawn as a scatter of soft-edged boxes lined up with the world ("chips",
+ * {@link #chips}; {@link #cube}), each partly opaque, lit like vanilla's clouds (top bright, underside dark) and a
+ * little brighter or darker than its neighbours, some leaning green. Where many overlap the cloud is dense; at the
+ * edges a few loose boxes show.
  */
 public final class BreathSky {
     private BreathSky() {}
@@ -47,17 +56,15 @@ public final class BreathSky {
     private static final double MOVE_REBUILD = 8.0;
 
     /**
-     * The quads of the last build, each {@link #F} floats, in draw order: cells far to near, and within a cell its
-     * layers in the order the camera needs (from above: base, top sheet, towers; from below the reverse). A puff:
-     * centre (relative to where the camera stood), radius, base colour r g b (how high in the deck), alpha, glow, the
-     * sprite (0..3), the world-y spread of its shading, how much wider than tall it is, its kind ({@link #LOWER} or
-     * {@link #UPPER}) and a phase for its churn. A sheet: centre, half-width, colour r g b (its lit top or dark
-     * underside, whichever the camera sees), alpha, turn, kind {@link #SHEET_KIND}. Last, for a far wall mass, how far
-     * it was pulled in toward the camera ({@link #wall}; 0 for the deck's own puffs and sheets), then a chip's turn
-     * on the screen (radians).
+     * The boxes of the last build, each {@link #F} floats, in draw order: cells far to near, and within a cell its
+     * layers in the order the camera needs (from above: base, top sheet, towers; from below the reverse). A box:
+     * centre (relative to where the camera stood), half-width, colour r g b (how high in the deck), alpha, glow, the
+     * sprite (0..3), half-height, how much wider than tall its body was (used while breaking it into boxes), its kind
+     * ({@link #LOWER} or {@link #UPPER}) and a phase for its churn. Last, for a far wall mass, how far it was pulled in
+     * toward the camera ({@link #wall}; 0 for the deck's own boxes).
      */
-    private static final int F = 16;
-    private static final float LOWER = 0, UPPER = 1, SHEET_KIND = 2;
+    private static final int F = 15;
+    private static final float LOWER = 0, UPPER = 1;
     private static float[] puffs = new float[F * 1024];
     private static int puffCount;
 
@@ -66,10 +73,15 @@ public final class BreathSky {
      * new-moon calm looked like the full-moon storm). A storm is dark-based and dense; calm air thin, pale and grey.
      * Client render constants, as vanilla's cloud colour is.
      */
-    private static final float[] TOP = {0.66F, 0.60F, 0.74F}, BASE = {0.10F, 0.08F, 0.15F}, GLOW = {0.86F, 0.76F, 0.98F};
+    private static final float[] TOP = {0.74F, 0.62F, 0.90F}, BASE = {0.30F, 0.21F, 0.44F}, GLOW = {0.86F, 0.76F, 0.98F};
     /** How much of the deck's lit top the far wall's highest heaps reach: the wall reads as a dark bank, lit only at its crown. */
     private static final float WALL_LIGHT = 0.9F;
-    private static final float[] CALM_TOP = {0.74F, 0.72F, 0.80F}, CALM_BASE = {0.46F, 0.43F, 0.54F};
+    private static final float[] CALM_TOP = {0.74F, 0.64F, 0.90F}, CALM_BASE = {0.46F, 0.36F, 0.62F};
+    /**
+     * The End's pale green (End Stone's, the gateway's light): Rowen (2026-12-17) wanted the clouds purple with a green
+     * End hue. Some chips, mostly toward a body's top, lean to it at their own brightness ({@code deckGreenTint}).
+     */
+    private static final float[] GREEN = {0.66F, 0.88F, 0.62F};
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
@@ -121,7 +133,8 @@ public final class BreathSky {
         double time = WeatherClient.deckTime(partial); // the game's clock, quickened in a Dragon Storm (T14)
         Vec3 cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
-        float view = (float) Mth.clamp(mc.options.getEffectiveRenderDistance() * 24.0, 256.0, Math.max(256, EndOverhaulConfig.deckView()));
+        // Out as far as the far plane allows (Rowen: the clouds stopped far too close in), up to deckDrawDistance.
+        float view = (float) Mth.clamp(mc.gameRenderer.getDepthFar() * 0.9, 256.0, Math.max(256, EndOverhaulConfig.deckView()));
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
         if (Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
@@ -140,20 +153,35 @@ public final class BreathSky {
         double[] drift = BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p);
         double dt = time - builtTime;
         float ox = (float) (builtX - cam.x + drift[0] * dt), oy = (float) (builtY - cam.y), oz = (float) (builtZ - cam.z + drift[1] * dt);
-        var left = e.getCamera().getLeftVector();
-        var up = e.getCamera().getUpVector();
         // A storm churns: its puffs heave and swell; calm air hardly moves. Two phases at fixed rates, each wrapped to a
         // whole turn in double first, so they stay smooth however old the world is.
         float churn = (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
         float heavePhase = (float) ((time * 0.04) % (Math.PI * 2)), swellPhase = (float) ((time * 0.052) % (Math.PI * 2));
         // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
+        // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
+        // nearer boxes over farther ones and hiding them, and the layer is then laid over the world at one opacity: the
+        // clouds are evenly see-through, with no streaks where boxes overlap (as Better Clouds does it).
+        int target = GlStateManager.getBoundFramebuffer();
+        RenderTarget main = mc.getMainRenderTarget();
+        int w = main.width, h = main.height;
+        if (layer == null || layer.isStencilEnabled() != main.isStencilEnabled()) {
+            if (layer != null) layer.destroyBuffers();
+            layer = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+            // The depth copy needs the same depth format as the world's (a stencil changes it).
+            if (main.isStencilEnabled()) layer.enableStencil();
+            layer.setClearColor(0, 0, 0, 0);
+        } else if (layer.width != w || layer.height != h) layer.resize(w, h, Minecraft.ON_OSX);
+        layer.clear(Minecraft.ON_OSX);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layer.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        layer.bindWrite(true);
         RenderSystem.enableBlend();
-        // Colour blends normally; the target's alpha is left alone (Fabulous composites by it).
-        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        // Colour blends over what is behind (so the layer holds colour times coverage); coverage adds up in alpha.
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
+        RenderSystem.depthMask(true);
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -165,76 +193,100 @@ public final class BreathSky {
         for (int i = 0; i < puffCount; i++) {
             int o = i * F;
             float pull = puffs[o + 14];
-            if (puffs[o + 12] == SHEET_KIND) sheet(b, o, ox, oy, oz);
-            else if (pull > 0) puff(b, o, mx * pull, my * pull, mz * pull, left, up, churn, heavePhase, swellPhase);
-            else puff(b, o, ox, oy, oz, left, up, churn, heavePhase, swellPhase);
+            if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
+            else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
         }
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+        else {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
+            GlStateManager._viewport(0, 0, w, h);
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+            return;
+        }
+        // Lay the layer over the world: its colour already carries its coverage, so it adds in at the layer's opacity
+        // and covers what is behind by that coverage. Coverage goes into the target's alpha too, as translucent blocks'
+        // does: under Fabulous the bound target is the translucent one, which is composited by its alpha.
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
+        GlStateManager._viewport(0, 0, w, h);
+        float op = (float) EndOverhaulConfig.deckLayerOpacity();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableDepthTest();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting sorting = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, 1, 0, 1, -1, 1), VertexSorting.ORTHOGRAPHIC_Z);
+        Matrix4fStack stack = RenderSystem.getModelViewStack();
+        stack.pushMatrix();
+        stack.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setShaderTexture(0, layer.getColorTextureId());
+        BufferBuilder q = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        q.addVertex(0, 0, 0).setUv(0, 0).setColor(op, op, op, op);
+        q.addVertex(1, 0, 0).setUv(1, 0).setColor(op, op, op, op);
+        q.addVertex(1, 1, 0).setUv(1, 1).setColor(op, op, op, op);
+        q.addVertex(0, 1, 0).setUv(0, 1).setColor(op, op, op, op);
+        BufferUploader.drawWithShader(q.buildOrThrow());
+        stack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(projection, sorting);
+        RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
-    /** A chip's quad is this much wider than its square (the texture's soft edge lies past the square's half-width). */
-    private static final float CHIP_FILL = 1.2F;
+    /** The sheet colour when it is seen from above (its green boxes show only then), else null. */
+    private static float[] topSheet;
 
-    /** One chip, a soft square sprite turned to the camera (the atlas's left half: four sprites, 2x2). */
-    private static void puff(BufferBuilder b, int o, float ox, float oy, float oz, org.joml.Vector3f left, org.joml.Vector3f up, float churn, float heavePhase,
-            float swellPhase) {
-        float phase = puffs[o + 13], r0 = puffs[o + 3];
-        float heave = Mth.sin(heavePhase + phase) * churn, swell = 1.0F + 0.5F * churn * Mth.sin(swellPhase + phase * 1.7F);
-        float x = puffs[o] + ox, y = puffs[o + 1] + oy + heave * r0, z = puffs[o + 2] + oz, r = r0 * swell;
-        // A puff the camera is in (or nearly) thins away, so a body is never a wall of sprite in the face.
-        float d = (float) Math.sqrt(x * x + y * y + z * z);
-        float near = Mth.clamp((d - r * 0.5F) / (r * 1.2F), 0.0F, 1.0F);
-        float a = puffs[o + 7] * near;
-        if (a < 0.01F) return;
-        // A chip's square fills the middle of its sprite, its soft edge fading out past that; wider than tall by its
-        // stretch, and turned on the screen by its roll.
-        float st = puffs[o + 11], sw = r * CHIP_FILL * (float) Math.sqrt(st), sh = r * CHIP_FILL / (float) Math.sqrt(st);
-        int sprite = (int) puffs[o + 9];
-        float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F;
-        float rc = Mth.cos(puffs[o + 15]), rs = Mth.sin(puffs[o + 15]);
-        float ax = left.x() * rc + up.x() * rs, ay = left.y() * rc + up.y() * rs, az = left.z() * rc + up.z() * rs;
-        float bx = up.x() * rc - left.x() * rs, by = up.y() * rc - left.y() * rs, bz = up.z() * rc - left.z() * rs;
-        float lx = ax * sw, ly = ay * sw, lz = az * sw, ux = bx * sh, uy = by * sh, uz = bz * sh;
-        corner(b, x + lx - ux, y + ly - uy, z + lz - uz, u0, v0 + 0.5F, o, y, a);
-        corner(b, x - lx - ux, y - ly - uy, z - lz - uz, u0 + 0.25F, v0 + 0.5F, o, y, a);
-        corner(b, x - lx + ux, y - ly + uy, z - lz + uz, u0 + 0.25F, v0, o, y, a);
-        corner(b, x + lx + ux, y + ly + uy, z + lz + uz, u0, v0, o, y, a);
-    }
+    /** The clouds' own layer (see {@link #render}), the size of the window. */
+    private static RenderTarget layer;
 
-    /** One flat chip of a cell's top sheet, lying level in the world (the atlas's right half). */
-    private static void sheet(BufferBuilder b, int o, float ox, float oy, float oz) {
-        float x = puffs[o] + ox, y = puffs[o + 1] + oy, z = puffs[o + 2] + oz, h = puffs[o + 3] * CHIP_FILL, turn = puffs[o + 8];
-        float cr = puffs[o + 4], cg = puffs[o + 5], cb = puffs[o + 6];
-        // Seen edge-on a sheet would be a hard line: it fades as the eye nears its level.
-        float level = Mth.clamp(Math.abs(y) / Math.max(4.0F, h * 0.12F), 0.0F, 1.0F);
-        float a = puffs[o + 7] * level;
-        if (a < 0.01F) return;
-        float c = Mth.cos(turn) * h, sn = Mth.sin(turn) * h;
-        b.addVertex(x - c + sn, y, z - sn - c).setUv(0.5F, 0).setColor(cr, cg, cb, a);
-        b.addVertex(x + c + sn, y, z + sn - c).setUv(1, 0).setColor(cr, cg, cb, a);
-        b.addVertex(x + c - sn, y, z + sn + c).setUv(1, 1).setColor(cr, cg, cb, a);
-        b.addVertex(x - c - sn, y, z - sn + c).setUv(0.5F, 1).setColor(cr, cg, cb, a);
-    }
+    /** Light on a cube's faces, as vanilla's clouds: the top lit, the sides a little darker, the underside darkest. */
+    private static final float FACE_TOP = 1.0F, FACE_X = 0.86F, FACE_Z = 0.8F, FACE_BOTTOM = 0.74F;
 
     /**
-     * One sprite corner, shaded by where it lies in the world over or under the puff's centre: lit above, dark below
-     * (so the shading stays true whichever way the camera looks), then the inner glow.
+     * One chip, a see-through box lined up with the world's axes (Rowen, 2026-12-17: Minecraft is a cube game, as
+     * Better Clouds' clouds are): its half-width {@code r}, half-height the entry's field 10. Only the faces turned to
+     * the camera are drawn (a box is convex, so they never overlap on screen), each the soft square sprite, so a box's
+     * edges are soft and overlapping boxes build up density where a cloud is thick.
      */
-    private static void corner(BufferBuilder b, float x, float y, float z, float u, float v, int o, float cy, float a) {
-        float spread = puffs[o + 10];
-        float t = Mth.clamp(0.5F + (y - cy) / Math.max(1.0F, spread), 0.0F, 1.0F);
-        float lit = 0.86F + 0.24F * t; // gentle: the deck's own height carries most of the light, so puffs never read as balls
+    private static void cube(BufferBuilder b, int o, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase) {
+        float phase = puffs[o + 13], r0 = puffs[o + 3];
+        float heave = Mth.sin(heavePhase + phase) * churn, swell = 1.0F + 0.5F * churn * Mth.sin(swellPhase + phase * 1.7F);
+        float x = puffs[o] + ox, y = puffs[o + 1] + oy + heave * r0, z = puffs[o + 2] + oz;
+        float hx = r0 * swell, hy = puffs[o + 10] * swell;
+        // A box the camera is in (or nearly) thins away, so a body is never a wall in the face.
+        float d = (float) Math.sqrt(x * x + y * y + z * z);
+        float near = Mth.clamp((d - hx * 0.5F) / (hx * 1.2F), 0.0F, 1.0F);
+        float a = puffs[o + 7] * near;
+        if (a < 0.01F) return;
+        int sprite = (int) puffs[o + 9];
+        float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F, u1 = u0 + 0.25F, v1 = v0 + 0.5F;
         float glow = puffs[o + 8];
-        float r = puffs[o + 4] * lit, g = puffs[o + 5] * lit, bl = puffs[o + 6] * lit;
-        r += (GLOW[0] - r) * glow;
-        g += (GLOW[1] - g) * glow;
-        bl += (GLOW[2] - bl) * glow;
-        b.addVertex(x, y, z).setUv(u, v).setColor(Math.min(1.0F, r), Math.min(1.0F, g), Math.min(1.0F, bl), a);
+        float cr = puffs[o + 4] + (GLOW[0] - puffs[o + 4]) * glow, cg = puffs[o + 5] + (GLOW[1] - puffs[o + 5]) * glow,
+                cb = puffs[o + 6] + (GLOW[2] - puffs[o + 6]) * glow;
+        float x0 = x - hx, x1 = x + hx, y0 = y - hy, y1 = y + hy, z0 = z - hx, z1 = z + hx;
+        // The camera is at the origin: a face is seen when the camera is on its outer side.
+        if (y1 < 0) face(b, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, u0, v0, u1, v1, cr, cg, cb, FACE_TOP, a);
+        else if (y0 > 0) face(b, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_BOTTOM, a);
+        if (x1 < 0) face(b, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_X, a);
+        else if (x0 > 0) face(b, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_X, a);
+        if (z1 < 0) face(b, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_Z, a);
+        else if (z0 > 0) face(b, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, u0, v0, u1, v1, cr, cg, cb, FACE_Z, a);
+    }
+
+    private static void face(BufferBuilder b, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy,
+            float dz, float u0, float v0, float u1, float v1, float r, float g, float bl, float light, float a) {
+        float fr = Math.min(1.0F, r * light), fg = Math.min(1.0F, g * light), fb = Math.min(1.0F, bl * light);
+        b.addVertex(ax, ay, az).setUv(u0, v1).setColor(fr, fg, fb, a);
+        b.addVertex(bx, by, bz).setUv(u0, v0).setColor(fr, fg, fb, a);
+        b.addVertex(cx, cy, cz).setUv(u1, v0).setColor(fr, fg, fb, a);
+        b.addVertex(dx, dy, dz).setUv(u1, v1).setColor(fr, fg, fb, a);
     }
 
     /**
@@ -296,15 +348,27 @@ public final class BreathSky {
     }
 
     /** The chip settings, read once per build. */
-    private static double chipSize = 12, chipDensity = 1.3, chipOpacity = 0.7, chipTilt;
+    private static double chipSize = 12, chipDensity = 1.2, chipOpacity = 0.95, chipHeight = 0.5, greenTint;
+
+    /**
+     * Entry {@code o}'s colour: {@code from} (its first three values) brightened by {@code lit}, then leaned by
+     * {@code green} (0..1) toward the End's green at the same brightness.
+     */
+    private static void tint(int o, float[] from, float lit, float green) {
+        float r = from[from == proto ? 4 : 0] * lit, g = from[from == proto ? 5 : 1] * lit, b = from[from == proto ? 6 : 2] * lit;
+        float lum = 0.3F * r + 0.59F * g + 0.11F * b, k = 1.15F * lum / (0.3F * GREEN[0] + 0.59F * GREEN[1] + 0.11F * GREEN[2]);
+        scratch[o + 4] = Math.min(1.0F, r + (GREEN[0] * k - r) * green);
+        scratch[o + 5] = Math.min(1.0F, g + (GREEN[1] * k - g) * green);
+        scratch[o + 6] = Math.min(1.0F, b + (GREEN[2] * k - b) * green);
+    }
 
     /** The body being broken into chips: filled in as one puff would be, then {@link #chips} scatters it. */
     private static final float[] proto = new float[F];
 
     /**
      * Breaks one cloud body ({@link #proto}: centre, radius, colour, alpha and the rest as for one puff) into chips, as
-     * entries from {@code n}: soft square sprites scattered through the body's volume (wider than tall by its
-     * stretch), each turned a little on the screen, a little lighter at the top and varied in shade, and only partly
+     * entries from {@code n}: soft-edged boxes, lined up with the world, scattered through the body's volume (wider
+     * than tall by its stretch), a little lighter at the top, varied in shade and some of them green, and only partly
      * opaque, so a body is dense where many overlap and loose and see-through at its edge. Past half the drawing
      * distance (and with Clouds: Fast) fewer, bigger chips stand for the same body. Positions come from {@code seed},
      * so a body keeps its chips from build to build. Each chip's sort key is {@code keyHi} with the index, and with
@@ -315,7 +379,8 @@ public final class BreathSky {
         double r = proto[3], st = Math.max(0.2, proto[11]);
         double hs = Math.max(chipSize * 0.5, r * 0.35);
         int all = Mth.clamp((int) Math.round(chipDensity * r * r * st / (hs * hs)), 1, 12), keep = all;
-        if (d > limit * 0.5) keep = Math.max(1, Math.round(all * 0.4F));
+        if (d > limit * 0.75) keep = 1;
+        else if (d > limit * 0.5) keep = Math.max(1, Math.round(all * 0.4F));
         if (fast) keep = Math.max(1, keep / 2);
         if (keep < all) hs = Math.min(r * 1.1, hs * Math.sqrt((double) all / keep));
         double rh = Math.max(0, r * Math.sqrt(st) * 0.8 - hs * 0.4), rv = r / Math.sqrt(st) * 0.45;
@@ -332,14 +397,17 @@ public final class BreathSky {
             scratch[o + 2] += (float) (Math.sin(turn) * out);
             scratch[o + 3] = (float) (hs * (0.8 + 0.4 * BreathDeck.unit(cs, 4)));
             // Lighter toward the body's top, and each chip a shade apart from its neighbours, as layered cloud is.
-            float lit = (float) ((1 + 0.12 * (rv > 0 ? dy / rv : 0)) * (0.93 + 0.14 * BreathDeck.unit(cs, 5)));
-            for (int q = 0; q < 3; q++) scratch[o + 4 + q] = Math.min(1.0F, proto[4 + q] * lit);
+            double up = rv > 0 ? dy / rv : 0;
+            float lit = (float) ((1 + 0.14 * up) * (0.9 + 0.2 * BreathDeck.unit(cs, 5)));
+            // Violet and green don't blend (half and half is grey): a share of the chips, more of them near the top, go
+            // clearly green and the rest stay violet, so both hues read side by side as they do in End Stone and chorus.
+            double gu = BreathDeck.unit(cs, 9);
+            // (Only in a body's upper half: a green box low down reads as a dark smudge from below.)
+            tint(o, proto, lit, (float) (withNear && up > 0 && gu < 0.2 + 0.3 * up ? greenTint : 0.0)); // not on the far wall's big masses
             scratch[o + 7] = a;
             scratch[o + 9] = (int) (BreathDeck.unit(cs, 6) * 4) & 3;
-            scratch[o + 10] = scratch[o + 3] * 2.6F;
-            scratch[o + 11] = (float) (1.0 + 0.35 * BreathDeck.unit(cs, 7));
+            scratch[o + 10] = (float) (scratch[o + 3] * chipHeight * (0.85 + 0.3 * BreathDeck.unit(cs, 7)));
             scratch[o + 13] = proto[13] + j * 1.3F;
-            scratch[o + 15] = (float) ((BreathDeck.unit(cs, 8) * 2 - 1) * chipTilt);
             long key = keyHi;
             if (withNear) {
                 float x = scratch[o], y = scratch[o + 1], z = scratch[o + 2];
@@ -353,25 +421,23 @@ public final class BreathSky {
     }
 
     /**
-     * A cell's top sheet as flat chips lying level in the world: a jittered grid of soft squares, each at its own
-     * turn, thinning toward the sheet's ragged edge (far off, half as many and twice the size). Returns the new
-     * entry count.
+     * A cell's top sheet as a layer of flat boxes: a jittered grid lined up with the world, thinning toward the
+     * sheet's ragged edge (far off, half as many and twice the size). Returns the new entry count.
      */
-    private static int sheetChips(int n, long seed, double px, double py, double pz, double half, double turn, float[] col, float a, double d, float limit,
-            boolean fast, long key) {
-        double tc = Math.cos(turn), ts = Math.sin(turn);
+    private static int sheetChips(int n, long seed, double px, double py, double pz, double half, float[] col, float a, double d, float limit, boolean fast,
+            long key, float cellD) {
         double size = chipSize * 0.8;
-        if (d > limit * 0.5 || fast) size *= 2;
+        if (d > limit * 0.75) size *= 3;
+        else if (d > limit * 0.5 || fast) size *= 2;
         double step = size * 2.0;
         int k = Math.max(1, (int) Math.ceil(half / step));
-        float chipA = a * (float) chipOpacity * 0.85F;
+        // From below the sheets are only a thin veil over the boxes' undersides, so these stay distinct.
+        float chipA = a * (float) chipOpacity * (topSheet != null ? 0.85F : 0.45F);
         for (int gx = -k; gx <= k; gx++)
             for (int gz = -k; gz <= k; gz++) {
                 long cs = BreathDeck.mix(seed, (gx + 64) * 131 + gz + 64);
-                double gx0 = (gx + (BreathDeck.unit(cs, 1) - 0.5) * 0.7) * step, gz0 = (gz + (BreathDeck.unit(cs, 2) - 0.5) * 0.7) * step;
-                double edge = Mth.clamp((half * (0.85 + 0.25 * BreathDeck.unit(cs, 3)) - Math.hypot(gx0, gz0)) / (half * 0.35), 0.0, 1.0);
-                // The grid turns with the sheet, so the deck never lines up with the world's axes.
-                double x = gx0 * tc - gz0 * ts, z = gx0 * ts + gz0 * tc;
+                double x = (gx + (BreathDeck.unit(cs, 1) - 0.5) * 0.5) * step, z = (gz + (BreathDeck.unit(cs, 2) - 0.5) * 0.5) * step;
+                double edge = Mth.clamp((half * (0.85 + 0.25 * BreathDeck.unit(cs, 3)) - Math.hypot(x, z)) / (half * 0.35), 0.0, 1.0);
                 if (edge <= 0.02) continue;
                 if (n >= INDEX - 2) return n;
                 int o = room(n);
@@ -379,14 +445,20 @@ public final class BreathSky {
                 scratch[o + 1] = (float) (py + (BreathDeck.unit(cs, 4) - 0.5) * 1.5);
                 scratch[o + 2] = (float) (pz + z);
                 scratch[o + 3] = (float) (size * (0.85 + 0.3 * BreathDeck.unit(cs, 5)));
-                float lit = (float) (0.94 + 0.12 * BreathDeck.unit(cs, 6));
-                for (int q = 0; q < 3; q++) scratch[o + 4 + q] = Math.min(1.0F, col[q] * lit);
+                float lit = (float) (0.92 + 0.16 * BreathDeck.unit(cs, 6));
+                double gu = BreathDeck.unit(cs, 8);
+                tint(o, col, lit, (float) (col == topSheet && gu < 0.2 ? greenTint * 0.9 : 0.0));
                 scratch[o + 7] = chipA * (float) edge;
-                scratch[o + 8] = (float) (BreathDeck.unit(cs, 7) * Math.PI * 2);
-                scratch[o + 12] = SHEET_KIND;
+                scratch[o + 8] = 0;
+                scratch[o + 9] = (int) (BreathDeck.unit(cs, 7) * 4) & 3;
+                scratch[o + 10] = (float) Math.max(1.0, scratch[o + 3] * chipHeight * 0.4);
+                scratch[o + 12] = LOWER;
+                scratch[o + 13] = (float) (BreathDeck.unit(cs, 9) * Math.PI * 2);
                 scratch[o + 14] = 0;
-                scratch[o + 15] = 0;
-                order[n] = key | n;
+                // Far to near within the sheet too: the boxes write depth in the clouds' layer, so a nearer one drawn
+                // first would cut its soft edge out of a farther one.
+                double cd = Math.sqrt((px + x) * (px + x) + (pz + z) * (pz + z) + py * py * 0.25);
+                order[n] = key | (Math.max(0, Math.min(1023, 1023 - (long) ((cd - cellD + 128) * 4))) << 20) | n;
                 n++;
             }
         return n;
@@ -410,7 +482,8 @@ public final class BreathSky {
         chipSize = EndOverhaulConfig.deckChipSize();
         chipDensity = EndOverhaulConfig.deckChipDensity();
         chipOpacity = EndOverhaulConfig.deckChipOpacity();
-        chipTilt = Math.toRadians(EndOverhaulConfig.deckChipTilt());
+        chipHeight = EndOverhaulConfig.deckChipHeight();
+        greenTint = EndOverhaulConfig.deckGreenTint();
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
@@ -437,7 +510,8 @@ public final class BreathSky {
         int lowerRank = camAbove ? 0 : 2, upperRank = camAbove ? 2 : 0;
         // A sheet from above is its top, lit a little under the tower tops; from below the deck's dark base.
         float[] sheetColour = new float[3];
-        for (int q = 0; q < 3; q++) sheetColour[q] = camAbove ? bottom[q] + (top[q] - bottom[q]) * 0.8F : bottom[q];
+        for (int q = 0; q < 3; q++) sheetColour[q] = bottom[q] + (top[q] - bottom[q]) * (camAbove ? 0.8F : 0.3F);
+        topSheet = camAbove ? sheetColour : null;
         int n = 0;
         double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
         int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
@@ -468,8 +542,8 @@ public final class BreathSky {
                     float a = (float) (c.weight() * sh.density()) * fade * sheetOpacity * opacity;
                     if (a < 0.012F) continue;
                     // the sheet: the middle layer
-                    n = sheetChips(n, BreathDeck.mix(BreathDeck.mix(seed, i), 900 + sheetNo), px, py, pz, sh.half(), sh.turn(), sheetColour, a, d, limit, fast,
-                            cellKey | (1L << 30));
+                    n = sheetChips(n, BreathDeck.mix(BreathDeck.mix(seed, i), 900 + sheetNo), px, py, pz, sh.half(), sheetColour, a, d, limit, fast,
+                            cellKey | (1L << 30), cellD);
                 }
             int j = 0;
             for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength, towerShare)) {

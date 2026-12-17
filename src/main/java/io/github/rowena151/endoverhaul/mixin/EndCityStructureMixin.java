@@ -34,6 +34,9 @@ public abstract class EndCityStructureMixin {
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
+        // A Decaying City's broken towers: some tops still lean on their stumps, some lie fallen beside them (placed last).
+        if (EndCities.LAYING_OUT.get() == io.github.rowena151.endoverhaul.city.CityState.DECAYING)
+            io.github.rowena151.endoverhaul.city.CityLeanPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), context, builder::addPiece);
         EndCities.LAYING_OUT.remove();
         EndCities.ALTAR_UNCLAIMED.remove();
     }

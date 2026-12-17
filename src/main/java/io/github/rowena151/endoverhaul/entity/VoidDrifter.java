@@ -300,10 +300,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     // ---- the tears ----
 
-    /** Height of the void-tear surface in this column, searched from just above to a few blocks below; NaN if none. */
+    /**
+     * Height of the void-tear surface in this column, searched from just above to a few blocks below (further when
+     * falling fast, so a long breach can't drop past the surface in one tick); NaN if none.
+     */
     public double tearsSurface() {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3;
+        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3 - Mth.ceil(Math.max(0.0, -getDeltaMovement().y));
         for (int y = top; y >= bottom; y--) {
             p.set(getBlockX(), y, getBlockZ());
             FluidState f = level().getFluidState(p);
@@ -361,7 +364,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             // In the air from a leap: carried along by its own momentum, steered a little, falling back to the tears.
             if (ridden) moveRelative(getSpeed() * 0.05F, input);
             v = getDeltaMovement();
-            Vec3 step = new Vec3(v.x * DrifterLeap.DRAG, v.y - DrifterLeap.GRAVITY, v.z * DrifterLeap.DRAG);
+            Vec3 step = new Vec3(v.x * DrifterLeap.DRAG, v.y - EndOverhaulConfig.drifterLeapGravity(), v.z * DrifterLeap.DRAG);
             // It comes down onto the tears, not through them: the fall stops at its float line.
             boolean lands = step.y < 0 && !Double.isNaN(surface) && getY() + step.y <= surface - draft;
             if (lands) step = new Vec3(step.x, Math.min(0.0, surface - draft - getY()), step.z);
@@ -578,7 +581,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void handleStartJump(int jumpPower) {
         // Long enough for the whole arc of a full leap at the configured power, plus a little.
-        flingTicks = DrifterLeap.arc(EndOverhaulConfig.drifterLeapPower(), EndOverhaulConfig.drifterLeapForward()).ticks() + 10;
+        flingTicks = DrifterLeap.arc(EndOverhaulConfig.drifterLeapPower(), EndOverhaulConfig.drifterLeapForward(), EndOverhaulConfig.drifterLeapGravity()).ticks() + 10;
         takeoffX = getX();
         takeoffZ = getZ();
         lastServerY = getY();
@@ -657,10 +660,11 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         thrown = rider;
         flingTicks = 0;
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), 1.0F, 1.0F);
-        // Back to the sea in a 20-tick arc (air friction 0.98 a tick keeps about 83% of the distance).
+        // Back toward the sea in a 20-tick hop (air friction 0.98 a tick keeps about 83% of the distance), then down the
+        // drop to the tears, which lie far below the islands.
         double dx = takeoffX - getX(), dz = takeoffZ - getZ();
         int t = 20;
-        setDeltaMovement(dx / (t * 0.83), 0.08 * t / 2, dz / (t * 0.83));
+        setDeltaMovement(dx / (t * 0.83), EndOverhaulConfig.drifterLeapGravity() * t / 2, dz / (t * 0.83));
         leaping = true;
     }
 

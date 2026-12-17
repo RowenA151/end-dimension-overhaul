@@ -7,8 +7,8 @@ package io.github.rowena151.endoverhaul.entity;
 public final class DrifterLeap {
     private DrifterLeap() {}
 
-    /** Fall a tick and the share of sideways speed kept a tick while a leap is in the air. */
-    public static final double GRAVITY = 0.08, DRAG = 0.98;
+    /** The share of sideways speed kept a tick while a leap is in the air (its fall a tick is config, drifters.leapGravity). */
+    public static final double DRAG = 0.98;
 
     /** Peak height and distance in blocks, and ticks in the air, of a leap that comes back down to where it left. */
     public record Arc(double height, double distance, int ticks) {}
@@ -18,17 +18,17 @@ public final class DrifterLeap {
         return 0.4 + 0.6 * Math.max(0, Math.min(jumpPower, 100)) / 100.0;
     }
 
-    /** The next tick's upward and forward speed in the air. */
-    public static double[] fly(double up, double forward) {
-        return new double[] {up - GRAVITY, forward * DRAG};
+    /** The next tick's upward and forward speed in the air, falling {@code gravity} a tick. */
+    public static double[] fly(double up, double forward, double gravity) {
+        return new double[] {up - gravity, forward * DRAG};
     }
 
-    /** The flight of a launch at {@code up} and {@code forward} blocks a tick, over level tears. */
-    public static Arc arc(double up, double forward) {
+    /** The flight of a launch at {@code up} and {@code forward} blocks a tick, over level tears, falling {@code gravity} a tick. */
+    public static Arc arc(double up, double forward, double gravity) {
         double y = 0, x = 0, peak = 0;
         int ticks = 0;
         while (ticks < 2000) {
-            double[] next = fly(up, forward);
+            double[] next = fly(up, forward, gravity);
             up = next[0];
             forward = next[1];
             if (up < 0 && y + up <= 0) break; // back on the tears

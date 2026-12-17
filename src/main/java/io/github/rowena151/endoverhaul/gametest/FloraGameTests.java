@@ -7,6 +7,8 @@ import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.structure.RiftShrine;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,6 +47,46 @@ public class FloraGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty5", batch = "flora_xp_store")
+    public static void aBloomHoldsItsXpUntilRedstoneLetsItGo(GameTestHelper h) {
+        BlockPos soil = new BlockPos(2, 2, 2), bloom = soil.above();
+        h.setBlock(soil.below(), Blocks.STONE);
+        h.setBlock(soil, ModBloom.BREATH_MOSS.get());
+        h.setBlock(bloom, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.OPEN, true));
+        BlockPos abs = h.absolutePos(bloom);
+        Vec3 foot = Vec3.atBottomCenterOf(abs);
+        for (int i = 0; i < 3; i++) BreathbloomBlock.store(h.getLevel(), abs);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == 3, "the bloom did not hold three orbs' worth");
+        h.assertTrue(orbsNear(h, foot) == 0, "the bloom dropped XP while holding it");
+        // It never holds more than its cap.
+        for (int i = 0; i < 40; i++) BreathbloomBlock.store(h.getLevel(), abs);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == Math.min(BreathbloomBlock.MAX_STORED, EndOverhaulConfig.bloomXpStoreMax()), "the bloom held past its cap");
+        // A redstone block beside it lets it all go as one orb at its foot.
+        h.setBlock(bloom.east(), Blocks.REDSTONE_BLOCK);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == 0, "redstone did not empty the bloom");
+        int want = Math.min(BreathbloomBlock.MAX_STORED, EndOverhaulConfig.bloomXpStoreMax()) * EndOverhaulConfig.bloomXpAmount();
+        h.assertTrue(orbsNear(h, foot) == want, "redstone let go " + orbsNear(h, foot) + " XP, wanted " + want);
+        h.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "flora_xp_player")
+    public static void aPlayerCloseByMakesABloomLetGo(GameTestHelper h) {
+        BlockPos soil = new BlockPos(2, 2, 2), bloom = soil.above();
+        h.setBlock(soil, ModBloom.BREATH_MOSS.get());
+        h.setBlock(bloom, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.OPEN, true));
+        BlockPos abs = h.absolutePos(bloom);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(abs.getX() + 40.5, abs.getY(), abs.getZ() + 0.5);
+        h.assertFalse(BreathbloomBlock.shouldRelease(h.getLevel(), abs), "a far player made the bloom let go");
+        p.moveTo(abs.getX() + 2.5, abs.getY(), abs.getZ() + 0.5);
+        h.assertTrue(BreathbloomBlock.shouldRelease(h.getLevel(), abs), "a player two blocks off did not make the bloom let go");
+        // (Mock players always report isSpectator() false, so the spectator rule isn't testable here.)
+        p.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "flora_shrine")
     public static void theRiftShrineLeavesTheGateFloating(GameTestHelper h) {
         RiftShrine.build((x, y, z, s) -> h.setBlock(new BlockPos(x, y, z), s), 2, 0, 2, 8L); // the ring form, which fits empty5
@@ -59,25 +101,30 @@ public class FloraGameTests {
     }
 
     /**
-     * The Eyrie's shrine keeps the half floating with its chain column open under the canopy's keystone, and stays on
-     * its 5x5 plinth so a full ring of halves fits round the Eyrie.
+     * The Eyrie's shrine, in both forms (the grand arch and the light post), keeps the half floating with its chain
+     * column open under the keystone, and keeps every block on its footprint (inside the 5x5 plinth) so a full ring of
+     * halves fits round the Eyrie and the Spire knows what to leave open.
      */
     @GameTest(template = "empty5", batch = "flora_shrine")
-    public static void theEyrieShrineHangsTheGateUnderItsCanopy(GameTestHelper h) {
-        for (long salt = 0; salt < 6; salt++) {
-            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> put = new java.util.HashMap<>();
-            io.github.rowena151.endoverhaul.structure.EyrieShrine.build((x, y, z, st) -> put.put(new BlockPos(x, y, z), st), 0, 0, 0,
-                    net.minecraft.core.Direction.Plane.HORIZONTAL.stream().toList().get((int) (salt % 4)), salt);
-            int gy = io.github.rowena151.endoverhaul.structure.EyrieShrine.GATE_DY, roof = io.github.rowena151.endoverhaul.structure.EyrieShrine.ROOF;
-            for (int dy = gy - 1; dy < roof; dy++) {
-                var st = put.get(new BlockPos(0, dy, 0));
-                h.assertTrue(st == null || st.isAir(), "salt " + salt + ": the gate's column holds " + st + " at " + dy);
+    public static void theEyrieShrineHangsTheGateUnderItsKeystone(GameTestHelper h) {
+        for (boolean grand : new boolean[] {true, false})
+            for (long salt = 0; salt < 8; salt++) {
+                java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> put = new java.util.HashMap<>();
+                net.minecraft.core.Direction out = net.minecraft.core.Direction.Plane.HORIZONTAL.stream().toList().get((int) (salt % 4));
+                io.github.rowena151.endoverhaul.structure.EyrieShrine.build((x, y, z, st) -> put.put(new BlockPos(x, y, z), st), 0, 0, 0, out, salt, grand);
+                String form = (grand ? "grand" : "light") + " salt " + salt;
+                int gy = io.github.rowena151.endoverhaul.structure.EyrieShrine.GATE_DY, roof = io.github.rowena151.endoverhaul.structure.EyrieShrine.ROOF;
+                for (int dy = gy - 1; dy < roof; dy++) {
+                    var st = put.get(new BlockPos(0, dy, 0));
+                    h.assertTrue(st == null || st.isAir(), form + ": the gate's column holds " + st + " at " + dy);
+                }
+                var key = put.get(new BlockPos(0, roof, 0));
+                h.assertTrue(key != null && (grand ? key.is(Blocks.CRYING_OBSIDIAN) : key.isSolid()), form + ": no keystone over the gate: " + key);
+                for (var e : put.entrySet())
+                    h.assertTrue(e.getValue().isAir() || io.github.rowena151.endoverhaul.structure.EyrieShrine.footprint(e.getKey().getX(), e.getKey().getZ(), out, grand)
+                            && e.getKey().getY() >= 0 && e.getKey().getY() <= io.github.rowena151.endoverhaul.structure.EyrieShrine.CLEAR,
+                            form + ": a block off the shrine's footprint at " + e.getKey());
             }
-            h.assertTrue(put.get(new BlockPos(0, roof, 0)).is(Blocks.CRYING_OBSIDIAN), "salt " + salt + ": no keystone over the gate");
-            for (var e : put.entrySet())
-                h.assertTrue(e.getValue().isAir() || Math.abs(e.getKey().getX()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R
-                        && Math.abs(e.getKey().getZ()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R, "salt " + salt + ": a block off the plinth at " + e.getKey());
-        }
         h.succeed();
     }
 

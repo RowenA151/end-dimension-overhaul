@@ -86,6 +86,7 @@ public final class SmokeTest {
         add.accept(new Check("Inside and near a domain the void-tear sea floor never breaks the surface: no shoals in the sea", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             var tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
+            int sl = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
             int sea = 0, shoals = 0, flanks = 0, highestFloor = Integer.MIN_VALUE;
             String shoalAt = "", floorAt = "";
             for (int k = 0; k < 12; k++) {
@@ -94,31 +95,31 @@ public final class SmokeTest {
                 for (int bx = 0; bx < 16; bx += 3)
                     for (int bz = 0; bz < 16; bz += 3) {
                         int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
-                        var below = ch.getBlockState(new BlockPos(wx, -1, wz));
-                        var at = ch.getBlockState(new BlockPos(wx, 0, wz));
+                        var below = ch.getBlockState(new BlockPos(wx, sl - 1, wz));
+                        var at = ch.getBlockState(new BlockPos(wx, sl, wz));
                         if (below.is(tears)) {
                             sea++;
-                            int y = -1;
+                            int y = sl - 1;
                             while (y > end.getMinBuildHeight() && ch.getBlockState(new BlockPos(wx, y, wz)).is(tears)) y--;
                             // A tear spire is a cone wider under the tears than where it breaks them: the columns ringing
                             // it meet its flank a few blocks down. That is the spire, not the sea floor rising.
-                            if (y > -8 && spireNear(end, wx, wz)) {
+                            if (y > sl - 8 && spireNear(end, wx, wz)) {
                                 flanks++;
                                 continue;
                             }
                             if (y > highestFloor) floorAt = wx + "," + y + "," + wz + " " + ch.getBlockState(new BlockPos(wx, y, wz));
                             highestFloor = Math.max(highestFloor, y);
-                        } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, 0, wz))) {
+                        } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, sl, wz))) {
                             // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
                             // steps sideways as it rises, so it has stone beside it)
                             shoals++;
-                            if (shoalAt.isEmpty()) shoalAt = wx + ",-1," + wz + " " + below;
+                            if (shoalAt.isEmpty()) shoalAt = wx + "," + (sl - 1) + "," + wz + " " + below;
                         }
                     }
             }
             require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
             require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
-            require(highestFloor <= -8, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
+            require(highestFloor <= sl - 3, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
             EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns ({} on a tear spire's flank), highest floor y {}, no shoals", sea, flanks, highestFloor);
         }));
         add.accept(new Check("A living domain is lush toward its Eyrie and its grove flora stops at the edge", () -> {
@@ -526,17 +527,18 @@ public final class SmokeTest {
             lane.mooringA = 0;
             lane.held = savedHeld;
         }));
-        add.accept(new Check("void tears ocean fills the End below y 0, over an alien sea floor", () -> {
+        add.accept(new Check("void tears ocean fills the End below its low sea level, over an alien sea floor", () -> {
+            int sl = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-            for (int y : new int[] {-1, -20}) {
+            for (int y : new int[] {sl - 1, sl - 2}) {
                 var fluid = end.getFluidState(new BlockPos(x, y, z));
                 require(fluid.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get()), "no void tears at y " + y + ": " + fluid);
             }
             // The sea floor: tears down to it, then obsidian, amethyst or crying obsidian, somewhere above the bottom of the world.
             int floor = Integer.MIN_VALUE;
-            for (int y = -21; y >= end.getMinBuildHeight(); y--) {
+            for (int y = sl - 3; y >= end.getMinBuildHeight(); y--) {
                 var st = end.getBlockState(new BlockPos(x, y, z));
                 if (st.getFluidState().is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get())) continue;
                 if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
@@ -548,27 +550,27 @@ public final class SmokeTest {
             }
             require(floor > end.getMinBuildHeight(), "no sea floor under the tears at " + x + " " + z);
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
-            require(end.getBlockState(new BlockPos(x, 2, z)).isAir(), "ocean above y 0");
-            // Tear spires break the surface here and there: count needles standing 3 blocks above the tears.
+            require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
+            // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
             int spires = 0;
-            for (int cx = -3; cx <= 3; cx++)
-                for (int cz = -3; cz <= 3; cz++) {
+            for (int cx = -4; cx <= 4; cx++)
+                for (int cz = -4; cz <= 4; cz++) {
                     var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
                         for (int bz = 0; bz < 16 && !found; bz++) {
-                            var st = ch.getBlockState(new BlockPos(ch.getPos().getMinBlockX() + bx, 3, ch.getPos().getMinBlockZ() + bz));
+                            var st = ch.getBlockState(new BlockPos(ch.getPos().getMinBlockX() + bx, sl + 3, ch.getPos().getMinBlockZ() + bz));
                             found = st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
                                     || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 49 chunks near {} {}", spires, x, z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 81 chunks near {} {}", spires, x, z);
             require(spires > 0, "no tear spires break the sea near " + x + " " + z);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow,
-                    net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end), new net.minecraft.world.phys.Vec3(8000.5, -2, 8000.5), 1.0).orElseThrow();
+                    net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end), new net.minecraft.world.phys.Vec3(8000.5, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 2, 8000.5), 1.0).orElseThrow();
             require(t.newLevel() == ow && (int) Math.floor(t.pos().x) == 1000 && (int) Math.floor(t.pos().z) == 1000, "landed at " + t.pos());
             require(t.pos().y > ow.getSeaLevel() - 20, "landed underground at " + t.pos());
         }));
@@ -1795,7 +1797,7 @@ public final class SmokeTest {
             end.getChunk(x >> 4, z >> 4);
             var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
             stack.set(io.github.rowena151.endoverhaul.registry.ModAnchored.ANCHORED.get(), net.minecraft.util.Unit.INSTANCE);
-            var item = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, -20, z + 0.5, stack);
+            var item = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 2, z + 0.5, stack);
             end.addFreshEntity(item);
             var expire = new net.neoforged.neoforge.event.entity.item.ItemExpireEvent(item);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(expire);
@@ -1910,10 +1912,11 @@ public final class SmokeTest {
                 fp.teleportTo(end, top.getX() + 0.5, top.getY() + 3, top.getZ() + 0.5, 0, 0);
                 fp.hasChangedDimension();
                 require(fp.level() == end && fp.startRiding(d, true), "could not remount the Drifter after coming back");
-                d.setPos(top.getX() + 0.5, top.getY() - 6, top.getZ() + 0.5);
+                // The sea is shallow over its floor: a Drifter 3 down has its rider's head under the surface.
+                d.setPos(top.getX() + 0.5, top.getY() - 3, top.getZ() + 0.5);
                 fp.setPos(d.getX(), d.getY() + 1, d.getZ());
-                require(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(fp), "a rider 5 blocks under the tears is not submerged");
-                end.getBlockState(top.below(5)).entityInside(end, top.below(5), d); // the mount's touch is the one the server sees
+                require(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(fp), "a rider 2 blocks under the tears is not submerged");
+                end.getBlockState(top.below(2)).entityInside(end, top.below(2), d); // the mount's touch is the one the server sees
                 server.managedBlock(() -> server.getPendingTasksCount() == 0 || fp.level() != end);
                 require(fp.level() != end, "a rider taken under the tears on a Drifter stayed in the End");
             } finally {
@@ -1944,6 +1947,9 @@ public final class SmokeTest {
                     int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, g.getBlockX(), g.getBlockZ());
                     require(g.getY() > ground && g.getY() < ground + 12, "a Grazer spawned at y " + g.getY() + ", ground " + ground);
                 }
+                // The watcher only draws the herd: it goes before the breaths, whose animation trigger would be sent to
+                // its embedded connection (which never negotiated GeckoLib's channel) if a Grazer stands in its view.
+                server.getPlayerList().remove(fp);
                 // Over real land, a Grazer's breath out settles a fresh cloud (the flat game-test world sits too low for one).
                 net.minecraft.world.entity.AreaEffectCloud out = null;
                 for (int i = 0; i < 32 && out == null; i++) out = all.get(0).exhale(end);
@@ -1951,7 +1957,7 @@ public final class SmokeTest {
                 io.github.rowena151.endoverhaul.domain.Breath.nearby(end, all.get(0).blockPosition(), 32).forEach(net.minecraft.world.entity.Entity::discard);
             } finally {
                 all.forEach(net.minecraft.world.entity.Entity::discard);
-                server.getPlayerList().remove(fp);
+                if (server.getPlayerList().getPlayer(fp.getUUID()) != null) server.getPlayerList().remove(fp);
             }
         }));
         add.accept(new Check("Domain Coral grows in patches on the End Stone around the Eyrie", () -> {
@@ -2717,8 +2723,8 @@ public final class SmokeTest {
     private static boolean spireNear(ServerLevel level, int x, int z) {
         for (int dx = -SPIRE_REACH; dx <= SPIRE_REACH; dx++)
             for (int dz = -SPIRE_REACH; dz <= SPIRE_REACH; dz++)
-                if (dx * dx + dz * dz <= SPIRE_REACH * SPIRE_REACH && spireBlock(level.getBlockState(new BlockPos(x + dx, 0, z + dz)))
-                        && spireBlock(level.getBlockState(new BlockPos(x + dx, -1, z + dz)))) return true;
+                if (dx * dx + dz * dz <= SPIRE_REACH * SPIRE_REACH && spireBlock(level.getBlockState(new BlockPos(x + dx, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL, z + dz)))
+                        && spireBlock(level.getBlockState(new BlockPos(x + dx, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 1, z + dz)))) return true;
         return false;
     }
 
