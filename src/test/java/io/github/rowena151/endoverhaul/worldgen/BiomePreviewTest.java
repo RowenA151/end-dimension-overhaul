@@ -20,6 +20,14 @@ class BiomePreviewTest {
         if (out == null) return;
         long seed = Long.parseLong(System.getenv().getOrDefault("BIOME_SEED", "20261214"));
         ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+        String at = System.getenv("BIOME_AT"); // "x,z": print what the rules say there
+        if (at != null) {
+            String[] xz = at.split(",");
+            int x = Integer.parseInt(xz[0].trim()), z = Integer.parseInt(xz[1].trim());
+            System.out.println("BIOME at " + x + "," + z + ": " + EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, (a, b, r) -> FirstSites.nearest(l, a, b, r))
+                    + " depth " + EndZones.groveDepth(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE) + " height " + ClusterIslandsDensity.height(l, x, z)
+                    + " potential " + EndZones.potential(l, x / 8.0, z / 8.0, EndZones.Rules.DEFAULT.shape()));
+        }
         Cluster c = l.nearestCluster(0, 0);
         int e = l.settings().endScale();
         int cx = c.centerX() * e, cz = c.centerZ() * e;

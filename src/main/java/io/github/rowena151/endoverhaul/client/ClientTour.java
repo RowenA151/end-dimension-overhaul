@@ -1137,20 +1137,26 @@ public final class ClientTour {
         var c = l.cluster(0, 0);
         int e = l.settings().endScale();
         int gx = (int) ((c.centerX() + c.domainRadius() * 0.5) * e), gz = c.centerZ() * e;
-        // The Grove is pockets now (V1-D): the first deep pocket over thick land out from the Eyrie along +x.
-        for (double f = 0.15; f < 0.7; f += 0.005) {
-            int x = (int) ((c.centerX() + c.domainRadius() * f) * e), z = c.centerZ() * e;
-            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, x, z) > 70
-                    && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) > 50) {
-                gx = x;
-                break;
+        // The Grove is pockets now (V1-D): the nearest spot to the Eyrie deep in a pocket over thick land.
+        search:
+        for (double f = 0.1; f < 0.7; f += 0.01)
+            for (int k = 0; k < 48; k++) {
+                double a = k * Math.PI / 24;
+                int x = (int) ((c.centerX() + Math.cos(a) * c.domainRadius() * f) * e), z = (int) ((c.centerZ() + Math.sin(a) * c.domainRadius() * f) * e);
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, x, z) > 50
+                        && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) > 50) {
+                    gx = x;
+                    gz = z;
+                    break search;
+                }
             }
-        }
         String end = "execute in minecraft:the_end ";
         // High over the domain: the Grove's pockets among the Wastes (chorus trees, moss and soil on some islands, bare End Stone on others).
-        STOPS.add(new Stop("biome-high-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 250 " + gz + " 0 90"), 300));
-        STOPS.add(new Stop("biome-high", List.of(end + "run tp @s " + gx + " 250 " + gz + " 0 90"), 120));
-        STOPS.add(new Stop("biome-high-oblique", List.of(end + "run tp @s " + (gx - 140) + " 200 " + (gz - 140) + " -45 40"), 200));
+        // Under the breath clouds (about y 160), so the islands show.
+        STOPS.add(new Stop("biome-high-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 138 " + gz + " 0 90"), 300));
+        STOPS.add(new Stop("biome-high", List.of(end + "run tp @s " + gx + " 138 " + gz + " 0 90"), 120));
+        STOPS.add(new Stop("biome-high-oblique", List.of(end + "run tp @s " + (gx - 120) + " 130 " + (gz - 120) + " -45 28"), 200));
+        STOPS.add(new Stop("biome-high-back", List.of(end + "run tp @s " + (gx + 120) + " 130 " + (gz + 120) + " 135 28"), 200));
         STOPS.add(new Stop("biome-grove-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 120 " + gz), 200));
         STOPS.add(new Stop("biome-grove", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~3 ~ 30 10"), 100));
         // A herd of Breath Grazers over the grove (the final model), held still for the camera, one feeding in a cloud.
