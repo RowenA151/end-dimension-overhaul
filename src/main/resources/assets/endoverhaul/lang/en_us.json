@@ -422,7 +422,7 @@
   "info.endoverhaul.cracked_shulker_shell": "Shed by shulkers where space stopped holding, leaving them Shellless. A Decaying City's shulkers, the ones with cracks across their shells, drop it instead of a whole shell when killed, and so do the shulkers they split into. Two make one whole shulker shell.",
   "info.endoverhaul.end_brewer_spawn_egg": "End Brewers live caged in Domain City ships and feral in Decaying ones. Feed one a single ingredient and it brews with no base; sneak with an empty hand to empty it. Fed 8 Breath Gel in a living domain, it grows into an Ingestor.",
   "info.endoverhaul.ingestor_spawn_egg": "A Brewer grown huge on Breath Gel. It no longer brews, so potion ingredients do nothing: right-click it holding a seed (Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, a Bottle of Void Tears or a Shelf Crystal) and it grows one more each day, up to 8. Take them with an empty hand; sneak with an empty hand to pour out the stock and the seed. Anything else it turns down, naming what it takes.",
-  "info.endoverhaul.chain_post": "Stands in living domains: a veined anchor with a heart crystal and four chains whose lit links climb and flicker. It drags fliers under the breath cloud to the ground.",
+  "info.endoverhaul.chain_post": "Stands in living domains: an iron-bound anchor with a beating heart crystal and four chains that sway, stir when you come near and strain toward anyone flying in reach. It drags fliers under the breath cloud to the ground.",
   "entity.endoverhaul.lith": "Lith",
   "block.endoverhaul.worn_end_stone": "Worn End Stone",
   "tooltip.endoverhaul.worn_end_stone": "Dragon-proof and nothing spawns on it (spawners too); four around a Lodestone make a Lith Mooring",

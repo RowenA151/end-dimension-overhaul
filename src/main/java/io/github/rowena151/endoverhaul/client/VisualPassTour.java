@@ -189,6 +189,25 @@ final class VisualPassTour {
         sink.add("vp-vaults-angle", List.of(tp(bx + 32.5, by + 2.0, vz - 3.5, -50, 22)), 30, null);
         sink.add("vp-vaults-end", List.of("tick unfreeze"), 5, null);
 
+        // --- Chain Posts (2026-12-17 redesign): three on an End Stone deck, seen still from 3 and 12 blocks, then stirred by
+        // a player walking up (creative, not spectator: spectators don't stir them).
+        int pz = bz + 170;
+        List<String> cp = new ArrayList<>();
+        cp.add(END + "fill " + (bx - 4) + " " + (by - 1) + " " + (pz - 20) + " " + (bx + 24) + " " + (by - 1) + " " + (pz + 8) + " minecraft:end_stone");
+        cp.add(END + "fill " + (bx - 4) + " " + by + " " + (pz - 20) + " " + (bx + 24) + " " + (by + 8) + " " + (pz + 8) + " minecraft:air");
+        cp.add(END + "fill " + (bx + 4) + " " + (by - 1) + " " + (pz - 2) + " " + (bx + 16) + " " + (by - 1) + " " + (pz + 3) + " endoverhaul:breath_moss");
+        for (int i = 0; i < 3; i++) cp.add(END + "setblock " + (bx + 6 + i * 4) + " " + by + " " + pz + " endoverhaul:chain_post");
+        sink.add("vp-chainpost-go", List.of(setup, tp(bx + 10.5, by + 4, pz - 12.5, 0, 14)), 160, () -> gui(false));
+        sink.add("vp-chainpost-deck", cp, 40, null);
+        sink.add("vp-chainpost-12", List.of(tp(bx + 10.5, by + 4, pz - 12.5, 0, 14)), 30, null);
+        sink.add("vp-chainpost-3", List.of(tp(bx + 8.5, by + 2.2, pz - 2.6, 25, 24)), 30, null);
+        sink.add("vp-chainpost-3b", List.of(), 12, null);
+        sink.add("vp-chainpost-side", List.of(tp(bx + 3.2, by + 1.4, pz + 0.5, -90, 10)), 30, null);
+        sink.add("vp-chainpost-stir", List.of("gamemode creative @s", "effect give @s minecraft:invisibility 60 0 true",
+                tp(bx + 10.5, by, pz - 2.2, 0, 30)), 60, null);
+        sink.add("vp-chainpost-stir-b", List.of(), 20, null);
+        sink.add("vp-chainpost-end", List.of(setup), 5, null);
+
         // --- Trees: both pith-tree shapes for each chorus type, and a sprout-grown chorus plant of each type between them.
         int tz = bz + 60, ty = by - 30;
         List<String> t = new ArrayList<>();
