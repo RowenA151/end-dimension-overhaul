@@ -42,7 +42,7 @@ public class ArrivalRoomPiece extends BuildPiece {
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
-                box(center, eyrie ? RiftLattice.EYRIE_RING + 2 : R));
+                eyrie ? EyrieLanding.box(center) : box(center, R));
         this.eyrie = eyrie;
     }
 
@@ -129,18 +129,34 @@ public class ArrivalRoomPiece extends BuildPiece {
                 Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
     }
 
-    /** One chained half per satellite, in a ring facing it: the hub every keyed satellite links into. */
+    /** One chained half per satellite, in a ring facing it: the hub every keyed satellite links into ({@link EyrieLanding}). */
     private void halves() {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
+        // The paving only round the Spire's forecourt: without the Spire the old room stands here.
+        if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) EyrieLanding.ring(this::set, this::surface, seed, c, e, origin.getX(), origin.getZ());
         for (Satellite s : c.satellites()) {
             int[] xz = RiftLattice.eyrieHalf(c, s, e);
             int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
-            // A small shrine on an End Stone plinth, the half floating in it like a crystal (T8).
-            int r = RiftShrine.R;
+            // The shrine on an End Stone plinth founded on the ground, the half floating under its canopy (T8).
+            int r = EyrieShrine.R;
             fill(dx - r, -3, dz - r, dx + r, -1, dz + r, Blocks.END_STONE.defaultBlockState());
-            shrineHalf(dx, dz, s, 1);
+            for (int x = dx - r; x <= dx + r; x++)
+                for (int z = dz - r; z <= dz + r; z++) foundation(x, -4, z, Blocks.END_STONE.defaultBlockState(), EyrieLanding.FOUNDATION);
+            EyrieShrine.build(this::set, dx, 0, dz, EyrieLanding.outward(dx, dz), seed ^ ((long) s.index() * 31 + 1));
+            latticeHalf(dx, EyrieShrine.GATE_DY, dz, s, 1);
+            fill(dx, EyrieShrine.GATE_DY + 1, dz, dx, EyrieShrine.GATE_DY + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, EyrieShrine.chain());
         }
+    }
+
+    /** The top solid block of relative column (x, z) within the piece's height, as a relative y; null over the void. */
+    private Integer surface(int x, int z) {
+        if (!inClip(x, 0, z)) return null;
+        for (int y = 6; y >= -EyrieLanding.FOUNDATION; y--) {
+            BlockState b = level().getBlockState(at(x, y, z));
+            if (!b.isAir() && b.getFluidState().isEmpty() && b.isSolid()) return y;
+        }
+        return null;
     }
 }

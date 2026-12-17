@@ -2,7 +2,11 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.travel.PortalFrame;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -43,5 +47,28 @@ public final class EyriePortal {
         PortalFrame f = new PortalFrame(new BlockPos(x, y, z), SIZE);
         for (BlockPos r : f.ring()) set.set(r.getX(), r.getY(), r.getZ(), f.litFrameState(r));
         for (BlockPos o : f.opening()) set.set(o.getX(), o.getY(), o.getZ(), f.portalState());
+    }
+
+    /**
+     * The forecourt's dais round a frame built by {@link #build} at the same corner: a step of polished void slate
+     * stairs climbing to the frame on all four sides, and a lamp post (slate wall, End Rod) at each corner.
+     */
+    public static void surround(Setter set, int x, int y, int z) {
+        int x0 = x - 2, x1 = x + SIZE + 1, z0 = z - 2, z1 = z + SIZE + 1;
+        BlockState stair = ModGround.POLISHED_VOID_SLATE_STAIRS.get().defaultBlockState();
+        for (int i = x0; i <= x1; i++)
+            for (int k = z0; k <= z1; k++) {
+                boolean ex = i == x0 || i == x1, ez = k == z0 || k == z1;
+                if (!ex && !ez) continue;
+                if (ex && ez) {
+                    set.set(i, y, k, ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
+                    set.set(i, y + 1, k, ModGround.VOID_SLATE_BRICK_WALL.get().defaultBlockState());
+                    set.set(i, y + 2, k, Blocks.END_ROD.defaultBlockState());
+                    continue;
+                }
+                Direction toFrame = i == x0 ? Direction.EAST : i == x1 ? Direction.WEST : k == z0 ? Direction.SOUTH : Direction.NORTH;
+                set.set(i, y, k, stair.setValue(StairBlock.FACING, toFrame));
+                set.set(i, y + 1, k, Blocks.AIR.defaultBlockState());
+            }
     }
 }
