@@ -135,12 +135,18 @@ public class BreathbloomBlock extends TooltipBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return !state.getValue(OPEN) && !state.getValue(SPENT);
+        return !state.getValue(OPEN) && (!state.getValue(SPENT) || state.getValue(STORED) > 0);
     }
 
     /** A shut bloom opens when its domain lives (or comes back), or over a placed Heart's zone (no domain, so no power). */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        // A shut bloom still holding XP lets it go to a player or redstone now and then.
+        if (state.getValue(STORED) > 0 && shouldRelease(level, pos)) {
+            release(level, pos);
+            state = level.getBlockState(pos);
+        }
+        if (state.getValue(SPENT)) return;
         int power = domainPower(level, pos);
         if (power > 0 || Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos))) open(level, pos, state, power);
     }

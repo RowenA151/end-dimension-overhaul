@@ -15,9 +15,9 @@ public final class BloomXp {
         return Math.floorDiv(gameTime + phase, interval) != Math.floorDiv(gameTime - recheck + phase, interval);
     }
 
-    /** Orbs a bloom holds after condensing one more, never past {@code cap} (a full bloom condenses no more). */
+    /** Orbs a bloom holds after condensing one more, never past {@code cap}; a full bloom (or one over a lowered cap) keeps what it has. */
     public static int stored(int held, int cap) {
-        return Math.max(0, Math.min(held + 1, cap));
+        return held >= cap ? Math.max(0, held) : Math.max(0, held + 1);
     }
 
     private static long mix(long z) {
