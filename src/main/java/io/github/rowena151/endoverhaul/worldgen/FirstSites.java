@@ -4,41 +4,33 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
-import io.github.rowena151.endoverhaul.structure.FirstVillageStructure;
+import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 
 /**
- * Where the First live, for the biome layer (the First Margin round them): every chunk the First village's spread
- * placement would try (spacing, separation and salt as its structure set) that its exclusion zone allows (no End City
- * placement chunk within 3 chunks, as vanilla checks it: the placement alone, not the city's biome) and that also passes
- * the village's pure checks (out in the Wastes clear of every domain, away from Lattice Gates, on land). The ground checks the structure makes
- * afterwards are not repeated, so now and then a Margin rings a site the village turned down. Pure on the seed:
- * thread safe, cached per spread region.
+ * Where the First live, for the biome layer (the First Margin round them): every well site of
+ * {@link FirstWellSites} ({@code EndLattice.wells}) that the well structure set's exclusion zone lets stand (no
+ * {@code minecraft:end_cities} placement chunk within 3 chunks, as {@code first/Wells.stands} and the set's
+ * {@code exclusion_zone} check it). The well structure builds at every such site (it raises an islet where ground is
+ * missing), so a Margin always rings a real well and every well has its Margin. Pure on the seed: thread safe, no
+ * {@code ServerLevel}, cached per well region.
  */
 public final class FirstSites {
     private FirstSites() {}
 
-    /** As data/endoverhaul/worldgen/structure_set/first_village.json. */
-    static final int SPACING = 16, SEPARATION = 6, SALT = 31415927;
-    /** Its exclusion zone: minecraft:end_cities' placement (vanilla's end_cities.json, triangular spread) within this many chunks. */
+    /** The well set's exclusion zone: minecraft:end_cities' placement (vanilla's end_cities.json, triangular spread) within this many chunks. */
     static final int CITY_SPACING = 20, CITY_SEPARATION = 11, CITY_SALT = 10387313, CITY_EXCLUSION = 3;
 
     private record Key(long seed, int i, int j) {}
 
-    /** A region's site as {x, z} in End blocks, or {@link #NONE}. */
-    private static final ConcurrentHashMap<Key, int[]> REGIONS = new ConcurrentHashMap<>();
-    private static final int[] NONE = new int[0];
+    /** Whether a region's well stands (no End City kept it off). */
+    private static final ConcurrentHashMap<Key, Boolean> STANDS = new ConcurrentHashMap<>();
 
-    /** Each thread's last few regions, so the biome layer's many asks don't allocate a map key apiece. */
-    private static final class Recent {
-        final long[] seeds = new long[16];
-        final int[] is = new int[16], js = new int[16];
-        final int[][] sites = new int[16][];
-    }
-
-    private static final ThreadLocal<Recent> RECENT = ThreadLocal.withInitial(Recent::new);
+    /** Wells for lattices other than the seed's shared one (unit tests that build their own lattice). */
+    private static final ConcurrentHashMap<ClusterLattice, FirstWellSites> OTHER = new ConcurrentHashMap<>();
 
     /** The last lattice's {@link EndZones.Sites}, kept so the biome layer doesn't make one per ask. */
     private static volatile Object[] lastSites = {null, null};
@@ -52,39 +44,53 @@ public final class FirstSites {
         return s;
     }
 
-    /** End-block distance from (x, z) to the nearest First site within {@code reach}, or infinity. */
+    /** The well sites for this lattice: {@code EndLattice.wells(seed)} for the seed's own lattice. */
+    public static FirstWellSites wells(ClusterLattice l) {
+        if (EndLattice.forSeed(l.seed()) == l) return EndLattice.wells(l.seed());
+        if (OTHER.size() > 8) OTHER.clear();
+        return OTHER.computeIfAbsent(l, k -> new FirstWellSites(k, new io.github.rowena151.endoverhaul.lattice.LatticeGates(k, EndOverhaulConfig.latticeRegion(),
+                EndOverhaulConfig.latticeClearance(), EndOverhaulConfig.latticeJitter(), 29_000_000), EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
+                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), EndOverhaulConfig.wellGateClearance(), 29_000_000));
+    }
+
+    /** End-block distance from (x, z) to the nearest standing well within {@code reach}, or infinity. */
     public static double nearest(ClusterLattice l, double x, double z, double reach) {
-        int span = SPACING * 16;
+        FirstWellSites w = wells(l);
+        int span = w.region();
         int i0 = Math.floorDiv((int) Math.floor(x - reach), span), i1 = Math.floorDiv((int) Math.floor(x + reach), span);
         int j0 = Math.floorDiv((int) Math.floor(z - reach), span), j1 = Math.floorDiv((int) Math.floor(z + reach), span);
         double best = Double.POSITIVE_INFINITY;
         for (int i = i0; i <= i1; i++)
             for (int j = j0; j <= j1; j++) {
-                int[] s = site(l, i, j);
-                if (s.length == 0) continue;
-                double d = Math.hypot(s[0] - x, s[1] - z);
+                Optional<FirstWellSites.Site> s = standing(l, w, i, j);
+                if (s.isEmpty()) continue;
+                double d = s.get().distance(x, z);
                 if (d < best) best = d;
             }
         return best <= reach ? best : Double.POSITIVE_INFINITY;
     }
 
-    /** The site of spread region (i, j), as {x, z}, or an empty array. */
-    public static int[] site(ClusterLattice l, int i, int j) {
-        long seed = l.seed();
-        Recent rc = RECENT.get();
-        int slot = ((i * 31) ^ j) & 15;
-        int[] hit = rc.sites[slot];
-        if (hit != null && rc.seeds[slot] == seed && rc.is[slot] == i && rc.js[slot] == j) return hit;
-        if (REGIONS.size() > 16384) REGIONS.clear();
-        int[] s = REGIONS.computeIfAbsent(new Key(seed, i, j), k -> find(l, k.i(), k.j()));
-        rc.seeds[slot] = seed;
-        rc.is[slot] = i;
-        rc.js[slot] = j;
-        rc.sites[slot] = s;
-        return s;
+    /** The well of region (i, j) if one stands there: a site no End City kept off. */
+    public static Optional<FirstWellSites.Site> standing(ClusterLattice l, int i, int j) {
+        return standing(l, wells(l), i, j);
     }
 
-    /** Whether the First village's exclusion zone forbids chunk (cx, cz): an End City placement chunk within 3 chunks. */
+    private static Optional<FirstWellSites.Site> standing(ClusterLattice l, FirstWellSites w, int i, int j) {
+        Optional<FirstWellSites.Site> s = w.site(i, j);
+        if (s.isEmpty()) return s;
+        if (STANDS.size() > 16384) STANDS.clear();
+        long seed = l.seed();
+        FirstWellSites.Site site = s.get();
+        boolean ok = STANDS.computeIfAbsent(new Key(seed, i, j), k -> !nearEndCity(seed, site.chunkX(), site.chunkZ()));
+        return ok ? s : Optional.empty();
+    }
+
+    /** Whether site {@code s} of {@code seed} stands: the pure form of {@code first/Wells.stands}. */
+    public static boolean stands(long seed, FirstWellSites.Site s) {
+        return !nearEndCity(seed, s.chunkX(), s.chunkZ());
+    }
+
+    /** Whether the well set's exclusion zone forbids chunk (cx, cz): an End City placement chunk within 3 chunks. */
     static boolean nearEndCity(long seed, int cx, int cz) {
         int i0 = Math.floorDiv(cx - CITY_EXCLUSION, CITY_SPACING), i1 = Math.floorDiv(cx + CITY_EXCLUSION, CITY_SPACING);
         int j0 = Math.floorDiv(cz - CITY_EXCLUSION, CITY_SPACING), j1 = Math.floorDiv(cz + CITY_EXCLUSION, CITY_SPACING);
@@ -99,18 +105,5 @@ public final class FirstSites {
                 if (Math.abs(px - cx) <= CITY_EXCLUSION && Math.abs(pz - cz) <= CITY_EXCLUSION) return true;
             }
         return false;
-    }
-
-    private static int[] find(ClusterLattice l, int i, int j) {
-        // As RandomSpreadStructurePlacement.getPotentialStructureChunk (linear spread).
-        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-        r.setLargeFeatureWithSalt(l.seed(), i, j, SALT);
-        int cx = i * SPACING + r.nextInt(SPACING - SEPARATION), cz = j * SPACING + r.nextInt(SPACING - SEPARATION);
-        if (nearEndCity(l.seed(), cx, cz)) return NONE;
-        int x = (cx << 4) + 8, z = (cz << 4) + 8;
-        if (!FirstVillageStructure.inWastes(l, x, z, EndOverhaulConfig.villageClearance())) return NONE;
-        if (!EndLattice.gates(l.seed()).near(x, z, 96).isEmpty()) return NONE;
-        if (ClusterIslandsDensity.height(l, x, z) <= 0) return NONE;
-        return new int[] {x, z};
     }
 }

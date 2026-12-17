@@ -51,12 +51,12 @@ public class KeeperDungeonStructure extends Structure {
         ClusterLattice l = EndLattice.forSeed(ctx.seed());
         if (!farFromDomains(l, x0 + 11, z0 + 20)) return Optional.empty();
         if (!EndLattice.gates(ctx.seed()).near(x0, z0, 192).isEmpty()) return Optional.empty();
-        if (FirstVillageStructure.villageMayStartNear(ctx, ctx.chunkPos(), SEARCH + 3)) return Optional.empty();
         for (int r = 0; r <= SEARCH; r++)
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
                     int sx = x0 + dx * 16, sz = z0 + dz * 16 - 12; // the hall over the chunk's middle
+                    if (nearWell(l.seed(), sx, sz)) continue;
                     int[] site = site(ctx, l, sx, sz);
                     if (site == null) continue;
                     BlockPos origin = new BlockPos(sx, site[0], sz);
@@ -70,8 +70,8 @@ public class KeeperDungeonStructure extends Structure {
 
     /**
      * Whether a dungeon could start in the chunk at (cx, cz), from the seed alone (no chunk generated): far enough
-     * from every domain and Lattice Gate, and an island under the footprint of at least one site the start would try.
-     * False means it surely does not start there; true still needs the start itself (noise columns, villages) to agree.
+     * from every domain and Lattice Gate, and an island under the footprint of at least one site the start would try, clear of every First well.
+     * False means it surely does not start there; true still needs the start itself (noise columns) to agree.
      * Thread safe.
      */
     public static boolean mayStart(ClusterLattice l, int cx, int cz) {
@@ -82,9 +82,25 @@ public class KeeperDungeonStructure extends Structure {
             sites:
             for (int dz = -SEARCH; dz <= SEARCH; dz++) {
                 int sx = x0 + dx * 16, sz = z0 + dz * 16 - 12;
+                if (nearWell(l.seed(), sx, sz)) continue;
                 for (int[] p : SAMPLES) if (ClusterIslandsDensity.height(l, sx + p[0], sz + p[1]) <= 0) continue sites;
                 return true;
             }
+        return false;
+    }
+
+    /**
+     * Whether a dungeon with its origin at (sx, sz) would come within {@code keeper.dungeonWellClearance} of a First
+     * well's Heart (its footprint: the piece's box, x 0..22, z -2..40). From the seed alone; thread safe.
+     */
+    static boolean nearWell(long seed, int sx, int sz) {
+        int c = EndOverhaulConfig.keeperDungeonWellClearance();
+        if (c <= 0) return false;
+        double mx = sx + 11, mz = sz + 19;
+        for (var w : EndLattice.wells(seed).near(mx, mz, c + 32)) {
+            double dx = Math.max(0, Math.max(sx - w.x(), w.x() - (sx + 22))), dz = Math.max(0, Math.max(sz - 2 - w.z(), w.z() - (sz + 40)));
+            if (dx * dx + dz * dz < (double) c * c) return true;
+        }
         return false;
     }
 

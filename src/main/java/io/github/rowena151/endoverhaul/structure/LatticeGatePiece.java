@@ -37,13 +37,16 @@ public class LatticeGatePiece extends BuildPiece {
     private final boolean legacy;
     /** A henge built as trilithons ({@link LatticeGateHenge}); saved before them, it keeps its ring of single stones. */
     private final boolean henge2;
+    /** A dead gate (1.0.0): the ruin form, its frame broken and unlit, no portal. */
+    private final boolean ruinOnly;
 
-    public LatticeGatePiece(BlockPos portal, long seed, boolean spansX, boolean village) {
-        super(ModLattice.GATE_PIECE.get(), portal, seed, box(portal, spansX, village));
+    public LatticeGatePiece(BlockPos portal, long seed, boolean spansX) {
+        super(ModLattice.GATE_PIECE.get(), portal, seed, box(portal, spansX, false));
         this.spansX = spansX;
-        this.village = village;
+        this.village = false;
         this.legacy = false;
         this.henge2 = true;
+        this.ruinOnly = true;
     }
 
     private static BoundingBox box(BlockPos portal, boolean spansX, boolean village) {
@@ -63,6 +66,7 @@ public class LatticeGatePiece extends BuildPiece {
         this.village = tag.getBoolean("village");
         this.legacy = !tag.contains("forms");
         this.henge2 = tag.getBoolean("henge2");
+        this.ruinOnly = tag.getBoolean("ruinOnly");
     }
 
     @Override
@@ -72,6 +76,7 @@ public class LatticeGatePiece extends BuildPiece {
         tag.putBoolean("village", village);
         if (!legacy) tag.putBoolean("forms", true);
         if (henge2) tag.putBoolean("henge2", true);
+        if (ruinOnly) tag.putBoolean("ruinOnly", true);
     }
 
     boolean spansX() {
@@ -86,9 +91,17 @@ public class LatticeGatePiece extends BuildPiece {
         return henge2;
     }
 
-    /** The gate's form ({@link LatticeGateForms}: 0 arch, 1 henge, 2 ruin). */
+    /**
+     * The gate's form ({@link LatticeGateForms}: 0 arch, 1 henge, 2 ruin). Since 1.0.0 every new gate is a ruin: the
+     * Lattice Gates are dead, and the First travel by their wells (a gate saved earlier keeps its form).
+     */
     public int form() {
-        return (int) (rand(7) * LatticeGateForms.FORMS);
+        return ruinOnly ? LatticeGateForms.RUIN : (int) (rand(7) * LatticeGateForms.FORMS);
+    }
+
+    /** Built since 1.0.0: a ruin with a broken, dark frame and no portal. */
+    public boolean ruinOnly() {
+        return ruinOnly;
     }
 
     /** Whether the gate's own island has ground under (a, c): inside its ragged rim (whole where it joins a village's ground). */
@@ -154,8 +167,9 @@ public class LatticeGatePiece extends BuildPiece {
                     for (int y = 0; y <= 5; y++) put(a, y, c, Blocks.AIR.defaultBlockState());
                 }
         LatticeGateForms.build(this, form);
-        frame();
-        if (form != LatticeGateForms.HENGE) campStones();
+        if (ruinOnly) brokenFrame();
+        else frame();
+        if (form != LatticeGateForms.HENGE && !ruinOnly) campStones();
         sculk();
     }
 
@@ -176,6 +190,26 @@ public class LatticeGatePiece extends BuildPiece {
                 .setValue(LatticePortalBlock.AXIS, spansX ? Direction.Axis.X : Direction.Axis.Z);
         for (int a = 0; a <= 1; a++)
             for (int y = 0; y <= 2; y++) put(a, y, 0, portal);
+    }
+
+    /**
+     * A dead gate's frame: the crying obsidian gone dull (plain obsidian), its lintel fallen, one jamb broken off part
+     * way, nothing lit and no portal; a few blocks of it lie on the floor where they fell. Nothing here takes anyone
+     * anywhere.
+     */
+    private void brokenFrame() {
+        BlockState frame = Blocks.OBSIDIAN.defaultBlockState();
+        for (int a = -1; a <= 2; a++) put(a, -1, 0, frame);
+        int broken = rand(80) < 0.5 ? -1 : 2, whole = broken == -1 ? 2 : -1;
+        int left = 1 + (int) (rand(81) * 2); // the broken jamb stands 1 or 2 high
+        for (int y = 0; y <= 2; y++) put(whole, y, 0, y == 2 && rand(82) < 0.5 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : frame);
+        for (int y = 0; y < left; y++) put(broken, y, 0, frame);
+        for (int a = 0; a <= 1; a++)
+            for (int y = 0; y <= 3; y++) put(a, y, 0, Blocks.AIR.defaultBlockState());
+        // The fallen lintel, in front of the frame and off the way through.
+        int side = rand(83) < 0.5 ? -1 : 1;
+        put(broken + (broken < 0 ? -1 : 1), 0, side * 2, frame);
+        put(broken + (broken < 0 ? -1 : 1), 0, side * 3, Blocks.CRYING_OBSIDIAN.defaultBlockState());
     }
 
     /**

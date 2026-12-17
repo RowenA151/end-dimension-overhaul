@@ -38,7 +38,6 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
 
     private static final Sites[] SITES = {
             new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
-            new Sites(16, 6, 31415927, RandomSpreadType.LINEAR), // endoverhaul:first_village
             new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
     };
 
@@ -118,7 +117,8 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         EndZones.Zone at = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, bx, bz);
         if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, bx, bz)) return null;
         int clear = EndOverhaulConfig.bigSpireClearance();
-        if (structureSiteNear(lattice, bx, bz, clear) || !EndLattice.gates(seed).near(bx, bz, clear).isEmpty()) return null;
+        if (structureSiteNear(lattice, bx, bz, clear) || !EndLattice.gates(seed).near(bx, bz, clear).isEmpty()
+                || !EndLattice.wells(seed).near(bx, bz, clear + 16).isEmpty()) return null; // nor near a First well
         return s;
     }
 
