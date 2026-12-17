@@ -917,7 +917,7 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 
 {ch:'models', title:'Creature models', html:`
 <h2>Creature models</h2>
-<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (PR 170), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the buttons under it play its animations.</p>
+<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (PR 202, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the buttons under it play its animations.</p>
 <h3>In this chapter</h3>
 <ul class="pr">
 <li><b>Sphere 1 · Origin:</b> the First and its six roles, Void Mote, the Hollow.</li>
@@ -926,8 +926,35 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 <li><b>Overworld:</b> the Threshold Keeper.</li>
 </ul>
 <p class="small">Twenty models, all in the mod. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
+{ch:'models', title:'Fresh animations', html:`
+<h2>Every creature brought to life (Dec 16–17)</h2>
+<p>A second pass took all twenty models to the standard of the best animation resource packs, as the mod’s own work. Every clip is now made by a script per creature (<code>scripts/models/&lt;creature&gt;_anims.py</code>), and a <b>life layer</b> runs on top of every clip in game: heads turn to look at you, chests breathe faster when the creature exerts itself, eyes blink, tails, tendrils and filaments lag and overshoot after turns, fliers bank into curves, and ears and antennae flick now and then. Walks and swims play at the speed the creature actually moves, so feet stay planted. The book shows the clips only; the life layer is code.</p>
+${tb(['Creature','Clips','Highlights (PR)'],[
+['Breath Grazer','25','uneven wingbeat, stretch, preen, loll, exhale; turns wired; blinking eyes (175)'],
+['Void Drifter','17','body-wave swim, leap and fall, splash, dip (179)'],
+['Wyrm','21','travelling-wave flight, coil then curl, scratch, shake, bite wind-up (183, 199)'],
+['Wyrm-shadow','14','ray flight, circles both ways, climb, four glide idles (185)'],
+['Void Mote','11','gyre, peer, play, startle; its lattice spins without unwinding (187)'],
+['Puffwisp','12','jellyfish stroke, twirl, stretch, sink, inhale before a lift (191)'],
+['Chorus Crawler','18','wave-gait walk, tetrapod scurry, turns, tap, settle (176)'],
+['Tear Frog','16','planted hops, a fast hop, landing, croak and tongue (180)']])}`},
+{ch:'models', title:'Fresh animations', html:`
+${tb(['Creature','Clips','Highlights (PR)'],[
+['Vaulter','15','inchworm walk with planted ends, a gallop when ridden (182)'],
+['Seam Crawler','15','tripod burst, slow stalk, turns, freeze (184)'],
+['Shellless Shulker','12','trot, bounding run, jelly squash, lid snap on a bite (192)'],
+['Tear Cube','10','crouch before every hop, fall, wobbling land (197)'],
+['The Lith','10','lagging chunks and kelp, docking thud, undock heave, crumble (202)'],
+['The First','33','planted walk, a mannerism set for each of the six roles (177)'],
+['The Hollow','12','drifting idles that return to rest, trailing legs (178)'],
+['The Peeled','16','walk, run and led gaits with planted feet, flapping peels (181)'],
+['Threshold Keeper','22','guard, vigil and keystone idles, stride, over its hand-made clips (186)'],
+['End Brewer','15','peg-tripod waddle, flee by speed (189)'],
+['Ingestor','13','four-beat walk, stamp, yawn (194)'],
+['Eyrie Dragon','31','S-curved neck, staged wing folds, heavy landing, crouched take-off (196)']])}
+<p class="small">Also new since PR 170: Crusted End Stone has glazed amber plates that read at a distance (188), the five vaults each look their own (190), and End Rods have uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows; 193).</p>`},
 {ch:'models', title:'The animation overhaul', html:`
-<h2>Every creature got new animations</h2>
+<h2>The first overhaul (Dec 16, PR 160)</h2>
 <p>On Dec 16 every creature but one got new clips: idle variations that take turns on a timer (the same on every player’s screen, no syncing), and active states for what it is doing. 79 clips were added across 17 existing models, and the Vaulter and Puffwisp arrived with 20 of their own.</p>
 ${tb(['Creature','Clips','New on Dec 16'],[
 ['Threshold Keeper','9 → 18','idle scan, idle chains, idle shift, combat stance, stalk, run, slam, glare, phase shift'],
