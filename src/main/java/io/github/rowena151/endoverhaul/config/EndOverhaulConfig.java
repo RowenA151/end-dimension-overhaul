@@ -15,7 +15,7 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec STARTUP_SPEC;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_TILT, DECK_CHIP_DENSITY;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -521,7 +521,11 @@ public final class EndOverhaulConfig {
         DECK_SHEET = b.comment("Opacity of each storm cell's flat top sheet, which merges the cells into one cloud deck seen from above (0: none; client).").defineInRange("deckSheetOpacity", 0.95, 0.0, 1.0);
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
-        DECK_MAX_PUFFS = b.comment("Most cloud puffs drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 12000, 100, 100000);
+        DECK_MAX_PUFFS = b.comment("Most cloud sprites drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 24000, 100, 100000);
+        DECK_CHIP_SIZE = b.comment("Width of one cloud sprite, blocks: the storm is built of many soft, square, see-through sprites heaped together (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
+        DECK_CHIP_OPACITY = b.comment("Opacity of one cloud sprite: where several overlap the cloud thickens, where few do it stays see-through (client).").defineInRange("deckChipOpacity", 0.7, 0.05, 1.0);
+        DECK_CHIP_TILT = b.comment("Most a cloud sprite is turned from level, degrees (0: every square sits square to the screen; client).").defineInRange("deckChipTilt", 25.0, 0.0, 90.0);
+        DECK_CHIP_DENSITY = b.comment("How many sprites fill a cloud body (1: about one per sprite's area; client).").defineInRange("deckChipDensity", 1.3, 0.2, 4.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
         DECK_WALL_REACH = b.comment("The far wall is drawn out to this far, blocks (client).").defineInRange("deckWallReach", 3000, 256, 16384);
@@ -1615,7 +1619,11 @@ public final class EndOverhaulConfig {
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
-    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 12000); }
+    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 24000); }
+    public static double deckChipSize() { return safeD(DECK_CHIP_SIZE, 12.0); }
+    public static double deckChipOpacity() { return safeD(DECK_CHIP_OPACITY, 0.7); }
+    public static double deckChipTilt() { return safeD(DECK_CHIP_TILT, 25.0); }
+    public static double deckChipDensity() { return safeD(DECK_CHIP_DENSITY, 1.3); }
     public static double deckCalmOpacity() { return safeD(DECK_CALM_OPACITY, 0.35); }
     public static double deckSheetOpacity() { return safeD(DECK_SHEET, 0.95); }
     public static double deckChurn() { return safeD(DECK_CHURN, 0.12); }
