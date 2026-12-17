@@ -505,7 +505,9 @@ public final class EndOverhaulConfig {
         PERCH_RISE = b.comment("The perch stands on a hill of end stone this many blocks above the ground around it (0: on the ground).")
                 .defineInRange("perchRise", 16, 0, 22);
         PILLAR_COUNT = b.comment("Obsidian pillars with End Crystals around the perch.").defineInRange("pillarCount", 10, 0, 20);
-        PILLAR_RING = b.comment("Radius of the pillar ring around the perch (pushed out from 30 in T13, so the pillars stand off the nest's hill).").defineInRange("pillarRingRadius", 38, 16, 64);
+        PILLAR_RING = b.comment("Nearest a crystal pillar stands to the perch (pushed out from 30 in T13, so the pillars stand off the nest's hill).").defineInRange("pillarRingRadius", 38, 16, 64);
+        PILLAR_RING_MAX = b.comment("Farthest a crystal pillar stands from the perch: each pillar is scattered between pillarRingRadius and this (nearer likelier), walked inward off void and other structures. Rowen: up to 5x the old ring.")
+                .defineInRange("pillarRingMax", 190, 16, 320);
         ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
@@ -2058,6 +2060,9 @@ public final class EndOverhaulConfig {
     public static int perchRise() { return safe(PERCH_RISE, 16); }
     public static int pillarCount() { return safe(PILLAR_COUNT, 10); }
     public static int pillarRing() { return safe(PILLAR_RING, 38); }
+    /** Farthest a pillar stands from its perch (never under {@link #pillarRing()}). */
+    public static int pillarRingMax() { return Math.max(pillarRing(), safe(PILLAR_RING_MAX, 190)); }
+    private static final ModConfigSpec.IntValue PILLAR_RING_MAX;
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
     public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }

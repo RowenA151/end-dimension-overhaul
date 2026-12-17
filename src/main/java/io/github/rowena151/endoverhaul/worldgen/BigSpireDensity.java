@@ -123,7 +123,7 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     }
 
     /** Whether a structure of one of {@link #SITES} could start on land within {@code clear} blocks of (x, z). */
-    static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
+    public static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
         long seed = lattice.seed();
         int c0x = (x - clear) >> 4, c1x = (x + clear) >> 4, c0z = (z - clear) >> 4, c1z = (z + clear) >> 4;
         for (Sites s : SITES)

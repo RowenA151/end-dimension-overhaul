@@ -204,7 +204,7 @@ The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of 
 
 ### Built (2026-12-16, overnight build)
 
-- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; the bedrock post stays as the perch and the Heart's pedestal.
+- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; one block of bedrock, flush in the floor of the nest's hollow, is the perch and the Heart's pedestal (round 3, 2026-12-17: the post is gone). The crystal pillars scatter loosely between `pillarRingRadius` and `pillarRingMax` (38 to 190 blocks) from the perch, each walked inward off void and other structures, and the dragon heals from any of them.
 - The nest (T13): trees cleared round the perch, Scorched End Stone terraces with a stair up to the perch, pillar shards, Scale Piles on Worn End Stone, crystal cradles (an amethyst cluster between End Rods, never a crystal that would heal the dragon). The pillars stand further out with a gap facing the Eyrie Spire. Dragon fireballs scorch End Stone.
 - The dragon at rest (T13, T13a): unprovoked it sits curled on its perch, stirs, stretches and roars at the sky now and then, gets up quietly to fly its circle or patrol and lands again. A player's hit, a crystal a player breaks, or a step onto the dais wakes it into the fight; it calms after a minute without provocation.
 - Weather (T14): a Dragon Storm wakes it to circle, and its lightning strikes the pillars; in a Hush it sleeps deep and shrugs off the first few hits.
@@ -390,7 +390,7 @@ The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Ec
 ### Built (2026-12-16, overnight build)
 
 - Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Stronghold storerooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
-- The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a chest (`chests/eyrie_spire`) and the Shulker Boxes the design places on its balcony and in its rooms.
+- The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a cache, a Cracked Vault rolling `chests/eyrie_spire` (Round 3: no chests, barrels or other Overworld furniture in End structures; no Shulker Boxes either, T22c).
 - Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp).
 
 ## Biomes
