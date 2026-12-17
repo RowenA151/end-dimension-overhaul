@@ -56,6 +56,23 @@
     "endoverhaul:unstable_chorus_litter_bricks",
     "endoverhaul:unstable_chorus_litter_brick_stairs",
     "endoverhaul:unstable_chorus_litter_brick_slab",
-    "endoverhaul:unstable_chorus_litter_brick_wall"
+    "endoverhaul:unstable_chorus_litter_brick_wall",
+    "endoverhaul:end_stone_stairs",
+    "endoverhaul:end_cobblestone_stairs",
+    "endoverhaul:mossy_end_cobblestone_stairs",
+    "endoverhaul:mossy_end_stone_brick_stairs",
+    "endoverhaul:end_stone_slab",
+    "endoverhaul:end_cobblestone_slab",
+    "endoverhaul:mossy_end_cobblestone_slab",
+    "endoverhaul:mossy_end_stone_brick_slab",
+    "endoverhaul:end_cobblestone_wall",
+    "endoverhaul:mossy_end_cobblestone_wall",
+    "endoverhaul:mossy_end_stone_brick_wall",
+    "endoverhaul:end_cobblestone",
+    "endoverhaul:mossy_end_cobblestone",
+    "endoverhaul:cracked_end_stone_bricks",
+    "endoverhaul:chiseled_end_stone_bricks",
+    "endoverhaul:mossy_end_stone_bricks",
+    "endoverhaul:end_furnace"
   ]
 }

@@ -191,7 +191,24 @@ public final class EndInfo {
             "wyrm_shadow_spawn_egg",
             "husk_segment",
             "chorus_saddle",
-            "tether_lead"
+            "tether_lead",
+            "end_stone_stairs",
+            "end_stone_slab",
+            "end_cobblestone",
+            "end_cobblestone_stairs",
+            "end_cobblestone_slab",
+            "end_cobblestone_wall",
+            "mossy_end_cobblestone",
+            "mossy_end_cobblestone_stairs",
+            "mossy_end_cobblestone_slab",
+            "mossy_end_cobblestone_wall",
+            "cracked_end_stone_bricks",
+            "chiseled_end_stone_bricks",
+            "mossy_end_stone_bricks",
+            "mossy_end_stone_brick_stairs",
+            "mossy_end_stone_brick_slab",
+            "mossy_end_stone_brick_wall",
+            "end_furnace"
     };
 
     /** Every item id with a page (for tests). */

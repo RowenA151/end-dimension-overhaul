@@ -1,0 +1,69 @@
+package io.github.rowena151.endoverhaul.block;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** The End Furnace: vanilla's furnace in every way (smelting, fuel, menu, recipe book, sounds) but an End Stone look. */
+public class EndFurnaceBlock extends AbstractFurnaceBlock {
+    public static final MapCodec<EndFurnaceBlock> CODEC = simpleCodec(EndFurnaceBlock::new);
+
+    public EndFurnaceBlock(Properties props) {
+        super(props);
+    }
+
+    @Override
+    protected MapCodec<? extends AbstractFurnaceBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new EndFurnaceBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return createFurnaceTicker(level, type, ModEndStone.END_FURNACE_BLOCK_ENTITY.get());
+    }
+
+    @Override
+    protected void openContainer(Level level, BlockPos pos, Player player) {
+        if (level.getBlockEntity(pos) instanceof EndFurnaceBlockEntity furnace) {
+            player.openMenu((MenuProvider) furnace);
+            player.awardStat(Stats.INTERACT_WITH_FURNACE);
+        }
+    }
+
+    /** Vanilla's furnace crackle and flame, as FurnaceBlock#animateTick. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (!state.getValue(LIT)) return;
+        double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
+        if (random.nextDouble() < 0.1) level.playLocalSound(x, y, z, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1.0F, 1.0F, false);
+        Direction facing = state.getValue(FACING);
+        Direction.Axis axis = facing.getAxis();
+        double along = random.nextDouble() * 0.6 - 0.3;
+        double dx = axis == Direction.Axis.X ? facing.getStepX() * 0.52 : along;
+        double dy = random.nextDouble() * 6.0 / 16.0;
+        double dz = axis == Direction.Axis.Z ? facing.getStepZ() * 0.52 : along;
+        level.addParticle(ParticleTypes.SMOKE, x + dx, y + dy, z + dz, 0.0, 0.0, 0.0);
+        level.addParticle(ParticleTypes.FLAME, x + dx, y + dy, z + dz, 0.0, 0.0, 0.0);
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/end_cobblestone",
+    "top": "endoverhaul:block/end_cobblestone",
+    "side": "endoverhaul:block/end_cobblestone"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endoverhaul:mossy_end_cobblestone"
+  },
+  "result": {
+    "id": "endoverhaul:mossy_end_cobblestone_stairs",
+    "count": 1
+  }
+}
