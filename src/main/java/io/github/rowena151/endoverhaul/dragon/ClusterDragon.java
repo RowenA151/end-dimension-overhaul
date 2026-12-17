@@ -495,7 +495,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
-            fighters.attackedBy(pl);
+            if (!blamelessCrystal) fighters.attackedBy(pl);
             // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
             if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
                     && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
@@ -508,9 +508,22 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) provoke();
-        super.onCrystalDestroyed(crystal, pos, source);
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
+            provoke();
+            fighters.attackedBy(pl); // breaking any of its crystals is an attack on it
+        }
+        // A crystal broken by no player (a mob's arrow, lightning): vanilla blames the nearest player for the hurt it
+        // passes on, but that player attacked nothing and must not get the bar.
+        blamelessCrystal = !(source.getEntity() instanceof net.minecraft.world.entity.player.Player);
+        try {
+            super.onCrystalDestroyed(crystal, pos, source);
+        } finally {
+            blamelessCrystal = false;
+        }
     }
+
+    /** Server, only inside onCrystalDestroyed: the crystal was broken by no player. */
+    private boolean blamelessCrystal;
 
     /** Server: game time until which it stays provoked (a player hit it, broke a crystal, or stood on its perch). */
     private long provokedUntil;
