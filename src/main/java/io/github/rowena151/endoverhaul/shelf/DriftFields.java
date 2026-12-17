@@ -90,7 +90,7 @@ public final class DriftFields {
 
     /** The nearest working Drift Crystal whose field holds {@code pos}, if any. */
     public static Optional<BlockPos> fieldAt(ServerLevel level, BlockPos pos) {
-        if (!nearShelf(level, pos) && !nearAnyHeart(level, pos)) return Optional.empty();
+        if (!nearShelf(level, pos) && !nearAnyHeart(level, pos) && !nearFed(level, pos)) return Optional.empty();
         int r = EndOverhaulConfig.shelfRadius();
         // The block check is needed: a crystal broken during a packet task leaves its POI until the next server task.
         return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
@@ -118,7 +118,7 @@ public final class DriftFields {
                 });
     }
 
-    /** A field's radius: a grown crystal's {@code fieldRadius}, a Heart-powered one's share of it. */
+    /** A field's radius: a grown crystal's {@code fieldRadius}, a placed one's (Heart-powered or fed) share of it. */
     static double radius(BlockState s) {
         if (!s.is(ModShelf.DRIFT_CRYSTAL.get())) return 0;
         return s.getValue(DriftCrystalBlock.NATURAL) ? EndOverhaulConfig.shelfRadius() : EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale();
@@ -127,12 +127,39 @@ public final class DriftFields {
     /**
      * Whether the crystal at {@code p} holds a field now: never while it gets a redstone signal; a grown one in the End
      * outside every domain; a placed one when a placed Dragon Heart powers it (in its zone, among the Heart's nearest
-     * {@code heartCrystals}). A field a player built at home is exempt from the no-gravity-in-domains rule.
+     * {@code heartCrystals}) or while it has XP fed to it ({@link DriftCrystalBlock#FUELED}, from its block state, so the
+     * answer reads block states only). A field a player built is exempt from the no-gravity-in-domains rule.
      */
     public static boolean holdsField(ServerLevel level, BlockPos p, BlockState s) {
         if (!s.is(ModShelf.DRIFT_CRYSTAL.get()) || s.getValue(DriftCrystalBlock.POWERED)) return false;
         if (s.getValue(DriftCrystalBlock.NATURAL)) return activeAt(level, p);
-        return heartPowered(level, p);
+        return s.getValue(DriftCrystalBlock.FUELED) || heartPowered(level, p);
+    }
+
+    /** Placed crystals with stored XP in loaded chunks, per dimension (packed positions): the cheap gate for their fields. */
+    private static final java.util.Map<String, java.util.Set<Long>> FED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A placed crystal's block entity says whether it has XP (on its ticks, and when it is removed or unloaded). */
+    static void noteFed(ServerLevel level, BlockPos p, boolean fed) {
+        String dim = level.dimension().location().toString();
+        if (fed) FED.computeIfAbsent(dim, k -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(p.asLong());
+        else {
+            var set = FED.get(dim);
+            if (set != null) set.remove(p.asLong());
+        }
+    }
+
+    /** Whether a fed placed crystal's field could reach {@code pos}. */
+    private static boolean nearFed(ServerLevel level, BlockPos pos) {
+        var set = FED.get(level.dimension().location().toString());
+        if (set == null || set.isEmpty()) return false;
+        double reach = EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale() + 1;
+        for (long l : set) {
+            int x = BlockPos.getX(l), y = BlockPos.getY(l), z = BlockPos.getZ(l);
+            double dx = x - pos.getX(), dy = y - pos.getY(), dz = z - pos.getZ();
+            if (dx * dx + dy * dy + dz * dz <= reach * reach) return true;
+        }
+        return false;
     }
 
     /** Each Heart's powered crystals, worked out at most once a second (key: dimension + Heart position). */
@@ -189,7 +216,7 @@ public final class DriftFields {
         AttributeInstance g = ent instanceof LivingEntity le ? le.getAttribute(Attributes.GRAVITY) : null;
         boolean riders = ent.isVehicle();
         if (g == null && !riders) return;
-        // Grown fields exist only in the End, Heart-powered ones only near a placed Heart: elsewhere there is nothing
+        // Grown fields exist only in the End, Heart-powered ones only near a placed Heart, fed ones only near a fed crystal: elsewhere there is nothing
         // to look for, and a modifier carried out (a player keeps its entity across dimensions) comes off at once.
         boolean in = g != null ? g.getModifier(MODIFIER) != null : ridersDrift(ent);
         if (in) {
@@ -200,7 +227,7 @@ public final class DriftFields {
         boolean due = (ent.tickCount + ent.getId()) % 10 == 0 || (!in && ent.getDeltaMovement().y < -0.5);
         if (!due) return;
         boolean now;
-        if (level.dimension() != Level.END && !testServer(level) && !nearAnyHeart(level, ent.blockPosition())) now = false;
+        if (level.dimension() != Level.END && !testServer(level) && !nearAnyHeart(level, ent.blockPosition()) && !nearFed(level, ent.blockPosition())) now = false;
         else now = fieldAt(level, ent.blockPosition()).isPresent();
         if (g != null) setField((LivingEntity) ent, g, now);
         if (riders)

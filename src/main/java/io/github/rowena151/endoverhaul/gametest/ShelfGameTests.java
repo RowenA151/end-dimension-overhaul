@@ -80,6 +80,55 @@ public class ShelfGameTests {
         h.succeed();
     }
 
+    /**
+     * A placed crystal away from any Heart holds its smaller field while it has XP fed to it (crouch-use, empty hand),
+     * uses it up while the field is on, and goes out when it is empty; redstone stills a fed one and stops its drain.
+     */
+    @GameTest(template = "empty5", batch = "drift_fuel", timeoutTicks = 400)
+    @SuppressWarnings("removal")
+    public static void aFedPlacedCrystalHoldsItsFieldUntilItsXpRunsOut(GameTestHelper h) {
+        var l = h.getLevel();
+        BlockPos at = new BlockPos(1, 1, 2), stilled = new BlockPos(4, 1, 4);
+        h.setBlock(at, ModShelf.DRIFT_CRYSTAL.get());
+        h.setBlock(stilled, ModShelf.DRIFT_CRYSTAL.get());
+        BlockPos abs = h.absolutePos(at);
+        if (DriftFields.heartPowered(l, abs)) { h.succeed(); return; } // another batch's Heart is near: nothing to show here
+        var be = (io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity) l.getBlockEntity(abs);
+        h.assertTrue(be != null, "a placed crystal has no XP store");
+        h.assertFalse(DriftFields.holdsField(l, abs, l.getBlockState(abs)), "an unfed placed crystal made a field");
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        p.giveExperienceLevels(3);
+        p.setShiftKeyDown(true);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs), net.minecraft.core.Direction.UP, abs, false);
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(be.storedXp() > 0, "crouch-use with an empty hand fed it nothing");
+        h.assertTrue(p.experienceLevel == 3 - EndOverhaulConfig.driftFeedLevels(), "feeding took " + (3 - p.experienceLevel) + " levels");
+        h.assertTrue(l.getBlockState(abs).getValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.FUELED), "a fed crystal is not marked fed");
+        h.assertTrue(DriftFields.holdsField(l, abs, l.getBlockState(abs)), "a fed placed crystal made no field");
+        h.assertTrue(DriftFields.fieldAt(l, abs.above()).isPresent(), "no field over a fed placed crystal");
+        double reach = EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale();
+        h.assertTrue(DriftFields.fieldAt(l, abs.above((int) Math.ceil(reach) + 2)).filter(c -> c.equals(abs)).isEmpty(), "a fed placed field is as big as a grown one");
+        l.getServer().getPlayerList().remove(p);
+        // A stilled crystal keeps its XP: no field, no drain.
+        h.setBlock(stilled.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+        BlockPos sAbs = h.absolutePos(stilled);
+        var sBe = (io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity) l.getBlockEntity(sAbs);
+        sBe.setStoredXp(5);
+        h.assertFalse(DriftFields.holdsField(l, sAbs, l.getBlockState(sAbs)), "a fed crystal under redstone kept its field");
+        int drain = EndOverhaulConfig.driftDrainTicks();
+        if (drain <= 0 || drain > 300) { h.succeed(); return; } // free fields (or too slow to wait for) never run out
+        be.setStoredXp(1); // one point left: it is gone within one drain period
+        h.runAfterDelay(drain + 5, () -> {
+            h.assertTrue(be.storedXp() == 0, "the field used none of its XP: " + be.storedXp());
+            h.assertFalse(l.getBlockState(abs).getValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.FUELED), "an empty crystal is still marked fed");
+            h.assertFalse(DriftFields.holdsField(l, abs, l.getBlockState(abs)), "an empty placed crystal kept its field");
+            h.assertTrue(sBe.storedXp() == 5, "a stilled crystal used its XP: " + sBe.storedXp());
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5")
     public static void driftingLightensAndWeightHoldsYouDown(GameTestHelper h) {
         var l = h.getLevel();

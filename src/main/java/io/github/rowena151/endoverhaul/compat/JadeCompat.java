@@ -173,18 +173,28 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
             data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.holdsField(sl, a.getPosition(), a.getBlockState()));
+            // A placed crystal: what it runs on (a Heart, or its stored XP).
+            if (!a.getBlockState().getValue(DriftCrystalBlock.NATURAL) && a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity be) {
+                data.putBoolean("Heart", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.heartPowered(sl, a.getPosition()));
+                data.putInt("Xp", be.storedXp());
+            }
         }
 
         @Override
         public boolean shouldRequestData(BlockAccessor a) {
-            return true; // a placed crystal holds a field when a Heart powers it
+            return true; // a placed crystal holds a field when a Heart powers it or it has XP
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            if (!a.getServerData().contains("Field")) return;
-            boolean field = a.getServerData().getBoolean("Field");
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Field")) return;
+            boolean field = d.getBoolean("Field");
             t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
+            if (!d.contains("Xp")) return;
+            if (d.getBoolean("Heart")) t.add(Component.translatable("jade.endoverhaul.drift.heart").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Xp") > 0) t.add(Component.translatable("jade.endoverhaul.drift.xp", d.getInt("Xp")).withStyle(ChatFormatting.GRAY));
+            else t.add(Component.translatable("jade.endoverhaul.drift.unfed").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

@@ -42,13 +42,18 @@ public final class EndRodGameTests {
         BlockPos at = h.absolutePos(ROD);
         h.assertTrue(EndRodUses.onWayfinderStone(h.getLevel(), at), "crying obsidian on obsidian is not a Wayfinder stone");
         long seed = h.getLevel().getSeed();
-        FirstWellSites.Site g = EndRodUses.orient(h.getLevel(), at);
+        if (EndOverhaulConfig.latticeTravel()) { // with gate travel on it points to gates (SmokeTest covers the End)
+            h.succeed();
+            return;
+        }
+        var target = EndRodUses.orient(h.getLevel(), at);
+        h.assertTrue(target == null || target.kind() == io.github.rowena151.endoverhaul.lattice.Locators.Kind.WELL, "with gate travel off the rod points to " + target);
         // Worked out apart from the code under test: the nearest well past the ignore distance, by the larger axis.
         FirstWellSites.Site want = null;
         for (FirstWellSites.Site o : EndLattice.wells(seed).near(at.getX(), at.getZ(), EndOverhaulConfig.wellWayfinderRange()))
             if (o.distance(at.getX(), at.getZ()) >= EndOverhaulConfig.rodWayfinderIgnoreWithin() && io.github.rowena151.endoverhaul.first.Wells.stands(h.getLevel(), o)
                     && (want == null || o.distance(at.getX(), at.getZ()) < want.distance(at.getX(), at.getZ()))) want = o;
-        h.assertTrue(java.util.Objects.equals(g, want), "found well " + g + ", expected " + want);
+        h.assertTrue(target == null ? want == null : want != null && target.x() == want.x() && target.z() == want.z(), "found well " + target + ", expected " + want);
         Direction d = h.getBlockState(ROD).getValue(EndRodBlock.FACING);
         Direction expected = want == null ? Direction.UP
                 : Math.abs(want.x() - at.getX()) >= Math.abs(want.z() - at.getZ()) ? (want.x() > at.getX() ? Direction.EAST : Direction.WEST)
