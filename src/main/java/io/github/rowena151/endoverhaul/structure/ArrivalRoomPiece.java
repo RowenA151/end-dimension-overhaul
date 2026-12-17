@@ -44,7 +44,7 @@ public class ArrivalRoomPiece extends BuildPiece {
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
-                eyrie ? EyrieLanding.box(center) : box(center, R));
+                eyrie ? EyrieLanding.box(center) : box(center, ArrivalRoomRuin.REACH));
         this.eyrie = eyrie;
         this.legacy = false;
     }
@@ -63,7 +63,7 @@ public class ArrivalRoomPiece extends BuildPiece {
     }
 
     private static BoundingBox box(BlockPos c, int r) {
-        return new BoundingBox(c.getX() - r, c.getY() - 4 - ArrivalRoomRuin.FOUNDATION, c.getZ() - r, c.getX() + r, c.getY() + 6, c.getZ() + r);
+        return new BoundingBox(c.getX() - r, c.getY() - 4 - ArrivalRoomRuin.FOUNDATION, c.getZ() - r, c.getX() + r, c.getY() + 8, c.getZ() + r);
     }
 
     private void latticeHalf(int x, int y, int z, Satellite s, int side) {

@@ -205,7 +205,7 @@ final class StructTourGate {
         sink.add("st-gate-shrine-deck-all", List.of("execute in minecraft:overworld run tp @s " + (bx + 25.5) + " " + (by + 14) + " " + (bz + 22.5) + " 180 30"), 60, null);
     }
 
-    /** Satellite arrival rooms (the room's centre is 4, 4 from its shrine): outside by the door, over the top, inside. */
+    /** Satellite arrival rooms (the room's centre is 4, 4 from its shrine): outside by the door, over the top, inside, behind, high. */
     private static void arrivalStops(MinecraftServer server, int far, Sink sink) {
         int[][] from = {{far, -far / 2}, {-far / 2, far}, {-far, far / 2}, {far / 2, -far}};
         for (int i = 0; i < from.length; i++) {
@@ -219,6 +219,9 @@ final class StructTourGate {
             sink.add(n + "-top", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 0.5, 22, oz + 3}, f -> new double[] {ox, 0, oz}));
             sink.add(n + "-in", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 1, 1.7, oz + 4.5}, f -> new double[] {ox - 5, 1.5, oz - 4}));
             sink.add(n + "-back", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox - 13, 7, oz - 10}, f -> new double[] {ox, 1, oz}));
+            // The plan's apse or bay from behind, and the whole outline from high over the south-west.
+            sink.add(n + "-north", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 6, 9, oz - 20}, f -> new double[] {ox + 2, 1, oz - 4}));
+            sink.add(n + "-high", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox - 14, 20, oz + 16}, f -> new double[] {ox + 1, 0, oz - 1}));
         }
     }
 
