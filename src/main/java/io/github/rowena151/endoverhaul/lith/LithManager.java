@@ -91,7 +91,7 @@ public final class LithManager {
         int range = 96;
         int x0 = near.getX() + r.nextInt(2 * range + 1) - range, z0 = near.getZ() + r.nextInt(2 * range + 1) - range;
         // Outside the living domains only: the Wastes, the Shelf and the deep Wastes.
-        if (EndZones.zone(lattice, x0, z0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.GROVE) return null;
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.inDomain(lattice, x0, z0)) return null;
         if (!loaded(end, x0, z0, tickingOnly) || surface(end, x0, z0) < LAND) return null;
         double angle = r.nextDouble() * Math.PI * 2, dx = Math.cos(angle), dz = Math.sin(angle);
         int minGap = EndOverhaulConfig.lithMinGap(), maxGap = EndOverhaulConfig.lithMaxGap();
@@ -172,7 +172,7 @@ public final class LithManager {
         };
         if (v != null) return v;
         Vec3 mid = a.add(b).scale(0.5);
-        if (EndZones.zone(lattice, mid.x, mid.z, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.DEEP && r.nextInt(3) > 0)
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, mid.x, mid.z) == EndZones.Zone.DEEP && r.nextInt(3) > 0)
             return LithVariant.POCKED;
         return r.nextInt(6) == 0 ? LithVariant.RUIN : LithVariant.BARE;
     }

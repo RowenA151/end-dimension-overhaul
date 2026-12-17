@@ -104,15 +104,28 @@ public final class EyrieGen {
                 && breathDepth(seed, x + diag, z - diag) <= 0 && breathDepth(seed, x - diag, z + diag) <= 0 && breathDepth(seed, x - diag, z - diag) <= 0;
     }
 
-    /** The Enhanced Grove's density factor at End block (x, z): enhancedGroveFactor on the Eyrie's island, else 1. */
-    public static double groveFactor(long seed, double x, double z) {
-        return groveFactor(seed, x, z, EndOverhaulConfig.enhancedGroveFactor());
+    /**
+     * The Enhanced Grove's decoration factor at End block (x, z), for pith trees, Breathbloom and Domain Coral:
+     * enhancedGroveFactor on the Grove pockets nearest the Eyrie (within enhancedGroveRadius past its vanilla Wastes
+     * clearing, eyrieWastesRadius), 1 in the clearing itself (the island stays vanilla) and beyond.
+     */
+    public static double decorationFactor(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        Cluster c = cluster(l, x, z);
+        return EyrieLayout.decorationFactor(x, z, c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.biomeRules().eyrieClear(),
+                EndOverhaulConfig.enhancedGroveRadius(), EndOverhaulConfig.enhancedGroveFactor());
     }
 
+    /**
+     * {@code factor} anywhere in the Enhanced Grove's area (the Eyrie's island and the pockets nearest it: within
+     * eyrieWastesRadius + enhancedGroveRadius of the centre), else 1. For its spawns, sound and weather.
+     */
     public static double groveFactor(long seed, double x, double z, double factor) {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Cluster c = cluster(l, x, z);
-        return EyrieLayout.groveFactor(x, z, c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.enhancedGroveRadius(), factor);
+        return EyrieLayout.groveFactor(x, z, c.centerX() * e, c.centerZ() * e,
+                Math.max(0, EndOverhaulConfig.biomeRules().eyrieClear()) + EndOverhaulConfig.enhancedGroveRadius(), factor);
     }
 }

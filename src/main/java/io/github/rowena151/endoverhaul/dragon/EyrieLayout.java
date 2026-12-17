@@ -22,7 +22,18 @@ public final class EyrieLayout {
         return new int[] {cx, cz + offset};
     }
 
-    /** How many times denser grove flora grows at (x, z): {@code factor} within {@code radius} of the Eyrie centre, else 1. */
+    /**
+     * How many times denser grove flora grows at (x, z): {@code factor} on the Grove nearest the Eyrie, from the edge
+     * of its vanilla Wastes clearing ({@code clear} from the centre, where no Grove grows and the island stays plain)
+     * out {@code radius} blocks further; 1 inside the clearing and beyond.
+     */
+    public static double decorationFactor(double x, double z, double cx, double cz, double clear, double radius, double factor) {
+        double dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz;
+        if (clear > 0 && d2 < clear * clear) return 1.0;
+        return groveFactor(x, z, cx, cz, Math.max(0, clear) + radius, factor);
+    }
+
+    /** {@code factor} within {@code radius} of the Eyrie centre, else 1: the Enhanced Grove's whole area (spawns, sound, weather). */
     public static double groveFactor(double x, double z, double cx, double cz, double radius, double factor) {
         double dx = x - cx, dz = z - cz;
         return radius > 0 && dx * dx + dz * dz <= radius * radius ? Math.max(1.0, factor) : 1.0;

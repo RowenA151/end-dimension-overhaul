@@ -34,6 +34,9 @@ public final class VaulterSpawner {
     /** Whether a Vaulter may live at End block column (x, z): the standard Chorus Grove, outside the Enhanced Grove. */
     public static boolean habitat(ServerLevel level, int x, int y, int z) {
         if (!level.getBiome(new BlockPos(x, y, z)).is(io.github.rowena151.endoverhaul.pond.TearFrog.CHORUS_GROVE)) return false;
+        // A quiet Grove (its dragon slain) keeps only a share of its herds (V1-D: spawns read the live life value).
+        if (level.random.nextDouble() >= io.github.rowena151.endoverhaul.lattice.DomainLife.spawnShare(
+                io.github.rowena151.endoverhaul.domain.Domains.life(level, x + 0.5, z + 0.5), EndOverhaulConfig.quietGroveSpawnShare())) return false;
         return io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), x, z, 2.0) <= 1.0;
     }
 

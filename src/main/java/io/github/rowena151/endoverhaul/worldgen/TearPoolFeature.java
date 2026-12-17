@@ -46,8 +46,7 @@ public class TearPoolFeature extends Feature<NoneFeatureConfiguration> {
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
         ClusterLattice l = EndLattice.forSeed(seed);
-        EndZones.Zone zone = EndZones.zone(l, cx * 16 + 8.5, cz * 16 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart());
+        EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, cx * 16 + 8.5, cz * 16 + 8.5);
         if (io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 1, cz, 29) >= chance(zone)) return false;
         // Pools come in the lakes step, before structures: one in a chunk a structure reaches (an End City, a village,
         // a gate) would sit in its floor or under its walls, and a Domain City must stand whole. Its own chunk only.

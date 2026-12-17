@@ -30,8 +30,7 @@ public class ChorusLitterFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = o.getX() & ~15, z0 = o.getZ() & ~15;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
         // One zone per chunk is plenty: Groves are hundreds of blocks across.
-        boolean grove = EndZones.zone(l, x0 + 8.5, z0 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart()) == EndZones.Zone.GROVE;
+        boolean grove = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x0 + 8.5, z0 + 8.5) == EndZones.Zone.GROVE;
         double chance = grove ? EndOverhaulConfig.litterGenChanceGrove() : EndOverhaulConfig.litterGenChanceElsewhere();
         if (chance <= 0) return false;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
