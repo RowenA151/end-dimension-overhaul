@@ -26,10 +26,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * A pith tree (docs/12; T7): two shapes ({@link Shape}) for each chorus type ({@link ChorusType}), its chorus
- * growing from Pith Joints at the branch tips, Driftvine hanging below. The great shape is the large amethyst-cored chorus tree: a thick trunk of Chorus Pith whose base hides a hollow lined with
- * amethyst and budding amethyst, like a geode, and a crown of Chorus Wood arms each carrying vanilla chorus. Trees are
+ * growing from Pith Joints at the leader tips, Driftvine hanging below. Sparse, tall and close to vanilla chorus
+ * (Rowen 2026-12-17): the great shape is the candelabra, a 3x3 Chorus Pith trunk round an amethyst geode that splits into
+ * one-wide Pith leaders each crowned with the type's chorus; the other is the one-wide Pith stalk. Trees are
  * grown in Chorus Groves (likelier toward the Eyrie; the type by {@link #typeAt}) and from a 2x2 of Grove Sprouts. Uses only the seed's lattice and the region being
- * decorated (a tree reaches at most 7 blocks from a centre kept 4 blocks inside its chunk), so it is safe on any
+ * decorated (a tree reaches at most 6 blocks from a centre kept 4 blocks inside its chunk), so it is safe on any
  * world-gen thread.
  */
 public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
@@ -48,11 +49,11 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
                 < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
     }
 
-    /** The two pith-tree shapes every chorus type grows (Rowen: "two variants per type"). */
+    /** The two pith-tree shapes every chorus type grows (Rowen: "two variants per type"; redrawn sparser and taller 2026-12-17). */
     public enum Shape {
-        /** The great tree: a thick trunk round an amethyst geode, a root flare, side branches and a crown of arms. */
+        /** The candelabra: a 3x3 trunk round an amethyst geode that splits into a tall centre leader and two or three side leaders. */
         GREAT,
-        /** The leaning fork: a slimmer trunk that leans as it rises and splits into two limbs, with a root flare. */
+        /** The Pith stalk: a one-wide trunk with a stub or two and a tall chorus crown. */
         FORK
     }
 
@@ -93,7 +94,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
                     || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z + 7) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z - 7)) continue;
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;
             ChorusType type = typeAt(l, x + 0.5, z + 0.5, r.nextDouble());
-            Shape shape = r.nextDouble() < EndOverhaulConfig.treeForkShare() ? Shape.FORK : Shape.GREAT;
+            Shape shape = r.nextDouble() < EndOverhaulConfig.treeStalkShare() ? Shape.FORK : Shape.GREAT;
             if (grow(level, base, r, type, shape, true)) {
                 // Some trunks hold a Chorus Nest in a hollow (T11).
                 if (r.nextDouble() < EndOverhaulConfig.crawlerTrunkNestChance()) io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.inTrunk(level, base, r);
@@ -136,47 +137,48 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * The great tree, {@code height} tall on {@code base}. The trunk is 5 wide (21 blocks across) for its lower part
-     * and 3 wide above, with a full 5x5 flare at its foot; the core fills the 3x3 middle of the lower trunk from one
-     * block up. With {@code crown} it also grows roots, side branches, the arms, Pith Joints with the type's chorus on
-     * them, Driftvine under the branches and arms, and the type's litter round its foot.
+     * The candelabra, {@code height} tall on {@code base} (ground to the top of its centre leader): a 3x3 trunk of Chorus
+     * Pith with a small flare at its foot, a geode up its middle (an amethyst floor with a cluster on it, a hollow, an
+     * amethyst roof; the four Pith blocks walling the hollow may be Budding Amethyst, one always is), then a one-wide
+     * centre leader. With {@code crown} the trunk also splits at its top into side leaders: a Pith leg out to one side,
+     * then an upright Pith leader shorter than the centre; every leader ends in a Pith Joint with the type's chorus on
+     * it, Driftvine hangs under the legs, roots lie out from the foot and the type's litter falls round it. Reaches at
+     * most {@code candelabraLegReach} + the chorus spread sideways (6 by default).
      */
     public static boolean great(LevelAccessor level, BlockPos base, RandomSource r, int height, boolean crown, ChorusType type) {
         for (int dy = 1; dy < height + 2; dy++)
             if (!open(level.getBlockState(base.above(dy)))) return false;
         BlockState pith = ModChorusWood.CHORUS_PITH.get().defaultBlockState();
         BlockState amethyst = Blocks.AMETHYST_BLOCK.defaultBlockState(), budding = Blocks.BUDDING_AMETHYST.defaultBlockState();
-        int core = Math.min(EndOverhaulConfig.treeCoreHeight(), Math.max(3, height - 4));
-        int thick = Math.max(core + 2, (int) Math.round(height * 0.6));
+        int core = coreHeight(height), trunk = core + 2; // the 3x3 runs one block past the core's roof
         double buddingChance = EndOverhaulConfig.treeBuddingChance();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dy = 0; dy < height; dy++) {
-            // The root flare: the full 5x5 at the foot.
-            int reach = dy == 0 && crown ? 8 : dy < thick ? 5 : dy < height - 2 ? 2 : 1;
+            // The flare at the foot reaches one block past the 3x3 on each side; the 3x3 up to the split; then the leader.
+            int reach = dy == 0 && crown ? 4 : dy < trunk ? 2 : 0;
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++) {
                     int d2 = dx * dx + dz * dz;
                     if (d2 > reach) continue;
                     p.set(base.getX() + dx, base.getY() + dy, base.getZ() + dz);
                     BlockState s = pith;
-                    if (dy >= 1 && dy <= core && d2 <= 2) {
-                        // The geode: a hollow up the middle, floored and roofed with amethyst, walled with amethyst and buds.
+                    if (dy >= 1 && dy <= core) {
+                        // The geode up the middle: amethyst floor and roof, a cluster on the floor, a hollow between.
                         if (d2 == 0) s = dy == 1 || dy == core ? amethyst : dy == 2
                                 ? Blocks.AMETHYST_CLUSTER.defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP)
                                 : Blocks.AIR.defaultBlockState();
-                        else s = r.nextDouble() < buddingChance ? budding : amethyst;
+                        else if (d2 == 1 && dy > 1 && dy < core && r.nextDouble() < buddingChance) s = budding;
                     }
                     BlockState cur = level.getBlockState(p);
                     if (trunkSpace(cur) || dy == 0 && cur.is(Blocks.END_STONE)) level.setBlock(p, s, 2); // never over structures or a neighbour's chorus
                 }
         }
-        // Make sure the core has at least one budding wall facing its hollow, so a tree is always a renewable seam.
+        // At least one budding wall facing the hollow, so a tree is always a renewable seam.
         BlockPos side = base.above(2).relative(Direction.Plane.HORIZONTAL.getRandomDirection(r));
         if (!level.getBlockState(side).is(Blocks.BUDDING_AMETHYST)) level.setBlock(side, budding, 2);
-        fillUnder(level, base, crown ? 8 : 5, pith);
+        fillUnder(level, base, crown ? 4 : 2, pith);
         if (!crown) return true;
-        BlockState wood = ModChorusWood.CHORUS_WOOD.get().defaultBlockState();
-        // Roots: Pith logs out from each side at the foot, where there is ground to lie on; sometimes a second.
+        // Roots: Pith logs out from each side past the flare, where there is ground to lie on; sometimes a second.
         for (Direction d : Direction.Plane.HORIZONTAL) {
             for (int k = 3; k <= 4; k++) {
                 BlockPos root = base.relative(d, k);
@@ -186,109 +188,98 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int spread = EndOverhaulConfig.treeChorusSpread(), vineMax = EndOverhaulConfig.treeVineLength();
-        // Side branches: short pith limbs out of the upper trunk, a joint and a little chorus on each, vines below.
-        int branches = EndOverhaulConfig.treeBranches();
-        for (int b = 0; b < branches && height - 2 > thick; b++) {
-            Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(r);
-            BlockPos at = base.above(thick + r.nextInt(Math.max(1, height - 2 - thick))).relative(d, 1);
-            int len = 1 + r.nextInt(2);
-            for (int i = 0; i < len; i++) {
+        // The side leaders: a leg out of the trunk's top layer, then up; each shorter than the centre.
+        List<Direction> dirs = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
+        net.minecraft.Util.shuffle(dirs, r);
+        int lo = EndOverhaulConfig.treeLeadersMin(), leaders = lo + r.nextInt(EndOverhaulConfig.treeLeadersMax() - lo + 1);
+        int maxUp = height - trunk - 2, reachMax = Math.max(2, EndOverhaulConfig.treeLegReach());
+        for (int a = 0; a < Math.min(leaders, dirs.size()) && maxUp >= 2; a++) {
+            Direction d = dirs.get(a);
+            int out = 2 + r.nextInt(reachMax - 1);
+            BlockPos at = base.above(trunk - 1);
+            for (int i = 1; i <= out; i++) {
                 at = at.relative(d);
+                if (i < 2) continue; // inside the 3x3
                 if (!open(level.getBlockState(at))) break;
                 level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
                 if (r.nextDouble() < EndOverhaulConfig.treeVineChance()) Driftvine.hang(level, at, 1 + r.nextInt(vineMax), r);
             }
-            if (level.getBlockState(at).is(ModChorusWood.CHORUS_PITH.get())) joint(level, at.above(), r, type, 1);
-        }
-        // The crown: arms of Chorus Wood out and up from near the top, each tipped with a joint and chorus; vines hang below.
-        int top = height - 1;
-        List<Direction> dirs = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
-        net.minecraft.Util.shuffle(dirs, r);
-        int arms = EndOverhaulConfig.treeArmsMin() + r.nextInt(EndOverhaulConfig.treeArmsMax() - EndOverhaulConfig.treeArmsMin() + 1);
-        int reachMax = EndOverhaulConfig.treeArmReach();
-        for (int a = 0; a < Math.min(arms, dirs.size()); a++) {
-            Direction d = dirs.get(a);
-            BlockPos at = base.above(top - 1 - r.nextInt(3));
-            int len = 2 + r.nextInt(Math.max(1, reachMax - 1));
-            for (int i = 1; i <= len; i++) {
-                at = at.relative(d);
-                if (open(level.getBlockState(at))) {
-                    level.setBlock(at, wood, 2);
-                    if (i >= 2 && r.nextDouble() < EndOverhaulConfig.treeVineChance()) Driftvine.hang(level, at, 1 + r.nextInt(vineMax), r);
+            if (!level.getBlockState(at).is(ModChorusWood.CHORUS_PITH.get())) continue;
+            int up = Math.max(2, maxUp / 2) + r.nextInt(Math.max(1, maxUp - Math.max(2, maxUp / 2) + 1));
+            boolean grew = true;
+            for (int i = 0; i < up && grew; i++) {
+                at = at.above();
+                if (open(level.getBlockState(at))) level.setBlock(at, pith, 2);
+                else {
+                    at = at.below();
+                    grew = false;
                 }
             }
-            int rise = 1 + r.nextInt(2);
-            for (int i = 0; i < rise; i++) {
-                at = at.above();
-                if (!open(level.getBlockState(at))) break;
-                level.setBlock(at, wood, 2);
-            }
-            joint(level, at.above(), r, type, spread);
+            joint(level, at.above(), r, type, Math.min(spread, 2));
         }
-        joint(level, base.above(height), r, type, Math.min(spread, 2));
+        // A perch: a short Pith limb off the centre leader just under its top, where a Wyrm can lay (WyrmNests.nestSpot).
+        if (height - 3 >= trunk) {
+            Direction d = dirs.get(dirs.size() - 1);
+            BlockPos at = base.above(height - 3);
+            for (int i = 0, len = 1 + r.nextInt(2); i < len; i++) {
+                at = at.relative(d);
+                if (!open(level.getBlockState(at)) || !open(level.getBlockState(at.above()))) break;
+                level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
+            }
+        }
+        joint(level, base.above(height), r, type, spread);
         litter(level, base, r, type, 5, EndOverhaulConfig.treeLitter());
         return true;
     }
 
+    /** The geode's height in a candelabra {@code height} tall: the config's, but always leaving room above for the split. */
+    public static int coreHeight(int height) {
+        return Math.min(EndOverhaulConfig.treeCoreHeight(), Math.max(3, height - 6));
+    }
+
     /**
-     * The leaning fork: a 3-wide trunk (plus a flare at its foot) that steps one block toward its lean every few
-     * blocks in its upper half, then splits into two limbs climbing out diagonally, each ending in a Pith Joint with
-     * the type's chorus; Driftvine hangs from the limbs. Reaches at most 7 blocks from {@code base} sideways.
+     * The Pith stalk: a one-wide Pith trunk ({@code stalkHeightMin}-{@code stalkHeightMax}) with a few Pith knees at its
+     * foot, one or more short stubs out of its upper half (each a Pith limb with a Pith Joint and a little chorus, Driftvine
+     * below), and a Pith Joint on top crowned with the type's chorus. Reaches at most 2 + the chorus spread sideways.
      */
     public static boolean fork(LevelAccessor level, BlockPos base, RandomSource r, ChorusType type) {
-        int min = EndOverhaulConfig.forkHeightMin(), height = min + r.nextInt(Math.max(1, EndOverhaulConfig.forkHeightMax() - min + 1));
+        int min = EndOverhaulConfig.stalkHeightMin(), height = min + r.nextInt(Math.max(1, EndOverhaulConfig.stalkHeightMax() - min + 1));
         for (int dy = 1; dy < height + 2; dy++)
             if (!open(level.getBlockState(base.above(dy)))) return false;
         BlockState pith = ModChorusWood.CHORUS_PITH.get().defaultBlockState();
-        BlockState wood = ModChorusWood.CHORUS_WOOD.get().defaultBlockState();
-        Direction lean = Direction.Plane.HORIZONTAL.getRandomDirection(r);
-        int every = EndOverhaulConfig.forkLeanEvery();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockPos centre = base;
         for (int dy = 0; dy < height; dy++) {
-            if (dy > height / 2 && every > 0 && (dy - height / 2) % every == 0) {
-                BlockPos next = centre.relative(lean);
-                // Blocked: this step stays upright, so the trunk always reaches the fork.
-                if (open(level.getBlockState(next.above(dy)))) centre = next;
-            }
-            int reach = dy == 0 ? 5 : dy < height - 1 ? 2 : 0; // the top is a single block the limbs fork from
-            for (int dx = -2; dx <= 2; dx++)
-                for (int dz = -2; dz <= 2; dz++) {
-                    if (dx * dx + dz * dz > reach) continue;
-                    p.set(centre.getX() + dx, base.getY() + dy, centre.getZ() + dz);
-                    BlockState cur = level.getBlockState(p);
-                    if (trunkSpace(cur) || dy == 0 && cur.is(Blocks.END_STONE)) level.setBlock(p, pith, 2);
-                }
+            BlockPos at = base.above(dy);
+            BlockState cur = level.getBlockState(at);
+            if (trunkSpace(cur) || dy == 0 && cur.is(Blocks.END_STONE)) level.setBlock(at, pith, 2);
         }
-        fillUnder(level, base, 5, pith);
-        // Roots, one block past the flare on each side.
+        fillUnder(level, base, 0, pith);
+        // Knees: an upright Pith block at the foot on some sides, so the stalk stands rather than pokes out of the ground.
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos root = base.relative(d, 3);
-            if (open(level.getBlockState(root)) && !open(level.getBlockState(root.below())) && r.nextInt(3) > 0)
-                level.setBlock(root, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
+            BlockPos knee = base.relative(d);
+            if (r.nextInt(2) == 0 && trunkSpace(level.getBlockState(knee)) && !open(level.getBlockState(knee.below()))) level.setBlock(knee, pith, 2);
         }
-        BlockPos top = new BlockPos(centre.getX(), base.getY() + height - 1, centre.getZ());
-        int spread = Math.min(2, EndOverhaulConfig.treeChorusSpread()), vineMax = EndOverhaulConfig.treeVineLength();
-        Direction[] limbs = r.nextBoolean() ? new Direction[] {lean, lean.getOpposite()} : new Direction[] {lean.getClockWise(), lean.getCounterClockWise()};
-        for (Direction d : limbs) {
-            BlockPos at = top;
-            int steps = 2 + r.nextInt(3);
-            for (int i = 0; i < steps; i++) {
-                BlockPos out = at.relative(d);
-                if (!open(level.getBlockState(out)) || !open(level.getBlockState(out.above()))) break;
-                level.setBlock(out, wood, 2);
-                if (r.nextDouble() < EndOverhaulConfig.treeVineChance()) Driftvine.hang(level, out, 1 + r.nextInt(vineMax), r);
-                level.setBlock(out.above(), wood, 2);
-                at = out.above();
+        int spread = EndOverhaulConfig.treeChorusSpread(), vineMax = EndOverhaulConfig.treeVineLength();
+        int stubs = 1 + r.nextInt(Math.max(1, EndOverhaulConfig.stalkStubs()));
+        List<Direction> dirs = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
+        net.minecraft.Util.shuffle(dirs, r);
+        int lo = Math.max(2, height * 9 / 20), hi = Math.max(lo, height - 4);
+        for (int b = 0; b < Math.min(stubs, dirs.size()); b++) {
+            Direction d = dirs.get(b);
+            // Two blocks out, so the stub's chorus stands clear of the trunk (vanilla chorus stops beside a solid block).
+            BlockPos at = base.above(lo + r.nextInt(hi - lo + 1));
+            boolean placed = true;
+            for (int i = 0; i < 2 && placed; i++) {
+                at = at.relative(d);
+                placed = open(level.getBlockState(at));
+                if (!placed) break;
+                level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
+                // A stub's vine is likelier than a leg block's: the stalk has few.
+                if (r.nextDouble() < Math.min(1, EndOverhaulConfig.treeVineChance() * 1.5)) Driftvine.hang(level, at, 1 + r.nextInt(vineMax), r);
             }
-            joint(level, at.above(), r, type, spread);
+            if (placed) joint(level, at.above(), r, type, 2);
         }
-        // Now and then a third, short leader straight up from the fork.
-        if (r.nextInt(3) == 0 && open(level.getBlockState(top.above())) && open(level.getBlockState(top.above(2)))) {
-            level.setBlock(top.above(), wood, 2);
-            joint(level, top.above(2), r, type, 1);
-        }
-        litter(level, base, r, type, 4, EndOverhaulConfig.treeLitter() / 2);
+        joint(level, base.above(height), r, type, spread);
+        litter(level, base, r, type, 3, EndOverhaulConfig.treeLitter() / 3);
         return true;
     }
 

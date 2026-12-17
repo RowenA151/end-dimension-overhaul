@@ -2030,7 +2030,10 @@ public final class SmokeTest {
                             if (!ch.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER)) continue;
                             boolean sealed = ch.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK), budding = false;
                             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                                sealed &= end.getBlockState(at.relative(d, 2)).is(pith);
+                                // The candelabra's 3x3 trunk: Pith (or Budding Amethyst) beside the hollow, Pith at the corners.
+                                var wall = end.getBlockState(at.relative(d));
+                                sealed &= (wall.is(pith) || wall.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST))
+                                        && end.getBlockState(at.relative(d).relative(d.getClockWise())).is(pith);
                                 budding |= end.getBlockState(at.relative(d)).is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
                             }
                             if (!sealed) continue;
