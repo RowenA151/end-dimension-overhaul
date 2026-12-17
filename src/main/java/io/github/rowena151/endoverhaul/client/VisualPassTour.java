@@ -195,9 +195,9 @@ final class VisualPassTour {
         t.add("time set noon");
         t.add(END + "fill " + (bx - 6) + " " + (ty - 2) + " " + (tz - 10) + " " + (bx + 100) + " " + (ty - 2) + " " + (tz + 10) + " minecraft:end_stone");
         t.add(END + "fill " + (bx - 6) + " " + (ty - 1) + " " + (tz - 10) + " " + (bx + 100) + " " + (ty - 1) + " " + (tz + 10) + " endoverhaul:breath_moss");
-        sink.add("vp-trees-go", List.of(tp(bx + 47.5, ty + 18, tz - 55.5, 0, 12)), 160, null);
+        sink.add("vp-trees-go", List.of(tp(bx + 47.5, ty + 16, tz - 78.5, 0, -2)), 160, null);
         sink.add("vp-trees-deck", t, 20, null);
-        sink.add("vp-trees", List.of(tp(bx + 47.5, ty + 18, tz - 55.5, 0, 12)), 120, () -> {
+        sink.add("vp-trees", List.of(tp(bx + 47.5, ty + 16, tz - 78.5, 0, -2)), 120, () -> {
             RandomSource tr = RandomSource.create(1226);
             int i = 0;
             for (ChorusType type : ChorusType.values())
@@ -216,10 +216,10 @@ final class VisualPassTour {
         });
         for (int j = 0; j < 3; j++) {
             int x0 = bx + j * 36;
-            sink.add("vp-trees-" + ChorusType.values()[j].id(), List.of(tp(x0 + 9.5, ty + 10, tz - 26.5, 0, 12)), 50, null);
+            sink.add("vp-trees-" + ChorusType.values()[j].id(), List.of(tp(x0 + 9.5, ty + 12, tz - 40.5, 0, -6)), 50, null);
         }
         sink.add("vp-trees-vine", List.of(tp(bx + 0.5, ty + 5, tz - 14.5, 0, 0)), 40, null);
-        sink.add("vp-trees-fork", List.of(tp(bx + 18.5, ty + 6, tz - 16.5, 0, 5)), 40, null);
+        sink.add("vp-trees-fork", List.of(tp(bx + 18.5, ty + 9, tz - 24.5, 0, -8)), 40, null);
 
         // --- Creatures: Puffwisps (one held, one free), a saddled large Drifter and Vaulter, Tear Frogs, Grazer variants,
         // a curled Wyrm, and Chorus Crawlers with AI on round a chorus plant and a crafted hive.

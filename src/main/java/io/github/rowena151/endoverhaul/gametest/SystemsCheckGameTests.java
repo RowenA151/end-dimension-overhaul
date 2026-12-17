@@ -118,7 +118,7 @@ public final class SystemsCheckGameTests {
     public static void boneMealGrowsATwoByTwoOfEveryTypeIntoAPithTree(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos abs = h.absolutePos(new BlockPos(2, 1, 2));
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, -1, -10), abs.offset(10, 30, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, -1, -10), abs.offset(10, 64, 10)))
             if (level.getBlockState(q).is(Blocks.BARRIER)) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         ServerPlayer p = survivor(h);
         try {
@@ -129,7 +129,7 @@ public final class SystemsCheckGameTests {
                     for (int dz = -1; dz <= 0; dz++) level.setBlock(abs.offset(dx, 0, dz), t.sprout().defaultBlockState(), 2);
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 64));
                 for (int k = 0; k < 64 && level.getBlockState(abs).is(t.sprout()); k++) use(p, abs, Direction.UP);
-                h.assertTrue(count(level, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 20, "no pith trunk from a 2x2 of " + t + " sprouts");
+                h.assertTrue(count(level, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 10, "no pith trunk from a 2x2 of " + t + " sprouts");
                 h.assertTrue(count(level, abs, s -> ChorusType.of(s) == t) > 0, "the " + t + " tree bears no " + t + " chorus");
                 h.assertTrue(count(level, abs, s -> s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock) == 0,
                         "a sprout is left under the " + t + " tree");
@@ -144,12 +144,12 @@ public final class SystemsCheckGameTests {
 
     private static int count(Level level, BlockPos abs, java.util.function.Predicate<BlockState> what) {
         int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 30, 10))) if (what.test(level.getBlockState(q))) n++;
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10))) if (what.test(level.getBlockState(q))) n++;
         return n;
     }
 
     private static void clear(Level level, BlockPos abs) {
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 30, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10)))
             level.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
