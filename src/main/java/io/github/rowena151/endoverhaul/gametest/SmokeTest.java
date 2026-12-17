@@ -780,8 +780,11 @@ public final class SmokeTest {
             for (int y = lower.getY() + 1; y < upper.getY(); y++)
                 require(end.getBlockState(new BlockPos(lower.getX(), y, lower.getZ())).getCollisionShape(end, new BlockPos(lower.getX(), y, lower.getZ())).isEmpty(),
                         "the lift column is blocked at y " + y);
-            BlockPos chest = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.CHEST);
-            require(end.getBlockState(chest).is(net.minecraft.world.level.block.Blocks.CHEST), "no chest in the lower tower at " + chest);
+            BlockPos chest = origin.offset(io.github.rowena151.endoverhaul.structure.SpireBlueprint.CACHE);
+            require(end.getBlockState(chest).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())
+                    && end.getBlockEntity(chest) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity cache
+                    && cache.loot().equals(io.github.rowena151.endoverhaul.structure.EyrieSpirePiece.CHEST_LOOT),
+                    "no Cracked Vault holding the Spire's loot in the lower tower at " + chest + ": " + end.getBlockState(chest));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOverchargeAltar()) {
                 BlockPos altar = origin.offset(io.github.rowena151.endoverhaul.structure.EyrieSpirePiece.ALTAR);
                 require(spentWholeAltar(end, altar), "no spent full-strength Void Altar on the forecourt at " + altar + ": " + end.getBlockState(altar));

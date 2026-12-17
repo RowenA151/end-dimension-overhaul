@@ -132,7 +132,9 @@ public class EyrieSpirePiece extends BuildPiece {
                 vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
                         4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),
                         java.util.Optional.empty()));
-            if (s.is(Blocks.CHEST)) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, random, at, CHEST_LOOT);
+            // The cache: a Cracked Vault with the loot the Spire's chest held before Round 3.
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())
+                    && level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity cache) cache.setLoot(CHEST_LOOT);
             // Ground pieces stand on foundations down to the island.
             if (y == 0 && SpireBlueprint.oct(x, z, SpireBlueprint.ROCK + 1)) foundation(x, -1, z, ModGround.VOID_SLATE.get().defaultBlockState(), 24);
             if (y == -1) foundation(x, -2, z, Blocks.END_STONE.defaultBlockState(), 24);
