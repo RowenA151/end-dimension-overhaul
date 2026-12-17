@@ -60,16 +60,32 @@ public class FirstVillagePiece extends BuildPiece {
     private final int[] camps;
     /** The first air over the ground at a gateway across each cardinal path, or {@link #NO_SITE} where one can't stand. */
     private final int[] gates;
+    /**
+     * The yards' first air over their ground, relative to the well's surface, or {@link #NO_SITE}: slots 0 to 3 out on
+     * the cardinal sides at {@link #YARD} (used where that side has no house), 4 to 7 on the diagonals at {@link #CAMP}
+     * (where there is no camp). A small village fills its empty sides with gardens, stores, a shrine and a workyard.
+     */
+    private final int[] yards;
+    /** A village saved before the yards and the halls' porch gables: its houses keep their flat fronts and it has no yards. */
+    private final boolean v2;
     /** A village saved before the houses, camps and gateway: built as it was then ({@link FirstVillageLegacy}). */
     private final boolean legacy;
+    /** How far out a cardinal yard stands from the well. */
+    public static final int YARD = 11;
 
     public FirstVillagePiece(BlockPos center, long seed, int[] sites, int gateDir, int[] camps, int[] gates) {
+        this(center, seed, sites, gateDir, camps, gates, new int[] {NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE});
+    }
+
+    public FirstVillagePiece(BlockPos center, long seed, int[] sites, int gateDir, int[] camps, int[] gates, int[] yards) {
         super(ModFirst.VILLAGE_PIECE.get(), center, seed,
                 new BoundingBox(center.getX() - R, center.getY() - 12, center.getZ() - R, center.getX() + R, center.getY() + 14, center.getZ() + R));
         this.sites = sites;
         this.gateDir = gateDir;
         this.camps = camps;
         this.gates = gates;
+        this.yards = yards;
+        this.v2 = true;
         this.legacy = false;
     }
 
@@ -82,6 +98,9 @@ public class FirstVillagePiece extends BuildPiece {
         this.legacy = !tag.contains("camps"); // a village from before the camps keeps its old layout
         this.camps = c.length == 4 ? c : none();
         this.gates = g.length == 4 ? g : none();
+        int[] y = tag.getIntArray("yards");
+        this.v2 = tag.contains("yards");
+        this.yards = y.length == 8 ? y : new int[] {NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE};
     }
 
     private static int[] none() {
@@ -96,6 +115,7 @@ public class FirstVillagePiece extends BuildPiece {
         if (!legacy) {
             tag.putIntArray("camps", camps);
             tag.putIntArray("gates", gates);
+            if (v2) tag.putIntArray("yards", yards);
         }
     }
 
@@ -105,6 +125,19 @@ public class FirstVillagePiece extends BuildPiece {
 
     public int[] camps() {
         return camps.clone();
+    }
+
+    /** The yards that are built: a slot's level where its side or diagonal is otherwise empty, else {@link #NO_SITE}. */
+    public int[] builtYards() {
+        int[] y = {NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE, NO_SITE};
+        if (!v2 || legacy) return y;
+        int way = gatewaySide();
+        for (int k = 0; k < 4; k++) if (sites[k] == NO_SITE && k != way) y[k] = yards[k];
+        for (int q = 0; q < 4; q++) if (camps[q] == NO_SITE) y[4 + q] = yards[4 + q];
+        // One of each kind at most: the cardinal sides first, then the diagonals.
+        int n = 0;
+        for (int i = 0; i < 8; i++) if (y[i] != NO_SITE && ++n > VillagePlots.YARDS) y[i] = NO_SITE;
+        return y;
     }
 
     /**
@@ -156,6 +189,9 @@ public class FirstVillagePiece extends BuildPiece {
             else if (k == way) path(k, 4, GATE + 3, 1500 + k * 100);
         }
         for (int q = 0; q < 4; q++) if (camps[q] != NO_SITE) diagonalPath(q, 4, CAMP - 3);
+        int[] built = builtYards();
+        for (int k = 0; k < 4; k++) if (built[k] != NO_SITE) path(k, 4, YARD - 3, 1500 + k * 100);
+        for (int q = 0; q < 4; q++) if (built[4 + q] != NO_SITE) diagonalPath(q, 4, CAMP - 3);
         court();
         // Standing stones, kept off the paths and camps.
         int stones = 3 + (int) (rand(1) * 2);
@@ -184,7 +220,7 @@ public class FirstVillagePiece extends BuildPiece {
             if (sites[k] == NO_SITE) continue;
             Plot p = new Plot(OUT[k][0] * SITE, OUT[k][1] * SITE, OUT[k][0], OUT[k][1], sites[k], 2000 + k * 997);
             if (roles[k] == WAYFINDER) VillagePlots.waystone(p, gateDir, rand(1600 + k));
-            else VillagePlots.house(p, roles[k], (int) (rand(1700 + k) * VillagePlots.SHELLS), rand(1800 + k));
+            else VillagePlots.house(p, roles[k], (int) (rand(1700 + k) * VillagePlots.SHELLS), rand(1800 + k), v2);
             if (k != way) pathLamp(k);
         }
         int campBase = (int) (rand(2000) * VillagePlots.CAMPS);
@@ -194,6 +230,25 @@ public class FirstVillagePiece extends BuildPiece {
             int fx = alongX ? DIAG[q][0] : 0, fz = alongX ? 0 : DIAG[q][1];
             Plot p = new Plot(DIAG[q][0] * CAMP, DIAG[q][1] * CAMP, fx, fz, camps[q], 3000 + q * 991);
             VillagePlots.camp(p, (campBase + q) % VillagePlots.CAMPS); // no two camps alike
+        }
+        // The yards on the empty sides: no two alike while there are kinds left.
+        int yardBase = (int) (rand(2050) * VillagePlots.YARDS), yardNext = 0, houses = 0;
+        for (int k = 0; k < 4; k++) if (sites[k] != NO_SITE && roles[k] != WAYFINDER) houses++;
+        boolean hut = houses <= 1; // a village of one house or none gets a hut in its first yard
+        for (int i = 0; i < 8; i++) {
+            if (built[i] == NO_SITE) continue;
+            Plot p;
+            if (i < 4) p = new Plot(OUT[i][0] * YARD, OUT[i][1] * YARD, OUT[i][0], OUT[i][1], built[i], 5000 + i * 983);
+            else {
+                int q = i - 4;
+                boolean alongX = rand(1950 + q) < 0.5;
+                p = new Plot(DIAG[q][0] * CAMP, DIAG[q][1] * CAMP, alongX ? DIAG[q][0] : 0, alongX ? 0 : DIAG[q][1], built[i], 5000 + i * 983);
+            }
+            if (hut) {
+                VillagePlots.yard(p, VillagePlots.HUT);
+                hut = false;
+            } else VillagePlots.yard(p, (yardBase + yardNext++) % VillagePlots.YARDS);
+            if (i < 4) pathLamp(i);
         }
         if (way >= 0) {
             Plot g = new Plot(OUT[way][0] * GATE, OUT[way][1] * GATE, OUT[way][0], OUT[way][1], gates[way], 4000);

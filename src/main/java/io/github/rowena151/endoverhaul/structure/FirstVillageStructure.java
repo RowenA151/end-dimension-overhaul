@@ -81,6 +81,14 @@ public class FirstVillageStructure extends Structure {
             gateways[q] = h1 > floor && h2 > floor && beyond > floor && Math.abs(h1 - h2) <= 1 && Math.abs(h1 - y) <= 3 && Math.abs(h2 - y) <= 3
                     && Math.abs(beyond - y) <= 4 ? Math.max(h1, h2) - y + 1 : FirstVillagePiece.NO_SITE;
         }
+        // A yard (a garden, a store, a shrine, a workyard) on each cardinal side and diagonal, where its 5x5 is dry and
+        // near level; the piece builds those whose side has no house or camp.
+        int[] yards = new int[8];
+        for (int i = 0; i < 8; i++) {
+            int[] d = i < 4 ? out[i] : FirstVillagePiece.DIAG[i - 4];
+            int dist = i < 4 ? FirstVillagePiece.YARD : FirstVillagePiece.CAMP;
+            yards[i] = yardLevel(ctx, x + d[0] * dist, z + d[1] * dist, y, floor);
+        }
         // The Wayfinder points to the nearest Lattice Gate within wayfinderRange, by its larger axis.
         int gateDir = -1;
         var gates = EndLattice.gates(ctx.seed()).near(x, z, EndOverhaulConfig.wayfinderRange());
@@ -90,7 +98,18 @@ public class FirstVillageStructure extends Structure {
         }
         long seed = ctx.seed();
         int gate = gateDir;
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed, sites, gate, camps, gateways))));
+        return Optional.of(new GenerationStub(center, b -> b.addPiece(new FirstVillagePiece(center, seed, sites, gate, camps, gateways, yards))));
+    }
+
+    /** A yard's first air over its ground at (cx, cz), relative to the well's surface y, or NO_SITE where its 5x5 is wet, void or uneven. */
+    private static int yardLevel(GenerationContext ctx, int cx, int cz, int y, int floor) {
+        int h = ground(ctx, cx, cz);
+        if (h <= floor || Math.abs(h - y) > 3) return FirstVillagePiece.NO_SITE;
+        for (int[] d : new int[][] {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}, {0, 2}, {2, 0}, {0, -2}, {-2, 0}}) {
+            int hh = ground(ctx, cx + d[0], cz + d[1]);
+            if (hh <= floor || hh - h > 1 || h - hh > 2) return FirstVillagePiece.NO_SITE;
+        }
+        return h - y + 1;
     }
 
     /**
