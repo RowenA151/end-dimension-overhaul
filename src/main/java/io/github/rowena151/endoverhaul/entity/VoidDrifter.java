@@ -300,10 +300,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     // ---- the tears ----
 
-    /** Height of the void-tear surface in this column, searched from just above to a few blocks below; NaN if none. */
+    /**
+     * Height of the void-tear surface in this column, searched from just above to a few blocks below (further when
+     * falling fast, so a long breach can't drop past the surface in one tick); NaN if none.
+     */
     public double tearsSurface() {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3;
+        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3 - Mth.ceil(Math.max(0.0, -getDeltaMovement().y));
         for (int y = top; y >= bottom; y--) {
             p.set(getBlockX(), y, getBlockZ());
             FluidState f = level().getFluidState(p);

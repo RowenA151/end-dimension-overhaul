@@ -19,7 +19,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
-    private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, DECK_MAX_PUFFS;
+    private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
     private static final ModConfigSpec.BooleanValue DECK;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
@@ -299,7 +299,8 @@ public final class EndOverhaulConfig {
                 "Off: the bare tears. Never drawn from inside the tears.").define("voidSurface", true);
         VOID_SURFACE_TINT = b.comment("Opacity of the near-black shade laid over the void tears (0: none, 1: hides the tears).").defineInRange("voidSurfaceShade", 0.94, 0.0, 1.0);
         VOID_STARS = b.comment("Faint stars lying on each chunk of the void-tear sea (0: none, the plain void).").defineInRange("voidSurfaceStars", 0, 0, 128);
-        VOID_STAR_RANGE = b.comment("Stars are drawn over the sea out to this many chunks (the wash goes to the render distance).").defineInRange("voidStarRange", 8, 1, 32);
+        VOID_STAR_RANGE = b.comment("Stars are drawn over the sea out to this many chunks.").defineInRange("voidStarRange", 8, 1, 32);
+        VOID_SURFACE_REACH = b.comment("Blocks out from the camera that the void-tear shade reaches, past the loaded chunks, so it meets the horizon with no edge (capped by the view's far plane).").defineInRange("voidSurfaceReach", 1024, 64, 8192);
         VOID_STAR_SIZE = b.comment("Largest star's size, blocks.").defineInRange("voidStarSize", 0.32, 0.02, 4.0);
         VOID_STAR_BRIGHT = b.comment("Brightness of the brightest stars (0..1).").defineInRange("voidStarBrightness", 0.8, 0.0, 1.0);
         VOID_STAR_TWINKLE = b.comment("How much a star dims as it twinkles (0: steady).").defineInRange("voidStarTwinkle", 0.45, 0.0, 1.0);
@@ -1614,6 +1615,7 @@ public final class EndOverhaulConfig {
     public static double voidSurfaceTint() { return safeD(VOID_SURFACE_TINT, 0.94); }
     public static int voidStarsPerChunk() { return safe(VOID_STARS, 0); }
     public static int voidStarRange() { return safe(VOID_STAR_RANGE, 8); }
+    public static int voidSurfaceReach() { return safe(VOID_SURFACE_REACH, 1024); }
     public static double voidStarSize() { return safeD(VOID_STAR_SIZE, 0.32); }
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
