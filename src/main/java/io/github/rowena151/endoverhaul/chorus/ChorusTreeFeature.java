@@ -38,13 +38,16 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
-    /** Whether chunk (cx, cz) holds a tree: a fixed roll per chunk inside a domain, likelier toward the Eyrie. */
+    /** Whether chunk (cx, cz) holds a tree: a fixed roll per chunk in a Grove pocket of any domain (main or wild), likelier toward its nest. */
     public static boolean holdsTree(long seed, ClusterLattice l, int cx, int cz) {
         int e = l.settings().endScale();
         double x = (cx * 16 + 8.0) / e, z = (cz * 16 + 8.0) / e;
-        Cluster c = l.nearestCluster(x, z);
-        if (!c.inDomain(x, z)) return false;
-        double d = c.distance(x, z) / Math.max(1, c.domainRadius());
+        // Any dragon's domain, main or wild (V1-D), by the seeded nests: never the live state.
+        var dom = l.domainAt(x, z);
+        if (dom.isEmpty()) return false;
+        // Trees grow in the Grove's pockets only (V1-D): the chunk's middle in one.
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, cx * 16 + 8.0, cz * 16 + 8.0) <= 0) return false;
+        double d = dom.get().distance(x, z) / Math.max(1, dom.get().radius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 17)
                 < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
     }
@@ -60,11 +63,9 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     /** The chorus type world gen grows at End block (x, z), from a roll in [0, 1) (see {@link ChorusMix}). Thread safe. */
     public static ChorusType typeAt(ClusterLattice l, double x, double z, double roll) {
         int e = l.settings().endScale();
-        Cluster c = EndZones.domainCluster(l, x / e, z / e);
-        double frac = c.domainRadius() <= 0 ? 1 : c.distance(x / e, z / e) / c.domainRadius();
-        io.github.rowena151.endoverhaul.domain.DomainRegistry.Entry entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.viewOf(c.cell());
-        boolean dead = entry != null && entry.state() != io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE;
-        double unstable = ChorusMix.unstableShare(frac, dead, EndOverhaulConfig.unstableEdgeStart(), EndOverhaulConfig.unstableEdgeShare(),
+        // The nearest dragon's domain, main or wild; world gen grows the living mix (V1-D: never the live state).
+        double frac = Math.min(4, io.github.rowena151.endoverhaul.worldgen.EndBiomes.domainFraction(l, x, z));
+        double unstable = ChorusMix.unstableShare(frac, false, EndOverhaulConfig.unstableEdgeStart(), EndOverhaulConfig.unstableEdgeShare(),
                 EndOverhaulConfig.unstableDeadShare());
         return switch (ChorusMix.pick(roll, unstable, EndOverhaulConfig.stableTreeShare())) {
             case ChorusMix.UNSTABLE -> ChorusType.UNSTABLE;
@@ -84,7 +85,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         for (int t = 0; t < 8; t++) {
             // The centre four blocks inside the chunk: the crown and its chorus reach at most 7 out.
             int x = (cx << 4) + 4 + r.nextInt(8), z = (cz << 4) + 4 + r.nextInt(8);
-            if (EndZones.zone(l, x + 0.5, z + 0.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart())
+            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x + 0.5, z + 0.5)
                     != EndZones.Zone.GROVE) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;

@@ -222,7 +222,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
-    private static final ModConfigSpec.IntValue SHELF_START;
+    private static final ModConfigSpec.IntValue SHELF_START, BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, BIOME_DEEP_WOBBLE;
+    private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, SHELF_DEEP_COVER, QUIET_GROVE_SPAWNS;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
@@ -1009,17 +1010,29 @@ public final class EndOverhaulConfig {
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
         ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
         b.pop();
-        b.comment("The biome layer (docs/11): biomes by distance from the nearest domain's edge, in Overworld blocks (x8 in the End)")
+        b.comment("The biome layer (docs/11, V1-D): biomes by seeded noise and rules, fixed at world gen. End Wastes is the default;",
+                "Chorus Grove pockets lie where a dragon's domain gives life (main and wild nests), the First Margin round the First's sites,",
+                "Crystal Shelf patches far out and the Void Kelp Forest in the deep Wastes. Changing any of these seams existing worlds.")
                 .push("biomes");
-        BIOME_MARGIN = b.comment("Half-width of the First Margin band either side of a domain's edge.").defineInRange("marginWidth", 60, 0, 10000);
-        BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
-                .defineInRange("deepWastes", 600, 1, 100000);
+        BIOME_MARGIN = b.comment("Radius of the First Margin round a First site, End blocks.").defineInRange("firstMarginRadius", 112, 0, 4096);
+        MARGIN_WOBBLE = b.comment("How ragged the First Margin's edge is, as a share of its radius.").defineInRange("firstMarginWobble", 0.3, 0.0, 0.9);
+        BIOME_EYRIE_CLEAR = b.comment("Round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look: radius in End blocks.").defineInRange("eyrieWastesRadius", 128, 0, 4096);
+        GROVE_SCALE = b.comment("Rough size of a Chorus Grove pocket, End blocks (the pocket noise's grid).").defineInRange("grovePocketScale", 224, 16, 4096);
+        GROVE_COVER = b.comment("Share of the land in Chorus Grove pockets where a dragon's life would be full; it falls with the life shape toward a domain's edge. Below 1, so never a whole domain.")
+                .defineInRange("groveCover", 0.45, 0.0, 0.95);
+        SHELF_SCALE = b.comment("Rough size of a Crystal Shelf patch, End blocks.").defineInRange("shelfPatchScale", 320, 16, 4096);
+        SHELF_COVER = b.comment("Share of the land in Crystal Shelf patches where the deep Wastes begin (a quarter of it at crystalShelf, ramping up).").defineInRange("shelfCover", 0.6, 0.0, 1.0);
+        SHELF_DEEP_COVER = b.comment("Share of the deep Wastes (Void Kelp Forest) in Crystal Shelf patches.").defineInRange("shelfDeepCover", 0.2, 0.0, 1.0);
+        QUIET_GROVE_SPAWNS = b.comment("Share of the Chorus Grove's own creatures (Vaulters, wild Brewers) that still spawn where its dragon is slain (life 0); full life spawns them all.").defineInRange("quietGroveSpawnShare", 0.3, 0.0, 1.0);
+        BIOME_DEEP_WOBBLE = b.comment("Overworld blocks the deep Wastes' edge wanders either way of deepWastes.").defineInRange("deepWastesWobble", 150, 0, 10000);
+        BIOME_DEEP = b.comment("Overworld blocks past the nearest domain's edge (main or wild) where the deep Wastes (Void Kelp Forest) begin.")
+                .defineInRange("deepWastes", 1000, 1, 100000);
         GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). It thins to nothing groveHazeClear blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
         GROVE_CLEAR = b.comment("Blocks above the ground beneath you at which the Chorus Grove haze is gone.").defineInRange("groveHazeClear", 24, 1, 256);
         GROVE_EASE = b.comment("Seconds the Chorus Grove haze takes to settle as you climb, drop or fly off an island's edge (eased every frame).").defineInRange("groveHazeEaseSeconds", 2.5, 0.0, 30.0);
         GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
-        SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
-                .defineInRange("crystalShelf", 400, 1, 100000);
+        SHELF_START = b.comment("Overworld blocks past the nearest domain's edge where Crystal Shelf patches begin; they thicken toward deepWastes and scatter through the deep Wastes.")
+                .defineInRange("crystalShelf", 700, 1, 100000);
         b.pop();
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
@@ -1376,7 +1389,7 @@ public final class EndOverhaulConfig {
         VOID_SLATE = b.comment("Whether island cores and undersides are Void Slate (world gen).").define("voidSlate", true);
         SLATE_DEPTH = b.comment("Blocks of rock between open air above and the first Void Slate (world gen): the surface stays End Stone.").defineInRange("slateDepth", 10, 1, 128);
         SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
-        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 300.0, 1.0, 100000.0);
+        SOIL_RAMP = b.comment("End blocks into a Chorus Grove pocket (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 48.0, 1.0, 100000.0);
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
         SOIL_PATCH_SCALE = b.comment("Rough size in blocks of the Grove's soil patches (the patch field's grid; patches are smaller than this).").defineInRange("groveSoilPatchScale", 14, 2, 512);
         LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
@@ -2310,8 +2323,15 @@ public final class EndOverhaulConfig {
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
-    public static int biomeMargin() { return safe(BIOME_MARGIN, 60); }
-    public static int shelfStart() { return safe(SHELF_START, 400); }
+    public static int biomeMargin() { return safe(BIOME_MARGIN, 112); }
+    public static double quietGroveSpawnShare() { return safeD(QUIET_GROVE_SPAWNS, 0.3); }
+    /** The biome rules (V1-D) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Rules}. */
+    public static io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRules() {
+        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.45),
+                biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
+                safeD(SHELF_COVER, 0.6), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
+    }
+    public static int shelfStart() { return safe(SHELF_START, 700); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
     public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
@@ -2328,7 +2348,7 @@ public final class EndOverhaulConfig {
     public static int shelfSuspendedClusters() { return safe(SHELF_SUSPENDED_CLUSTERS, 4); }
     public static double shelfProjectileGravity() { return safeD(SHELF_PROJECTILE_GRAVITY, 0.25); }
     public static int shelfProjectileCheck() { return safe(SHELF_PROJECTILE_CHECK, 4); }
-    public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
+    public static int biomeDeep() { return safe(BIOME_DEEP, 1000); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
@@ -2685,7 +2705,7 @@ public final class EndOverhaulConfig {
     public static boolean voidSlate() { return safeB(VOID_SLATE, true); }
     public static int slateDepth() { return safe(SLATE_DEPTH, 10); }
     public static int slateJitter() { return safe(SLATE_JITTER, 3); }
-    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 300.0); }
+    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 48.0); }
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
     public static int groveSoilPatchScale() { return safe(SOIL_PATCH_SCALE, 14); }
     public static int loamDepth() { return safe(LOAM_DEPTH, 2); }

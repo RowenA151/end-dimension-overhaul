@@ -14,9 +14,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Unstable Chorus in the wild: at a domain's edge (thickest at the edge itself, a little past it) and all through a
- * dying or dead domain ({@link ChorusMix#unstableShare}). Each plant starts four blocks inside its chunk with a small
- * spread. Uses only the seed's lattice, the domain registry's world-gen view and the region being decorated: thread safe.
+ * Unstable Chorus in the wild: at a domain's edge, main or wild (thickest at the edge itself, a little past it;
+ * {@link ChorusMix#unstableShare}). World gen reads only the seeded domains, never whether one is dead (V1-D). Each plant starts four blocks inside its chunk with a small
+ * spread. Uses only the seed's lattice and the region being decorated: thread safe.
  */
 public class UnstableChorusFeature extends Feature<NoneFeatureConfiguration> {
     public UnstableChorusFeature() {
@@ -25,14 +25,10 @@ public class UnstableChorusFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The unstable share at End block (x, z): 0 outside a domain's reach. */
     public static double share(ClusterLattice l, double x, double z) {
-        int e = l.settings().endScale();
-        Cluster c = EndZones.domainCluster(l, x / e, z / e);
-        if (c.domainRadius() <= 0) return 0;
-        double frac = c.distance(x / e, z / e) / c.domainRadius();
+        // The nearest dragon's domain, main or wild, as seeded (V1-D): world gen never reads whether it is dead.
+        double frac = io.github.rowena151.endoverhaul.worldgen.EndBiomes.domainFraction(l, x, z);
         if (frac > 1 + EndOverhaulConfig.unstableEdgeBeyond()) return 0;
-        var entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.viewOf(c.cell());
-        boolean dead = entry != null && entry.state() != io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE;
-        return ChorusMix.unstableShare(frac, dead, EndOverhaulConfig.unstableEdgeStart(), EndOverhaulConfig.unstableEdgeShare(),
+        return ChorusMix.unstableShare(frac, false, EndOverhaulConfig.unstableEdgeStart(), EndOverhaulConfig.unstableEdgeShare(),
                 EndOverhaulConfig.unstableDeadShare());
     }
 

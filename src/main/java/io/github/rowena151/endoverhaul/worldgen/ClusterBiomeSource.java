@@ -11,7 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
-/** The End's biomes by distance from the domains (docs/11): see {@link EndZones}. Thread safe; reads the immutable lattice. */
+/** The End's biomes by seeded noise and rules (docs/11, V1-D): see {@link EndZones} and {@link EndBiomes}. Thread safe; reads the immutable lattice and the seed, never live state. */
 public class ClusterBiomeSource extends BiomeSource {
     public static final MapCodec<ClusterBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.fieldOf("grove").forGetter(s -> s.grove),
@@ -55,8 +55,7 @@ public class ClusterBiomeSource extends BiomeSource {
         var lattice = EndLattice.active();
         Last last = LAST.get();
         if (last.lattice != lattice || last.qx != qx || last.qz != qz) {
-            last.zone = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                    EndOverhaulConfig.shelfStart());
+            last.zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, (qx << 2) + 2, (qz << 2) + 2);
             last.lattice = lattice;
             last.qx = qx;
             last.qz = qz;

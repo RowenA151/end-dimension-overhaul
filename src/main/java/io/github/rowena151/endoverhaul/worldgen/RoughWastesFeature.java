@@ -56,8 +56,10 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         };
     }
 
+    /** The zone roughness goes by: a dragon's domain stays as smooth as its Grove, whatever its biome. */
     private static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
+        if (EndBiomes.inDomain(l, x, z)) return EndZones.Zone.GROVE;
+        return EndBiomes.zone(l, x, z);
     }
 
     @Override

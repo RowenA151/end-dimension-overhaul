@@ -44,6 +44,9 @@ public final class GroveBrewerSpawner {
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return null; // over the void or the tears
         BlockPos at = new BlockPos(x, ground, z);
         if (!level.getBiome(at).is(io.github.rowena151.endoverhaul.pond.TearFrog.CHORUS_GROVE)) return null;
+        // A quiet Grove keeps only a share of its wild Brewers (V1-D: spawns read the live life value).
+        if (r.nextDouble() >= io.github.rowena151.endoverhaul.lattice.DomainLife.spawnShare(
+                io.github.rowena151.endoverhaul.domain.Domains.life(level, x + 0.5, z + 0.5), EndOverhaulConfig.quietGroveSpawnShare())) return null;
         BlockPos under = at.below();
         if (!level.getFluidState(under).isEmpty() || !level.getBlockState(under).isFaceSturdy(level, under, Direction.UP)) return null;
         boolean ingestor = r.nextDouble() < EndOverhaulConfig.groveIngestorChance();

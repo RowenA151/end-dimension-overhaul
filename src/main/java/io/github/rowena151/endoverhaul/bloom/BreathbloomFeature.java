@@ -35,21 +35,19 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int x0 = o.getX() & ~15, z0 = o.getZ() & ~15;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
-        if (EndZones.zone(l, x0 + 8.5, z0 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart()) != EndZones.Zone.GROVE) return false;
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x0 + 8.5, z0 + 8.5) != EndZones.Zone.GROVE) return false;
         int e = l.settings().endScale();
         double x = (x0 + 8.5) / e, z = (z0 + 8.5) / e;
-        Cluster c = EndZones.domainCluster(l, x, z); // the domain as Domains.livingAt sees it
-        double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
+        io.github.rowena151.endoverhaul.lattice.Domain c = l.nearestEdgeDomain(x, z); // main or wild, as Domains.livingAt sees it
+        double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.radius()));
         // The Enhanced Grove (T13): denser on the Eyrie's own island.
         double chance = io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), x0 + 8.5, z0 + 8.5) * ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge());
         if (r.nextDouble() >= Math.min(1.0, chance)) return false;
-        // In a living domain the buds stand open from the start, with the power of where they stand (the tide's
-        // lift comes with their first check); in a dead one they are set shut.
-        DomainRegistry.Entry entry = DomainRegistry.viewOf(c.cell());
-        boolean living = entry == null || entry.state() == DomainState.ACTIVE;
+        // World gen places the potential (V1-D): the buds stand open with the power of where they stand, never
+        // reading the live state; their first check (scheduled below) shuts them where the dragon is dead.
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), placed = 0;
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, cx, cz) <= 0) return false; // in the pocket itself
         for (int i = 0; i < EndOverhaulConfig.bloomPatchTries(); i++) {
             int bx = cx + r.nextInt(7) - 3, bz = cz + r.nextInt(7) - 3;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
@@ -61,7 +59,7 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
             if (under.is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_REPLACEABLE))
                 level.setBlock(p.below(), ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
             if (!bud.canSurvive(level, p)) continue;
-            int power = living ? DomainLife.bloomPower(c.distance((bx + 0.5) / e, (bz + 0.5) / e), c.domainRadius()) : 0;
+            int power = DomainLife.bloomPower(c.distance((bx + 0.5) / e, (bz + 0.5) / e), c.radius());
             level.setBlock(p, power > 0 ? bud.setValue(BreathbloomBlock.OPEN, true).setValue(BreathbloomBlock.POWER, power) : bud, 2);
             if (power > 0) level.scheduleTick(p, bud.getBlock(), EndOverhaulConfig.bloomRecheckTicks() + r.nextInt(40));
             placed++;

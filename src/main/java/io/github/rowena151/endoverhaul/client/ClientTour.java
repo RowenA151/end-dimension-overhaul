@@ -1137,7 +1137,20 @@ public final class ClientTour {
         var c = l.cluster(0, 0);
         int e = l.settings().endScale();
         int gx = (int) ((c.centerX() + c.domainRadius() * 0.5) * e), gz = c.centerZ() * e;
+        // The Grove is pockets now (V1-D): the first deep pocket over thick land out from the Eyrie along +x.
+        for (double f = 0.15; f < 0.7; f += 0.005) {
+            int x = (int) ((c.centerX() + c.domainRadius() * f) * e), z = c.centerZ() * e;
+            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, x, z) > 70
+                    && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) > 50) {
+                gx = x;
+                break;
+            }
+        }
         String end = "execute in minecraft:the_end ";
+        // High over the domain: the Grove's pockets among the Wastes (chorus trees, moss and soil on some islands, bare End Stone on others).
+        STOPS.add(new Stop("biome-high-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 250 " + gz + " 0 90"), 300));
+        STOPS.add(new Stop("biome-high", List.of(end + "run tp @s " + gx + " 250 " + gz + " 0 90"), 120));
+        STOPS.add(new Stop("biome-high-oblique", List.of(end + "run tp @s " + (gx - 140) + " 200 " + (gz - 140) + " -45 40"), 200));
         STOPS.add(new Stop("biome-grove-arrive", List.of("gamemode spectator @s", "time set 6000", end + "run tp @s " + gx + " 120 " + gz), 200));
         STOPS.add(new Stop("biome-grove", List.of(end + "positioned " + gx + " 0 " + gz + " positioned over motion_blocking run tp @s ~ ~3 ~ 30 10"), 100));
         // A herd of Breath Grazers over the grove (the final model), held still for the camera, one feeding in a cloud.
@@ -1162,8 +1175,7 @@ public final class ClientTour {
         var rnd = new java.util.Random(11);
         for (int i = 0; i < 20000; i++) {
             int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
-            if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep()) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
+            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
             if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 60) continue;
             STOPS.add(new Stop("biome-kelp-arrive", List.of(end + "run tp @s " + (x + 14) + " 8 " + z), 200));
             STOPS.add(new Stop("biome-kelp", List.of(end + "run tp @s " + (x + 18) + " 6 " + z + " facing " + x + " 22 " + z), 100));
@@ -1185,8 +1197,7 @@ public final class ClientTour {
         var srnd = new java.util.Random(23);
         for (int i = 0; i < 20000; i++) {
             int x = srnd.nextInt(400000) - 200000, z = srnd.nextInt(400000) - 200000;
-            if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z)
                     != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
             if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 60) continue;
             STOPS.add(new Stop("biome-shelf-arrive", List.of(end + "run tp @s " + x + " 120 " + z), 200));

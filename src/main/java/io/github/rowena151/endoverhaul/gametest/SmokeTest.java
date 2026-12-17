@@ -147,6 +147,7 @@ public final class SmokeTest {
             int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
             String[] outsideAt = {""};
+            int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
             for (int ring = 0; ring < 3; ring++)
                 for (int k = 0; k < 10; k++) {
                     double a = k * Math.PI / 5 + 0.2;
@@ -157,8 +158,10 @@ public final class SmokeTest {
                             int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                             if (top < 8) continue;
                             // Just past a big domain's edge can lie inside its neighbour's (seed 1): outside means outside every domain.
-                            if (ring == 2 && io.github.rowena151.endoverhaul.lattice.EndZones.pastEdge(l, wx / (double) e, wz / (double) e) <= 0) continue;
+                            if (ring == 2 && io.github.rowena151.endoverhaul.lattice.EndZones.pastAnyEdge(l, wx / (double) e, wz / (double) e) <= 0) continue;
                             land[ring]++;
+                            if (ring == 0 && io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, wx, wz)
+                                    > io.github.rowena151.endoverhaul.config.EndOverhaulConfig.groveSoilRamp()) deepGrove[0]++;
                             if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
                             for (int y = top; y > top - 3; y--) {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
@@ -181,16 +184,17 @@ public final class SmokeTest {
             require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain, e.g. at " + outsideAt[0]);
             if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
             EndOverhaul.LOGGER.info("SMOKE ground: grove soil {} {} {}, void slate columns {} {} {}", soil[0], soil[1], soil[2], slate[0], slate[1], slate[2]);
-            require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie");
+            // The soil lies in small patches inside the Grove's pockets (the pocket walk below checks them); a chunk or two
+            // of pocket here can miss every patch, so only a lot of pocket land with none is a fault.
+            if (deepGrove[0] > 1500) require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie (" + deepGrove[0] + " land columns deep in a Grove pocket)");
             require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
         }));
-        add.accept(new Check("a walk in from a Grove's edge stays mostly End Stone, with soil patches (Crusted, Pebbled, Loam) growing in", () -> {
-            // Rays in from the spawn domain's Grove edge (where the soil ramp starts) to a little past the ramp's end, a
-            // column every 4 blocks; the top ground of each land column (through chorus, sprouts and moss to the soil).
+        add.accept(new Check("a walk across a Grove pocket stays mostly End Stone, with soil patches (Crusted, Pebbled, Loam) growing in", () -> {
+            // Rays out from the spawn Eyrie: on each, the first deep Grove pocket over thick land (lattice maths), then a
+            // column every 2 blocks across it; the top ground of each land column (through chorus, sprouts and moss to the soil).
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
             double ramp = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.groveSoilRamp();
-            double edgeR = (spawn.domainRadius() - io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin()) * (double) e;
             var crust = io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get();
             var pebble = io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get();
             var loam = io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get();
@@ -198,13 +202,24 @@ public final class SmokeTest {
             // Per band: columns, and the sum of how far in they lie (for the mean).
             int[] count = new int[5];
             double[] sum = new double[5];
-            int rays = 8;
-            for (int k = 0; k < rays; k++) {
+            int rays = 16, pockets = 0;
+            for (int k = 0; k < rays && pockets < 6; k++) {
                 double a = k * Math.PI * 2 / rays + 0.13;
-                for (double r = edgeR + 16; r > edgeR - ramp * 1.6; r -= 4) {
+                double hit = -1;
+                for (double r = 160; r < spawn.domainRadius() * e * 0.7; r += 16) {
+                    int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
+                    if (io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x, z) > ramp * 1.2
+                            && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) > 40) {
+                        hit = r;
+                        break;
+                    }
+                }
+                if (hit < 0) continue;
+                pockets++;
+                for (double r = hit - 160; r < hit + 160; r += 2) {
                     int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
                     double in = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x, z);
-                    if (in <= 0 || in > ramp * 1.6) continue;
+                    if (in <= 0) continue;
                     var ch = end.getChunk(x >> 4, z >> 4);
                     int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
                     if (y < 8) continue;
@@ -219,9 +234,10 @@ public final class SmokeTest {
             String[] names = {"End Stone", "Crusted", "Pebbled", "Loam", "other"};
             StringBuilder sb = new StringBuilder();
             for (int b = 0; b < 5; b++) sb.append(names[b]).append(' ').append(count[b]).append(" (mean ").append(count[b] > 0 ? (int) (sum[b] / count[b]) : -1).append(" in) ");
-            EndOverhaul.LOGGER.info("SMOKE grove soil walk (ramp {}): {}", ramp, sb);
+            EndOverhaul.LOGGER.info("SMOKE grove soil walk (ramp {}, {} pockets): {}", ramp, pockets, sb);
+            require(pockets > 0, "no Grove pocket over land on any ray out of the spawn Eyrie");
             int soilCols = count[1] + count[2] + count[3];
-            require(soilCols > 0 && count[3] > 0, "a walk in from the Grove's edge finds no soil patches: " + sb);
+            require(soilCols > 0 && count[3] > 0, "a walk across Grove pockets finds no soil patches: " + sb);
             require(count[0] > 3 * soilCols, "End Stone is not the Grove's main ground: " + sb);
             require(sum[0] / Math.max(1, count[0]) < (sum[1] + sum[2] + sum[3]) / soilCols, "soil patches are not thicker further in: " + sb);
         }));
@@ -1702,8 +1718,7 @@ public final class SmokeTest {
             int tries = 0;
             for (int i = 0; i < 4000 && made == null && tries < 40; i++) {
                 int x = hr.nextInt(400000) - 200000, z = hr.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(hl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(hl, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
                 tries++;
                 end.getChunk(x >> 4, z >> 4);
@@ -1750,8 +1765,7 @@ public final class SmokeTest {
             int tries = 0;
             for (int i = 0; i < 20000 && made == null && tries < 60; i++) {
                 int x = pr.nextInt(400000) - 200000, z = pr.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(pl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(pl, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(pl, x, z) < 40) continue;
                 tries++;
@@ -1847,8 +1861,7 @@ public final class SmokeTest {
             BlockPos placed = null;
             for (int i = 0; i < 20000 && placed == null; i++) {
                 int x = tr.nextInt(400000) - 200000, z = tr.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(tl, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(tl, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(tl, x, z) < 40) continue;
                 end.getChunk(x >> 4, z >> 4);
@@ -2132,7 +2145,7 @@ public final class SmokeTest {
             BlockPos found = null;
             // Only chunks the seed's roll gives a tree, nearest the Eyrie first (the coral check has loaded most of them).
             search:
-            for (int ring = 0; ring <= 8; ring++)
+            for (int ring = 0; ring <= 64; ring++) // out past the Eyrie's own Wastes to the Grove's pockets (V1-D)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
@@ -2170,13 +2183,12 @@ public final class SmokeTest {
             int looked = 0;
             BlockPos found = null, trunk = null;
             search:
-            for (int ring = 0; ring <= 10; ring++)
+            for (int ring = 0; ring <= 64; ring++) // out past the Eyrie's own Wastes to the Grove's pockets
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
                     if (!io.github.rowena151.endoverhaul.crawler.ChorusNestFeature.rollsNest(l.seed(), l, ccx, ccz)) continue;
-                    if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                            io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5)
                             != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     if (looked++ >= 24) break search;
@@ -2387,26 +2399,94 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
-        add.accept(new Check("End biomes follow distance from the domain: Chorus Grove, First Margin, End Wastes, Crystal Shelf, then Void Kelp Forest with tendrils", () -> {
-            var c = l.cluster(0, 0);
+        add.accept(new Check("End biomes follow noise and rules: Wastes most, Grove pockets near nests (never a whole domain), Margin round First sites, Shelf and Kelp Forest far out", () -> {
             int es = l.settings().endScale();
-            java.util.List<String> seen = new java.util.ArrayList<>();
-            for (double d = 0; d < c.domainRadius() + 900; d += 10) {
-                double ox = c.centerX() + d, oz = c.centerZ();
-                if (!l.nearestCluster(ox, oz).equals(c)) break;
-                String b = end.getBiome(BlockPos.containing(ox * es, 64, oz * es)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
-                if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(b)) seen.add(b);
+            // The biome source agrees with the rules wherever it is asked (away from a zone's edges).
+            var gen = end.getChunkSource().getGenerator();
+            var sampler = end.getChunkSource().randomState().sampler();
+            var rnd0 = new java.util.Random(3);
+            int agree = 0, asked = 0;
+            int[] zones = new int[5];
+            for (int i = 0; i < 4000; i++) {
+                int x = rnd0.nextInt(400000) - 200000, z = rnd0.nextInt(400000) - 200000;
+                var zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, (x & ~3) + 2, (z & ~3) + 2);
+                zones[zone.ordinal()]++;
+                if (i % 10 != 0) continue;
+                asked++;
+                String b = gen.getBiomeSource().getNoiseBiome(x >> 2, 16, z >> 2, sampler).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+                String want = switch (zone) {
+                    case GROVE -> "chorus_grove";
+                    case MARGIN -> "first_margin";
+                    case WASTES -> "end_wastes";
+                    case SHELF -> "crystal_shelf";
+                    case DEEP -> "void_kelp_forest";
+                };
+                if (b.equals(want)) agree++;
             }
-            require(seen.size() >= 3 && seen.size() <= 5 && seen.get(0).equals("chorus_grove") && seen.get(1).equals("first_margin") && seen.get(2).equals("end_wastes")
-                    && (seen.size() < 4 || seen.get(3).equals("crystal_shelf")) && (seen.size() < 5 || seen.get(4).equals("void_kelp_forest")),
-                    "walking out of the domain met " + seen);
+            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp): {}", java.util.Arrays.toString(zones));
+            require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns");
+            require(zones[2] > zones[0] && zones[2] > zones[3] && zones[2] > zones[4] && zones[2] > zones[1], "End Wastes is not the commonest biome: " + java.util.Arrays.toString(zones));
+            require(zones[0] > 0 && zones[3] > 0 && zones[4] > 0, "a biome never turns up: " + java.util.Arrays.toString(zones));
+            // Every Eyrie and its arrival stay End Wastes, the vanilla look.
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++) {
+                    var c = l.cluster(i, j);
+                    require(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, c.centerX() * es + 20, c.centerZ() * es - 30) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES,
+                            "the Eyrie of cluster " + i + "," + j + " is not End Wastes");
+                }
+            // Grove pockets: part of the spawn domain, never all of it, thicker toward the nest; none where no dragon reaches.
+            var c = l.cluster(0, 0);
+            int inner = 0, innerGrove = 0, outer = 0, outerGrove = 0, beyond = 0;
+            for (int i = 0; i < 3000; i++) {
+                double a = rnd0.nextDouble() * Math.PI * 2, f = 0.1 + rnd0.nextDouble() * 1.3;
+                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+                boolean grove = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ox * es, oz * es) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE;
+                double pot = io.github.rowena151.endoverhaul.lattice.EndZones.potential(l, ox, oz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape());
+                if (pot <= 0) {
+                    if (grove) beyond++;
+                } else if (f < 0.6) {
+                    inner++;
+                    if (grove) innerGrove++;
+                } else if (f > 0.85 && f < 1.05) {
+                    outer++;
+                    if (grove) outerGrove++;
+                }
+            }
+            double innerShare = innerGrove / (double) Math.max(1, inner), outerShare = outerGrove / (double) Math.max(1, outer);
+            EndOverhaul.LOGGER.info("SMOKE Grove share of the spawn domain: {} inner, {} near the edge", innerShare, outerShare);
+            require(beyond == 0, beyond + " Grove columns where no dragon's life would reach");
+            require(innerShare > 0.1 && innerShare < 0.8, "the Grove covers " + innerShare + " of the spawn domain's heart (pockets, never the whole)");
+            require(innerShare > outerShare, "Grove pockets are no commoner near the nest (" + innerShare + ") than at the edge (" + outerShare + ")");
+            // Wild nests get their Grove pockets too.
+            var wild = l.domainsAround(c.centerX(), c.centerZ()).stream().filter(io.github.rowena151.endoverhaul.lattice.Domain::isWild).findFirst();
+            if (wild.isPresent()) {
+                var w = wild.get();
+                int wg = 0;
+                for (int i = 0; i < 600; i++) {
+                    double a = rnd0.nextDouble() * Math.PI * 2, f = rnd0.nextDouble() * 0.7;
+                    double ox = w.centerX() + Math.cos(a) * f * w.radius(), oz = w.centerZ() + Math.sin(a) * f * w.radius();
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ox * es, oz * es) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) wg++;
+                }
+                EndOverhaul.LOGGER.info("SMOKE Grove round wild nest {}: {} of 600", w, wg);
+                require(wg > 0, "no Grove pocket round the wild nest " + w);
+            }
+            // The First Margin rings a First site.
+            int ringed = 0, sites = 0;
+            for (int i = 0; i <= 120 && sites < 20; i += 3) // out toward the Wastes between clusters, where the First live
+                for (int j = 0; j <= 120 && sites < 20; j += 3) {
+                    int[] site = io.github.rowena151.endoverhaul.worldgen.FirstSites.site(l, i, j);
+                    if (site.length == 0) continue;
+                    sites++;
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0] + 0.5, site[1] + 0.5) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MARGIN) ringed++;
+                }
+            require(sites > 0 && ringed == sites, ringed + " of " + sites + " First sites lie in a First Margin");
+            java.util.List<String> seen = java.util.List.of(java.util.Arrays.toString(zones));
             // Tendrils hang under deep-Wastes islands.
             var rnd = new java.util.Random(7);
             int tendrils = 0, tried = 0;
             for (int i = 0; i < 4000 && tried < 24 && tendrils == 0; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep()) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 20) continue;
                 tried++;
                 var ch = end.getChunk(x >> 4, z >> 4);
@@ -2424,15 +2504,13 @@ public final class SmokeTest {
             BlockPos drift = null;
             for (int i = 0; i < 60000 && tried < 60 && drift == null; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x, z, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                        io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) < 20) continue;
                 boolean inner = true; // away from the band's edges, where biome blending may differ
                 for (int dx = -16; dx <= 16 && inner; dx += 32)
                     for (int dz = -16; dz <= 16 && inner; dz += 32)
-                        inner = io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x + dx, z + dz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        inner = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x + dx, z + dz)
                                 == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF;
                 if (!inner) continue;
                 String b = end.getBiome(new BlockPos(x, 64, z)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
@@ -2469,8 +2547,7 @@ public final class SmokeTest {
                 boolean inner = true; // the whole 3x3 chunks looked at lie in the Shelf zone
                 for (int dx = -40; dx <= 40 && inner; dx += 40)
                     for (int dz = -40; dz <= 40 && inner; dz += 40)
-                        inner = io.github.rowena151.endoverhaul.lattice.EndZones.zone(l, x + dx, z + dz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin(),
-                                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfStart())
+                        inner = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x + dx, z + dz)
                                 == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF;
                 // Not the lattice's own big islands: the ordinary scattered ones, where the shelf used to be missing.
                 if (!inner || io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z) >= 20) continue;

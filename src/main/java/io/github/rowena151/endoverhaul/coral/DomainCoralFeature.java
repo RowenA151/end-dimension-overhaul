@@ -30,9 +30,10 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
     public static boolean holdsPatch(long seed, ClusterLattice l, int cx, int cz) {
         int e = l.settings().endScale();
         double x = (cx * 16 + 8.0) / e, z = (cz * 16 + 8.0) / e;
-        Cluster c = l.nearestCluster(x, z);
-        if (!c.inDomain(x, z)) return false;
-        double d = c.distance(x, z) / Math.max(1, c.domainRadius());
+        // Any dragon's domain, main or wild (V1-D), by the seeded nests: never the live state.
+        var dom = l.domainAt(x, z);
+        if (dom.isEmpty()) return false;
+        double d = dom.get().distance(x, z) / Math.max(1, dom.get().radius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 11)
                 < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.coralChanceCenter(), EndOverhaulConfig.coralChanceEdge());
     }
@@ -59,7 +60,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
                 if (!level.getBlockState(at).isAir() || !DomainCoralBlock.ground(level.getBlockState(at.below())) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
                 // Each coral inside the domain itself, or it would bleach at its first tick.
                 double bx = (x + 0.5) / e, bz = (z + 0.5) / e;
-                if (l.clusterDomainAt(bx, bz).isEmpty()) continue;
+                if (l.domainAt(bx, bz).isEmpty()) continue;
                 level.setBlock(at, coral, Block.UPDATE_CLIENTS);
                 placed++;
                 if (r.nextDouble() < EndOverhaulConfig.coralFanGenChance()) fanBeside(level, at, r, l, e);
@@ -103,6 +104,6 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
 
     private static boolean inDomain(ClusterLattice l, int e, BlockPos p) {
         double bx = (p.getX() + 0.5) / e, bz = (p.getZ() + 0.5) / e;
-        return l.clusterDomainAt(bx, bz).isPresent();
+        return l.domainAt(bx, bz).isPresent();
     }
 }

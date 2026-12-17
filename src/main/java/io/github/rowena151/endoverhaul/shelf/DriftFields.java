@@ -83,9 +83,9 @@ public final class DriftFields {
         if (!EndLattice.hasActive()) return false;
         var l = EndLattice.active();
         double s = l.settings().endScale(), slack = (EndOverhaulConfig.shelfRadius() + 32) / s;
-        double past = EndZones.pastEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s);
-        double from = Math.max(EndOverhaulConfig.shelfStart(), EndOverhaulConfig.biomeMargin() + 1);
-        return from < EndOverhaulConfig.biomeDeep() && past > from - slack && past < EndOverhaulConfig.biomeDeep() + slack;
+        double past = EndZones.pastAnyEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s);
+        // Shelf patches start (with the deep Wastes' wandering edge) past crystalShelf and scatter through the deep Wastes.
+        return past > Math.min(EndOverhaulConfig.shelfStart(), EndOverhaulConfig.biomeDeep()) - EndOverhaulConfig.biomeRules().deepWobble() - slack;
     }
 
     /** The nearest working Drift Crystal whose field holds {@code pos}, if any. */
