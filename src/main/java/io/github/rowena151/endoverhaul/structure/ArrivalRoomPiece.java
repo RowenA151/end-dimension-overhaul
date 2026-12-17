@@ -41,18 +41,25 @@ public class ArrivalRoomPiece extends BuildPiece {
     private final boolean eyrie;
     /** A satellite's room saved before {@link ArrivalRoomRuin}: its chunks still to generate finish the first room. */
     private final boolean legacy;
+    /**
+     * A satellite's ruin with its seeded plan ({@link ArrivalRoomRuin.Plan}); a ruin saved before the plans keeps the
+     * plain 13x13 square, so its chunks still to generate finish the room they began.
+     */
+    final boolean planned;
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
                 eyrie ? EyrieLanding.box(center) : box(center, ArrivalRoomRuin.REACH));
         this.eyrie = eyrie;
         this.legacy = false;
+        this.planned = !eyrie;
     }
 
     public ArrivalRoomPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), tag);
         this.eyrie = tag.getBoolean("eyrie");
         this.legacy = !eyrie && !tag.contains("ruin");
+        this.planned = !eyrie && tag.getBoolean("plan");
     }
 
     @Override
@@ -60,6 +67,7 @@ public class ArrivalRoomPiece extends BuildPiece {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("eyrie", eyrie);
         if (!eyrie && !legacy) tag.putBoolean("ruin", true);
+        if (planned) tag.putBoolean("plan", true);
     }
 
     private static BoundingBox box(BlockPos c, int r) {

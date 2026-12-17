@@ -42,16 +42,22 @@ final class ArrivalRoomRuin {
 
     private static final int APSE = 0, BAY = 1, FLAT = 2;
     private static final int SQUARE = 0, NOTCH = 1, CHAMFER = 2;
-    private static final int PORTICO = 0, NARTHEX = 1, FALLEN = 2;
+    private static final int PORTICO = 0, NARTHEX = 1, FALLEN = 2, NO_PORCH = 3;
 
-    /** The room's plan, drawn from the piece's seed. */
-    record Plan(int back, boolean chapelW, boolean chapelE, int ne, int se, boolean clipSw, int porch) {
+    /**
+     * The room's plan, drawn from the piece's seed; {@code square} is the plain 13x13 room of a ruin saved before the
+     * plans (no porch, its panels capped as they were), so a half-generated old room is finished as it began.
+     */
+    record Plan(int back, boolean chapelW, boolean chapelE, int ne, int se, boolean clipSw, int porch, boolean square) {
+        private static final Plan SQUARE_RUIN = new Plan(FLAT, false, false, SQUARE, SQUARE, false, NO_PORCH, true);
+
         static Plan of(ArrivalRoomPiece p) {
+            if (!p.planned) return SQUARE_RUIN;
             int back = (int) (p.rand(901) * 3);
             boolean w = p.rand(902) < 0.55, e = p.rand(903) < 0.45;
             if (back == FLAT && !w && !e) w = true; // never the bare square
             int ne = (int) (p.rand(904) * 3), se = (int) (p.rand(905) * 3);
-            return new Plan(back, w, e, ne, se, p.rand(906) < 0.5, (int) (p.rand(907) * 3));
+            return new Plan(back, w, e, ne, se, p.rand(906) < 0.5, (int) (p.rand(907) * 3), false);
         }
 
         /** Whether (x, z) is inside the room's plan (walls included). */
@@ -59,7 +65,7 @@ final class ArrivalRoomRuin {
             if (Math.abs(x) <= R && Math.abs(z) <= R) {
                 if (x > 0 && z < 0 && cut(ne, x, -z)) return false;
                 if (x > 0 && z > 0 && cut(se, x, z)) return false;
-                return !(clipSw && -x + z >= 2 * R - 1);
+                return !(clipSw && -x + z >= 2 * R); // the clip keeps its walls off the broken frame
             }
             if (back == APSE && (z == -R - 1 || z == -R - 2) && x >= -1 && x <= 5) return true;
             if (back == APSE && z == -R - 3 && x >= 0 && x <= 4) return true;
@@ -218,7 +224,7 @@ final class ArrivalRoomRuin {
         Direction side = runX ? Direction.EAST : Direction.SOUTH;
         if (byDoor || tall && cap < 0.7) p.set(x, h + 1, z, slab(Blocks.END_STONE_BRICK_SLAB, false));
         else if (cap < 0.4) p.set(x, h + 1, z, slab(Blocks.END_STONE_BRICK_SLAB, false));
-        else if (cap < 0.6) p.set(x, h + 1, z, stair(Blocks.END_STONE_BRICK_STAIRS, cap < 0.5 ? side : side.getOpposite(), false));
+        else if (cap < 0.6) p.set(x, h + 1, z, stair(Blocks.END_STONE_BRICK_STAIRS, plan.square ? in.getClockWise() : cap < 0.5 ? side : side.getOpposite(), false));
         // A window slit in a tall panel: a lancet of two in the apse.
         if (h >= 3 && p.rand(x * 41 + z * 43 + 600) < (tall ? 0.6 : 0.35)) {
             p.set(x, 2, z, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
@@ -244,6 +250,7 @@ final class ArrivalRoomRuin {
      * portico whose east column has broken and whose lintel lies in pieces on the porch.
      */
     private static void porch(ArrivalRoomPiece p, Plan plan) {
+        if (plan.porch == NO_PORCH) return;
         int x0 = DOOR_X - 2, x1 = DOOR_X + 2, z0 = R + 1, z1 = R + 2;
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1 + 1; z++) {
