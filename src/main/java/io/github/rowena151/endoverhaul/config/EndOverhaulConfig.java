@@ -164,8 +164,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, FORK_HEIGHT_MIN, FORK_HEIGHT_MAX, FORK_LEAN_EVERY, TREE_BRANCHES, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, FORK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT;
-    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT, BLOOM_XP_STORE;
+    private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_XP_RELEASE, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
@@ -1234,7 +1234,9 @@ public final class EndOverhaulConfig {
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
         BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
-        BLOOM_XP_AMOUNT = b.comment("XP in each orb an open bloom condenses; it drops under the bloom's soil when that space is open (a collector farm), else at the bloom.").defineInRange("xpAmount", 2, 1, 100);
+        BLOOM_XP_AMOUNT = b.comment("XP in each orb's worth an open bloom condenses and holds.").defineInRange("xpAmount", 2, 1, 100);
+        BLOOM_XP_STORE = b.comment("Most orbs' worth of XP a bloom holds; a full bloom condenses no more until it lets go (16 at most).").defineInRange("xpStoreMax", 8, 1, 16);
+        BLOOM_XP_RELEASE = b.comment("Blocks within which a player makes a bloom let its held XP go as one orb (0 = only a redstone signal does). It drops under the bloom's soil when that space is open (a collector farm), else at the bloom. A redstone signal at the bloom or its soil always lets it go.").defineInRange("xpReleaseRadius", 4.0, 0.0, 16.0);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
         GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 0.6, 0.0, 16.0);
         GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 10, 0, 64);
@@ -2495,6 +2497,8 @@ public final class EndOverhaulConfig {
     public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
     public static int bloomXpTicks() { return safe(BLOOM_XP_TICKS, 2400); }
     public static int bloomXpAmount() { return safe(BLOOM_XP_AMOUNT, 2); }
+    public static int bloomXpStoreMax() { return safe(BLOOM_XP_STORE, 8); }
+    public static double bloomXpReleaseRadius() { return safeD(BLOOM_XP_RELEASE, 4.0); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }
     public static double wyrmBurstRange() { return safeD(WYRM_BURST_RANGE, 2.5); }

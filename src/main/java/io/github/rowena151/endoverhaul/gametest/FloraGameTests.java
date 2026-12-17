@@ -7,6 +7,8 @@ import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.structure.RiftShrine;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,6 +44,46 @@ public class FloraGameTests {
         Vec3 foot = BreathbloomBlock.condense(h.getLevel(), h.absolutePos(bloom));
         h.assertTrue(foot.y >= h.absolutePos(bloom).getY(), "the orb went into solid ground: " + foot);
         h.assertTrue(orbsNear(h, foot) > 0, "no orb at the bloom's foot");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "flora_xp_store")
+    public static void aBloomHoldsItsXpUntilRedstoneLetsItGo(GameTestHelper h) {
+        BlockPos soil = new BlockPos(2, 2, 2), bloom = soil.above();
+        h.setBlock(soil.below(), Blocks.STONE);
+        h.setBlock(soil, ModBloom.BREATH_MOSS.get());
+        h.setBlock(bloom, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.OPEN, true));
+        BlockPos abs = h.absolutePos(bloom);
+        Vec3 foot = Vec3.atBottomCenterOf(abs);
+        for (int i = 0; i < 3; i++) BreathbloomBlock.store(h.getLevel(), abs);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == 3, "the bloom did not hold three orbs' worth");
+        h.assertTrue(orbsNear(h, foot) == 0, "the bloom dropped XP while holding it");
+        // It never holds more than its cap.
+        for (int i = 0; i < 40; i++) BreathbloomBlock.store(h.getLevel(), abs);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == Math.min(BreathbloomBlock.MAX_STORED, EndOverhaulConfig.bloomXpStoreMax()), "the bloom held past its cap");
+        // A redstone block beside it lets it all go as one orb at its foot.
+        h.setBlock(bloom.east(), Blocks.REDSTONE_BLOCK);
+        h.assertTrue(h.getBlockState(bloom).getValue(BreathbloomBlock.STORED) == 0, "redstone did not empty the bloom");
+        int want = Math.min(BreathbloomBlock.MAX_STORED, EndOverhaulConfig.bloomXpStoreMax()) * EndOverhaulConfig.bloomXpAmount();
+        h.assertTrue(orbsNear(h, foot) == want, "redstone let go " + orbsNear(h, foot) + " XP, wanted " + want);
+        h.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "flora_xp_player")
+    public static void aPlayerCloseByMakesABloomLetGo(GameTestHelper h) {
+        BlockPos soil = new BlockPos(2, 2, 2), bloom = soil.above();
+        h.setBlock(soil, ModBloom.BREATH_MOSS.get());
+        h.setBlock(bloom, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.OPEN, true));
+        BlockPos abs = h.absolutePos(bloom);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(abs.getX() + 40.5, abs.getY(), abs.getZ() + 0.5);
+        h.assertFalse(BreathbloomBlock.shouldRelease(h.getLevel(), abs), "a far player made the bloom let go");
+        p.moveTo(abs.getX() + 2.5, abs.getY(), abs.getZ() + 0.5);
+        h.assertTrue(BreathbloomBlock.shouldRelease(h.getLevel(), abs), "a player two blocks off did not make the bloom let go");
+        // (Mock players always report isSpectator() false, so the spectator rule isn't testable here.)
+        p.discard();
         h.succeed();
     }
 
