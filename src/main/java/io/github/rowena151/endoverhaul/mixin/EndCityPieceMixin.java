@@ -28,6 +28,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EndCityPieceMixin implements CityPiece {
     @Unique private CityState endoverhaul$state;
     @Unique private boolean endoverhaul$altar;
+    @Unique private int endoverhaul$leanCut = CityPiece.NO_CUT;
+
+    @Override
+    public int endoverhaul$leanCut() {
+        return endoverhaul$leanCut;
+    }
+
+    @Override
+    public void endoverhaul$setLeanCut(int y) {
+        endoverhaul$leanCut = y;
+    }
 
     @Override
     public boolean endoverhaul$holdsAltar() {
@@ -57,12 +68,14 @@ public abstract class EndCityPieceMixin implements CityPiece {
     private void endoverhaul$load(StructureTemplateManager templates, CompoundTag tag, CallbackInfo ci) {
         endoverhaul$state = EndCities.read(tag);
         endoverhaul$altar = tag.getBoolean("endoverhaul_altar");
+        endoverhaul$leanCut = tag.contains("endoverhaul_lean_cut") ? tag.getInt("endoverhaul_lean_cut") : CityPiece.NO_CUT;
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void endoverhaul$save(StructurePieceSerializationContext context, CompoundTag tag, CallbackInfo ci) {
         EndCities.write(tag, endoverhaul$state);
         if (endoverhaul$altar) tag.putBoolean("endoverhaul_altar", true);
+        if (endoverhaul$leanCut != CityPiece.NO_CUT) tag.putInt("endoverhaul_lean_cut", endoverhaul$leanCut);
     }
 
     @Inject(method = "handleDataMarker", at = @At("HEAD"), cancellable = true)
@@ -74,6 +87,12 @@ public abstract class EndCityPieceMixin implements CityPiece {
             boolean top = EndCities.topVault(((TemplateStructurePieceAccessor) piece).endoverhaul$templateName(), pos, piece.templatePosition(), piece.placeSettings());
             EndCities.vault(level, pos.below(), city, box, top);
             EndCities.roomAltar(level, pos.below(), box, city); // Overcharge's point of interest (T16)
+            ci.cancel();
+            return;
+        }
+        // A tower top that leans or fell takes its markers with it (CityLeanPiece places them where they landed).
+        if (city == CityState.DECAYING && level instanceof net.minecraft.world.level.WorldGenLevel w
+                && io.github.rowena151.endoverhaul.city.CityLeanPiece.above(w.getSeed(), endoverhaul$leanCut, pos.getX(), pos.getY(), pos.getZ())) {
             ci.cancel();
             return;
         }

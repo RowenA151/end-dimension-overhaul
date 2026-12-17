@@ -29,6 +29,8 @@
     "EntityTypeFieldAccessor",
     "ShulkerBulletAccessor",
     "TemplateStructurePieceAccessor",
+    "StructureTemplatePalettesAccessor",
+    "StructurePiecesBuilderAccessor",
     "ServerLevelEntitiesAccessor",
     "LivingEntityWingsMixin",
     "PlayerWingsMixin",

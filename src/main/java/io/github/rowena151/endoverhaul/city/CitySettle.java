@@ -214,11 +214,16 @@ public final class CitySettle {
         for (var heap : heaps) {
             BlockPos at = heap.getKey();
             if (protect.contains(at) || !air(blocks, at)) continue;
-            double a = Math.min(8, heap.getValue()) * p.debris() * (0.6 + 0.8 * roll(p, at, 32));
+            double a = Math.min(12, heap.getValue()) * p.debris() * (0.6 + 0.8 * roll(p, at, 32));
             if (a >= 3.2) {
-                blocks.put(at, block);
-                BlockPos up = at.above();
-                if (a >= 4.6 && air(blocks, up) && !protect.contains(up)) blocks.put(up, roll(p, up, 33) < 0.35 ? rubble : slab);
+                // A heap: a block or a small stack of them (the more that fell here, the higher), capped with loose stone.
+                int layers = a >= 7.5 ? 3 : a >= 4.6 ? 2 : 1;
+                BlockPos up = at;
+                for (int i = 0; i < layers; i++, up = up.above()) {
+                    if (!air(blocks, up) || protect.contains(up)) break;
+                    boolean last = i == layers - 1;
+                    blocks.put(up, !last || layers == 1 ? block : roll(p, up, 33) < 0.35 ? rubble : roll(p, up, 39) < 0.5 ? slab : stairs(p, up));
+                }
             } else if (a >= 1.5) blocks.put(at, roll(p, at, 33) < 0.6 ? slab : stairs(p, at));
             else if (a >= 0.75) {
                 double r = roll(p, at, 33);
@@ -226,13 +231,23 @@ public final class CitySettle {
                 else if (r < 0.75) blocks.put(at, rubble);
             }
             if (a < 2.2) continue;
-            for (Direction d : Direction.Plane.HORIZONTAL) { // the heap spreads
-                BlockPos n = at.relative(d);
-                if (protect.contains(n) || !air(blocks, n) || !fullBlock(blocks.getOrDefault(n.below(), AIR))) continue;
-                double r = roll(p, n, 34);
-                if (r < 0.4) blocks.put(n, slab);
-                else if (r < 0.55) blocks.put(n, rubble);
-            }
+            // The heap spreads: a skirt round it, two rings wide for a big one, sloping down away from its middle.
+            int reach = a >= 4.6 ? 2 : 1;
+            for (int dx = -reach; dx <= reach; dx++)
+                for (int dz = -reach; dz <= reach; dz++) {
+                    int ring = Math.max(Math.abs(dx), Math.abs(dz));
+                    if (ring == 0) continue;
+                    BlockPos n = at.offset(dx, 0, dz);
+                    if (protect.contains(n) || !air(blocks, n) || !fullBlock(blocks.getOrDefault(n.below(), AIR))) continue;
+                    double r = roll(p, n, 34);
+                    if (ring == 1) {
+                        if (a >= 4.6 && r < 0.2) blocks.put(n, block);
+                        else if (r < 0.55) blocks.put(n, slab);
+                        else if (r < 0.7) blocks.put(n, rubble);
+                        else if (r < 0.78) blocks.put(n, stairs(p, n));
+                    } else if (r < 0.3) blocks.put(n, slab);
+                    else if (r < 0.38) blocks.put(n, rubble);
+                }
         }
     }
 
