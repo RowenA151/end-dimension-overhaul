@@ -63,9 +63,14 @@ public class FirstWellStructure extends Structure {
      * ground. Pure site maths, no registry lookup.
      */
     public static boolean wellMayStartNear(GenerationContext ctx, net.minecraft.world.level.ChunkPos pos, int chunks) {
-        var wells = EndLattice.wells(ctx.seed());
-        for (var s : wells.near(pos.getMiddleBlockX(), pos.getMiddleBlockZ(), (chunks + 1) * 16 * 1.5))
-            if (Math.abs(s.chunkX() - pos.x) <= chunks && Math.abs(s.chunkZ() - pos.z) <= chunks) return true;
+        return wellSiteNear(ctx.seed(), pos.x, pos.z, chunks);
+    }
+
+    /** Whether a well site lies within {@code chunks} chunks (square) of chunk (cx, cz), from the seed alone. Thread safe. */
+    public static boolean wellSiteNear(long seed, int cx, int cz, int chunks) {
+        var wells = EndLattice.wells(seed);
+        for (var s : wells.near(cx * 16 + 8, cz * 16 + 8, (chunks + 1) * 16 * 1.5))
+            if (Math.abs(s.chunkX() - cx) <= chunks && Math.abs(s.chunkZ() - cz) <= chunks) return true;
         return false;
     }
 

@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "endoverhaul:rift_outpost",
+    "salt": 2100
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:rift_outpost",
+      "weight": 1
+    }
+  ]
+}

@@ -87,9 +87,8 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         long seed = lattice.seed();
         long hash = mix(mix(seed ^ 0x5B1C6E0D3A9F4C27L) + ci * 0x9E3779B97F4A7C15L + cj * 0xC2B2AE3D27D4EB4FL);
         int x0 = ci * cell, z0 = cj * cell;
-        EndZones.Zone zone = EndZones.zone(lattice, x0 + cell / 2.0, z0 + cell / 2.0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart());
-        if (zone == EndZones.Zone.GROVE || zone == EndZones.Zone.MARGIN) return null;
+        EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, x0 + cell / 2.0, z0 + cell / 2.0);
+        if (zone == EndZones.Zone.GROVE || zone == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, x0 + cell / 2.0, z0 + cell / 2.0)) return null;
         if (((hash >>> 11) * 0x1.0p-53) >= EndOverhaulConfig.bigSpireChance() * RoughWastesFeature.roughness(zone)) return null;
         // The thickest land in the cell, on a coarse grid.
         int bx = 0, bz = 0;
@@ -115,8 +114,8 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         for (int a = 0; a < 8; a++)
             if (ClusterIslandsDensity.height(lattice, bx + (int) Math.round(Math.cos(a * Math.PI / 4) * rim), bz + (int) Math.round(Math.sin(a * Math.PI / 4) * rim)) < RIM_LAND)
                 return null;
-        EndZones.Zone at = EndZones.zone(lattice, bx, bz, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
-        if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN) return null;
+        EndZones.Zone at = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, bx, bz);
+        if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, bx, bz)) return null;
         int clear = EndOverhaulConfig.bigSpireClearance();
         if (structureSiteNear(lattice, bx, bz, clear) || !EndLattice.gates(seed).near(bx, bz, clear).isEmpty()
                 || !EndLattice.wells(seed).near(bx, bz, clear + 16).isEmpty()) return null; // nor near a First well

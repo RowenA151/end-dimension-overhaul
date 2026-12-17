@@ -597,6 +597,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         stirUntil = level().getGameTime() + ticks;
     }
 
+    /** Tests: this dragon never stirs on its own (the random roll), so a test of its rest is deterministic. Not saved. */
+    private boolean neverStirs;
+
+    public void neverStirForTests() {
+        neverStirs = true;
+    }
+
     public boolean isStirring() {
         return stirUntil != 0 && !entityData.get(RESTING);
     }
@@ -735,7 +742,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
             }
             else if (calm && calmGetUp(phases)) return;
-            else if (calm && getRandom().nextDouble() < EndOverhaulConfig.dragonStirChance()) {
+            else if (calm && !neverStirs && getRandom().nextDouble() < EndOverhaulConfig.dragonStirChance()) {
                 // T13a: now and then it stirs: gets up where it lies, looks about, stretches, lies down again
                 entityData.set(RESTING, false);
                 int lo = EndOverhaulConfig.dragonStirMin(), hi = EndOverhaulConfig.dragonStirMax();

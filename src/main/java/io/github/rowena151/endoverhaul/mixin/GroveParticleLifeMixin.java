@@ -1,0 +1,31 @@
+package io.github.rowena151.endoverhaul.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import java.util.Optional;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.biome.AmbientParticleSettings;
+import net.minecraft.world.level.biome.Biome;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/**
+ * The Chorus Grove's drifting dragon's breath follows the life value (V1-D), not the biome: thick where the dragon
+ * lives, thinning as its life fades after a kill, none in a quiet Grove. The biome stays as world gen made it.
+ */
+@Mixin(ClientLevel.class)
+public abstract class GroveParticleLifeMixin {
+    @WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/biome/Biome;getAmbientParticle()Ljava/util/Optional;"))
+    private Optional<AmbientParticleSettings> endoverhaul$breathByLife(Biome biome, Operation<Optional<AmbientParticleSettings>> op,
+            @Local(argsOnly = true) BlockPos.MutableBlockPos pos) {
+        Optional<AmbientParticleSettings> settings = op.call(biome);
+        if (settings.isEmpty() || settings.get().getOptions().getType() != ParticleTypes.DRAGON_BREATH) return settings;
+        ClientLevel self = (ClientLevel) (Object) this;
+        double life = io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(self.dimension(), pos.getX() + 0.5, pos.getZ() + 0.5);
+        return self.random.nextDouble() < life ? settings : Optional.empty();
+    }
+}

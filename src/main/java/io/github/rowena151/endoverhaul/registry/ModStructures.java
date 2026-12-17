@@ -28,6 +28,13 @@ public final class ModStructures {
     public static final DeferredHolder<StructureType<?>, StructureType<ArrivalRoomStructure>> ARRIVAL_ROOM =
             TYPES.register("arrival_room", () -> () -> ArrivalRoomStructure.CODEC);
 
+    public static final DeferredHolder<StructureType<?>, StructureType<io.github.rowena151.endoverhaul.structure.RiftOutpostStructure>> RIFT_OUTPOST =
+            TYPES.register("rift_outpost", () -> () -> io.github.rowena151.endoverhaul.structure.RiftOutpostStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> RIFT_WAYSTONE_PIECE =
+            PIECES.register("rift_waystone", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.RiftWaystonePiece::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> RIFT_CRYPT_PIECE =
+            PIECES.register("rift_crypt", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.RiftCryptPiece::new);
+
     public static final DeferredHolder<StructurePieceType, StructurePieceType> THRESHOLD_STRONGHOLD_PIECE =
             PIECES.register("threshold_stronghold", () -> (StructurePieceType) ThresholdStrongholdPiece::new);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> STRONGHOLD_CAMP_PIECE =

@@ -25,12 +25,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * {@code ground.groveSoilRamp} End blocks from the edge to {@code ground.groveSoilCover}. Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
  * structures keep the End Stone they stand on. Dead domains keep their soil.
  *
- * <p>Cover: patches of Breath Moss (a full block now, set into the ground) and Grove Sprouts (each on moss), as many as
- * the domain's lushness at the chunk allows ({@link GroveLushness}: full at the Eyrie, thin at the edge, none outside,
- * none in a dead domain).
+ * <p>Cover: patches of Breath Moss (a full block now, set into the ground) and Grove Sprouts (each on moss), inside the
+ * Grove's pockets only, as many as the domain's seeded lushness at the chunk allows ({@link GroveLushness}: full at the
+ * nest, main or wild, thin at the edge, none outside). Never the live state: whether the moss spreads or sits quiet is
+ * the random tick's business ({@link io.github.rowena151.endoverhaul.ground.BreathMossBlock} reads the life value).
  *
- * <p>Uses only the chunk being decorated, the seed, the lattice's pure maths and the domain registry's world-gen view,
- * so it is thread safe.
+ * <p>Uses only the chunk being decorated, the seed and the lattice's pure maths, so it is thread safe.
  */
 public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     public GroveCoverFeature() {
@@ -45,13 +45,15 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = (o.getX() >> 4) << 4, z0 = (o.getZ() >> 4) << 4;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
         int placed = soil(level, l, x0, z0);
-        double lush = GroveLushness.living(l, x0 + 8, z0 + 8);
+        double lush = GroveLushness.at(l, x0 + 8, z0 + 8);
         if (lush <= 0) return placed > 0;
-        // A chunk the domain's edge crosses: its count comes from its middle, but only columns inside the domain take
-        // cover, so the flora stops at the edge and not up to a chunk's half-width past it.
-        boolean edge = GroveLushness.at(l, x0, z0) <= 0 || GroveLushness.at(l, x0 + 15, z0) <= 0 || GroveLushness.at(l, x0, z0 + 15) <= 0
-                || GroveLushness.at(l, x0 + 15, z0 + 15) <= 0;
-        java.util.function.IntPredicate inside = c -> !edge || GroveLushness.at(l, x0 + (c & 15) + 0.5, z0 + (c >> 4) + 0.5) > 0;
+        // Cover lies only in the Grove's pockets: the pocket depth at the chunk's corners, bilinear between.
+        double p00 = inside(l, x0, z0), p10 = inside(l, x0 + 16, z0), p01 = inside(l, x0, z0 + 16), p11 = inside(l, x0 + 16, z0 + 16);
+        if (p00 <= 0 && p10 <= 0 && p01 <= 0 && p11 <= 0) return placed > 0;
+        java.util.function.IntPredicate inside = i -> {
+            double fx = ((i & 15) + 0.5) / 16, fz = ((i >> 4) + 0.5) / 16;
+            return (p00 * (1 - fx) + p10 * fx) * (1 - fz) + (p01 * (1 - fx) + p11 * fx) * fz > 0;
+        };
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
@@ -100,10 +102,9 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         return level.getBlockState(p).is(ModGround.BREATH_MOSS_REPLACEABLE) && level.getBlockState(p.above()).isAir() ? p : null;
     }
 
-    /** How far End block (x, z) lies inside a Chorus Grove, in End blocks (negative outside). */
+    /** How far End block (x, z) lies inside a Chorus Grove pocket, in End blocks (0 or less outside; see {@link io.github.rowena151.endoverhaul.lattice.EndZones#groveDepth}). */
     public static double inside(ClusterLattice l, int x, int z) {
-        int e = l.settings().endScale();
-        return (-EndZones.pastEdge(l, x / (double) e, z / (double) e) - EndOverhaulConfig.biomeMargin()) * e;
+        return io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, x, z);
     }
 
     /**

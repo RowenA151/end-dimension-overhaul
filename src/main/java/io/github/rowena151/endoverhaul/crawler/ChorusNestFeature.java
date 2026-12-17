@@ -38,8 +38,7 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether the seed's roll gives chunk (cx, cz) a nest (if it has chorus to hang one on). */
     public static boolean rollsNest(long seed, ClusterLattice l, int cx, int cz) {
-        boolean grove = EndZones.zone(l, cx * 16 + 8.5, cz * 16 + 8.5, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart()) == EndZones.Zone.GROVE;
+        boolean grove = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, cx * 16 + 8.5, cz * 16 + 8.5) == EndZones.Zone.GROVE;
         double chance = grove ? EndOverhaulConfig.crawlerNestChanceGrove() : EndOverhaulConfig.crawlerNestChanceWastes();
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 23) < chance;
     }

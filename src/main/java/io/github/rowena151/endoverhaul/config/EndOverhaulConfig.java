@@ -116,7 +116,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS,
             WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
             CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
-            WELL_PLOTS, STACK_TRIES;
+            WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
     private static final ModConfigSpec.BooleanValue CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
@@ -205,7 +205,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
-    private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS;
+    private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_WELL_CLEARANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -230,7 +230,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
-    private static final ModConfigSpec.IntValue SHELF_START;
+    private static final ModConfigSpec.IntValue SHELF_START, BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, BIOME_DEEP_WOBBLE;
+    private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, SHELF_DEEP_COVER, QUIET_GROVE_SPAWNS;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
@@ -254,6 +255,13 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
+    // V1-F: a satellite's extra Rift Gates, and Dragon Hearts breathing clouds.
+    private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS;
+    private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
+    private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
+            EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_GATE_CLEARANCE, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
+            EXTRA_HANG_Y, EXTRA_CRYPT_COVER, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
+    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
@@ -469,6 +477,7 @@ public final class EndOverhaulConfig {
         b.comment("The Keeper's dungeon: cut into an End island far out in the Wastes. Distances are End blocks.").push("dungeon");
         KEEPER_DUNGEON_SPACING = b.comment("At most one dungeon per square region this wide (they need a thick island near the region's pick, so many regions have none).")
                 .defineInRange("spacing", 1536, 256, 100000);
+        KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 24, 0, 1024);
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
         KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
@@ -501,6 +510,38 @@ public final class EndOverhaulConfig {
         ALTAR_SCULK_COST = b.comment("Sculk blocks the XP Altar absorbs per repair.").defineInRange("altarSculkCost", 8, 0, 256);
         ALTAR_RADIUS = b.comment("How far around the XP Altar it draws sculk from.").defineInRange("altarRadius", 6, 1, 16);
         ALTAR_SEEPED = b.comment("Seeped Sculk one bottle of First Liquid grows when poured within an XP Altar's reach.").defineInRange("altarSeepedPerBottle", 8, 1, 64);
+        b.pop();
+
+        b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
+                "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon. Distances are End blocks.").push("riftExtras");
+        EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
+        EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
+                .defineListAllowEmpty("chances", List.of(1.0, 0.55, 0.3, 0.15), () -> 0.5, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
+        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its first extra gate's far end (world gen).").defineInRange("distance", 320, 64, 8192);
+        EXTRA_STEP = b.comment("End blocks further out for each extra gate after the first (world gen).").defineInRange("step", 256, 16, 8192);
+        EXTRA_SPREAD = b.comment("How far (radians, either way) a far end may stray from straight out from the Eyrie (world gen).").defineInRange("spread", 0.8, 0.0, 3.14);
+        EXTRA_TARGET_CHANCE = b.comment("Chance that the farthest of two or more extra gates leads to the nearest #endoverhaul:rift_gate_targets structure",
+                "(the Keeper's dungeon) instead of a shrine or crypt of its own.").defineInRange("targetChance", 0.35, 0.0, 1.0);
+        EXTRA_TARGET_SEARCH = b.comment("How far from its planned far end such a gate looks for its target structure, End blocks (worked out once per gate",
+                "from the seed and the structure's placement, then saved).").defineInRange("targetSearch", 8192, 256, 65536);
+        EXTRA_TARGET_CHECKS = b.comment("Most candidate target sites (nearest first) whose structure starts are generated to confirm one, per lookup.")
+                .defineInRange("targetChecks", 8, 1, 256);
+        EXTRA_TARGET_RETRY = b.comment("Ticks before a target gate that found no target looks again (the miss is saved meanwhile).")
+                .defineInRange("targetRetryTicks", 24000, 20, 10000000);
+        EXTRA_ARRIVAL_SPOTS = b.comment("Spots beside a Keeper's dungeon arrival (west and east of it, stepping south) a target gate's far half may stand on.")
+                .defineInRange("arrivalSpots", 6, 1, 16);
+        EXTRA_TARGET_BEYOND = b.comment("Overworld blocks past its domain's edge where such a gate starts looking (the Keeper's dungeons lie past every domain).").defineInRange("targetBeyond", 96, 0, 2048);
+        EXTRA_RING = b.comment("End blocks from a satellite's centre to its waystones (outside its arrival room; world gen).").defineInRange("waystoneRing", 15, 12, 40);
+        EXTRA_CLEARANCE = b.comment("A far end keeps at least this far from any satellite's point (and three times this from an Eyrie; world gen).").defineInRange("clearance", 96, 0, 2048);
+        EXTRA_LAND_SOLID = b.comment("Island height (vanilla density units, 80 a full plateau) a far end's site and a satellite's own point need to count",
+                "as ground; a satellite without it gets no extra gates, since its arrival room may not generate (world gen).").defineInRange("landSolid", 12.0, 0.0, 80.0);
+        EXTRA_GATE_CLEARANCE = b.comment("A far end keeps at least this far from any Lattice Gate's site (world gen).").defineInRange("gateClearance", 128, 0, 2048);
+        EXTRA_WELL_CLEARANCE = b.comment("A far end keeps at least this far from any First well's Heart (world gen).").defineInRange("wellClearance", 64, 0, 2048);
+        EXTRA_HANG_Y = b.comment("Height a far end's shrine hangs at where there is no ground under it (world gen).").defineInRange("hangY", 62, 0, 250);
+        EXTRA_CRYPT_COVER = b.comment("Rock a far end's crypt needs over its chamber's ceiling, else it is a shrine (world gen).").defineInRange("cryptCover", 3, 0, 32);
+        EXTRA_TRIES = b.comment("Sites tried for each far end for island ground; with none it hangs its shrine over the void (world gen).").defineInRange("tries", 24, 1, 64);
+        EXTRA_SHULKERS = b.comment("Shulkers lurking in each extra gate's crypt (world gen).").defineInRange("cryptShulkers", 2, 0, 8);
+        EXTRA_MITES = b.comment("Endermites lurking in each extra gate's crypt (world gen).").defineInRange("cryptEndermites", 3, 0, 8);
         b.pop();
 
         b.comment("Each cluster's dragon and its fight.").push("dragon");
@@ -638,6 +679,22 @@ public final class EndOverhaulConfig {
         DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.45, 0.0, 1.0);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
+        b.pop();
+
+        b.comment("Placed Dragon Hearts breathe out breath clouds (V1-F): the server sends every player the Hearts placed in their dimension",
+                "and the client gathers storm cells round each, feeding the storm deck (inside a domain they join its deck).").push("heartClouds");
+        HEART_CLOUDS = b.comment("Whether placed Dragon Hearts breathe clouds.").define("enabled", true);
+        HEART_CLOUD_RADIUS = b.comment("How far out from a Heart its clouds drift before they thin away, blocks.").defineInRange("radius", 96, 16, 1024);
+        HEART_CLOUD_CELLS = b.comment("Storm cells round each Heart at once (client).").defineInRange("cells", 9, 1, 64);
+        HEART_CLOUD_DENSITY = b.comment("How thick a Heart's clouds are, 0..1: their weight, and the storm strength they are shaped at (client).").defineInRange("density", 0.7, 0.0, 1.0);
+        HEART_CLOUD_FEED = b.comment("Inside a domain, how much a Heart's breath thickens the deck's storm near it (added to its strength, fading out to the radius; client).")
+                .defineInRange("deckFeed", 0.35, 0.0, 1.0);
+        HEART_CLOUD_HEIGHT = b.comment("Outside a domain's deck, how high over a Heart its clouds gather, blocks.").defineInRange("height", 28, 4, 256);
+        HEART_CLOUD_CYCLE = b.comment("Ticks a breath cloud takes from the Heart out to the radius.").defineInRange("cycleTicks", 2400, 100, 72000);
+        HEART_CLOUD_JOBS = b.comment("Most Heart cloud cells built at once (the nearest kept), a share of their own beside the deck's (client).")
+                .defineInRange("cellCap", 512, 0, 8192);
+        DECK_JOBS = b.comment("Most storm deck cells built at once (the nearest kept; client).").defineInRange("deckCellCap", 4096, 64, 65536);
+        HEART_CLOUD_MAX = b.comment("Most Hearts sent to each player (the nearest to them are kept).").defineInRange("maxHearts", 64, 0, 1024);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -1007,6 +1064,8 @@ public final class EndOverhaulConfig {
         WELL_MARGIN = b.comment("Chunks at each region's far edges a well never takes (so wells stand at least this far apart).").defineInRange("margin", 6, 0, 1000);
         WELL_CHANCE = b.comment("Chance a region in the Wastes holds a well.").defineInRange("chance", 0.55, 0.0, 1.0);
         WELL_GATE_CLEARANCE = b.comment("A well keeps this far from a Lattice Gate.").defineInRange("gateClearance", 96, 0, 100000);
+        WELL_FEATURE_CLEARANCE = b.comment("Margin chorus and floating islets never generate within this many blocks of a well's Heart.")
+                .defineInRange("featureClearance", 18, 0, 256);
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
@@ -1057,17 +1116,29 @@ public final class EndOverhaulConfig {
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
         ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
         b.pop();
-        b.comment("The biome layer (docs/11): biomes by distance from the nearest domain's edge, in Overworld blocks (x8 in the End)")
+        b.comment("The biome layer (docs/11, V1-D): biomes by seeded noise and rules, fixed at world gen. End Wastes is the default;",
+                "Chorus Grove pockets lie where a dragon's domain gives life (main and wild nests), the First Margin round the First's sites,",
+                "Crystal Shelf patches far out and the Void Kelp Forest in the deep Wastes. Changing any of these seams existing worlds.")
                 .push("biomes");
-        BIOME_MARGIN = b.comment("Half-width of the First Margin band either side of a domain's edge.").defineInRange("marginWidth", 60, 0, 10000);
-        BIOME_DEEP = b.comment("Distance past a domain's edge where the deep Wastes (Void Kelp Forest) begin (at least marginWidth + 1). Changing either seams existing worlds.")
-                .defineInRange("deepWastes", 600, 1, 100000);
+        BIOME_MARGIN = b.comment("Radius of the First Margin round a First site, End blocks.").defineInRange("firstMarginRadius", 112, 0, 4096);
+        MARGIN_WOBBLE = b.comment("How ragged the First Margin's edge is, as a share of its radius.").defineInRange("firstMarginWobble", 0.3, 0.0, 0.9);
+        BIOME_EYRIE_CLEAR = b.comment("Round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look: radius in End blocks.").defineInRange("eyrieWastesRadius", 128, 0, 4096);
+        GROVE_SCALE = b.comment("Rough size of a Chorus Grove pocket, End blocks (the pocket noise's grid).").defineInRange("grovePocketScale", 224, 16, 4096);
+        GROVE_COVER = b.comment("Share of the land in Chorus Grove pockets where a dragon's life would be full; it falls with the life shape toward a domain's edge. Below 1, so never a whole domain.")
+                .defineInRange("groveCover", 0.45, 0.0, 0.95);
+        SHELF_SCALE = b.comment("Rough size of a Crystal Shelf patch, End blocks.").defineInRange("shelfPatchScale", 320, 16, 4096);
+        SHELF_COVER = b.comment("Share of the land in Crystal Shelf patches where the deep Wastes begin (a quarter of it at crystalShelf, ramping up).").defineInRange("shelfCover", 0.6, 0.0, 1.0);
+        SHELF_DEEP_COVER = b.comment("Share of the deep Wastes (Void Kelp Forest) in Crystal Shelf patches.").defineInRange("shelfDeepCover", 0.2, 0.0, 1.0);
+        QUIET_GROVE_SPAWNS = b.comment("Share of the Chorus Grove's own creatures (Vaulters, wild Brewers) that still spawn where its dragon is slain (life 0); full life spawns them all.").defineInRange("quietGroveSpawnShare", 0.3, 0.0, 1.0);
+        BIOME_DEEP_WOBBLE = b.comment("Overworld blocks the deep Wastes' edge wanders either way of deepWastes.").defineInRange("deepWastesWobble", 150, 0, 10000);
+        BIOME_DEEP = b.comment("Overworld blocks past the nearest domain's edge (main or wild) where the deep Wastes (Void Kelp Forest) begin.")
+                .defineInRange("deepWastes", 1000, 1, 100000);
         GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). It thins to nothing groveHazeClear blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
         GROVE_CLEAR = b.comment("Blocks above the ground beneath you at which the Chorus Grove haze is gone.").defineInRange("groveHazeClear", 24, 1, 256);
         GROVE_EASE = b.comment("Seconds the Chorus Grove haze takes to settle as you climb, drop or fly off an island's edge (eased every frame).").defineInRange("groveHazeEaseSeconds", 2.5, 0.0, 30.0);
         GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
-        SHELF_START = b.comment("Distance past a domain's edge where the Crystal Shelf (outer Wastes) begins; it runs out to deepWastes. At or past deepWastes: no Shelf. Changing it, or adding this version to an old world, seams existing worlds.")
-                .defineInRange("crystalShelf", 400, 1, 100000);
+        SHELF_START = b.comment("Overworld blocks past the nearest domain's edge where Crystal Shelf patches begin; they thicken toward deepWastes and scatter through the deep Wastes.")
+                .defineInRange("crystalShelf", 700, 1, 100000);
         b.pop();
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
@@ -1424,7 +1495,7 @@ public final class EndOverhaulConfig {
         VOID_SLATE = b.comment("Whether island cores and undersides are Void Slate (world gen).").define("voidSlate", true);
         SLATE_DEPTH = b.comment("Blocks of rock between open air above and the first Void Slate (world gen): the surface stays End Stone.").defineInRange("slateDepth", 10, 1, 128);
         SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
-        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 300.0, 1.0, 100000.0);
+        SOIL_RAMP = b.comment("End blocks into a Chorus Grove pocket (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 48.0, 1.0, 100000.0);
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
         SOIL_PATCH_SCALE = b.comment("Rough size in blocks of the Grove's soil patches (the patch field's grid; patches are smaller than this).").defineInRange("groveSoilPatchScale", 14, 2, 512);
         LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
@@ -1588,7 +1659,7 @@ public final class EndOverhaulConfig {
         SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
         SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
         SPIRE_CHORUS_MARGIN = b.comment("Extra blocks round the Spire's footprint where wild chorus does not root (a chorus plant sprawls up to 8 blocks), so the tower is not hidden in it (world gen).").defineInRange("spireChorusMargin", 8, 0, 32);
-        GROVE_RADIUS = b.comment("Blocks round the Eyrie centre that are the Enhanced Grove (the Eyrie's own island).").defineInRange("enhancedGroveRadius", 180, 0, 1000);
+        GROVE_RADIUS = b.comment("Blocks past the Eyrie's vanilla Wastes clearing (biomes.eyrieWastesRadius) that are the Enhanced Grove: the Grove pockets nearest the Eyrie grow denser; the clearing itself stays plain End Stone but counts for its spawns, sound and weather.").defineInRange("enhancedGroveRadius", 180, 0, 1000);
         GROVE_FACTOR = b.comment("How many times as many pith trees, Breathbloom patches and Domain Coral patches the Enhanced Grove grows.").defineInRange("enhancedGroveFactor", 2.0, 1.0, 8.0);
         GROVE_GRAZERS = b.comment("How many times as many Breath Grazers the Enhanced Grove holds (their cap).").defineInRange("enhancedGrazerFactor", 1.5, 1.0, 8.0);
         GROVE_NESTS = b.comment("Extra Wyrm nests allowed in an area of the Enhanced Grove (added to wyrmEggs.areaCap).").defineInRange("enhancedWyrmNests", 1, 0, 8);
@@ -1908,6 +1979,7 @@ public final class EndOverhaulConfig {
     public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
     public static int keeperDungeonSpacing() { return safe(KEEPER_DUNGEON_SPACING, 1536); }
     public static int keeperDungeonDomainDistance() { return safe(KEEPER_DUNGEON_DOMAIN_DISTANCE, 384); }
+    public static int keeperDungeonWellClearance() { return safe(KEEPER_DUNGEON_WELL_CLEARANCE, 24); }
     public static int keeperDungeonCover() { return safe(KEEPER_DUNGEON_COVER, 4); }
     public static boolean keeperDungeonSpawner() { return safeB(KEEPER_DUNGEON_SPAWNER, true); }
     public static String keeperDungeonSpawnerMob() {
@@ -2359,8 +2431,26 @@ public final class EndOverhaulConfig {
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
-    public static int biomeMargin() { return safe(BIOME_MARGIN, 60); }
-    public static int shelfStart() { return safe(SHELF_START, 400); }
+    public static int biomeMargin() { return safe(BIOME_MARGIN, 112); }
+    public static double quietGroveSpawnShare() { return safeD(QUIET_GROVE_SPAWNS, 0.3); }
+    /** The biome rules (V1-D) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Rules}. */
+    public static io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRules() {
+        // STARTUP config: once it has loaded the rules never change, so the biome layer's many asks share one record.
+        var r = biomeRulesCache;
+        if (r != null) return r;
+        r = readBiomeRules();
+        if (STARTUP_SPEC.isLoaded()) biomeRulesCache = r;
+        return r;
+    }
+
+    private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRulesCache;
+
+    private static io.github.rowena151.endoverhaul.lattice.EndZones.Rules readBiomeRules() {
+        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.45),
+                biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
+                safeD(SHELF_COVER, 0.6), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
+    }
+    public static int shelfStart() { return safe(SHELF_START, 700); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
     public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
@@ -2377,7 +2467,7 @@ public final class EndOverhaulConfig {
     public static int shelfSuspendedClusters() { return safe(SHELF_SUSPENDED_CLUSTERS, 4); }
     public static double shelfProjectileGravity() { return safeD(SHELF_PROJECTILE_GRAVITY, 0.25); }
     public static int shelfProjectileCheck() { return safe(SHELF_PROJECTILE_CHECK, 4); }
-    public static int biomeDeep() { return safe(BIOME_DEEP, 600); }
+    public static int biomeDeep() { return safe(BIOME_DEEP, 1000); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
@@ -2474,6 +2564,7 @@ public final class EndOverhaulConfig {
     public static int wellMargin() { return safe(WELL_MARGIN, 6); }
     public static double wellChance() { return safeD(WELL_CHANCE, 0.55); }
     public static int wellGateClearance() { return safe(WELL_GATE_CLEARANCE, 96); }
+    public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 18); }
     public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
     public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
     public static int wellRuinFragments() { return safe(WELL_FRAGMENTS, 4); }
@@ -2788,7 +2879,7 @@ public final class EndOverhaulConfig {
     public static boolean voidSlate() { return safeB(VOID_SLATE, true); }
     public static int slateDepth() { return safe(SLATE_DEPTH, 10); }
     public static int slateJitter() { return safe(SLATE_JITTER, 3); }
-    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 300.0); }
+    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 48.0); }
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
     public static int groveSoilPatchScale() { return safe(SOIL_PATCH_SCALE, 14); }
     public static int loamDepth() { return safe(LOAM_DEPTH, 2); }
@@ -3148,4 +3239,40 @@ public final class EndOverhaulConfig {
             return PotionBoost.AMPLIFIER;
         }
     }
+
+    // ---- V1-F: extra Rift Gates and Heart clouds ----
+    public static boolean riftExtras() { return safeB(EXTRA_GATES, true); }
+    public static io.github.rowena151.endoverhaul.rift.RiftExtras.Settings riftExtraSettings() {
+        io.github.rowena151.endoverhaul.rift.RiftExtras.Settings d = io.github.rowena151.endoverhaul.rift.RiftExtras.Settings.DEFAULT;
+        double[] chances;
+        try {
+            chances = EXTRA_CHANCES.get().stream().mapToDouble(Number::doubleValue).toArray();
+        } catch (IllegalStateException e) {
+            chances = d.chances();
+        }
+        return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
+                safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
+                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()));
+    }
+    public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 8192); }
+    public static int riftExtraTargetChecks() { return safe(EXTRA_TARGET_CHECKS, 8); }
+    public static int riftExtraTargetRetry() { return safe(EXTRA_TARGET_RETRY, 24000); }
+    public static int riftExtraArrivalSpots() { return safe(EXTRA_ARRIVAL_SPOTS, 6); }
+    public static float riftExtraLandSolid() { return (float) safeD(EXTRA_LAND_SOLID, 12.0); }
+    public static int riftExtraGateClearance() { return safe(EXTRA_GATE_CLEARANCE, 128); }
+    public static int riftExtraWellClearance() { return safe(EXTRA_WELL_CLEARANCE, 64); }
+    public static int riftExtraHangY() { return safe(EXTRA_HANG_Y, 62); }
+    public static int riftExtraCryptCover() { return safe(EXTRA_CRYPT_COVER, 3); }
+    public static int heartCloudJobCap() { return safe(HEART_CLOUD_JOBS, 512); }
+    public static int deckJobCap() { return safe(DECK_JOBS, 4096); }
+    public static int riftExtraShulkers() { return safe(EXTRA_SHULKERS, 2); }
+    public static int riftExtraEndermites() { return safe(EXTRA_MITES, 3); }
+    public static boolean heartClouds() { return safeB(HEART_CLOUDS, true); }
+    public static int heartCloudRadius() { return safe(HEART_CLOUD_RADIUS, 96); }
+    public static int heartCloudCells() { return safe(HEART_CLOUD_CELLS, 9); }
+    public static double heartCloudDensity() { return safeD(HEART_CLOUD_DENSITY, 0.7); }
+    public static double heartCloudFeed() { return safeD(HEART_CLOUD_FEED, 0.35); }
+    public static int heartCloudHeight() { return safe(HEART_CLOUD_HEIGHT, 28); }
+    public static int heartCloudCycle() { return safe(HEART_CLOUD_CYCLE, 2400); }
+    public static int heartCloudMax() { return safe(HEART_CLOUD_MAX, 64); }
 }

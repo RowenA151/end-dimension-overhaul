@@ -1,22 +1,72 @@
 package io.github.rowena151.endoverhaul.lattice;
 
+import io.github.rowena151.endoverhaul.ground.GroundMath;
+
 /**
- * The biome layer's distance rule (docs/11): biomes follow distance from the nearest domain, not noise. Inside a
- * domain is Chorus Grove; a band either side of its edge is the First Margin; beyond is the End Wastes, then the outer
- * Wastes (Crystal Shelf); far beyond, the deep Wastes (Void Kelp Forest). Pure: Overworld-block distances on the lattice.
+ * The biome layer's rules (docs/11, V1-D): biomes by seeded noise and a few rules, fixed at world gen. Pure (lattice
+ * maths, the seed and value noise; no Minecraft types), so any world-gen thread gets the same answer.
+ *
+ * <ul>
+ *   <li>End Wastes: the default, most of the End, and always the Eyrie's own island and arrival.</li>
+ *   <li>Chorus Grove: noise-shaped pockets inside a dragon's domain (main or wild; never past its edge), commoner the more life the dragon's
+ *       domain would give the spot ({@link DomainLife.Shape} on the seeded nests, never the live state); never a whole
+ *       domain.</li>
+ *   <li>First Margin: round the First's sites (whatever {@link Sites} says, with a ragged edge).</li>
+ *   <li>Crystal Shelf: noise patches out past {@code shelfStart}, thickening toward the deep Wastes and scattered
+ *       through them.</li>
+ *   <li>Void Kelp Forest: the deep Wastes, past {@code deep} (with a wandering edge).</li>
+ * </ul>
  */
 public final class EndZones {
     private EndZones() {}
 
     public enum Zone { GROVE, MARGIN, WASTES, SHELF, DEEP }
 
+    private static final long GROVE_SALT = 0x6A09E667F3BCC909L, SHELF_SALT = 0xBB67AE8584CAA73BL, DEEP_SALT = 0x3C6EF372FE94F82BL,
+            MARGIN_SALT = 0xA54FF53A5F1D36F1L;
+
     /**
-     * How far Overworld (x, z) lies past the nearest domain edge (negative inside a domain). Domains differ in size,
+     * Every number the biome rules use. End blocks unless noted.
+     *
+     * @param eyrieClear   round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look
+     * @param groveScale   rough size of a Chorus Grove pocket (the noise grid)
+     * @param groveCover   share of the land a Grove pocket covers where a dragon's life would be full (below 1: never a whole domain)
+     * @param marginRadius the First Margin's radius round a First site
+     * @param marginWobble how ragged the Margin's edge is, as a share of its radius
+     * @param shelfStart   Overworld blocks past the nearest domain's edge where Crystal Shelf patches start
+     * @param deep         Overworld blocks past the nearest domain's edge where the deep Wastes (Void Kelp Forest) start
+     * @param deepWobble   Overworld blocks the deep Wastes' edge wanders either way
+     * @param shelfScale   rough size of a Shelf patch
+     * @param shelfCover   share of the land in Shelf patches at the deep Wastes' edge (it ramps up from none at shelfStart)
+     * @param shelfDeepCover share of the deep Wastes in Shelf patches
+     * @param shape        the life shape round a nest (the same one the live life value uses)
+     */
+    public record Rules(double eyrieClear, int groveScale, double groveCover, double marginRadius, double marginWobble, double shelfStart,
+            double deep, double deepWobble, int shelfScale, double shelfCover, double shelfDeepCover, DomainLife.Shape shape) {
+        public static final Rules DEFAULT = new Rules(128, 224, 0.45, 112, 0.3, 700, 1000, 150, 320, 0.6, 0.2, DomainLife.Shape.DEFAULT);
+    }
+
+    /** Where the First live. */
+    @FunctionalInterface
+    public interface Sites {
+        /** End-block distance from End (x, z) to the nearest First site within {@code reach} of it, or infinity. */
+        double nearest(double x, double z, double reach);
+
+        Sites NONE = (x, z, reach) -> Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * How far Overworld (x, z) lies past the nearest main domain's edge (negative inside one). Domains differ in size,
      * so this is the least of distance minus radius over the 3×3 cells around, not the nearest centre's.
      */
     public static double pastEdge(ClusterLattice lattice, double x, double z) {
         Cluster d = domainCluster(lattice, x, z);
         return d.distance(x, z) - d.domainRadius();
+    }
+
+    /** How far Overworld (x, z) lies past the nearest edge of any dragon's domain, main or wild (negative inside one). */
+    public static double pastAnyEdge(ClusterLattice lattice, double x, double z) {
+        return lattice.nearestEdgeDomain(x, z).pastEdge(x, z);
     }
 
     /** The cluster whose domain edge is nearest Overworld (x, z) (least distance minus radius over the 3×3 cells around). */
@@ -37,27 +87,112 @@ public final class EndZones {
     }
 
     /**
-     * @param x End block x
-     * @param z End block z
-     * @param margin half-width of the First Margin band, Overworld blocks
-     * @param deep how far past a domain's edge the deep Wastes begin, Overworld blocks
+     * The life every dragon round Overworld (x, z) would give it alive, 0..1: {@link DomainLife#life} over the seeded
+     * nests (main and wild), each at full strength. Fixed by the seed, so world gen can lean on it; the live life
+     * value is this with each dragon's strength now.
      */
-    public static Zone zone(ClusterLattice lattice, double x, double z, double margin, double deep) {
-        return zone(lattice, x, z, margin, deep, deep);
+    public static double potential(ClusterLattice lattice, double x, double z, DomainLife.Shape shape) {
+        return potential(lattice.domainsAround(x, z), x, z, shape);
+    }
+
+    /** {@link #potential} over domains already looked up ({@link ClusterLattice#domainsAround}). */
+    static double potential(java.util.List<Domain> around, double x, double z, DomainLife.Shape shape) {
+        double sum = 0;
+        for (Domain d : around) {
+            sum += shape.at(d.distance(x, z), d.radius());
+            if (sum >= 1) return 1;
+        }
+        return sum;
+    }
+
+    /** Whether End (x, z) lies within {@code clear} End blocks of any Eyrie (a cluster's centre). */
+    public static boolean nearEyrie(ClusterLattice lattice, double x, double z, double clear) {
+        if (clear <= 0) return false;
+        double e = lattice.settings().endScale();
+        Cluster c = lattice.nearestCluster(x / e, z / e);
+        double dx = x - c.centerX() * e, dz = z - c.centerZ() * e;
+        return dx * dx + dz * dz < clear * clear;
     }
 
     /**
-     * As {@link #zone(ClusterLattice, double, double, double, double)}, with the outer Wastes from {@code shelf} out to
-     * {@code deep} as the Crystal Shelf (none when {@code shelf} is at or past {@code deep}).
+     * The biome zone of End block (x, z). The Eyrie's clearing comes first (it stays End Wastes even where a First
+     * site's Margin would reach it), then the Margin, the Grove pockets, and the outer Wastes' Shelf and Kelp Forest.
      */
-    public static Zone zone(ClusterLattice lattice, double x, double z, double margin, double deep, double shelf) {
-        double scale = lattice.settings().endScale();
-        double ox = x / scale, oz = z / scale;
-        double past = pastEdge(lattice, ox, oz);
-        if (past <= -margin) return Zone.GROVE;
-        if (past <= margin) return Zone.MARGIN;
-        double d = Math.max(deep, margin + 1);
-        if (past >= d) return Zone.DEEP;
-        return past >= Math.max(shelf, margin + 1) ? Zone.SHELF : Zone.WASTES;
+    public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
+        if (nearEyrie(lattice, x, z, r.eyrieClear())) return Zone.WASTES;
+        if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
+        java.util.List<Domain> around = lattice.domainsAround(ox, oz);
+        if (groveStrength(lattice, around, x, z, r) > 0) return Zone.GROVE;
+        double past = pastAnyEdge(around, ox, oz);
+        if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
+        long seed = lattice.seed();
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        double deepEdge = Math.max(r.shelfStart() + 1, r.deep() + r.deepWobble() * GroundMath.patchNoise(seed ^ DEEP_SALT, ix, iz, 512));
+        double shelfRank = GroundMath.patchRank(seed ^ SHELF_SALT, ix, iz, r.shelfScale());
+        if (past >= deepEdge) return shelfRank > 1 - r.shelfDeepCover() ? Zone.SHELF : Zone.DEEP;
+        if (past < r.shelfStart()) return Zone.WASTES;
+        double t = Math.min(1, (past - r.shelfStart()) / Math.max(1, deepEdge - r.shelfStart()));
+        return shelfRank > 1 - r.shelfCover() * (0.25 + 0.75 * t) ? Zone.SHELF : Zone.WASTES;
+    }
+
+    /** Least distance past an edge among domains already looked up (negative inside one). */
+    private static double pastAnyEdge(java.util.List<Domain> around, double x, double z) {
+        double best = Double.MAX_VALUE;
+        for (Domain d : around) best = Math.min(best, d.pastEdge(x, z));
+        return best;
+    }
+
+    /** Whether End (x, z) lies in a First Margin: within the (ragged) margin radius of a First site. */
+    public static boolean inMargin(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
+        if (r.marginRadius() <= 0) return false;
+        double reach = r.marginRadius() * (1 + Math.abs(r.marginWobble()));
+        double d = sites.nearest(x, z, reach);
+        if (d > reach) return false;
+        double wob = GroundMath.patchNoise(lattice.seed() ^ MARGIN_SALT, (int) Math.floor(x), (int) Math.floor(z), 40);
+        return d < r.marginRadius() * (1 + r.marginWobble() * wob);
+    }
+
+    /**
+     * How far into a Grove pocket End (x, z) lies, in noise-rank units: positive inside, 0 or less outside. The pocket
+     * noise must clear a bar that drops as the seeded life rises, so pockets are commoner and bigger toward the nests.
+     * Only inside a domain (main or wild): the life's tail past the edge (to the shape's cutoff) grows no pocket, so
+     * a Grove never spills into the strip where the domain's flora, coral and rough ground read "outside". Ignores
+     * the Eyrie's clearing and the Margin ({@link #groveDepth} doesn't).
+     */
+    public static double groveStrength(ClusterLattice lattice, double x, double z, Rules r) {
+        double e = lattice.settings().endScale();
+        return groveStrength(lattice, lattice.domainsAround(x / e, z / e), x, z, r);
+    }
+
+    private static double groveStrength(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
+        double cover = groveCover(lattice, around, x, z, r);
+        if (cover <= 0) return -1;
+        double rank = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale());
+        return rank - (1 - cover);
+    }
+
+    /** The share of land a Grove pocket would cover at End (x, z): groveCover times the seeded life, 0 outside every domain. */
+    private static double groveCover(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
+        if (pastAnyEdge(around, ox, oz) > 0) return 0;
+        return Math.min(0.95, Math.max(0, r.groveCover())) * potential(around, ox, oz, r.shape());
+    }
+
+    /**
+     * Roughly how many End blocks into a Chorus Grove pocket (x, z) lies (negative outside): 0 at a pocket's edge, up to
+     * about half {@code groveScale} at its heart. The Grove's soil patches ramp up with it.
+     */
+    public static double groveDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
+        double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        double cover = groveCover(lattice, around, x, z, r);
+        if (cover <= 0) return -1;
+        double s = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale()) - (1 - cover);
+        if (s <= 0) return -1;
+        if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
+        return s / Math.max(1e-6, cover) * r.groveScale() * 0.5;
     }
 }

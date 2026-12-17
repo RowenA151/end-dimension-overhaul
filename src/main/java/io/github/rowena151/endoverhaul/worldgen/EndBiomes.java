@@ -1,0 +1,83 @@
+package io.github.rowena151.endoverhaul.worldgen;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Domain;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+
+/**
+ * The biome layer as world gen and everything else asks it (V1-D): {@link EndZones}'s pure rules with the config's
+ * numbers and the First's sites. End block coordinates. Thread safe; never reads live domain state, so a biome and
+ * the decoration world gen places by it are fixed by the seed.
+ */
+public final class EndBiomes {
+    private EndBiomes() {}
+
+    /** The biome zone of End block (x, z). */
+    public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));
+    }
+
+    /**
+     * The zone depends only on the column, and a chunk asks ~1000 times for its 16 quart columns (y outer, z inner, so
+     * no two asks in a row share a column). Each worker thread keeps the 4x4 quart columns of its last chunk-sized
+     * block, keyed by (qx >> 2, qz >> 2): 16 zone lookups a chunk instead of ~1000.
+     */
+    private static final class Block {
+        Object lattice;
+        int bx, bz;
+        final EndZones.Zone[] zones = new EndZones.Zone[16];
+    }
+
+    private static final ThreadLocal<Block> BLOCK = ThreadLocal.withInitial(Block::new);
+
+    /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
+    public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice));
+    }
+
+    static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
+        Block b = BLOCK.get();
+        int bx = qx >> 2, bz = qz >> 2;
+        if (b.lattice != lattice || b.bx != bx || b.bz != bz) {
+            java.util.Arrays.fill(b.zones, null);
+            b.lattice = lattice;
+            b.bx = bx;
+            b.bz = bz;
+        }
+        int i = ((qx & 3) << 2) | (qz & 3);
+        EndZones.Zone z = b.zones[i];
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites);
+        return z;
+    }
+
+    /** Roughly how many End blocks into a Chorus Grove pocket (x, z) lies; 0 or less outside one. */
+    public static double groveDepth(ClusterLattice l, double x, double z) {
+        return EndZones.groveDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));
+    }
+
+    /** The life the dragons round End (x, z) would give it alive (main and wild nests), 0..1: what world gen decorates for. */
+    public static double potential(ClusterLattice l, double x, double z) {
+        double e = l.settings().endScale();
+        return EndZones.potential(l, x / e, z / e, EndOverhaulConfig.lifeShape());
+    }
+
+    /** The domain (main or wild) whose edge is nearest End (x, z): the one its world-gen decoration belongs to. */
+    public static Domain domainNear(ClusterLattice l, double x, double z) {
+        double e = l.settings().endScale();
+        return l.nearestEdgeDomain(x / e, z / e);
+    }
+
+    /** Whether End (x, z) lies inside any dragon's domain, main or wild. */
+    public static boolean inDomain(ClusterLattice l, double x, double z) {
+        double e = l.settings().endScale();
+        return l.domainAt(x / e, z / e).isPresent();
+    }
+
+    /** End (x, z)'s distance from its nearest domain's centre as a share of that domain's radius (1 at the edge). */
+    public static double domainFraction(ClusterLattice l, double x, double z) {
+        double e = l.settings().endScale();
+        Domain d = l.nearestEdgeDomain(x / e, z / e);
+        return d.radius() <= 0 ? Double.POSITIVE_INFINITY : d.distance(x / e, z / e) / d.radius();
+    }
+}

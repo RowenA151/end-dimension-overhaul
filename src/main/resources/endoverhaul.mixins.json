@@ -67,6 +67,7 @@
     "SpyglassImprovementsHotkeyMixin",
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
-    "BiomeLoopHushMixin"
+    "BiomeLoopHushMixin",
+    "GroveParticleLifeMixin"
   ]
 }

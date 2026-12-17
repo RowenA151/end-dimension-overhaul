@@ -72,6 +72,8 @@ public final class RiftNetwork {
         boolean taken;
         /** A lattice pair lit with a Trial Key: the key's reward, which a resummon leaves lit. */
         boolean keyed;
+        /** For a satellite's extra gates ({@link RiftExtras}): "i,j,k,n", else null. Never chained. */
+        String extra;
 
         Pair(UUID id) {
             this.id = id;
@@ -116,6 +118,15 @@ public final class RiftNetwork {
 
         public boolean keyed() {
             return keyed;
+        }
+
+        public String extra() {
+            return extra;
+        }
+
+        /** Placed by world generation (a lattice link or an extra gate): its halves stand where generation put them until moved. */
+        public boolean generated() {
+            return lattice != null || extra != null;
         }
     }
 
@@ -189,6 +200,17 @@ public final class RiftNetwork {
             Pair p = new Pair(k);
             p.chained = true;
             p.lattice = latticeRef;
+            p.halves[0].everPlaced = true;
+            p.halves[1].everPlaced = true;
+            return p;
+        });
+    }
+
+    /** A satellite's extra gate pair (lit from the start), registered the first time either half is touched. */
+    public Pair ensureExtra(UUID id, String extraRef) {
+        return pairs.computeIfAbsent(id, k -> {
+            Pair p = new Pair(k);
+            p.extra = extraRef;
             p.halves[0].everPlaced = true;
             p.halves[1].everPlaced = true;
             return p;
@@ -391,7 +413,7 @@ public final class RiftNetwork {
         if (p.chained) out.add(new Missing(Need.CHAINS, null));
         // A world-generated lattice half nobody has touched yet is not in the registry, but still stands where
         // generation put it (in the End), as SkyGraph.where reads it: it is there, not taken up.
-        boolean untouchedLattice = there.placed == null && p.lattice != null && !there.moved && !there.broken;
+        boolean untouchedLattice = there.placed == null && p.generated() && !there.moved && !there.broken;
         if (there.placed == null && !untouchedLattice)
             out.add(new Missing(there.broken ? Need.PARTNER_BROKEN : there.everPlaced ? Need.PARTNER_TAKEN : Need.PARTNER_UNPLACED, null));
         // Where the partner stands; null when it stands nowhere yet (it may go anywhere, so it sets no world of its own).
@@ -426,6 +448,10 @@ public final class RiftNetwork {
         h.moves = moves;
         h.everPlaced = everPlaced;
         h.broken = broken;
+    }
+
+    public static void restoreExtra(Pair p, String extra) {
+        p.extra = extra;
     }
 
     public static void restorePair(Pair p, int generation, String tuning, boolean chained, boolean t0, boolean t1, String lattice, boolean taken, boolean keyed) {

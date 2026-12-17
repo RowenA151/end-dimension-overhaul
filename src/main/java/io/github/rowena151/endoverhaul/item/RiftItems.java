@@ -246,7 +246,7 @@ public final class RiftItems {
                 }
                 // Only a player's own pair makes a pocket; a lattice link keeps to the lattice.
                 if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(dim)
-                        && RiftRegistry.network(sl.getServer()).pair(ref.get().pair()).map(x -> x.lattice() != null).orElse(true)) {
+                        && RiftRegistry.network(sl.getServer()).pair(ref.get().pair()).map(x -> x.generated()).orElse(true)) {
                     say(p, "no_pocket");
                     return InteractionResult.FAIL;
                 }

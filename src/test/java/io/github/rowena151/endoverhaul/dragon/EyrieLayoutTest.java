@@ -27,6 +27,17 @@ class EyrieLayoutTest {
     }
 
     @Test
+    void enhancedGroveDecorationSkipsTheVanillaClearing() {
+        // the island inside the 128-block Wastes clearing stays plain; the pockets just past it are boosted
+        assertEquals(1.0, EyrieLayout.decorationFactor(50, 0, 0, 0, 128, 180, 2.0));
+        assertEquals(1.0, EyrieLayout.decorationFactor(127, 0, 0, 0, 128, 180, 2.0));
+        assertEquals(2.0, EyrieLayout.decorationFactor(130, 0, 0, 0, 128, 180, 2.0));
+        assertEquals(2.0, EyrieLayout.decorationFactor(0, 300, 0, 0, 128, 180, 2.0));
+        assertEquals(1.0, EyrieLayout.decorationFactor(0, 310, 0, 0, 128, 180, 2.0));
+        assertEquals(2.0, EyrieLayout.decorationFactor(50, 0, 0, 0, 0, 180, 2.0), "no clearing: the boost reaches the centre");
+    }
+
+    @Test
     void theEnhancedGroveDrawsEmberFall() {
         assertEquals(1.5, EyrieLayout.weatherWeight("ember_fall", true, 1.5), 1e-9);
         assertEquals(1.0, EyrieLayout.weatherWeight("ember_fall", false, 1.5), 1e-9);
