@@ -137,6 +137,15 @@ figcaption{font-size:.86em;color:var(--mute);line-height:1.38}
 .pick{display:flex;flex-wrap:wrap;gap:.3em}
 .pick button{min-height:34px;font-size:13px;padding:0 .6em}
 .pick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
+.mob .pick{flex-direction:column;align-items:stretch;gap:.35em;width:100%}
+.mob .pick .states,.mob .pick .clips{display:flex;flex-wrap:wrap;gap:.3em}
+.mob .pick .states button{font-weight:700}
+.mob .pick .clips{padding-left:.6em;border-left:3px solid var(--teal)}
+.mob .pick .clips:empty{display:none}
+.mob .pick .clips button{min-height:30px;font-size:12px;background:#1d1529}
+.mob .pick .clips button[aria-pressed=true]{background:var(--teal)}
+.mob .pick .clips button.now{border-color:var(--teal);box-shadow:inset 0 -3px 0 var(--teal)}
+.mob .pick .why{color:var(--mute);font-size:.8em}
 .sw{display:flex;gap:.3em}
 .sw button{width:34px;min-height:34px;padding:0;background:var(--c);border:2px solid #241a2e}
 .rg{display:flex;align-items:center;gap:.4em;font-size:.9em}
@@ -197,6 +206,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <main id="stage"><div id="book" class="two"><div id="Ls"></div><div id="Rs"></div><div id="Ss"></div></div></main>
 <script src="icons.js"></script>
 <script src="creatures/index.js"></script>
+<script src="creatures/states.js"></script>
 <script src="content.js"></script>
 <script src="book.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
