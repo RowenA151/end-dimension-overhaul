@@ -15,6 +15,9 @@ public final class EndOverhaulConfig {
 
     public static final ModConfigSpec STARTUP_SPEC;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
+    private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
+    private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
+    private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
     private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
@@ -502,6 +505,18 @@ public final class EndOverhaulConfig {
         DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
         DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
+        POST_ANIMATE = b.comment("Chain Posts' chains sway, pulse with light and the heart crystal beats (client side; off: they hang still).")
+                .define("postAnimate", true);
+        POST_SWAY = b.comment("How far a Chain Post's chains sway at rest (1 = default, 0 = still; client side).").defineInRange("postSway", 1.0, 0.0, 3.0);
+        POST_STIR = b.comment("A Chain Post's chains perk up and lean toward a player who comes near (client side).").define("postStir", true);
+        POST_STIR_RANGE = b.comment("How close (blocks) a player comes before a Chain Post stirs (client side).").defineInRange("postStirRange", 10, 1, 32);
+        POST_STRAIN = b.comment("A Chain Post's chains strain toward a player fall-flying within its reach (domain.postRange), every link lit: the warning",
+                "before grounding (client side).").define("postStrain", true);
+        POST_MOTES = b.comment("Portal motes drift up from Chain Posts (client side).").define("postMotes", true);
+        POST_CLINK = b.comment("Chance per ambient tick of a quiet chain clink from a Chain Post (0 = never; the default is about once a minute nearby; client side).")
+                .defineInRange("postClink", 0.04, 0.0, 1.0);
+        POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
+                .defineInRange("postRenderDistance", 96, 16, 256);
         DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
@@ -1897,6 +1912,14 @@ public final class EndOverhaulConfig {
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
     public static int layerViewDistance() { return safe(LAYER_VIEW, 2048); }
     public static int postRange() { return safe(POST_RANGE, 48); }
+    public static boolean postAnimate() { return safeB(POST_ANIMATE, true); }
+    public static double postSway() { return safeD(POST_SWAY, 1.0); }
+    public static boolean postStir() { return safeB(POST_STIR, true); }
+    public static int postStirRange() { return safe(POST_STIR_RANGE, 10); }
+    public static boolean postStrain() { return safeB(POST_STRAIN, true); }
+    public static boolean postMotes() { return safeB(POST_MOTES, true); }
+    public static double postClink() { return safeD(POST_CLINK, 0.04); }
+    public static int postRenderDistance() { return safe(POST_RENDER_DISTANCE, 96); }
     public static double postChanceCenter() { return safeD(POST_CHANCE_CENTER, 0.25); }
     public static double postChanceEdge() { return safeD(POST_CHANCE_EDGE, 0.06); }
     public static int groundingDelay() { return safe(GROUNDING_DELAY, 40); }
