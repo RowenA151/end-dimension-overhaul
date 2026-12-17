@@ -1,0 +1,110 @@
+package io.github.rowena151.endoverhaul.worldgen;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.BreathZone;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.registry.ModWorldgen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+/**
+ * The breath zone's ground (T13), once per chunk at the end of decoration: where the dragon's breath hangs too thick to
+ * live, the open ground is scoured to a patchwork of Scorched and Worn End Stone that thins out across the zone's loose
+ * fringe, and any moss, sprout or litter a neighbour spilled over it withers. Only the natural ground (End Stone, the
+ * Grove soils, Breath Moss, Tendril Mat) is touched, and never in a chunk another structure reaches into; the Roost
+ * keeps its own ground within {@code eyrie.nestClearRadius} and the Spire its footprint. In the fringe a column is
+ * scoured only where the same per-block draw that keeps flora out says it is lifeless, so the edge stays ragged.
+ *
+ * <p>Uses only the chunk being decorated, the seed and pure lattice maths: thread safe, no ServerLevel.
+ */
+public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
+    public BreathScourFeature() {
+        super(NoneFeatureConfiguration.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        WorldGenLevel level = ctx.level();
+        long seed = level.getSeed();
+        int x0 = (ctx.origin().getX() >> 4) << 4, z0 = (ctx.origin().getZ() >> 4) << 4;
+        int max = EndOverhaulConfig.breathZoneMaxRadius(), edge = EndOverhaulConfig.breathZoneEdge();
+        if (max <= 0) return false;
+        int[] perch = EyrieGen.perch(seed, x0 + 8, z0 + 8);
+        double cdx = x0 + 8 - perch[0], cdz = z0 + 8 - perch[1], reach = max + edge + 12; // 12 > half a chunk's diagonal
+        if (cdx * cdx + cdz * cdz > reach * reach) return false;
+        if (built(level, x0 >> 4, z0 >> 4)) return false;
+        int nest = EndOverhaulConfig.nestClearRadius();
+        BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();
+        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
+        long key = seed ^ 0x5DEECE66DL * 31;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int changed = 0;
+        for (int i = 0; i < 256; i++) {
+            int x = x0 + (i & 15), z = z0 + (i >> 4);
+            double dx = x - perch[0], dz = z - perch[1];
+            if (dx * dx + dz * dz <= nest * nest) continue; // the Roost lays its own ground
+            double t = EyrieGen.breathDepth(seed, x + 0.5, z + 0.5);
+            // In the fringe a column lives or not by the same draw that lets flora root there.
+            if (t <= 0 || EyrieGen.inSpire(seed, x + 0.5, z + 0.5, 2) || !EyrieGen.inNest(seed, x + 0.5, z + 0.5)) continue;
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            if (y <= level.getMinBuildHeight() + 1) continue;
+            BlockState s = level.getBlockState(m.set(x, y, z));
+            // Down through anything that lives on the ground: it withers.
+            while (flora(s) && y > level.getMinBuildHeight() + 1) {
+                level.setBlock(m, Blocks.AIR.defaultBlockState(), 2);
+                s = level.getBlockState(m.set(x, --y, z));
+            }
+            if (!ground(s)) continue;
+            BlockState above = level.getBlockState(m.set(x, y + 1, z));
+            // A stray chorus keeps its root and a Breathbloom its moss (it is a point of interest).
+            if (above.is(Blocks.CHORUS_PLANT) || above.is(Blocks.CHORUS_FLOWER) || above.getBlock() instanceof io.github.rowena151.endoverhaul.bloom.BreathbloomBlock) continue;
+            // Patches on a ~5-block noise, salted per block so their edges crumble; fewer and fewer out through the fringe.
+            double v = BreathZone.noise(key, x / 5.0, z / 5.0) * 0.75 + BreathZone.noise(key + 1, x * 0.9, z * 0.9) * 0.25;
+            BlockState to = v < 0.5 * t ? scorched : v < 0.88 * t ? worn : s.is(ModBloom.BREATH_MOSS.get()) || s.is(ModWorldgen.TENDRIL_MAT.get())
+                    ? Blocks.END_STONE.defaultBlockState() : null;
+            if (to == null || s.is(to.getBlock())) continue;
+            level.setBlock(m.set(x, y, z), to, 2);
+            changed++;
+            if (!above.isAir() && !above.canSurvive(level, m.set(x, y + 1, z))) level.setBlock(m, Blocks.AIR.defaultBlockState(), 2);
+        }
+        return changed > 0;
+    }
+
+    /**
+     * Whether a structure other than the Roost (whose ground is its own business, and is scorched too) reaches into
+     * chunk (cx, cz): the landing, the arrival room, a rift gate's half. Their End Stone is built, not natural, so the
+     * scour leaves such a chunk alone. Reads only the chunk's own structure references.
+     */
+    private static boolean built(WorldGenLevel level, int cx, int cz) {
+        var refs = level.getChunk(cx, cz).getAllReferences();
+        if (refs.isEmpty()) return false;
+        var reg = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for (var e : refs.entrySet()) {
+            if (e.getValue().isEmpty()) continue;
+            var key = reg.getKey(e.getKey());
+            if (key == null || !key.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID) || !ROOST.contains(key.getPath())) return true;
+        }
+        return false;
+    }
+
+    private static final java.util.Set<String> ROOST = java.util.Set.of("eyrie_arena", "eyrie_spire");
+
+    /** Natural open ground the breath scours: End Stone, the Grove soils, Breath Moss and Tendril Mat. */
+    private static boolean ground(BlockState s) {
+        return s.is(ModGround.END_GROUND) || s.is(ModBloom.BREATH_MOSS.get()) || s.is(ModWorldgen.TENDRIL_MAT.get());
+    }
+
+    /** Small life lying on the ground: moss carpet, sprouts and chorus litter (a Breathbloom is a point of interest: its root is kept out instead). */
+    private static boolean flora(BlockState s) {
+        return s.is(ModGround.BREATH_MOSS_CARPET.get()) || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock
+                || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.ChorusLitterBlock;
+    }
+}

@@ -950,6 +950,7 @@ public final class ClientTour {
         if (only != null && only.startsWith("st-g2")) StructTourGate2.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-landing")) StructTourLanding.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-breath")) StructTourBreath.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
         if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);

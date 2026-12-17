@@ -82,6 +82,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();
         io.github.rowena151.endoverhaul.sound.EyrieAmbience.register();
+        io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
