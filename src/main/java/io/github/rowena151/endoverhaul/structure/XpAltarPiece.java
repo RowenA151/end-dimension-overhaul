@@ -64,6 +64,11 @@ public class XpAltarPiece extends BuildPiece {
         this.legacy = !tag.contains("variant");
     }
 
+    /** The site's centre: the floor's standing level over the altar's column. */
+    public BlockPos center() {
+        return origin;
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
@@ -149,8 +154,13 @@ public class XpAltarPiece extends BuildPiece {
             for (int z = -R - shift(); z <= R - shift(); z++) {
                 if (!in(x, z)) continue;
                 int g = ground(x, z);
+                clearTrees(x, z, g);
                 if (plaza(x, z)) {
-                    footing(x, -2, z);
+                    Direction out = rimOut(x, z);
+                    // On the low side the floor's rim is a moulded lip over a recessed footing, between piers.
+                    if (out != null && g <= -4 && pierGap(x, z) >= 0.8) lip(x, z, g, out);
+                    else if (out == null && g <= -DEEP) undercroft(x, z);
+                    else footing(x, -2, z);
                     put(x, -1, z, floor(x, z));
                     int top = Math.min(Math.max(g + 1, 5), 13);
                     for (int y = 0; y <= top; y++) put(x, y, z, Blocks.AIR.defaultBlockState());
@@ -162,16 +172,168 @@ public class XpAltarPiece extends BuildPiece {
                     apron(x, z, g);
                 }
             }
+        // Piers where the rim stands high over falling ground, each braced by a stepped buttress.
+        for (int x = -R; x <= R; x++)
+            for (int z = -R - shift(); z <= R - shift(); z++) {
+                if (!in(x, z) || !plaza(x, z)) continue;
+                Direction out = rimOut(x, z);
+                if (out == null || pierGap(x, z) >= 0.8) continue;
+                int g = ground(x, z);
+                if (g > -4) continue;
+                pier(x, z, g, out);
+            }
     }
 
-    /** Fills down from {@code yTop} through air, fluid and plants to solid ground with rough deepslate footings. */
+    /**
+     * Trees over the site: a shrine kept clear, so logs and leaves standing in, under or hanging over the floor and
+     * its near ground are cut away (those already grown here from a neighbouring chunk; new trees are kept off by
+     * {@link #clearing}).
+     */
+    private void clearTrees(int x, int z, int g) {
+        double d = Math.sqrt(x * x + (z + shift()) * (z + shift()));
+        if (!plaza(x, z) && !nearPlaza(x, z) && d > R - 1) return;
+        for (int y = g + 1; y <= 30; y++) {
+            BlockState s = get(x, y, z);
+            if (s == null) return;
+            if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(Blocks.VINE) || s.is(Blocks.BEE_NEST))
+                put(x, y, z, Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    /** Trees are kept this far (blocks) from an altar's centre: a clearing round the shrine, canopies and all. */
+    public static final int CLEARING = R + 4;
+
+    /** The outward side of a floor column on the plaza's rim, or null inside the floor. */
+    private Direction rimOut(int x, int z) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!plaza(x + d.getStepX(), z + d.getStepZ())) return d;
+        return null;
+    }
+
+    /**
+     * How far (blocks along the rim) a rim column is from the nearest pier: piers stand at even steps round the floor,
+     * on a round site under the ring's pillars, on the chapel at its corners and between.
+     */
+    private double pierGap(int x, int z) {
+        if (variant == CHAPEL) {
+            if (z == 7) return 0; // the porch step is all pier
+            int cx = Math.max(-5, Math.min(5, x)), cz = Math.max(-6, Math.min(6, z));
+            double t = perimeter(cx, cz);
+            double k = Math.round(t / 5.5) * 5.5;
+            return Math.abs(t - k);
+        }
+        double r = Math.max(1, Math.sqrt(x * x + z * z)), a = Math.atan2(z, x), step = Math.PI / 4;
+        double off = a - Math.PI / 8;
+        double k = Math.round(off / step) * step;
+        return Math.abs(off - k) * r;
+    }
+
+    /**
+     * A recessed stretch of the rim: the floor's edge overhangs as a moulded lip, the footing stands one block back
+     * in rougher stone, and where the drop is deep an arch springs from pier to pier under the lip.
+     */
+    private void lip(int x, int z, int g, Direction out) {
+        put(x, -2, z, stairs(h(x, -2, z, 90) < 0.75 ? Blocks.DEEPSLATE_BRICK_STAIRS : Blocks.DEEPSLATE_TILE_STAIRS, out.getOpposite(), Half.TOP));
+        int depth = -2 - g;
+        if (depth < 5) return;
+        // The arch: haunches thick by the piers, thin at the crown, with an upturned stair on the soffit.
+        double gap = pierGap(x, z);
+        int haunch = gap < 1.6 ? 3 : gap < 2.3 ? 2 : 1;
+        if (depth >= 9) haunch++;
+        Direction toPier = towardPier(x, z, out);
+        for (int i = 1; i <= haunch; i++) {
+            int y = -2 - i;
+            if (!airAt(x, y, z)) break;
+            boolean soffit = i == haunch;
+            put(x, y, z, soffit ? stairs(Blocks.DEEPSLATE_BRICK_STAIRS, toPier, Half.TOP)
+                    : (h(x, y, z, 91) < 0.75 ? Blocks.DEEPSLATE_BRICKS : Blocks.CRACKED_DEEPSLATE_BRICKS).defaultBlockState());
+        }
+        // Glow lichen in the shadow of the arch, on the recessed wall behind it.
+        int ly = -3 - haunch - (int) (h(x, 0, z, 92) * 3);
+        if (h(x, 1, z, 93) < 0.3 && ly > g && airAt(x, ly, z))
+            put(x, ly, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(out.getOpposite()), true));
+    }
+
+    /** Ground this far (or more) below the floor is bridged: a vaulted deck on piers, open beneath, not a solid footing. */
+    private static final int DEEP = 7;
+
+    /**
+     * The floor over a deep drop (a ravine, a hollow): a two-course deck on a grid of piers every four blocks, each
+     * pier with corbels under the deck round it, so the space beneath reads as an undercroft seen through the arches.
+     */
+    private void undercroft(int x, int z) {
+        put(x, -2, z, (h(x, -2, z, 96) < 0.6 ? Blocks.DEEPSLATE_BRICKS : Blocks.DEEPSLATE_TILES).defaultBlockState());
+        if (Math.floorMod(x, 4) == 0 && Math.floorMod(z, 4) == 0) {
+            put(x, -3, z, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+            pierShaft(x, -4, z);
+            return;
+        }
+        // A corbel beside a pier, stepping out under the deck toward it.
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int px = x + d.getStepX(), pz = z + d.getStepZ();
+            if (Math.floorMod(px, 4) == 0 && Math.floorMod(pz, 4) == 0 && plaza(px, pz) && airAt(x, -3, z)) {
+                put(x, -3, z, stairs(Blocks.DEEPSLATE_BRICK_STAIRS, d, Half.TOP));
+                return;
+            }
+        }
+    }
+
+    /** Along the rim, the way to the nearer pier (the arch's soffit steps down toward it). */
+    private Direction towardPier(int x, int z, Direction out) {
+        Direction a = out.getClockWise(), b = out.getCounterClockWise();
+        return pierGap(x + a.getStepX(), z + a.getStepZ()) < pierGap(x + b.getStepX(), z + b.getStepZ()) ? a : b;
+    }
+
+    /**
+     * A pier under the rim: dressed stone to the ground, a chiselled block at the floor's edge, and a buttress of two
+     * or three steps against it on the outside, each capped with a stair.
+     */
+    private void pier(int x, int z, int g, Direction out) {
+        put(x, -2, z, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        pierShaft(x, -3, z);
+        int steps = g <= -9 ? 3 : 2;
+        for (int k = 1; k <= steps; k++) {
+            int bx = x + out.getStepX() * k, bz = z + out.getStepZ() * k;
+            if (!in(bx, bz) || plaza(bx, bz)) return;
+            int top = -1 - 2 * k;
+            int bg = ground(bx, bz);
+            if (bg >= top) return;
+            put(bx, top, bz, stairs(h(bx, top, bz, 94) < 0.7 ? Blocks.POLISHED_DEEPSLATE_STAIRS : Blocks.DEEPSLATE_TILE_STAIRS, out.getOpposite(), Half.BOTTOM));
+            pierShaft(bx, top - 1, bz);
+        }
+    }
+
+    /** A pier's shaft from {@code yTop} down to the ground: polished and tiled near the top, rougher toward the foot. */
+    private void pierShaft(int x, int yTop, int z) {
+        for (int y = yTop; y > yTop - 18; y--) {
+            BlockState s = get(x, y, z);
+            if (s == null || !s.isAir() && s.getFluidState().isEmpty() && s.isSolid()) return;
+            double v = h(x, y, z, 95), low = Math.min(1, (yTop - y) / 6.0);
+            Block b = v < 0.5 - 0.35 * low ? Blocks.POLISHED_DEEPSLATE : v < 0.75 - 0.2 * low ? Blocks.DEEPSLATE_TILES
+                    : v < 0.9 ? Blocks.DEEPSLATE_BRICKS : Blocks.CRACKED_DEEPSLATE_TILES;
+            put(x, y, z, b.defaultBlockState());
+        }
+    }
+
+    /**
+     * Fills down from {@code yTop} through air, fluid and plants to solid ground with rough deepslate footings: dressed
+     * courses near the top, rubble and tuff toward the foot, a little moss where it meets the ground.
+     */
     private void footing(int x, int yTop, int z) {
         for (int y = yTop; y > yTop - 18; y--) {
             BlockState s = get(x, y, z);
             if (s == null || !s.isAir() && s.getFluidState().isEmpty() && s.isSolid()) return;
-            double v = h(x, y, z, 21);
-            put(x, y, z, y == yTop ? (v < 0.5 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_BRICKS).defaultBlockState()
-                    : (v < 0.45 ? Blocks.COBBLED_DEEPSLATE : v < 0.75 ? Blocks.DEEPSLATE_BRICKS : v < 0.9 ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.TUFF).defaultBlockState());
+            BlockState below = get(x, y - 1, z);
+            boolean foot = below != null && !below.isAir() && below.getFluidState().isEmpty() && below.isSolid();
+            double v = h(x, y, z, 21), low = Math.min(1, (yTop - y) / 5.0);
+            Block b;
+            if (y == yTop) b = v < 0.5 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_BRICKS;
+            else if (foot && v < 0.3) b = Blocks.MOSSY_COBBLESTONE;
+            else if (v < 0.2 + 0.35 * low) b = Blocks.COBBLED_DEEPSLATE;
+            else if (v < 0.62) b = Blocks.DEEPSLATE_BRICKS;
+            else if (v < 0.78) b = Blocks.CRACKED_DEEPSLATE_BRICKS;
+            else if (v < 0.9) b = low > 0.5 ? Blocks.TUFF : Blocks.DEEPSLATE_TILES;
+            else b = Blocks.POLISHED_TUFF;
+            put(x, y, z, b.defaultBlockState());
         }
     }
 
