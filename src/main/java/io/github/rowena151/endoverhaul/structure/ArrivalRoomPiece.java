@@ -39,26 +39,31 @@ public class ArrivalRoomPiece extends BuildPiece {
 
     /** The Eyrie's room: its 3x3 portal ({@link EyriePortal}) and the ring of chained halves, no broken frame. */
     private final boolean eyrie;
+    /** A satellite's room saved before {@link ArrivalRoomRuin}: its chunks still to generate finish the first room. */
+    private final boolean legacy;
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
                 eyrie ? EyrieLanding.box(center) : box(center, R));
         this.eyrie = eyrie;
+        this.legacy = false;
     }
 
     public ArrivalRoomPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), tag);
         this.eyrie = tag.getBoolean("eyrie");
+        this.legacy = !eyrie && !tag.contains("ruin");
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("eyrie", eyrie);
+        if (!eyrie && !legacy) tag.putBoolean("ruin", true);
     }
 
     private static BoundingBox box(BlockPos c, int r) {
-        return new BoundingBox(c.getX() - r, c.getY() - 3, c.getZ() - r, c.getX() + r, c.getY() + 6, c.getZ() + r);
+        return new BoundingBox(c.getX() - r, c.getY() - 4 - ArrivalRoomRuin.FOUNDATION, c.getZ() - r, c.getX() + r, c.getY() + 6, c.getZ() + r);
     }
 
     private void latticeHalf(int x, int y, int z, Satellite s, int side) {
@@ -78,17 +83,21 @@ public class ArrivalRoomPiece extends BuildPiece {
             halves();
             return;
         }
-        fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
-        fill(-R, 0, -R, R, 0, R, BRICKS);
-        fill(-R, 1, -R, R, 6, R, AIR);
-        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
-        // Ruined walls, 1–3 high with gaps.
-        for (int i = -R; i <= R; i++) {
-            for (int[] w : new int[][] {{i, -R}, {i, R}, {-R, i}, {R, i}}) {
-                int h = (int) (rand(w[0] * 31 + w[1] * 7) * 4);
-                if (h > 0) fill(w[0], 1, w[1], w[0], h, w[1], (w[0] + w[1]) % 3 == 0 ? Blocks.PURPUR_PILLAR.defaultBlockState() : BRICKS);
+        boolean ruin = !eyrie && !legacy;
+        if (ruin) ArrivalRoomRuin.room(this); // a satellite's: the ruined hall
+        else {
+            fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
+            fill(-R, 0, -R, R, 0, R, BRICKS);
+            fill(-R, 1, -R, R, 6, R, AIR);
+            // Ruined walls, 1–3 high with gaps.
+            for (int i = -R; i <= R; i++) {
+                for (int[] w : new int[][] {{i, -R}, {i, R}, {-R, i}, {R, i}}) {
+                    int h = (int) (rand(w[0] * 31 + w[1] * 7) * 4);
+                    if (h > 0) fill(w[0], 1, w[1], w[0], h, w[1], (w[0] + w[1]) % 3 == 0 ? Blocks.PURPUR_PILLAR.defaultBlockState() : BRICKS);
+                }
             }
         }
+        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
         if (eyrie) {
             // The Eyrie's portal: a 3x3 End frame, always lit (where it stands is EyriePortal's to say).
             EyriePortal.build(this::set, EyriePortal.CORNER_DX, 1, EyriePortal.CORNER_DZ);
@@ -103,12 +112,15 @@ public class ArrivalRoomPiece extends BuildPiece {
             }
             for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
         }
-        set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
-        set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        if (!ruin) {
+            set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+            set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        }
         if (eyrie) {
             halves();
             return;
         }
+        if (ruin) ArrivalRoomRuin.dress(this);
         // Broken frame in the south-west corner.
         set(-4, 1, 3, frame);
         set(-3, 1, 4, frame.setValue(ThresholdFrameBlock.SOCKET, true));

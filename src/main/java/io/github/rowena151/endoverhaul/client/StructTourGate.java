@@ -45,6 +45,7 @@ final class StructTourGate {
         if (only.startsWith("st-gate-plot") || only.equals("st-gate")) plotStops(server, sink);
         if (only.startsWith("st-gate-shrine") || only.equals("st-gate")) shrineStops(server, far, sink);
         if (only.startsWith("st-gate-lattice") || only.equals("st-gate")) latticeStops(server, sink);
+        if (only.startsWith("st-gate-arrival") || only.equals("st-gate")) arrivalStops(server, far, sink);
     }
 
     // ---- First villages ----
@@ -202,6 +203,23 @@ final class StructTourGate {
             sink.add("st-gate-shrine-deck-" + salts[i], List.of("execute in minecraft:overworld run tp @s " + (bx + i * 10 + 6.5) + " " + (by + 4) + " " + (bz + 6.5)
                     + " 135 22"), 40, null);
         sink.add("st-gate-shrine-deck-all", List.of("execute in minecraft:overworld run tp @s " + (bx + 25.5) + " " + (by + 14) + " " + (bz + 22.5) + " 180 30"), 60, null);
+    }
+
+    /** Satellite arrival rooms (the room's centre is 4, 4 from its shrine): outside by the door, over the top, inside. */
+    private static void arrivalStops(MinecraftServer server, int far, Sink sink) {
+        int[][] from = {{far, -far / 2}, {-far / 2, far}, {-far, far / 2}, {far / 2, -far}};
+        for (int i = 0; i < from.length; i++) {
+            String key = "arrival" + i;
+            int fx = from[i][0], fz = from[i][1];
+            Function<ServerLevel, Found> locate = end -> locateShrine(end, fx, fz);
+            String n = "st-gate-arrival-" + i;
+            int ox = -io.github.rowena151.endoverhaul.rift.RiftLattice.SAT_DX, oz = -io.github.rowena151.endoverhaul.rift.RiftLattice.SAT_DZ;
+            sink.add(n + "-door", List.of(), 220, () -> look(server, key, locate, f -> new double[] {ox + 5, 5, oz + 15}, f -> new double[] {ox + 1, 1.5, oz}));
+            sink.add(n + "-wide", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 15, 11, oz + 12}, f -> new double[] {ox, 0, oz}));
+            sink.add(n + "-top", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 0.5, 22, oz + 3}, f -> new double[] {ox, 0, oz}));
+            sink.add(n + "-in", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox + 1, 1.7, oz + 4.5}, f -> new double[] {ox - 5, 1.5, oz - 4}));
+            sink.add(n + "-back", List.of(), 60, () -> look(server, key, locate, f -> new double[] {ox - 13, 7, oz - 10}, f -> new double[] {ox, 1, oz}));
+        }
     }
 
     /** The shrine of the satellite nearest (fx, fz): its arrival room's chained half, found in the column the lattice says. */
