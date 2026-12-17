@@ -115,7 +115,8 @@ public final class EndOverhaulConfig {
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
     private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS,
             WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
-            CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL;
+            CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
+            WELL_PLOTS, STACK_TRIES;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
     private static final ModConfigSpec.BooleanValue CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
@@ -1016,6 +1017,9 @@ public final class EndOverhaulConfig {
         CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);
         CAIRN_RADIUS = b.comment("Cairns and totems are raised only within this many blocks of the well, on natural ground.").defineInRange("cairnRadius", 11, 3, 64);
         CAIRN_MAX = b.comment("Most cairns and totems round one well.").defineInRange("cairnMax", 7, 0, 64);
+        WELL_PLOTS = b.comment("Plots a well has: seeded spots on its own generated ground, taken when the well is first seen, the only places",
+                "the First raise a new cairn or plant a crop (never on ground a player set down later).").defineInRange("plots", 24, 0, 128);
+        STACK_TRIES = b.comment("A cairn or totem whose next spot is blocked (or refused by a claim) this many times is left as it stands.").defineInRange("stackTries", 3, 1, 100);
         CAIRN_HEIGHT = b.comment("Height a cairn (or grave cairn) grows to.").defineInRange("cairnHeight", 4, 1, 16);
         TOTEM_HEIGHT = b.comment("Height a totem grows to.").defineInRange("totemHeight", 6, 1, 16);
         CAIRN_INTERVAL = b.comment("Average ticks between one First's building trips (gather a block, set it on a stack).").defineInRange("buildIntervalTicks", 2400, 20, 1000000);
@@ -1031,7 +1035,8 @@ public final class EndOverhaulConfig {
         RITE_MIN_TOTEM = b.comment("A totem must stand at least this high for a rite.").defineInRange("riteMinTotem", 3, 1, 16);
         RITE_OUTPUTS = b.comment("What a rite brings, id=weight: an entity id is summoned, an item id is set down at the totem.")
                 .defineListAllowEmpty("riteOutputs", DEFAULT_RITE_OUTPUTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
-        HUNT_BEASTS = b.comment("Whether the First also hunt wild Breath Grazers and Void Drifters (never named, leashed or ridden ones).").define("huntBeasts", true);
+        HUNT_BEASTS = b.comment("Whether the First also hunt wild Breath Grazers and Void Drifters (never a baby, or one a player has named, leashed, ridden, "
+                + "saddled, fed, bred, bucketed or owns).").define("huntBeasts", true);
         MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
         MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
         b.pop();
@@ -2479,6 +2484,8 @@ public final class EndOverhaulConfig {
     public static boolean cairnsOn() { return safeB(CAIRNS_ON, true); }
     public static int cairnRadius() { return safe(CAIRN_RADIUS, 11); }
     public static int cairnMax() { return safe(CAIRN_MAX, 7); }
+    public static int wellPlots() { return safe(WELL_PLOTS, 24); }
+    public static int stackTries() { return safe(STACK_TRIES, 3); }
     public static int cairnHeight() { return safe(CAIRN_HEIGHT, 4); }
     public static int totemHeight() { return safe(TOTEM_HEIGHT, 6); }
     public static int cairnIntervalTicks() { return safe(CAIRN_INTERVAL, 2400); }

@@ -88,8 +88,9 @@ public class FirstWellPiece extends BuildPiece {
             cairn(s);
             taken.add(new int[] {s.dx(), s.dz()});
         }
+        List<int[]> cairns = List.copyOf(taken);
         fragments(taken);
-        sculk();
+        sculk(cairns);
     }
 
     // ---- the islet ----
@@ -251,13 +252,16 @@ public class FirstWellPiece extends BuildPiece {
         }
     }
 
-    /** Sculk where the First have stood: veins and a few patches round the well. */
-    private void sculk() {
+    /** Sculk where the First have stood: veins and a few patches round the well, never on a starter cairn (its top stays free to grow). */
+    private void sculk(List<int[]> cairns) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
         for (int i = 0; i < 18; i++) {
             double a = rand(700 + i) * Math.PI * 2, d = 3 + rand(710 + i) * 6;
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
             if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
+            boolean onCairn = false;
+            for (int[] c : cairns) if (c[0] == x && c[1] == z) onCairn = true;
+            if (onCairn) continue;
             int top = surface(x, z);
             if (top < -100 || !inClip(x, top + 1, z)) continue;
             if (rand(720 + i) < 0.3 && level().getBlockState(at(x, top, z)).is(Blocks.END_STONE)) set(x, top, z, Blocks.SCULK.defaultBlockState());

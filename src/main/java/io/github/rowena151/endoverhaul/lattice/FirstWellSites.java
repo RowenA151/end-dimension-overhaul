@@ -136,6 +136,23 @@ public final class FirstWellSites {
         return out;
     }
 
+    /**
+     * The well's plots: {@code count} seeded column offsets {dx, dz} from the Heart, between {@code minR} and
+     * {@code maxR} blocks out, the only places the First ever raise a new cairn or plant a crop. Distinct columns.
+     */
+    public static List<int[]> plots(long seed, Site s, int count, double minR, double maxR) {
+        List<int[]> out = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int i = 0; out.size() < count && i < count * 4; i++) {
+            double a = hash(seed, s.x(), s.z(), 100 + i * 2) * Math.PI * 2;
+            double r = minR + hash(seed, s.x(), s.z(), 101 + i * 2) * Math.max(0, maxR - minR);
+            int dx = (int) Math.round(Math.cos(a) * r), dz = (int) Math.round(Math.sin(a) * r);
+            if (Math.hypot(dx, dz) < minR - 0.5 || Math.hypot(dx, dz) > maxR + 0.5) continue;
+            if (seen.add(((long) dx << 32) ^ (dz & 0xFFFFFFFFL))) out.add(new int[] {dx, dz});
+        }
+        return out;
+    }
+
     /** How many starter cairns site {@code s} has: one to {@code max}, seeded. */
     public static int starterCount(long seed, Site s, int max) {
         return max <= 0 ? 0 : 1 + (int) (hash(seed, s.x(), s.z(), 7) * max) % max;

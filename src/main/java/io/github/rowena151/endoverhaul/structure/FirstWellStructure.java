@@ -15,8 +15,9 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 /**
  * A First well site (1.0.0, "The First"): a well of First Liquid round its Heart, the First's portal, with a few
  * weathered ruin fragments and one to three starter cairns. No houses: "they live there but it cannot sustain them".
- * One stands at every site of {@link FirstWellSites} (the placement offers no other chunk): on the ground where the
- * ground is near level, else on a small islet raised for it. Registered as {@code endoverhaul:first_village}.
+ * One stands at every site of {@link FirstWellSites} (the placement offers no other chunk): on the ground at the
+ * ground's height (with a small islet filling under it where the ground is broken), and only over the void on an islet
+ * raised at {@code firstWells.isletY}. Registered as {@code endoverhaul:first_village}.
  */
 public class FirstWellStructure extends Structure {
     public static final MapCodec<FirstWellStructure> CODEC = simpleCodec(FirstWellStructure::new);
@@ -44,10 +45,11 @@ public class FirstWellStructure extends Structure {
                 int h = ground(ctx, x + d[0], z + d[1]);
                 if (h <= floor || Math.abs(h - y) > 3) islet = true;
             }
-        if (islet) {
-            // Over the void, or ground too broken: the islet stands at its configured height, but never inside what is there.
+        if (islet && y <= floor) {
+            // Over the void: the islet stands at its configured height, but never inside what is there. Where there is
+            // ground (only too broken round the well) the islet is raised level with it instead, at the ground's height.
             int top = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-            y = Math.max(EndOverhaulConfig.wellIsletY(), Math.max(floor + 4, y > floor ? y : top));
+            y = top > floor ? top : Math.max(EndOverhaulConfig.wellIsletY(), floor + 4);
             y = Math.min(y, ctx.heightAccessor().getMaxBuildHeight() - 20);
         }
         BlockPos centre = new BlockPos(x, y, z); // the well's surface, level with the ground (or the islet's top)

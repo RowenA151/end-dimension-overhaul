@@ -64,4 +64,20 @@ class FirstWellSitesTest {
         }
         assertEquals(st, FirstWellSites.starters(5, site, n, 5, 9));
     }
+
+    @Test
+    void plotsAreDistinctColumnsInTheirRingAndSeeded() {
+        var site = wells(5).near(0, 0, 100000).get(0);
+        var plots = FirstWellSites.plots(5, site, 24, 3.5, 11);
+        assertTrue(plots.size() >= 12, "only " + plots.size() + " plots");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int[] p : plots) {
+            double d = Math.hypot(p[0], p[1]);
+            assertTrue(d >= 3 && d <= 11.5, "plot at " + d);
+            assertTrue(seen.add(p[0] + "," + p[1]), "a plot twice");
+        }
+        var again = FirstWellSites.plots(5, site, 24, 3.5, 11);
+        assertEquals(plots.size(), again.size());
+        for (int i = 0; i < plots.size(); i++) assertArrayEquals(plots.get(i), again.get(i));
+    }
 }

@@ -321,6 +321,12 @@ public final class WellLife {
         public void start() {
             ticks = 0;
             begun = false;
+            // The well's rite is taken from the moment one sets out: a second leader finds it already held.
+            if (f.level() instanceof ServerLevel sl && f.well() != null) {
+                Cairns c = Cairns.get(sl);
+                c.well(f.well()).lastRite = sl.getGameTime();
+                c.setDirty();
+            }
             f.getNavigation().moveTo(totem.base.getX() + 0.5, totem.base.getY(), totem.base.getZ() + 0.5, 1.0);
         }
 
@@ -372,7 +378,7 @@ public final class WellLife {
         @Override
         public void stop() {
             // Broken off before its end: tried again in half the interval.
-            if (totem != null && begun && f.level() instanceof ServerLevel sl && f.well() != null) {
+            if (totem != null && f.level() instanceof ServerLevel sl && f.well() != null) {
                 Cairns c = Cairns.get(sl);
                 c.well(f.well()).lastRite = sl.getGameTime() - EndOverhaulConfig.riteIntervalTicks() / 2;
                 c.setDirty();
@@ -557,15 +563,26 @@ public final class WellLife {
     // ---- hunting ----
 
     /**
-     * Whether {@code e} is a beast the First hunt besides the small prey: a wild Breath Grazer or Void Drifter (never one
-     * named, leashed, ridden or carrying anyone), low enough to reach.
+     * Whether {@code e} is a beast the First hunt besides the small prey: a wild adult Breath Grazer or Void Drifter, low
+     * enough to reach. Never a baby, nor one a player has a hand in: named, leashed, ridden or carrying anyone,
+     * Chorus-saddled (parked or not), out of a bucket, fed, bred or harvested (all of which keep it, persistence
+     * required), in love, or owned.
      */
     public static boolean beast(TheFirst f, net.minecraft.world.entity.LivingEntity e) {
         if (!EndOverhaulConfig.huntBeasts()) return false;
         if (!(e instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer) && !(e instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter)) return false;
-        if (e.hasCustomName() || e.isVehicle() || e.isPassenger() || e instanceof net.minecraft.world.entity.Mob m && m.isLeashed()) return false;
-        if (e instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) return false;
-        return Math.abs(e.getY() - f.getY()) <= 3;
+        return wild(e) && Math.abs(e.getY() - f.getY()) <= 3;
+    }
+
+    /** Whether {@code e} is wild: no baby, and nothing a player named, leashed, rode, saddled, bucketed, fed, bred or owns. */
+    public static boolean wild(net.minecraft.world.entity.LivingEntity e) {
+        if (e.isBaby() || e.hasCustomName() || e.isVehicle() || e.isPassenger()) return false;
+        if (e instanceof net.minecraft.world.entity.Mob m && (m.isLeashed() || m.isPersistenceRequired())) return false;
+        if (e instanceof net.minecraft.world.entity.animal.Animal a && (a.isInLove() || a.getLoveCause() != null)) return false;
+        if (e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null) return false;
+        if (e instanceof io.github.rowena151.endoverhaul.mount.ChorusSaddleable s && s.isChorusSaddled()) return false;
+        if (e instanceof net.minecraft.world.entity.animal.Bucketable b && b.fromBucket()) return false;
+        return true;
     }
 
     private static double sq(double d) {

@@ -178,4 +178,100 @@ public final class FirstWellGameTests {
         else h.assertTrue(to != null && to.getX() == want.x() && to.getZ() == want.z(), "led to " + to + ", the next well is " + want);
         h.succeed();
     }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void newCairnsAndCropsGoOnlyOnTheWellsPlots(GameTestHelper h) {
+        ground(h);
+        well(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(CENTRE);
+        Cairns c = Cairns.get(level);
+        c.forget(heart);
+        // No plots (the well was never generated here): End Stone all round, yet nothing new is begun or planted.
+        c.well(heart).plotted = true;
+        h.assertTrue(c.pick(level, heart, FirstRole.GATHERER, level.getRandom()) == null, "a cairn was begun off the well's plots");
+        h.assertTrue(c.tend(level, heart, null, level.getRandom()) == null, "a crop was planted off the well's plots");
+        BlockPos plot = h.absolutePos(new BlockPos(13, 1, 20));
+        c.addPlot(heart, plot);
+        var s = c.pick(level, heart, FirstRole.GATHERER, level.getRandom());
+        h.assertTrue(s != null && s.base.equals(plot), "the new cairn is at " + (s == null ? null : s.base) + ", not on the plot " + plot);
+        // A player's block over the plot: it is skipped from then on.
+        c.forget(heart);
+        c.addPlot(heart, plot);
+        h.setBlock(new BlockPos(13, 1, 20), Blocks.END_STONE);
+        h.assertTrue(c.pick(level, heart, FirstRole.GATHERER, level.getRandom()) == null, "a cairn was begun on a player's End Stone");
+        c.forget(heart);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aBlockedStackIsLeftAndNeverStallsTheWell(GameTestHelper h) {
+        ground(h);
+        well(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(CENTRE);
+        Cairns c = Cairns.get(level);
+        c.forget(heart);
+        c.well(heart).plotted = true;
+        BlockPos base = h.absolutePos(new BlockPos(19, 1, 13));
+        int target = Cairns.targetHeight(FirstWellSites.CAIRN);
+        level.setBlock(base, Cairns.blockFor(FirstWellSites.CAIRN, 0, target, base.getX(), base.getZ()), 3);
+        var stack = c.adopt(heart, base, FirstWellSites.CAIRN, target, 1);
+        level.setBlock(base.above(), Blocks.SCULK_VEIN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.DOWN), true), 3);
+        for (int i = 0; i < EndOverhaulConfig.stackTries(); i++) c.place(level, heart, stack, null);
+        h.assertTrue(stack.grown() && stack.built == 1, "the blocked cairn is still waiting (" + stack.built + " of " + stack.target + ")");
+        h.assertTrue(c.pick(level, heart, FirstRole.GATHERER, level.getRandom()) == null, "the blocked cairn was picked again");
+        h.assertTrue(level.getBlockState(base.above()).is(Blocks.SCULK_VEIN), "the block over it was touched");
+        c.forget(heart);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void harvestingAChorusCropLeavesTheRoofOverIt(GameTestHelper h) {
+        ground(h);
+        well(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(CENTRE);
+        Cairns c = Cairns.get(level);
+        c.forget(heart);
+        BlockPos root = h.absolutePos(new BlockPos(13, 1, 19));
+        c.well(heart).plotted = true;
+        c.well(heart).crops.add(root);
+        int tall = EndOverhaulConfig.cropHeight() + 1;
+        for (int k = 0; k < tall - 1; k++) level.setBlock(root.above(k), Blocks.CHORUS_PLANT.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChorusPlantBlock.DOWN, true).setValue(net.minecraft.world.level.block.ChorusPlantBlock.UP, true), 2);
+        level.setBlock(root.above(tall - 1), Blocks.CHORUS_FLOWER.defaultBlockState(), 2);
+        level.setBlock(root.above(tall), Blocks.OAK_PLANKS.defaultBlockState(), 2); // a player's roof right over it
+        h.assertTrue(root.equals(c.tend(level, heart, null, level.getRandom())), "the grown crop was not harvested");
+        h.assertTrue(level.getBlockState(root.above(tall)).is(Blocks.OAK_PLANKS), "the roof over the crop was broken");
+        h.assertTrue(level.getBlockState(root).is(Blocks.CHORUS_FLOWER), "the crop was not planted again");
+        c.forget(heart);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void theFirstHuntOnlyWildBeasts(GameTestHelper h) {
+        ground(h);
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(13, 1, 13));
+        // Made by hand: the helper's spawn marks a mob persistent, as a player's own would be.
+        var wild = io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get().create(h.getLevel());
+        BlockPos wp = h.absolutePos(new BlockPos(10, 1, 13));
+        wild.moveTo(wp.getX() + 0.5, wp.getY(), wp.getZ() + 0.5);
+        h.getLevel().addFreshEntity(wild);
+        var baby = h.spawn(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), new BlockPos(16, 1, 13));
+        baby.setAge(-24000);
+        var fed = h.spawn(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), new BlockPos(13, 1, 10));
+        fed.setPersistenceRequired();
+        var bucketed = h.spawn(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), new BlockPos(13, 1, 16));
+        bucketed.setFromBucket(true);
+        var saddled = h.spawn(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), new BlockPos(10, 1, 10));
+        saddled.setChorusSaddled(true);
+        if (EndOverhaulConfig.huntBeasts()) h.assertTrue(WellLife.beast(f, wild), "a wild Grazer is not hunted");
+        h.assertFalse(WellLife.beast(f, baby), "a baby Grazer is hunted");
+        h.assertFalse(WellLife.beast(f, fed), "a player's Grazer is hunted");
+        h.assertFalse(WellLife.beast(f, bucketed), "a Drifter from a bucket is hunted");
+        h.assertFalse(WellLife.beast(f, saddled), "a saddled Drifter is hunted");
+        wild.discard();
+        h.succeed();
+    }
 }
