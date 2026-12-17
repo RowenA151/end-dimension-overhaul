@@ -50,16 +50,20 @@ public final class Breath {
         for (ServerPlayer p : level.players()) {
             // Each player gets one chance per interval, or per Roost interval while in the Roost.
             if (p.isSpectator() || (t + p.getId()) % roostInterval != 0) continue;
-            Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
-            if (c == null) {
+            // Breath settles where the dragons' life is (V1-A): thinning toward a domain's edge and over the days after
+            // a kill, not stopping at once.
+            var c = Domains.at(level, p.getX(), p.getZ());
+            double life = c == null ? 0 : Domains.life(level, p.getX(), p.getZ());
+            if (c != null) DomainRegistry.get(level.getServer()).touch(c, t);
+            if (c == null || life < EndOverhaulConfig.lifeBreathMin()) {
                 // A placed Heart's mini-domain breathes too, at the domain edge's rate.
                 if ((t + p.getId()) % interval == 0 && Destabilisation.inHeartZone(level, p.position())
                         && level.random.nextDouble() < EndOverhaulConfig.breathChance()) settle(level, p.blockPosition());
                 continue;
             }
-            int e = EndLattice.get(level.getServer()).settings().endScale();
-            int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-            boolean roost = io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1],
+            int[] perch = Domains.perch(level, c);
+            // The Roost's thick breath is the living dragon's own.
+            boolean roost = Domains.living(level, c) && io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1],
                     EndOverhaulConfig.roostRadius());
             // The Roost's breath is thick enough to bottle by walking: clouds settle more often and more may hang there.
             if (!roost && (t + p.getId()) % interval != 0) continue;
@@ -67,8 +71,7 @@ public final class Breath {
                 if (level.random.nextDouble() < EndOverhaulConfig.roostBreathChance()) settle(level, p.blockPosition(), EndOverhaulConfig.roostBreathFactor());
                 continue;
             }
-            double d = c.distance(p.getX() / e, p.getZ() / e) / Math.max(1, c.domainRadius());
-            double chance = EndOverhaulConfig.breathChance() * (1.5 - 0.5 * Math.min(1.0, d));
+            double chance = EndOverhaulConfig.breathChance() * (0.5 + life);
             if (level.random.nextDouble() < chance) settle(level, p.blockPosition());
         }
     }

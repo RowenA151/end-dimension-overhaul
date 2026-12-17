@@ -10,7 +10,7 @@ The End is therefore eight times slower to cross on foot than the Overworld. It 
 
 ## The cluster lattice
 
-One seeded lattice is the source of truth for both dimensions. From the world seed it computes cluster centers and, for each cluster, 4–9 satellite offsets. The Overworld places the main stronghold at the center and satellite structures at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places independently. A cluster is guaranteed within reach of world spawn, the way vanilla guarantees its first stronghold ring.
+One seeded lattice is the source of truth for both dimensions. From the world seed it computes cluster centers and, for each cluster, 3–11 satellite offsets (weighted toward 5–7: `lattice.satellitePeak`, `satellitePeakWidth`, `satelliteFalloff`). The Overworld places the main stronghold at the center and satellite structures at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places independently. A cluster is guaranteed within reach of world spawn, the way vanilla guarantees its first stronghold ring.
 
 | Feature | End blocks | Overworld blocks | Note |
 | --- | --- | --- | --- |

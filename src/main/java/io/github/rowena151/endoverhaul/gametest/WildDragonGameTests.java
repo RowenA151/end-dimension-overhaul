@@ -1,0 +1,193 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.ClusterFights;
+import io.github.rowena151.endoverhaul.dragon.DragonData;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Domain;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * V1-A: wild dragons and the life value. A wild nest's domain is a full domain (registered, ACTIVE, with life), its
+ * dragon is the cluster dragon in its wild form, life is high at the nest and nothing far out in the Wastes, and after
+ * the wild dragon is killed its domain is slain and its life fades over {@code life.fadeDays}, not at once.
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class WildDragonGameTests {
+    private WildDragonGameTests() {}
+
+    /** The first wild nest of the clusters round the origin (about half of all clusters have one). */
+    static Domain someWildNest(ClusterLattice l) {
+        for (int r = 0; r <= 4; r++)
+            for (int i = -r; i <= r; i++)
+                for (int j = -r; j <= r; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                    Cluster c = l.cluster(i, j);
+                    if (!c.wild().isEmpty()) return c.wild().get(0);
+                }
+        return null;
+    }
+
+    /** Raises the nest's wild dragon. The game-test End has no terrain (the smoke test checks the nest's island): a pad of End Stone stands in for it. */
+    static ClusterDragon raise(ServerLevel end, Domain w, int e) {
+        int bx = w.centerX() * e, bz = w.centerZ() * e;
+        end.getChunk(bx >> 4, bz >> 4);
+        if (end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) <= end.getMinBuildHeight() + 10)
+            for (int dx = -8; dx <= 8; dx++)
+                for (int dz = -8; dz <= 8; dz++)
+                    end.setBlock(new net.minecraft.core.BlockPos(bx + dx, 60, bz + dz), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), 2);
+        return ClusterFights.ensureWild(end, w, true);
+    }
+
+    /**
+     * A wild dragon is no boss: its slayer earns no Free the End, and it drops none of vanilla's death XP while it dies
+     * (only its nest's {@code wildDragons.xp}, when it is gone).
+     */
+    @GameTest(template = "empty5", timeoutTicks = 400, batch = "wildDragonXp")
+    public static void aWildDragonGivesNoFreeTheEndAndNoVanillaXp(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        ClusterDragon d = raise(end, w, e);
+        try {
+            h.assertTrue(d != null, "no wild dragon rose over the nest");
+            d.setNoAi(true);
+            var box = new net.minecraft.world.phys.AABB(w.centerX() * e - 64, end.getMinBuildHeight(), w.centerZ() * e - 64,
+                    w.centerX() * e + 64, end.getMaxBuildHeight(), w.centerZ() * e + 64);
+            for (var orb : end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box)) orb.discard();
+            net.minecraft.server.level.ServerPlayer p = h.makeMockServerPlayerInLevel();
+            d.setHealth(0);
+            d.die(end.damageSources().playerAttack(p));
+            h.assertTrue(p.getUUID().equals(d.slayer()), "the killing blow was not credited");
+            var kill = end.getServer().getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("end/kill_dragon"));
+            h.assertTrue(kill != null && !p.getAdvancements().getOrStartProgress(kill).isDone(), "a wild dragon's slayer was given Free the End");
+            // Vanilla drops its death XP from tick 155 to 200 of the death; none of it falls from a wild one.
+            for (int i = 0; i < 400 && d.dragonDeathTime < 199 && !d.isRemoved(); i++) d.tick();
+            h.assertTrue(d.dragonDeathTime >= 199 && !d.isRemoved(), "the death ran " + d.dragonDeathTime + " ticks");
+            h.assertTrue(end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).isEmpty(), "a dying wild dragon dropped vanilla's XP");
+            for (int i = 0; i < 10 && !d.isRemoved(); i++) d.tick();
+            h.assertTrue(d.isRemoved() && reg.peek(w).state() == DomainState.SLAIN, "the dying wild dragon did not end its fight");
+            int xp = 0;
+            for (var orb : end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box)) xp += orb.getValue();
+            h.assertTrue(xp == EndOverhaulConfig.wildXp(), "the wild dragon left " + xp + " XP, not wildDragons.xp " + EndOverhaulConfig.wildXp());
+            h.succeed();
+        } finally {
+            reg.setState(w, DomainState.ACTIVE, end.getGameTime());
+            if (d != null && !d.isRemoved()) d.discard();
+        }
+    }
+
+    /**
+     * Every wild nest has a breath zone of its own, as the Eyrie's perch does: world gen's lists of nests (flora, scour)
+     * hold it, the ground round it is lifeless out to past {@code breathZoneMinRadius} - {@code breathZoneEdge}, and
+     * natural spawns there are refused; halfway to the next cluster is outside every zone.
+     */
+    @GameTest(template = "empty5")
+    public static void aWildNestHasItsOwnBreathZone(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        long seed = end.getSeed();
+        int nx = w.centerX() * e, nz = w.centerZ() * e;
+        var nests = io.github.rowena151.endoverhaul.worldgen.EyrieGen.nests(seed, nx + 0.5, nz + 0.5);
+        h.assertTrue(nests.stream().anyMatch(p -> p[0] == nx && p[1] == nz), "the wild nest is not among the nests round it");
+        int min = EndOverhaulConfig.breathZoneMinRadius(), edge = EndOverhaulConfig.breathZoneEdge();
+        h.assertTrue(min - edge > 8, "breathZoneMinRadius is too small for this test");
+        // Not the Eyrie's zone reaching out: the main perch alone does not cover the nest.
+        int[] perch = nests.get(0);
+        h.assertTrue(io.github.rowena151.endoverhaul.dragon.BreathZone.depth(seed, java.util.List.of(perch), nx + 0.5, nz + 0.5, min,
+                EndOverhaulConfig.breathZoneAverageRadius(), EndOverhaulConfig.breathZoneMaxRadius(), edge) == 0, "the Eyrie's own zone reaches the wild nest");
+        double in = min - edge;
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4, x = nx + 0.5 + Math.cos(a) * in, z = nz + 0.5 + Math.sin(a) * in;
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, x, z) >= 1, "not deep in the wild nest's zone at " + x + "," + z);
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.inNest(seed, x, z), "flora may grow in the wild nest's zone at " + x + "," + z);
+            h.assertTrue(io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, x, z), "a natural spawn is allowed in the wild nest's zone at " + x + "," + z);
+        }
+        Cluster a = l.cluster(w.cell().i(), w.cell().j()), b = l.cluster(w.cell().i() + 1, w.cell().j());
+        double mx = (a.centerX() + b.centerX()) / 2.0 * e, mz = (a.centerZ() + b.centerZ()) / 2.0 * e;
+        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, mx, mz) == 0, "the Wastes halfway between clusters are in a breath zone");
+        h.assertFalse(io.github.rowena151.endoverhaul.dragon.BreathZoneLife.refused(end, mx, mz), "a natural spawn out in the Wastes is refused");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aWildNestIsAnActiveDomainFullOfLife(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        double nx = w.centerX() * e + 0.5, nz = w.centerZ() * e + 0.5;
+        Domain at = Domains.activeAt(end, nx, nz);
+        h.assertTrue(w.equals(at), "the nest is not in its own active domain: " + at);
+        h.assertTrue(DomainRegistry.get(end.getServer()).peek(w).state() == DomainState.ACTIVE, "the wild domain is not recorded ACTIVE");
+        h.assertTrue(Domains.life(end, nx, nz) > 0.99, "life at the nest is " + Domains.life(end, nx, nz));
+        // Halfway between two neighbouring clusters is always the open Wastes, out of every dragon's reach.
+        Cluster a = l.cluster(w.cell().i(), w.cell().j()), b = l.cluster(w.cell().i() + 1, w.cell().j());
+        double mx = (a.centerX() + b.centerX()) / 2.0 * e, mz = (a.centerZ() + b.centerZ()) / 2.0 * e;
+        h.assertTrue(Domains.life(end, mx, mz) < 0.02, "life far out in the Wastes is " + Domains.life(end, mx, mz));
+        h.assertTrue(Domains.life(h.getLevel(), nx, nz) == 0, "the Overworld has life");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 400)
+    public static void aWildDragonRisesOnItsNestAndItsLifeFadesAfterTheKill(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        double nx = w.centerX() * e + 0.5, nz = w.centerZ() * e + 0.5;
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        ClusterDragon d = raise(end, w, e);
+        try {
+            h.assertTrue(d != null, "no wild dragon rose over the nest (no island under it?)");
+            d.setNoAi(true);
+            h.assertTrue(d.isWild() && d.wild() == w.wild() && d.domainKey() == w.key(), "the dragon is not the nest's wild dragon");
+            h.assertTrue(Math.abs(d.getMaxHealth() - EndOverhaulConfig.wildDragonHealth()) < 0.01, "a wild dragon has " + d.getMaxHealth() + " health");
+            h.assertTrue(d.cell().equals(w.cell()) && ClusterFights.find(end, w.key()) == d, "the wild dragon is not recorded for its domain");
+            h.assertTrue(ClusterFights.find(end, w.cell()) != d, "the wild dragon took the portal dragon's place");
+
+            long now = end.getGameTime();
+            d.remove(Entity.RemovalReason.KILLED);
+            DomainRegistry.Entry dead = reg.peek(w);
+            h.assertTrue(dead != null && dead.state() == DomainState.SLAIN && dead.stateSince() == now, "the kill did not slay the wild domain");
+            h.assertTrue(DragonData.get(end.getServer()).killedBefore(w.key()), "the kill was not recorded");
+            h.assertFalse(Domains.isActive(end, nx, nz), "the slain wild domain is still active");
+            // At the kill its life is all still there; it fades over the days after, not at once.
+            h.assertTrue(Domains.life(end, nx, nz) > 0.99, "life vanished at the kill: " + Domains.life(end, nx, nz));
+            long fade = EndOverhaulConfig.lifeFadeTicks();
+            reg.setState(w, DomainState.ACTIVE, now);
+            reg.setState(w, DomainState.SLAIN, now - fade / 2);
+            double half = Domains.life(end, nx, nz);
+            h.assertTrue(Math.abs(half - 0.5) < 0.02, "life half way through the fade is " + half);
+            reg.setState(w, DomainState.ACTIVE, now);
+            reg.setState(w, DomainState.SLAIN, now - fade - 1);
+            h.assertTrue(Domains.life(end, nx, nz) < 0.001, "life is still there after the fade: " + Domains.life(end, nx, nz));
+            h.succeed();
+        } finally {
+            reg.setState(w, DomainState.ACTIVE, end.getGameTime());
+            if (d != null && !d.isRemoved()) d.discard();
+        }
+    }
+}

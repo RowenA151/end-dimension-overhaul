@@ -104,6 +104,34 @@ public final class EyrieRewards {
     }
 
     /**
+     * What a wild dragon leaves on its nest (V1-A): lesser drops than the portal dragon's, no Heart, no Head, no egg:
+     * {@code wildDragons.membranes} Wing Membranes, {@code wildDragons.scalesMin..Max} Dragon Scales and
+     * {@code wildDragons.xp} XP, at {@code at} (the ground on the nest).
+     */
+    public static List<ItemStack> dropWild(ServerLevel end, BlockPos at) {
+        List<ItemStack> loot = new ArrayList<>();
+        if (EndOverhaulConfig.wildMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.wildMembranes()));
+        int min = EndOverhaulConfig.wildScalesMin(), max = EndOverhaulConfig.wildScalesMax();
+        int scales = min + end.random.nextInt(max - min + 1);
+        if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
+        for (ItemStack stack : loot) {
+            ItemEntity item = new ItemEntity(end, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, stack.copy(), 0.0, 0.0, 0.0);
+            item.setExtendedLifetime();
+            end.addFreshEntity(item);
+        }
+        int xp = EndOverhaulConfig.wildXp();
+        if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
+            while (xp > 0) {
+                int v = ExperienceOrb.getExperienceValue(xp);
+                xp -= v;
+                ExperienceOrb orb = new ExperienceOrb(end, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, v);
+                orb.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                end.addFreshEntity(orb);
+            }
+        return loot;
+    }
+
+    /**
      * The perch floor under the bedrock socket at End (x, z): the first non-bedrock block below the socket, which lies at
      * the bottom of the nest's hollow (worlds made before 2026-12-17 have a three-high post there instead; it is found
      * the same way). Whatever stands on it (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.

@@ -84,19 +84,32 @@ public final class DomainWeather extends SavedData {
     /** The weather each player was last told about. Server thread only. */
     private static final Map<UUID, Sync> sent = new HashMap<>();
 
-    private record Present(Cluster cluster, List<ServerPlayer> players) {}
+    private record Present(io.github.rowena151.endoverhaul.lattice.Domain domain, List<ServerPlayer> players) {}
 
     public static DomainWeather get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(DomainWeather::new, DomainWeather::load), NAME);
     }
 
     public WeatherMath.State state(CellPos cell) {
-        return states.getOrDefault(cell.key(), WeatherMath.State.CLEAR);
+        return state(cell.key());
+    }
+
+    /** A domain's weather (main or wild: each domain has weather of its own). */
+    public WeatherMath.State state(io.github.rowena151.endoverhaul.lattice.Domain d) {
+        return state(d.key());
+    }
+
+    public WeatherMath.State state(long key) {
+        return states.getOrDefault(key, WeatherMath.State.CLEAR);
     }
 
     public void set(CellPos cell, WeatherMath.State s) {
-        if (s.equals(states.get(cell.key()))) return;
-        states.put(cell.key(), s);
+        set(cell.key(), s);
+    }
+
+    public void set(long key, WeatherMath.State s) {
+        if (s.equals(states.get(key))) return;
+        states.put(key, s);
         setDirty();
     }
 
@@ -111,9 +124,9 @@ public final class DomainWeather extends SavedData {
         for (TestZone t : TEST_ZONES)
             if (x >= t.box().minX && x <= t.box().maxX && z >= t.box().minZ && z <= t.box().maxZ) return t.kind();
         if (level.dimension() != Level.END || !EndOverhaulConfig.weatherEnabled()) return WeatherKind.CLEAR;
-        Cluster c = Domains.livingAt(level, x, z);
+        var c = Domains.livingAt(level, x, z);
         if (c == null) return WeatherKind.CLEAR;
-        return active(get(level.getServer()).state(c.cell()), level.getGameTime(), WeatherMath.night(level.getDayTime()));
+        return active(get(level.getServer()).state(c), level.getGameTime(), WeatherMath.night(level.getDayTime()));
     }
 
     public static WeatherKind kindAt(ServerLevel level, BlockPos pos) {
@@ -133,7 +146,12 @@ public final class DomainWeather extends SavedData {
 
     /** The domain's age in days: since the world began, or since its resummon. */
     public static double ageDays(ServerLevel level, Cluster c) {
-        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        return ageDays(level, c.main());
+    }
+
+    /** As {@link #ageDays(ServerLevel, Cluster)}, for any domain. */
+    public static double ageDays(ServerLevel level, io.github.rowena151.endoverhaul.lattice.Domain c) {
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c);
         long now = level.getGameTime();
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         return age / 24000.0;
@@ -141,8 +159,13 @@ public final class DomainWeather extends SavedData {
 
     /** Forces {@code kind} in domain {@code cell} for {@code ticks} (the admin command); clear ends it with no cooldown. */
     public static void force(ServerLevel end, CellPos cell, WeatherKind kind, int ticks) {
-        get(end.getServer()).set(cell, WeatherMath.force(kind, end.getGameTime(), ticks));
-        strikeIn.remove(cell.key());
+        force(end, cell.key(), kind, ticks);
+    }
+
+    /** As {@link #force(ServerLevel, CellPos, WeatherKind, int)}, by domain key (main or wild). */
+    public static void force(ServerLevel end, long key, WeatherKind kind, int ticks) {
+        get(end.getServer()).set(key, WeatherMath.force(kind, end.getGameTime(), ticks));
+        strikeIn.remove(key);
         syncAll(end);
     }
 
@@ -197,19 +220,18 @@ public final class DomainWeather extends SavedData {
 
     private static Sync syncFor(ServerLevel end, DomainWeather data, ServerPlayer p, long now, boolean night) {
         if (!EndOverhaulConfig.weatherEnabled() || end.dimension() != Level.END) return Sync.NONE;
-        Cluster c = Domains.livingAt(end, p.getX(), p.getZ());
+        var c = Domains.livingAt(end, p.getX(), p.getZ());
         // Outside every domain, a Dragon Storm over the one whose storm can be seen from here is told too (only that:
         // its storm bank is seen from afar, its other weathers are not). The client knows by the domain's radius that
         // the player is outside it, and uses it for the far sky only.
         boolean outside = c == null;
         if (outside) c = Domains.layerNear(end, p.getX(), p.getZ());
         if (c == null) return Sync.NONE;
-        WeatherMath.State s = data.state(c.cell());
+        WeatherMath.State s = data.state(c);
         WeatherKind k = active(s, now, night);
         if (k == WeatherKind.CLEAR || outside && k != WeatherKind.DRAGON_STORM) return Sync.NONE;
         int[] layer = Domains.layerOf(end, c);
-        int e = EndLattice.get(end.getServer()).settings().endScale();
-        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        int[] perch = Domains.perch(end, c);
         // A Mote Swarm that dawn cuts short ends at dawn on the client too.
         long until = k == WeatherKind.MOTE_SWARM ? Math.min(s.until(), now + untilDawn(end.getDayTime())) : s.until();
         return new Sync(k.ordinal(), s.start(), until, layer[0], layer[1], layer[2], perch[0], perch[1]);
@@ -246,7 +268,7 @@ public final class DomainWeather extends SavedData {
         DomainWeather data = get(level.getServer());
         boolean night = WeatherMath.night(level.getDayTime());
         for (Map.Entry<Long, Present> en : present.entrySet()) {
-            WeatherKind k = active(data.state(en.getValue().cluster().cell()), now, night);
+            WeatherKind k = active(data.state(en.getValue().domain()), now, night);
             if (k != WeatherKind.CLEAR) effects(level, en.getKey(), en.getValue(), k, now);
         }
     }
@@ -259,25 +281,25 @@ public final class DomainWeather extends SavedData {
         if (EndOverhaulConfig.weatherEnabled())
             for (ServerPlayer p : end.players()) {
                 if (!p.isAlive()) continue; // a spectator counts: the weather is seen, but it touches nothing round them
-                Cluster c = Domains.livingAt(end, p.getX(), p.getZ());
-                if (c != null) here.computeIfAbsent(c.cell().key(), k -> new Present(c, new ArrayList<>())).players().add(p);
+                var c = Domains.livingAt(end, p.getX(), p.getZ());
+                if (c != null) here.computeIfAbsent(c.key(), k -> new Present(c, new ArrayList<>())).players().add(p);
             }
         present = here;
         boolean check = now % EndOverhaulConfig.weatherCheckTicks() < 20;
         for (Present p : here.values()) {
-            WeatherMath.State s = data.state(p.cluster().cell());
+            WeatherMath.State s = data.state(p.domain());
             if (s.kind() == WeatherKind.CLEAR && !check) continue; // a weather is rolled only at a check; one under way may end any second
             boolean enhanced = false;
             for (ServerPlayer sp : p.players())
                 if (!sp.isSpectator()) enhanced |= io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(end.getSeed(), sp.getX(), sp.getZ(), 2.0) > 1.0;
             double ember = EyrieLayout.weatherWeight(WeatherKind.EMBER_FALL.id(), enhanced, EndOverhaulConfig.weatherEnhancedEmber());
-            WeatherMath.State next = WeatherMath.step(s, now, night, ageDays(end, p.cluster()), ember, end.random.nextDouble(), end.random.nextDouble(),
+            WeatherMath.State next = WeatherMath.step(s, now, night, ageDays(end, p.domain()), ember, end.random.nextDouble(), end.random.nextDouble(),
                     EndOverhaulConfig.weatherWeights(), EndOverhaulConfig.weatherTiming());
             if (next != s) {
                 if (next.kind() != WeatherKind.CLEAR) STATS.rolls++;
-                data.set(p.cluster().cell(), next);
-                strikeIn.remove(p.cluster().cell().key());
-                EndOverhaul.LOGGER.debug("Domain {} weather: {}", p.cluster().cell(), next.kind().id());
+                data.set(p.domain().key(), next);
+                strikeIn.remove(p.domain().key());
+                EndOverhaul.LOGGER.debug("Domain {} weather: {}", p.domain(), next.kind().id());
             }
         }
         for (ServerPlayer p : end.getServer().getPlayerList().getPlayers())
@@ -290,7 +312,7 @@ public final class DomainWeather extends SavedData {
                 int left = strikeIn.getOrDefault(key, -1);
                 if (left < 0) left = WeatherMath.strikeGap(end.random.nextDouble(), EndOverhaulConfig.stormStrikeMin(), EndOverhaulConfig.stormStrikeMax());
                 if (--left <= 0) {
-                    stormStrike(end, p.cluster(), p.players());
+                    stormStrike(end, p.domain(), p.players());
                     left = WeatherMath.strikeGap(end.random.nextDouble(), EndOverhaulConfig.stormStrikeMin(), EndOverhaulConfig.stormStrikeMax());
                 }
                 strikeIn.put(key, left);
@@ -298,7 +320,7 @@ public final class DomainWeather extends SavedData {
             }
             case EMBER_FALL -> touchBlocks(end, p.players(), k);
             case MOTE_SWARM -> {
-                long start = get(end.getServer()).state(p.cluster().cell()).start();
+                long start = get(end.getServer()).state(p.domain()).start();
                 if (now % 20 == 0) for (ServerPlayer sp : p.players()) if (!sp.isSpectator()) topUpMotes(end, sp, start);
             }
             default -> {}
@@ -307,6 +329,11 @@ public final class DomainWeather extends SavedData {
 
     /** One purple strike: on a pillar top or the perch, or on open ground near a player in the domain; it scorches End Stone. */
     public static BlockPos stormStrike(ServerLevel end, Cluster c, List<ServerPlayer> players) {
+        return stormStrike(end, c.main(), players);
+    }
+
+    /** As {@link #stormStrike(ServerLevel, Cluster, List)} for any domain: a wild dragon's has no pillars, so its own strikes fall on its nest. */
+    public static BlockPos stormStrike(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain c, List<ServerPlayer> players) {
         BlockPos at = null;
         List<ServerPlayer> on = players.stream().filter(sp -> !sp.isSpectator()).toList();
         if (!on.isEmpty() && end.random.nextDouble() < EndOverhaulConfig.stormGroundShare()) {
@@ -318,8 +345,8 @@ public final class DomainWeather extends SavedData {
             if (Domains.livingAt(end, x + 0.5, z + 0.5) != null) at = Roost.ground(end, x, z);
         }
         if (at == null) {
-            int e = EndLattice.get(end.getServer()).settings().endScale();
-            at = Roost.stormTarget(end, c.cell(), DragonArena.perch(c, e, EndOverhaulConfig.perchOffset()));
+            int[] perch = Domains.perch(end, c);
+            at = c.isWild() ? Roost.ground(end, perch[0], perch[1]) : Roost.stormTarget(end, c.cell(), perch);
         }
         if (at == null) return null;
         strike(end, at);

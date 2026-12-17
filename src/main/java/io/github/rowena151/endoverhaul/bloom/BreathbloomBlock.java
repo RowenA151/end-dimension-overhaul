@@ -105,12 +105,12 @@ public class BreathbloomBlock extends TooltipBlock {
      * centre down to 1 at the edge), lifted a little by the Breath Tide; 15 in a Dragon Storm; 0 outside any domain or in a dead one.
      */
     public static int domainPower(ServerLevel level, BlockPos pos) {
-        Cluster c = Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
         if (c == null) return 0;
         // A Dragon Storm opens every bloom in its domain wide (T14).
         if (io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(level, pos) == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM) return 15;
         int e = EndLattice.get(level.getServer()).settings().endScale();
-        int base = DomainLife.bloomPower(c.distance((pos.getX() + 0.5) / e, (pos.getZ() + 0.5) / e), c.domainRadius());
+        int base = DomainLife.bloomPower(c.distance((pos.getX() + 0.5) / e, (pos.getZ() + 0.5) / e), c.radius());
         return DomainLife.withTide(base, BreathTide.fraction(level.getDayTime()), EndOverhaulConfig.bloomTideBonus());
     }
 

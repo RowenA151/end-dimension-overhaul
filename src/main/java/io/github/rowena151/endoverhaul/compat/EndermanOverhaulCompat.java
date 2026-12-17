@@ -59,15 +59,9 @@ public final class EndermanOverhaulCompat {
         return MODID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace());
     }
 
-    /**
-     * How alive End block (x, z) is, 0..1: by its distance into a living domain (1 at the centre, {@code domainEdgeLife}
-     * at the edge), 0 in the Wastes or a slain domain. The life-value system can replace this one method.
-     */
+    /** How alive End block (x, z) is, 0..1: the domains' life value (Domains.life). */
     public static double life(ServerLevel level, double x, double z) {
-        Cluster c = Domains.livingAt(level, x, z);
-        if (c == null) return 0;
-        int e = EndLattice.get(level.getServer()).settings().endScale();
-        return DomainLife.lushness(c.distance(x / e, z / e), c.domainRadius(), EndOverhaulConfig.eoDomainEdgeLife());
+        return Domains.life(level, x, z);
     }
 
     private static void onPositionCheck(MobSpawnEvent.PositionCheck e) {

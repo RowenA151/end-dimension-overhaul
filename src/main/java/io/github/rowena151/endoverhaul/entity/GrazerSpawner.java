@@ -37,16 +37,18 @@ public final class GrazerSpawner {
         return Math.min(EndOverhaulConfig.grazerMaxCap(), EndOverhaulConfig.grazerBaseCap() + (int) Math.floor(days * EndOverhaulConfig.grazerCapPerDay()));
     }
 
-    /** One herd near {@code p}, if it stands in an active domain below its cap; returns those spawned. Public for tests. */
+    /** One herd near {@code p}, if it stands in a domain with life, below its cap; returns those spawned. Public for tests. */
     public static List<BreathGrazer> trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         List<BreathGrazer> out = new ArrayList<>();
-        Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
+        // Any domain, living or lately slain (V1-A): the spot's life decides, so spawns thin out over the fade after
+        // a kill instead of stopping at once.
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.at(level, p.getX(), p.getZ());
         if (c == null) return out;
-        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).touch(c, level.getGameTime());
         // A domain first seen active has stood since the world began (every domain starts alive); a resummoned one
         // since its resummon, so it starts sparse.
         long now = level.getGameTime();
-        long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
+        long age = entry.state() != io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         // The Enhanced Grove (T13) holds a few more.
         int cap = (int) Math.round(cap(age) * io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), p.getX(), p.getZ(),
                 EndOverhaulConfig.enhancedGrazerFactor()));
@@ -58,10 +60,11 @@ public final class GrazerSpawner {
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         BlockPos column = new BlockPos(x, 0, z);
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return out;
-        if (!Domains.isActive(level, x, z)) return out;
+        // The spot's life (V1-A): none spawn where it is thin, and fewer toward a domain's edge.
+        double life = Domains.life(level, x, z);
+        if (life < EndOverhaulConfig.lifeSpawnMin() || r.nextDouble() > life) return out;
         // Never in the Roost: the dragon's own ground.
-        int e = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()).settings().endScale();
-        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        int[] perch = Domains.perch(level, c);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return out;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // over the void-tear ocean or the void: no land to graze

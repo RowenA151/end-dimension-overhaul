@@ -29,8 +29,12 @@ public final class DragonData extends SavedData {
     }
 
     public void setKiller(CellPos cell, @org.jetbrains.annotations.Nullable UUID player) {
-        if (player == null) killers.remove(cell.key());
-        else killers.put(cell.key(), player);
+        setKiller(cell.key(), player);
+    }
+
+    public void setKiller(long key, @org.jetbrains.annotations.Nullable UUID player) {
+        if (player == null) killers.remove(key);
+        else killers.put(key, player);
         setDirty();
     }
 
@@ -39,32 +43,57 @@ public final class DragonData extends SavedData {
     }
 
     public UUID dragon(CellPos cell) {
-        return dragons.get(cell.key());
+        return dragon(cell.key());
+    }
+
+    /** By domain key: a cluster's own dragon under its cell's key, a wild dragon under its domain's. */
+    public UUID dragon(long key) {
+        return dragons.get(key);
     }
 
     public void setDragon(CellPos cell, UUID id) {
-        if (id == null) dragons.remove(cell.key());
-        else dragons.put(cell.key(), id);
+        setDragon(cell.key(), id);
+    }
+
+    public void setDragon(long key, UUID id) {
+        if (id == null) dragons.remove(key);
+        else dragons.put(key, id);
         setDirty();
     }
 
     /** The chunk (as a long) the cluster's dragon was last seen in, or null. */
     public Long lastSeen(CellPos cell) {
-        return lastSeen.get(cell.key());
+        return lastSeen(cell.key());
+    }
+
+    public Long lastSeen(long key) {
+        return lastSeen.get(key);
     }
 
     public void setLastSeen(CellPos cell, long chunk) {
-        Long old = lastSeen.put(cell.key(), chunk);
+        setLastSeen(cell.key(), chunk);
+    }
+
+    public void setLastSeen(long key, long chunk) {
+        Long old = lastSeen.put(key, chunk);
         if (old == null || old != chunk) setDirty();
     }
 
     public boolean killedBefore(CellPos cell) {
-        return killedBefore.contains(cell.key());
+        return killedBefore(cell.key());
+    }
+
+    public boolean killedBefore(long key) {
+        return killedBefore.contains(key);
     }
 
     public void markKilled(CellPos cell) {
-        dragons.remove(cell.key());
-        killedBefore.add(cell.key());
+        markKilled(cell.key());
+    }
+
+    public void markKilled(long key) {
+        dragons.remove(key);
+        killedBefore.add(key);
         setDirty();
     }
 

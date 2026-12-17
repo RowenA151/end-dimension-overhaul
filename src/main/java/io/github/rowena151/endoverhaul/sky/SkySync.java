@@ -196,7 +196,7 @@ public final class SkySync {
         DomainRegistry domains = DomainRegistry.get(server);
         return SkyGraph.buildPlaced(RiftRegistry.network(server), EndOverhaulConfig.scale(), (x, z) -> l.domainAt(x / e, z / e)
                 .map(c -> {
-                    DomainRegistry.Entry entry = domains.peek(c.cell());
+                    DomainRegistry.Entry entry = domains.peek(c);
                     return entry == null || entry.state() == DomainState.ACTIVE;
                 }).orElse(false), (ref, side) -> {
                     io.github.rowena151.endoverhaul.lattice.Satellite sat;

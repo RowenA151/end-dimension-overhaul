@@ -39,9 +39,10 @@ public class ChainPostFeature extends Feature<NoneFeatureConfiguration> {
     public static boolean holdsPost(long seed, ClusterLattice l, int cx, int cz) {
         int e = l.settings().endScale();
         double x = (cx * 16 + 8.0) / e, z = (cz * 16 + 8.0) / e;
-        Cluster c = l.nearestCluster(x, z);
-        if (!c.inDomain(x, z)) return false;
-        double d = c.distance(x, z) / Math.max(1, c.domainRadius());
+        // Any dragon's domain holds posts, a wild one's too (V1-A: every wild dragon grounds fliers in its own).
+        var c = l.domainAt(x, z).orElse(null);
+        if (c == null) return false;
+        double d = c.distance(x, z) / Math.max(1, c.radius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 7)
                 < chance(d, EndOverhaulConfig.postChanceCenter(), EndOverhaulConfig.postChanceEdge());
     }
