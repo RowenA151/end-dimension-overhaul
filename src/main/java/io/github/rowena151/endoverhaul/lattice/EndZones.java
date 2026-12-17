@@ -8,7 +8,7 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *
  * <ul>
  *   <li>End Wastes: the default, most of the End, and always the Eyrie's own island and arrival.</li>
- *   <li>Chorus Grove: noise-shaped pockets inside a dragon's reach (main or wild), commoner the more life the dragon's
+ *   <li>Chorus Grove: noise-shaped pockets inside a dragon's domain (main or wild; never past its edge), commoner the more life the dragon's
  *       domain would give the spot ({@link DomainLife.Shape} on the seeded nests, never the live state); never a whole
  *       domain.</li>
  *   <li>First Margin: round the First's sites (whatever {@link Sites} says, with a ragged edge).</li>
@@ -92,8 +92,13 @@ public final class EndZones {
      * value is this with each dragon's strength now.
      */
     public static double potential(ClusterLattice lattice, double x, double z, DomainLife.Shape shape) {
+        return potential(lattice.domainsAround(x, z), x, z, shape);
+    }
+
+    /** {@link #potential} over domains already looked up ({@link ClusterLattice#domainsAround}). */
+    static double potential(java.util.List<Domain> around, double x, double z, DomainLife.Shape shape) {
         double sum = 0;
-        for (Domain d : lattice.domainsAround(x, z)) {
+        for (Domain d : around) {
             sum += shape.at(d.distance(x, z), d.radius());
             if (sum >= 1) return 1;
         }
@@ -109,14 +114,18 @@ public final class EndZones {
         return dx * dx + dz * dz < clear * clear;
     }
 
-    /** The biome zone of End block (x, z). */
+    /**
+     * The biome zone of End block (x, z). The Eyrie's clearing comes first (it stays End Wastes even where a First
+     * site's Margin would reach it), then the Margin, the Grove pockets, and the outer Wastes' Shelf and Kelp Forest.
+     */
     public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
-        if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         if (nearEyrie(lattice, x, z, r.eyrieClear())) return Zone.WASTES;
+        if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
-        if (groveStrength(lattice, x, z, r) > 0) return Zone.GROVE;
-        double past = pastAnyEdge(lattice, ox, oz);
+        java.util.List<Domain> around = lattice.domainsAround(ox, oz);
+        if (groveStrength(lattice, around, x, z, r) > 0) return Zone.GROVE;
+        double past = pastAnyEdge(around, ox, oz);
         if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
         long seed = lattice.seed();
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
@@ -126,6 +135,13 @@ public final class EndZones {
         if (past < r.shelfStart()) return Zone.WASTES;
         double t = Math.min(1, (past - r.shelfStart()) / Math.max(1, deepEdge - r.shelfStart()));
         return shelfRank > 1 - r.shelfCover() * (0.25 + 0.75 * t) ? Zone.SHELF : Zone.WASTES;
+    }
+
+    /** Least distance past an edge among domains already looked up (negative inside one). */
+    private static double pastAnyEdge(java.util.List<Domain> around, double x, double z) {
+        double best = Double.MAX_VALUE;
+        for (Domain d : around) best = Math.min(best, d.pastEdge(x, z));
+        return best;
     }
 
     /** Whether End (x, z) lies in a First Margin: within the (ragged) margin radius of a First site. */
@@ -141,16 +157,28 @@ public final class EndZones {
     /**
      * How far into a Grove pocket End (x, z) lies, in noise-rank units: positive inside, 0 or less outside. The pocket
      * noise must clear a bar that drops as the seeded life rises, so pockets are commoner and bigger toward the nests.
-     * Ignores the Eyrie's clearing and the Margin ({@link #groveDepth} doesn't).
+     * Only inside a domain (main or wild): the life's tail past the edge (to the shape's cutoff) grows no pocket, so
+     * a Grove never spills into the strip where the domain's flora, coral and rough ground read "outside". Ignores
+     * the Eyrie's clearing and the Margin ({@link #groveDepth} doesn't).
      */
     public static double groveStrength(ClusterLattice lattice, double x, double z, Rules r) {
         double e = lattice.settings().endScale();
-        double p = potential(lattice, x / e, z / e, r.shape());
-        if (p <= 0) return -1;
-        double cover = Math.min(0.95, Math.max(0, r.groveCover())) * p;
+        return groveStrength(lattice, lattice.domainsAround(x / e, z / e), x, z, r);
+    }
+
+    private static double groveStrength(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
+        double cover = groveCover(lattice, around, x, z, r);
         if (cover <= 0) return -1;
         double rank = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale());
         return rank - (1 - cover);
+    }
+
+    /** The share of land a Grove pocket would cover at End (x, z): groveCover times the seeded life, 0 outside every domain. */
+    private static double groveCover(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
+        if (pastAnyEdge(around, ox, oz) > 0) return 0;
+        return Math.min(0.95, Math.max(0, r.groveCover())) * potential(around, ox, oz, r.shape());
     }
 
     /**
@@ -158,11 +186,13 @@ public final class EndZones {
      * about half {@code groveScale} at its heart. The Grove's soil patches ramp up with it.
      */
     public static double groveDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
-        double s = groveStrength(lattice, x, z, r);
+        double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        double cover = groveCover(lattice, around, x, z, r);
+        if (cover <= 0) return -1;
+        double s = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale()) - (1 - cover);
         if (s <= 0) return -1;
         if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
-        double e = lattice.settings().endScale();
-        double cover = Math.min(0.95, Math.max(0, r.groveCover())) * potential(lattice, x / e, z / e, r.shape());
         return s / Math.max(1e-6, cover) * r.groveScale() * 0.5;
     }
 }

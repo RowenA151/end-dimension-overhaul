@@ -41,7 +41,7 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
         io.github.rowena151.endoverhaul.lattice.Domain c = l.nearestEdgeDomain(x, z); // main or wild, as Domains.livingAt sees it
         double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.radius()));
         // The Enhanced Grove (T13): denser on the Eyrie's own island.
-        double chance = io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), x0 + 8.5, z0 + 8.5) * ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge());
+        double chance = io.github.rowena151.endoverhaul.worldgen.EyrieGen.decorationFactor(level.getSeed(), x0 + 8.5, z0 + 8.5) * ChainPostFeature.chance(d, EndOverhaulConfig.bloomPatchChanceCenter(), EndOverhaulConfig.bloomPatchChanceEdge());
         if (r.nextDouble() >= Math.min(1.0, chance)) return false;
         // World gen places the potential (V1-D): the buds stand open with the power of where they stand, never
         // reading the live state; their first check (scheduled below) shuts them where the dragon is dead.

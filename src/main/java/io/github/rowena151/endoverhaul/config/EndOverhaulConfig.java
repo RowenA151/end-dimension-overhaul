@@ -1555,7 +1555,7 @@ public final class EndOverhaulConfig {
         SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
         SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
         SPIRE_CHORUS_MARGIN = b.comment("Extra blocks round the Spire's footprint where wild chorus does not root (a chorus plant sprawls up to 8 blocks), so the tower is not hidden in it (world gen).").defineInRange("spireChorusMargin", 8, 0, 32);
-        GROVE_RADIUS = b.comment("Blocks round the Eyrie centre that are the Enhanced Grove (the Eyrie's own island).").defineInRange("enhancedGroveRadius", 180, 0, 1000);
+        GROVE_RADIUS = b.comment("Blocks past the Eyrie's vanilla Wastes clearing (biomes.eyrieWastesRadius) that are the Enhanced Grove: the Grove pockets nearest the Eyrie grow denser; the clearing itself stays plain End Stone but counts for its spawns, sound and weather.").defineInRange("enhancedGroveRadius", 180, 0, 1000);
         GROVE_FACTOR = b.comment("How many times as many pith trees, Breathbloom patches and Domain Coral patches the Enhanced Grove grows.").defineInRange("enhancedGroveFactor", 2.0, 1.0, 8.0);
         GROVE_GRAZERS = b.comment("How many times as many Breath Grazers the Enhanced Grove holds (their cap).").defineInRange("enhancedGrazerFactor", 1.5, 1.0, 8.0);
         GROVE_NESTS = b.comment("Extra Wyrm nests allowed in an area of the Enhanced Grove (added to wyrmEggs.areaCap).").defineInRange("enhancedWyrmNests", 1, 0, 8);
@@ -2332,6 +2332,17 @@ public final class EndOverhaulConfig {
     public static double quietGroveSpawnShare() { return safeD(QUIET_GROVE_SPAWNS, 0.3); }
     /** The biome rules (V1-D) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Rules}. */
     public static io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRules() {
+        // STARTUP config: once it has loaded the rules never change, so the biome layer's many asks share one record.
+        var r = biomeRulesCache;
+        if (r != null) return r;
+        r = readBiomeRules();
+        if (STARTUP_SPEC.isLoaded()) biomeRulesCache = r;
+        return r;
+    }
+
+    private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRulesCache;
+
+    private static io.github.rowena151.endoverhaul.lattice.EndZones.Rules readBiomeRules() {
         return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.45),
                 biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
                 safeD(SHELF_COVER, 0.6), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());

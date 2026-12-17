@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import java.util.stream.Stream;
@@ -11,7 +10,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
-/** The End's biomes by seeded noise and rules (docs/11, V1-D): see {@link EndZones} and {@link EndBiomes}. Thread safe; reads the immutable lattice and the seed, never live state. */
+/** The End's biomes by seeded noise and rules (docs/11, V1-D): see {@link EndZones} and {@link EndBiomes} (cached per chunk-sized block of quart columns, {@link EndBiomes#quartZone}). Thread safe; reads the immutable lattice and the seed, never live state. */
 public class ClusterBiomeSource extends BiomeSource {
     public static final MapCodec<ClusterBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.fieldOf("grove").forGetter(s -> s.grove),
@@ -40,27 +39,11 @@ public class ClusterBiomeSource extends BiomeSource {
         return Stream.of(grove, margin, wastes, shelf, deep).distinct();
     }
 
-    /** The zone depends only on the column: each worker thread remembers its last one (a chunk asks ~1000 times). */
-    private static final class Last {
-        Object lattice;
-        int qx, qz;
-        EndZones.Zone zone;
-    }
-
-    private static final ThreadLocal<Last> LAST = ThreadLocal.withInitial(Last::new);
-
     @Override
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
         if (!EndLattice.hasActive()) return wastes;
-        var lattice = EndLattice.active();
-        Last last = LAST.get();
-        if (last.lattice != lattice || last.qx != qx || last.qz != qz) {
-            last.zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, (qx << 2) + 2, (qz << 2) + 2);
-            last.lattice = lattice;
-            last.qx = qx;
-            last.qz = qz;
-        }
-        return switch (last.zone) {
+        EndZones.Zone zone = EndBiomes.quartZone(EndLattice.active(), qx, qz);
+        return switch (zone) {
             case GROVE -> grove;
             case MARGIN -> margin;
             case WASTES -> wastes;

@@ -18,6 +18,39 @@ public final class EndBiomes {
         return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));
     }
 
+    /**
+     * The zone depends only on the column, and a chunk asks ~1000 times for its 16 quart columns (y outer, z inner, so
+     * no two asks in a row share a column). Each worker thread keeps the 4x4 quart columns of its last chunk-sized
+     * block, keyed by (qx >> 2, qz >> 2): 16 zone lookups a chunk instead of ~1000.
+     */
+    private static final class Block {
+        Object lattice;
+        int bx, bz;
+        final EndZones.Zone[] zones = new EndZones.Zone[16];
+    }
+
+    private static final ThreadLocal<Block> BLOCK = ThreadLocal.withInitial(Block::new);
+
+    /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
+    public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice));
+    }
+
+    static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
+        Block b = BLOCK.get();
+        int bx = qx >> 2, bz = qz >> 2;
+        if (b.lattice != lattice || b.bx != bx || b.bz != bz) {
+            java.util.Arrays.fill(b.zones, null);
+            b.lattice = lattice;
+            b.bx = bx;
+            b.bz = bz;
+        }
+        int i = ((qx & 3) << 2) | (qz & 3);
+        EndZones.Zone z = b.zones[i];
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites);
+        return z;
+    }
+
     /** Roughly how many End blocks into a Chorus Grove pocket (x, z) lies; 0 or less outside one. */
     public static double groveDepth(ClusterLattice l, double x, double z) {
         return EndZones.groveDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));

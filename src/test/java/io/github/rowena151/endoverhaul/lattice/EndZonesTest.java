@@ -103,6 +103,39 @@ class EndZonesTest {
     }
 
     @Test
+    void theEyrieStaysWastesEvenWhereAMarginReaches() {
+        ClusterLattice l = new ClusterLattice(4, S);
+        Cluster c = l.cluster(0, 0);
+        double sx = c.centerX() * E + 60, sz = c.centerZ() * E; // a First site just off the Eyrie
+        EndZones.Sites one = (x, z, reach) -> {
+            double d = Math.hypot(x - sx, z - sz);
+            return d <= reach ? d : Double.POSITIVE_INFINITY;
+        };
+        assertEquals(EndZones.Zone.WASTES, EndZones.zone(l, c.centerX() * E, c.centerZ() * E, R, one));
+        assertEquals(EndZones.Zone.WASTES, EndZones.zone(l, sx, sz, R, one));
+        assertEquals(EndZones.Zone.MARGIN, EndZones.zone(l, sx + 75, sz, R, one)); // past the clearing, inside the Margin
+    }
+
+    @Test
+    void groveStaysInsideTheDomains() {
+        for (long seed = 0; seed < 6; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Cluster c = l.cluster(0, 0);
+            Random r = new Random(seed);
+            int strip = 0;
+            for (int i = 0; i < 6000; i++) {
+                double a = r.nextDouble() * Math.PI * 2, f = 0.9 + r.nextDouble() * 0.2;
+                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+                if (l.domainAt(ox, oz).isPresent()) continue;
+                strip++;
+                assertNotEquals(EndZones.Zone.GROVE, zone(l, ox, oz), "seed " + seed + ": Grove past the domain's edge at " + f);
+                assertTrue(EndZones.groveDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE) <= 0);
+            }
+            assertTrue(strip > 0);
+        }
+    }
+
+    @Test
     void deepWastesAreKelpWithShelfPatchesAndTheShelfLeadsUpToThem() {
         ClusterLattice l = new ClusterLattice(3, S);
         Random r = new Random(3);

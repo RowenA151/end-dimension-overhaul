@@ -128,6 +128,7 @@ public final class EyrieGameTests {
         d.setPersistenceRequired();
         BlockPos origin = h.absolutePos(new BlockPos(2, 1, 2));
         d.setFightOrigin(origin);
+        d.neverStirForTests(); // its random stir (dragonStirChance) would get it up now and then: not what this tests
         d.restNow();
         var p = h.makeMockServerPlayerInLevel();
         p.getAbilities().instabuild = false;

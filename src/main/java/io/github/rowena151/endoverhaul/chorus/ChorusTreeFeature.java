@@ -49,7 +49,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, cx * 16 + 8.0, cz * 16 + 8.0) <= 0) return false;
         double d = dom.get().distance(x, z) / Math.max(1, dom.get().radius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 17)
-                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
+                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.decorationFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
     }
 
     /** The two pith-tree shapes every chorus type grows (Rowen: "two variants per type"; redrawn sparser and taller 2026-12-17). */

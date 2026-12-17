@@ -35,7 +35,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
         if (dom.isEmpty()) return false;
         double d = dom.get().distance(x, z) / Math.max(1, dom.get().radius());
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 11)
-                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.coralChanceCenter(), EndOverhaulConfig.coralChanceEdge());
+                < io.github.rowena151.endoverhaul.worldgen.EyrieGen.decorationFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.coralChanceCenter(), EndOverhaulConfig.coralChanceEdge());
     }
 
     @Override
