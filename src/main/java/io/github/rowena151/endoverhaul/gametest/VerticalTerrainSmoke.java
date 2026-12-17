@@ -65,7 +65,21 @@ public final class VerticalTerrainSmoke {
         String biome = end.getBiome(p).unwrapKey().map(k -> k.location().toString()).orElse("?");
         EndOverhaul.LOGGER.info("SMOKE Ribbon at {} {}: predicted crown {}, top block {} ({}), biome {}", at[0], at[1], at[2], top,
                 top > -999 ? chunk.getBlockState(p.atY(top)) : "-", biome);
-        if (Math.abs(top - at[2]) > 3) throw new AssertionError("ribbon at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2]);
+        // The Rough Wastes shear (RoughWastesFeature) may lift a ribbon's column by up to roughShearMax after the noise.
+        int lift = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.roughTerrain() ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.roughShearMax() : 0;
+        if (top < at[2] - 3 || top > at[2] + 3 + lift) {
+            StringBuilder col = new StringBuilder();
+            for (int y = Math.max(top, at[2]) + 2; y >= Math.min(top, at[2]) - 6; y--) col.append(' ').append(y).append('=').append(chunk.getBlockState(p.atY(y)).getBlock().getDescriptionId());
+            col.append("; tall_terrain density");
+            for (int y = Math.max(top, at[2]) + 2; y >= Math.min(top, at[2]) - 6; y--)
+                col.append(' ').append(y).append('=').append(String.format("%.2f", TallTerrainDensity.INSTANCE.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(at[0], y, at[1]))));
+            Ribbons.Column rc = new Ribbons.Column();
+            TallTerrainDensity.ribbonColumn(l, at[0], at[1], rc);
+            col.append("; ribbon layers ").append(rc.layers);
+            for (int k = 0; k < rc.layers; k++) col.append(String.format(" [%.1f..%.1f]", rc.bottom[k], rc.top[k]));
+            col.append("; island height ").append(String.format("%.1f", ClusterIslandsDensity.height(l, at[0], at[1])));
+            throw new AssertionError("ribbon at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2] + " (up to " + lift + " more where a shear lifts it); column" + col);
+        }
         if (!chunk.getBlockState(p.atY(top)).is(Blocks.END_STONE)) throw new AssertionError("ribbon top is " + chunk.getBlockState(p.atY(top)));
         if (!biome.equals("endoverhaul:ribbons")) throw new AssertionError("ribbon biome is " + biome);
         // a ribbon is a strip, not a slab: open air a ribbon's width either way across it somewhere
