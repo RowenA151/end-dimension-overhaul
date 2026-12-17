@@ -946,7 +946,9 @@ public final class ClientTour {
         if (only != null && only.startsWith("st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-g2")) StructTourGate2.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-nest")) StructTourNest.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-spire")) StructTourSpire.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-landing")) StructTourLanding.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-breath")) StructTourBreath.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && (only.startsWith("st-extra") || only.startsWith("st-heart")))
@@ -1113,9 +1115,7 @@ public final class ClientTour {
                 end + "run tp @s " + (perch[0] - 70.5) + " 150 " + (perch[1] - 70.5) + " -45 25"), 300));
         STOPS.add(new Stop("weather-storm-near", List.of(end + "run tp @s " + (perch[0] - 45.5) + " 135 " + (perch[1] - 45.5) + " -45 8"), 120));
         STOPS.add(new Stop("weather-storm-bolt", List.of(), 2, () -> {
-            var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(endL.getSeed(), c.cell(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
+            var pillars = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(endL.getSeed(), c);
             for (int i = 0; i < pillars.size(); i++) {
                 BlockPos at = io.github.rowena151.endoverhaul.dragon.Roost.ground(endL, perch[0] + pillars.get(i).dx(), perch[1] + pillars.get(i).dz());
                 if (at == null) continue;

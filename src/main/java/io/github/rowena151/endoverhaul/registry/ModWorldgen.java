@@ -32,6 +32,8 @@ public final class ModWorldgen {
     }
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
             PLACEMENTS.register("cluster", () -> () -> ClusterStructurePlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.EyriePillarPlacement>> EYRIE_PILLAR_PLACEMENT =
+            PLACEMENTS.register("eyrie_pillar", () -> () -> io.github.rowena151.endoverhaul.worldgen.EyriePillarPlacement.CODEC);
 
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement>> KEEPER_DUNGEON_PLACEMENT =
             PLACEMENTS.register("keeper_dungeon", () -> () -> io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement.CODEC);

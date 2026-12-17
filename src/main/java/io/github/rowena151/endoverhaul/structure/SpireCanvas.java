@@ -119,7 +119,6 @@ final class SpireCanvas {
     static BlockState wall() { return Blocks.END_STONE_BRICK_WALL.defaultBlockState(); }
     static BlockState slateWall() { return ModGround.VOID_SLATE_BRICK_WALL.get().defaultBlockState(); }
     static BlockState rod(Direction d) { return Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, d); }
-    static BlockState carpet() { return Blocks.PURPLE_CARPET.defaultBlockState(); }
     static BlockState voidSlate() { return ModGround.VOID_SLATE.get().defaultBlockState(); }
     static BlockState slateBricks() { return ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(); }
     static BlockState cobbledSlate() { return ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(); }
@@ -137,13 +136,6 @@ final class SpireCanvas {
     static BlockState scorched() { return ModGround.SCORCHED_END_STONE.get().defaultBlockState(); }
     static BlockState scorchedBricks() { return ModGround.SCORCHED_END_STONE_BRICKS.get().defaultBlockState(); }
     static BlockState crusted() { return ModGround.CRUSTED_END_STONE.get().defaultBlockState(); }
-    /**
-     * Stores (T22c): barrels, not shulker boxes, which anyone could carry off as five free shulker boxes before the
-     * dragon is ever fought.
-     */
-    static BlockState store() {
-        return Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP);
-    }
     static BlockState pith(Direction.Axis a) {
         return io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, a);
     }
@@ -154,11 +146,92 @@ final class SpireCanvas {
         return s;
     }
     static BlockState flower() { return Blocks.CHORUS_FLOWER.defaultBlockState().setValue(ChorusFlowerBlock.AGE, 5); }
-    static BlockState candle(int n) {
-        return Blocks.PURPLE_CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, n)
-                .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true);
-    }
     static BlockState chain() { return Blocks.CHAIN.defaultBlockState(); }
+
+    static BlockState froglight() { return Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState(); }
+    static BlockState tiles() { return ModGround.VOID_SLATE_TILES.get().defaultBlockState(); }
+    static BlockState polishedSlateSlab(boolean top) {
+        return ModGround.POLISHED_VOID_SLATE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
+    }
+    static BlockState polishedSlateWall() { return ModGround.POLISHED_VOID_SLATE_WALL.get().defaultBlockState(); }
+    static BlockState cobbledSlateStairs(Direction facing, boolean top) {
+        return ModGround.COBBLED_VOID_SLATE_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, facing).setValue(StairBlock.HALF, top ? Half.TOP : Half.BOTTOM);
+    }
+    static BlockState bud(net.minecraft.world.level.block.Block b, Direction facing) {
+        return b.defaultBlockState().setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, facing);
+    }
+    static BlockState crystal() { return bud(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_CLUSTER.get(), Direction.UP); }
+    static BlockState crystalBud() { return bud(io.github.rowena151.endoverhaul.registry.ModShelf.LARGE_SHELF_CRYSTAL_BUD.get(), Direction.UP); }
+    static BlockState coral() { return io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL.get().defaultBlockState(); }
+    static BlockState coralFan() { return io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL_FAN.get().defaultBlockState(); }
+    static BlockState bleachedFan() { return io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_FAN.get().defaultBlockState(); }
+    static BlockState scales() { return io.github.rowena151.endoverhaul.registry.ModDragon.SCALE_PILE.get().defaultBlockState(); }
+    static BlockState moss() { return ModGround.BREATH_MOSS_CARPET.get().defaultBlockState(); }
+    /** The Spire's cache (T22c, Round 3): a Cracked Vault, opened by hand once per player, never an Overworld chest. */
+    static BlockState cache(Direction facing) {
+        return io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing);
+    }
+
+    // --- the palette: void slate at the root, weathered purpur toward the crown
+
+    /**
+     * A wall block of the Spire at (x, y, z): the dark Void Slate family near the ground giving way, in noisy patches
+     * (never bands), to weathered purpur higher up; a rare crying obsidian vein.
+     */
+    BlockState stone(int x, int y, int z) {
+        double t = Math.max(0, Math.min(1, (y - 4) / 32.0));
+        double n = smooth(x / 3.0, y / 2.5, z / 3.0, 31) * .8 + at(x, y, z, 32) * .2;
+        double h = n - (t * 1.15 - .06);
+        double k = at(x, y, z, 33);
+        if (h > .07) {
+            if (k < .5) return slateBricks();
+            if (k < .75) return polishedSlate();
+            if (k < .9) return cobbledSlate();
+            if (k < .98) return tiles();
+            return y < 8 ? obsidian() : crying();
+        }
+        // the seam between the two: weathered purpur, crumbling where it meets the slate
+        if (h > -.04) return k < .8 ? crumbled() : cobbledSlate();
+        if (smooth(x / 2.5, y / 2.0, z / 2.5, 36) < .45 - .15 * t) return crumbled();
+        return k < .985 ? purpur() : crying();
+    }
+
+    /** Smooth value noise in [0, 1): the position hash interpolated between lattice points, so patches have soft edges. */
+    double smooth(double x, double y, double z, int salt) {
+        int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
+        double fx = fade(x - ix), fy = fade(y - iy), fz = fade(z - iz);
+        double v = 0;
+        for (int dx = 0; dx <= 1; dx++)
+            for (int dy = 0; dy <= 1; dy++)
+                for (int dz = 0; dz <= 1; dz++)
+                    v += at(ix + dx, iy + dy, iz + dz, salt) * (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy) * (dz == 1 ? fz : 1 - fz);
+        return v;
+    }
+
+    private static double fade(double f) {
+        return f * f * (3 - 2 * f);
+    }
+
+    /** The stair of a wall block's own material (for smoothing a taper), or null if it has none. */
+    static BlockState stairOf(BlockState m, Direction facing) {
+        if (m.is(Blocks.PURPUR_BLOCK)) return stairs(facing, false);
+        if (m.is(ModCities.CRUMBLED_PURPUR.get())) return crumbledStairs(facing, false);
+        if (m.is(ModGround.POLISHED_VOID_SLATE.get())) return polishedSlateStairs(facing, false);
+        if (m.is(ModGround.VOID_SLATE_BRICKS.get()) || m.is(ModGround.VOID_SLATE_TILES.get())) return slateBrickStairs(facing, false);
+        if (m.is(ModGround.COBBLED_VOID_SLATE.get())) return cobbledSlateStairs(facing, false);
+        return null;
+    }
+
+    /** A rib's block: the dark bones of the Spire, Void Slate with obsidian, veined with crying obsidian. */
+    BlockState rib(int x, int y, int z) {
+        if (at(x, y, z, 34) < .05) return crying();
+        double k = at(x, y, z, 35);
+        if (k < .45) return slateBricks();
+        if (k < .8) return polishedSlate();
+        if (k < .92) return cobbledSlate();
+        return obsidian();
+    }
 
     // --- shapes
 
