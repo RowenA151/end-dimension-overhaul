@@ -229,12 +229,20 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         this.cell = cell;
     }
 
+    /**
+     * How far it looks for a crystal to heal from: its pillars stand up to {@code pillarRingMax} from the perch and it
+     * circles up to 60 out the other side, so a crystal anywhere on its pillars can reach it (vanilla: 32).
+     */
+    public static double crystalReach() {
+        return Math.max(32.0, EndOverhaulConfig.pillarRingMax() + 64.0);
+    }
+
     /** Live crystals on this perch's pillars, counted at most once a second. */
     public int crystalsAlive() {
         long now = level().getGameTime();
         if (now - crystalsCountedAt >= 20) {
             BlockPos o = getFightOrigin();
-            int r = EndOverhaulConfig.pillarRing() + 12;
+            int r = EndOverhaulConfig.pillarRingMax() + 12;
             crystals = level().getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(r, 96, r)).size();
             crystalsCountedAt = now;
         }

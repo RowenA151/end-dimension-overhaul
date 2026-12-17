@@ -7,14 +7,16 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
-import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
-/** The dragon's arena on each Eyrie: the perch and its ring of crystal pillars. Placed from the Eyrie's own chunk. */
+/**
+ * The dragon's nest on each Eyrie: a rough hill with a hollow in its top where the dragon lies. Placed from the Eyrie's
+ * own chunk. Its crystal pillars are {@link EyriePillarStructure}s of their own.
+ */
 public class EyrieArenaStructure extends Structure {
     public static final MapCodec<EyrieArenaStructure> CODEC = simpleCodec(EyrieArenaStructure::new);
 
@@ -31,21 +33,24 @@ public class EyrieArenaStructure extends Structure {
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         int ground = height(ctx, perch[0], perch[1]);
         if (ground < 10) return Optional.empty();
-        // The perch stands up high on its hill (Rowen: "the dragons roost should maybe be up high on some sort of generated hill").
+        // The nest stands up high on its hill (Rowen: "the dragons roost should maybe be up high on some sort of generated hill").
         int rise = EndOverhaulConfig.perchRise();
-        int y = ground + rise;
-        List<DragonArena.Pillar> pillars = DragonArena.pillars(ctx.seed(), c.cell(), EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
-        int[] bases = new int[pillars.size()];
-        for (int i = 0; i < bases.length; i++) {
-            int g = height(ctx, perch[0] + pillars.get(i).dx(), perch[1] + pillars.get(i).dz());
-            bases[i] = g < 10 ? -30 - rise : Math.max(-30 - rise, g - y - 4);
-        }
-        BlockPos origin = new BlockPos(perch[0], y - 1, perch[1]);
+        BlockPos origin = new BlockPos(perch[0], ground + rise - 1, perch[1]);
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieArenaPiece(origin, seed, c.cell(), bases, rise))));
+        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieArenaPiece(origin, seed, c.cell(), rise))));
     }
 
-    private static int height(GenerationContext ctx, int x, int z) {
+    /**
+     * The perch floor's y for the perch at {@code perch}: the block under the bedrock socket at the bottom of the nest's
+     * hollow ({@link io.github.rowena151.endoverhaul.dragon.EyrieRewards#floor}); {@code Integer.MIN_VALUE} over the void.
+     */
+    static int floorY(GenerationContext ctx, int[] perch) {
+        int ground = height(ctx, perch[0], perch[1]);
+        if (ground < 10) return Integer.MIN_VALUE;
+        return ground + EndOverhaulConfig.perchRise() - 1 - EyrieArenaPiece.HOLLOW - 1;
+    }
+
+    static int height(GenerationContext ctx, int x, int z) {
         return ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
 

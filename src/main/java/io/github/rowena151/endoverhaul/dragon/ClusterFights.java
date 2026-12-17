@@ -69,6 +69,8 @@ public final class ClusterFights {
     private static final class Fight {
         final ServerBossEvent bar;
         final ChunkPos perchChunk;
+        /** The arena ticket's radius, kept so the ticket taken is the one let go if the config changes between. */
+        final int ticketRadius = ticketRadius();
         boolean ticket;
         int missingTicks;
         final Roost.Timers roost = new Roost.Timers();
@@ -140,7 +142,7 @@ public final class ClusterFights {
             CellPos cell = CellPos.fromKey(key);
             boolean active = domains.touch(cell, end.getGameTime()).state() == DomainState.ACTIVE;
             if (nearPerch.contains(key)) {
-                end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
+                end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.perchChunk, f.ticketRadius, Unit.INSTANCE);
                 f.ticket = true;
                 if (active && arenaLoaded(end, f.perchChunk)) {
                     // Spawns only when the cluster has no recorded dragon; a recorded one that is merely unloaded
@@ -157,7 +159,7 @@ public final class ClusterFights {
                     }
                 }
             } else if (f.ticket) {
-                end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
+                end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.perchChunk, f.ticketRadius, Unit.INSTANCE);
                 f.ticket = false;
             }
             if (!active && nearPerch.contains(key) && arenaLoaded(end, f.perchChunk)) {
@@ -180,6 +182,14 @@ public final class ClusterFights {
             for (ServerPlayer p : new ArrayList<>(f.bar.getPlayers())) if (!want.contains(p)) f.bar.removePlayer(p);
             for (ServerPlayer p : want) f.bar.addPlayer(p);
         }
+    }
+
+    /**
+     * Chunks round the perch an occupied arena keeps loaded: vanilla's 9, or enough to hold every pillar's crystal (they
+     * scatter up to {@code pillarRingMax} out), so the dragon heals from them and a resummon can count them.
+     */
+    public static int ticketRadius() {
+        return Math.max(9, Math.min(32, (EndOverhaulConfig.pillarRingMax() + 8) / 16 + 2));
     }
 
     private static ChunkPos perchChunk(Cluster c, int e) {
@@ -240,9 +250,9 @@ public final class ClusterFights {
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
         int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
-        // The dragon lands on the post itself, never on a Heart standing on its pedestal.
+        // The dragon lies on the socket in its nest's hollow, never on a Heart standing on it.
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
-        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(floor).getY();
+        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(end, floor).getY();
         if (y <= end.getMinBuildHeight() + 10) {
             EndOverhaul.LOGGER.warn("Cluster {} has no perch at {} {} (void); no dragon", c.cell(), perch[0], perch[1]);
             return null;
@@ -301,10 +311,9 @@ public final class ClusterFights {
         if (!end.hasChunk(perch[0] >> 4, perch[1] >> 4)) return false;
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
         if (!end.getBlockState(floor.above()).is(Blocks.BEDROCK)) return false;
-        BlockPos pedestal = EyrieRewards.pedestal(floor);
+        BlockPos pedestal = EyrieRewards.pedestal(end, floor);
         if (!end.getBlockState(pedestal).is(ModDomain.DRAGON_HEART.get())) return false;
-        List<DragonArena.Pillar> pillars = DragonArena.pillars(server.overworld().getSeed(), c.cell(), EndOverhaulConfig.pillarCount(),
-                EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
+        List<DragonArena.Pillar> pillars = io.github.rowena151.endoverhaul.worldgen.EyriePillars.forFight(end, c, floor);
         List<EndCrystal> placed = new ArrayList<>();
         List<BlockPos> tops = new ArrayList<>();
         int crowned = 0;

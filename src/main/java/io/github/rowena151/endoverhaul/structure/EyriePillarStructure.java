@@ -1,0 +1,60 @@
+package io.github.rowena151.endoverhaul.structure;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModDragon;
+import io.github.rowena151.endoverhaul.worldgen.EyriePillarPlacement;
+import io.github.rowena151.endoverhaul.worldgen.EyriePillars;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+
+/**
+ * One of a cluster's crystal pillars ({@link EyriePillars}), started from the chunk its foot stands in
+ * ({@link EyriePillarPlacement}). Its top stands {@code height} over the perch's floor, as the fight and the resummon
+ * expect, whatever the ground under it.
+ */
+public class EyriePillarStructure extends Structure {
+    public static final MapCodec<EyriePillarStructure> CODEC = simpleCodec(EyriePillarStructure::new);
+
+    public EyriePillarStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+        List<EyriePillarPlacement.Hit> here = EyriePillarPlacement.inChunk(ctx.seed(), ctx.chunkPos().x, ctx.chunkPos().z);
+        if (here.isEmpty()) return Optional.empty();
+        int e = EndLattice.forSeed(ctx.seed()).settings().endScale();
+        long seed = ctx.seed();
+        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base) {}
+        List<Planned> planned = new java.util.ArrayList<>();
+        for (EyriePillarPlacement.Hit hit : here) {
+            int[] perch = DragonArena.perch(hit.cluster(), e, EndOverhaulConfig.perchOffset());
+            int floor = EyrieArenaStructure.floorY(ctx, perch);
+            if (floor == Integer.MIN_VALUE) continue; // no perch (void): no arena, no pillars
+            DragonArena.Pillar p = EyriePillars.of(seed, hit.cluster()).get(hit.index());
+            int x = perch[0] + p.dx(), z = perch[1] + p.dz();
+            int g = EyrieArenaStructure.height(ctx, x, z);
+            // The shaft is sunk four blocks into the ground at its foot (over void it would hang: sites are on land), and
+            // keeps at least a dozen blocks of shaft under its top however high the ground stands.
+            int base = g < 10 ? EyriePillarPiece.UNGROUNDED : Math.max(EyriePillarPiece.UNGROUNDED + 1, Math.min(p.height() - 12, g - floor - 4));
+            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base));
+        }
+        if (planned.isEmpty()) return Optional.empty();
+        return Optional.of(new GenerationStub(planned.get(0).at(), b -> {
+            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base()));
+        }));
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return ModDragon.EYRIE_PILLAR.get();
+    }
+}

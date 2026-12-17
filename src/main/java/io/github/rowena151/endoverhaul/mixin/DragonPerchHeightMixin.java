@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Vanilla's phases find the perch by the heightmap over the fight origin, so a Dragon Heart standing on the pedestal
- * would become the perch. A cluster dragon's origin already holds the top of its bedrock post: land, take off and die
+ * would become the perch. A cluster dragon's origin already holds the place on its nest's bedrock socket: land, take off and die
  * there, whatever stands on it. A vanilla dragon keeps the heightmap.
  */
 @Mixin({DragonHoldingPatternPhase.class, DragonLandingApproachPhase.class, DragonLandingPhase.class, DragonTakeoffPhase.class, DragonDeathPhase.class})
