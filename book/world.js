@@ -1859,17 +1859,37 @@ function mobBuild(D, id, root){
   }
   return {bones, rest};
 }
+// The viewer plays a creature two ways: a state (from creatures/states.js) chains its clips in game order, cross-fading
+// between them as GeckoLib does; a clip button drills into one clip on a loop. Clips no state names land in "Other".
+const MOB_FADE = .25, MOB_MIN = 2.4;
+// The First's role clips (idle_<role>_*, stretch_walk_elder) only show on that role's page, where its idles join the Idle chain.
+const FIRST_ROLES = ['wellkeeper','mender','gatherer','wayfinder','mourner','elder'];
+function mobStates(id, info, v){
+  let all = info.anims.map(a => a[0]);
+  if (id === 'the-first'){
+    const mine = k => !FIRST_ROLES.some(r => r !== v && (k.startsWith(`idle_${r}_`) || k.endsWith(`_${r}`)));
+    all = all.filter(mine);
+    if (v && all.includes(`stretch_walk_${v}`)) all = all.filter(k => k !== 'stretch_walk');
+  }
+  const named = ((window.MOBSTATES || {})[id] || []).map(([n,w,c]) => ({n, w, c:c.filter(k => all.includes(k))})).filter(x => x.c.length);
+  const used = new Set(named.flatMap(x => x.c)), rest = all.filter(k => !used.has(k));
+  if (rest.length) named.push({n:'Other', w:'Clips not yet sorted into a state', c:rest});
+  if (id === 'the-first' && v){ const own = all.filter(k => k.startsWith(`idle_${v}_`)), idle = named.find(x => x.n === 'Idle');
+    if (idle) idle.c = idle.c.concat(own.flatMap(k => ['idle', k])); }
+  return named;
+}
 SC.mob = id => {
   const s = new TH.Scene(); lights(s, .72, .8);
-  const info = (window.MOBS || {})[id.split('@')[0]] || {anims:[]};
+  const base = id.split('@')[0], info = (window.MOBS || {})[base] || {anims:[]}, states = mobStates(base, info, id.split('@')[1]);
   const holder = new TH.Group(), root = new TH.Group(); holder.rotation.y = Math.PI; root.scale.setScalar(1/16); holder.add(root); s.add(holder);
-  const L = [{t:'Loading the model…', p:V3(0,0,0)}];
-  let M = null, cur = null, t = 0;
-  const pose = () => {
-    if (!M) return;
-    for (const n in M.bones){ const g = M.bones[n], r = M.rest[n]; g.position.copy(r.p); g.rotation.copy(r.r); g.scale.set(1,1,1); }
-    const a = M.D.anims.find(x => x.n === cur); if (!a) return;
-    const tm = a.loop === 'loop' ? t % a.len : Math.min(t % (a.len + 1.2), a.len), rad = TH.MathUtils.degToRad;
+  const L = [{t:'Loading the model…', p:V3(0,0,0)}, {hud:true, t:''}];
+  let M = null, st = states[0] || null, clip = null, solo = false, step = 0, t = 0, prev = null;
+  const meta = k => { const a = info.anims.find(x => x[0] === k); return a ? {len:a[1], loop:a[2]} : {len:1, loop:'loop'}; };
+  // how long a clip holds its place in a chain: whole loops of at least MOB_MIN seconds, or a one-shot plus a beat
+  const span = k => { const m = meta(k); return m.loop === 'loop' ? Math.ceil(MOB_MIN/m.len)*m.len : m.len + (m.loop === 'hold' ? .9 : .3); };
+  const clipTime = (k, tt) => { const m = meta(k); if (m.loop === 'loop') return tt % m.len; return solo ? Math.min(tt % (m.len + 1.2), m.len) : Math.min(tt, m.len); };
+  const apply = (k, tm) => {
+    const a = M.D.anims.find(x => x.n === k); if (!a) return; const rad = TH.MathUtils.degToRad;
     for (const b of a.bones){
       const g = M.bones[b.n]; if (!g) continue;
       if (b.ch.rotation){ const v = mobSample(b.ch.rotation, tm); g.rotation.x += rad(v[0]); g.rotation.y += rad(v[1]); g.rotation.z += rad(v[2]); }
@@ -1877,22 +1897,48 @@ SC.mob = id => {
       if (b.ch.scale){ const v = mobSample(b.ch.scale, tm); g.scale.set(Math.max(v[0],1e-4), Math.max(v[1],1e-4), Math.max(v[2],1e-4)); }
     }
   };
-  const S = {scene:s, labels:L, picks:info.anims.map(a => [a[0], a[0].replace(/_/g,' ')]), first:info.anims.length ? info.anims[0][0] : null,
+  const reset = () => { for (const n in M.bones){ const g = M.bones[n], r = M.rest[n]; g.position.copy(r.p); g.rotation.copy(r.r); g.scale.set(1,1,1); } };
+  const snap = () => { const o = {}; for (const n in M.bones){ const g = M.bones[n]; o[n] = [g.position.clone(), g.rotation.x, g.rotation.y, g.rotation.z, g.scale.clone()]; } return o; };
+  const pose = () => {
+    if (!M) return; reset(); if (!clip) return;
+    const w = prev ? Math.min(1, t/MOB_FADE) : 1;
+    if (w < 1){
+      apply(prev.k, prev.tm); const A = snap(); reset(); apply(clip, clipTime(clip, t));
+      for (const n in M.bones){ const g = M.bones[n], a = A[n];
+        g.position.lerpVectors(a[0], g.position, w); g.rotation.set(a[1] + (g.rotation.x - a[1])*w, a[2] + (g.rotation.y - a[2])*w, a[3] + (g.rotation.z - a[3])*w); g.scale.lerpVectors(a[4], g.scale, w); }
+    } else { prev = null; apply(clip, clipTime(clip, t)); }
+  };
+  const marks = () => {
+    const p = document.querySelector(`[data-pickfor="${S.id}"]`); if (!p) return;
+    p.querySelectorAll('[data-act=state]').forEach(b => b.setAttribute('aria-pressed', !!st && b.dataset.k === st.n));
+    const row = p.querySelector('.clips');
+    if (row && row.dataset.st !== (st && st.n)){ row.dataset.st = st ? st.n : '';
+      row.innerHTML = st ? [...new Set(st.c)].map(k => `<button type="button" data-act="pick" data-k="${k}">${k.replace(/_/g,' ')}</button>`).join('') : ''; }
+    p.querySelectorAll('[data-act=pick]').forEach(b => { b.setAttribute('aria-pressed', solo && b.dataset.k === clip); b.classList.toggle('now', !solo && b.dataset.k === clip); });
+    const w = p.querySelector('.why'); if (w) w.textContent = st ? (solo ? `One clip, on a loop: ${clip.replace(/_/g,' ')}. Pick ${st.n} again to play the chain.` : (st.w ? st.w + '. ' : '') + (st.c.length > 1 ? `Chain of ${st.c.length} clips.` : 'One clip.')) : '';
+  };
+  const hud = () => { L[1].t = !clip ? '' : solo ? `${clip.replace(/_/g,' ')} (one clip)` : `${st.n} · ${clip.replace(/_/g,' ')}${st.c.length > 1 ? ` (${step+1}/${st.c.length})` : ''}`; };
+  const go = (k, fade) => { prev = fade && M && clip ? {k:clip, tm:clipTime(clip, t)} : null; clip = k; t = 0; hud(); pose(); marks(); };
+  const S = {scene:s, labels:L, picks:info.anims.map(a => [a[0], a[0].replace(/_/g,' ')]), first:info.anims.length ? info.anims[0][0] : null, states,
     cam:{target:V3(0,1,0), dist:6, el:.28, az:.75, min:1, max:60},
-    pick(k){ cur = k; t = 0; S.key = k; pose(); document.querySelectorAll(`[data-pickfor="${S.id}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); },
-    act(a,k){ if (a === 'pick') S.pick(k); },
-    update(T, dt){ if (!M) return; t += dt; pose(); }};
-  mobLoad(id.split('@')[0], D => {
+    state(n){ const x = states.find(q => q.n === n) || states[0]; if (!x) return; st = x; solo = false; step = 0; S.key = x.n; go(x.c[0], true); },
+    pick(k){ if (states.some(q => q.n === k)) return S.state(k); solo = true; S.key = k; if (!st || !st.c.includes(k)) st = states.find(q => q.c.includes(k)) || st; go(k, true); },
+    act(a,k){ if (a === 'pick') S.pick(k); if (a === 'state') S.state(k); },
+    update(T, dt){ if (!M) return; t += dt;
+      if (!solo && st && t >= span(clip)){ step = (step + 1) % st.c.length; go(st.c[step], true); }
+      pose(); }};
+  mobLoad(base, D => {
     if (!D){ L[0].t = 'The model did not load. Reload the page to try again.'; views.forEach(v => v.dirty = true); return; }
-    M = mobBuild(D, id, root); M.D = D; L[0].hide = true; pose();
+    M = mobBuild(D, id, root); M.D = D; L[0].hide = true;
     // frame the rest pose: centre the target, distance from the model's size
-    const keep = cur; cur = null; pose(); holder.updateMatrixWorld(true);
+    reset(); holder.updateMatrixWorld(true);
     const box = new TH.Box3(); holder.traverseVisible(o => { if (o.isMesh){ o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
     const c = box.getCenter(V3()), sz = box.getSize(V3()), r = sz.length()*.42 + .05;
-    cur = keep; pose();
+    pose();
     S.cam.target = c; S.cam.dist = r*3.9; S.cam.min = r*1.2; S.cam.max = r*9;
     for (const v of views) if (v.S === S){ v.tgt.copy(c); v.dist = S.cam.dist; v.dirty = true; }
   });
+  S.mount = p => { p.dataset.pickfor = S.id; p.innerHTML = `<span class="states" aria-label="States">${states.map(x => `<button type="button" data-act="state" data-k="${x.n}">${x.n}</button>`).join('')}</span><span class="clips" aria-label="Clips in this state"></span><span class="why small"></span>`; marks(); };
   return S;
 };
 
@@ -1912,8 +1958,9 @@ class View {
     this.cam = new TH.PerspectiveCamera(c.fov || 42, 1, .1, 3000); this.idle = 9; this.dirty = true;
     if (this.S.picks){
       const fig = el.closest('figure'), p = fig && fig.querySelector('.pick'); this.S.id = el.dataset.scene; this.S.view = this;
-      if (p){ p.dataset.pickfor = this.S.id; p.innerHTML = this.S.picks.map(([k,n]) => `<button type="button" data-act="pick" data-k="${k}">${n}</button>`).join(''); }
-      const keep = this.S.key; this.S.pick(keep || this.S.first);
+      if (p && this.S.mount) this.S.mount(p);
+      else if (p){ p.dataset.pickfor = this.S.id; p.innerHTML = this.S.picks.map(([k,n]) => `<button type="button" data-act="pick" data-k="${k}">${n}</button>`).join(''); }
+      const keep = this.S.key; if (this.S.states) this.S.states.some(q => q.n === keep) || !keep ? this.S.state(keep) : this.S.pick(keep); else this.S.pick(keep || this.S.first);
       this.filmy = !!fig.querySelector('.vc');
     }
     if (this.S.film || this.filmy){
@@ -2022,6 +2069,7 @@ window.WORLD = {
   },
   act(fig, a, val){
     const v = fig.querySelector('.v3d')?._v; if (!v || !(v.S.act || v.S.film)) return;
+    if ((a === 'pick' || a === 'state') && v.S.states){ v.S.act(a, val); views.forEach(x => x.dirty = true); if (RM) v.S.update && v.S.update(T + 5, 5, v.S.labels, v); kick(); return; }
     if (a === 'pick' && v.S.picks){ v.S.pick(val); if (v.S.film) v.S.playing = !RM; views.forEach(x => x.dirty = true); if (RM) v.S.update && v.S.update(T + 5, 5, v.S.labels, v); kick(); return; }
     if (v.S.film){ const F = v.S.film;
       if (a === 'play'){ if (!v.S.playing && v.S.ft >= F.dur) v.S.ft = 0; v.S.playing = !v.S.playing; }

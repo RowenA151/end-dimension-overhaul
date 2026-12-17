@@ -920,7 +920,7 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 
 {ch:'models', title:'Creature models', html:`
 <h2>Creature models</h2>
-<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (PR 202, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the buttons under it play its animations.</p>
+<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (PR 202, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the bold buttons under it play each state the way the game chains it (idle into its variations, land into perch into take-off), and the row under a state drills into any one clip on a loop.</p>
 <h3>In this chapter</h3>
 <ul class="pr">
 <li><b>Sphere 1 · Origin:</b> the First and its six roles, Void Mote, the Hollow.</li>
