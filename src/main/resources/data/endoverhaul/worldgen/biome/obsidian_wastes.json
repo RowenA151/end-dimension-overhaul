@@ -1,0 +1,72 @@
+{
+  "carvers": {},
+  "downfall": 0.5,
+  "effects": {
+    "fog_color": 4930915,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "endoverhaul:ambient.wastes.mood",
+      "tick_delay": 6000
+    },
+    "sky_color": 0,
+    "water_color": 4159204,
+    "water_fog_color": 329011,
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.wastes.additions",
+      "tick_chance": 0.0008
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:reverse_portal"
+      },
+      "probability": 0.0012
+    }
+  },
+  "features": [
+    [
+      "endoverhaul:rough_wastes",
+      "endoverhaul:floating_islets"
+    ],
+    [],
+    [
+      "endoverhaul:end_geode"
+    ],
+    [],
+    [],
+    [],
+    [
+      "endoverhaul:end_cave_obsidian",
+      "endoverhaul:end_cave_crying_obsidian"
+    ],
+    [
+      "endoverhaul:tear_spire",
+      "endoverhaul:end_cave_decor"
+    ],
+    [],
+    [
+      "endoverhaul:obsidian_outcrops",
+      "endoverhaul:dimensional_tear"
+    ]
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [],
+    "misc": [],
+    "monster": [
+      {
+        "type": "minecraft:enderman",
+        "maxCount": 4,
+        "minCount": 4,
+        "weight": 10
+      }
+    ],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.5
+}

@@ -18,18 +18,24 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.fieldOf("wastes").forGetter(s -> s.wastes),
             Biome.CODEC.fieldOf("deep").forGetter(s -> s.deep),
             Biome.CODEC.optionalFieldOf("shelf").forGetter(s -> java.util.Optional.of(s.shelf)),
-            Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon))).apply(i, ClusterBiomeSource::new));
+            Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon)),
+            Biome.CODEC.optionalFieldOf("obsidian").forGetter(s -> java.util.Optional.of(s.obsidian)),
+            Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom))).apply(i, ClusterBiomeSource::new));
 
     private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
+    /** V1-I's patches over the Wastes; a data pack without them keeps End Wastes there. */
+    private final Holder<Biome> obsidian, mushroom;
 
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
-            java.util.Optional<Holder<Biome>> ribbon) {
+            java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
         this.grove = grove;
         this.margin = margin;
         this.wastes = wastes;
         this.deep = deep;
         this.shelf = shelf.orElse(wastes); // a data pack without a Shelf keeps End Wastes there
         this.ribbon = ribbon.orElse(wastes); // likewise without a Ribbon biome (V1-J)
+        this.obsidian = obsidian.orElse(wastes);
+        this.mushroom = mushroom.orElse(wastes);
     }
 
     @Override
@@ -37,9 +43,14 @@ public class ClusterBiomeSource extends BiomeSource {
         return CODEC;
     }
 
+    /** Whether this source places either V1-I patch biome (a data pack may leave them out: End Wastes stands there then). */
+    public boolean hasPatchBiomes() {
+        return obsidian != wastes || mushroom != wastes;
+    }
+
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(grove, margin, wastes, shelf, deep, ribbon).distinct();
+        return Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom).distinct();
     }
 
     @Override
@@ -53,6 +64,8 @@ public class ClusterBiomeSource extends BiomeSource {
             case SHELF -> shelf;
             case DEEP -> deep;
             case RIBBON -> ribbon;
+            case OBSIDIAN -> obsidian;
+            case MUSHROOM -> mushroom;
         };
     }
 }

@@ -15,7 +15,24 @@ public final class EndBiomes {
 
     /** The biome zone of End block (x, z). */
     public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), ribbons(l));
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), ribbons(l));
+    }
+
+    /**
+     * Whether the running world's End biome source places the Obsidian and Mushroom patch biomes (V1-I). Set at server
+     * start from the End's level stem; a data pack whose {@code cluster_biomes} source names neither keeps End Wastes there,
+     * and then everything that asks a zone (rough terrain, big spires, features) sees End Wastes too, so a world stays
+     * consistent with its own biome source. Old worlds are out of scope.
+     */
+    private static volatile boolean patchBiomes = true;
+
+    public static void setPatchBiomes(boolean on) {
+        patchBiomes = on;
+    }
+
+    /** The Obsidian and Mushroom patches as this world uses them: the config's, or none where its biome source has no patch biomes. */
+    public static EndZones.Patches patches() {
+        return patchBiomes ? EndOverhaulConfig.biomePatches() : EndZones.Patches.NONE;
     }
 
     /**
@@ -24,7 +41,7 @@ public final class EndBiomes {
      * block, keyed by (qx >> 2, qz >> 2): 16 zone lookups a chunk instead of ~1000.
      */
     private static final class Block {
-        Object lattice;
+        Object lattice, patches;
         int bx, bz;
         final EndZones.Zone[] zones = new EndZones.Zone[16];
     }
@@ -33,21 +50,26 @@ public final class EndBiomes {
 
     /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
     public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
-        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice));
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), patches());
     }
 
     static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
+        return quartZone(lattice, qx, qz, rules, sites, EndZones.Patches.DEFAULT);
+    }
+
+    static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites, EndZones.Patches patches) {
         Block b = BLOCK.get();
         int bx = qx >> 2, bz = qz >> 2;
-        if (b.lattice != lattice || b.bx != bx || b.bz != bz) {
+        if (b.lattice != lattice || b.patches != patches || b.bx != bx || b.bz != bz) {
             java.util.Arrays.fill(b.zones, null);
             b.lattice = lattice;
+            b.patches = patches;
             b.bx = bx;
             b.bz = bz;
         }
         int i = ((qx & 3) << 2) | (qz & 3);
         EndZones.Zone z = b.zones[i];
-        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, ribbons(lattice));
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, patches, ribbons(lattice));
         return z;
     }
 

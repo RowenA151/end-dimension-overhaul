@@ -146,6 +146,27 @@ class RibbonsTest {
         }
         assertTrue(ribbon > 0 && onStrip > 0, ribbon + " " + onStrip);
         assertEquals(EndZones.zone(l, 1234, 5678, EndZones.Rules.DEFAULT, EndZones.Sites.NONE),
-                EndZones.zone(l, 1234, 5678, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, null));
+                EndZones.zone(l, 1234, 5678, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, (io.github.rowena151.endoverhaul.terrain.Ribbons) null));
+    }
+
+    @Test
+    void ribbonsLeaveThePatchBiomesReachable() {
+        // V1-I's Obsidian and Mushroom patches and V1-J's Ribbons share the outer Wastes: every zone still turns up,
+        // and the narrow strips take only a small bite out of the patches.
+        ClusterLattice l = new ClusterLattice(5, LatticeSettings.DEFAULT);
+        Ribbons r = Ribbons.of(5, S);
+        int[] with = new int[EndZones.Zone.values().length], without = new int[with.length];
+        java.util.Random rnd = new java.util.Random(11);
+        for (int i = 0; i < 40_000; i++) {
+            int x = rnd.nextInt(200_000) - 100_000, z = rnd.nextInt(200_000) - 100_000;
+            with[EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, r).ordinal()]++;
+            without[EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, EndZones.Patches.DEFAULT).ordinal()]++;
+        }
+        String shares = java.util.Arrays.toString(with);
+        for (EndZones.Zone z : EndZones.Zone.values())
+            if (z != EndZones.Zone.MARGIN) assertTrue(with[z.ordinal()] > 0, z + " never turns up: " + shares);
+        assertTrue(with[EndZones.Zone.WASTES.ordinal()] > with[EndZones.Zone.RIBBON.ordinal()], "Ribbons outnumber the Wastes: " + shares);
+        assertTrue(with[EndZones.Zone.OBSIDIAN.ordinal()] >= 0.8 * without[EndZones.Zone.OBSIDIAN.ordinal()], "Ribbons swallow Obsidian: " + shares);
+        assertTrue(with[EndZones.Zone.MUSHROOM.ordinal()] >= 0.8 * without[EndZones.Zone.MUSHROOM.ordinal()], "Ribbons swallow Mushroom: " + shares);
     }
 }
