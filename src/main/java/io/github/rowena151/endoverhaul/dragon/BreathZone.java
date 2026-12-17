@@ -6,6 +6,9 @@ package io.github.rowena151.endoverhaul.dragon;
  * near {@code avg} most often), wandering round the perch with low-frequency noise so it reads as a natural clearing
  * and not a circle, and its edge is a loose fringe {@code edge} blocks wide where life thins back in.
  *
+ * <p>Every nest has one: the Eyrie's perch and each wild dragon's nest (V1-A) alike; where two overlap the deeper
+ * counts ({@link #depth(long, java.util.List, double, double, double, double, double, double)}).
+ *
  * <p>Pure (no Minecraft types) and deterministic per (seed, perch): safe on any world-gen thread.
  */
 public final class BreathZone {
@@ -68,6 +71,34 @@ public final class BreathZone {
         if (t >= 1) return true;
         if (t <= 0) return false;
         return unit(s.key ^ mix((long) Math.floor(x) * 0x632BE59BD9B4E019L + (long) Math.floor(z)), 3) < t;
+    }
+
+    /**
+     * {@link #depth(Shape, double, double, double, double, double, double, double, double)} over several nests (each
+     * {@code {x, z}}, its own shape from the seed): the deepest of their zones at (x, z).
+     */
+    public static double depth(long seed, java.util.List<int[]> nests, double x, double z, double min, double avg, double max, double edge) {
+        if (max <= 0) return 0;
+        double best = 0, reach = max + edge;
+        for (int[] p : nests) {
+            double dx = x - p[0], dz = z - p[1];
+            if (dx * dx + dz * dz > reach * reach) continue;
+            best = Math.max(best, depth(shape(seed, p[0], p[1]), x, z, p[0], p[1], min, avg, max, edge));
+            if (best >= 1) return 1;
+        }
+        return best;
+    }
+
+    /** {@link #lifeless(Shape, double, double, double, double, double, double, double, double)} in any of the nests' zones. */
+    public static boolean lifeless(long seed, java.util.List<int[]> nests, double x, double z, double min, double avg, double max, double edge) {
+        if (max <= 0) return false;
+        double reach = max + edge;
+        for (int[] p : nests) {
+            double dx = x - p[0], dz = z - p[1];
+            if (dx * dx + dz * dz > reach * reach) continue;
+            if (lifeless(shape(seed, p[0], p[1]), x, z, p[0], p[1], min, avg, max, edge)) return true;
+        }
+        return false;
     }
 
     /** A smooth value noise in [0, 1] (bilinear over a hashed lattice, smoothstepped). */

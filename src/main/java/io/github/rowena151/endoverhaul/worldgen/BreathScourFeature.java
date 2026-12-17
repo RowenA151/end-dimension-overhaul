@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * The breath zone's ground (T13), once per chunk at the end of decoration: where the dragon's breath hangs too thick to
+ * The breath zone's ground (T13; every nest's, the Eyrie's and each wild dragon's), once per chunk at the end of decoration: where the dragon's breath hangs too thick to
  * live, the open ground is scoured to a patchwork of Scorched and Worn End Stone that thins out across the zone's loose
  * fringe, and any moss, sprout or litter a neighbour spilled over it withers. Only the natural ground (End Stone, the
  * Grove soils, Breath Moss, Tendril Mat) is touched, and never in a chunk another structure reaches into; the Roost
@@ -37,9 +37,16 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = (ctx.origin().getX() >> 4) << 4, z0 = (ctx.origin().getZ() >> 4) << 4;
         int max = EndOverhaulConfig.breathZoneMaxRadius(), edge = EndOverhaulConfig.breathZoneEdge();
         if (max <= 0) return false;
-        int[] perch = EyrieGen.perch(seed, x0 + 8, z0 + 8);
-        double cdx = x0 + 8 - perch[0], cdz = z0 + 8 - perch[1], reach = max + edge + 12; // 12 > half a chunk's diagonal
-        if (cdx * cdx + cdz * cdz > reach * reach) return false;
+        // Every nest's zone: the Eyrie's perch (first) and each wild dragon's nest round it.
+        java.util.List<int[]> nests = EyrieGen.nests(seed, x0 + 8, z0 + 8);
+        int[] perch = nests.get(0);
+        double reach = max + edge + 12; // 12 > half a chunk's diagonal
+        boolean near = false;
+        for (int[] p : nests) {
+            double cdx = x0 + 8 - p[0], cdz = z0 + 8 - p[1];
+            if (cdx * cdx + cdz * cdz <= reach * reach) near = true;
+        }
+        if (!near) return false;
         if (built(level, x0 >> 4, z0 >> 4)) return false;
         int nest = EndOverhaulConfig.nestClearRadius();
         BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();

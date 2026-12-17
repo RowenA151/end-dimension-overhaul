@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Life and the breath zone (T13): round every perch the dragon's breath hangs too thick for anything to live, so no
+ * Life and the breath zone (T13): round every perch and every wild nest (V1-A) the dragon's breath hangs too thick for anything to live, so no
  * creature spawns there naturally (vanilla's spawner, chunk-generation spawns and the mod's own spawners, which all go
  * through the position check), whatever the biome. The dragon and its fight's mobs never spawn as NATURAL, so they
  * still come. A player inside sees a faint haze of breath motes drifting near the ground.

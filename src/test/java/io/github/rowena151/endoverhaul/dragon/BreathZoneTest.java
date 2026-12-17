@@ -50,4 +50,19 @@ class BreathZoneTest {
             assertEquals(BreathZone.lifeless(s, x, 7, 0, 0, 48, 64, 96, 12), BreathZone.lifeless(BreathZone.shape(99, 0, 0), x, 7, 0, 0, 48, 64, 96, 12));
         assertFalse(BreathZone.lifeless(s, 0, 0, 0, 0, 0, 0, 0, 12));
     }
+
+    @Test
+    void everyNestInTheListHasItsZone() {
+        java.util.List<int[]> nests = java.util.List.of(new int[] {0, 0}, new int[] {1000, 400});
+        assertEquals(1.0, BreathZone.depth(99, nests, 5, 5, 48, 64, 96, 12));
+        assertEquals(1.0, BreathZone.depth(99, nests, 1020, 390, 48, 64, 96, 12));
+        assertTrue(BreathZone.lifeless(99, nests, 1000 - 30, 400, 48, 64, 96, 12));
+        assertEquals(0.0, BreathZone.depth(99, nests, 500, 200, 48, 64, 96, 12));
+        assertFalse(BreathZone.lifeless(99, nests, 500, 200, 48, 64, 96, 12));
+        // Each nest keeps its own shape: the list agrees with the single-nest form wherever only one reaches.
+        for (int x = 900; x < 1120; x += 3)
+            assertEquals(BreathZone.depth(BreathZone.shape(99, 1000, 400), x, 410, 1000, 400, 48, 64, 96, 12),
+                    BreathZone.depth(99, nests, x, 410, 48, 64, 96, 12));
+        assertEquals(0.0, BreathZone.depth(99, java.util.List.of(), 0, 0, 48, 64, 96, 12));
+    }
 }
