@@ -1,4 +1,4 @@
-// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (version 1.0.0: main through PR 250, 2026-12-17).
+// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (version 1.0.0: main through PR 253, 2026-12-17).
 {
 const I = window.ICON, BI = window.BIOME;
 const tb = (h, rows, c='') => `<div class="tw"><table class="${c}"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -35,7 +35,7 @@ const pages = [
 {ch:'contents', title:'Contents', html:`
 <h2>Contents</h2>
 <p class="lede">The End Dimension Overhaul as it plays today, with 3D models you can turn, short films of how travel works, the mod’s own creature models, and drawings of the items, potions and biomes it adds. Turn pages with the corner tabs, arrow keys or a swipe.</p>
-<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 17, 2026, version 1.0.0 (main through PR 250). Start with What’s new in 1.0.0 if you read the book before.</p>${legend}
+<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 17, 2026, version 1.0.0 (main through PR 253). Start with What’s new in 1.0.0 if you read the book before.</p>${legend}
 <ol class="toc" id="toc"></ol>`},
 
 {ch:'v1', title:'What’s new in 1.0.0', html:`
@@ -44,7 +44,7 @@ const pages = [
 ${tb(['Area','What changed'],[
 ['<b>The void</b>','The void-tear sea sits at Y −40, drawn near black, so the void reads as the vanilla void again. A Void Drifter’s charged breach clears about 110 blocks'],
 ['<b>Dragons</b>','A life value from every living dragon. 3 to 11 satellites a cluster, most often 5 to 7. Wild dragons with nests of their own in about half the clusters. A breath-cleared zone round every nest. Boss bar and music only once you attack'],
-['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest and the Ribbons, with taller, cliffier islands'],
+['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest, the Ribbons and the Inverted Shelf, with taller, cliffier islands'],
 ['<b>Rift Gates</b>','Each gate is a star; gates within 256 blocks merge into one, and near stars join into constellations. Extra hop-to gates: waystones, shrines, crypts and Keeper dungeons. Placed Dragon Hearts breathe clouds'],
 ['<b>The First</b>','No villages. They live round a First Liquid well that is their portal, build cairns and totems, grow chorus, hold rites that bring trinkets, and hunt. Lattice Gates are ruins'],
 ['<b>Structures</b>','The Keeper’s dungeon, underground in the End. The Threshold Stronghold, a small classic stronghold with its portal and a pillager camp. A reworked Eyrie Spire and nest. No Overworld furniture in any End structure'],
@@ -67,7 +67,8 @@ ${tb(['PR','What it added'],[
 ['247','Extra Rift Gates and Dragon Heart clouds'],
 ['248','Obsidian Wastes and Duskcap Forest'],
 ['249','The Ribbons and taller, cliffier terrain'],
-['250','The stronghold camp moves to dry ground']])}
+['250','The stronghold camp moves to dry ground'],
+['253','The Inverted Shelf: a hanging range of terraces, spires and ledges under big islands']])}
 <p class="small">Every one was reviewed by a separate agent and passed its game tests and the smoke test on several seeds before merging.</p>`},
 {ch:'v1', title:'1.0.0 in game', html:`
 ${shots([['v1-void','The void from the islands: black to the horizon'],['v1-well-cairns','A First well with its cairns and totem'],['v1-duskcap-alive','Duskcap Forest where a dragon lives'],['v1-ribbons','The Ribbons, snaking over the void'],['v1-strong-camp','The pillager camp at a Threshold Stronghold'],['v1-keeper-hall','The Keeper’s hall, under an End island']])}
@@ -77,13 +78,13 @@ ${shots([['v1-spire-front','The reworked Eyrie Spire'],['v1-nest-socket','The ne
 
 {ch:'state', title:'Where it stands', html:`
 <h2>The whole plan is in the mod</h2>
-<p class="lede">As of Dec 17, 2026, version 1.0.0: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc and Rowen’s 1.0.0 plan are built and merged on main, about 250 pull requests. This book describes the mod as it plays.</p>
+<p class="lede">As of Dec 17, 2026, version 1.0.0: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc and Rowen’s 1.0.0 plan are built and merged on main, about 253 pull requests. This book describes the mod as it plays.</p>
 ${tb(['Area','What is in','Status'],[
 ['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle',st('Built')],
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
-['<b>The living End</b>','Eight biomes by noise and rules, taller terrain, End caves, Grove soils in patches and Void Slate, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
+['<b>The living End</b>','Nine biomes by noise and rules, the Inverted Shelf’s hanging spires, taller terrain, End caves, Grove soils in patches and Void Slate, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
 ['<b>Creatures</b>','Twenty-three creature models, the Scutter, Chorus Moth and Shardmole new in 1.0.0; all but the Wyrm-shadow and the three prey have idle variations and active states',st('Built')],
 ['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF, Enderman Overhaul',st('Built')]])}
 <h3>Not built</h3>
@@ -91,7 +92,6 @@ ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
 ['The maybes, reworked: Pinstone, the Custodian, the Onlooker, a Peeled returning as a First, the Elder Wyrm (design only)',st('Proposed')],
-['The Inverted Shelf: islands hanging under big islands (in the 1.0.0 plan, not on main yet)',st('Planned')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'The first playtest in 3D', html:`
@@ -608,8 +608,8 @@ ${tb(['','Biome','Where','Status'],[
 [BI('wastes'),'Obsidian Wastes','Uncommon patches from 0.65 of a domain’s radius out into the Wastes',st('Built')],
 [BI('grove'),'Duskcap Forest','Rare, anywhere in the Wastes: giant violet mushrooms',st('Built')],
 [BI('crystal'),'Ribbons','Long snaking strips of End Stone in the outer Wastes',st('Built')],
-[BI('inverted'),'Inverted Shelf','Islands hanging under big islands; in the 1.0.0 plan',st('Planned')]])}
-<p class="small">The Ribbons are PR 249. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
+[BI('inverted'),'Inverted Shelf','Rare patches from 0.6 of a domain’s radius out, commoner in the deep Wastes: a range of spires hangs under big islands',st('Built')]])}
+<p class="small">Nine biomes in all. The Ribbons are PR 249, the Inverted Shelf PR 253. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
 
 {ch:'biomes', title:'A biome map', html:`
 <h3>How the rules lay out a world</h3>
@@ -620,6 +620,7 @@ ${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (vio
 <li>The <b>First Margin</b> rings each well within about 112 blocks, ragged at its edge; wells and Margins always agree.</li>
 <li>Past a domain’s edge <b>Crystal Shelf</b> patches start and thicken outward, then the <b>Void Kelp Forest</b> fills the deep Wastes, still freckled with Shelf.</li>
 <li><b>Obsidian Wastes</b>, <b>Duskcap Forest</b> and the <b>Ribbons</b> are laid only over land the rules would otherwise make End Wastes.</li>
+<li>Rare <b>Inverted Shelf</b> patches start at 0.6 of a domain’s radius and grow commoner toward the deep Wastes; they take over Wastes, Shelf and Kelp Forest, never an Eyrie’s clearing, a Margin, a Grove pocket or a Ribbon.</li>
 </ul>
 <p class="small">World gen decorates what a place could grow and never reads live state, so a domain slain before its chunks load doesn’t become a patchwork. The old ring layout (the 3D model the book used to show here) is gone.</p>`},
 {ch:'biomes', title:'Obsidian Wastes and Duskcap Forest', html:`
@@ -635,6 +636,13 @@ ${shots([['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-obsidian-quiet','Th
 <p>Outer islands lift up to 38 blocks into tiered mesas with grooved cliffs, overhangs and deep keels; stacked islands and arches are rare. None of it comes near an Eyrie, satellites, wild nests, the paths between them or any spot a structure can start, and it stays plain End Stone. It costs under half a percent of a chunk’s terrain time.</p>
 ${shots([['v1-ribbons-under','A ribbon from beneath'],['v1-tall-mesa','A tiered mesa with grooved cliffs'],['v1-stacked','A stacked island'],['v1-arch','An arch in the outer Wastes']])}
 <p class="small">Both are PR 249, merged into 1.0.0. Config: <code>terrain.ribbons.*</code> and <code>terrain.vertical.*</code>.</p>`},
+{ch:'biomes', title:'The Inverted Shelf', html:`
+<h3>The Inverted Shelf ${st('Built')}</h3>
+<p>The End’s world turned upside down, without touching gravity. Big islands (radius 26 and up) keep a plain End Stone top, but underneath they hang a whole range: flat downward terraces, the island’s ground mirrored, and stepped spires 22 to 56 blocks long that narrow tier by tier to one-block needles. About two thirds of the spires carry shelves that jut out as ledges, with air above them to stand on.</p>
+<p>Driftvine hangs from the undersides, End Rod lanterns glow on the needles’ tips and rare Shelf Crystal Buds point down. Where dragons live the vines are thick, the lanterns many, and glowing motes fall <i>upward</i> under the rock; where none do the stone is bare and a slow grey dust drifts up instead.</p>
+<p>It is rare: patches start at 0.6 of a domain’s radius, about 3% of the land at a domain’s edge, growing to 8% in the deep Wastes, its real home. <code>/locate biome endoverhaul:inverted_shelf</code> finds one.</p>
+${shots([['v1-inverted-side','The hanging range from the side: terraces, then spires to needles'],['v1-inverted-ledge','A spire’s shelves, ledges with air above'],['v1-inverted-below','From below, alive: End Rod lanterns and Driftvine']])}
+<p class="small">PR 253. Gravity flips were mocked up and turned down: a reversed-gravity world is neither cheap nor robust in Minecraft. Config: <code>invertedShelf.*</code>.</p>`},
 
 {ch:'biomes', title:'Biomes up close', html:`
 <h2>Biomes up close</h2>
@@ -645,12 +653,12 @@ ${shots([['v1-ribbons-under','A ribbon from beneath'],['v1-tall-mesa','A tiered 
 <li><b>End Wastes</b>: sparse, sheared and spired islands over the void-tear ocean, with Decaying City stumps, First wells and Lith lanes.</li>
 <li><b>Void Kelp Forest</b>: deep Wastes. Climbable void tendrils hang from islands, with Tendril Pods; Drifters live among them.</li>
 <li><b>Crystal Shelf</b>: outer Wastes. Large crystals, low-gravity Drift fields, Shelf Crystal Buds.</li>
-<li><b>Inverted Shelf</b>: islands hanging under big islands. Planned.</li>
+<li><b>Inverted Shelf</b>: far out past the domains. Big islands keep their End Stone tops and hang a range of terraces and stepped spires beneath.</li>
 </ul>
 <p class="small">Obsidian Wastes, Duskcap Forest and the Ribbons have no diorama; see the pages before.</p>
 <p class="small">Pick a biome under the model. Drag to turn it.</p>`},
 {ch:'biomes', title:'Biomes up close', html:`
-${pfig('biome','The original five biomes as dioramas, and the Inverted Shelf to come. Pick one to look at it.')}`},
+${pfig('biome','Six biomes as dioramas: the original five and the Inverted Shelf. Pick one to look at it.')}`},
 
 {ch:'ecology', title:'Ecology', html:`
 <h2>Three biospheres push against each other</h2>
@@ -777,7 +785,7 @@ ${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart p
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
 ${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
-${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf, when it comes, would reverse gravity. Natural only.')}
+${blk('portal','Inverted fields','Dropped','The Inverted Shelf was built without them: its inversion is visual (rock hangs down, motes fall upward) and gravity there is unchanged. A real gravity flip is neither cheap nor robust in Minecraft.')}
 <p class="small">Inside a field arrows, pearls and thrown potions arc flatter, and a ridden mount floats with you.</p>`},
 {ch:'ecosystem', title:'Farms and interactions', html:`
 <h3>Farms at a glance</h3>
@@ -945,7 +953,7 @@ ${tb(['Idea','Verdict','Status'],[
 ['The Custodian','A creature: a First the city finished corrupting',st('Proposed')],
 ['The Onlooker','Common in the Wastes, and an XP bank that covers your death',st('Proposed')],
 ['The Elder Wyrm','Unchanged',st('Proposed')],
-['The Inverted Shelf','Unchanged; its specifics get a mock-up later',st('Later')]])}
+['The Inverted Shelf','Three options mocked up; the hanging range under big islands was picked and built in 1.0.0 (PR 253)',st('Built')]])}
 <h3>A Peeled becomes a First ${st('Proposed')}</h3>
 <p>Lead a Peeled to a First well as today. It steps in, the well supercharges as built, and a full First steps out and joins the well, every time. It takes a role like any new First. A well tops out at eight this way. Restoring a Hollow was the one way a well could grow; this is the second.</p>`},
 {ch:'maybes', title:'Pinstone', html:`
@@ -1302,9 +1310,9 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
 ['The maybes, reworked','Pinstone, the Custodian, the Onlooker, a Peeled made whole, the Elder Wyrm: design only',st('Proposed')],
-['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 250)',st('Built')],
+['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
-['The Inverted Shelf','Islands hanging under big islands, in the 1.0.0 plan',st('Planned')],
+['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
 ['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; First-sight and the violet grade; Dragonscale gear; Alex’s Mobs',st('Later')]])}`},
 
 {ch:'open', title:'What was cut', html:`
