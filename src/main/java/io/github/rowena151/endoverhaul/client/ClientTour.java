@@ -941,6 +941,7 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
         if (only != null && only.startsWith("st-gate")) StructTourGate.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);

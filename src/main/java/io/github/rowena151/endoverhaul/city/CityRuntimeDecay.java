@@ -86,7 +86,7 @@ public final class CityRuntimeDecay {
                 BoundingBox box = piece.getBoundingBox();
                 if (!box.intersects(inChunk)) continue;
                 boolean ship = piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && "ship".equals(templateOf(t));
-                changed += decayBox(end, intersection(box, inChunk), ship, held(end, intersection(box, inChunk)));
+                changed += decayBox(end, intersection(box, inChunk), ship, held(end, intersection(box, inChunk)), start.getBoundingBox().minY());
             }
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);
@@ -123,42 +123,75 @@ public final class CityRuntimeDecay {
         if (end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v) v.addOpened(opened);
     }
 
-    /** The decay processor's rules, applied in place, sparing what something hangs on. */
-    private static int decayBox(ServerLevel end, BoundingBox box, boolean ship, java.util.Set<BlockPos> held) {
+    /**
+     * The decay processor's rules, applied in place ({@link CityRuin}, then {@link CitySettle} over this slice of the
+     * piece), sparing what something hangs on and anything with a block entity (vaults, cages, altars, relays) and
+     * what it stands on. {@code baseY} is the city start's lowest block, as at generation.
+     */
+    private static int decayBox(ServerLevel end, BoundingBox box, boolean ship, java.util.Set<BlockPos> held, int baseY) {
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
         double crumble = Math.min(1, EndOverhaulConfig.cityCrumble() * scale), holes = Math.min(1, EndOverhaulConfig.cityHoles() * scale);
         double trim = EndOverhaulConfig.cityTrimHoles(), lights = EndOverhaulConfig.cityLightsLost();
+        double collapse = ship ? 0 : EndOverhaulConfig.cityCollapse();
         long seed = end.getSeed();
         int changed = 0;
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+        java.util.Map<BlockPos, BlockState> was = new java.util.LinkedHashMap<>();
+        java.util.Set<BlockPos> protect = new java.util.HashSet<>();
+        for (BlockPos q0 : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            BlockPos q = q0.immutable();
             BlockState s = end.getBlockState(q);
             if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get())) { // a dead city's vault: the chains rust through (even with a shulker on it)
                 crackVault(end, q, s);
                 changed++;
-                continue;
+                s = end.getBlockState(q);
             }
-            if (s.isAir() || held.contains(q)) continue;
-            double r = CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 0);
+            was.put(q, s);
+            if (held.contains(q)) protect.add(q);
+            // Furniture the city's functions hang on (vaults, altars, cages, relays: some have no block entity).
+            if (end.getBlockEntity(q) != null || s.is(io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get())
+                    || s.is(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get())) {
+                protect.add(q);
+                protect.add(q.below());
+                protect.add(q.above());
+                if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get())) // the altar's floor round it
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) protect.add(q.offset(dx, -1, dz));
+            }
+        }
+        java.util.Map<BlockPos, BlockState> blocks = new java.util.LinkedHashMap<>(was);
+        java.util.Set<BlockPos> removed = new java.util.HashSet<>();
+        for (var e : was.entrySet()) {
+            BlockPos q = e.getKey();
+            BlockState s = e.getValue();
+            if (s.isAir() || protect.contains(q)) continue;
+            int x = q.getX(), y = q.getY(), z = q.getZ();
             BlockState to = null;
+            boolean stone = s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK), trimmed = s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB);
+            boolean light = s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
+                    || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE);
+            // Above a tower's break everything went down together (furniture is spared above: a player may have used it).
+            if (CitySettle.built(s) && CityRuin.collapsed(seed, baseY, x, y, z, collapse)) to = air;
             // First architecture grows over the same patches it would have at generation (not on a ship).
-            if (!ship && FirstGrowth.patch(seed, q.getX(), q.getY(), q.getZ(), EndOverhaulConfig.cityFirstGrowth())) {
-                BlockState grown = FirstGrowth.over(s, seed, q.getX(), q.getY(), q.getZ(), EndOverhaulConfig.cityFirstObsidian(), EndOverhaulConfig.cityFirstCrying());
-                if (grown != null) {
-                    end.setBlock(q, grown, Block.UPDATE_CLIENTS);
-                    changed++;
-                    continue;
-                }
-            }
+            else if (!ship && FirstGrowth.patch(seed, x, y, z, EndOverhaulConfig.cityFirstGrowth())
+                    && FirstGrowth.over(s, seed, x, y, z, EndOverhaulConfig.cityFirstObsidian(), EndOverhaulConfig.cityFirstCrying()) instanceof BlockState grown) to = grown;
             // A Domain City's amethyst pillars crumble like the purpur they stand in for.
-            if (s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK)) to = r < holes ? air : r < holes + crumble ? ModCities.crumbledShape(s) : null;
-            else if (s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB)) to = r < holes * trim ? air : r < holes * trim + crumble ? ModCities.crumbledShape(s) : null;
-            else if (s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
-                    || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE)) to = r < lights ? air : null;
-            if (to != null) {
-                end.setBlock(q, to, Block.UPDATE_CLIENTS);
-                changed++;
-            }
+            else if (stone || trimmed) to = switch (CityRuin.fate(seed, baseY, x, y, z, crumble, holes, 0, trimmed ? trim : 1)) {
+                case GONE -> air;
+                case CRUMBLE -> ModCities.crumbledShape(s);
+                case KEEP -> null;
+            };
+            else if (light && CityRuin.lightLost(seed, baseY, x, y, z, lights)) to = air;
+            if (to == null) continue;
+            blocks.put(q, to);
+            if (to.isAir() && CitySettle.decayable(s)) removed.add(q);
+        }
+        BoundingBox column = new BoundingBox(box.minX(), end.getMinBuildHeight(), box.minZ(), box.maxX(), end.getMaxBuildHeight() - 1, box.maxZ());
+        CitySettle.settle(blocks, removed, protect, new CitySettle.Params(seed, baseY, EndOverhaulConfig.citySag(), EndOverhaulConfig.cityDebris(),
+                ship ? 0 : EndOverhaulConfig.cityOvergrowth()), (x, y, z) -> CitySettle.ground(end, column, x, y, z));
+        for (var e : blocks.entrySet()) {
+            if (e.getValue() == was.get(e.getKey()) || (!was.containsKey(e.getKey()) && end.getBlockState(e.getKey()) == e.getValue())) continue;
+            end.setBlock(e.getKey(), e.getValue(), Block.UPDATE_CLIENTS);
+            changed++;
         }
         return changed;
     }

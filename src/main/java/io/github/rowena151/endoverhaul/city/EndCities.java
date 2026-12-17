@@ -145,16 +145,25 @@ public final class EndCities {
         return s;
     }
 
-    /** The settings a decaying piece is placed with: the vanilla ones plus crumbling, harder on ships. */
-    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed) {
+    /** The city base (the start's lowest block) of the city whose piece this thread is placing. */
+    public static final ThreadLocal<Integer> BASE_Y = new ThreadLocal<>();
+
+    /**
+     * The settings a decaying piece is placed with: the vanilla ones plus age (docs/10; {@link CityRuin}): crumbling
+     * and breaches, towers broken off in the ruined quarters, sagging, heaps and overgrowth. A ship is wreck: harder
+     * worn, never collapsed with the towers (it flies apart from them), never grown over.
+     */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY) {
         boolean ship = "ship".equals(template);
         StructurePlaceSettings s = vanilla.copy();
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
+        var ruin = new CityDecayProcessor.Ruin(baseY, ship ? 0f : (float) EndOverhaulConfig.cityCollapse(), (float) EndOverhaulConfig.citySag(),
+                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), "base_floor".equals(template));
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
                 "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f, false,
-                ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth())); // a crashed ship is wreck, not a place the First build
+                ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth(), ruin)); // a crashed ship is wreck, not a place the First build
         return s;
     }
 
