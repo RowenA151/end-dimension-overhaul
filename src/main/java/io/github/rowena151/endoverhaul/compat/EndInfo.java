@@ -71,6 +71,8 @@ public final class EndInfo {
             "scutter_spawn_egg",
             "chorus_moth_spawn_egg",
             "shardmole_spawn_egg",
+            "chainbound_crawler_spawn_egg",
+            "shellward_spawn_egg",
             "chain_post",
             "tear_frog_spawn_egg",
             "tear_cube_spawn_egg",

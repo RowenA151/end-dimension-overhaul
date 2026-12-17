@@ -38,6 +38,10 @@
       "values": ["endoverhaul:chorus_grove", "endoverhaul:first_margin"]
     },
     {
+      "entries": ["endoverhaul:chainbound_crawler", "endoverhaul:shellward"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:obsidian_wastes"]
+    },
+    {
       "entries": ["endoverhaul:shellless_shulker"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:obsidian_wastes"]
     },

@@ -2,11 +2,13 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModEntities;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
 import java.util.List;
@@ -53,6 +55,9 @@ public class KeeperDungeonPiece extends RuinBuild {
     public static final BlockPos POST = new BlockPos(11, 1, 23);
     /** The vault (piece-local) and the spawner. */
     public static final BlockPos VAULT = new BlockPos(11, 1, 38), SPAWNER = new BlockPos(15, 1, 9);
+    /** The Shellwards' posts (piece-local), in the order they are filled: either side of the way in, then either side of the
+     *  reward room's door. A post by the hall's fallen corner is skipped (its rubble is there), so at most three are used. */
+    public static final BlockPos[] WARD_POSTS = {new BlockPos(8, 1, 17), new BlockPos(14, 1, 17), new BlockPos(8, 1, 29), new BlockPos(14, 1, 29)};
     public static final ResourceKey<LootTable> VAULT_LOOT =
             ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/keeper_dungeon"));
     /** One stack in each of the builders' urns round the vault (decorated pots: no Overworld furniture in the End). */
@@ -329,12 +334,31 @@ public class KeeperDungeonPiece extends RuinBuild {
         }
         // A corner of the ceiling has come down.
         int corner = (int) (rand(410) * 4);
-        caveIn(corner % 2 == 0 ? 7 : 15, corner < 2 ? 17 : 29, 0, CEILING, 2);
+        int caveX = corner % 2 == 0 ? 7 : 15, caveZ = corner < 2 ? 17 : 29;
+        caveIn(caveX, caveZ, 0, CEILING, 2);
         for (int i = 0; i < 4; i++) {
             int x = i % 2 == 0 ? 3 : 19, z = i < 2 ? 21 : 25;
             if (rand(420 + i) < 0.6) candles(x, 1, z, 430 + i);
         }
         if (inClip(POST.getX(), POST.getY(), POST.getZ())) spawnKeeper(post());
+        // The Shellwards, in post order, skipping the posts the fallen corner buried.
+        int wards = EndOverhaulConfig.shellwardsPerHall();
+        for (BlockPos w : WARD_POSTS) {
+            if (wards <= 0) break;
+            if (Math.abs(w.getX() - caveX) <= 3 && Math.abs(w.getZ() - caveZ) <= 3) continue;
+            wards--;
+            if (inClip(w.getX(), w.getY(), w.getZ())) spawnShellward(at(w.getX(), w.getY(), w.getZ()));
+        }
+    }
+
+    private void spawnShellward(BlockPos pos) {
+        Shellward ward = ModKeeperCompanions.SHELLWARD.get().create(level().getLevel());
+        if (ward == null) return;
+        ward.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 180, 0);
+        ward.setPost(pos);
+        ward.setPersistenceRequired();
+        ward.finalizeSpawn(level(), level().getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        level().addFreshEntityWithPassengers(ward);
     }
 
     private void spawnKeeper(BlockPos pos) {

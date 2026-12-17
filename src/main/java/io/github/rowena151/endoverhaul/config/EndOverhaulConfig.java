@@ -209,6 +209,10 @@ public final class EndOverhaulConfig {
             STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
+    private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
+    private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW;
+    private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
+    private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
@@ -476,6 +480,36 @@ public final class EndOverhaulConfig {
         KEEPER_RESET_TICKS = b.comment("With no target in its hall for this long it walks home and heals to the top of its current phase.")
                 .defineInRange("resetTicks", 200, 20, 12000);
         KEEPER_BAR_VERTICAL = b.comment("...and within this many blocks above or below it.").defineInRange("bossBarVerticalRange", 8, 2, 64);
+        b.comment("The Keeper's companions (2026-12-17): the Chainbound Crawlers of its dungeon's spawner and the Shellwards of its hall.").push("companions");
+        CB_HEALTH = b.comment("Chainbound Crawler: health (a Seam Crawler the builders plated and yoked; not afraid of light).").defineInRange("chainboundHealth", 20.0, 1.0, 1024.0);
+        CB_DAMAGE = b.comment("Chainbound Crawler: bite damage.").defineInRange("chainboundDamage", 3.0, 0.0, 256.0);
+        CB_SPEED = b.comment("Chainbound Crawler: movement speed (steady, with no bursts and freezes).").defineInRange("chainboundSpeed", 0.27, 0.0, 2.0);
+        CB_ARMOR = b.comment("Chainbound Crawler: armour from its plate.").defineInRange("chainboundArmor", 4.0, 0.0, 30.0);
+        CB_LASH_MIN = b.comment("Chainbound Crawler: the chain lash reaches targets at least this far...").defineInRange("lashMinRange", 3.0, 0.0, 32.0);
+        CB_LASH_MAX = b.comment("...and at most this far, in sight.").defineInRange("lashMaxRange", 8.0, 1.0, 32.0);
+        CB_LASH_PULL = b.comment("Chainbound Crawler: how hard the lash yanks its target toward it.").defineInRange("lashPull", 0.8, 0.0, 4.0);
+        CB_LASH_COOLDOWN = b.comment("Chainbound Crawler: ticks between lashes.").defineInRange("lashCooldown", 100, 1, 6000);
+        CB_LASH_SLOW = b.comment("Chainbound Crawler: ticks of Slowness the lash leaves.").defineInRange("lashSlowTicks", 40, 0, 1200);
+        CB_ASSIST = b.comment("The Keeper's companions within this many blocks of it answer it: Chainbound Crawlers and Shellwards turn on whoever hurts it, its rising wakes its Shellwards and its death breaks them.")
+                .defineInRange("companionRange", 24.0, 0.0, 128.0);
+        SW_HEALTH = b.comment("Shellward: health (a Shellless Shulker housed in the Keeper's stone).").defineInRange("shellwardHealth", 24.0, 1.0, 1024.0);
+        SW_SPEED = b.comment("Shellward: movement speed.").defineInRange("shellwardSpeed", 0.2, 0.0, 2.0);
+        SW_REST = b.comment("Shellward: ticks with no one to fight before it walks back to its post and shuts.").defineInRange("restTicks", 200, 20, 12000);
+        SW_GLARE_MIN = b.comment("Shellward: it Glares only at targets farther than this (closer, it shoves).").defineInRange("glareMinRange", 2.5, 0.0, 16.0);
+        SW_ARMOR = b.comment("Shellward: armour.").defineInRange("shellwardArmor", 4.0, 0.0, 30.0);
+        SW_SHUT_DAMAGE = b.comment("Shellward: share of damage it takes while its lid is shut.").defineInRange("shutDamageTaken", 0.2, 0.0, 1.0);
+        SW_BASH = b.comment("Shellward: damage of its shell bash up close.").defineInRange("bashDamage", 5.0, 0.0, 256.0);
+        SW_GLARE_RANGE = b.comment("Shellward: its small Glare reaches this far, and only lands if the target is still in sight.").defineInRange("glareRange", 16.0, 1.0, 64.0);
+        SW_GLARE_DAMAGE = b.comment("Shellward: damage of its Glare.").defineInRange("glareDamage", 4.0, 0.0, 256.0);
+        SW_GLARE_WINDUP = b.comment("Shellward: ticks its Glare charges (lid open) before it fires.").defineInRange("glareWindup", 30, 1, 600);
+        SW_GLARE_COOLDOWN = b.comment("Shellward: ticks between Glares.").defineInRange("glareCooldown", 80, 0, 6000);
+        SW_OPEN_AFTER = b.comment("Shellward: ticks its lid stays open after a Glare (it takes full damage while open).").defineInRange("openAfterGlare", 30, 0, 600);
+        SW_WAKE = b.comment("Shellward: it stands shut at its post until a player comes this close, hurts it, or the Keeper wakes.").defineInRange("wakeRange", 6.0, 1.0, 64.0);
+        SW_LEASH = b.comment("Shellward: blocks it strays from its post.").defineInRange("leash", 8, 1, 64);
+        SW_COUNT = b.comment("Shellwards guarding each Keeper's hall (0 to 3: of its four posts, the one by the fallen corner is buried).").defineInRange("perHall", 2, 0, 3);
+        SW_RELEASE = b.comment("Chance the Shellless Shulker inside crawls out when a Shellward breaks (the Keeper's death breaks every Shellward of its hall).")
+                .defineInRange("releaseChance", 0.5, 0.0, 1.0);
+        b.pop();
         b.comment("The Keeper's dungeon: cut into an End island far out in the Wastes. Distances are End blocks.").push("dungeon");
         KEEPER_DUNGEON_SPACING = b.comment("At most one dungeon per square region this wide (they need a thick island near the region's pick, so many regions have none).")
                 .defineInRange("spacing", 1536, 256, 100000);
@@ -483,7 +517,7 @@ public final class EndOverhaulConfig {
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
         KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
-        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("The mob that spawner makes (an entity id).").define("spawnerMob", "endoverhaul:seam_crawler");
+        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("The mob that spawner makes (an entity id).").define("spawnerMob", "endoverhaul:chainbound_crawler");
         b.pop();
         b.pop();
         b.comment("The Threshold Stronghold: the Overworld satellite entrance, and the pillagers camped at it.").push("stronghold");
@@ -2055,12 +2089,38 @@ public final class EndOverhaulConfig {
     public static int keeperDungeonDomainDistance() { return safe(KEEPER_DUNGEON_DOMAIN_DISTANCE, 384); }
     public static int keeperDungeonWellClearance() { return safe(KEEPER_DUNGEON_WELL_CLEARANCE, 24); }
     public static int keeperDungeonCover() { return safe(KEEPER_DUNGEON_COVER, 4); }
+    public static double chainboundHealth() { return safeD(CB_HEALTH, 20.0); }
+    public static double chainboundDamage() { return safeD(CB_DAMAGE, 3.0); }
+    public static double chainboundSpeed() { return safeD(CB_SPEED, 0.27); }
+    public static double chainboundArmor() { return safeD(CB_ARMOR, 4.0); }
+    public static double chainboundLashMin() { return safeD(CB_LASH_MIN, 3.0); }
+    public static double chainboundLashMax() { return safeD(CB_LASH_MAX, 8.0); }
+    public static double chainboundLashPull() { return safeD(CB_LASH_PULL, 0.8); }
+    public static int chainboundLashCooldown() { return safe(CB_LASH_COOLDOWN, 100); }
+    public static int chainboundLashSlow() { return safe(CB_LASH_SLOW, 40); }
+    public static double companionRange() { return safeD(CB_ASSIST, 24.0); }
+    public static double shellwardSpeed() { return safeD(SW_SPEED, 0.2); }
+    public static int shellwardRestTicks() { return safe(SW_REST, 200); }
+    public static double shellwardGlareMin() { return safeD(SW_GLARE_MIN, 2.5); }
+    public static double shellwardHealth() { return safeD(SW_HEALTH, 24.0); }
+    public static double shellwardArmor() { return safeD(SW_ARMOR, 4.0); }
+    public static double shellwardShutDamage() { return safeD(SW_SHUT_DAMAGE, 0.2); }
+    public static double shellwardBash() { return safeD(SW_BASH, 5.0); }
+    public static double shellwardGlareRange() { return safeD(SW_GLARE_RANGE, 16.0); }
+    public static double shellwardGlareDamage() { return safeD(SW_GLARE_DAMAGE, 4.0); }
+    public static int shellwardGlareWindup() { return safe(SW_GLARE_WINDUP, 30); }
+    public static int shellwardGlareCooldown() { return safe(SW_GLARE_COOLDOWN, 80); }
+    public static int shellwardOpenAfter() { return safe(SW_OPEN_AFTER, 30); }
+    public static double shellwardWakeRange() { return safeD(SW_WAKE, 6.0); }
+    public static int shellwardLeash() { return safe(SW_LEASH, 8); }
+    public static int shellwardsPerHall() { return safe(SW_COUNT, 2); }
+    public static double shellwardRelease() { return safeD(SW_RELEASE, 0.5); }
     public static boolean keeperDungeonSpawner() { return safeB(KEEPER_DUNGEON_SPAWNER, true); }
     public static String keeperDungeonSpawnerMob() {
         try {
             return KEEPER_DUNGEON_SPAWNER_MOB.get();
         } catch (IllegalStateException e) {
-            return "endoverhaul:seam_crawler";
+            return "endoverhaul:chainbound_crawler";
         }
     }
     public static int strongholdPillagers() { return safe(STRONGHOLD_PILLAGERS, 4); }

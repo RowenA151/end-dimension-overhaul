@@ -13,8 +13,13 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
     private final boolean translucent;
 
     public NamedGeoModel(String name, String texture, boolean translucent) {
+        this(name, name, texture, translucent);
+    }
+
+    /** A model with a geo of its own over another's bones: clips and life layer from {@code name}, the geo from {@code geoName}. */
+    public NamedGeoModel(String name, String geoName, String texture, boolean translucent) {
         this.name = name;
-        this.geo = EndOverhaul.id("geo/" + name + ".geo.json");
+        this.geo = EndOverhaul.id("geo/" + geoName + ".geo.json");
         this.texture = EndOverhaul.id("textures/entity/" + texture + ".png");
         this.animations = EndOverhaul.id("animations/" + name + ".animation.json");
         this.translucent = translucent;
