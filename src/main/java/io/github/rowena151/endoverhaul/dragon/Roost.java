@@ -80,7 +80,8 @@ public final class Roost {
 
     /** A pillar top or the perch, picked at random; null if its column is not loaded or is void. */
     public static BlockPos stormTarget(ServerLevel end, CellPos cell, int[] perch) {
-        List<DragonArena.Pillar> pillars = DragonArena.pillars(end.getSeed(), cell, EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
+        List<DragonArena.Pillar> pillars = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(end.getSeed(),
+                io.github.rowena151.endoverhaul.lattice.EndLattice.get(end.getServer()).cluster(cell));
         int pick = end.random.nextInt(pillars.size() + 1);
         int x = perch[0], z = perch[1];
         if (pick < pillars.size()) {

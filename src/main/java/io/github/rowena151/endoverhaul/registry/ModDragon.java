@@ -31,6 +31,11 @@ public final class ModDragon {
             TYPES.register("eyrie_arena", () -> () -> EyrieArenaStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> EYRIE_ARENA_PIECE =
             PIECES.register("eyrie_arena", () -> (StructurePieceType) EyrieArenaPiece::new);
+    /** The crystal pillars, each its own structure in its own chunk: they scatter too far from the perch for one piece. */
+    public static final DeferredHolder<StructureType<?>, StructureType<io.github.rowena151.endoverhaul.structure.EyriePillarStructure>> EYRIE_PILLAR =
+            TYPES.register("eyrie_pillar", () -> () -> io.github.rowena151.endoverhaul.structure.EyriePillarStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> EYRIE_PILLAR_PIECE =
+            PIECES.register("eyrie_pillar", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.EyriePillarPiece::new);
 
     private static final net.neoforged.neoforge.registries.DeferredRegister.Blocks BLOCKS = net.neoforged.neoforge.registries.DeferredRegister.createBlocks(EndOverhaul.MODID);
     private static final net.neoforged.neoforge.registries.DeferredRegister.Items ITEMS = net.neoforged.neoforge.registries.DeferredRegister.createItems(EndOverhaul.MODID);

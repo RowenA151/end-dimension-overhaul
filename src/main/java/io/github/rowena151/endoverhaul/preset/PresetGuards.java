@@ -43,7 +43,7 @@ public final class PresetGuards {
         return false;
     }
 
-    /** Whether {@code pos} is a perch pedestal (the Heart's place on top of a cluster's bedrock post). */
+    /** Whether {@code pos} is a perch pedestal (the Heart's place on the bedrock socket in a cluster's nest). */
     public static boolean pedestal(ServerLevel end, BlockPos pos) {
         if (end.dimension() != Level.END || !end.getBlockState(pos.below()).is(Blocks.BEDROCK)) return false;
         var l = EndLattice.get(end.getServer());
