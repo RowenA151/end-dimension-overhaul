@@ -37,13 +37,10 @@ public final class ModRelay {
             ATTACHMENTS.register("relay_store", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.relay.RelayStore())
                     .serialize(io.github.rowena151.endoverhaul.relay.RelayStore.CODEC).copyOnDeath().build());
 
-    /**
-     * Generated ones are unbreakable in survival, like a vault, so a shared drop point cannot be torn out; a crafted one
-     * (audit 2026-12-17) placed by a player mines with a pickaxe like an ender chest and drops itself. Explosion-proof either way.
-     */
+    /** Generated, never crafted: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
-                    .strength(22.5F, 3600000.0F).requiresCorrectToolForDrops().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
 
     /** A carried Relay on the personal pool (docs/10); crafted like a bundle (rabbit hide and string; the vanilla Bundle is feature-flagged in 1.21.1) around an Echo Shard and a First fragment. */
