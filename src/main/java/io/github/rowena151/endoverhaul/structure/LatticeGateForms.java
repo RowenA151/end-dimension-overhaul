@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 /**
  * The Lattice Gate island's dressing, in the gate's own frame: {@code a} along the portal's plane (the portal fills a 0
  * and 1, its crying obsidian frame a -1 to 2 and y -1 to 3), {@code c} across it, y from the floor's top (the floor is
- * y -1). Three forms by the piece's seed: an arch of purpur pylons crowned in ochre light, a henge of standing stones
- * round the court, or the ruin of an arch. Every form keeps the frame's plane clear of anything but the frame (a portal
+ * y -1). Three forms by the piece's seed: an arch of purpur pylons crowned in ochre light, a henge of trilithons round
+ * the court ({@link LatticeGateHenge}), or the ruin of an arch. Every form keeps the frame's plane clear of anything but the frame (a portal
  * goes out beside anything else), the way through (a 0 to 1 for |c| up to 4) and the arrival stand at (1, 3).
  */
 final class LatticeGateForms {
@@ -74,7 +74,10 @@ final class LatticeGateForms {
     static void build(LatticeGatePiece p, int form) {
         switch (form) {
             case ARCH -> arch(p);
-            case HENGE -> henge(p);
+            case HENGE -> {
+                if (p.henge2()) LatticeGateHenge.build(p);
+                else hengeFirst(p);
+            }
             default -> ruin(p);
         }
     }
@@ -136,10 +139,11 @@ final class LatticeGateForms {
     // ---- the henge ----
 
     /**
-     * Low obsidian posts beside the frame and a ring of standing stones round the court, the gaps on the way through
+     * The first henge (gates saved before {@link LatticeGateHenge}, kept so a half-built one never splices two designs):
+     * low obsidian posts beside the frame and a ring of standing stones round the court, the gaps on the way through
      * left open; with a village on the island only the far half of the ring stands (the village has its own stones).
      */
-    private static void henge(LatticeGatePiece p) {
+    private static void hengeFirst(LatticeGatePiece p) {
         for (int side = -1; side <= 1; side += 2) {
             int a = side < 0 ? -2 : 3;
             p.put(a, 0, 0, b(ModGround.VOID_SLATE_BRICKS.get()));

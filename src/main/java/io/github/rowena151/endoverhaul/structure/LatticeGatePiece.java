@@ -35,12 +35,15 @@ public class LatticeGatePiece extends BuildPiece {
     private final boolean village;
     /** Built before the forms: the old island, court and camp. */
     private final boolean legacy;
+    /** A henge built as trilithons ({@link LatticeGateHenge}); saved before them, it keeps its ring of single stones. */
+    private final boolean henge2;
 
     public LatticeGatePiece(BlockPos portal, long seed, boolean spansX, boolean village) {
         super(ModLattice.GATE_PIECE.get(), portal, seed, box(portal, spansX, village));
         this.spansX = spansX;
         this.village = village;
         this.legacy = false;
+        this.henge2 = true;
     }
 
     private static BoundingBox box(BlockPos portal, boolean spansX, boolean village) {
@@ -59,6 +62,7 @@ public class LatticeGatePiece extends BuildPiece {
         this.spansX = tag.getBoolean("spansX");
         this.village = tag.getBoolean("village");
         this.legacy = !tag.contains("forms");
+        this.henge2 = tag.getBoolean("henge2");
     }
 
     @Override
@@ -67,6 +71,7 @@ public class LatticeGatePiece extends BuildPiece {
         tag.putBoolean("spansX", spansX);
         tag.putBoolean("village", village);
         if (!legacy) tag.putBoolean("forms", true);
+        if (henge2) tag.putBoolean("henge2", true);
     }
 
     boolean spansX() {
@@ -75,6 +80,10 @@ public class LatticeGatePiece extends BuildPiece {
 
     boolean village() {
         return village;
+    }
+
+    boolean henge2() {
+        return henge2;
     }
 
     /** The gate's form ({@link LatticeGateForms}: 0 arch, 1 henge, 2 ruin). */
