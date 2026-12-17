@@ -156,12 +156,37 @@ class LifeLayerTest {
         assertTrue(bad.isEmpty(), "profiles name missing bones: " + bad);
     }
 
+    /** Geos drawn over another creature's bones and clips, which use that creature's profile (SeamCrawlerRenderer). */
+    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of("chainbound_crawler", "seam_crawler");
+
+    private static java.util.Map<String, String> bonePivots(String model) throws IOException {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        JsonElement root = JsonParser.parseString(Files.readString(ROOT.resolve("src/main/resources/assets/endoverhaul/geo/" + model + ".geo.json")));
+        for (JsonElement b : root.getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            var o = b.getAsJsonObject();
+            out.put(o.get("name").getAsString(), String.valueOf(o.get("pivot")) + " " + o.get("rotation") + " " + o.get("parent"));
+        }
+        return out;
+    }
+
+    /** A shared-rig geo plays the other's clips, so it has every one of its bones, hinged in the same place. */
+    @Test
+    void sharedRigsKeepTheBaseBones() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (var e : SHARED_RIGS.entrySet()) {
+            var base = bonePivots(e.getValue());
+            var skin = bonePivots(e.getKey());
+            for (var b : base.entrySet()) if (!b.getValue().equals(skin.get(b.getKey()))) bad.add(e.getKey() + ": " + b.getKey());
+        }
+        assertTrue(bad.isEmpty(), "shared-rig bones missing or moved: " + bad);
+    }
+
     @Test
     void everyGeckoLibCreatureHasAProfile() throws IOException {
         List<String> missing = new ArrayList<>();
         try (var files = Files.list(ROOT.resolve("src/main/resources/assets/endoverhaul/geo"))) {
             files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".geo.json")).map(n -> n.substring(0, n.length() - 9))
-                    .filter(m -> Lives.get(m) == null).forEach(missing::add);
+                    .filter(m -> Lives.get(SHARED_RIGS.getOrDefault(m, m)) == null).forEach(missing::add);
         }
         assertTrue(missing.isEmpty(), "creatures without a life profile: " + missing);
     }

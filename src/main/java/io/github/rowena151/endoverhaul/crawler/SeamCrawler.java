@@ -62,9 +62,14 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
                 .add(Attributes.SAFE_FALL_DISTANCE, EndOverhaulConfig.crawlerSafeFall());
     }
 
-    /** Light the crawler won't enter at {@code pos}. */
+    /** Light the crawler won't enter at {@code pos} (none, for one that isn't {@link #lightShy()}). */
     public boolean isBright(BlockPos pos) {
-        return isBright(level(), pos);
+        return lightShy() && isBright(level(), pos);
+    }
+
+    /** Whether light keeps it away (a Seam Crawler's nature; the Keeper's Chainbound Crawlers are past it). */
+    public boolean lightShy() {
+        return true;
     }
 
     public static boolean isBright(Level level, BlockPos pos) {
@@ -182,7 +187,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         @Override
         public void prepare(PathNavigationRegion region, Mob mob) {
             super.prepare(region, mob);
-            inLight = !(mob instanceof SeamCrawler c) || c.isBright(c.blockPosition());
+            inLight = !(mob instanceof SeamCrawler c) || !c.lightShy() || c.isBright(c.blockPosition());
         }
 
         @Override
@@ -291,7 +296,8 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
 
     // ---- model (GeckoLib) ----
 
-    private static final String MODEL = "seam_crawler";
+    /** The model, clips and life layer (a Chainbound Crawler wears its own geo and skin over the same bones and clips). */
+    static final String MODEL = "seam_crawler";
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_groom", "idle_taste", "idle_twitch");
     /** The clips' own speeds at controller speed 1 (scripts/models/seam_crawler_anims.py prints them). */
@@ -350,7 +356,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         return geoCache;
     }
 
-    void playAction(String anim) {
+    protected void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
 

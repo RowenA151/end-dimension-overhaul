@@ -227,6 +227,27 @@ final class JadeLines {
         }
     }
 
+    /** The Keeper's companions (2026-12-17): a Shellward shut, open or standing guard; what a Chainbound Crawler is. */
+    enum KeeperCompanionInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            switch (a.getEntity()) {
+                case io.github.rowena151.endoverhaul.entity.Shellward w ->
+                        grey(t, !w.isAwake() ? "shellward.dormant" : w.isOpen() ? "shellward.open" : "shellward.shut");
+                case io.github.rowena151.endoverhaul.crawler.ChainboundCrawler c -> grey(t, "chainbound_crawler");
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("keeper_companions");
+        }
+    }
+
     enum VaulterInfo implements IEntityComponentProvider {
         INSTANCE;
 

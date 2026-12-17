@@ -215,6 +215,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void die(DamageSource source) {
         super.die(source);
         if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
+        if (!level().isClientSide && !isRemoved()) KeeperCompanions.onDeath(this);
     }
 
     /** The death animation plays out before the body goes (vanilla removes it after one second). */
@@ -236,12 +237,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         entityData.set(DATA_PHASE, phase);
         play("emerge");
         level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.4F);
+        if (!level().isClientSide) KeeperCompanions.onAwaken(this, getTarget());
         level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide) fighters.attackedBy(source.getEntity());
+        if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker && attacker != this) KeeperCompanions.onHurt(this, attacker);
         if (phase == DORMANT && !level().isClientSide) {
             // Only a player wakes it; the blow that does glances off, and the Keeper turns on whoever struck it.
             if (source.getEntity() instanceof Player p && !p.isCreative() && !p.isSpectator()) {

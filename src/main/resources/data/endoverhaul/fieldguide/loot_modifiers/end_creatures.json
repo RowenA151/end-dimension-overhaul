@@ -10,6 +10,10 @@
       "value": "endoverhaul:bottled_void_mote"
     },
     {
+      "entry": "endoverhaul:shellward",
+      "value": "endoverhaul:cracked_shulker_shell"
+    },
+    {
       "entry": "endoverhaul:hollow",
       "value": "minecraft:echo_shard"
     },
