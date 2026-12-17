@@ -25,6 +25,8 @@ public final class ModStructures {
 
     public static final DeferredHolder<StructurePieceType, StructurePieceType> THRESHOLD_RUIN_PIECE =
             PIECES.register("threshold_ruin", () -> (StructurePieceType) ThresholdRuinPiece::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> THRESHOLD_RUIN_WING_PIECE =
+            PIECES.register("threshold_ruin_wing", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.ThresholdRuinWingPiece::new);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> ARRIVAL_ROOM_PIECE =
             PIECES.register("arrival_room", () -> (StructurePieceType) ArrivalRoomPiece::new);
 

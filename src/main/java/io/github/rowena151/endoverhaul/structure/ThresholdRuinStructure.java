@@ -35,7 +35,14 @@ public class ThresholdRuinStructure extends Structure {
         int shaft = Math.max(0, entrance - (floor + ThresholdRuinPiece.DEPTH + 1));
         BlockPos origin = new BlockPos(s.x() - ThresholdRuinPiece.FRAME_X, floor, s.z() - ThresholdRuinPiece.FRAME_Z);
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> b.addPiece(new ThresholdRuinPiece(origin, seed, shaft))));
+        // A wing off each side of the hall, of different kinds (ThresholdRuinWingPiece), chosen per ruin.
+        int west = ctx.random().nextInt(ThresholdRuinWingPiece.VARIANTS);
+        int east = (west + 1 + ctx.random().nextInt(ThresholdRuinWingPiece.VARIANTS - 1)) % ThresholdRuinWingPiece.VARIANTS;
+        return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> {
+            b.addPiece(new ThresholdRuinPiece(origin, seed, shaft));
+            b.addPiece(new ThresholdRuinWingPiece(origin, seed, false, west));
+            b.addPiece(new ThresholdRuinWingPiece(origin, seed, true, east));
+        }));
     }
 
     @Override
