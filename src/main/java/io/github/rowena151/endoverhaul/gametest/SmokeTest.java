@@ -2580,10 +2580,11 @@ public final class SmokeTest {
                     case RIBBON -> "ribbons";
                     case OBSIDIAN -> "obsidian_wastes";
                     case MUSHROOM -> "duskcap_forest";
+                    case INVERTED -> "inverted_shelf";
                 };
                 if (b.equals(want)) agree++;
             }
-            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Ribbon, Obsidian, Mushroom): {}", java.util.Arrays.toString(zones));
+            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Ribbon, Obsidian, Mushroom, Inverted): {}", java.util.Arrays.toString(zones));
             require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns");
             require(zones[2] > zones[0] && zones[2] > zones[3] && zones[2] > zones[4] && zones[2] > zones[1], "End Wastes is not the commonest biome: " + java.util.Arrays.toString(zones));
             require(zones[0] > 0 && zones[3] > 0 && zones[4] > 0, "a biome never turns up: " + java.util.Arrays.toString(zones));
@@ -3006,6 +3007,7 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
+        add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

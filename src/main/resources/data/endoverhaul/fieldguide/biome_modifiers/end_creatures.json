@@ -7,7 +7,7 @@
     },
     {
       "entries": ["endoverhaul:void_mote"],
-      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest"]
+      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },
     {
       "entries": ["endoverhaul:hollow", "endoverhaul:peeled"],
@@ -27,11 +27,11 @@
     },
     {
       "entries": ["endoverhaul:void_drifter", "endoverhaul:lith"],
-      "values": ["endoverhaul:void_kelp_forest", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:first_margin", "endoverhaul:chorus_grove", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest"]
+      "values": ["endoverhaul:void_kelp_forest", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:first_margin", "endoverhaul:chorus_grove", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },
     {
       "entries": ["endoverhaul:puffwisp"],
-      "values": ["endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:chorus_grove", "endoverhaul:ribbons", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest"]
+      "values": ["endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:chorus_grove", "endoverhaul:ribbons", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },
     {
       "entries": ["endoverhaul:breath_grazer", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow"],

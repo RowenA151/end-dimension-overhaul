@@ -1851,6 +1851,7 @@ public final class EndOverhaulConfig {
         MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
         MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
         b.pop();
+        InvertedShelfConfig.define(b); // 1.0.0: invertedShelf
         STARTUP_SPEC = b.build();
     }
 

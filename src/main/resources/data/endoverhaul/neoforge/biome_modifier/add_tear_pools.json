@@ -6,7 +6,8 @@
     "endoverhaul:end_wastes",
     "endoverhaul:crystal_shelf",
     "endoverhaul:obsidian_wastes",
-    "endoverhaul:duskcap_forest"
+    "endoverhaul:duskcap_forest",
+    "endoverhaul:inverted_shelf"
   ],
   "features": "endoverhaul:tear_pool",
   "step": "lakes"

@@ -43,7 +43,8 @@ public final class PuffwispSpawner {
     public static boolean fits(ServerLevel level, int x, int z, int y) {
         var b = level.getBiome(new BlockPos(x, y, z));
         if (b.is(WASTES) || b.is(SHELF) || b.is(RIBBONS) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
-                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_FOREST)) return true;
+                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_FOREST)
+                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.INVERTED_SHELF)) return true;
         if (!b.is(GROVE)) return false;
         int d = EndOverhaulConfig.puffwispGroveEdge();
         int[][] dirs = {{d, 0}, {-d, 0}, {0, d}, {0, -d}};

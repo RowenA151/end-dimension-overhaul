@@ -14,7 +14,7 @@ Everything on this page is design only. Rowen (2026-12-15): "Don't start on idea
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |
-| The Inverted Shelf | Unchanged | Still deferred; its specifics get a mock-up later |
+| The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
 
 ## Cut: crystal tempering
 
@@ -207,10 +207,10 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 **Building it, when it is scheduled.** Ledgers are saved data keyed by player. The gaze test is the stare check the Enderman and the Custodian use. The warning look is a target swap on an existing look controller. One GeckoLib model: the iris and pupil on separate bones so it can track, and the trail as a few fading segments.
 
-## Unchanged: the Elder Wyrm and the Inverted Shelf
+## The Elder Wyrm (unchanged) and the Inverted Shelf (built)
 
 - **The Elder Wyrm** stays as proposed in the ecosystem writeup: a rare ridable Wyrm for slow vertical flight inside a living domain. The Vaulter does not overlap it; the table above shows why.
-- **The Inverted Shelf** stays deferred ([Biomes](11-biomes.md)). Rowen wants its specifics mocked up before anything else is decided, and that happens later.
+- **The Inverted Shelf** was mocked up three ways and built in 1.0.0 as a hanging range of spires and shelves under big islands ([Biomes](11-biomes.md)); the gravity flip was dropped for a visual inversion.
 
 ## Ideas to expand on
 

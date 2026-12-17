@@ -20,14 +20,23 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.optionalFieldOf("shelf").forGetter(s -> java.util.Optional.of(s.shelf)),
             Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon)),
             Biome.CODEC.optionalFieldOf("obsidian").forGetter(s -> java.util.Optional.of(s.obsidian)),
-            Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom))).apply(i, ClusterBiomeSource::new));
+            Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom)),
+            Biome.CODEC.optionalFieldOf("inverted").forGetter(s -> java.util.Optional.of(s.inverted))).apply(i, ClusterBiomeSource::new));
 
     private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
     /** V1-I's patches over the Wastes; a data pack without them keeps End Wastes there. */
     private final Holder<Biome> obsidian, mushroom;
+    /** The Inverted Shelf (1.0.0); a data pack without it keeps whatever the rules give under it (End Wastes, Shelf, Kelp Forest). */
+    private final Holder<Biome> inverted;
 
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
             java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
+        this(grove, margin, wastes, deep, shelf, ribbon, obsidian, mushroom, java.util.Optional.empty());
+    }
+
+    public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
+            java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom,
+            java.util.Optional<Holder<Biome>> inverted) {
         this.grove = grove;
         this.margin = margin;
         this.wastes = wastes;
@@ -36,6 +45,7 @@ public class ClusterBiomeSource extends BiomeSource {
         this.ribbon = ribbon.orElse(wastes); // likewise without a Ribbon biome (V1-J)
         this.obsidian = obsidian.orElse(wastes);
         this.mushroom = mushroom.orElse(wastes);
+        this.inverted = inverted.orElse(null);
     }
 
     @Override
@@ -48,9 +58,14 @@ public class ClusterBiomeSource extends BiomeSource {
         return obsidian != wastes || mushroom != wastes;
     }
 
+    /** Whether this source places the Inverted Shelf (1.0.0): without it the rules never make one (EndBiomes.setInvertedShelf). */
+    public boolean hasInvertedShelf() {
+        return inverted != null;
+    }
+
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom).distinct();
+        return Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom, inverted == null ? wastes : inverted).distinct();
     }
 
     @Override
@@ -66,6 +81,7 @@ public class ClusterBiomeSource extends BiomeSource {
             case RIBBON -> ribbon;
             case OBSIDIAN -> obsidian;
             case MUSHROOM -> mushroom;
+            case INVERTED -> inverted == null ? wastes : inverted; // never asked when absent: the rules then make none
         };
     }
 }

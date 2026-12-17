@@ -53,6 +53,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
             case MARGIN -> EndOverhaulConfig.roughMargin();
             case WASTES, SHELF, RIBBON, OBSIDIAN -> EndOverhaulConfig.roughWastes();
             case MUSHROOM -> EndOverhaulConfig.roughMargin(); // gentler ground under the stalks
+            case INVERTED -> EndOverhaulConfig.roughMargin(); // calm tops: the drama hangs underneath
             case DEEP -> EndOverhaulConfig.roughDeep();
         };
     }

@@ -151,7 +151,7 @@ class EndZonesTest {
             } else if (past > R.deep() + R.deepWobble()) {
                 deep++;
                 if (z == EndZones.Zone.DEEP) kelp++;
-                else assertEquals(EndZones.Zone.SHELF, z);
+                else if (z != EndZones.Zone.INVERTED) assertEquals(EndZones.Zone.SHELF, z); // an Inverted Shelf patch may lie over either
             } else if (past > R.shelfStart() + 20 && past < R.deep() - R.deepWobble()) {
                 mid++;
                 if (z == EndZones.Zone.SHELF) midShelf++;
@@ -229,5 +229,55 @@ class EndZonesTest {
         }
         assertTrue(found >= 30, "only " + found + " patch columns found");
         assertTrue(sameNear > found * 0.8, sameNear + " of " + found + " patch columns have the same zone 8 blocks over");
+    }
+
+    /** The Inverted Shelf (1.0.0): rare patches past a domain's outer rim, commoner far out, laid over what the rules give there. */
+    @Test
+    void invertedShelfIsRarePatchesPastTheRim() {
+        EndZones.Inverted inv = EndZones.Inverted.DEFAULT;
+        for (long seed = 0; seed < 6; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Random r = new Random(seed * 17 + 3);
+            int[] n = new int[EndZones.Zone.values().length];
+            int near = 0, nearInv = 0, far = 0, farInv = 0;
+            for (int i = 0; i < 20000; i++) {
+                double ox = r.nextInt(60000) - 30000, oz = r.nextInt(60000) - 30000;
+                EndZones.Zone z = zone(l, ox, oz);
+                n[z.ordinal()]++;
+                EndZones.Zone bare = EndZones.zone(l, ox * E, oz * E, R, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, null, EndZones.Inverted.NONE);
+                if (z == EndZones.Zone.INVERTED) {
+                    assertTrue(bare == EndZones.Zone.WASTES || bare == EndZones.Zone.SHELF || bare == EndZones.Zone.DEEP
+                            || bare == EndZones.Zone.OBSIDIAN || bare == EndZones.Zone.MUSHROOM, "seed " + seed + ": an Inverted Shelf over " + bare);
+                    for (Domain d : l.domainsAround(ox, oz))
+                        assertTrue(d.distance(ox, oz) >= d.radius() * inv.innerLimit(), "seed " + seed + ": Inverted Shelf in a domain's heart");
+                    assertTrue(EndZones.invertedDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE, inv) > 0, "the zone and the terrain's depth disagree");
+                } else assertEquals(bare, z, "seed " + seed + ": the Inverted Shelf changed a zone it does not take");
+                double past = EndZones.pastAnyEdge(l, ox, oz);
+                if (past > 0 && past < 200) {
+                    near++;
+                    if (z == EndZones.Zone.INVERTED) nearInv++;
+                } else if (past > inv.coverRamp()) {
+                    far++;
+                    if (z == EndZones.Zone.INVERTED) farInv++;
+                }
+            }
+            int invN = n[EndZones.Zone.INVERTED.ordinal()];
+            assertTrue(invN > 0, "seed " + seed + ": no Inverted Shelf " + java.util.Arrays.toString(n));
+            assertTrue(invN < 20000 * 0.15, "seed " + seed + ": the Inverted Shelf is not rare: " + java.util.Arrays.toString(n));
+            assertTrue(invN < n[EndZones.Zone.WASTES.ordinal()] / 3, "seed " + seed + ": " + java.util.Arrays.toString(n));
+            assertTrue(far > 0 && near > 0 && farInv / (double) far > nearInv / (double) near,
+                    "seed " + seed + ": not commoner far out (" + nearInv + "/" + near + " near, " + farInv + "/" + far + " far)");
+        }
+    }
+
+    @Test
+    void invertedShelfNoneMakesNone() {
+        ClusterLattice l = new ClusterLattice(3, S);
+        Random r = new Random(4);
+        for (int i = 0; i < 4000; i++) {
+            double x = r.nextInt(400000) - 200000, z = r.nextInt(400000) - 200000;
+            assertNotEquals(EndZones.Zone.INVERTED, EndZones.zone(l, x, z, R, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, null, EndZones.Inverted.NONE));
+            assertTrue(EndZones.invertedDepth(l, x, z, R, EndZones.Sites.NONE, EndZones.Inverted.NONE) <= 0);
+        }
     }
 }

@@ -52,6 +52,9 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         boolean lifted = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.liftedIn(tl, x0 >> 4, z0 >> 4);
         // and so do the stacked islands' tops and the arches
         java.util.List<Object> features = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.featuresIn(tl, x0 >> 4, z0 >> 4);
+        // 1.0.0: the Inverted Shelf's hanging range stays End Stone below the island's vanilla bottom (pale spires under a dark core)
+        boolean hanging = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.hangingIn(tl, x0 >> 4, z0 >> 4);
+        var hang = new io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column();
         for (int lx = 0; lx < 16; lx++)
             for (int lz = 0; lz < 16; lz++) {
                 int x = x0 + lx, z = z0 + lz;
@@ -66,6 +69,11 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                         ribbonLo = strip.minY() - 1;
                         ribbonHi = strip.maxY() + 1;
                     }
+                }
+                double hangTop = Double.NEGATIVE_INFINITY;
+                if (hanging) {
+                    double f = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.hangingColumn(tl, x, z, hang);
+                    if (hang.any() || hang.shelves > 0) hangTop = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(f) - 2;
                 }
                 int limit = GroundMath.slateDepth(seed, x, z, depth, jitter);
                 int run = 0;
@@ -82,6 +90,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (spire != null && spire.density(x, y, z) > 0) continue;
                     if (y >= ribbonLo && y <= ribbonHi) continue;
                     if (y >= liftFloor) continue;
+                    if (y < hangTop) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
                     chunk.setBlockState(m, slate, false);
                     placed++;

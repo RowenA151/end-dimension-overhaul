@@ -12,7 +12,8 @@
       "shelf": "endoverhaul:crystal_shelf",
       "ribbon": "endoverhaul:ribbons",
       "obsidian": "endoverhaul:obsidian_wastes",
-      "mushroom": "endoverhaul:duskcap_forest"
+      "mushroom": "endoverhaul:duskcap_forest",
+      "inverted": "endoverhaul:inverted_shelf"
     }
   }
 }

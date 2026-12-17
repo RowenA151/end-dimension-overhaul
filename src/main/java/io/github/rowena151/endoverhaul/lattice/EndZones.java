@@ -17,6 +17,8 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *   <li>Void Kelp Forest: the deep Wastes, past {@code deep} (with a wandering edge).</li>
  *   <li>Obsidian and Mushroom (V1-I): noise patches laid over land that would otherwise be End Wastes
  *       ({@link Patches}): Obsidian uncommon, from a domain's outer rim out; Mushroom rare, anywhere in the Wastes.</li>
+ *   <li>Inverted Shelf (1.0.0): rare noise patches from a domain's outer rim out into the deep Wastes ({@link Inverted}),
+ *       commoner the farther out; big islands there hang a range of stepped spires and shelves under them.</li>
  * </ul>
  */
 public final class EndZones {
@@ -26,10 +28,13 @@ public final class EndZones {
         /** Ribbon (V1-J): along the Ribbons' strips in the outer Wastes ({@link io.github.rowena151.endoverhaul.terrain.Ribbons}). */
         RIBBON,
         /** Obsidian Wastes and Duskcap Forest (V1-I): patches over what would be End Wastes ({@link Patches}). */
-        OBSIDIAN, MUSHROOM }
+        OBSIDIAN, MUSHROOM,
+        /** Inverted Shelf (1.0.0): rare patches past a domain's outer rim, over the Wastes, Shelf and deep Wastes ({@link Inverted}). */
+        INVERTED }
 
     private static final long GROVE_SALT = 0x6A09E667F3BCC909L, SHELF_SALT = 0xBB67AE8584CAA73BL, DEEP_SALT = 0x3C6EF372FE94F82BL,
-            MARGIN_SALT = 0xA54FF53A5F1D36F1L, OBSIDIAN_SALT = 0x510E527FADE682D1L, MUSHROOM_SALT = 0x9B05688C2B3E6C1FL;
+            MARGIN_SALT = 0xA54FF53A5F1D36F1L, OBSIDIAN_SALT = 0x510E527FADE682D1L, MUSHROOM_SALT = 0x9B05688C2B3E6C1FL,
+            INVERTED_SALT = 0x1F83D9ABFB41BD6BL ^ 0x5BE0CD19137E2179L;
 
     /**
      * The Obsidian and Mushroom patches (V1-I), laid over land the rules would otherwise make End Wastes (never the
@@ -44,6 +49,26 @@ public final class EndZones {
     public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
         public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 256, 0.035);
         public static final Patches NONE = new Patches(192, 0, 0.65, 256, 0);
+    }
+
+    /**
+     * The Inverted Shelf's patches (1.0.0): rare, from a domain's outer rim out, commoner toward the deep Wastes. They lie
+     * over what would be End Wastes, an Obsidian or Mushroom patch, the Crystal Shelf or the Void Kelp Forest; never the
+     * Eyrie's clearing, a Margin, a Grove pocket or a Ribbon strip. End blocks unless noted.
+     *
+     * @param scale      rough size of a patch (the noise grid)
+     * @param coverInner share of the eligible land in patches at a domain's edge
+     * @param coverOuter share of the land in patches {@code coverRamp} Overworld blocks past every domain's edge and beyond
+     * @param coverRamp  Overworld blocks past the nearest domain's edge over which the cover grows from inner to outer
+     * @param innerLimit share of a domain's radius inside which no patch lies
+     */
+    public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit) {
+        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.6);
+        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.6);
+
+        public boolean on() {
+            return coverInner > 0 || coverOuter > 0;
+        }
     }
 
     /**
@@ -163,12 +188,52 @@ public final class EndZones {
      */
     public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p,
             io.github.rowena151.endoverhaul.terrain.Ribbons ribbons) {
+        return zone(lattice, x, z, r, sites, p, ribbons, Inverted.DEFAULT);
+    }
+
+    /**
+     * The full rules with the Inverted Shelf's patches given ({@link Inverted#NONE} for none): past the Grove and a
+     * Ribbon strip, an Inverted Shelf patch wins over the Shelf, the deep Wastes, End Wastes and the V1-I patches.
+     */
+    public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p,
+            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv) {
         if (nearEyrie(lattice, x, z, r.eyrieClear())) return Zone.WASTES;
         if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         double e = lattice.settings().endScale();
         java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
-        Zone base = outer(lattice, around, x, z, r, ribbons);
+        Zone base = outer(lattice, around, x, z, r, ribbons, inv);
         return base == Zone.WASTES ? patch(lattice, around, x, z, p) : base;
+    }
+
+    /**
+     * How far into an Inverted Shelf patch End (x, z) lies, in patch-rank units: positive inside, 0 or less outside
+     * (also in the Eyrie's clearing, a Margin and a Grove pocket, where the zone never is). Ignores the Ribbons: a strip
+     * through a patch keeps its own biome, but the islands round it hang the same. Smooth inside a patch, so world gen
+     * can fade the hanging rock in from its edge.
+     */
+    public static double invertedDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Inverted inv) {
+        if (!inv.on()) return -1;
+        double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        double d = invertedRank(lattice, around, x, z, inv);
+        if (d <= 0) return d;
+        if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
+        double g = groveStrength(lattice, around, x, z, r);
+        return g > 0 ? -1 : Math.min(d, -g);
+    }
+
+    /** The patch rank's margin over the Inverted Shelf's bar at End (x, z): positive in a patch; -1 inside a domain's inner part. */
+    private static double invertedRank(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Inverted inv) {
+        if (!inv.on()) return -1;
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
+        for (Domain d : around) if (d.radius() > 0 && d.distance(ox, oz) < d.radius() * inv.innerLimit()) return -1;
+        double past = Math.max(0, pastAnyEdge(around, ox, oz));
+        double t = Math.min(1, past / Math.max(1, inv.coverRamp()));
+        t = t * t * (3 - 2 * t);
+        double cover = Math.max(0, Math.min(0.95, inv.coverInner() + (inv.coverOuter() - inv.coverInner()) * t));
+        if (cover <= 0) return -1;
+        return GroundMath.patchRank(lattice.seed() ^ INVERTED_SALT, (int) Math.floor(x), (int) Math.floor(z), inv.scale()) - (1 - cover);
     }
 
     /** End Wastes, or an Obsidian or Mushroom patch over it (V1-I). */
@@ -185,13 +250,14 @@ public final class EndZones {
 
     /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, a Ribbon strip, the outer Wastes' Shelf and Kelp Forest, or End Wastes. */
     private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r,
-            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons) {
+            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv) {
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
         if (groveStrength(lattice, around, x, z, r) > 0) return Zone.GROVE;
         double past = pastAnyEdge(around, ox, oz);
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
         if (ribbons != null && ribbons.biome(ix, iz, past)) return Zone.RIBBON;
+        if (invertedRank(lattice, around, x, z, inv) > 0) return Zone.INVERTED;
         if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
         long seed = lattice.seed();
         double deepEdge = Math.max(r.shelfStart() + 1, r.deep() + r.deepWobble() * GroundMath.patchNoise(seed ^ DEEP_SALT, ix, iz, 512));
