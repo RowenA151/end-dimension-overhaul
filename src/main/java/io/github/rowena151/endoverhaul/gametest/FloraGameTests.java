@@ -8,9 +8,11 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.structure.RiftShrine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,7 +47,7 @@ public class FloraGameTests {
 
     @GameTest(template = "empty5", batch = "flora_shrine")
     public static void theRiftShrineLeavesTheGateFloating(GameTestHelper h) {
-        RiftShrine.build((x, y, z, s) -> h.setBlock(new BlockPos(x, y, z), s), 2, 0, 2, 3L);
+        RiftShrine.build((x, y, z, s) -> h.setBlock(new BlockPos(x, y, z), s), 2, 0, 2, 8L); // the ring form, which fits empty5
         BlockPos gate = new BlockPos(2, RiftShrine.GATE_DY, 2);
         h.assertTrue(h.getBlockState(gate.below()).isAir(), "no air under the floating gate");
         h.assertTrue(h.getBlockState(gate).isAir(), "the shrine filled the gate's own spot");
@@ -76,6 +78,27 @@ public class FloraGameTests {
                 h.assertTrue(e.getValue().isAir() || Math.abs(e.getKey().getX()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R
                         && Math.abs(e.getKey().getZ()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R, "salt " + salt + ": a block off the plinth at " + e.getKey());
         }
+        h.succeed();
+    }
+
+    /** Every form keeps inside the 5x5 and the cleared height (what the Eyrie Spire leaves round a half), and keeps the gate's spot, the air under it and its chain column free. */
+    @GameTest(template = "empty", batch = "flora_shrine")
+    public static void everyRiftShrineFormKeepsItsRoom(GameTestHelper h) {
+        java.util.Set<Integer> forms = new java.util.HashSet<>();
+        for (long salt = -16; salt < 48; salt++) {
+            java.util.Map<BlockPos, BlockState> placed = new java.util.HashMap<>();
+            long sl = salt;
+            RiftShrine.build((x, y, z, s) -> {
+                if (Math.abs(x) > RiftShrine.R || Math.abs(z) > RiftShrine.R || y < 0 || y > RiftShrine.CLEAR)
+                    throw new GameTestAssertException("salt " + sl + " set a block outside the shrine's room at " + x + "," + y + "," + z);
+                placed.put(new BlockPos(x, y, z), s);
+            }, 0, 0, 0, salt);
+            forms.add(RiftShrine.form(salt));
+            h.assertTrue(placed.get(BlockPos.ZERO).is(ModGround.VOID_SLATE_TILES.get()), "salt " + salt + ": no tiles under the gate");
+            for (int dy = 1; dy <= RiftShrine.GATE_DY + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN; dy++)
+                h.assertTrue(placed.get(new BlockPos(0, dy, 0)).isAir(), "salt " + salt + ": the gate's column is blocked at " + dy);
+        }
+        h.assertTrue(forms.size() == RiftShrine.FORMS, "not every shrine form comes up: " + forms);
         h.succeed();
     }
 }

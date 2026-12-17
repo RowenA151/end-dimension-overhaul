@@ -43,6 +43,7 @@ final class StructTourGate {
         if (only.startsWith("st-gate-village") || only.equals("st-gate")) villageStops(server, far, sink);
         if (only.startsWith("st-gate-relay") || only.equals("st-gate")) relayStops(server, far, sink);
         if (only.startsWith("st-gate-plot") || only.equals("st-gate")) plotStops(server, sink);
+        if (only.startsWith("st-gate-shrine") || only.equals("st-gate")) shrineStops(server, far, sink);
     }
 
     // ---- First villages ----
@@ -164,6 +165,61 @@ final class StructTourGate {
                 return new Found(q.immutable(), null);
             }
         return new Found(new BlockPos(cx, end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz), cz), null);
+    }
+
+    // ---- Rift Gate shrines ----
+
+    /** Arrival-room shrines on satellites far out (fresh chunks), then every form side by side on a deck in the Overworld. */
+    private static void shrineStops(MinecraftServer server, int far, Sink sink) {
+        int[][] from = {{far, 0}, {0, far}, {-far, 0}, {0, -far}, {far, far}, {-far, -far}};
+        for (int i = 0; i < from.length; i++) {
+            String key = "shrine" + i;
+            int fx = from[i][0], fz = from[i][1];
+            Function<ServerLevel, Found> locate = end -> locateShrine(end, fx, fz);
+            String n = "st-gate-shrine-" + i;
+            sink.add(n + "-wide", List.of(), 220, () -> look(server, key, locate, f -> new double[] {9, 6, 8}, f -> new double[] {0, 0, 0}));
+            sink.add(n + "-close", List.of(), 60, () -> look(server, key, locate, f -> new double[] {-4.5, 1.2, 3.5}, f -> new double[] {0, 0, 0}));
+        }
+        int bx = 300, by = 140, bz = 360;
+        long[] salts = {0, 1, 4, 5, 8, 9};
+        sink.add("st-gate-shrine-deck", List.of("execute in minecraft:overworld run fill " + (bx - 6) + " " + (by - 1) + " " + (bz - 6) + " " + (bx + 6 + 10 * salts.length)
+                + " " + (by - 1) + " " + (bz + 6) + " minecraft:end_stone", "execute in minecraft:overworld run fill " + (bx - 6) + " " + by + " " + (bz - 6)
+                + " " + (bx + 6 + 10 * salts.length) + " " + (by + 10) + " " + (bz + 6) + " minecraft:air"), 20, null);
+        // A stop's action runs before its commands: build on the cleared deck in the next stop.
+        sink.add("st-gate-shrine-deck-build", List.of(), 60, () -> {
+            var ow = server.overworld();
+            for (int i = 0; i < salts.length; i++) {
+                int x = bx + i * 10;
+                io.github.rowena151.endoverhaul.structure.RiftShrine.build((px, py, pz, st) -> ow.setBlock(new BlockPos(px, py, pz), st, 2), x, by - 1, bz, salts[i]);
+                ow.setBlock(new BlockPos(x, by - 1 + io.github.rowena151.endoverhaul.structure.RiftShrine.GATE_DY, bz), io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE.get()
+                        .defaultBlockState().setValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED, true), 2);
+                for (int c = 1; c <= io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN; c++)
+                    ow.setBlock(new BlockPos(x, by - 1 + io.github.rowena151.endoverhaul.structure.RiftShrine.GATE_DY + c, bz), net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState(), 2);
+            }
+        });
+        for (int i = 0; i < salts.length; i++)
+            sink.add("st-gate-shrine-deck-" + salts[i], List.of("execute in minecraft:overworld run tp @s " + (bx + i * 10 + 6.5) + " " + (by + 4) + " " + (bz + 6.5)
+                    + " 135 22"), 40, null);
+        sink.add("st-gate-shrine-deck-all", List.of("execute in minecraft:overworld run tp @s " + (bx + 25.5) + " " + (by + 14) + " " + (bz + 22.5) + " 180 30"), 60, null);
+    }
+
+    /** The shrine of the satellite nearest (fx, fz): its arrival room's chained half, found in the column the lattice says. */
+    private static Found locateShrine(ServerLevel end, int fx, int fz) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
+        int e = l.settings().endScale();
+        var s = l.nearestSatellite(fx / (double) e, fz / (double) e);
+        int x = s.x() * e + io.github.rowena151.endoverhaul.rift.RiftLattice.SAT_DX, z = s.z() * e + io.github.rowena151.endoverhaul.rift.RiftLattice.SAT_DZ;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) end.getChunk((x >> 4) + dx, (z >> 4) + dz);
+        for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--)
+            if (end.getBlockState(new BlockPos(x, y, z)).is(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE.get())) {
+                BlockPos floor = new BlockPos(x, y - io.github.rowena151.endoverhaul.structure.RiftShrine.GATE_DY, z);
+                EndOverhaul.LOGGER.info("STRUCT TOUR shrine from {} {} at {} form {}", fx, fz, floor,
+                        io.github.rowena151.endoverhaul.structure.RiftShrine.form(end.getSeed() ^ ((long) s.index() * 31)));
+                return new Found(floor, null);
+            }
+        EndOverhaul.LOGGER.info("STRUCT TOUR shrine from {} {}: no gate at {} {}", fx, fz, x, z);
+        return null;
     }
 
     // ---- camera ----
