@@ -66,6 +66,32 @@ public class WyrmGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "wyrm_curled_shed")
+    public static void aCurledWyrmDoesNotShed(GameTestHelper h) {
+        // The shed clip straightens the body, so a Wyrm asleep in its nook holds its scales until it wakes.
+        // A floor with a one-block hollow walled on three sides at (2, 1, 2), as in the rest test.
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (!(x == 2 && z <= 2)) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(new BlockPos(2, 1, 0), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(new BlockPos(2, 1, 1), net.minecraft.world.level.block.Blocks.STONE);
+        BlockPos heart = heart(h);
+        Wyrm w = wyrm(h, 3);
+        w.setPersistenceRequired();
+        w.curlUp(h.absolutePos(new BlockPos(2, 1, 2)), 400);
+        w.setShedTicks(2);
+        h.runAfterDelay(30, () -> {
+            try {
+                h.assertTrue(w.isCurled(), "the Wyrm woke up during the test");
+                h.assertTrue(membranes(h, w) == 0 && w.shedTicks() == 2, "a curled Wyrm shed a scale (shedTicks " + w.shedTicks() + ")");
+            } finally {
+                unheart(h, heart);
+                clearMembranes(h, w.position());
+                w.discard();
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "wyrm_starved")
     public static void aWyrmOutsideAnyDomainShedsNothing(GameTestHelper h) {
         Wyrm w = wyrm(h, 3);
