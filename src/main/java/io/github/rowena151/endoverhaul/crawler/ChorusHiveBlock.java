@@ -29,6 +29,7 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -38,6 +39,9 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -91,6 +95,13 @@ public class ChorusHiveBlock extends BaseEntityBlock {
         }
     }
 
+    /**
+     * A crafted hive's shape: a woven skep stepping in from a full-width foot to a small crown (the boxes of its model,
+     * written by scripts/chorus-hive-models.py). A wild Chorus Nest stays a full block.
+     */
+    public static final VoxelShape HIVE_SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 2, 16), Block.box(1, 2, 1, 15, 8, 15), Block.box(2, 8, 2, 14, 12, 14),
+            Block.box(3, 12, 3, 13, 14, 13), Block.box(5, 14, 5, 11, 16, 11));
+
     private final boolean natural;
 
     public ChorusHiveBlock(boolean natural, Properties p) {
@@ -101,6 +112,11 @@ public class ChorusHiveBlock extends BaseEntityBlock {
 
     public boolean natural() {
         return natural;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return natural ? Shapes.block() : HIVE_SHAPE;
     }
 
     public static BlockState withFill(BlockState s, int fill) {

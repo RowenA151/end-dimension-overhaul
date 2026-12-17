@@ -60,7 +60,7 @@ public final class ModCrawlers {
     }
 
     public static final DeferredBlock<ChorusHiveBlock> CHORUS_NEST = BLOCKS.register("chorus_nest", () -> new ChorusHiveBlock(true, hive(MapColor.COLOR_PURPLE)));
-    public static final DeferredBlock<ChorusHiveBlock> CHORUS_HIVE = BLOCKS.register("chorus_hive", () -> new ChorusHiveBlock(false, hive(MapColor.TERRACOTTA_PURPLE)));
+    public static final DeferredBlock<ChorusHiveBlock> CHORUS_HIVE = BLOCKS.register("chorus_hive", () -> new ChorusHiveBlock(false, hive(MapColor.TERRACOTTA_PURPLE).noOcclusion()));
     public static final DeferredItem<BlockItem> CHORUS_NEST_ITEM = ITEMS.registerSimpleBlockItem(CHORUS_NEST);
     public static final DeferredItem<BlockItem> CHORUS_HIVE_ITEM = ITEMS.registerSimpleBlockItem(CHORUS_HIVE);
 
