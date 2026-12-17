@@ -18,6 +18,8 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
+import io.github.rowena151.endoverhaul.domain.HeartClouds;
+import io.github.rowena151.endoverhaul.domain.HeartSync;
 import io.github.rowena151.endoverhaul.domain.StormWall;
 import java.util.Arrays;
 import net.minecraft.client.CloudStatus;
@@ -127,30 +129,35 @@ public final class BreathSky {
     private static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!shown(mc)) return;
-        int radius = DomainSync.clientLayerRadius;
+        if (mc.level == null) return;
+        boolean deck = shown(mc);
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = WeatherClient.deckTime(partial); // the game's clock, quickened in a Dragon Storm (T14)
         Vec3 cam = e.getCamera().getPosition();
-        double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         // Out as far as the far plane allows (Rowen: the clouds stopped far too close in), up to deckDrawDistance.
         float view = (float) Mth.clamp(mc.gameRenderer.getDepthFar() * 0.9, 256.0, Math.max(256, EndOverhaulConfig.deckView()));
+        // Placed Dragon Hearts breathe clouds of their own, deck or no deck (V1-F).
+        java.util.List<net.minecraft.core.BlockPos> hearts = heartsNear(mc, cam, view + EndOverhaulConfig.heartCloudRadius());
+        if (!deck && hearts.isEmpty()) return;
+        int radius = deck ? DomainSync.clientLayerRadius : 0;
+        double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
-        if (Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
+        if (deck && hearts.isEmpty() && Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
         boolean fast = mc.options.getCloudsType() == CloudStatus.FAST;
-        long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view);
+        long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view)
+                + hearts.hashCode() * 0x9E3779B1L + (deck ? 3 : 0);
         // Crossing the deck's sheet level flips each cell's layer order: rebuild then too.
         boolean above = cam.y > BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude) + BreathDeck.SHEET_Y;
         if (Double.isNaN(builtX) || key != builtKey || time - builtTime >= EndOverhaulConfig.deckRebuildTicks() || time < builtTime
                 || cam.distanceToSqr(builtX, builtY, builtZ) > MOVE_REBUILD * MOVE_REBUILD || above != builtAbove) {
-            build(mc, cam, time, cx, cz, radius, view, fast, p);
+            build(mc, cam, time, cx, cz, radius, view, fast, p, deck, hearts);
             builtKey = key;
         }
         if (puffCount == 0) return;
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
-        double[] drift = BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p);
+        double[] drift = deck ? BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p) : new double[] {0, 0};
         double dt = time - builtTime;
         float ox = (float) (builtX - cam.x + drift[0] * dt), oy = (float) (builtY - cam.y), oz = (float) (builtZ - cam.z + drift[1] * dt);
         // A storm churns: its puffs heave and swell; calm air hardly moves. Two phases at fixed rates, each wrapped to a
@@ -478,7 +485,27 @@ public final class BreathSky {
         return n * F;
     }
 
-    private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p) {
+    /** One cell to draw: where it is from the camera (x, z), its deck height, weight, shape, growth, storm strength, glow and seed. */
+    private record Job(double wx, double wz, double base, double weight, long shape, double grow, double strength, float flash, long seed) {}
+
+    static HeartClouds.Params heartParams() {
+        return new HeartClouds.Params(EndOverhaulConfig.heartCloudRadius(), EndOverhaulConfig.heartCloudCells(), EndOverhaulConfig.heartCloudCycle(),
+                EndOverhaulConfig.heartCloudDensity());
+    }
+
+    /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none with Clouds off. */
+    private static java.util.List<net.minecraft.core.BlockPos> heartsNear(Minecraft mc, Vec3 cam, double reach) {
+        HeartSync.Hearts h = HeartSync.clientHearts;
+        if (mc.level == null || h.positions().length == 0 || !EndOverhaulConfig.heartClouds() || mc.options.getCloudsType() == CloudStatus.OFF
+                || !h.dimension().equals(mc.level.dimension().location().toString())) return java.util.List.of();
+        java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>();
+        for (net.minecraft.core.BlockPos p : h.list())
+            if (Math.hypot(p.getX() + 0.5 - cam.x, p.getZ() + 0.5 - cam.z) < reach) out.add(p);
+        return out;
+    }
+
+    private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p,
+            boolean deck, java.util.List<net.minecraft.core.BlockPos> hearts) {
         chipSize = EndOverhaulConfig.deckChipSize();
         chipDensity = EndOverhaulConfig.deckChipDensity();
         chipOpacity = EndOverhaulConfig.deckChipOpacity();
@@ -507,61 +534,95 @@ public final class BreathSky {
         double tall = thickness(strength), towerShare = EndOverhaulConfig.deckTowerShare();
         boolean camAbove = cam.y > base + BreathDeck.SHEET_Y;
         // Each cell's layers in the order the camera needs: from above base, sheet, towers; from below the reverse.
-        int lowerRank = camAbove ? 0 : 2, upperRank = camAbove ? 2 : 0;
-        // A sheet from above is its top, lit a little under the tower tops; from below the deck's dark base.
-        float[] sheetColour = new float[3];
-        for (int q = 0; q < 3; q++) sheetColour[q] = bottom[q] + (top[q] - bottom[q]) * (camAbove ? 0.8F : 0.3F);
-        topSheet = camAbove ? sheetColour : null;
+        // (Each cell's sheet colour and layer order are worked out with it below: from above a sheet is its top, lit a
+        // little under the tower tops; from below the deck's dark base.)
         int n = 0;
-        double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
-        int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
-        int all = BreathDeck.cells(radius, p);
-        double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
-        for (int k = lanes[0]; k <= lanes[1] && n < INDEX - 1024; k++) { // a cell adds at most a few hundred chips
-            int i = all > 0 ? k % all : k;
-            double life = BreathDeck.life(seed, i, time, p);
-            if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
-            if (fast && BreathDeck.unit(BreathDeck.mix(seed, i), 9) >= fastShare) continue; // Clouds: Fast draws fewer
-            BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
-            if (c.weight() <= 0.01) continue;
-            double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
-            if (Math.hypot(wx, wz) > limit + 80) continue;
+        // Every cell to draw this build: the deck's (when the camera is by a domain) and the Hearts' breath.
+        java.util.List<Job> jobs = new java.util.ArrayList<>();
+        HeartClouds.Params hp = heartParams();
+        double feed = EndOverhaulConfig.heartCloudFeed();
+        if (deck) {
+            double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
+            int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
+            int all = BreathDeck.cells(radius, p);
+            double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
+            for (int k = lanes[0]; k <= lanes[1] && jobs.size() < 4096; k++) {
+                int i = all > 0 ? k % all : k;
+                double life = BreathDeck.life(seed, i, time, p);
+                if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
+                if (fast && BreathDeck.unit(BreathDeck.mix(seed, i), 9) >= fastShare) continue; // Clouds: Fast draws fewer
+                BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
+                if (c.weight() <= 0.01) continue;
+                double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
+                if (Math.hypot(wx, wz) > limit + 80) continue;
+                // A Heart's breath feeds the deck round it: its cells there are heavier (V1-F).
+                double fed = 0;
+                for (net.minecraft.core.BlockPos h : hearts)
+                    fed = Math.max(fed, HeartClouds.feed(Math.hypot(cx + c.x() - h.getX() - 0.5, cz + c.z() - h.getZ() - 0.5), hp, feed));
+                double cs = Math.min(1.0, strength + fed);
+                // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
+                double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
+                jobs.add(new Job(wx, wz, base, c.weight(), c.shape(), grow, cs, (float) BreathDeck.flash(seed, i, time, cs, flashChance), BreathDeck.mix(seed, i)));
+            }
+        }
+        for (net.minecraft.core.BlockPos h : hearts) {
+            long hs = HeartClouds.seed(h.getX(), h.getY(), h.getZ());
+            boolean onDeck = deck && Math.hypot(h.getX() + 0.5 - cx, h.getZ() + 0.5 - cz) < radius;
+            double hb = onDeck ? base : h.getY() + EndOverhaulConfig.heartCloudHeight();
+            // On the deck a Heart's breath is the deck's storm made heavier; elsewhere as thick as its density.
+            double st = onDeck ? Math.min(1.0, strength + feed) : 0.3 + 0.6 * hp.density();
+            for (int i = 0; i < hp.cells(); i++) {
+                if (fast && BreathDeck.unit(BreathDeck.mix(hs, i), 9) >= fastShare) continue;
+                BreathDeck.Cell c = HeartClouds.cell(hs, i, time, hp);
+                if (c.weight() <= 0.01) continue;
+                double wx = h.getX() + 0.5 + c.x() - cam.x, wz = h.getZ() + 0.5 + c.z() - cam.z;
+                if (Math.hypot(wx, wz) > limit + 80) continue;
+                jobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
+            }
+        }
+        for (Job job : jobs) {
+            if (n >= INDEX - 1024) break; // a cell adds at most a few hundred chips
+            double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();
+            float flash = job.flash();
+            long cellSeed = job.seed();
+            boolean above = cam.y > cb + BreathDeck.SHEET_Y;
+            int lowRank = above ? 0 : 2, upRank = above ? 2 : 0;
+            float[] sheetCol = new float[3];
+            for (int q = 0; q < 3; q++) sheetCol[q] = bottom[q] + (top[q] - bottom[q]) * (above ? 0.8F : 0.3F);
+            topSheet = above ? sheetCol : null;
             // Cells sort far to near by their centre; a cell's own quads keep its layer order.
-            float cellD = (float) Math.sqrt(wx * wx + wz * wz + (base - cam.y) * (base - cam.y) * 0.25);
+            float cellD = (float) Math.sqrt(wx * wx + wz * wz + (cb - cam.y) * (cb - cam.y) * 0.25);
             long cellKey = (long) (Integer.MAX_VALUE - Float.floatToIntBits(cellD)) << 32;
-            // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
-            double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
-            float flash = (float) BreathDeck.flash(seed, i, time, strength, flashChance);
             int sheetNo = 0;
             if (sheetOpacity > 0)
-                for (BreathDeck.Sheet sh : BreathDeck.sheets(c.shape(), grow, strength)) {
+                for (BreathDeck.Sheet sh : BreathDeck.sheets(job.shape(), grow, cs)) {
                     sheetNo++;
-                    double px = wx + sh.x(), pz = wz + sh.z(), py = base + sh.y() - cam.y;
+                    double px = wx + sh.x(), pz = wz + sh.z(), py = cb + sh.y() - cam.y;
                     double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
                     float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
-                    float a = (float) (c.weight() * sh.density()) * fade * sheetOpacity * opacity;
+                    float a = (float) (job.weight() * sh.density()) * fade * sheetOpacity * opacity;
                     if (a < 0.012F) continue;
                     // the sheet: the middle layer
-                    n = sheetChips(n, BreathDeck.mix(BreathDeck.mix(seed, i), 900 + sheetNo), px, py, pz, sh.half(), sheetColour, a, d, limit, fast,
+                    n = sheetChips(n, BreathDeck.mix(cellSeed, 900 + sheetNo), px, py, pz, sh.half(), sheetCol, a, d, limit, fast,
                             cellKey | (1L << 30), cellD);
                 }
             int j = 0;
-            for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength, towerShare)) {
+            for (BreathDeck.Puff puff : BreathDeck.puffs(job.shape(), grow, cs, towerShare)) {
                 j++;
                 if (fast && !puff.core()) continue;
                 // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
                 if (!puff.core() && Math.hypot(wx, wz) > limit * 0.4) continue;
-                double px = wx + puff.x(), pz = wz + puff.z(), py = base + puff.y() - cam.y;
+                double px = wx + puff.x(), pz = wz + puff.z(), py = cb + puff.y() - cam.y;
                 double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
                 float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
-                float a = (float) c.weight() * fade * (puff.core() ? opacity : opacity * 0.45F);
+                float a = (float) job.weight() * fade * (puff.core() ? opacity : opacity * 0.45F);
                 if (a < 0.012F) continue;
                 float[] pr = proto;
                 // How high in the deck it sits (0 underside .. 1 tower top): the colour runs from the dark base up.
                 // A storm's base is dark well up into the body; calm air's lightens quickly (pale, thin).
                 float h = (float) Math.pow(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0), 0.5 + 0.7 * storm);
                 // A tower standing out of the deck catches the light, seen from above: at least as lit as the deck's top.
-                if (puff.upper() && camAbove) h = 0.75F + 0.25F * (float) Math.sqrt(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0));
+                if (puff.upper() && above) h = 0.75F + 0.25F * (float) Math.sqrt(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0));
                 float shade = 0.9F + 0.2F * puff.shade();
                 pr[0] = (float) px;
                 pr[1] = (float) py;
@@ -577,12 +638,12 @@ public final class BreathSky {
                 pr[14] = 0;
                 pr[13] = (float) (puff.shade() * Math.PI * 2 + j);
                 // Within the cell: its layer, then far to near by each chip's own distance (see chips).
-                long rank = puff.upper() ? upperRank : lowerRank;
+                long rank = puff.upper() ? upRank : lowRank;
                 // Seeded by the puff's own shade (fixed for the puff whatever else the cell adds), not its place in the list.
-                n = chips(n, BreathDeck.mix(BreathDeck.mix(seed, i), Float.floatToIntBits(puff.shade())), d, limit, fast, cellKey | (rank << 30), cellD, true);
+                n = chips(n, BreathDeck.mix(cellSeed, Float.floatToIntBits(puff.shade())), d, limit, fast, cellKey | (rank << 30), cellD, true);
             }
         }
-        n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
+        if (deck) n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);
         // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
         // falloff, never a hard ring in the sky. The far wall has its own share of the cap (at most half), so a crowded

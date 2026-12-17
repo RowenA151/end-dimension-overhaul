@@ -54,6 +54,7 @@ public final class RiftRegistry extends SavedData {
             t.putBoolean("taken", p.taken());
             t.putBoolean("keyed", p.keyed());
             if (p.lattice() != null) t.putString("lattice", p.lattice());
+            if (p.extra() != null) t.putString("extra", p.extra());
             for (int s = 0; s < 2; s++) {
                 RiftNetwork.Half h = p.half(s);
                 CompoundTag ht = new CompoundTag();
@@ -84,6 +85,7 @@ public final class RiftRegistry extends SavedData {
             RiftNetwork.restorePair(p, t.getInt("generation"), t.getString("tuning"), t.getBoolean("chained"),
                     t.getBoolean("travelled0"), t.getBoolean("travelled1"), t.contains("lattice") ? t.getString("lattice") : null,
                     t.getBoolean("taken"), t.getBoolean("keyed"));
+            if (t.contains("extra")) RiftNetwork.restoreExtra(p, t.getString("extra"));
             for (int s = 0; s < 2; s++) {
                 CompoundTag ht = t.getCompound("half" + s);
                 RiftNetwork.Place at = ht.contains("dim")

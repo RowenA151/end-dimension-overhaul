@@ -81,6 +81,13 @@ public final class RiftGates {
             // A link lit (a dragon kill) or re-chained (a resummon) while this half was unloaded shows it the first
             // time it is touched.
             syncChains(level, pos, ref.pair());
+        } else if (be.extra() != null) {
+            // A satellite's extra gate, lit from the start (RiftExtras).
+            RiftRegistry.edit(level.getServer(), n -> {
+                n.ensureExtra(ref.pair(), be.extra());
+                n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
+                return null;
+            });
         }
         return Optional.of(ref);
     }
@@ -142,6 +149,10 @@ public final class RiftGates {
                 at = RiftRegistry.place(end, found);
             }
         }
+        if (at == null && pair.extra() != null) {
+            Optional<BlockPos> found = RiftExtraGates.find(server, pair, side);
+            if (found.isPresent()) at = RiftRegistry.place(server.getLevel(Level.END), found.get());
+        }
         if (at == null) return Optional.empty();
         ServerLevel l = level(server, at.dimension());
         if (l == null) return Optional.empty();
@@ -149,7 +160,7 @@ public final class RiftGates {
         return Optional.of(new BlockPos(at.x(), at.y(), at.z()));
     }
 
-    private static BlockPos scanColumn(ServerLevel level, int x, int z, UUID pair) {
+    static BlockPos scanColumn(ServerLevel level, int x, int z, UUID pair) {
         level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
@@ -240,7 +251,7 @@ public final class RiftGates {
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return;
         Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
-        if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(p -> p.lattice() != null).orElse(false)) {
+        if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(RiftNetwork.Pair::generated).orElse(false)) {
             ServerLevel[] out = new ServerLevel[1];
             halfPos(level.getServer(), RiftRegistry.network(level.getServer()).pair(ref.get().pair()).get(), 1 - ref.get().side(), out);
             r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());

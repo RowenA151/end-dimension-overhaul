@@ -107,7 +107,8 @@ public final class SkyGraph {
     public static List<Placed> buildPlaced(RiftNetwork network, DimensionScale scale, Domains domains, LatticeSpots spots, int max) {
         List<Placed> lattice = new ArrayList<>(), own = new ArrayList<>();
         for (RiftNetwork.Pair p : network.pairs()) {
-            if (p.chained()) continue;
+            // A satellite's extra gates are a star source of their own (RiftExtraGates), planned halves included.
+            if (p.chained() || p.extra() != null) continue;
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = where(p, side, spots);
                 if (at == null || at == UNKNOWN) continue;

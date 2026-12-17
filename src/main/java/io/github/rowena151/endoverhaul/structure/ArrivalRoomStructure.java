@@ -49,7 +49,18 @@ public class ArrivalRoomStructure extends Structure {
         if (y < 10) return Optional.empty(); // no island under the point
         long seed = ctx.seed();
         BlockPos center = new BlockPos(x, y - 1, z);
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new ArrivalRoomPiece(center, seed, eyrie))));
+        // A satellite's extra Rift Gates (V1-F): a waystone for each just outside the room, on the side it leads to.
+        java.util.List<io.github.rowena151.endoverhaul.rift.RiftExtras.Extra> extras = eyrie ? java.util.List.of()
+                : io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, l.nearestSatellite(x / (double) e, z / (double) e));
+        return Optional.of(new GenerationStub(center, b -> {
+            b.addPiece(new ArrivalRoomPiece(center, seed, eyrie));
+            for (var ex : extras) {
+                int wy = ctx.chunkGenerator().getFirstOccupiedHeight(ex.nearX(), ex.nearZ(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+                // Over a gap in the island the waystone stands level with the room, on a footing.
+                if (wy < 10 || Math.abs(wy - y) > 12) wy = y;
+                b.addPiece(new RiftWaystonePiece(new BlockPos(ex.nearX(), wy - 1, ex.nearZ()), seed, ex, false, false));
+            }
+        }));
     }
 
     @Override
