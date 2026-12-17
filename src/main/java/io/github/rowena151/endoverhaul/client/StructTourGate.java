@@ -44,6 +44,7 @@ final class StructTourGate {
         if (only.startsWith("st-gate-relay") || only.equals("st-gate")) relayStops(server, far, sink);
         if (only.startsWith("st-gate-plot") || only.equals("st-gate")) plotStops(server, sink);
         if (only.startsWith("st-gate-shrine") || only.equals("st-gate")) shrineStops(server, far, sink);
+        if (only.startsWith("st-gate-lattice") || only.equals("st-gate")) latticeStops(server, sink);
     }
 
     // ---- First villages ----
@@ -220,6 +221,51 @@ final class StructTourGate {
             }
         EndOverhaul.LOGGER.info("STRUCT TOUR shrine from {} {}: no gate at {} {}", fx, fz, x, z);
         return null;
+    }
+
+    // ---- Lattice Gates ----
+
+    /** Six gates, two of each form, out past the smoke test's own (fresh chunks): across the plane, from the side, from below, at the arrival stand. */
+    private static void latticeStops(MinecraftServer server, Sink sink) {
+        for (int i = 0; i < 6; i++) {
+            String key = "lattice" + i;
+            int k = i;
+            Function<ServerLevel, Found> locate = end -> locateGate(end, k);
+            String n = "st-gate-lattice-" + i;
+            // Offsets in the gate's frame (a along the plane, c across), turned to x, z by the gate's span.
+            sink.add(n + "-front", List.of(), 220, () -> look(server, key, locate, f -> gateXZ(f, 1, 4, 15), f -> gateXZ(f, 1, 2, 0)));
+            sink.add(n + "-side", List.of(), 60, () -> look(server, key, locate, f -> gateXZ(f, -15, 6, 9), f -> gateXZ(f, 1, 1, 0)));
+            sink.add(n + "-below", List.of(), 60, () -> look(server, key, locate, f -> gateXZ(f, 8, -16, 20), f -> gateXZ(f, 1, -6, 0)));
+            sink.add(n + "-stand", List.of(), 50, () -> look(server, key, locate, f -> gateXZ(f, 1, 1.6, 3.5), f -> gateXZ(f, 1, 2.2, 0)));
+        }
+    }
+
+    /** The gate's frame offset as look() takes it: {@code a} in block corners along the plane (1 is the portal's middle), {@code c} from the plane's block centre. */
+    private static double[] gateXZ(Found f, double a, double y, double c) {
+        return SPANS.getOrDefault(f.centre(), true) ? new double[] {a - 0.5, y, c} : new double[] {c, y, a - 0.5};
+    }
+
+    private static final Map<BlockPos, Boolean> SPANS = new HashMap<>();
+
+    /** The {@code k}th tour gate: two of each form, out past the smoke test's own two. */
+    private static Found locateGate(ServerLevel end, int k) {
+        var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
+        var near = gates.near(0, 0, 600000);
+        int want = k / 2, seen = 0;
+        io.github.rowena151.endoverhaul.lattice.LatticeGates.Gate g = null;
+        for (int i = 2; i < near.size() && g == null; i++) {
+            var o = near.get(i);
+            BlockPos at = new BlockPos(o.x(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY(), o.z());
+            int form = new io.github.rowena151.endoverhaul.structure.LatticeGatePiece(at, end.getSeed(), io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(o), false).form();
+            if (form == want && seen++ == k % 2) g = o;
+        }
+        if (g == null) return null;
+        BlockPos portal = new BlockPos(g.x(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY(), g.z());
+        SPANS.put(portal, io.github.rowena151.endoverhaul.lattice.LatticeGates.spansX(g));
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) end.getChunk((portal.getX() >> 4) + dx, (portal.getZ() >> 4) + dz);
+        EndOverhaul.LOGGER.info("STRUCT TOUR lattice gate {} (form {}) at {} spansX {}", k, k / 2, portal, SPANS.get(portal));
+        return new Found(portal, null);
     }
 
     // ---- camera ----
