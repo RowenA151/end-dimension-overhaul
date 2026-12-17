@@ -1918,14 +1918,14 @@ SC.mob = id => {
     const w = p.querySelector('.why'); if (w) w.textContent = st ? (solo ? `One clip, on a loop: ${clip.replace(/_/g,' ')}. Pick ${st.n} again to play the chain.` : (st.w ? st.w + '. ' : '') + (st.c.length > 1 ? `Chain of ${st.c.length} clips.` : 'One clip.')) : '';
   };
   const hud = () => { L[1].t = !clip ? '' : solo ? `${clip.replace(/_/g,' ')} (one clip)` : `${st.n} · ${clip.replace(/_/g,' ')}${st.c.length > 1 ? ` (${step+1}/${st.c.length})` : ''}`; };
-  const go = (k, fade) => { prev = fade && M && clip ? {k:clip, tm:clipTime(clip, t)} : null; clip = k; t = 0; hud(); pose(); marks(); };
+  const go = (k, fade, from) => { prev = fade && !RM && M && clip ? (from || {k:clip, tm:clipTime(clip, t)}) : null; clip = k; t = 0; hud(); pose(); marks(); };
   const S = {scene:s, labels:L, picks:info.anims.map(a => [a[0], a[0].replace(/_/g,' ')]), first:info.anims.length ? info.anims[0][0] : null, states,
     cam:{target:V3(0,1,0), dist:6, el:.28, az:.75, min:1, max:60},
-    state(n){ const x = states.find(q => q.n === n) || states[0]; if (!x) return; st = x; solo = false; step = 0; S.key = x.n; go(x.c[0], true); },
+    state(n){ const x = states.find(q => q.n === n) || states[0]; if (!x) return; const from = M && clip ? {k:clip, tm:clipTime(clip, t)} : null; st = x; solo = false; step = 0; S.key = x.n; go(x.c[0], true, from); },
     pick(k){ if (states.some(q => q.n === k)) return S.state(k); solo = true; S.key = k; if (!st || !st.c.includes(k)) st = states.find(q => q.c.includes(k)) || st; go(k, true); },
     act(a,k){ if (a === 'pick') S.pick(k); if (a === 'state') S.state(k); },
     update(T, dt){ if (!M) return; t += dt;
-      if (!solo && st && t >= span(clip)){ step = (step + 1) % st.c.length; go(st.c[step], true); }
+      if (!solo && st && !RM && t >= span(clip)){ step = (step + 1) % st.c.length; go(st.c[step], true); }
       pose(); }};
   mobLoad(base, D => {
     if (!D){ L[0].t = 'The model did not load. Reload the page to try again.'; views.forEach(v => v.dirty = true); return; }
