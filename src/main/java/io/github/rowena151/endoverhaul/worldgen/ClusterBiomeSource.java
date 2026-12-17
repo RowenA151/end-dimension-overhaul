@@ -18,20 +18,22 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.fieldOf("wastes").forGetter(s -> s.wastes),
             Biome.CODEC.fieldOf("deep").forGetter(s -> s.deep),
             Biome.CODEC.optionalFieldOf("shelf").forGetter(s -> java.util.Optional.of(s.shelf)),
+            Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon)),
             Biome.CODEC.optionalFieldOf("obsidian").forGetter(s -> java.util.Optional.of(s.obsidian)),
             Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom))).apply(i, ClusterBiomeSource::new));
 
-    private final Holder<Biome> grove, margin, wastes, deep, shelf;
+    private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
     /** V1-I's patches over the Wastes; a data pack without them keeps End Wastes there. */
     private final Holder<Biome> obsidian, mushroom;
 
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
-            java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
+            java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
         this.grove = grove;
         this.margin = margin;
         this.wastes = wastes;
         this.deep = deep;
         this.shelf = shelf.orElse(wastes); // a data pack without a Shelf keeps End Wastes there
+        this.ribbon = ribbon.orElse(wastes); // likewise without a Ribbon biome (V1-J)
         this.obsidian = obsidian.orElse(wastes);
         this.mushroom = mushroom.orElse(wastes);
     }
@@ -48,7 +50,7 @@ public class ClusterBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(grove, margin, wastes, shelf, deep, obsidian, mushroom).distinct();
+        return Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom).distinct();
     }
 
     @Override
@@ -61,6 +63,7 @@ public class ClusterBiomeSource extends BiomeSource {
             case WASTES -> wastes;
             case SHELF -> shelf;
             case DEEP -> deep;
+            case RIBBON -> ribbon;
             case OBSIDIAN -> obsidian;
             case MUSHROOM -> mushroom;
         };

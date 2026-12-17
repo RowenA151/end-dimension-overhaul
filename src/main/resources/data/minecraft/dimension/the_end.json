@@ -10,6 +10,7 @@
       "wastes": "endoverhaul:end_wastes",
       "deep": "endoverhaul:void_kelp_forest",
       "shelf": "endoverhaul:crystal_shelf",
+      "ribbon": "endoverhaul:ribbons",
       "obsidian": "endoverhaul:obsidian_wastes",
       "mushroom": "endoverhaul:duskcap_forest"
     }

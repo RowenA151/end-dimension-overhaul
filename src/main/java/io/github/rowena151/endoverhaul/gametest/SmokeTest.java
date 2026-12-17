@@ -2541,12 +2541,13 @@ public final class SmokeTest {
                     case WASTES -> "end_wastes";
                     case SHELF -> "crystal_shelf";
                     case DEEP -> "void_kelp_forest";
+                    case RIBBON -> "ribbons";
                     case OBSIDIAN -> "obsidian_wastes";
                     case MUSHROOM -> "duskcap_forest";
                 };
                 if (b.equals(want)) agree++;
             }
-            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Obsidian, Mushroom): {}", java.util.Arrays.toString(zones));
+            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Ribbon, Obsidian, Mushroom): {}", java.util.Arrays.toString(zones));
             require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns");
             require(zones[2] > zones[0] && zones[2] > zones[3] && zones[2] > zones[4] && zones[2] > zones[1], "End Wastes is not the commonest biome: " + java.util.Arrays.toString(zones));
             require(zones[0] > 0 && zones[3] > 0 && zones[4] > 0, "a biome never turns up: " + java.util.Arrays.toString(zones));
@@ -2966,6 +2967,14 @@ public final class SmokeTest {
                     caveCols, cols, caveAir, roof, minRoof, enclosed, shallow, geodeAir);
             require(caveCols > 0 && caveAir > 0, "no cave air under any of " + cols + " Eyrie columns");
             require(nearTop[0] == null, String.valueOf(nearTop[0]));
+        }));
+        add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
+        add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
+        add.accept(new Check("world-gen timing (logged only)", () -> {
+            int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
+            // fresh chunks beside (not on) the spots the checks above generated
+            WorldgenTiming.run(end, l, rib == null ? new int[] {0, 0} : new int[] {rib[0] + 400, rib[1]},
+                    lift == null ? new int[] {0, 0} : new int[] {lift[0] + 300, lift[1] + 300});
         }));
         int pass = 0;
         for (Check c : checks) {

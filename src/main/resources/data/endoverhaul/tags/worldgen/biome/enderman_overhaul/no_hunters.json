@@ -1,6 +1,7 @@
 {
   "values": [
     {"id": "endoverhaul:first_margin", "required": false},
-    {"id": "endoverhaul:void_kelp_forest", "required": false}
+    {"id": "endoverhaul:void_kelp_forest", "required": false},
+    {"id": "endoverhaul:ribbons", "required": false}
   ]
 }

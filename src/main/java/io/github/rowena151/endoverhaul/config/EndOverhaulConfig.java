@@ -413,6 +413,7 @@ public final class EndOverhaulConfig {
         BIG_SPIRE_MAX_HEIGHT = b.comment("Tallest big spire, blocks above its base height.").defineInRange("bigSpireMaxHeight", 62, 12, 68);
         BIG_SPIRE_CLEARANCE = b.comment("Blocks kept between a big spire and any spot a structure could start, or a Lattice Gate.").defineInRange("bigSpireClearance", 80, 32, 256);
         b.pop();
+        TerrainShapeConfig.define(b); // V1-J: terrain.vertical and terrain.ribbons
         b.pop();
 
         b.comment("Positional travel.").push("travel");
