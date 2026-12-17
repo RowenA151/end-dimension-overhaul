@@ -47,8 +47,13 @@ public class EyrieSpireStructure extends Structure {
             halves[i++] = h[0] - s[0];
             halves[i++] = h[1] - s[1];
         }
+        // The landing's floor, as ArrivalRoomStructure finds it (the top block at the centre, less one), so the Spire
+        // leaves only the shrines' rooms open and not the whole column over them.
+        int land = ctx.chunkGenerator().getFirstOccupiedHeight(c.centerX() * e, c.centerZ() * e, Heightmap.Types.WORLD_SURFACE_WG,
+                ctx.heightAccessor(), ctx.randomState()) - 1;
+        int landDy = land - origin.getY();
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieSpirePiece(origin, seed, halves))));
+        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieSpirePiece(origin, seed, halves, landDy))));
     }
 
     @Override

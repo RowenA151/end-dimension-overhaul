@@ -28,31 +28,69 @@ public class EyrieSpirePiece extends BuildPiece {
             io.github.rowena151.endoverhaul.EndOverhaul.id("chests/eyrie_spire"));
     /** The Eyrie's chained Rift Gate halves in their shrines (relative x, z): the Spire builds round them. */
     private final int[] halves;
+    /** The landing's floor (the shrines' floor) relative to the Spire's origin; {@link #ANY_HEIGHT} in a Spire saved before it. */
+    private final int landDy;
+    /** Each half's shrine form ({@link EyrieLanding#grand}) and the side facing its satellite. */
+    private final boolean[] grand;
+    private final net.minecraft.core.Direction[] out;
+    private static final int ANY_HEIGHT = Integer.MIN_VALUE;
 
-    public EyrieSpirePiece(BlockPos origin, long seed, int[] halves) {
+    public EyrieSpirePiece(BlockPos origin, long seed, int[] halves, int landDy) {
         super(ModDragon.EYRIE_SPIRE_PIECE.get(), origin, seed, box(origin));
         this.halves = halves;
+        this.landDy = landDy;
+        this.grand = new boolean[halves.length / 2];
+        this.out = new net.minecraft.core.Direction[halves.length / 2];
+        forms();
     }
 
     public EyrieSpirePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModDragon.EYRIE_SPIRE_PIECE.get(), tag);
         this.halves = tag.getIntArray("halves");
+        this.landDy = tag.contains("landDy") ? tag.getInt("landDy") : ANY_HEIGHT;
+        this.grand = new boolean[halves.length / 2];
+        this.out = new net.minecraft.core.Direction[halves.length / 2];
+        forms();
+    }
+
+    /** The shrines' forms and facings, worked out from the halves as the landing does (from the Eyrie centre). */
+    private void forms() {
+        int off = EndOverhaulConfig.spireOffset();
+        int[] rel = new int[halves.length];
+        for (int i = 0; i + 1 < halves.length; i += 2) {
+            rel[i] = halves[i];
+            rel[i + 1] = halves[i + 1] + off;
+            out[i / 2] = EyrieLanding.outward(rel[i], rel[i + 1]);
+        }
+        boolean[] g = EyrieLanding.grand(rel);
+        System.arraycopy(g, 0, grand, 0, grand.length);
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putIntArray("halves", halves);
+        if (landDy != ANY_HEIGHT) tag.putInt("landDy", landDy);
     }
 
     private static BoundingBox box(BlockPos o) {
         return new BoundingBox(o.getX() - 17, o.getY() - 32, o.getZ() - 22, o.getX() + 17, o.getY() + 46, o.getZ() + 20);
     }
 
+    /** Whether column (x, z) is part of a half's shrine (its form's footprint), which the Spire leaves to the landing. */
     private boolean nearHalf(int x, int z) {
         for (int i = 0; i + 1 < halves.length; i += 2)
-            if (Math.abs(x - halves[i]) <= EyrieShrine.R && Math.abs(z - halves[i + 1]) <= EyrieShrine.R) return true;
+            if (EyrieShrine.footprint(x - halves[i], z - halves[i + 1], out[i / 2], grand[i / 2])) return true;
         return false;
+    }
+
+    /**
+     * Whether (x, y, z) is in a shrine's room: its footprint from its floor up to its cleared height. A Spire saved
+     * before the landing's height was kept leaves the whole column, as it always did.
+     */
+    private boolean inShrine(int x, int y, int z) {
+        if (!nearHalf(x, z)) return false;
+        return landDy == ANY_HEIGHT || y >= landDy && y <= landDy + EyrieShrine.CLEAR;
     }
 
     private static boolean court(int x, int z) {
@@ -77,7 +115,7 @@ public class EyrieSpirePiece extends BuildPiece {
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             rel.set(BlockPos.getX(e.getKey()), BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
             int x = rel.getX(), y = rel.getY(), z = rel.getZ();
-            if (!inClip(x, y, z) || nearHalf(x, z)) continue; // the shrines' columns, at every height (their ground may stand higher)
+            if (!inClip(x, y, z) || inShrine(x, y, z)) continue; // the shrines' rooms: the Spire builds round them, not through
             BlockState s = e.getValue();
             BlockPos at = at(x, y, z);
             if (s.hasBlockEntity()) level.getChunk(at).removeBlockEntity(at);

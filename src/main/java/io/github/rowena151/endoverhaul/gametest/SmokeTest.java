@@ -1947,6 +1947,9 @@ public final class SmokeTest {
                     int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, g.getBlockX(), g.getBlockZ());
                     require(g.getY() > ground && g.getY() < ground + 12, "a Grazer spawned at y " + g.getY() + ", ground " + ground);
                 }
+                // The watcher only draws the herd: it goes before the breaths, whose animation trigger would be sent to
+                // its embedded connection (which never negotiated GeckoLib's channel) if a Grazer stands in its view.
+                server.getPlayerList().remove(fp);
                 // Over real land, a Grazer's breath out settles a fresh cloud (the flat game-test world sits too low for one).
                 net.minecraft.world.entity.AreaEffectCloud out = null;
                 for (int i = 0; i < 32 && out == null; i++) out = all.get(0).exhale(end);
@@ -1954,7 +1957,7 @@ public final class SmokeTest {
                 io.github.rowena151.endoverhaul.domain.Breath.nearby(end, all.get(0).blockPosition(), 32).forEach(net.minecraft.world.entity.Entity::discard);
             } finally {
                 all.forEach(net.minecraft.world.entity.Entity::discard);
-                server.getPlayerList().remove(fp);
+                if (server.getPlayerList().getPlayer(fp.getUUID()) != null) server.getPlayerList().remove(fp);
             }
         }));
         add.accept(new Check("Domain Coral grows in patches on the End Stone around the Eyrie", () -> {

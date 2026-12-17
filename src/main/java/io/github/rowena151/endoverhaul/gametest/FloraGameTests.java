@@ -59,25 +59,30 @@ public class FloraGameTests {
     }
 
     /**
-     * The Eyrie's shrine keeps the half floating with its chain column open under the canopy's keystone, and stays on
-     * its 5x5 plinth so a full ring of halves fits round the Eyrie.
+     * The Eyrie's shrine, in both forms (the grand arch and the light post), keeps the half floating with its chain
+     * column open under the keystone, and keeps every block on its footprint (inside the 5x5 plinth) so a full ring of
+     * halves fits round the Eyrie and the Spire knows what to leave open.
      */
     @GameTest(template = "empty5", batch = "flora_shrine")
-    public static void theEyrieShrineHangsTheGateUnderItsCanopy(GameTestHelper h) {
-        for (long salt = 0; salt < 6; salt++) {
-            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> put = new java.util.HashMap<>();
-            io.github.rowena151.endoverhaul.structure.EyrieShrine.build((x, y, z, st) -> put.put(new BlockPos(x, y, z), st), 0, 0, 0,
-                    net.minecraft.core.Direction.Plane.HORIZONTAL.stream().toList().get((int) (salt % 4)), salt);
-            int gy = io.github.rowena151.endoverhaul.structure.EyrieShrine.GATE_DY, roof = io.github.rowena151.endoverhaul.structure.EyrieShrine.ROOF;
-            for (int dy = gy - 1; dy < roof; dy++) {
-                var st = put.get(new BlockPos(0, dy, 0));
-                h.assertTrue(st == null || st.isAir(), "salt " + salt + ": the gate's column holds " + st + " at " + dy);
+    public static void theEyrieShrineHangsTheGateUnderItsKeystone(GameTestHelper h) {
+        for (boolean grand : new boolean[] {true, false})
+            for (long salt = 0; salt < 8; salt++) {
+                java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> put = new java.util.HashMap<>();
+                net.minecraft.core.Direction out = net.minecraft.core.Direction.Plane.HORIZONTAL.stream().toList().get((int) (salt % 4));
+                io.github.rowena151.endoverhaul.structure.EyrieShrine.build((x, y, z, st) -> put.put(new BlockPos(x, y, z), st), 0, 0, 0, out, salt, grand);
+                String form = (grand ? "grand" : "light") + " salt " + salt;
+                int gy = io.github.rowena151.endoverhaul.structure.EyrieShrine.GATE_DY, roof = io.github.rowena151.endoverhaul.structure.EyrieShrine.ROOF;
+                for (int dy = gy - 1; dy < roof; dy++) {
+                    var st = put.get(new BlockPos(0, dy, 0));
+                    h.assertTrue(st == null || st.isAir(), form + ": the gate's column holds " + st + " at " + dy);
+                }
+                var key = put.get(new BlockPos(0, roof, 0));
+                h.assertTrue(key != null && (grand ? key.is(Blocks.CRYING_OBSIDIAN) : key.isSolid()), form + ": no keystone over the gate: " + key);
+                for (var e : put.entrySet())
+                    h.assertTrue(e.getValue().isAir() || io.github.rowena151.endoverhaul.structure.EyrieShrine.footprint(e.getKey().getX(), e.getKey().getZ(), out, grand)
+                            && e.getKey().getY() >= 0 && e.getKey().getY() <= io.github.rowena151.endoverhaul.structure.EyrieShrine.CLEAR,
+                            form + ": a block off the shrine's footprint at " + e.getKey());
             }
-            h.assertTrue(put.get(new BlockPos(0, roof, 0)).is(Blocks.CRYING_OBSIDIAN), "salt " + salt + ": no keystone over the gate");
-            for (var e : put.entrySet())
-                h.assertTrue(e.getValue().isAir() || Math.abs(e.getKey().getX()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R
-                        && Math.abs(e.getKey().getZ()) <= io.github.rowena151.endoverhaul.structure.EyrieShrine.R, "salt " + salt + ": a block off the plinth at " + e.getKey());
-        }
         h.succeed();
     }
 
