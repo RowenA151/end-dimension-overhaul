@@ -2545,7 +2545,7 @@ public final class SmokeTest {
             var sampler = end.getChunkSource().randomState().sampler();
             var rnd0 = new java.util.Random(3);
             int agree = 0, asked = 0;
-            int[] zones = new int[5];
+            int[] zones = new int[io.github.rowena151.endoverhaul.lattice.EndZones.Zone.values().length];
             for (int i = 0; i < 4000; i++) {
                 int x = rnd0.nextInt(400000) - 200000, z = rnd0.nextInt(400000) - 200000;
                 var zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, (x & ~3) + 2, (z & ~3) + 2);
@@ -2559,10 +2559,12 @@ public final class SmokeTest {
                     case WASTES -> "end_wastes";
                     case SHELF -> "crystal_shelf";
                     case DEEP -> "void_kelp_forest";
+                    case OBSIDIAN -> "obsidian_wastes";
+                    case MUSHROOM -> "duskcap_forest";
                 };
                 if (b.equals(want)) agree++;
             }
-            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp): {}", java.util.Arrays.toString(zones));
+            EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Obsidian, Mushroom): {}", java.util.Arrays.toString(zones));
             require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns");
             require(zones[2] > zones[0] && zones[2] > zones[3] && zones[2] > zones[4] && zones[2] > zones[1], "End Wastes is not the commonest biome: " + java.util.Arrays.toString(zones));
             require(zones[0] > 0 && zones[3] > 0 && zones[4] > 0, "a biome never turns up: " + java.util.Arrays.toString(zones));
@@ -2636,6 +2638,56 @@ public final class SmokeTest {
             require(tried > 0, "found no deep-Wastes island to look under");
             require(tendrils > 0, "no tendrils under " + tried + " deep-Wastes island chunks");
             EndOverhaul.LOGGER.info("SMOKE Biomes walking out: {}; {} tendril blocks found after {} island chunks", seen, tendrils, tried);
+        }));
+        add.accept(new Check("The Obsidian Wastes and the Duskcap Forest (V1-I) turn up near spawn and grow their obsidian and their Duskcaps", () -> {
+            var c0 = l.cluster(0, 0);
+            int es = l.settings().endScale();
+            double sx = c0.centerX() * es, sz = c0.centerZ() * es;
+            var obsZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.OBSIDIAN;
+            var mushZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM;
+            int[] obs = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, obsZone, 16000, 20);
+            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, mushZone, 24000, 20);
+            require(obs != null, "no Obsidian Wastes island within 16000 End blocks of the spawn Eyrie");
+            require(mush != null, "no Duskcap Forest island within 24000 End blocks of the spawn Eyrie");
+            EndOverhaul.LOGGER.info("SMOKE nearest Obsidian Wastes island {} ({} blocks out), Duskcap Forest island {} ({} blocks out)",
+                    java.util.Arrays.toString(obs), (int) Math.hypot(obs[0] - sx, obs[1] - sz), java.util.Arrays.toString(mush), (int) Math.hypot(mush[0] - sx, mush[1] - sz));
+            String ob = end.getBiome(new BlockPos(obs[0], 64, obs[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+            String mb = end.getBiome(new BlockPos(mush[0], 64, mush[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+            require(ob.equals("obsidian_wastes"), "an Obsidian-zone island at " + obs[0] + ", " + obs[1] + " has biome " + ob);
+            require(mb.equals("duskcap_forest"), "a Mushroom-zone island at " + mush[0] + ", " + mush[1] + " has biome " + mb);
+            // What grows there: obsidian on the island tops (End Stone still the most), Duskcaps on pale stems.
+            int tops = 0, obsTops = 0, endTops = 0, obsidian = 0, caps = 0, stems = 0, mycelium = 0;
+            for (int pass = 0; pass < 2; pass++) {
+                int[] at = pass == 0 ? obs : mush;
+                for (int cdx = -1; cdx <= 1; cdx++)
+                    for (int cdz = -1; cdz <= 1; cdz++) {
+                        var ch = end.getChunk((at[0] >> 4) + cdx, (at[1] >> 4) + cdz);
+                        for (int bx = 0; bx < 16; bx++)
+                            for (int bz = 0; bz < 16; bz++) {
+                                int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                                if (top < 8) continue;
+                                int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                                for (int y = top; y > top - 30 && y > 8; y--) {
+                                    var st = ch.getBlockState(new BlockPos(wx, y, wz));
+                                    if (pass == 0 && (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN))) obsidian++;
+                                    if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) caps++;
+                                    if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MUSHROOM_STEM)) stems++;
+                                    if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)) mycelium++;
+                                }
+                                if (pass == 0) {
+                                    var st = ch.getBlockState(new BlockPos(wx, top, wz));
+                                    if (st.is(net.minecraft.world.level.block.Blocks.END_STONE)) { tops++; endTops++; }
+                                    else if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) { tops++; obsTops++; }
+                                }
+                            }
+                    }
+            }
+            EndOverhaul.LOGGER.info("SMOKE Obsidian Wastes: {} obsidian blocks, tops {} End Stone / {} obsidian; Duskcap Forest: {} caps, {} stems, {} mycelium",
+                    obsidian, endTops, obsTops, caps, stems, mycelium);
+            require(obsidian > 20, "only " + obsidian + " obsidian blocks on the Obsidian Wastes island chunks at " + java.util.Arrays.toString(obs));
+            require(endTops > obsTops, "obsidian (" + obsTops + ") outnumbers End Stone (" + endTops + ") on the Obsidian Wastes' tops: End Stone must stay the ground");
+            require(caps > 0 && stems > 0, "no Duskcaps (" + caps + " caps, " + stems + " stems) on the Duskcap Forest island chunks at " + java.util.Arrays.toString(mush));
+            require(mycelium > 0, "no mycelium patches in the Duskcap Forest at " + java.util.Arrays.toString(mush));
         }));
         add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
             var rnd = new java.util.Random(17);

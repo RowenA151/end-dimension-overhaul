@@ -19,7 +19,7 @@ class EndZonesTest {
         for (long seed = 0; seed < 6; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
             Random r = new Random(seed);
-            int[] n = new int[5];
+            int[] n = new int[EndZones.Zone.values().length];
             for (int i = 0; i < 4000; i++) n[zone(l, r.nextInt(60000) - 30000, r.nextInt(60000) - 30000).ordinal()]++;
             for (EndZones.Zone z : EndZones.Zone.values())
                 if (z != EndZones.Zone.WASTES) assertTrue(n[EndZones.Zone.WASTES.ordinal()] > n[z.ordinal()], "seed " + seed + ": " + java.util.Arrays.toString(n));
@@ -184,5 +184,50 @@ class EndZonesTest {
             assertEquals(grove, d > 0, "at " + x + "," + z);
             assertTrue(d <= R.groveScale() * 0.5 + 1e-6);
         }
+    }
+
+    /** V1-I: Obsidian patches are uncommon and lie from a domain's outer rim out; Mushroom patches are rare; both only over Wastes. */
+    @Test
+    void obsidianAndMushroomArePatchesOverTheWastes() {
+        EndZones.Patches p = EndZones.Patches.DEFAULT;
+        for (long seed = 0; seed < 6; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Random r = new Random(seed * 31 + 1);
+            int[] n = new int[EndZones.Zone.values().length];
+            for (int i = 0; i < 20000; i++) {
+                double ox = r.nextInt(60000) - 30000, oz = r.nextInt(60000) - 30000;
+                EndZones.Zone z = zone(l, ox, oz);
+                n[z.ordinal()]++;
+                EndZones.Zone bare = EndZones.zone(l, ox * E, oz * E, R, EndZones.Sites.NONE, EndZones.Patches.NONE);
+                if (z == EndZones.Zone.OBSIDIAN || z == EndZones.Zone.MUSHROOM)
+                    assertEquals(EndZones.Zone.WASTES, bare, "seed " + seed + ": a patch over " + bare);
+                else assertEquals(bare, z, "seed " + seed + ": the patches changed a non-patch zone");
+                if (z == EndZones.Zone.OBSIDIAN)
+                    for (Domain d : l.domainsAround(ox, oz))
+                        assertTrue(d.distance(ox, oz) >= d.radius() * p.obsidianInner(), "seed " + seed + ": Obsidian in a domain's heart");
+            }
+            int obs = n[EndZones.Zone.OBSIDIAN.ordinal()], mush = n[EndZones.Zone.MUSHROOM.ordinal()], wastes = n[EndZones.Zone.WASTES.ordinal()];
+            assertTrue(obs > 0 && mush > 0, "seed " + seed + ": " + java.util.Arrays.toString(n));
+            assertTrue(obs < wastes / 3, "seed " + seed + ": Obsidian is not uncommon: " + java.util.Arrays.toString(n));
+            assertTrue(mush < obs, "seed " + seed + ": Mushroom is not the rarer: " + java.util.Arrays.toString(n));
+            assertTrue(mush < 20000 * 0.05, "seed " + seed + ": Mushroom is not rare: " + java.util.Arrays.toString(n));
+        }
+    }
+
+    /** Patches come in patches: a column in one has neighbours in it too (no speckle). */
+    @Test
+    void obsidianAndMushroomComeInPatches() {
+        ClusterLattice l = new ClusterLattice(5, S);
+        Random r = new Random(9);
+        int found = 0, sameNear = 0;
+        for (int i = 0; i < 200000 && found < 60; i++) {
+            double x = r.nextInt(400000) - 200000, z = r.nextInt(400000) - 200000;
+            EndZones.Zone at = EndZones.zone(l, x, z, R, EndZones.Sites.NONE);
+            if (at != EndZones.Zone.OBSIDIAN && at != EndZones.Zone.MUSHROOM) continue;
+            found++;
+            if (EndZones.zone(l, x + 8, z, R, EndZones.Sites.NONE) == at) sameNear++;
+        }
+        assertTrue(found >= 30, "only " + found + " patch columns found");
+        assertTrue(sameNear > found * 0.8, sameNear + " of " + found + " patch columns have the same zone 8 blocks over");
     }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "endoverhaul:block/duskcap_lit",
+    "side": "endoverhaul:block/duskcap_lit",
+    "bottom": "endoverhaul:block/duskcap_gills_lit"
+  }
+}

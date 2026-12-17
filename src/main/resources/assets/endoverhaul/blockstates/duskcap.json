@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "endoverhaul:block/duskcap"
+    },
+    "lit=true": {
+      "model": "endoverhaul:block/duskcap_lit"
+    }
+  }
+}

@@ -15,7 +15,7 @@ public final class EndBiomes {
 
     /** The biome zone of End block (x, z). */
     public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l));
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), EndOverhaulConfig.biomePatches());
     }
 
     /**
@@ -33,10 +33,14 @@ public final class EndBiomes {
 
     /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
     public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
-        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice));
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), EndOverhaulConfig.biomePatches());
     }
 
     static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
+        return quartZone(lattice, qx, qz, rules, sites, EndZones.Patches.DEFAULT);
+    }
+
+    static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites, EndZones.Patches patches) {
         Block b = BLOCK.get();
         int bx = qx >> 2, bz = qz >> 2;
         if (b.lattice != lattice || b.bx != bx || b.bz != bz) {
@@ -47,7 +51,7 @@ public final class EndBiomes {
         }
         int i = ((qx & 3) << 2) | (qz & 3);
         EndZones.Zone z = b.zones[i];
-        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites);
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, patches);
         return z;
     }
 

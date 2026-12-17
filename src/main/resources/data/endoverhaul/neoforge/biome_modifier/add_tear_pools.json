@@ -1,6 +1,13 @@
 {
   "type": "neoforge:add_features",
-  "biomes": ["endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf"],
+  "biomes": [
+    "endoverhaul:chorus_grove",
+    "endoverhaul:first_margin",
+    "endoverhaul:end_wastes",
+    "endoverhaul:crystal_shelf",
+    "endoverhaul:obsidian_wastes",
+    "endoverhaul:duskcap_forest"
+  ],
   "features": "endoverhaul:tear_pool",
   "step": "lakes"
 }
