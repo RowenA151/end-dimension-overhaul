@@ -227,6 +227,8 @@ public class JadeCompat implements IWailaPlugin {
                     : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
                     : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
             t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+            int held = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED);
+            if (held > 0) t.add(Component.translatable("jade.endoverhaul.breathbloom.stored", held * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpAmount()).withStyle(ChatFormatting.GREEN));
         }
 
         @Override
