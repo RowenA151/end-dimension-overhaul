@@ -11,7 +11,7 @@ Every name is final. Keep "The First" for the race and name their things after w
 | Dragon fight island | The Eyrie | |
 | Inner zone around the perch | The Roost | |
 | Player-built paired portals | Rift Gate (halves: Anchor and Tether; a recalled old half is a Severed Tether) | "Rift" fits a door torn between places; the Tether names the bound pair |
-| Satellite structures | Threshold Ruins | Pairs with the Threshold Keeper |
+| Satellite structures | Threshold Strongholds (pillager camp) | The Threshold Keeper moved to the End's dungeons |
 | Cluster map | Cluster Chart | |
 | First transit dimension | The Lattice | |
 | First transit structure | Lattice Gate | Was First Hub |
@@ -42,7 +42,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Death and inventory mods | No priority rules needed; recall handles loss |
 | Creature, biome, tech mods | Check overlap with the First, Drifters and Endermen variants; biome mods join the domain registry by tag; tech mods may answer the End's economic identity |
 | Any mod adding elytra | Loot-table check in the compatibility pass |
-| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Ruins |
+| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Strongholds |
 
 ## Server presets
 

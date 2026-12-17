@@ -83,11 +83,13 @@ Vanilla ring-based stronghold generation is replaced by a custom structure place
 | Structure | Count per cluster | What it is | Where its portal goes |
 | --- | --- | --- | --- |
 | Main stronghold | 1 | Full vanilla-style stronghold, with a loose player-owned portal pair in the portal room | Directly onto the Eyrie, inside the dragon's domain. High risk, for players who know what they are doing |
-| Satellite structure | 4–9 | Smaller, modular, trial-chamber style with an End aesthetic; a miniboss (the Threshold Keeper), a dragon-motif vault, a 2×2 frame | A quiet arrival room on the matching satellite island |
+| Satellite structure | 4–9 | A small classic stone-brick stronghold (the Threshold Stronghold): stair, corridor, survey library, storeroom with the Cluster Chart, portal room with a 2×2 frame; a pillager survey camp at its door | A quiet arrival room on the matching satellite island |
 
 ### Inside a satellite
 
-The Threshold Keeper is a construct the stronghold builders left to guard their survey: end stone and chains animated by a single Eye of Ender. Slow heavy melee, a telegraphed chain sweep, a chain pull at range that previews domain grounding, and a vulnerable window after the sweep. It drops the Trial Key. The vault behind the dragon-motif door takes the key and ejects the Cluster Chart, a 32:1 physical map of the cluster showing the Eyrie and every satellite at accurate relative positions. The 2×2 End frame takes a minimum of two Eyes and a maximum of four, always vanilla Eyes of Ender. End Remastered is not supported, because it replaces the same stronghold and eye loop.
+The Threshold Stronghold (1.0.0, replacing the Threshold Ruin) sits on every satellite point: a half-buried stronghold in the classic stone-brick style. A stair down from a dug-out gatehouse, a corridor, the survey library, a storeroom whose chest holds the Cluster Chart (a 32:1 physical map of the cluster showing the Eyrie and every satellite at accurate relative positions) and a spent Void Altar, and the portal room: the 2×2 Threshold frame on a dais between railed lava pools, a silverfish spawner (config), one of the builders' End-stone murals over it. Pillagers have found it first: a survey camp round the stair's mouth (two tents, a campfire, crates, a cartography table, scaffolding, Illager banners) and a few persistent pillagers, a captain among them (`stronghold.*` config). There is no boss in the Overworld any more.
+
+The Threshold Keeper is a construct the stronghold builders left to guard their survey: end stone and chains animated by a single Eye of Ender. Slow heavy melee, a telegraphed chain sweep, a chain pull at range that previews domain grounding, and a vulnerable window after the sweep. It drops the Trial Key. Since 1.0.0 it guards the Keeper's dungeons in the End: far out in the Wastes (at least `keeper.dungeon.domainDistance` past any domain's edge, at most one per `keeper.dungeon.spacing` square), cut into the stone of an island thick enough to hold it under `keeper.dungeon.cover` blocks of rock. A shaft from a broken parapet on the island's top, a corridor with a spawner alcove (a Seam Crawler spawner by default, `keeper.dungeon.spawner*`), the Keeper's hall (four banded columns for cover from the Glare, murals, chains and soul lanterns) and the reward room: the Keeper's vault takes the Trial Key and gives each player once a Rift Gate, an unbound Trial Key (first opener only) and the chart of the nearest cluster, beside two chests. No furniture. Extra Rift Gates find them by the structure tag `#endoverhaul:rift_gate_targets` (`KeeperDungeonStructure.arrival` gives the standing spot at the shaft's foot). The 2×2 End frame takes a minimum of two Eyes and a maximum of four, always vanilla Eyes of Ender. End Remastered is not supported, because it replaces the same stronghold and eye loop.
 
 The Keeper's fight (decided 2026-12-14) has three phases.
 
@@ -240,7 +242,7 @@ The server sends each player the raw graph and the client renders it in a custom
 
 ### Built (2026-12-16, overnight build)
 
-- End frames travel to their pair (T2): a satellite's arrival frame and its Threshold Ruin's frame, the Eyrie portal and its cluster's main stronghold portal room. Going through lights the pair, and you arrive standing on one of its frame blocks, facing away from the opening.
+- End frames travel to their pair (T2): a satellite's arrival frame and its Threshold Stronghold's frame, the Eyrie portal and its cluster's main stronghold portal room. Going through lights the pair, and you arrive standing on one of its frame blocks, facing away from the opening.
 - The Eyrie portal is a 3x3 vanilla End frame, always lit, in the forecourt of the Eyrie Spire (T13), between its pylons.
 - The Rift Gate is a single block with End-portal stars in the centre of each face (T8); world gen floats it like a crystal inside a small decorative shrine.
 - The Tether Lead (T17) keeps a leashed creature with you through a blink and past ten blocks.
@@ -381,7 +383,7 @@ The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Ec
 
 ### Built (2026-12-16, overnight build)
 
-- Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Ruin vault rooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
+- Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Stronghold storerooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
 - The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a chest (`chests/eyrie_spire`) and the Shulker Boxes the design places on its balcony and in its rooms.
 - Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp).
 
@@ -436,7 +438,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
-| Threshold Keeper | Overworld | Satellite miniboss construct; drops the Trial Key | Core |
+| Threshold Keeper | End (Keeper's dungeons) | Dungeon miniboss construct; drops the Trial Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a village within \~2,000 blocks; pocket portal if framed | Core |
 | Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
@@ -505,7 +507,7 @@ Every name is final. Keep "The First" for the race and name their things after w
 | Dragon fight island | The Eyrie | |
 | Inner zone around the perch | The Roost | |
 | Player-built paired portals | Rift Gate (halves: Anchor and Tether; a recalled old half is a Severed Tether) | "Rift" fits a door torn between places; the Tether names the bound pair |
-| Satellite structures | Threshold Ruins | Pairs with the Threshold Keeper |
+| Satellite structures | Threshold Strongholds (pillager camp) | The Threshold Keeper moved to the End's dungeons |
 | Cluster map | Cluster Chart | |
 | First transit dimension | The Lattice | |
 | First transit structure | Lattice Gate | Was First Hub |
@@ -536,7 +538,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Death and inventory mods | No priority rules needed; recall handles loss |
 | Creature, biome, tech mods | Check overlap with the First, Drifters and Endermen variants; biome mods join the domain registry by tag; tech mods may answer the End's economic identity |
 | Any mod adding elytra | Loot-table check in the compatibility pass |
-| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Ruins |
+| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Strongholds |
 
 ### Server presets
 

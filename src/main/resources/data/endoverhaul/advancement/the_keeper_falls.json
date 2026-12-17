@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:end/root",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:trial_key"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_keeper_falls.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_keeper_falls.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "killed": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "endoverhaul:threshold_keeper"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

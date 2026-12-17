@@ -221,7 +221,7 @@ public final class SmokeTest {
                 for (int dz = -2; dz <= 2; dz++) if (top(end, x + dx * 16, z + dz * 16) >= 0) land++;
             require(land < 13, land + " of 25 sampled columns are land");
         }));
-        add.accept(new Check("Eyes of Ender lead to the nearest satellite ruin", () -> {
+        add.accept(new Check("Eyes of Ender lead to the nearest satellite stronghold", () -> {
             BlockPos found = ow.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, BlockPos.ZERO, 100, false);
             Satellite want = l.nearestSatellite(0, 0);
             require(found != null, "nothing found");
@@ -236,7 +236,7 @@ public final class SmokeTest {
             BlockPos p = found.getFirst();
             require((p.getX() >> 4) == (spawn.centerX() >> 4) && (p.getZ() >> 4) == (spawn.centerZ() >> 4), "stronghold at " + p);
         }));
-        add.accept(new Check("satellite ruin: frame on the satellite point, vault keyed to the Trial Key", () -> {
+        add.accept(new Check("satellite stronghold: frame on the satellite point, chart chest, pillagers camped at the stair", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.FULL, true);
             int frames = 0, y = -1;
@@ -246,26 +246,45 @@ public final class SmokeTest {
             for (BlockPos r : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.ring(new BlockPos(s.x(), y, s.z())))
                 if (ow.getBlockState(r).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) frames++;
             require(frames == 8, frames + " of 8 frame blocks");
-            BlockPos vault = new BlockPos(s.x(), y, s.z() - 7);
-            ow.getChunk(vault.getX() >> 4, vault.getZ() >> 4, ChunkStatus.FULL, true);
-            require(ow.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.RUIN_VAULT.get()), "no Ruin Vault at " + vault + ": " + ow.getBlockState(vault));
-            var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.VAULT_LOOT)
+            int ox = s.x() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_X, oy = y - 1,
+                    oz = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_Z;
+            BlockPos chest = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST);
+            ow.getChunk(chest.getX() >> 4, chest.getZ() >> 4, ChunkStatus.FULL, true);
+            require(ow.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c
+                    && io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST_LOOT.equals(c.getLootTable()), "no chart chest at " + chest + ": " + ow.getBlockState(chest));
+            var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST_LOOT)
                     .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
-                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, vault.getCenter())
-                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT));
-            require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "vault loot has no Cluster Chart: " + loot);
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, chest.getCenter())
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
+            require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "stronghold chest has no Cluster Chart: " + loot);
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
-                boolean altar = false;
-                for (BlockPos q : BlockPos.betweenClosed(vault.offset(-5, 0, -5), vault.offset(5, 0, 5))) altar |= spentWholeAltar(ow, q);
-                require(altar, "no spent full-strength Void Altar in the ruin's vault room near " + vault);
+                BlockPos altar = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.ALTAR);
+                boolean found = false;
+                for (BlockPos q : BlockPos.betweenClosed(altar.offset(-2, 0, -2), altar.offset(2, 0, 2))) found |= spentWholeAltar(ow, q);
+                require(found, "no spent full-strength Void Altar in the stronghold's storeroom near " + altar);
             }
             // The stair (or its shaft) must open to the surface, not end under the ground.
-            int ex = s.x() - 1, ez = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.FRAME_Z;
+            int ex = s.x() - 1, ez = oz;
             ow.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
-            int open = y - 1 + io.github.rowena151.endoverhaul.structure.ThresholdRuinPiece.DEPTH + 1;
+            int open = oy + io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.DEPTH + 1;
             while (ow.getBlockState(new BlockPos(ex, open, ez)).isAir() && open < ow.getMaxBuildHeight()) open++;
             int ground = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez);
-            require(open >= ground, "ruin entrance at " + ex + "," + ez + " is buried: air stops at y " + open + ", ground at " + ground);
+            require(open >= ground, "stronghold entrance at " + ex + "," + ez + " is buried: air stops at y " + open + " ("
+                    + ow.getBlockState(new BlockPos(ex, open, ez)) + "), ground at " + ground);
+            // The pillagers' camp: persistent pillagers round the stair's mouth, no Keeper anywhere in the Overworld one.
+            for (int cx = -2; cx <= 2; cx++)
+                for (int cz = -2; cz <= 1; cz++) ow.getChunk(((ox + 11) >> 4) + cx, (oz >> 4) + cz, ChunkStatus.FULL, true);
+            var camp = new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4);
+            var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
+            int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
+            require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz);
+            require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
+            require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
+            int banners = 0;
+            for (BlockPos q : BlockPos.betweenClosed(ox - 6, oy, oz - 22, ox + 28, oy + 40, oz))
+                if (ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.WHITE_BANNER)) banners++;
+            require(banners >= 1, "no Illager banner at the camp");
+            EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {}: {} pillagers, {} banners", ox, oy, oz, pillagers.size(), banners);
         }));
         add.accept(new Check("arrival room with a lit return frame on the satellite island; frames land inside it", () -> {
             Satellite s = l.nearestSatellite(0, 0);
@@ -282,7 +301,7 @@ public final class SmokeTest {
             require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "frame landed at " + t.pos() + ", room at " + x + "," + z);
         }));
 
-        add.accept(new Check("every spawn-cluster satellite has its ruin frame and its arrival room", () -> {
+        add.accept(new Check("every spawn-cluster satellite has its stronghold frame and its arrival room", () -> {
             List<String> missing = new ArrayList<>();
             for (Satellite s : spawn.satellites()) {
                 if (frameY(ow, s.x(), s.z()) < 0) missing.add("ruin " + s.index() + " at " + s.x() + "," + s.z());
@@ -357,30 +376,62 @@ public final class SmokeTest {
             BlockPos on = in == null ? null : BlockPos.containing(in.pos());
             require(on != null && in.newLevel() == end && eyrie.ring().contains(on.below()), "stronghold portal landed at " + on + ", not on the Eyrie frame");
         }));
-        add.accept(new Check("the ruin vault gives its Rift Gate and a key bound to its satellite to the first opener only", () -> {
-            Satellite s = l.nearestSatellite(0, 0);
-            int fy = frameY(ow, s.x(), s.z());
-            BlockPos v = null;
-            for (BlockPos q : BlockPos.betweenClosed(s.x() - 12, fy - 4, s.z() - 20, s.x() + 12, fy + 4, s.z()))
-                if (ow.getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity) v = q.immutable();
-            require(v != null, "no vault near the frame at " + s.x() + "," + fy + "," + s.z());
-            var vault = (net.minecraft.world.level.block.entity.vault.VaultBlockEntity) ow.getBlockEntity(v);
-            var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.LOOT_TABLE, EndOverhaul.id("vault/threshold_ruin")));
-            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
+        add.accept(new Check("a Keeper dungeon: underground in an End island past the domains, Keeper in its hall, vault and spawner", () -> {
+            int dr = spawn.domainRadius() * e;
+            BlockPos from = new BlockPos(spawn.centerX() * e + dr + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonDomainDistance(), 64, spawn.centerZ() * e);
+            var holder = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .getHolderOrThrow(io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.KEY);
+            var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, from, 3, 24000);
+            require(!hits.isEmpty(), "no Keeper dungeon within 24000 of " + from);
+            EndOverhaul.LOGGER.info("SMOKE keeper dungeons near {}: {}", from, hits.stream().map(h -> h.pos() + " (" + Math.round(h.distance()) + ")").toList());
+            BlockPos at = hits.get(0).pos();
+            var chunk = end.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+            require(start != null && start.isValid(), "no dungeon start at " + at);
+            var piece = (io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece) start.getPieces().get(0);
+            var box = piece.getBoundingBox();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            require(io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.farFromDomains(l, box.getCenter().getX(), box.getCenter().getZ()), "dungeon at " + box.getCenter() + " is near a domain");
+            BlockPos hallPost = piece.post();
+            int over = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, hallPost.getX(), hallPost.getZ());
+            require(over > hallPost.getY() + io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.CEILING + 1, "the hall at " + hallPost + " is not under the island: surface " + over);
+            int solid = 0;
+            for (int dx = -6; dx <= 6; dx += 3)
+                for (int dz = -5; dz <= 5; dz += 5)
+                    if (!end.getBlockState(hallPost.offset(dx, io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.CEILING + 1, dz)).isAir()) solid++;
+            require(solid >= 13, solid + " of 15 blocks over the hall's ceiling are stone");
+            var keepers = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, net.minecraft.world.phys.AABB.of(box));
+            require(keepers.size() == 1 && keepers.get(0).isPersistenceRequired(), keepers.size() + " Keepers in the dungeon at " + hallPost);
+            BlockPos v = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.VAULT);
+            require(end.getBlockState(v).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.RUIN_VAULT.get()), "no vault at " + v + ": " + end.getBlockState(v));
+            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
+                BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.SPAWNER);
+                require(end.getBlockState(sp).is(net.minecraft.world.level.block.Blocks.SPAWNER), "no spawner at " + sp);
+            }
+            BlockPos mouth = piece.mouth();
+            require(end.getBlockState(mouth).isAir()
+                    && end.getBlockState(new BlockPos(mouth.getX(), mouth.getY() - 2, mouth.getZ() - 1)).is(net.minecraft.world.level.block.Blocks.LADDER),
+                    "the shaft does not open on the island at " + mouth);
+            var arrival = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.arrival(start);
+            require(arrival.isPresent() && end.getBlockState(arrival.get()).isAir() && end.getBlockState(arrival.get().below()).isSolid(), "no standing room at the arrival " + arrival);
+            // The vault: a Rift Gate and a key for the first opener only.
+            var vault = (net.minecraft.world.level.block.entity.vault.VaultBlockEntity) end.getBlockEntity(v);
+            var table = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.VAULT_LOOT);
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(end)
                     .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(v))
                     .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
             var first = table.getRandomItems(params);
-            var key = first.stream().filter(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())).findFirst();
             require(first.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())), "first opener got no Rift Gate: " + first);
-            require(key.isPresent() && io.github.rowena151.endoverhaul.rift.RiftLattice.ref(s).equals(
-                    key.get().get(io.github.rowena151.endoverhaul.registry.ModRift.KEY_SATELLITE.get())), "first opener's key not bound to " + s + ": " + key);
+            require(first.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "first opener got no key: " + first);
+            require(first.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "the End vault gave no Cluster Chart: " + first);
             vault.getServerData().addToRewardedPlayers(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow));
             var second = table.getRandomItems(params);
             require(second.stream().noneMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())
                     || i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "second opener got a gate or key: " + second);
+            EndOverhaul.LOGGER.info("SMOKE keeper dungeon: hallPost {}, mouth {}, box {}", hallPost, mouth, box);
         }));
-        add.accept(new Check("the Threshold Ruin has no dragon heads (the head is the dragon's drop)", () -> {
+        add.accept(new Check("the Threshold Stronghold has no dragon heads (the head is the dragon's drop)", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             int fy = frameY(ow, s.x(), s.z());
             int heads = 0;
@@ -388,7 +439,7 @@ public final class SmokeTest {
                 var st = ow.getBlockState(q);
                 if (st.is(net.minecraft.world.level.block.Blocks.DRAGON_HEAD) || st.is(net.minecraft.world.level.block.Blocks.DRAGON_WALL_HEAD)) heads++;
             }
-            require(heads == 0, heads + " dragon heads in the ruin");
+            require(heads == 0, heads + " dragon heads in the stronghold");
         }));
         add.accept(new Check("Cluster Chart is centered on the stronghold and marks it and every satellite", () -> {
             Satellite s = l.nearestSatellite(0, 0);
