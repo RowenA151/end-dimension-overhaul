@@ -51,7 +51,7 @@ public class EyrieSpirePiece extends BuildPiece {
 
     private boolean nearHalf(int x, int z) {
         for (int i = 0; i + 1 < halves.length; i += 2)
-            if (Math.abs(x - halves[i]) <= RiftShrine.R && Math.abs(z - halves[i + 1]) <= RiftShrine.R) return true;
+            if (Math.abs(x - halves[i]) <= EyrieShrine.R && Math.abs(z - halves[i + 1]) <= EyrieShrine.R) return true;
         return false;
     }
 
@@ -77,7 +77,7 @@ public class EyrieSpirePiece extends BuildPiece {
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             rel.set(BlockPos.getX(e.getKey()), BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
             int x = rel.getX(), y = rel.getY(), z = rel.getZ();
-            if (!inClip(x, y, z) || y <= RiftShrine.CLEAR + 2 && nearHalf(x, z)) continue;
+            if (!inClip(x, y, z) || nearHalf(x, z)) continue; // the shrines' columns, at every height (their ground may stand higher)
             BlockState s = e.getValue();
             BlockPos at = at(x, y, z);
             if (s.hasBlockEntity()) level.getChunk(at).removeBlockEntity(at);
@@ -93,6 +93,7 @@ public class EyrieSpirePiece extends BuildPiece {
             if (y == -1) foundation(x, -2, z, Blocks.END_STONE.defaultBlockState(), 24);
         }
         EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ); // set clips to this chunk
+        EyriePortal.surround(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ);
         // Overcharge's point of interest: a spent Void Altar on the forecourt, by the east pylon, clear of the portal's
         // lane to the steps. Full strength.
         if (EndOverhaulConfig.spireOverchargeAltar() && inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()))

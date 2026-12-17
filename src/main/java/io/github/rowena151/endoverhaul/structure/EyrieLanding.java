@@ -1,0 +1,82 @@
+package io.github.rowena151.endoverhaul.structure;
+
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.rift.RiftLattice;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+/**
+ * The Eyrie's landing (eyrie_landing, an {@link ArrivalRoomPiece} with {@code eyrie: true}): the hub round the Eyrie
+ * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring; this lays the
+ * worn paving that ties them together: a broken ring walk through the shrines and a path in from each shrine toward the
+ * portal, both only over open ground, never over the Spire's forecourt.
+ */
+public final class EyrieLanding {
+    private EyrieLanding() {}
+
+    /** How far below the floor a shrine's plinth is founded, at most. */
+    public static final int FOUNDATION = 16;
+
+    /** The landing piece's box round the Eyrie centre: the ring, its shrines' canopies, their foundations. */
+    public static BoundingBox box(BlockPos c) {
+        int r = RiftLattice.EYRIE_RING + EyrieShrine.R + 2;
+        return new BoundingBox(c.getX() - r, c.getY() - FOUNDATION - 4, c.getZ() - r, c.getX() + r, c.getY() + EyrieShrine.CLEAR + 1, c.getZ() + r);
+    }
+
+    /** The side of a shrine at (dx, dz) from the centre that faces away from it, toward its satellite. */
+    public static Direction outward(int dx, int dz) {
+        return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+    }
+
+    /** Reads the ground for {@link #ring}: the top solid block's relative y in a column (null over the void). */
+    @FunctionalInterface
+    public interface Ground {
+        Integer top(int x, int z);
+    }
+
+    /** Whether relative (x, z) lies on the Spire's forecourt (or its edge), which the Spire paves itself. */
+    static boolean court(int x, int z) {
+        if (!EndOverhaulConfig.spire()) return false;
+        int off = EndOverhaulConfig.spireOffset();
+        return Math.abs(x) <= SpireBlueprint.COURT_HALF + 1 && z >= off + SpireBlueprint.COURT_Z0 - 1 && z <= off + SpireBlueprint.COURT_Z1 + 1;
+    }
+
+    private static double hash(long seed, int x, int z, int salt) {
+        long h = seed ^ x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ salt * 0x165667B19E3779F9L;
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+        return ((h ^ (h >>> 31)) >>> 11) * 0x1.0p-53;
+    }
+
+    /**
+     * Lays the paving: the ring walk at the shrines' radius and a path in from each shrine to the portal's plaza, in
+     * void slate tiles and polished void slate, broken where the ground shows through. Replaces only the top block.
+     */
+    public static void ring(EyriePortal.Setter set, Ground ground, long seed, Cluster c, int endScale, int cx, int cz) {
+        int ring = RiftLattice.EYRIE_RING, reach = ring + 1;
+        for (int x = -reach; x <= reach; x++)
+            for (int z = -reach; z <= reach; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                boolean onRing = Math.abs(d - ring) <= 0.9;
+                boolean onPath = false;
+                if (!onRing && d >= 3 && d < ring)
+                    for (Satellite s : c.satellites()) {
+                        int[] h = RiftLattice.eyrieHalf(c, s, endScale);
+                        double hx = h[0] - cx, hz = h[1] - cz, len = Math.sqrt(hx * hx + hz * hz);
+                        if (len < 1) continue;
+                        double along = (x * hx + z * hz) / len, across = Math.abs(x * hz - z * hx) / len;
+                        if (along > 0 && across <= 0.7) onPath = true;
+                    }
+                if (!onRing && !onPath || court(x, z)) continue;
+                double k = hash(seed, cx + x, cz + z, 1);
+                if (k < 0.18) continue; // the ground shows through
+                Integer y = ground.top(x, z);
+                if (y == null || y > 2 || y < -4) continue;
+                set.set(x, y, z, (k < 0.6 ? ModGround.VOID_SLATE_TILES : k < 0.88 ? ModGround.POLISHED_VOID_SLATE : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState());
+            }
+    }
+}
