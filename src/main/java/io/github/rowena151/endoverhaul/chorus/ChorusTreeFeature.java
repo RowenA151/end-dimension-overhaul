@@ -188,7 +188,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int spread = EndOverhaulConfig.treeChorusSpread(), vineMax = EndOverhaulConfig.treeVineLength();
-        // The side leaders: a leg out of the trunk's top layer, then up; each shorter than the centre and than the last.
+        // The side leaders: a leg out of the trunk's top layer, then up; each shorter than the centre.
         List<Direction> dirs = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
         net.minecraft.Util.shuffle(dirs, r);
         int lo = EndOverhaulConfig.treeLeadersMin(), leaders = lo + r.nextInt(EndOverhaulConfig.treeLeadersMax() - lo + 1);
@@ -217,6 +217,16 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             }
             joint(level, at.above(), r, type, Math.min(spread, 2));
         }
+        // A perch: a short Pith limb off the centre leader just under its top, where a Wyrm can lay (WyrmNests.nestSpot).
+        if (height - 3 >= trunk) {
+            Direction d = dirs.get(dirs.size() - 1);
+            BlockPos at = base.above(height - 3);
+            for (int i = 0, len = 1 + r.nextInt(2); i < len; i++) {
+                at = at.relative(d);
+                if (!open(level.getBlockState(at)) || !open(level.getBlockState(at.above()))) break;
+                level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
+            }
+        }
         joint(level, base.above(height), r, type, spread);
         litter(level, base, r, type, 5, EndOverhaulConfig.treeLitter());
         return true;
@@ -230,7 +240,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * The Pith stalk: a one-wide Pith trunk ({@code stalkHeightMin}-{@code stalkHeightMax}) with a few Pith knees at its
      * foot, one or more short stubs out of its upper half (each a Pith limb with a Pith Joint and a little chorus, Driftvine
-     * below), and a Pith Joint on top crowned with the type's chorus. Reaches at most 1 + the chorus spread sideways.
+     * below), and a Pith Joint on top crowned with the type's chorus. Reaches at most 2 + the chorus spread sideways.
      */
     public static boolean fork(LevelAccessor level, BlockPos base, RandomSource r, ChorusType type) {
         int min = EndOverhaulConfig.stalkHeightMin(), height = min + r.nextInt(Math.max(1, EndOverhaulConfig.stalkHeightMax() - min + 1));
@@ -255,12 +265,18 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         int lo = Math.max(2, height * 9 / 20), hi = Math.max(lo, height - 4);
         for (int b = 0; b < Math.min(stubs, dirs.size()); b++) {
             Direction d = dirs.get(b);
-            BlockPos at = base.above(lo + r.nextInt(hi - lo + 1)).relative(d);
-            if (!open(level.getBlockState(at))) continue;
-            level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
-            // A stub's vine is likelier than a leg block's: a stub is one block, and the stalk has few.
-            if (r.nextDouble() < Math.min(1, EndOverhaulConfig.treeVineChance() * 2)) Driftvine.hang(level, at, 1 + r.nextInt(vineMax), r);
-            joint(level, at.above(), r, type, 1);
+            // Two blocks out, so the stub's chorus stands clear of the trunk (vanilla chorus stops beside a solid block).
+            BlockPos at = base.above(lo + r.nextInt(hi - lo + 1));
+            boolean placed = true;
+            for (int i = 0; i < 2 && placed; i++) {
+                at = at.relative(d);
+                placed = open(level.getBlockState(at));
+                if (!placed) break;
+                level.setBlock(at, pith.setValue(RotatedPillarBlock.AXIS, d.getAxis()), 2);
+                // A stub's vine is likelier than a leg block's: the stalk has few.
+                if (r.nextDouble() < Math.min(1, EndOverhaulConfig.treeVineChance() * 1.5)) Driftvine.hang(level, at, 1 + r.nextInt(vineMax), r);
+            }
+            if (placed) joint(level, at.above(), r, type, 2);
         }
         joint(level, base.above(height), r, type, spread);
         litter(level, base, r, type, 3, EndOverhaulConfig.treeLitter() / 3);
