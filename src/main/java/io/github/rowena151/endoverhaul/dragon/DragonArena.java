@@ -41,7 +41,7 @@ public final class DragonArena {
         boolean ok(int dx, int dz, int radius);
     }
 
-    /** Tries per pillar to find a site before it falls back to its first choice. */
+    /** Tries per pillar to find a site near its own spot before it searches the whole span. */
     private static final int TRIES = 24;
 
     /**
@@ -49,7 +49,8 @@ public final class DragonArena {
      * each its own distance in {@code [ringMin, ringMax]} (nearer ones likelier), its angle jittered off an even share of
      * the ring (outside the {@code gapDegrees} arc toward the Eyrie centre), its height one of 22 to 22 + 3 × (count − 1).
      * A pillar whose spot {@code site} refuses (void, another structure) is walked inward and sideways until one is
-     * accepted, and no two pillars touch. Fixed per seed and cell (and the site test). With {@code ringMin == ringMax}
+     * accepted, then searched for across the whole span; one with no site anywhere is left out. No two pillars touch.
+     * Fixed per seed and cell (and the site test). With {@code ringMin == ringMax}
      * and an always-true site the pillars keep to that ring.
      */
     public static List<Pillar> pillars(long seed, CellPos cell, int count, int ringMin, int ringMax, double gapDegrees, Site site) {
@@ -74,17 +75,26 @@ public final class DragonArena {
             double jitter = (r.nextDouble() - 0.5) * 0.6, reach = Math.pow(r.nextDouble(), 1.6), wobble = r.nextDouble();
             double a0 = gap > 0 ? start + share * (i + 0.5 + jitter) : start + share * (i + jitter);
             double d0 = lo + (hi - lo) * reach;
-            Pillar chosen = null, first = null;
+            Pillar chosen = null;
             for (int t = 0; t < TRIES && chosen == null; t++) {
                 // Walk in toward the near edge of the ring, swinging a little either side, a step at a time.
                 double d = d0 - (d0 - lo) * t / (TRIES - 1.0);
                 double swing = t == 0 ? 0 : (t % 2 == 0 ? 1 : -1) * ((t + 1) / 2) * share * 0.06 * (0.5 + wobble);
                 double a = clampAngle(a0 + swing, start, span, gap > 0, share);
                 Pillar p = new Pillar((int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), radius, h, h <= 25);
-                if (first == null) first = p;
                 if (apart(p, out) && site.ok(p.dx(), p.dz(), radius)) chosen = p;
             }
-            out.add(chosen != null ? chosen : first);
+            // Nowhere near its own spot: search the whole open span, near to far, before giving the pillar up.
+            for (int k = 0; chosen == null && k < 8; k++) {
+                double d = lo + (hi - lo) * k / 7.0;
+                for (int j = 0; chosen == null && j < 36; j++) {
+                    double a = clampAngle(start + span * (j + 0.5) / 36, start, span, gap > 0, share);
+                    Pillar p = new Pillar((int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), radius, h, h <= 25);
+                    if (apart(p, out) && site.ok(p.dx(), p.dz(), radius)) chosen = p;
+                }
+            }
+            // A pillar with no site at all is left out (never set over the void or on another structure).
+            if (chosen != null) out.add(chosen);
         }
         return out;
     }

@@ -691,7 +691,8 @@ public final class SmokeTest {
             int crystals = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
                     new net.minecraft.world.phys.AABB(perch[0], end.getMinBuildHeight(), perch[1], perch[0], end.getMaxBuildHeight(), perch[1])
                             .inflate(ring, 0, ring)).size();
-            int want = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount();
+            int want = ps.size(); // a pillar with no site anywhere is left out
+            require(want >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.resummonCrystals(), "only " + want + " pillars: too few to resummon");
             require(crystals == want, crystals + " crystals around the perch, expected " + want);
         }));
         add.accept(new Check("the breath zone round the perch is lifeless and scoured, and refuses natural spawns", () -> {

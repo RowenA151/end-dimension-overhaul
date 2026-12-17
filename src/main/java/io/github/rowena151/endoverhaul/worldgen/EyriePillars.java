@@ -48,9 +48,23 @@ public final class EyriePillars {
         return ps;
     }
 
+    /**
+     * The pillars the fight should look for at the perch whose floor is {@code floor}: an arena generated before
+     * 2026-12-17 has a three-high bedrock post on the floor and the old even ring of pillars at {@code pillarRingRadius};
+     * a newer one has the one-block socket and the scattered pillars of {@link #of}.
+     */
+    public static List<DragonArena.Pillar> forFight(net.minecraft.server.level.ServerLevel end, Cluster c, net.minecraft.core.BlockPos floor) {
+        if (end.getBlockState(floor.above(2)).is(net.minecraft.world.level.block.Blocks.BEDROCK))
+            return DragonArena.pillars(end.getSeed(), c.cell(), EndOverhaulConfig.pillarCount(), EndOverhaulConfig.pillarRing(), EndOverhaulConfig.pillarGapDegrees());
+        return of(end.getSeed(), c);
+    }
+
     /** Whether a pillar of {@code radius} may stand at End (x, z) in cluster {@code c}. */
     private static boolean site(long seed, ClusterLattice l, Cluster c, int cx, int cz, int x, int z, int radius) {
         int foot = radius + 3; // the fins and plinth round the shaft
+        // Off the nest's own hill, wherever its rough flanks run.
+        int[] perch = DragonArena.perch(c, l.settings().endScale(), EndOverhaulConfig.perchOffset());
+        if (Math.hypot(x - perch[0], z - perch[1]) < io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.foot(EndOverhaulConfig.perchRise()) + foot) return false;
         // Its own cluster's land: a pillar never stands across the Wastes on a neighbour's island.
         int e = l.settings().endScale();
         if (!l.nearestCluster(x / (double) e, z / (double) e).cell().equals(c.cell())) return false;

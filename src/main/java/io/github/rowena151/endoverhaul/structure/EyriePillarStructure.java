@@ -29,27 +29,27 @@ public class EyriePillarStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-        List<Integer> here = EyriePillarPlacement.inChunk(ctx.seed(), ctx.chunkPos().x, ctx.chunkPos().z);
+        List<EyriePillarPlacement.Hit> here = EyriePillarPlacement.inChunk(ctx.seed(), ctx.chunkPos().x, ctx.chunkPos().z);
         if (here.isEmpty()) return Optional.empty();
-        ClusterLattice l = EndLattice.forSeed(ctx.seed());
-        int e = l.settings().endScale();
-        Cluster c = l.nearestCluster(ctx.chunkPos().getMiddleBlockX() / (double) e, ctx.chunkPos().getMiddleBlockZ() / (double) e);
-        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        int floor = EyrieArenaStructure.floorY(ctx, perch);
-        if (floor == Integer.MIN_VALUE) return Optional.empty(); // no perch (void): no arena, no pillars
-        List<DragonArena.Pillar> ps = EyriePillars.of(ctx.seed(), c);
+        int e = EndLattice.forSeed(ctx.seed()).settings().endScale();
         long seed = ctx.seed();
-        int first = here.get(0);
-        BlockPos at = new BlockPos(perch[0] + ps.get(first).dx(), floor, perch[1] + ps.get(first).dz());
-        return Optional.of(new GenerationStub(at, b -> {
-            for (int i : here) {
-                DragonArena.Pillar p = ps.get(i);
-                int x = perch[0] + p.dx(), z = perch[1] + p.dz();
-                int g = EyrieArenaStructure.height(ctx, x, z);
-                // The shaft is sunk four blocks into the ground at its foot; over void it hangs (it never should: sites are on land).
-                int base = g < 10 ? EyriePillarPiece.UNGROUNDED : Math.max(EyriePillarPiece.UNGROUNDED + 1, g - floor - 4);
-                b.addPiece(new EyriePillarPiece(new BlockPos(x, floor, z), seed, i, p, base));
-            }
+        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base) {}
+        List<Planned> planned = new java.util.ArrayList<>();
+        for (EyriePillarPlacement.Hit hit : here) {
+            int[] perch = DragonArena.perch(hit.cluster(), e, EndOverhaulConfig.perchOffset());
+            int floor = EyrieArenaStructure.floorY(ctx, perch);
+            if (floor == Integer.MIN_VALUE) continue; // no perch (void): no arena, no pillars
+            DragonArena.Pillar p = EyriePillars.of(seed, hit.cluster()).get(hit.index());
+            int x = perch[0] + p.dx(), z = perch[1] + p.dz();
+            int g = EyrieArenaStructure.height(ctx, x, z);
+            // The shaft is sunk four blocks into the ground at its foot (over void it would hang: sites are on land), and
+            // keeps at least a dozen blocks of shaft under its top however high the ground stands.
+            int base = g < 10 ? EyriePillarPiece.UNGROUNDED : Math.max(EyriePillarPiece.UNGROUNDED + 1, Math.min(p.height() - 12, g - floor - 4));
+            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base));
+        }
+        if (planned.isEmpty()) return Optional.empty();
+        return Optional.of(new GenerationStub(planned.get(0).at(), b -> {
+            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base()));
         }));
     }
 

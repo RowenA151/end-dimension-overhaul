@@ -43,7 +43,7 @@ final class StructTourNest {
         double far = 40;
         for (var pl : ps) far = Math.max(far, Math.hypot(pl.dx(), pl.dz()));
         // From high above, south of the perch: the whole scatter of pillars round the nest.
-        sink.add(p + "above", List.of(tp(x + 0.5, Math.min(y + far * 0.9, 178), z + far * 0.85, x, y, z - 10)), 360, null);
+        sink.add(p + "above", List.of(tp(x + 0.5, y + Math.min(far * 0.9, 70), z + far * 0.85, x, y, z - 10)), 360, null);
         sink.add(p + "wide", List.of(tp(x - 55.5, y + 24, z + 38.5, x, y, z)), 220, null);
         sink.add(p + "side", List.of(tp(x + 34.5, y + 6, z + 6.5, x, y + 2, z)), 140, null);
         sink.add(p + "hollow", List.of(tp(x + 7.5, y + 9, z + 7.5, x, y, z)), 120, null);

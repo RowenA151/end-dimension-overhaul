@@ -84,7 +84,7 @@ public class EyrieArenaPiece extends BuildPiece {
     }
 
     /** How far out the hill's foot can reach (its lobes and the scree spur included). */
-    private static int foot(int rise) {
+    public static int foot(int rise) {
         return (int) Math.ceil((LIP + 2) * 1.32 + rise * 1.4) + 3;
     }
 
@@ -162,15 +162,34 @@ public class EyrieArenaPiece extends BuildPiece {
         double slope = 1.05 + 0.4 * GroundMath.noise(seed ^ 0xF1AL, (int) Math.round(Math.cos(a) * 40), (int) Math.round(Math.sin(a) * 40), 23);
         int wx = origin.getX() + x, wz = origin.getZ() + z;
         double drop = (s - LIP) * slope + (GroundMath.unit(seed, wx, 5, wz) < 0.12 ? 1 : 0);
-        // Knolls and hollows on the flanks, and here and there a rocky ledge the slope steps down from.
-        double knoll = GroundMath.noise(seed ^ 0x7A11L, wx, wz, 7) * 1.8 + GroundMath.noise(seed ^ 0x7A12L, wx, wz, 3) * 0.6;
+        // Knolls, shoulders and gullies on the flanks, so the hill reads as a heap of rock and not a dome.
+        double knoll = GroundMath.noise(seed ^ 0x7A10L, wx, wz, 13) * 3.0 + GroundMath.noise(seed ^ 0x7A11L, wx, wz, 6) * 1.4
+                + GroundMath.noise(seed ^ 0x7A12L, wx, wz, 3) * 0.5;
         double fade = Math.min(1, (s - LIP) / 3.0);
         drop -= knoll * fade;
-        if (GroundMath.noise(seed ^ 0x1ED6EL, wx, wz, 9) > 0.45) drop = Math.floor(drop / 3.0) * 3.0;
+        // Outcrops: here and there bare rock stands a block or two proud of the slope.
+        if (outcrop(wx, wz) > 0) drop -= outcrop(wx, wz) * fade;
         int y = -(int) Math.round(Math.max(0, drop));
         // The spur: a walkable scree ridge, never more than a block down per block out.
         if (spur(x, z)) y = Math.max(y, -(int) Math.floor(Math.max(0, -z - (BOWL + 1)) * 0.8));
         return y < -rise - 1 ? Integer.MIN_VALUE : y;
+    }
+
+    /**
+     * Whether relative column (x, z) belongs to the Eyrie's other builds: the Spire's footprint, or the landing round the
+     * Eyrie centre (the arrival room, the portal and the ring of chained halves). Nothing of the nest goes there.
+     */
+    private boolean offLimits(int x, int z) {
+        int wx = origin.getX() + x, wz = origin.getZ() + z;
+        if (EyrieGen.inSpire(seed, wx, wz, 1)) return true;
+        double dz = z + EndOverhaulConfig.perchOffset(); // the Eyrie centre is perchOffset north of the perch
+        return Math.sqrt(x * x + dz * dz) < io.github.rowena151.endoverhaul.rift.RiftLattice.EYRIE_RING + EyrieShrine.R + 8;
+    }
+
+    /** How far (0 to 2) an outcrop of bare rock stands proud of the flank at world column (wx, wz). */
+    private double outcrop(int wx, int wz) {
+        double n = GroundMath.noise(seed ^ 0x0C7L, wx, wz, 5);
+        return n > 0.45 ? Math.min(2, (n - 0.45) * 6) : 0;
     }
 
     // ---- the hill ----
@@ -189,7 +208,7 @@ public class EyrieArenaPiece extends BuildPiece {
         for (int x = -foot; x <= foot; x++)
             for (int z = -foot; z <= foot; z++) {
                 if (!inClip(x, 0, z)) continue;
-                if (EyrieGen.inSpire(seed, origin.getX() + x, origin.getZ() + z, 1)) continue;
+                if (offLimits(x, z)) continue;
                 int top = top(x, z);
                 if (top == Integer.MIN_VALUE) continue;
                 double s = shape(x, z);
@@ -232,6 +251,7 @@ public class EyrieArenaPiece extends BuildPiece {
                     : n < 0.5 ? ModGround.VOID_SLATE.get().defaultBlockState() : scorched();
         }
         if (spur(x, z)) return u < 0.3 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : u < 0.75 ? ModLith.WORN_END_STONE.get().defaultBlockState() : scorched();
+        if (outcrop(wx, wz) > 0.4) return u < 0.55 ? ModGround.VOID_SLATE.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState();
         // Where the slope breaks (a step of two or more), the rock shows.
         int steep = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -244,7 +264,7 @@ public class EyrieArenaPiece extends BuildPiece {
         double burn = 0.15 - (s - LIP) * 0.025;
         if (big < burn) return u < 0.12 ? ModGround.CRUSTED_END_STONE.get().defaultBlockState() : scorched();
         if (big > 0.55) return u < 0.5 ? ModGround.CRUSTED_END_STONE.get().defaultBlockState() : ModLith.WORN_END_STONE.get().defaultBlockState();
-        return u < 0.06 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : u < 0.1 ? scorched() : Blocks.END_STONE.defaultBlockState();
+        return u < 0.02 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : u < 0.06 ? scorched() : Blocks.END_STONE.defaultBlockState();
     }
 
     /** The hollow's floor: a skin of Void Slate under it, and a few blocks of Crying Obsidian, the breath's glassy drips. */
@@ -282,7 +302,7 @@ public class EyrieArenaPiece extends BuildPiece {
             double a = (i + rand(810 + i) * 0.7) / n * Math.PI * 2 + rand(805) * Math.PI * 2;
             double r = (BOWL + 1.2 + rand(820 + i) * 2.5) * lobe(a);
             int bx = (int) Math.round(Math.cos(a) * r), bz = (int) Math.round(Math.sin(a) * r);
-            if (spur(bx, bz) || spur(bx, bz - 3) || Math.abs(Math.atan2(bz, bx) + Math.PI / 2) < 0.35) continue;
+            if (spur(bx, bz) || spur(bx, bz - 3) || offLimits(bx, bz) || Math.abs(Math.atan2(bz, bx) + Math.PI / 2) < 0.35) continue;
             int base = top(bx, bz);
             if (base == Integer.MIN_VALUE) continue;
             int h = 4 + (int) (rand(830 + i) * 7);
@@ -330,7 +350,7 @@ public class EyrieArenaPiece extends BuildPiece {
             double a = rand(1010 + i) * Math.PI * 2;
             double r = (LIP + 2 + rand(1020 + i) * 4) * lobe(a);
             int cx = (int) Math.round(Math.cos(a) * r), cz = (int) Math.round(Math.sin(a) * r);
-            if (spur(cx, cz) || EyrieGen.inSpire(seed, origin.getX() + cx, origin.getZ() + cz, 6)) continue;
+            if (spur(cx, cz) || offLimits(cx, cz) || EyrieGen.inSpire(seed, origin.getX() + cx, origin.getZ() + cz, 8)) continue;
             // The spine runs roughly round the hill, along the slope; the ribs curl up the slope's side.
             double dir = a + Math.PI / 2 + (rand(1030 + i) - 0.5) * 0.8;
             int ux = (int) Math.round(Math.cos(dir)), uz = (int) Math.round(Math.sin(dir));
@@ -391,9 +411,9 @@ public class EyrieArenaPiece extends BuildPiece {
             int len = 3 + (int) (rand(5500 + i) * 5);
             for (int k = 0; k < len; k++) {
                 int x = (int) Math.round(Math.cos(a) * r + Math.cos(dir) * k), z = (int) Math.round(Math.sin(a) * r + Math.sin(dir) * k);
-                if (!inClip(x, 0, z) || spur(x, z)) continue;
+                if (!inClip(x, 0, z) || spur(x, z) || offLimits(x, z)) continue;
                 int y = ground(x, z);
-                if (y == Integer.MIN_VALUE) continue;
+                if (y == Integer.MIN_VALUE || !pileGround(level().getBlockState(at(x, y, z)))) continue;
                 BlockState block = rand(5600 + i * 17 + k) < 0.2 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
                 set(x, y, z, block); // half sunk
                 // thinning toward a broken end, the far end lifted where it fell across the slope
@@ -432,7 +452,7 @@ public class EyrieArenaPiece extends BuildPiece {
             for (int x = cx - 2; x <= cx + 2; x++)
                 for (int z = cz - 2; z <= cz + 2; z++) {
                     int dx = x - cx, dz = z - cz;
-                    if (dx * dx + dz * dz > 2 + rand(6300 + i * 31 + dx * 7 + dz) * 3 || !inClip(x, 0, z)) continue;
+                    if (dx * dx + dz * dz > 2 + rand(6300 + i * 31 + dx * 7 + dz) * 3 || !inClip(x, 0, z) || offLimits(x, z)) continue;
                     BlockPos g = scan(x, SCAN_UP, z);
                     if (g == null || !level().getBlockState(g.above()).isAir() || !pileGround(level().getBlockState(g))) continue;
                     int y = g.getY() - origin.getY();
@@ -453,7 +473,7 @@ public class EyrieArenaPiece extends BuildPiece {
                 double u = GroundMath.unit(seed, wx, 1200, wz);
                 if (u > 0.025) continue;
                 double s = shape(x, z);
-                if (s < LIP + 1 || spur(x, z)) continue;
+                if (s < LIP + 1 || spur(x, z) || offLimits(x, z)) continue;
                 int y = ground(x, z);
                 if (y == Integer.MIN_VALUE || y < -rise - 6 || !level().getBlockState(at(x, y + 1, z)).isAir()) continue;
                 if (!pileGround(level().getBlockState(at(x, y, z)))) continue;
