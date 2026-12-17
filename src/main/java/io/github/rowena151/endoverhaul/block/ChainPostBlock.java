@@ -3,7 +3,15 @@ package io.github.rowena151.endoverhaul.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -12,10 +20,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A Chain Post: the dragon's anchor. A player fall-flying under the breath cloud within reach of one is dragged to the
  * ground (see {@code domain.Grounding}). Posts are breakable; clear an area of them and it is free to fly in. They
  * only work inside an active domain.
+ *
+ * <p>The block model is the anchor alone; its chains and heart crystal are drawn by {@code client.ChainPostRenderer}
+ * through a stateless block entity, so they can sway and react. Here: drifting portal motes and, now and then, a
+ * quiet chain clink (config {@code domain.postMotes}, {@code domain.postClink}).
  */
-public class ChainPostBlock extends Block {
+public class ChainPostBlock extends Block implements EntityBlock {
     public static final MapCodec<ChainPostBlock> CODEC = simpleCodec(ChainPostBlock::new);
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 8, 16);
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 12.5, 15);
 
     public ChainPostBlock(Properties props) {
         super(props);
@@ -24,6 +36,27 @@ public class ChainPostBlock extends Block {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ChainPostBlockEntity(pos, state);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
+        if (EndOverhaulConfig.postMotes()) {
+            // A mote leaves the heart or the top of a chain and drifts up.
+            boolean heart = r.nextBoolean();
+            double x = pos.getX() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
+            double z = pos.getZ() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
+            double y = pos.getY() + (heart ? 0.95 : 1.6 + r.nextDouble() * 0.5);
+            level.addParticle(ParticleTypes.REVERSE_PORTAL, x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
+        }
+        double clink = EndOverhaulConfig.postClink();
+        if (clink > 0 && r.nextFloat() < clink)
+            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS,
+                    0.35F, 0.55F + r.nextFloat() * 0.25F, false);
     }
 
     @Override

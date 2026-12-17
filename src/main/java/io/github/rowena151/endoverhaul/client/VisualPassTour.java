@@ -189,15 +189,34 @@ final class VisualPassTour {
         sink.add("vp-vaults-angle", List.of(tp(bx + 32.5, by + 2.0, vz - 3.5, -50, 22)), 30, null);
         sink.add("vp-vaults-end", List.of("tick unfreeze"), 5, null);
 
+        // --- Chain Posts (2026-12-17 redesign): three on an End Stone deck, seen still from 3 and 12 blocks, then stirred by
+        // a player walking up (creative, not spectator: spectators don't stir them).
+        int pz = bz + 170;
+        List<String> cp = new ArrayList<>();
+        cp.add(END + "fill " + (bx - 4) + " " + (by - 1) + " " + (pz - 20) + " " + (bx + 24) + " " + (by - 1) + " " + (pz + 8) + " minecraft:end_stone");
+        cp.add(END + "fill " + (bx - 4) + " " + by + " " + (pz - 20) + " " + (bx + 24) + " " + (by + 8) + " " + (pz + 8) + " minecraft:air");
+        cp.add(END + "fill " + (bx + 4) + " " + (by - 1) + " " + (pz - 2) + " " + (bx + 16) + " " + (by - 1) + " " + (pz + 3) + " endoverhaul:breath_moss");
+        for (int i = 0; i < 3; i++) cp.add(END + "setblock " + (bx + 6 + i * 4) + " " + by + " " + pz + " endoverhaul:chain_post");
+        sink.add("vp-chainpost-go", List.of(setup, tp(bx + 10.5, by + 4, pz - 12.5, 0, 14)), 160, () -> gui(false));
+        sink.add("vp-chainpost-deck", cp, 40, null);
+        sink.add("vp-chainpost-12", List.of(tp(bx + 10.5, by + 4, pz - 12.5, 0, 14)), 30, null);
+        sink.add("vp-chainpost-3", List.of(tp(bx + 8.5, by + 2.2, pz - 2.6, 25, 24)), 30, null);
+        sink.add("vp-chainpost-3b", List.of(), 12, null);
+        sink.add("vp-chainpost-side", List.of(tp(bx + 3.2, by + 1.4, pz + 0.5, -90, 10)), 30, null);
+        sink.add("vp-chainpost-stir", List.of("gamemode creative @s", "effect give @s minecraft:invisibility 60 0 true",
+                tp(bx + 10.5, by, pz - 2.2, 0, 30)), 60, null);
+        sink.add("vp-chainpost-stir-b", List.of(), 20, null);
+        sink.add("vp-chainpost-end", List.of(setup), 5, null);
+
         // --- Trees: both pith-tree shapes for each chorus type, and a sprout-grown chorus plant of each type between them.
         int tz = bz + 60, ty = by - 30;
         List<String> t = new ArrayList<>();
         t.add("time set noon");
         t.add(END + "fill " + (bx - 6) + " " + (ty - 2) + " " + (tz - 10) + " " + (bx + 100) + " " + (ty - 2) + " " + (tz + 10) + " minecraft:end_stone");
         t.add(END + "fill " + (bx - 6) + " " + (ty - 1) + " " + (tz - 10) + " " + (bx + 100) + " " + (ty - 1) + " " + (tz + 10) + " endoverhaul:breath_moss");
-        sink.add("vp-trees-go", List.of(tp(bx + 47.5, ty + 18, tz - 55.5, 0, 12)), 160, null);
+        sink.add("vp-trees-go", List.of(tp(bx + 47.5, ty + 16, tz - 78.5, 0, -2)), 160, null);
         sink.add("vp-trees-deck", t, 20, null);
-        sink.add("vp-trees", List.of(tp(bx + 47.5, ty + 18, tz - 55.5, 0, 12)), 120, () -> {
+        sink.add("vp-trees", List.of(tp(bx + 47.5, ty + 16, tz - 78.5, 0, -2)), 120, () -> {
             RandomSource tr = RandomSource.create(1226);
             int i = 0;
             for (ChorusType type : ChorusType.values())
@@ -216,10 +235,10 @@ final class VisualPassTour {
         });
         for (int j = 0; j < 3; j++) {
             int x0 = bx + j * 36;
-            sink.add("vp-trees-" + ChorusType.values()[j].id(), List.of(tp(x0 + 9.5, ty + 10, tz - 26.5, 0, 12)), 50, null);
+            sink.add("vp-trees-" + ChorusType.values()[j].id(), List.of(tp(x0 + 9.5, ty + 12, tz - 40.5, 0, -6)), 50, null);
         }
         sink.add("vp-trees-vine", List.of(tp(bx + 0.5, ty + 5, tz - 14.5, 0, 0)), 40, null);
-        sink.add("vp-trees-fork", List.of(tp(bx + 18.5, ty + 6, tz - 16.5, 0, 5)), 40, null);
+        sink.add("vp-trees-fork", List.of(tp(bx + 18.5, ty + 9, tz - 24.5, 0, -8)), 40, null);
 
         // --- Creatures: Puffwisps (one held, one free), a saddled large Drifter and Vaulter, Tear Frogs, Grazer variants,
         // a curled Wyrm, and Chorus Crawlers with AI on round a chorus plant and a crafted hive.

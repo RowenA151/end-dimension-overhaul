@@ -176,19 +176,19 @@ public final class ChorusTypesGameTests {
     private static BlockPos treeSpace(GameTestHelper h, BlockPos base) {
         var level = h.getLevel();
         BlockPos abs = h.absolutePos(base);
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, -1, -10), abs.offset(10, 30, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, -1, -10), abs.offset(10, 64, 10)))
             if (level.getBlockState(q).is(Blocks.BARRIER)) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         return abs;
     }
 
     private static void clearTree(GameTestHelper h, BlockPos abs) {
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 30, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10)))
             h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static int count(GameTestHelper h, BlockPos abs, java.util.function.Predicate<BlockState> what) {
         int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 30, 10))) if (what.test(h.getLevel().getBlockState(q))) n++;
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10))) if (what.test(h.getLevel().getBlockState(q))) n++;
         return n;
     }
 
@@ -205,7 +205,7 @@ public final class ChorusTypesGameTests {
             GroveSproutBlock sprout = ModChorus.UNSTABLE_GROVE_SPROUT.get();
             h.assertTrue(sprout.square(level, abs) != null, "the 2x2 was not found");
             h.assertTrue(sprout.grow(level, abs, level.random), "the 2x2 did not grow a tree");
-            h.assertTrue(count(h, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 20, "no pith trunk");
+            h.assertTrue(count(h, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 10, "no pith trunk");
             h.assertTrue(count(h, abs, s -> s.is(ModChorus.PITH_JOINT.get())) > 0, "no Pith Joint");
             h.assertTrue(count(h, abs, s -> ChorusType.of(s) == ChorusType.UNSTABLE) > 0, "no unstable chorus on the tree");
             h.assertTrue(count(h, abs, s -> s.getBlock() instanceof GroveSproutBlock) == 0, "a sprout is left under the tree");

@@ -44,29 +44,32 @@ public final class ChorusWoodGameTests {
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) h.setBlock(base.offset(dx, -1, dz), Blocks.END_STONE);
         BlockPos abs = h.absolutePos(base);
-        int height = 9;
+        int height = 12;
         try {
             for (BlockPos q : BlockPos.betweenClosed(abs.offset(-2, 0, -2), abs.offset(2, height + 2, 2)))
                 if (level.getBlockState(q).is(Blocks.BARRIER)) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             h.assertTrue(ChorusTreeFeature.grow(level, abs, level.random, height, false), "the tree did not grow in open air");
-            int core = Math.min(EndOverhaulConfig.treeCoreHeight(), Math.max(3, height - 4));
-            // The geode: amethyst floor and roof, a cluster on the floor, a hollow, walls of amethyst with budding.
+            int core = ChorusTreeFeature.coreHeight(height);
+            // The geode up the middle: amethyst floor and roof, a cluster on the floor, a hollow.
             h.assertBlockPresent(Blocks.AMETHYST_BLOCK, base.above(1));
             h.assertBlockPresent(Blocks.AMETHYST_CLUSTER, base.above(2));
             h.assertBlockPresent(Blocks.AIR, base.above(3));
             h.assertBlockPresent(Blocks.AMETHYST_BLOCK, base.above(core));
+            // Walled by the 3x3 trunk: Pith, or Budding Amethyst facing the hollow (at least one).
             int budding = 0;
             for (int dy = 1; dy <= core; dy++)
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     var s = h.getBlockState(base.above(dy).relative(d));
-                    h.assertTrue(s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.BUDDING_AMETHYST), "the geode wall at " + d + " " + dy + " is " + s);
+                    h.assertTrue(s.is(ModChorusWood.CHORUS_PITH.get()) || s.is(Blocks.BUDDING_AMETHYST), "the geode wall at " + d + " " + dy + " is " + s);
                     if (s.is(Blocks.BUDDING_AMETHYST)) budding++;
+                    h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(dy).relative(d).relative(d.getClockWise()));
                 }
             h.assertTrue(budding >= 1, "no Budding Amethyst in the geode's wall");
-            // Sealed in a Pith trunk: two blocks out on every side, all the way up the core and above it.
-            for (int dy = 0; dy <= core + 1; dy++)
-                for (Direction d : Direction.Plane.HORIZONTAL) h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(dy).relative(d, 2));
-            h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(height - 1));
+            // Above the 3x3 the trunk is a one-wide leader up to the top.
+            for (int dy = core + 2; dy < height; dy++) {
+                h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(dy));
+                for (Direction d : Direction.Plane.HORIZONTAL) h.assertBlockPresent(Blocks.AIR, base.above(dy).relative(d));
+            }
             h.assertBlockPresent(Blocks.AIR, base.above(height));
         } finally {
             for (BlockPos q : BlockPos.betweenClosed(abs.offset(-2, 4, -2), abs.offset(2, height + 2, 2))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);

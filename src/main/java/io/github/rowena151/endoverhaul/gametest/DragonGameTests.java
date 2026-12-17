@@ -41,6 +41,45 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-17: the boss bar and fight music come only once you attack it. A hit makes that player a
+     *  fighter; a save keeps it; dying or going dragon.barRange blocks away ends it. */
+    @GameTest(template = "empty5")
+    public static void onlyAttackersGetTheBossBar(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
+        var other = h.makeMockServerPlayerInLevel();
+        var fighters = d.fighters();
+        h.assertFalse(fighters.has(p.getUUID()), "a bystander is a fighter");
+        d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 1.0F);
+        h.assertTrue(fighters.has(p.getUUID()), "a hit did not make the attacker a fighter");
+        h.assertFalse(fighters.has(other.getUUID()), "a hit made someone else a fighter");
+        d.hurt(d.head, h.getLevel().damageSources().magic(), 1.0F);
+        h.assertFalse(fighters.has(other.getUUID()), "a hit by no one made a fighter");
+
+        net.minecraft.nbt.CompoundTag tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        ClusterDragon back = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(back.fighters().has(p.getUUID()), "a save forgot the attacker");
+
+        var players = h.getLevel().players();
+        fighters.prune(d, players, 200);
+        h.assertTrue(fighters.has(p.getUUID()), "a fighter nearby was forgotten: " + p.position() + " alive " + p.isAlive()
+                + " spectator " + p.isSpectator() + " same level " + (p.level() == d.level()) + " dragon " + d.position());
+        fighters.prune(d, players, 1);
+        h.assertFalse(fighters.has(p.getUUID()), "a fighter far away was kept");
+
+        d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 1.0F);
+        p.awardStat(net.minecraft.stats.Stats.DEATHS);
+        fighters.prune(d, players, 200);
+        h.assertFalse(fighters.has(p.getUUID()), "a fighter who died was kept");
+        d.discard();
+        back.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.getLevel().getServer().getPlayerList().remove(other);
+        h.succeed();
+    }
+
     /** Nothing is a vanilla dragon any more: a cluster dragon's slayer earns Free the End and its Monsters Hunted line. */
     @GameTest(template = "empty5")
     public static void slayingAClusterDragonFreesTheEnd(GameTestHelper h) {

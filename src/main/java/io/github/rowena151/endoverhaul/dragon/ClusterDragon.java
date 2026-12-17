@@ -312,6 +312,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return findClosestNode(getX(), getY(), getZ());
     }
 
+    /** The players who have attacked it: only they see its boss bar and hear the fight music. */
+    private final io.github.rowena151.endoverhaul.entity.BossFighters fighters = new io.github.rowena151.endoverhaul.entity.BossFighters();
+
+    public io.github.rowena151.endoverhaul.entity.BossFighters fighters() {
+        return fighters;
+    }
+
     /** The player who dealt the killing blow, kept through the 10 s death (vanilla forgets kill credit after 5 s). */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID slayer;
@@ -528,7 +535,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
+            if (!blamelessCrystal) fighters.attackedBy(pl);
             // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
             if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
                     && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
@@ -541,9 +549,22 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) provoke();
-        super.onCrystalDestroyed(crystal, pos, source);
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
+            provoke();
+            fighters.attackedBy(pl); // breaking any of its crystals is an attack on it
+        }
+        // A crystal broken by no player (a mob's arrow, lightning): vanilla blames the nearest player for the hurt it
+        // passes on, but that player attacked nothing and must not get the bar.
+        blamelessCrystal = !(source.getEntity() instanceof net.minecraft.world.entity.player.Player);
+        try {
+            super.onCrystalDestroyed(crystal, pos, source);
+        } finally {
+            blamelessCrystal = false;
+        }
     }
+
+    /** Server, only inside onCrystalDestroyed: the crystal was broken by no player. */
+    private boolean blamelessCrystal;
 
     /** Server: game time until which it stays provoked (a player hit it, broke a crystal, or stood on its perch). */
     private long provokedUntil;
@@ -1149,6 +1170,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         BlockPos o = getFightOrigin();
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
+        fighters.save(tag);
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
         long provoked = provokedUntil - level().getGameTime();
         if (provoked > 0) tag.putLong("ProvokedFor", provoked);
@@ -1172,6 +1194,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
+        fighters.load(tag);
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);
