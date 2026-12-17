@@ -279,6 +279,8 @@ public final class SmokeTest {
             int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
             require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz);
             require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
+            require(pillagers.stream().allMatch(p -> p.getPersistentData().getIntArray(io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.HOME_KEY).length == 4
+                    && p.hasRestriction()), "a camp pillager has no saved home to come back to");
             require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
             int banners = 0;
             for (BlockPos q : BlockPos.betweenClosed(ox - 6, oy, oz - 22, ox + 28, oy + 40, oz))
@@ -405,6 +407,14 @@ public final class SmokeTest {
             require(keepers.size() == 1 && keepers.get(0).isPersistenceRequired(), keepers.size() + " Keepers in the dungeon at " + hallPost);
             BlockPos v = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.VAULT);
             require(end.getBlockState(v).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.RUIN_VAULT.get()), "no vault at " + v + ": " + end.getBlockState(v));
+            // The reward room: urns, never chests or barrels.
+            int urns = 0;
+            for (BlockPos q : BlockPos.betweenClosed(v.offset(-4, 0, -2), v.offset(4, 0, 0))) {
+                var bs = end.getBlockState(q);
+                require(!bs.is(net.minecraft.world.level.block.Blocks.CHEST) && !bs.is(net.minecraft.world.level.block.Blocks.BARREL), "Overworld furniture in the Keeper's vault room at " + q);
+                if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
+            }
+            require(urns == 4, urns + " urns round the Keeper's vault at " + v);
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
                 BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.SPAWNER);
                 require(end.getBlockState(sp).is(net.minecraft.world.level.block.Blocks.SPAWNER), "no spawner at " + sp);
