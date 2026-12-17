@@ -92,9 +92,9 @@ class SkyTest {
 
     @Test
     void kindsGrowAndLightsAreBrightAtNight() {
-        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 1, 1) < SkyMath.size(SkyGraph.Kind.EYRIE, 1, 1));
-        assertTrue(SkyMath.size(SkyGraph.Kind.EYRIE, 1, 1) < SkyMath.size(SkyGraph.Kind.LATTICE, 1, 1));
-        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 3, 1) > SkyMath.size(SkyGraph.Kind.SATELLITE, 1, 1));
+        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 1F, 1) < SkyMath.size(SkyGraph.Kind.EYRIE, 1F, 1));
+        assertTrue(SkyMath.size(SkyGraph.Kind.EYRIE, 1F, 1) < SkyMath.size(SkyGraph.Kind.LATTICE, 1F, 1));
+        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, SkyMath.grow(3, 0.3, 32), 1) > SkyMath.size(SkyGraph.Kind.SATELLITE, SkyMath.grow(1, 0.3, 32), 1));
         assertEquals(1, SkyMath.brightness(0.5F, 0), 1e-6, "full night is full brightness");
         assertEquals(0, SkyMath.brightness(0.5F, 1), 1e-6, "rain hides them");
         float[] eyrie = SkyMath.colour(SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE);
@@ -228,19 +228,6 @@ class SkyTest {
         long eyrie = SkyMath.seed(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
         var knot = plain.stream().filter(l -> l.seed() == eyrie).findFirst().orElseThrow();
         assertTrue(knot.count() >= 3, "the largest kind leads a merge");
-        // Its figure: the lead star on the light, the same figure every time, 4 to 7 stars all within its radius, one tree.
-        var f = SkyMath.Figure.DEFAULT;
-        double deg = SkyMath.figureDegrees(knot.kind(), knot.reach(), f);
-        var stars = SkyMath.figure(knot, deg, f);
-        assertTrue(stars.length >= 4 && stars.length <= 7);
-        assertEquals(knot.dir(), stars[0].dir());
-        assertEquals(-1, stars[0].link());
-        for (int i = 1; i < stars.length; i++) {
-            assertTrue(stars[i].link() >= 0 && stars[i].link() < stars.length);
-            assertTrue(Math.toDegrees(stars[i].dir().angleTo(knot.dir())) <= deg * 1.01);
-            assertEquals(stars[i].dir(), SkyMath.figure(knot, deg, f)[i].dir());
-        }
-        assertTrue(SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 0.2, f) > SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 4, f), "nearer is larger");
-        assertTrue(SkyMath.nearness(0.2, f) > SkyMath.nearness(4, f), "nearer is brighter");
+        assertTrue(SkyMath.nearness(0.2, 0.35) > SkyMath.nearness(4, 0.35), "nearer is brighter");
     }
 }

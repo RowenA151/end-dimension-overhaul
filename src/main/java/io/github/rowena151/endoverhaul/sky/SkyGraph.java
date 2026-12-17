@@ -31,10 +31,16 @@ public final class SkyGraph {
     }
 
     /**
-     * One light. {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side), a
+     * One light. {@code count} is how many gates it stands for (1 for a single gate; {@link SkyStars#merge} adds up gates
+     * standing close together). {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side), a
      * Lattice Gate has its place. Names (SkyNames, SkyLore) and visits hang on it.
      */
-    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id) {
+    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count) {
+        /** One gate (count 1). */
+        public Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id) {
+            this(x, z, kind, tint, flicker, id, 1);
+        }
+
         /** A node whose id is its place and kind (tests, and lights with nothing better). */
         public Node(double x, double z, Kind kind, Tint tint, boolean flicker) {
             this(x, z, kind, tint, flicker, placeId(x, z, kind));
