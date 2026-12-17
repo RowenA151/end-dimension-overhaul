@@ -1245,6 +1245,40 @@ public final class SmokeTest {
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned an active domain");
             shulker.discard();
         }));
+        add.accept(new Check("End structures hold no Overworld furniture or wood (chests, barrels, lecterns, bookshelves, carpets, planks, logs)", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            BlockPos centre = new BlockPos(spawn.centerX() * e, 64, spawn.centerZ() * e);
+            List<String> bad = new ArrayList<>();
+            int scanned = 0;
+            for (String id : END_STRUCTURES) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.parse(id));
+                var holder = structures.getHolder(key);
+                if (holder.isEmpty()) continue;
+                var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(holder.get()), centre, 64, false);
+                if (found == null) continue;
+                var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), holder.get().value(),
+                        end.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
+                if (start == null || !start.isValid()) continue;
+                var box = start.getBoundingBox();
+                for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                    for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
+                scanned++;
+                String first = null;
+                int n = 0;
+                for (var piece : start.getPieces())
+                    for (BlockPos q : BlockPos.betweenClosed(piece.getBoundingBox().minX(), piece.getBoundingBox().minY(), piece.getBoundingBox().minZ(),
+                            piece.getBoundingBox().maxX(), piece.getBoundingBox().maxY(), piece.getBoundingBox().maxZ())) {
+                        var st = end.getBlockState(q);
+                        if (!st.is(OVERWORLD_FURNITURE) || EndOverhaul.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace())) continue;
+                        n++;
+                        if (first == null) first = st.getBlock().getDescriptionId() + " at " + q.toShortString();
+                    }
+                if (n > 0) bad.add(id + ": " + n + " blocks, e.g. " + first);
+                EndOverhaul.LOGGER.info("SMOKE furniture: {} at {} scanned, {} Overworld furniture blocks", id, found.getFirst().toShortString(), n);
+            }
+            require(scanned >= 3, "only " + scanned + " End structures found near " + centre + " to look over");
+            require(bad.isEmpty(), "Overworld furniture in End structures: " + bad);
+        }));
         add.accept(new Check("A standing Domain City decays where it stands once its domain has been dead for decayDays, once per chunk", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
@@ -2903,6 +2937,14 @@ public final class SmokeTest {
             if (!chunk.getBlockState(p).isAir()) return p.getY();
         return -1;
     }
+
+    /**
+     * Every End structure the furniture rule covers: no Overworld furniture or wood in any of them (Rowen, round 3).
+     */
+    private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room", "endoverhaul:lattice_gate",
+            "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon"};
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
 
     private static void require(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
