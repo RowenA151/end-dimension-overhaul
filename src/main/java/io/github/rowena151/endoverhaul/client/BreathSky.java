@@ -541,6 +541,22 @@ public final class BreathSky {
         java.util.List<Job> jobs = new java.util.ArrayList<>();
         HeartClouds.Params hp = heartParams();
         double feed = EndOverhaulConfig.heartCloudFeed();
+        // The Hearts' own cells first: they are few, and the deck's many must not crowd them out of the cap.
+        for (net.minecraft.core.BlockPos h : hearts) {
+            long hs = HeartClouds.seed(h.getX(), h.getY(), h.getZ());
+            boolean onDeck = deck && Math.hypot(h.getX() + 0.5 - cx, h.getZ() + 0.5 - cz) < radius;
+            double hb = onDeck ? base : h.getY() + EndOverhaulConfig.heartCloudHeight();
+            // On the deck a Heart's breath is the deck's storm made heavier; elsewhere as thick as its density.
+            double st = onDeck ? Math.min(1.0, strength + feed) : 0.3 + 0.6 * hp.density();
+            for (int i = 0; i < hp.cells(); i++) {
+                if (fast && BreathDeck.unit(BreathDeck.mix(hs, i), 9) >= fastShare) continue;
+                BreathDeck.Cell c = HeartClouds.cell(hs, i, time, hp);
+                if (c.weight() <= 0.01) continue;
+                double wx = h.getX() + 0.5 + c.x() - cam.x, wz = h.getZ() + 0.5 + c.z() - cam.z;
+                if (Math.hypot(wx, wz) > limit + 80) continue;
+                jobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
+            }
+        }
         if (deck) {
             double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
             int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
@@ -563,21 +579,6 @@ public final class BreathSky {
                 // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
                 double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
                 jobs.add(new Job(wx, wz, base, c.weight(), c.shape(), grow, cs, (float) BreathDeck.flash(seed, i, time, cs, flashChance), BreathDeck.mix(seed, i)));
-            }
-        }
-        for (net.minecraft.core.BlockPos h : hearts) {
-            long hs = HeartClouds.seed(h.getX(), h.getY(), h.getZ());
-            boolean onDeck = deck && Math.hypot(h.getX() + 0.5 - cx, h.getZ() + 0.5 - cz) < radius;
-            double hb = onDeck ? base : h.getY() + EndOverhaulConfig.heartCloudHeight();
-            // On the deck a Heart's breath is the deck's storm made heavier; elsewhere as thick as its density.
-            double st = onDeck ? Math.min(1.0, strength + feed) : 0.3 + 0.6 * hp.density();
-            for (int i = 0; i < hp.cells(); i++) {
-                if (fast && BreathDeck.unit(BreathDeck.mix(hs, i), 9) >= fastShare) continue;
-                BreathDeck.Cell c = HeartClouds.cell(hs, i, time, hp);
-                if (c.weight() <= 0.01) continue;
-                double wx = h.getX() + 0.5 + c.x() - cam.x, wz = h.getZ() + 0.5 + c.z() - cam.z;
-                if (Math.hypot(wx, wz) > limit + 80) continue;
-                jobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
             }
         }
         for (Job job : jobs) {

@@ -55,10 +55,14 @@ public class ArrivalRoomStructure extends Structure {
         return Optional.of(new GenerationStub(center, b -> {
             b.addPiece(new ArrivalRoomPiece(center, seed, eyrie));
             for (var ex : extras) {
-                int wy = ctx.chunkGenerator().getFirstOccupiedHeight(ex.nearX(), ex.nearZ(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+                // On the highest ground under its 3x3 (a block proud of it), so it never sits in a pit.
+                int wy = Integer.MIN_VALUE;
+                for (int[] d : new int[][] {{0, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}})
+                    wy = Math.max(wy, ctx.chunkGenerator().getFirstOccupiedHeight(ex.nearX() + d[0], ex.nearZ() + d[1], Heightmap.Types.WORLD_SURFACE_WG,
+                            ctx.heightAccessor(), ctx.randomState()));
                 // Over a gap in the island the waystone stands level with the room, on a footing.
                 if (wy < 10 || Math.abs(wy - y) > 12) wy = y;
-                b.addPiece(new RiftWaystonePiece(new BlockPos(ex.nearX(), wy - 1, ex.nearZ()), seed, ex, false, false));
+                b.addPiece(new RiftWaystonePiece(new BlockPos(ex.nearX(), wy, ex.nearZ()), seed, ex, false, false));
             }
         }));
     }

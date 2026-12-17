@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -57,7 +56,10 @@ final class StructTourExtras {
             for (RiftExtras.Extra x : xs) {
                 if (x.kind() == RiftExtras.Kind.TARGET) continue;
                 BlockPos g = gate(end, x.farX(), x.farZ(), x.pair(seed));
-                if (g == null) continue;
+                if (g == null) {
+                    EndOverhaul.LOGGER.warn("TOUR extra gate {} {}: no far half at {} {}", x.ref(), x.kind(), x.farX(), x.farZ());
+                    continue;
+                }
                 int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.getX(), g.getZ());
                 boolean under = top > g.getY() + 4;
                 int gx = g.getX(), gy = g.getY(), gz = g.getZ();
@@ -101,15 +103,16 @@ final class StructTourExtras {
         int oy = server.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ox, oz);
         String ow = "execute in minecraft:overworld run ";
         sink.add("st-heart-ow-place", List.of(ow + "setblock " + ox + " " + oy + " " + oz + " endoverhaul:dragon_heart",
-                ow + "tp @s " + (ox + 90.5) + " " + (oy + 12) + " " + (oz + 70.5) + " facing " + ox + " " + (oy + 26) + " " + oz), 300, null);
-        sink.add("st-heart-ow-close", List.of(ow + "tp @s " + (ox + 30.5) + " " + (oy + 4) + " " + (oz + 20.5) + " facing " + ox + " " + (oy + 22) + " " + oz), 120, null);
+                ow + "tp @s " + (ox + 110.5) + " " + (oy + 40) + " " + (oz + 90.5) + " facing " + ox + " " + (oy + 28) + " " + oz), 300, null);
+        sink.add("st-heart-ow-close", List.of(ow + "tp @s " + (ox + 40.5) + " " + (oy + 20) + " " + (oz + 30.5) + " facing " + ox + " " + (oy + 30) + " " + oz), 120, null);
     }
 
     private static BlockPos gate(ServerLevel end, int x, int z, UUID pair) {
         end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         for (int y = end.getMinBuildHeight(); y < end.getMaxBuildHeight(); y++) {
             BlockPos p = new BlockPos(x, y, z);
-            if (end.getBlockEntity(p) instanceof RiftGateBlockEntity be && pair.equals(be.pair())) return p;
+            // Planned on the render thread, where a server level hands out no block entities: the gate block will do.
+            if (end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE.get())) return p;
         }
         return null;
     }
