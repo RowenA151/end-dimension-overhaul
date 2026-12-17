@@ -36,7 +36,7 @@ public class TearPoolFeature extends Feature<NoneFeatureConfiguration> {
         return switch (zone) {
             case GROVE -> EndOverhaulConfig.tearPoolChanceGrove();
             case MARGIN, WASTES, SHELF, OBSIDIAN, MUSHROOM -> EndOverhaulConfig.tearPoolChanceWastes();
-            case DEEP -> 0.0;
+            case DEEP, RIBBON -> 0.0;
         };
     }
 

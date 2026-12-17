@@ -67,6 +67,21 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     /** As above, with {@code wildR} the radius of the island under each wild dragon's nest. */
     public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
             double wastesChance, double smallShare, double stoneSpacing, double wildR) {
+        return height(lattice, x, z, eyrieR, satR, domainChance, wastesChance, smallShare, stoneSpacing, wildR, null);
+    }
+
+    /**
+     * {@link #height(ClusterLattice, int, int)}, also putting into {@code radius[0]} the radius in blocks of the island
+     * that gives (x, z) its height (V1-J: only islands big enough grow tall). Unchanged when no island reaches it.
+     */
+    public static float height(ClusterLattice lattice, int x, int z, double[] radius) {
+        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
+                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius);
+    }
+
+    private static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
+            double wastesChance, double smallShare, double stoneSpacing, double wildR, double[] radius) {
         double scale = lattice.settings().endScale();
         double owX = x / scale, owZ = z / scale;
         Cluster c = lattice.nearestCluster(owX, owZ);
@@ -77,17 +92,18 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         double dx = x - c.centerX() * scale, dz = z - c.centerZ() * scale;
         double dEyrie = Math.sqrt(dx * dx + dz * dz);
         f = Math.max(f, island(dEyrie / edge, eyrieR));
+        if (radius != null && f > -100f) radius[0] = eyrieR;
 
         for (Satellite s : c.satellites()) {
             double sx = x - s.x() * scale, sz = z - s.z() * scale;
             double d = Math.sqrt(sx * sx + sz * sz);
-            if (d < satR * 2) f = Math.max(f, island(d / edge, satR));
+            if (d < satR * 2) f = biggest(f, island(d / edge, satR), satR, radius);
         }
         // A wild dragon's nest stands on an island of its own, out in the Wastes past the domain's edge.
         for (io.github.rowena151.endoverhaul.lattice.Domain w : c.wild()) {
             double wx = x - w.centerX() * scale, wz = z - w.centerZ() * scale;
             double d = Math.sqrt(wx * wx + wz * wz);
-            if (d < wildR * 2) f = Math.max(f, island(d / edge, wildR));
+            if (d < wildR * 2) f = biggest(f, island(d / edge, wildR), wildR, radius);
         }
         if (f >= 80f) return f;
 
@@ -96,7 +112,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         double ex = c.centerX() * scale, ez = c.centerZ() * scale;
         if (stoneSpacing > 0)
             for (Satellite s : c.satellites()) {
-                f = Math.max(f, steppingStones(lattice.seed(), x, z, ex, ez, s.x() * scale, s.z() * scale, eyrieR, satR, edge, stoneSpacing));
+                f = biggest(f, steppingStones(lattice.seed(), x, z, ex, ez, s.x() * scale, s.z() * scale, eyrieR, satR, edge, stoneSpacing), STONE_R, radius);
                 if (f >= 80f) return f;
             }
 
@@ -120,11 +136,21 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                     float size = (float) (roll < big ? 9.0 + 12.0 * roll / big : 21.0 + 28.0 * (roll - big) / smallShare);
                     float px = k - a * 2, pz = l - b * 2;
                     float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) / (float) edge * size, -100.0F, 80.0F); // ragged, not round
-                    if (h > f) f = h;
+                    if (h > f) {
+                        f = h;
+                        if (radius != null) radius[0] = 8 * 100.0 / size; // vanilla's profile, in its 8-block units
+                    }
                 }
             }
         }
         return f;
+    }
+
+    /** The higher of two heights, noting the radius of the island when the new one wins. */
+    private static float biggest(float f, float h, double r, double[] radius) {
+        if (h <= f) return f;
+        if (radius != null) radius[0] = r;
+        return h;
     }
 
     /** Largest stepping-stone radius before the ragged edge stretches it. */

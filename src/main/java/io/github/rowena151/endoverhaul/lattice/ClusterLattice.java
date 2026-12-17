@@ -106,6 +106,24 @@ public final class ClusterLattice {
         return best;
     }
 
+    /**
+     * Overworld blocks past the nearest domain's edge (main or wild) of the 3x3 clusters round Overworld (x, z)
+     * (negative inside one). Allocates nothing: world gen asks it per column.
+     */
+    public double pastAnyEdge(double x, double z) {
+        int s = settings.clusterSpacing();
+        int ci = (int) Math.floor(x / s), cj = (int) Math.floor(z / s);
+        double best = Double.MAX_VALUE;
+        for (int di = -1; di <= 1; di++)
+            for (int dj = -1; dj <= 1; dj++) {
+                Cluster cl = cluster(ci + di, cj + dj);
+                best = Math.min(best, cl.distance(x, z) - cl.domainRadius());
+                List<Domain> wild = cl.wild();
+                for (int k = 0, n = wild.size(); k < n; k++) best = Math.min(best, wild.get(k).pastEdge(x, z));
+            }
+        return best;
+    }
+
     /** Every domain (main and wild) of the 3x3 clusters round Overworld (x, z): every one that can reach it. */
     public List<Domain> domainsAround(double x, double z) {
         CellPos c = cellAt(x, z);

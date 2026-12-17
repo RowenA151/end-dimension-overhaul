@@ -317,6 +317,7 @@
   "tooltip.endoverhaul.suspended_end_stone": "Stays where placed inside a natural Drift field; elsewhere it falls",
   "info.endoverhaul.suspended_end_stone": "Hangs in loose clusters inside every natural Drift Crystal field on the Crystal Shelf. Inside such a field it stays where it's placed, for bridges, stepping stones and floating platforms with no scaffolding; anywhere else it falls like sand. Eight End Stone around one Shelf Crystal make eight.",
   "biome.endoverhaul.crystal_shelf": "Crystal Shelf",
+  "biome.endoverhaul.ribbons": "The Ribbons",
   "biome.endoverhaul.obsidian_wastes": "Obsidian Wastes",
   "biome.endoverhaul.duskcap_forest": "Duskcap Forest",
   "block.endoverhaul.duskcap": "Duskcap",
