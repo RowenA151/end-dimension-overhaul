@@ -39,8 +39,10 @@ public final class VerticalTerrainSmoke {
                     for (int dx = -300; dx <= 300; dx += 3)
                         for (int dz = -300; dz <= 300; dz += 3) {
                             int px = x + dx, pz = z + dz;
-                            r.column(px, pz, EndZones.pastAnyEdge(l, px / (double) e, pz / (double) e), col);
-                            if (col.layers == 1 && col.inside[0] >= 4 && col.top[0] - col.bottom[0] >= 6 && ClusterIslandsDensity.height(l, px, pz) < -20)
+                            // as world gen makes it: thinned round structures (wells, outposts, ...) and in the Ribbon biome (not a well's Margin)
+                            TallTerrainDensity.ribbonColumn(l, px, pz, col);
+                            if (col.layers == 1 && col.inside[0] >= 4 && col.top[0] - col.bottom[0] >= 6 && ClusterIslandsDensity.height(l, px, pz) < -20
+                                    && io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, px, pz) == EndZones.Zone.RIBBON)
                                 return new int[] {px, pz, (int) Math.floor(col.top[0] - 1)};
                         }
                 }

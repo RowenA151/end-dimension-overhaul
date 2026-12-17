@@ -3,9 +3,12 @@ package io.github.rowena151.endoverhaul.worldgen;
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.TerrainShapeConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
-import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
+import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.terrain.Ribbons;
 import io.github.rowena151.endoverhaul.terrain.TallTerrain;
 import java.util.ArrayList;
@@ -42,7 +45,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE;
         final float[] f = new float[25], radius = new float[25];
         final boolean[] fValid = new boolean[25];
-        final double[] mask = new double[4];
+        final double[] mask = new double[4], clear = new double[4];
         boolean maskValid;
         final boolean[] valid = new boolean[256];
         final TallTerrain.Column[] tall = new TallTerrain.Column[256];
@@ -51,6 +54,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         List<Object> features;
         double featLo, featHi;
         TallTerrain tt;
+        Ribbons rb;
 
         ChunkCache() {
             for (int i = 0; i < 256; i++) {
@@ -59,8 +63,9 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             }
         }
 
-        void reset(ClusterLattice l, int cx, int cz, TallTerrain.Settings ts) {
+        void reset(ClusterLattice l, int cx, int cz, TallTerrain.Settings ts, Ribbons.Settings rs) {
             if (lattice != l || tt == null || tt.settings() != ts) tt = TallTerrain.of(l.seed(), ts);
+            if (lattice != l || rb == null || rb.settings() != rs) rb = Ribbons.of(l.seed(), rs);
             lattice = l;
             this.cx = cx;
             this.cz = cz;
@@ -83,7 +88,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         ClusterLattice l = EndLattice.active();
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
-        if (c.lattice != l || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts);
+        if (c.lattice != l || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
         int i = ((x & 15) << 4) | (z & 15);
         if (!c.valid[i]) fill(c, l, ts, rs, x, z, i);
         if (c.features == null) features(c, l, ts);
@@ -115,20 +120,23 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         TallTerrain.Column tc = c.tall[i];
         Ribbons.Column rc = c.ribbon[i];
         double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
+        double f = Double.NaN;
         if (ts.enabled()) {
-            double f = islandHeight(c, l, x, z);
+            f = islandHeight(c, l, x, z);
             double m = f > ts.keelF() - 8 ? mask(c, l, ts, x, z) : 0;
             c.tt.column(x, z, f, islandRadius(c, l, x, z), m, tc);
             lo = tc.minY();
             hi = tc.maxY();
         } else tc.rise = 0;
         rc.clear();
-        if (rs.enabled()) {
-            Ribbons r = Ribbons.of(l.seed(), rs);
-            if (r.mayHold(x, z)) {
-                double e = l.settings().endScale();
-                r.column(x, z, EndZones.pastAnyEdge(l, x / e, z / e), rc);
+        if (rs.enabled() && c.rb.mayHold(x, z)) {
+            double e = l.settings().endScale();
+            double past = l.pastAnyEdge(x / e, z / e);
+            if (c.rb.region(x, z, past) > 0) {
+                c.rb.column(x, z, past, clear(c, l, ts, x, z), rc);
                 if (rc.layers > 0) {
+                    if (Double.isNaN(f)) f = islandHeight(c, l, x, z);
+                    mergeIntoIsland(rc, ts, tc, f, rs.islandMerge());
                     lo = Math.min(lo, rc.minY());
                     hi = Math.max(hi, rc.maxY());
                 }
@@ -137,6 +145,50 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         c.lo[i] = lo;
         c.hi[i] = hi;
         c.valid[i] = true;
+    }
+
+    /**
+     * A ribbon running just over an island's top would hover a block or two over the ground: one whose underside
+     * comes within {@code merge} blocks of the top (and whose crown is not under it) reaches down into the island
+     * instead, so it joins the ground as a low ridge.
+     */
+    static void mergeIntoIsland(Ribbons.Column rc, TallTerrain.Settings ts, TallTerrain.Column tc, double f, double merge) {
+        if (!(f > 0) || merge <= 0) return;
+        double top = TallTerrain.vanillaTop(Math.min(80, f));
+        if (ts.enabled() && tc.rise > 0 && f >= ts.cliffF()) top = Math.max(top, tc.tiered && f >= ts.tierF() ? tc.top2 : tc.top1);
+        for (int k = 0; k < rc.layers; k++)
+            if (rc.top[k] >= top - 2 && rc.bottom[k] < top + merge) rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
+    }
+
+    /**
+     * The ribbons over End column (x, z) as world gen makes them (thinned round structures, reaching into islands they
+     * skim), from scratch: what the smoke test and the Void Slate read. {@code out} is cleared first.
+     */
+    public static void ribbonColumn(ClusterLattice l, int x, int z, Ribbons.Column out) {
+        out.clear();
+        Ribbons.Settings rs = TerrainShapeConfig.ribbons();
+        if (!rs.enabled()) return;
+        Ribbons r = Ribbons.of(l.seed(), rs);
+        if (!r.mayHold(x, z)) return;
+        double e = l.settings().endScale();
+        double past = l.pastAnyEdge(x / e, z / e);
+        if (r.region(x, z, past) <= 0) return;
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        int x0 = x & ~15, z0 = z & ~15;
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        double cl = (corner(l, ts, x0, z0).clear() * (1 - fz) + corner(l, ts, x0, z0 + 16).clear() * fz) * (1 - fx)
+                + (corner(l, ts, x0 + 16, z0).clear() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).clear() * fz) * fx;
+        r.column(x, z, past, cl, out);
+        if (out.layers == 0) return;
+        double[] rad = {0};
+        double f = ClusterIslandsDensity.height(l, x, z, rad);
+        TallTerrain.Column tc = new TallTerrain.Column();
+        if (ts.enabled() && f > 0) {
+            double m = (corner(l, ts, x0, z0).mask() * (1 - fz) + corner(l, ts, x0, z0 + 16).mask() * fz) * (1 - fx)
+                    + (corner(l, ts, x0 + 16, z0).mask() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).mask() * fz) * fx;
+            TallTerrain.of(l.seed(), ts).column(x, z, f, rad[0], m, tc);
+        }
+        mergeIntoIsland(out, ts, tc, f, rs.islandMerge());
     }
 
     /** The island height at (x, z), blended from the four quart-grid corners round it (each sampled once a chunk). */
@@ -174,7 +226,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                 int x = (cx + i) << 4, z = (cz + j) << 4; // the chunk grid, whose masks the terrain has cached
                 double f = ClusterIslandsDensity.height(l, x, z, r);
                 if (f < ts.cliffF() - ts.overhang() - 4) continue;
-                tt.column(x, z, Math.max(f, ts.cliffF()), r[0], cornerMask(l, ts, x, z), col);
+                tt.column(x, z, Math.max(f, ts.cliffF()), r[0], corner(l, ts, x, z).mask(), col);
                 if (col.rise > 0) return true;
             }
         return false;
@@ -187,15 +239,19 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
      */
     public static double liftFloor(ClusterLattice l, int x, int z) {
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        return liftFloor(l, ts, TallTerrain.of(l.seed(), ts), new TallTerrain.Column(), x, z);
+    }
+
+    /** As {@link #liftFloor(ClusterLattice, int, int)}, with the terrain and a scratch column the caller keeps (one per chunk). */
+    public static double liftFloor(ClusterLattice l, TallTerrain.Settings ts, TallTerrain tt, TallTerrain.Column col, int x, int z) {
         double[] r = {0};
         double f = ClusterIslandsDensity.height(l, x, z, r);
         if (!ts.enabled() || f < ts.cliffF() - ts.overhang() - 4) return Double.POSITIVE_INFINITY;
         int x0 = x & ~15, z0 = z & ~15;
         double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
-        double m = (cornerMask(l, ts, x0, z0) * (1 - fz) + cornerMask(l, ts, x0, z0 + 16) * fz) * (1 - fx)
-                + (cornerMask(l, ts, x0 + 16, z0) * (1 - fz) + cornerMask(l, ts, x0 + 16, z0 + 16) * fz) * fx;
-        TallTerrain.Column col = new TallTerrain.Column();
-        TallTerrain.of(l.seed(), ts).column(x, z, f, r[0], m, col);
+        double m = (corner(l, ts, x0, z0).mask() * (1 - fz) + corner(l, ts, x0, z0 + 16).mask() * fz) * (1 - fx)
+                + (corner(l, ts, x0 + 16, z0).mask() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).mask() * fz) * fx;
+        tt.column(x, z, f, r[0], m, col);
         return col.rise > 0 ? col.base : Double.POSITIVE_INFINITY;
     }
 
@@ -219,32 +275,74 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
 
     /** The clearance mask, blended from the chunk's four corners. */
     private static double mask(ChunkCache c, ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
-        if (!c.maskValid) {
-            for (int k = 0; k < 4; k++) c.mask[k] = cornerMask(l, ts, (c.cx + (k >> 1)) << 4, (c.cz + (k & 1)) << 4);
-            c.maskValid = true;
-        }
+        corners(c, l, ts);
         double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
         return (c.mask[0] * (1 - fz) + c.mask[1] * fz) * (1 - fx) + (c.mask[2] * (1 - fz) + c.mask[3] * fz) * fx;
     }
 
-    private record CornerKey(long seed, int x, int z) {}
-
-    private static final ConcurrentHashMap<CornerKey, Double> CORNERS = new ConcurrentHashMap<>();
-
-    private static double cornerMask(ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
-        if (CORNERS.size() > 65536) CORNERS.clear();
-        return CORNERS.computeIfAbsent(new CornerKey(l.seed(), x, z), k -> maskAt(l, ts, k.x(), k.z()));
+    /** The structures' clearance alone (what thins the ribbons), blended from the chunk's four corners. */
+    private static double clear(ChunkCache c, ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
+        corners(c, l, ts);
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        return (c.clear[0] * (1 - fz) + c.clear[1] * fz) * (1 - fx) + (c.clear[2] * (1 - fz) + c.clear[3] * fz) * fx;
     }
 
-    /** The full clearance mask at End (x, z): the lattice's ({@link TallTerrain#mask}) times the structures'. */
+    private static void corners(ChunkCache c, ClusterLattice l, TallTerrain.Settings ts) {
+        if (c.maskValid) return;
+        for (int k = 0; k < 4; k++) {
+            Corner q = corner(l, ts, (c.cx + (k >> 1)) << 4, (c.cz + (k & 1)) << 4);
+            c.mask[k] = q.mask();
+            c.clear[k] = q.clear();
+        }
+        c.maskValid = true;
+    }
+
+    private record CornerKey(long seed, int x, int z) {}
+
+    /** A chunk corner's full mask (lattice times structures) and the structures' clearance alone. */
+    private record Corner(double mask, double clear) {}
+
+    private static final ConcurrentHashMap<CornerKey, Corner> CORNERS = new ConcurrentHashMap<>();
+
+    private static Corner corner(ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
+        if (CORNERS.size() > 65536) CORNERS.clear();
+        return CORNERS.computeIfAbsent(new CornerKey(l.seed(), x, z), k -> {
+            double clear = clearAt(l, ts, k.x(), k.z());
+            double m = clear <= 0 ? 0 : TallTerrain.mask(l, k.x(), k.z(), ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
+                    EndOverhaulConfig.wildIslandRadius());
+            return new Corner(m * clear, clear);
+        });
+    }
+
+    private static double smooth(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * (3 - 2 * t);
+    }
+
+    /** The full clearance mask at End (x, z): the lattice's ({@link TallTerrain#mask}) times the structures' ({@link #clearAt}). */
     public static double maskAt(ClusterLattice l, TallTerrain.Settings ts, double x, double z) {
         double m = TallTerrain.mask(l, x, z, ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.wildIslandRadius());
         if (m <= 0) return 0;
-        int clear = TerrainShapeConfig.structureClearance();
-        double d = structureDistance(l, (int) x, (int) z, clear + (int) ts.clearRamp());
-        double t = Math.max(0, Math.min(1, (d - clear) / Math.max(1, ts.clearRamp())));
-        return m * t * t * (3 - 2 * t);
+        return m * clearAt(l, ts, (int) x, (int) z);
+    }
+
+    /**
+     * Where the structures let the vertical terrain and the Ribbons change End (x, z), 0..1: 0 within the clearance of
+     * a spot where a city, relay, Keeper dungeon or rift outpost could stand or a Lattice Gate stands, of a First
+     * well, or of a Big Spire's rock; 1 well clear of them all.
+     */
+    public static double clearAt(ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
+        TallTerrain.Features fs = TerrainShapeConfig.features();
+        double ramp = Math.max(1, ts.clearRamp());
+        double t = smooth((structureDistance(l, x, z, fs.structureClearance() + (int) ramp) - fs.structureClearance()) / ramp);
+        if (t <= 0) return 0;
+        int wr = Math.max(1, fs.wellRamp());
+        t *= smooth((wellDistance(l, x, z, fs.wellClearance() + wr) - fs.wellClearance()) / wr);
+        if (t <= 0) return 0;
+        int sr = Math.max(1, fs.spireRamp());
+        t *= smooth((spireDistance(l, x, z) - fs.spireClearance()) / sr);
+        return t;
     }
 
     /** The structure sets whose ground stays as it was: spacing, separation, salt, spread (their JSON). */
@@ -252,34 +350,83 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
 
     private static final Sites[] SITES = {
             new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
-            new Sites(16, 6, 31415927, RandomSpreadType.LINEAR), // endoverhaul:first_village
             new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
     };
     private static final int KEEPER_SALT = 61803399; // endoverhaul:keeper_dungeon
+    /** Blocks a structure's start chunk centre is taken to reach (a city's or relay's footprint, about). */
+    private static final int START_REACH = 16;
+    /** Blocks a rift outpost's far half (a waystone, shrine or crypt) is taken to reach. */
+    private static final int OUTPOST_REACH = 8;
 
     /**
-     * Distance from End (x, z) to the nearest spot within {@code reach} where a city, First village, relay or Keeper
-     * dungeon could start on land, or a Lattice Gate stands; infinity when there is none.
+     * Distance from End (x, z) to the nearest spot within {@code reach} where a city or relay could start on land, a
+     * Keeper dungeon's planned footprint, a rift outpost's far half, or a Lattice Gate; infinity when there is none.
+     * From the seed alone.
      */
     public static double structureDistance(ClusterLattice l, int x, int z, int reach) {
         long seed = l.seed();
         double best = Double.POSITIVE_INFINITY;
-        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
-        Sites[] all = {SITES[0], SITES[1], SITES[2], new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR)};
         int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
-        for (Sites s : all)
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+        for (Sites s : SITES)
             for (int i = Math.floorDiv(c0x, s.spacing()); i <= Math.floorDiv(c1x, s.spacing()); i++)
                 for (int j = Math.floorDiv(c0z, s.spacing()); j <= Math.floorDiv(c1z, s.spacing()); j++) {
-                    WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-                    r.setLargeFeatureWithSalt(seed, i, j, s.salt());
-                    int span = s.spacing() - s.separation();
-                    int sx = i * s.spacing() + s.spread().evaluate(r, span), sz = j * s.spacing() + s.spread().evaluate(r, span);
-                    if (sx < c0x - 1 || sx > c1x + 1 || sz < c0z - 1 || sz > c1z + 1) continue;
-                    int bx = (sx << 4) + 8, bz = (sz << 4) + 8;
+                    int[] at = start(r, seed, s, i, j);
+                    if (at[0] < c0x - 1 || at[0] > c1x + 1 || at[1] < c0z - 1 || at[1] > c1z + 1) continue;
+                    int bx = (at[0] << 4) + 8, bz = (at[1] << 4) + 8;
                     if (ClusterIslandsDensity.height(l, bx, bz) <= 0) continue;
-                    best = Math.min(best, Math.hypot(x - bx, z - bz) - 16);
+                    best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);
                 }
+        // Keeper dungeons: the footprint the start will most likely take (it searches up to four chunks out)
+        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
+        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
+        int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
+        for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
+            for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
+                int[] at = start(r, seed, ks, i, j);
+                if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
+                for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
+            }
         for (var g : EndLattice.gates(seed).near(x, z, reach)) best = Math.min(best, g.distance(x, z));
+        // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
+        if (EndOverhaulConfig.riftExtras()) {
+            double e = l.settings().endScale();
+            for (Cluster cl : l.clustersAround(x / e, z / e, 1))
+                for (Satellite sat : cl.satellites())
+                    for (RiftExtras.Extra ex : RiftExtraGates.plan(l, sat)) {
+                        if (ex.kind() == RiftExtras.Kind.TARGET) continue;
+                        double d = Math.hypot(x - ex.farX(), z - ex.farZ()) - OUTPOST_REACH;
+                        if (d <= reach) best = Math.min(best, d);
+                    }
+        }
+        return best;
+    }
+
+    /** The potential start chunk of grid cell (i, j) of a random spread (as RandomSpreadStructurePlacement). */
+    private static int[] start(WorldgenRandom r, long seed, Sites s, int i, int j) {
+        r.setLargeFeatureWithSalt(seed, i, j, s.salt());
+        int span = s.spacing() - s.separation();
+        return new int[] {i * s.spacing() + s.spread().evaluate(r, span), j * s.spacing() + s.spread().evaluate(r, span)};
+    }
+
+    /** Distance from End (x, z) to the nearest First well's grounds (its Heart less the cairns' ring) within {@code reach}. */
+    public static double wellDistance(ClusterLattice l, int x, int z, int reach) {
+        int grounds = EndOverhaulConfig.wellFeatureClearance();
+        double best = Double.POSITIVE_INFINITY;
+        for (var w : EndLattice.wells(l.seed()).near(x, z, reach + grounds)) best = Math.min(best, w.distance(x, z) - grounds);
+        return best;
+    }
+
+    /** Distance from End (x, z) to the rock of the nearest Big Spire in the cells round it; infinity when none. */
+    public static double spireDistance(ClusterLattice l, int x, int z) {
+        if (!EndOverhaulConfig.bigSpires()) return Double.POSITIVE_INFINITY;
+        int cell = EndOverhaulConfig.bigSpireCell();
+        double best = Double.POSITIVE_INFINITY;
+        for (int a = -1; a <= 1; a++)
+            for (int b = -1; b <= 1; b++) {
+                SpireShape sp = BigSpireDensity.spireFor(l, x + a * cell, z + b * cell);
+                if (sp != null) best = Math.min(best, Math.hypot(x - sp.x(), z - sp.z()) - sp.reach());
+            }
         return best;
     }
 
@@ -300,12 +447,14 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
     private static List<Object> collect(ClusterLattice l, TallTerrain.Settings ts, int cx, int cz, double[] range) {
         List<Object> out = new ArrayList<>(2);
         double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
-        if (ts.enabled() && (TerrainShapeConfig.stackedIslandChance() > 0 || TerrainShapeConfig.archChance() > 0)) {
-            int cell = TerrainShapeConfig.featureCell();
+        TallTerrain.Features fs = TerrainShapeConfig.features();
+        if (ts.enabled() && (fs.stackChance() > 0 || fs.archChance() > 0)) {
+            int cell = fs.cell();
             int x0 = cx << 4, z0 = cz << 4;
-            // a feature never reaches more than 48 blocks from its cell's interior
-            for (int ci = Math.floorDiv(x0 - 48, cell); ci <= Math.floorDiv(x0 + 15 + 48, cell); ci++)
-                for (int cj = Math.floorDiv(z0 - 48, cell); cj <= Math.floorDiv(z0 + 15 + 48, cell); cj++) {
+            // a feature's rock never reaches farther than this from its cell's spot (which lies inside the cell)
+            int far = (int) fs.maxReach();
+            for (int ci = Math.floorDiv(x0 - far, cell); ci <= Math.floorDiv(x0 + 15 + far, cell); ci++)
+                for (int cj = Math.floorDiv(z0 - far, cell); cj <= Math.floorDiv(z0 + 15 + far, cell); cj++) {
                     Object o = cell(l, ts, ci, cj, cell);
                     if (o == null) continue;
                     double fx, fz, reach, a, b;
@@ -331,11 +480,11 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         return collect(l, TerrainShapeConfig.tallTerrain(), cx, cz, new double[2]);
     }
 
-    /** Whether End block (x, y, z) is rock of one of {@code features} ({@link #featuresIn}). */
-    public static boolean inFeature(ClusterLattice l, List<Object> features, int x, int y, int z) {
-        TallTerrain tt = TallTerrain.of(l.seed(), TerrainShapeConfig.tallTerrain());
-        for (Object o : features) {
-            if (o instanceof TallTerrain.Floater fl && tt.density(fl, x, y, z) > 0) return true;
+    /** Whether End block (x, y, z) is rock of one of {@code features} ({@link #featuresIn}); {@code tt} the world's terrain. */
+    public static boolean inFeature(TallTerrain tt, List<Object> features, int x, int y, int z) {
+        for (int i = 0, n = features.size(); i < n; i++) {
+            Object o = features.get(i);
+            if (o instanceof TallTerrain.Floater fl && y >= fl.minY() && y <= fl.maxY() && tt.density(fl, x, y, z) > 0) return true;
             if (o instanceof TallTerrain.Arch a && y >= a.minY() && y <= a.maxY() && tt.density(a, x, y, z) > 0) return true;
         }
         return false;
@@ -358,52 +507,63 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
     }
 
     private static Object findFeature(ClusterLattice l, TallTerrain.Settings ts, int ci, int cj, int cell) {
+        TallTerrain.Features fs = TerrainShapeConfig.features();
         long h = mix(mix(l.seed() ^ 0x4F1BBCDCBFA53E0BL) + ci * 0x9E3779B97F4A7C15L + cj * 0xC2B2AE3D27D4EB4FL);
         double roll = unit(h);
-        double pFloat = TerrainShapeConfig.stackedIslandChance(), pArch = TerrainShapeConfig.archChance();
+        double pFloat = fs.stackChance(), pArch = fs.archChance();
         boolean floater = roll < pFloat, arch = !floater && roll < pFloat + pArch;
         if (!floater && !arch) return null;
         // thick land in the cell's interior, well clear of anything the mask keeps as it was
-        int edge = 56, step = 16;
-        List<int[]> spots = new ArrayList<>();
+        int edge = fs.edge(), step = Math.max(1, fs.step());
+        double land = floater ? fs.stackLand() : fs.archLand();
         int x0 = ci * cell, z0 = cj * cell;
+        int n = 0;
         for (int x = x0 + edge; x <= x0 + cell - edge; x += step)
             for (int z = z0 + edge; z <= z0 + cell - edge; z += step)
-                if (ClusterIslandsDensity.height(l, x, z) >= (floater ? 64 : 72)) spots.add(new int[] {x, z});
-        if (spots.isEmpty()) return null;
-        int[] at = spots.get((int) (unit(mix(h + 1)) * spots.size()));
-        if (maskAt(l, ts, at[0], at[1]) < 0.85) return null;
+                if (ClusterIslandsDensity.height(l, x, z) >= land) n++;
+        if (n == 0) return null;
+        int pick = (int) (unit(mix(h + 1)) * n), atX = 0, atZ = 0;
+        search:
+        for (int x = x0 + edge; x <= x0 + cell - edge; x += step)
+            for (int z = z0 + edge; z <= z0 + cell - edge; z += step)
+                if (ClusterIslandsDensity.height(l, x, z) >= land && pick-- == 0) {
+                    atX = x;
+                    atZ = z;
+                    break search;
+                }
+        if (maskAt(l, ts, atX, atZ) < fs.minMask()) return null;
+        // never over, under or against a Big Spire (its rock stays clear by the spire clearance)
+        if (spireDistance(l, atX, atZ) < fs.maxReach() + fs.spireClearance()) return null;
         TallTerrain tt = TallTerrain.of(l.seed(), ts);
         if (floater) {
-            double r = TerrainShapeConfig.stackedIslandMinRadius()
-                    + (TerrainShapeConfig.stackedIslandMaxRadius() - TerrainShapeConfig.stackedIslandMinRadius()) * unit(mix(h + 2));
+            double r = fs.stackMinR() + (Math.max(fs.stackMinR(), fs.stackMaxR()) - fs.stackMinR()) * unit(mix(h + 2));
             double ang = unit(mix(h + 3)) * Math.PI * 2, off = r * 0.6 * unit(mix(h + 4));
-            double fx = at[0] + Math.cos(ang) * off, fz = at[1] + Math.sin(ang) * off;
+            double fx = atX + Math.cos(ang) * off, fz = atZ + Math.sin(ang) * off;
             double ground = groundTop(l, ts, tt, (int) fx, (int) fz);
-            double gap = TerrainShapeConfig.stackedIslandMinGap() + (TerrainShapeConfig.stackedIslandMaxGap() - TerrainShapeConfig.stackedIslandMinGap()) * unit(mix(h + 5));
+            double gap = fs.stackMinGap() + (Math.max(fs.stackMinGap(), fs.stackMaxGap()) - fs.stackMinGap()) * unit(mix(h + 5));
             double y = ground + gap + r * 0.95;
-            if (y > 120) {
-                r -= (y - 120) / 0.95;
-                y = 120;
+            if (y > fs.stackCap()) {
+                r -= (y - fs.stackCap()) / 0.95;
+                y = fs.stackCap();
             }
-            if (r < 7) return null;
+            if (r < fs.stackMinFit()) return null;
             return new TallTerrain.Floater(fx, fz, y, r, mix(h + 6));
         }
         double ang = unit(mix(h + 3)) * Math.PI;
-        double half = TerrainShapeConfig.archMinHalfSpan() + (TerrainShapeConfig.archMaxHalfSpan() - TerrainShapeConfig.archMinHalfSpan()) * unit(mix(h + 2));
-        int ax = (int) Math.round(at[0] + Math.cos(ang) * half), az = (int) Math.round(at[1] + Math.sin(ang) * half);
-        int bx = (int) Math.round(at[0] - Math.cos(ang) * half), bz = (int) Math.round(at[1] - Math.sin(ang) * half);
-        if (ClusterIslandsDensity.height(l, ax, az) < 52 || ClusterIslandsDensity.height(l, bx, bz) < 52) return null;
-        if (maskAt(l, ts, ax, az) < 0.85 || maskAt(l, ts, bx, bz) < 0.85) return null;
-        double ta = groundTop(l, ts, tt, ax, az), tb = groundTop(l, ts, tt, bx, bz), tm = groundTop(l, ts, tt, at[0], at[1]);
+        double half = fs.archMinHalf() + (Math.max(fs.archMinHalf(), fs.archMaxHalf()) - fs.archMinHalf()) * unit(mix(h + 2));
+        int ax = (int) Math.round(atX + Math.cos(ang) * half), az = (int) Math.round(atZ + Math.sin(ang) * half);
+        int bx = (int) Math.round(atX - Math.cos(ang) * half), bz = (int) Math.round(atZ - Math.sin(ang) * half);
+        if (ClusterIslandsDensity.height(l, ax, az) < fs.archFootLand() || ClusterIslandsDensity.height(l, bx, bz) < fs.archFootLand()) return null;
+        if (maskAt(l, ts, ax, az) < fs.minMask() || maskAt(l, ts, bx, bz) < fs.minMask()) return null;
+        double ta = groundTop(l, ts, tt, ax, az), tb = groundTop(l, ts, tt, bx, bz), tm = groundTop(l, ts, tt, atX, atZ);
         if (Math.abs(ta - tb) > 5) return null;
         double base = Math.min(ta, tb) - 1;
-        double rise = Math.min(half * 1.15, Math.max(half * 0.7, TerrainShapeConfig.archMinRise()
-                + (TerrainShapeConfig.archMaxRise() - TerrainShapeConfig.archMinRise()) * unit(mix(h + 5))));
-        double thick = 4 + 2.5 * unit(mix(h + 6)), width = 4 + 3 * unit(mix(h + 7));
-        rise = Math.min(rise, 121 - thick - base);
+        double rise = Math.min(half * 1.15, Math.max(half * 0.7, fs.archMinRise()
+                + (Math.max(fs.archMinRise(), fs.archMaxRise()) - fs.archMinRise()) * unit(mix(h + 5))));
+        double thick = fs.archThick() + fs.archThickVar() * unit(mix(h + 6)), width = fs.archWidth() + fs.archWidthVar() * unit(mix(h + 7));
+        rise = Math.min(rise, fs.archCap() - thick - base);
         if (rise < 10 || base + rise - thick / 2 < tm + 6) return null; // the span must stand clear of the ground under it
-        return new TallTerrain.Arch(at[0], at[1], ang, half, base, rise, thick, width);
+        return new TallTerrain.Arch(atX, atZ, ang, half, base, rise, thick, width);
     }
 
     /** The top of the land at (x, z) as the terrain will make it: the vanilla top, or a lifted island's top. */

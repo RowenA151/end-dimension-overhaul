@@ -68,7 +68,7 @@ public final class EndZones {
 
     /** How far Overworld (x, z) lies past the nearest edge of any dragon's domain, main or wild (negative inside one). */
     public static double pastAnyEdge(ClusterLattice lattice, double x, double z) {
-        return lattice.nearestEdgeDomain(x, z).pastEdge(x, z);
+        return lattice.pastAnyEdge(x, z);
     }
 
     /** The cluster whose domain edge is nearest Overworld (x, z) (least distance minus radius over the 3×3 cells around). */

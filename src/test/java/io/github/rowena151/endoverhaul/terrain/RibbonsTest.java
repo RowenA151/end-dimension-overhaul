@@ -36,6 +36,25 @@ class RibbonsTest {
     }
 
     @Test
+    void stripsTaperAwayWhereTheGroundIsKeptClear() {
+        Ribbons r = Ribbons.of(9, S);
+        int[] at = regionSpot(r);
+        Ribbons.Column full = new Ribbons.Column(), none = new Ribbons.Column(), half = new Ribbons.Column();
+        int found = 0;
+        for (int dx = -600; dx <= 600 && found < 40; dx += 3)
+            for (int dz = -600; dz <= 600 && found < 40; dz += 7) {
+                r.column(at[0] + dx, at[1] + dz, MID, full);
+                if (full.layers == 0) continue;
+                found++;
+                r.column(at[0] + dx, at[1] + dz, MID, 0, none);
+                assertEquals(0, none.layers, "no strip where the structures keep the ground clear");
+                r.column(at[0] + dx, at[1] + dz, MID, 0.5, half);
+                assertTrue(half.layers <= full.layers, "a half-cleared column holds no more strip than a clear one");
+            }
+        assertTrue(found > 0);
+    }
+
+    @Test
     void stripsAreNarrowLongAndWithinTheBuildHeight() {
         for (long seed = 1; seed <= 4; seed++) {
             Ribbons r = Ribbons.of(seed, S);

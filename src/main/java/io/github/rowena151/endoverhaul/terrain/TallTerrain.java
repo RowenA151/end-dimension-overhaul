@@ -46,12 +46,75 @@ public final class TallTerrain {
      * @param liftMinRadius islands smaller than this (radius, blocks) are never lifted: no needles
      * @param liftFullRadius islands this big or bigger lift fully; between, the lift grows with the island
      * @param originClear  blocks round the End's origin (where vanilla and other mods expect vanilla's ground) kept as today
+     * @param heightCap    no lifted top rises above this y
+     * @param varietyScale size of the patches where neighbouring lifted islands differ in height
+     * @param tierScale    size of the patches whose lifted islands have a second tier
+     * @param topBumpScale size of the bumps on a lifted island's top
+     * @param keelJagScale size of a keel's big jags (how deep it hangs, place to place)
+     * @param keelJagFine  size of a keel's fine jags
      */
     public record Settings(boolean enabled, double liftMax, int liftScale, double liftCover, double cliffF, double tierF, double tierShare,
             double overhang, int wobbleScale, double flare, double keelMax, int keelScale, double keelCover, double keelF, double keelFloor,
-            double domainShare, double eyrieClear, double satClear, double pathClear, double clearRamp, double liftMinRadius, double liftFullRadius, double originClear) {
+            double domainShare, double eyrieClear, double satClear, double pathClear, double clearRamp, double liftMinRadius, double liftFullRadius, double originClear,
+            double heightCap, int varietyScale, int tierScale, int topBumpScale, int keelJagScale, int keelJagFine) {
         public static final Settings DEFAULT = new Settings(true, 38, 380, 0.55, 46, 70, 0.45, 2.5, 18, 0.04, 40, 300, 0.6, 22, -30, 0.6, 160,
-                1.5, 72, 96, 24, 56, 128);
+                1.5, 72, 96, 24, 56, 128, 123, 150, 240, 11, 41, 6);
+
+        /** These settings with the terrain turned on or off. */
+        public Settings withEnabled(boolean on) {
+            return new Settings(on, liftMax, liftScale, liftCover, cliffF, tierF, tierShare, overhang, wobbleScale, flare, keelMax, keelScale, keelCover, keelF,
+                    keelFloor, domainShare, eyrieClear, satClear, pathClear, clearRamp, liftMinRadius, liftFullRadius, originClear, heightCap, varietyScale,
+                    tierScale, topBumpScale, keelJagScale, keelJagFine);
+        }
+    }
+
+    /**
+     * Every number the stacked islands and arches, and the clearance round structures, use (one of each at most per
+     * {@code cell}). End blocks; land thresholds in island-height units.
+     *
+     * @param structureClearance blocks round a spot where a city, First well, relay, Keeper dungeon, rift outpost or Lattice Gate stands kept as today
+     * @param wellClearance      blocks round a First well's grounds kept as today (wells are many; they get their own, smaller ring)
+     * @param wellRamp           blocks over which the lift grows in past a well's ring
+     * @param spireClearance     blocks past a Big Spire's rock kept as today (a lifted island never buries a spire)
+     * @param spireRamp          blocks over which the lift grows in past a spire's ring
+     * @param cell               grid cell that may hold one stacked island or arch
+     * @param stackChance        chance per cell of a stacked island
+     * @param stackMinR          least radius of a stacked island
+     * @param stackMaxR          greatest radius of a stacked island
+     * @param stackMinGap        least air between the land and a stacked island
+     * @param stackMaxGap        most air between the land and a stacked island
+     * @param stackCap           no stacked island's crown stands above this y (a big one shrinks to fit)
+     * @param stackMinFit        a stacked island shrunk to fit under the cap smaller than this radius is dropped
+     * @param archChance         chance per cell (without a stacked island) of an arch
+     * @param archMinHalf        least half-span of an arch
+     * @param archMaxHalf        greatest half-span of an arch
+     * @param archMinRise        least rise of an arch
+     * @param archMaxRise        greatest rise of an arch
+     * @param archCap            no arch's crown stands above this y
+     * @param archThick          least depth of an arch's rib
+     * @param archThickVar       extra depth a rib may have, at most
+     * @param archWidth          least breadth of an arch's rib
+     * @param archWidthVar       extra breadth a rib may have, at most
+     * @param stackLand          island height a stacked island's spot needs
+     * @param archLand           island height an arch's middle needs
+     * @param archFootLand       island height each of an arch's feet needs
+     * @param minMask            least clearance mask at a feature's spot and feet (1: fully clear of everything kept as today)
+     * @param edge               blocks a feature's spot keeps from its cell's edges
+     * @param step               grid the spot search walks, blocks
+     */
+    public record Features(int structureClearance, int wellClearance, int wellRamp, int spireClearance, int spireRamp, int cell, double stackChance,
+            int stackMinR, int stackMaxR, int stackMinGap, int stackMaxGap, double stackCap, double stackMinFit, double archChance, int archMinHalf,
+            int archMaxHalf, int archMinRise, int archMaxRise, double archCap, double archThick, double archThickVar, double archWidth, double archWidthVar,
+            double stackLand, double archLand, double archFootLand, double minMask, int edge, int step) {
+        public static final Features DEFAULT = new Features(72, 40, 48, 16, 32, 320, 0.2, 9, 20, 8, 18, 120, 7, 0.15, 12, 24, 14, 28, 121, 4, 2.5, 4, 3,
+                64, 72, 52, 0.85, 56, 16);
+
+        /** Farthest a stacked island's or arch's rock can reach from its cell's spot (so a chunk knows which cells to ask). */
+        public double maxReach() {
+            double floater = stackMaxR * 1.9 + 1; // offset up to 0.6 r, rock to 1.3 r + 1
+            double arch = archMaxHalf + 2 * (archThick + archThickVar) + archWidth + archWidthVar;
+            return Math.ceil(Math.max(floater, arch)) + 2;
+        }
     }
 
     /** The vanilla top of the island's rock where its height value is {@code f} (about; vanilla's 3D noise adds a few). */
@@ -175,17 +238,17 @@ public final class TallTerrain {
             double n = 0.75 * lift.noise(x / (double) s.liftScale(), z / (double) s.liftScale())
                     + 0.25 * lift.noise(x / (s.liftScale() / 3.0) + 50, z / (s.liftScale() / 3.0));
             double u = smooth((n - (1 - 2 * s.liftCover()) * 0.6) / 0.3);
-            double v = 0.5 + 0.5 * variety.noise(x / 150.0, z / 150.0);
+            double v = 0.5 + 0.5 * variety.noise(x / (double) s.varietyScale(), z / (double) s.varietyScale());
             double size = smooth((radius - s.liftMinRadius()) / Math.max(1, s.liftFullRadius() - s.liftMinRadius()));
             rise = s.liftMax() * mask * u * size * (0.45 + 0.55 * v);
         }
         if (rise >= 3) {
             out.rise = rise;
             out.base = vanillaTop(s.cliffF()) - 4;
-            out.top1 = vanillaTop(Math.min(80, f)) - 1 + rise + 1.5 * bump.noise(x / 11.0, z / 11.0);
-            out.tiered = tier.noise(x / 240.0, z / 240.0) > -0.1;
+            out.top1 = vanillaTop(Math.min(80, f)) - 1 + rise + 1.5 * bump.noise(x / (double) s.topBumpScale(), z / (double) s.topBumpScale());
+            out.tiered = tier.noise(x / (double) s.tierScale(), z / (double) s.tierScale()) > -0.1;
             out.top2 = out.top1 + rise * s.tierShare();
-            double cap = 123;
+            double cap = s.heightCap();
             out.top1 = Math.min(out.top1, cap);
             out.top2 = Math.min(out.top2, cap);
         }
@@ -194,7 +257,7 @@ public final class TallTerrain {
             double k = smooth((0.5 + 0.5 * keel.noise(x / (double) s.keelScale(), z / (double) s.keelScale()) - (1 - s.keelCover())) / 0.25);
             double shape = Math.pow(Math.min(1, (f - s.keelF()) / Math.max(1, 80 - s.keelF())), 0.8);
             double depth = (s.keelMax() * k + 0.5 * out.rise) * shape
-                    * (0.6 + 0.4 * (0.5 + 0.5 * jag.noise(x / 41.0, z / 41.0))) * (0.75 + 0.25 * jag.noise(x / 6.0, z / 6.0));
+                    * (0.6 + 0.4 * (0.5 + 0.5 * jag.noise(x / (double) s.keelJagScale(), z / (double) s.keelJagScale()))) * (0.75 + 0.25 * jag.noise(x / (double) s.keelJagFine(), z / (double) s.keelJagFine()));
             double bottom = vanillaBottom(f);
             if (depth > 2 && !Double.isNaN(bottom)) {
                 out.keelTop = bottom + 3;
@@ -272,7 +335,7 @@ public final class TallTerrain {
         if (d >= rEff + 1) return -1;
         double t = Math.max(0, 1 - d / rEff);
         double top = fl.y() + 1.2 * bump.noise(x / 7.0, z / 7.0 + 30) + Math.min(1, t * 4);
-        double bottom = fl.y() - fl.r() * 0.95 * Math.pow(t, 0.8) * (0.75 + 0.25 * jag.noise(x / 6.0, z / 6.0 + 70));
+        double bottom = fl.y() - fl.r() * 0.95 * Math.pow(t, 0.8) * (0.75 + 0.25 * jag.noise(x / (double) s.keelJagFine(), z / (double) s.keelJagFine() + 70));
         double v = Math.min(Math.min(top - y, y - bottom), (rEff - d));
         return Math.max(-1, Math.min(1, v));
     }

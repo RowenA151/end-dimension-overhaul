@@ -39,12 +39,17 @@ public final class Ribbons {
      * @param stackShare  share of a region where a second, higher layer of ribbons runs
      * @param stackLift   blocks the second layer runs above the first
      * @param biomeMargin blocks either side of a ribbon that still count as the Ribbon biome
+     * @param topCap      no ribbon's crown rises above this y
+     * @param regionRamp  patch-rank units over which a region's edge fades in (smaller: sharper region edges)
+     * @param stackRamp   patch-rank units over which the second layer fades in
+     * @param islandMerge a ribbon whose underside would hang less than this many blocks over an island's top reaches
+     *                    down into it instead (no strips hovering a block or two over the ground)
      */
     public record Settings(boolean enabled, double start, double fade, double end, int regionScale, double regionCover, int ridgeScale, double widthMin,
             double widthMax, int widthScale, double baseY, double rise, int riseScale, double crown, double keel, double stackShare,
-            double stackLift, double biomeMargin) {
-        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6);
-        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6);
+            double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge) {
+        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8);
+        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8);
     }
 
     /** One column of ribbon: up to two layers. Mutable so a world-gen thread can reuse one per column. */
@@ -83,6 +88,9 @@ public final class Ribbons {
     }
 
     private record Key(long seed, Settings s) {}
+
+    /** A column per thread for {@link #biome} (called per biome quart). */
+    private static final ThreadLocal<Column> SCRATCH = ThreadLocal.withInitial(Column::new);
 
     private static final ConcurrentHashMap<Key, Ribbons> CACHE = new ConcurrentHashMap<>();
 
@@ -123,7 +131,7 @@ public final class Ribbons {
         if (!s.enabled() || s.regionCover() <= 0 || past <= s.start() || past >= s.end()) return 0;
         double ramp = Math.min(1, Math.min(past - s.start(), s.end() - past) / Math.max(1, s.fade()));
         double rank = GroundMath.patchRank(seed ^ REGION_SALT, x, z, s.regionScale());
-        double over = (rank - (1 - s.regionCover())) / 0.06;
+        double over = (rank - (1 - s.regionCover())) / Math.max(1e-3, s.regionRamp());
         if (over <= 0) return 0;
         return ramp * Math.min(1, over);
     }
@@ -135,10 +143,18 @@ public final class Ribbons {
 
     /** Fills {@code out} with the ribbons over End column (x, z), {@code past} Overworld blocks past the nearest domain's edge. */
     public void column(int x, int z, double past, Column out) {
+        column(x, z, past, 1, out);
+    }
+
+    /**
+     * As {@link #column(int, int, double, Column)}, with the strips thinned by {@code clear} (0..1: 0 where world gen
+     * keeps the ground round a structure as it was, so the ribbons taper away before they reach it).
+     */
+    public void column(int x, int z, double past, double clear, Column out) {
         out.clear();
-        double reg = region(x, z, past);
+        double reg = region(x, z, past) * Math.max(0, Math.min(1, clear));
         if (reg <= 0) return;
-        double stack = Math.min(1, Math.max(0, (GroundMath.patchRank(seed ^ STACK_SALT, x, z, s.regionScale() / 2) - (1 - s.stackShare())) / 0.08));
+        double stack = Math.min(1, Math.max(0, (GroundMath.patchRank(seed ^ STACK_SALT, x, z, s.regionScale() / 2) - (1 - s.stackShare())) / Math.max(1e-3, s.stackRamp())));
         for (int i = 0; i < 2; i++) {
             double strength = i == 0 ? reg : reg * stack;
             if (strength <= 0) continue;
@@ -149,7 +165,7 @@ public final class Ribbons {
     /** Whether End (x, z) is Ribbon biome: within {@code biomeMargin} of a ribbon. */
     public boolean biome(int x, int z, double past) {
         if (region(x, z, past) <= 0) return false;
-        Column c = new Column();
+        Column c = SCRATCH.get();
         column(x, z, past, c);
         return c.nearest < s.biomeMargin();
     }
@@ -185,7 +201,7 @@ public final class Ribbons {
         double top = cy + s.crown() * (0.35 + 0.65 * Math.sqrt(p));
         double hang = 0.6 + 0.4 * (0.5 + 0.5 * keelN.noise(x / 64.0 + i * 9.1, z / 64.0));
         double bottom = cy - s.keel() * p * hang;
-        top = Math.min(top, 122);
+        top = Math.min(top, s.topCap());
         if (top - bottom < 1.2) bottom = top - 1.2;
         int k = out.layers++;
         out.top[k] = top;

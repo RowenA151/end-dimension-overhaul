@@ -56,9 +56,7 @@ class TallTerrainTest {
             t.column(x, 0, 80, S.liftMinRadius() - 1, 1, c);
             assertEquals(0, c.rise);
         }
-        TallTerrain.Settings off = new TallTerrain.Settings(false, S.liftMax(), S.liftScale(), S.liftCover(), S.cliffF(), S.tierF(), S.tierShare(),
-                S.overhang(), S.wobbleScale(), S.flare(), S.keelMax(), S.keelScale(), S.keelCover(), S.keelF(), S.keelFloor(), S.domainShare(),
-                S.eyrieClear(), S.satClear(), S.pathClear(), S.clearRamp(), S.liftMinRadius(), S.liftFullRadius(), S.originClear());
+        TallTerrain.Settings off = S.withEnabled(false);
         TallTerrain o = TallTerrain.of(11, off);
         for (int x = -2000; x < 2000; x += 13) {
             o.column(x, 0, 80, 60, 1, c);

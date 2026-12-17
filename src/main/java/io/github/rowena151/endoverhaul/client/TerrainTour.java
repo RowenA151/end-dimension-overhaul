@@ -65,7 +65,7 @@ final class TerrainTour {
         }
         // the nearest stacked island and arch to the spawn Eyrie, cell by cell outward
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
-        int e = l.settings().endScale(), cell = TerrainShapeConfig.featureCell();
+        int e = l.settings().endScale(), cell = TerrainShapeConfig.features().cell();
         Cluster c = l.cluster(0, 0);
         int ci0 = Math.floorDiv(c.centerX() * e, cell), cj0 = Math.floorDiv(c.centerZ() * e, cell);
         TallTerrain.Floater fl = null;
