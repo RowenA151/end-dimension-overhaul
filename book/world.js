@@ -501,7 +501,7 @@ SC.cluster = () => {
   for (let i=0;i<10;i++) trail.push(bx(s,0,0,0,.25,.25,.25,'#bff5e2',{glow:1,op:.6}));
   const end = V3(near.x,3,near.z), mid = start.clone().lerp(end,.5).add(V3(0,9,0)), crv = new TH.QuadraticBezierCurve3(start.clone().add(V3(0,2,0)), mid, end);
   return {scene:s, cam:{target:V3(0,0,4), dist:66, el:.72, az:.35, min:25, max:130},
-    labels:[{t:'Main stronghold', p:V3(0,4,0)},{t:'Satellite: Threshold Ruins', p:sats[(sats.indexOf(near)+3)%6].clone().add(V3(0,6,0))},{t:'Eye flies to the nearest satellite', p:mid.clone()},{t:'250–750 blocks', p:sats[(sats.indexOf(near)+2)%6].clone().multiplyScalar(.5).add(V3(0,2.5,0))}],
+    labels:[{t:'Main stronghold', p:V3(0,4,0)},{t:'Satellite: Threshold Stronghold', p:sats[(sats.indexOf(near)+3)%6].clone().add(V3(0,6,0))},{t:'Eye flies to the nearest satellite', p:mid.clone()},{t:'250–750 blocks', p:sats[(sats.indexOf(near)+2)%6].clone().multiplyScalar(.5).add(V3(0,2.5,0))}],
     update(t){ const u = (t % 5)/5; eye.position.copy(crv.getPoint(Math.min(1,u*1.1))); eye.rotation.set(t*2,t*3,0); trail.forEach((m,i) => { m.position.copy(crv.getPoint(Math.max(0, Math.min(1,u*1.1) - (i+1)*.025))); m.visible = u*1.1 - (i+1)*.025 > 0; }); }};
 };
 SC.roost = () => {
@@ -825,13 +825,13 @@ SC.film_entry = () => {
   const dr = dragonModel(); dr.scale.setScalar(.7); s.add(dr);
   const fl = burst(s,'#3fae8f'), fl2 = burst(s,'#c58cff'), pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1});
   const dur = 30;
-  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld: a satellite (Threshold Ruins)', p:V3(0,6,0)},{t:'End: the matching satellite island', p:V3(0,46,0)},{t:'The Eyrie', p:V3(40,52,-24)}],
+  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld: a satellite (Threshold Stronghold)', p:V3(0,6,0)},{t:'End: the matching satellite island', p:V3(0,46,0)},{t:'The Eyrie', p:V3(40,52,-24)}],
     film:{dur, steps:[
-      [0,'Throw an Eye of Ender. It flies to the nearest satellite, not to the main stronghold.'],
-      [4,'Beat the satellite’s Threshold Keeper for the Trial Key; the vault gives you the Cluster Chart.'],
+      [0,'Throw an Eye of Ender. It flies to the nearest satellite, a small Threshold Stronghold with pillagers camped round its stair, not to the main stronghold.'],
+      [4,'Take the Cluster Chart from the storeroom chest and go down to the portal room.'],
       [8,'The 2×2 frame takes two to four Eyes. Step in.'],
       [11.5,'You land at 8× your Overworld position, in a quiet arrival room on the matching island.'],
-      [15,'The room’s portal half is chained. Use the Trial Key on it.'],
+      [15,'The room’s portal half is chained. A waystone outside, an extra Rift Gate, hops you to the Keeper’s dungeon under an End island; beat the Keeper and use its Trial Key on the chain.'],
       [18,'Its partner on the Eyrie lights. Throw a pearl through.'],
       [22,'You’re on the Eyrie, under the dragon. Kill it later and every link on the island lights.']],
       cam(t){ return {p:kf([[0,-10,14,26],[9,-4,10,16],[11,-4,30,22],[13,-6,48,18],[17,8,50,16],[20,24,54,6],[30,50,56,4]],t), t:kf([[0,-3,1,0],[9,-1,1,0],[12,0,41,0],[17,4,42,0],[20,30,44,-18],[30,40,45,-24]],t)}; }},
@@ -939,7 +939,7 @@ SC.film_cross = () => {
     film:{dur, steps:[
       [0,'The goal: a spot 200,000 blocks away in the Overworld. On foot that is about 13 hours.'],
       [4,'Drink a Potion of Dimensional Phase: up one dimension, coordinates × 8.'],
-      [7,'Walk to a Lattice Gate in a First village. A Drifting Ender Eye points the way, or a Wayfinder walks you there.'],
+      [7,'Walk to a Lattice Gate. A Drifting Ender Eye points the way; a Wayfinder can only walk you to a First well.'],
       [10,'Step through its fixed portal into the Lattice.'],
       [12,'Look at a gate’s constellation until it locks, and space speeds that way: 200,000 blocks in about 17 seconds.'],
       [21,'Drink Spatial Anchoring: shift down while keeping your absolute X and Z.'],
@@ -1336,7 +1336,7 @@ SC.beh = () => {
       this.fs = [0,1].map(i => { const f = firstModel(); f.scale.setScalar(.75); f.position.set(i?4:-4,.5,i?-3:-3); f.userData.r0 = i ? -.9 : .9; g.add(f); return f; });
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
       this.out = [0,1,2].map(() => { const m = itemModel('first-liquid',.05); g.add(m); return m; });
-    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First village’s Void Well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: a burst of extra First Liquid for a short window.']],
+    }, film:{dur:18, steps:[[0,'The Peeled is an Enderman alone in the deep Wastes, unwinding toward First.'],[3,'Bring one alive to a First well, on a lead.'],[8,'The First gather. It steps into the well.'],[10.5,'The well supercharges: a burst of extra First Liquid for a short window.']],
       cam:t => ({p:kf([[0,-6,8,14],[8,2,8,12],[18,3,9,12]],t), t:kf([[0,-4,2,2],[8,0,2,0],[18,0,3,0]],t)})},
     upd(t,T,L){ const d = defs.peeled;
       const pp = kf([[0,-9,.5,5],[3,-9,.5,5],[8,-2.5,.5,1.5],[10,0,.5,0]],t), hp = kf([[0,-7,1,6],[3,-7,1,6],[8,-.5,1,3]],t);
@@ -1490,7 +1490,7 @@ SC.biome = () => {
 SC.struct = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-2, h:18, n:120, seed:71});
   const defs = {
-    satellite:{name:'Satellite (Threshold Ruins)', cam:{t:V3(0,2,0), d:34}, build(g){ const vb = new VB();
+    satellite:{name:'Satellite (Threshold Stronghold)', cam:{t:V3(0,2,0), d:34}, build(g){ const vb = new VB();
       for (let x=-12;x<=12;x++) for (let z=-4;z<=4;z++){ vb.add(x,0,z,hn(x,z,1)>.5?'#4a4a55':'#3c3c46'); const e = Math.abs(z)===4 || Math.abs(x)===12 || (x%6===0 && Math.abs(z)>1); if (e && z < 4) for (let y=1;y<=4;y++) vb.add(x,y,z, y===4 ? C.pur2 : (hn(x,y,z)>.6?C.es2:C.es)); }
       for (let x=7;x<=10;x++) for (let y=1;y<=4;y++) if (x===7||x===10||y===4) vb.add(x,y,-3,C.pur);
       vb.add(8,2,-3,'#93338f',{glow:1}); vb.add(9,2,-3,'#93338f',{glow:1}); vb.add(8,3,-3,'#93338f',{glow:1}); vb.add(9,3,-3,'#93338f',{glow:1});

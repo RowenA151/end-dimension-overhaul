@@ -9,6 +9,7 @@ Republish it with every file in this folder, `creatures/` included.
   Regenerate with `python3 scripts/book-creatures.py <src> book/creatures`, where `<src>` has one folder per
   creature id (e.g. `threshold-keeper/`) holding its `.geo.json`, `.animation.json` and one texture `.png`. The mod keeps
   these under `geo/`, `animations/` and `textures/entity/`, so copy each creature's three files into its own folder first.
+  The Tear Frog's base texture is `tear_frog_violet.png`. The 1.0.0 prey (`scutter`, `chorus-moth`, `shardmole`) came in this way.
 - A scene id `mob:<id>@<v>` draws `<id>`'s model with `creatures/<id>-<v>.png` and only that variant's optional bones
   (`role_<v>_*` on the First, `var_<v>` on the Lith; a plain `mob:the-first` hides every role piece and `mob:lith` shows
   `var_grove`). The First's six role textures are copied in as `creatures/the-first-<role>.png` from
