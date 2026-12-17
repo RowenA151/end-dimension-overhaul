@@ -16,9 +16,10 @@ class SkyStarsTest {
     void eachGateIsOneStarAndNearGatesMergeCountingAll() {
         var stars = SkyStars.merge(List.of(gate(0, 0), gate(100, 0), gate(0, 200), gate(5000, 0), gate(-9000, 3000)), 256);
         assertEquals(3, stars.size());
-        assertEquals(3, stars.get(0).count(), "three gates within 256 blocks are one star");
-        assertEquals(0, stars.get(0).x(), 1e-9, "the star sits on its first gate");
-        assertEquals(1, stars.get(1).count());
+        var knot = stars.stream().filter(s -> s.count() == 3).findFirst().orElseThrow();
+        assertTrue(knot.x() <= 100 && knot.z() <= 200 && knot.x() >= 0, "the star sits on one of its gates");
+        assertEquals(knot.id(), List.of(gate(0, 0), gate(100, 0), gate(0, 200)).stream().mapToLong(SkyGraph.Node::id).min().getAsLong(),
+                "led by its smallest id");
         assertEquals(5, stars.stream().mapToInt(SkyGraph.Node::count).sum(), "every gate is counted once");
         // Merging off: one star per gate.
         assertEquals(5, SkyStars.merge(List.of(gate(0, 0), gate(100, 0), gate(0, 200), gate(5000, 0), gate(-9000, 3000)), 0).size());
@@ -53,7 +54,7 @@ class SkyStarsTest {
         for (int i = 0; i < 600; i++) gates.add(gate((r.nextDouble() - 0.5) * 60_000, (r.nextDouble() - 0.5) * 60_000));
         var before = SkyStars.merge(gates, 256);
         gates.add(gate(before.get(0).x() + 30, before.get(0).z() - 30));
-        var after = SkyStars.merge(gates, 256);
+        var after = SkyStars.merge(gates, 256, ids(before));
         assertEquals(before.size(), after.size());
         for (int i = 0; i < before.size(); i++) {
             assertEquals(before.get(i).x(), after.get(i).x());
@@ -68,23 +69,26 @@ class SkyStarsTest {
         List<SkyGraph.Node> gates = new ArrayList<>();
         for (int i = 0; i < 800; i++) gates.add(gate((r.nextDouble() - 0.5) * 20_000, (r.nextDouble() - 0.5) * 20_000));
         var stars = SkyStars.merge(gates, 256);
-        // The same greedy rule, brute force: each gate joins the nearest star already made within 256, else starts one.
+        // The same rule, brute force: gates (smallest id first) lead unless a lead stands within 256; then each other
+        // gate joins its nearest lead.
+        gates.sort(java.util.Comparator.comparingLong(SkyGraph.Node::id));
         List<SkyGraph.Node> leads = new ArrayList<>();
+        for (SkyGraph.Node g : gates)
+            if (leads.stream().noneMatch(l -> Math.hypot(l.x() - g.x(), l.z() - g.z()) <= 256)) leads.add(g);
         List<Integer> counts = new ArrayList<>();
+        for (SkyGraph.Node l : leads) counts.add(1);
         for (SkyGraph.Node g : gates) {
+            if (leads.contains(g)) continue;
             int best = -1;
             double bd = Double.MAX_VALUE;
             for (int i = 0; i < leads.size(); i++) {
                 double d = Math.hypot(leads.get(i).x() - g.x(), leads.get(i).z() - g.z());
-                if (d <= 256 && d < bd) {
+                if (d < bd) {
                     bd = d;
                     best = i;
                 }
             }
-            if (best < 0) {
-                leads.add(g);
-                counts.add(1);
-            } else counts.set(best, counts.get(best) + 1);
+            counts.set(best, counts.get(best) + 1);
         }
         assertEquals(counts, stars.stream().map(SkyGraph.Node::count).toList());
     }
@@ -108,7 +112,7 @@ class SkyStarsTest {
                 continue;
             }
             assertTrue(Math.hypot(sky.stars().get(i).x() - sky.stars().get(j).x(), sky.stars().get(i).z() - sky.stars().get(j).z()) <= 6000);
-            assertEquals(i / 6, j / 6, "a line never joins two clusters");
+            assertEquals(sky.stars().get(i).x() > 15_000, sky.stars().get(j).x() > 15_000, "a line never joins two clusters");
         }
         assertEquals(2, roots, "one figure per cluster");
         assertTrue(java.util.Arrays.stream(SkyStars.of(gates, 256, 0).links()).allMatch(x -> x < 0), "0: no lines");
@@ -136,5 +140,48 @@ class SkyStarsTest {
         for (var l : glass) seen.put(l.id(), l.dir());
         for (var l : eye) assertEquals(l.dir(), seen.get(l.id()));
         for (var l : glass) assertEquals(stars.stream().filter(s -> s.id() == l.id()).findFirst().orElseThrow().count(), l.count(), "a star's count is its gates'");
+    }
+
+    private static java.util.Set<Long> ids(List<SkyGraph.Node> stars) {
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        for (SkyGraph.Node n : stars) out.add(n.id());
+        return out;
+    }
+
+    /**
+     * The gates come from a hash map, in no set order: the stars do not depend on it. And once a star is up, adding
+     * gates near it (of any kind, with any id) never moves it or changes its id (its sky name) while its lead stands.
+     */
+    @Test
+    void shuffledGatesAndNewNearbyGatesNeverMoveAStarOrChangeItsId() {
+        java.util.Random r = new java.util.Random(17);
+        List<SkyGraph.Node> gates = new ArrayList<>();
+        SkyGraph.Kind[] kinds = {SkyGraph.Kind.SATELLITE, SkyGraph.Kind.SIFT, SkyGraph.Kind.EYRIE};
+        for (int i = 0; i < 700; i++)
+            gates.add(new SkyGraph.Node((r.nextDouble() - 0.5) * 30_000, (r.nextDouble() - 0.5) * 30_000, kinds[r.nextInt(kinds.length)],
+                    SkyGraph.Tint.NONE, false, r.nextLong()));
+        SkyStars.Sky sky = SkyStars.of(gates, 256, 6000);
+        for (int round = 0; round < 20; round++) {
+            List<SkyGraph.Node> shuffled = new ArrayList<>(gates);
+            java.util.Collections.shuffle(shuffled, r);
+            assertEquals(SkyStars.of(gates, 256, 6000).stars(), SkyStars.of(shuffled, 256, 6000).stars(), "the order given changes nothing");
+            assertEquals(sky.stars(), SkyStars.of(shuffled, 256, 6000, sky).stars(), "nothing new: the same sky");
+            // A new gate beside a star: the largest kind and a small id, the two things that used to win the lead.
+            SkyGraph.Node near = sky.stars().get(r.nextInt(sky.stars().size()));
+            shuffled.add(new SkyGraph.Node(near.x() + 40, near.z() - 25, SkyGraph.Kind.EYRIE, SkyGraph.Tint.ORPHAN, false, Long.MIN_VALUE + round));
+            java.util.Collections.shuffle(shuffled, r);
+            SkyStars.Sky next = SkyStars.of(shuffled, 256, 6000, sky);
+            java.util.Map<Long, SkyGraph.Node> after = new java.util.HashMap<>();
+            for (SkyGraph.Node n : next.stars()) after.put(n.id(), n);
+            for (SkyGraph.Node s : sky.stars()) {
+                SkyGraph.Node a = after.get(s.id());
+                assertNotNull(a, "a star keeps its id");
+                assertEquals(s.x(), a.x());
+                assertEquals(s.z(), a.z());
+            }
+            assertEquals(near.count() + 1, after.get(near.id()).count(), "the new gate joins the star beside it");
+            gates = shuffled;
+            sky = next;
+        }
     }
 }

@@ -193,5 +193,10 @@ class RiftNetworkTest {
         n.notePlaced(id(42), 1, new Place(RiftNetwork.END, 50, 60, 5));
         assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(42), 0));
         assertTrue(n.missing(id(99), 0).isEmpty());
+        // A world-generated lattice link whose far half nobody has touched: that half still stands where it was made.
+        n.ensureLattice(id(43), "1,0,0");
+        n.notePlaced(id(43), 0, new Place(RiftNetwork.END, 5, 60, 5));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(43), 0),
+                "an untouched lattice partner is not taken up");
     }
 }

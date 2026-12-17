@@ -85,19 +85,20 @@ public final class SkySync {
 
         /** The graph's gates as stars and constellations, worked out the first time they are asked for. */
         public SkyStars.Sky stars() {
-            SkyStars.Sky s = stars;
-            if (s == null || starsOf != this) {
-                s = SkyStars.of(nodes, mergeBlocks, linkBlocks);
-                stars = s;
-                starsOf = this;
-            }
+            StarCache c = starCache;
+            if (c != null && c.of() == this) return c.sky();
+            // The last sky's leads stay leads, so a gate added near a star never moves it or renames it.
+            SkyStars.Sky s = SkyStars.of(nodes, mergeBlocks, linkBlocks, c == null ? null : c.sky());
+            starCache = new StarCache(this, s);
             return s;
         }
     }
 
+    /** A graph and its stars, written as one so a reader never pairs one graph with another's stars. */
+    private record StarCache(Graph of, SkyStars.Sky sky) {}
+
     /** The stars of the last graph asked ({@link Graph#stars}): records cannot hold a cache of their own. */
-    private static volatile SkyStars.Sky stars;
-    private static volatile Graph starsOf;
+    private static volatile StarCache starCache;
 
     /**
      * Gates the Rift network does not hold, shown as stars all the same: a later system's gates (shrines, extra Rift

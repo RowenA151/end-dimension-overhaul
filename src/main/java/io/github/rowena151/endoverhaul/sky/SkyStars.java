@@ -23,7 +23,14 @@ public final class SkyStars {
 
     /** {@link #merge} then {@link #constellations}. */
     public static Sky of(List<SkyGraph.Node> gates, double mergeBlocks, double linkBlocks) {
-        List<SkyGraph.Node> stars = merge(gates, mergeBlocks);
+        return of(gates, mergeBlocks, linkBlocks, null);
+    }
+
+    /** As {@link #of}, keeping the leads of {@code before} (the last sky worked out; null for none): see {@link #merge}. */
+    public static Sky of(List<SkyGraph.Node> gates, double mergeBlocks, double linkBlocks, Sky before) {
+        java.util.Set<Long> leads = new java.util.HashSet<>();
+        if (before != null) for (SkyGraph.Node n : before.stars()) leads.add(n.id());
+        List<SkyGraph.Node> stars = merge(gates, mergeBlocks, leads);
         return new Sky(stars, constellations(stars, linkBlocks));
     }
 
@@ -32,62 +39,100 @@ public final class SkyStars {
         return n.kind() == SkyGraph.Kind.LATTICE;
     }
 
-    /**
-     * The gates as stars: each gate joins the nearest star already made within {@code radius} (End blocks) of it, else
-     * starts its own. A star sits exactly at its lead gate (the largest kind, then the first given), so a gate joining it
-     * never moves it; it takes the strongest tint and any flicker of its gates, and counts them all. Deterministic for a
-     * given order; a grid of {@code radius} cells keeps it close to linear.
-     */
+    /** {@link #merge} with no earlier leads. */
     public static List<SkyGraph.Node> merge(List<SkyGraph.Node> gates, double radius) {
+        return merge(gates, radius, java.util.Set.of());
+    }
+
+    /**
+     * The gates as stars: each gate leads a star unless a lead already chosen stands within {@code radius} (End
+     * blocks) of it. A star sits exactly at its lead gate, so a gate joining it never moves it; it takes the strongest
+     * tint and any flicker of its gates, and counts them all. The leads are chosen first, then every other gate joins
+     * the nearest of them, so the counts do not depend on the order either; stars come out largest kind first, then
+     * smallest id. The order does not depend on the order of {@code gates}
+     * (it comes from a hash map): gates that led a star before ({@code leadsBefore}, ids) go first, so a star keeps its
+     * lead, its place and its id (its name) for as long as that gate stands, and a gate added near it only joins it;
+     * then the largest kind, then the smallest id. Leads stand more than {@code radius} apart, so every earlier lead
+     * still standing leads again. A grid of {@code radius} cells keeps it close to linear.
+     */
+    public static List<SkyGraph.Node> merge(List<SkyGraph.Node> gates, double radius, java.util.Set<Long> leadsBefore) {
         List<SkyGraph.Node> sorted = new ArrayList<>(gates);
-        // Largest kind first (stable), so a star is led by its largest kind.
-        sorted.sort((a, b) -> Integer.compare(b.kind().ordinal(), a.kind().ordinal()));
-        List<SkyGraph.Node> leads = new ArrayList<>();
-        List<int[]> counts = new ArrayList<>();
-        List<SkyGraph.Tint> tints = new ArrayList<>();
-        List<Boolean> flickers = new ArrayList<>();
+        sorted.sort(java.util.Comparator.<SkyGraph.Node>comparingInt(n -> leadsBefore.contains(n.id()) ? 0 : 1).thenComparing(CANON));
         if (radius <= 0) {
-            for (SkyGraph.Node n : sorted) leads.add(n);
-            return List.copyOf(leads);
+            sorted.sort(CANON);
+            return List.copyOf(sorted);
         }
         double r2 = radius * radius;
+        // First the leads: a gate leads unless a lead already chosen stands within the radius.
+        List<SkyGraph.Node> leads = new ArrayList<>();
+        boolean[] isLead = new boolean[sorted.size()];
         Map<Long, List<Integer>> grid = new HashMap<>();
-        for (SkyGraph.Node n : sorted) {
-            long cx = (long) Math.floor(n.x() / radius), cz = (long) Math.floor(n.z() / radius);
-            int best = -1;
-            double bestD = Double.MAX_VALUE;
-            for (long dx = -1; dx <= 1; dx++)
-                for (long dz = -1; dz <= 1; dz++) {
-                    List<Integer> cell = grid.get(key(cx + dx, cz + dz));
-                    if (cell == null) continue;
-                    for (int i : cell) {
-                        SkyGraph.Node l = leads.get(i);
-                        if (lattice(l) != lattice(n)) continue;
-                        double ddx = l.x() - n.x(), ddz = l.z() - n.z(), d = ddx * ddx + ddz * ddz;
-                        if (d <= r2 && (d < bestD || d == bestD && i < best)) {
-                            best = i;
-                            bestD = d;
-                        }
-                    }
-                }
-            if (best < 0) {
-                grid.computeIfAbsent(key(cx, cz), k -> new ArrayList<>()).add(leads.size());
-                leads.add(n);
-                counts.add(new int[] {n.count()});
-                tints.add(n.tint());
-                flickers.add(n.flicker());
-            } else {
-                counts.get(best)[0] += n.count();
-                if (n.tint().ordinal() > tints.get(best).ordinal()) tints.set(best, n.tint());
-                if (n.flicker()) flickers.set(best, true);
-            }
+        for (int k = 0; k < sorted.size(); k++) {
+            SkyGraph.Node n = sorted.get(k);
+            if (nearest(grid, leads, n, radius, r2) >= 0) continue;
+            isLead[k] = true;
+            grid.computeIfAbsent(cell(n, radius), c -> new ArrayList<>()).add(leads.size());
+            leads.add(n);
+        }
+        // Then every other gate joins the nearest lead (one always stands within the radius), in a fixed order.
+        leads.sort(CANON);
+        grid.clear();
+        for (int i = 0; i < leads.size(); i++) grid.computeIfAbsent(cell(leads.get(i), radius), c -> new ArrayList<>()).add(i);
+        int[] counts = new int[leads.size()];
+        SkyGraph.Tint[] tints = new SkyGraph.Tint[leads.size()];
+        boolean[] flickers = new boolean[leads.size()];
+        for (int i = 0; i < leads.size(); i++) {
+            counts[i] = leads.get(i).count();
+            tints[i] = leads.get(i).tint();
+            flickers[i] = leads.get(i).flicker();
+        }
+        for (int k = 0; k < sorted.size(); k++) {
+            if (isLead[k]) continue;
+            SkyGraph.Node n = sorted.get(k);
+            int best = nearest(grid, leads, n, radius, r2);
+            counts[best] += n.count();
+            if (n.tint().ordinal() > tints[best].ordinal()) tints[best] = n.tint();
+            if (n.flicker()) flickers[best] = true;
         }
         List<SkyGraph.Node> out = new ArrayList<>(leads.size());
         for (int i = 0; i < leads.size(); i++) {
             SkyGraph.Node l = leads.get(i);
-            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints.get(i), flickers.get(i), l.id(), counts.get(i)[0]));
+            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints[i], flickers[i], l.id(), counts[i]));
         }
         return List.copyOf(out);
+    }
+
+    /** The fixed order of gates and stars: largest kind first, then smallest id (then place, for equal ids). */
+    private static final java.util.Comparator<SkyGraph.Node> CANON =
+            java.util.Comparator.comparingInt((SkyGraph.Node n) -> n.kind().ordinal()).reversed()
+                    .thenComparingLong(SkyGraph.Node::id)
+                    .thenComparingDouble(SkyGraph.Node::x)
+                    .thenComparingDouble(SkyGraph.Node::z);
+
+    private static long cell(SkyGraph.Node n, double radius) {
+        return key((long) Math.floor(n.x() / radius), (long) Math.floor(n.z() / radius));
+    }
+
+    /** The nearest lead of n's scale within the radius (ties: the lower index), or -1. */
+    private static int nearest(Map<Long, List<Integer>> grid, List<SkyGraph.Node> leads, SkyGraph.Node n, double radius, double r2) {
+        long cx = (long) Math.floor(n.x() / radius), cz = (long) Math.floor(n.z() / radius);
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (long dx = -1; dx <= 1; dx++)
+            for (long dz = -1; dz <= 1; dz++) {
+                List<Integer> cell = grid.get(key(cx + dx, cz + dz));
+                if (cell == null) continue;
+                for (int i : cell) {
+                    SkyGraph.Node l = leads.get(i);
+                    if (lattice(l) != lattice(n)) continue;
+                    double ddx = l.x() - n.x(), ddz = l.z() - n.z(), d = ddx * ddx + ddz * ddz;
+                    if (d <= r2 && (d < bestD || d == bestD && i < best)) {
+                        best = i;
+                        bestD = d;
+                    }
+                }
+            }
+        return best;
     }
 
     /**

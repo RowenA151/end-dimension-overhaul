@@ -97,6 +97,24 @@ public final class SkyRenderer {
     }
 
     /**
+     * Where each light stands in the cached list of lights, by id, for the constellation lines: rebuilt only when that
+     * list is (not every frame).
+     */
+    private static it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap shownIndex = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    private static List<SkyMath.Light> shownOf;
+
+    private static it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap shown(List<SkyMath.Light> lights) {
+        if (lights != shownOf) {
+            var m = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap(lights.size());
+            m.defaultReturnValue(-1);
+            for (int i = 0; i < lights.size(); i++) m.put(lights.get(i).id(), i);
+            shownIndex = m;
+            shownOf = lights;
+        }
+        return shownIndex;
+    }
+
+    /**
      * The lights where they are seen from the camera this frame. The merged list is only rebuilt now and then (as the
      * viewer moves); each light's direction follows the camera every frame, so the sky glides instead of stepping.
      */
@@ -160,9 +178,9 @@ public final class SkyRenderer {
         float bright = SkyMath.brightness(mc.level.getStarBrightness(partial), mc.level.getRainLevel(partial));
         if (bright <= 0.01F) return;
         var cam = e.getCamera().getPosition();
-        List<SkyMath.Light> lights = lights(cam.x, cam.z);
-        if (lights.isEmpty()) return;
-        lights = seen(lights, cam.x, cam.z);
+        List<SkyMath.Light> base = lights(cam.x, cam.z);
+        if (base.isEmpty()) return;
+        List<SkyMath.Light> lights = seen(base, cam.x, cam.z);
         boolean scoped = mc.player != null && mc.player.isScoping();
         boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(mc.player);
         float zoom = zoom(e.getProjectionMatrix());
@@ -186,15 +204,16 @@ public final class SkyRenderer {
         // The constellations: a faint line from each star to the one it is joined to, when both are up.
         SkyStars.Sky sky = SkySync.clientGraph.stars();
         var index = starIndex(sky);
-        java.util.Map<Long, SkyMath.Light> shown = new java.util.HashMap<>(lights.size() * 2);
-        for (SkyMath.Light l : lights) shown.put(l.id(), l);
+        // Position of each shown light by id: seen() keeps the order of the cached list, so it holds for this frame too.
+        var shown = shown(base);
         float lineWidth = 0.045F * Mth.clamp(zoom * 3.3F, 0.35F, 1.0F);
         if (lines > 0)
             for (SkyMath.Light l : lights) {
                 int i = index.get(l.id());
                 if (i < 0 || sky.links()[i] < 0) continue;
-                SkyMath.Light t = shown.get(sky.stars().get(sky.links()[i]).id());
-                if (t == null) continue;
+                int k = shown.get(sky.stars().get(sky.links()[i]).id());
+                if (k < 0) continue;
+                SkyMath.Light t = lights.get(k);
                 float[] c = SkyMath.colour(l.kind(), l.tint());
                 boolean held = spied != null && (spied.id() == l.id() || spied.id() == t.id());
                 float a = bright * c[3] * Math.min(SkyMath.nearness(l.reach(), near), SkyMath.nearness(t.reach(), near)) * lines * (held ? 1.8F : 1.0F);

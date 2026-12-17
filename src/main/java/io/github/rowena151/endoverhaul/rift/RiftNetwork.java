@@ -389,13 +389,17 @@ public final class RiftNetwork {
         if (p == null || p.halves[side].placed == null) return out;
         Half here = p.halves[side], there = p.halves[1 - side];
         if (p.chained) out.add(new Missing(Need.CHAINS, null));
-        if (there.placed == null)
+        // A world-generated lattice half nobody has touched yet is not in the registry, but still stands where
+        // generation put it (in the End), as SkyGraph.where reads it: it is there, not taken up.
+        boolean untouchedLattice = there.placed == null && p.lattice != null && !there.moved && !there.broken;
+        if (there.placed == null && !untouchedLattice)
             out.add(new Missing(there.broken ? Need.PARTNER_BROKEN : there.everPlaced ? Need.PARTNER_TAKEN : Need.PARTNER_UNPLACED, null));
-        String a = here.placed.dimension(), b = there.placed == null ? END : there.placed.dimension();
-        if (!END.equals(a) && !END.equals(b) && !a.equals(b)) out.add(new Missing(Need.ONE_WORLD, null));
+        // Where the partner stands; null when it stands nowhere yet (it may go anywhere, so it sets no world of its own).
+        String a = here.placed.dimension(), b = there.placed != null ? there.placed.dimension() : untouchedLattice ? END : null;
+        if (b != null && !END.equals(a) && !END.equals(b) && !a.equals(b)) out.add(new Missing(Need.ONE_WORLD, null));
         else {
             String need = !END.equals(a) ? a : b;
-            if (!END.equals(need) && !need.equals(p.tuning)) out.add(new Missing(Need.TUNING, need));
+            if (need != null && !END.equals(need) && !need.equals(p.tuning)) out.add(new Missing(Need.TUNING, need));
         }
         return out;
     }
