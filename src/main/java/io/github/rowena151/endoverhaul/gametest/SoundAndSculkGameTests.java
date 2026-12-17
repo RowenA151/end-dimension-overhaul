@@ -87,27 +87,44 @@ public class SoundAndSculkGameTests {
         return FirstRoleGameTests.village(h);
     }
 
-    private static int sculk(GameTestHelper h) {
+    /**
+     * The court as a village has it: an End Stone floor, open above, with the catalyst set in it clear of the well and
+     * of the test's barrier walls. (Up against a wall the bloom's veins cling to the barriers: a foothold no real court
+     * has, which once hid a bloom that died over its own catalyst, and a walk over the walls that could spend the
+     * charge before it reached the floor.)
+     */
+    private static final BlockPos OPEN_CATALYST = new BlockPos(8, 0, 8);
+
+    /** Sculk anywhere the bloom could reach from {@link #OPEN_CATALYST}: the floor, its edges and the stone below. */
+    private static int sculkAroundOpenCatalyst(GameTestHelper h) {
         int n = 0;
-        for (int x = 0; x <= 4; x++)
-            for (int z = 0; z <= 4; z++) if (h.getBlockState(new BlockPos(x, 0, z)).is(Blocks.SCULK)) n++;
+        for (BlockPos p : BlockPos.betweenClosed(OPEN_CATALYST.offset(-8, -3, -8), OPEN_CATALYST.offset(8, 3, 8)))
+            if (h.getBlockState(p).is(Blocks.SCULK)) n++;
         return n;
     }
 
-    @GameTest(template = "empty5", batch = "village_sculk", timeoutTicks = 400)
+    @GameTest(template = "empty27", batch = "village_sculk", timeoutTicks = 400)
     public static void xpAGathererPoursIntoTheWellFeedsTheVillageCatalyst(GameTestHelper h) {
-        WellHeartBlockEntity be = village(h);
+        for (int x = 0; x <= 12; x++)
+            for (int z = 0; z <= 12; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        WellHeartBlockEntity be = FirstRoleGameTests.village(h);
         // The First stand still: a walking First trails sculk veins (TheFirst.trail), over the wells too, and the
         // catalyst's charge, which runs along any vein, would wander off along them and spend itself off this floor.
         for (TheFirst f : h.getLevel().getEntitiesOfClass(TheFirst.class, new net.minecraft.world.phys.AABB(h.absolutePos(HEART)).inflate(24)))
             f.setNoAi(true);
-        h.setBlock(new BlockPos(0, 0, 4), Blocks.SCULK_CATALYST);
+        h.setBlock(OPEN_CATALYST, Blocks.SCULK_CATALYST);
         TheFirst g = be.first(h.getLevel()).get(0);
         g.carry(40);
         Gatherer.pour(h.getLevel(), g, h.absolutePos(HEART));
         h.assertTrue(be.gatheredTotal() >= 40 && g.carried() == 0, "the pour did not reach the well");
-        h.assertTrue(h.getBlockState(new BlockPos(0, 0, 4)).getValue(net.minecraft.world.level.block.SculkCatalystBlock.PULSE), "the catalyst did not bloom");
-        h.succeedWhen(() -> h.assertTrue(sculk(h) >= 3, "the catalyst has spread only " + sculk(h) + " sculk"));
+        h.assertTrue(h.getBlockState(OPEN_CATALYST).getValue(net.minecraft.world.level.block.SculkCatalystBlock.PULSE), "the catalyst did not bloom");
+        // Sculk veins never cover a catalyst, so a charge set over the catalyst itself would find nothing to cling to in
+        // an open court and die: the bloom starts on the ground beside it, as a mob dying there would.
+        var cursors = ((net.minecraft.world.level.block.entity.SculkCatalystBlockEntity) h.getBlockEntity(OPEN_CATALYST)).getListener().getSculkSpreader().getCursors();
+        h.assertTrue(!cursors.isEmpty(), "the bloom set no charge");
+        for (var c : cursors)
+            h.assertTrue(h.getLevel().getBlockState(c.getPos().below()).is(Blocks.END_STONE), "the bloom's charge starts at " + c.getPos() + ", not on the court's ground");
+        h.succeedWhen(() -> h.assertTrue(sculkAroundOpenCatalyst(h) >= 3, "the catalyst has spread only " + sculkAroundOpenCatalyst(h) + " sculk"));
     }
 
     @GameTest(template = "empty5", batch = "village_sculk_drops", timeoutTicks = 60)
