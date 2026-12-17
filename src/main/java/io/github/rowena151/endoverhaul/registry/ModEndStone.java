@@ -98,5 +98,9 @@ public final class ModEndStone {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        // NeoForge gives vanilla's furnace an item handler (pipes, funnels, conveyors); the End Furnace gets the same one.
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, END_FURNACE_BLOCK_ENTITY.get(),
+                net.neoforged.neoforge.items.wrapper.SidedInvWrapper::new));
     }
 }

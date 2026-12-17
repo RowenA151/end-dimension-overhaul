@@ -67,6 +67,8 @@ public class EndStoneGameTests {
         h.setBlock(at, ModEndStone.END_FURNACE.get());
         h.assertTrue(h.getBlockEntity(at) instanceof EndFurnaceBlockEntity, "no End Furnace block entity");
         EndFurnaceBlockEntity furnace = h.getBlockEntity(at);
+        h.assertTrue(h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, h.absolutePos(at),
+                net.minecraft.core.Direction.UP) != null, "the End Furnace has no item handler for pipes");
         furnace.setItem(0, new ItemStack(Items.RAW_IRON));
         furnace.setItem(1, new ItemStack(Items.COAL));
         h.succeedWhen(() -> h.assertTrue(furnace.getItem(2).is(Items.IRON_INGOT), "no iron yet: " + furnace.getItem(2)));

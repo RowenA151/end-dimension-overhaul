@@ -250,4 +250,5 @@ tag('minecraft/tags/block/mineable/pickaxe', stairs_ + slabs_ + walls_ + [n(x) f
     'end_cobblestone', 'mossy_end_cobblestone', 'cracked_end_stone_bricks', 'chiseled_end_stone_bricks', 'mossy_end_stone_bricks', 'end_furnace')])
 # Stone tools, yes. Not stone_crafting_materials: that tag makes vanilla's furnace, and eight End Cobblestone make the End Furnace.
 tag('minecraft/tags/item/stone_tool_materials', [n('end_cobblestone')])
+tag('c/tags/item/player_workstations/furnaces', [n('end_furnace')])
 print('ok')
