@@ -99,10 +99,14 @@ public final class EndOverhaul {
                     .get(net.minecraft.world.level.dimension.LevelStem.END);
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(end != null
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasPatchBiomes());
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasInvertedShelf());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             EndLattice.clearActiveSeed();
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(true);
+            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
     }

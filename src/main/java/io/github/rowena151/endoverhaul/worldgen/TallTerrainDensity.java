@@ -9,6 +9,8 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
+import io.github.rowena151.endoverhaul.config.InvertedShelfConfig;
+import io.github.rowena151.endoverhaul.terrain.InvertedShelf;
 import io.github.rowena151.endoverhaul.terrain.Ribbons;
 import io.github.rowena151.endoverhaul.terrain.TallTerrain;
 import java.util.ArrayList;
@@ -50,22 +52,28 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         final boolean[] valid = new boolean[256];
         final TallTerrain.Column[] tall = new TallTerrain.Column[256];
         final Ribbons.Column[] ribbon = new Ribbons.Column[256];
+        final InvertedShelf.Column[] hang = new InvertedShelf.Column[256];
+        final double[] inverted = new double[4];
         final double[] lo = new double[256], hi = new double[256];
         List<Object> features;
         double featLo, featHi;
         TallTerrain tt;
         Ribbons rb;
+        InvertedShelf iv;
 
         ChunkCache() {
             for (int i = 0; i < 256; i++) {
                 tall[i] = new TallTerrain.Column();
                 ribbon[i] = new Ribbons.Column();
+                hang[i] = new InvertedShelf.Column();
             }
         }
 
         void reset(ClusterLattice l, int cx, int cz, TallTerrain.Settings ts, Ribbons.Settings rs) {
             if (lattice != l || tt == null || tt.settings() != ts) tt = TallTerrain.of(l.seed(), ts);
             if (lattice != l || rb == null || rb.settings() != rs) rb = Ribbons.of(l.seed(), rs);
+            InvertedShelf.Settings is = InvertedShelfConfig.shape();
+            if (lattice != l || iv == null || iv.settings() != is) iv = InvertedShelf.of(l.seed(), is);
             lattice = l;
             this.cx = cx;
             this.cz = cz;
@@ -84,7 +92,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         Ribbons.Settings rs = TerrainShapeConfig.ribbons();
-        if (!ts.enabled() && !rs.enabled()) return -1;
+        if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return -1;
         ClusterLattice l = EndLattice.active();
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
@@ -100,6 +108,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         if (inCol) {
             v = Math.max(v, tt.density(c.tall[i], y));
             if (c.ribbon[i].layers > 0) v = Math.max(v, c.ribbon[i].density(y));
+            if (c.hang[i].any() || c.hang[i].shelves > 0) v = Math.max(v, InvertedShelf.density(c.hang[i], y));
         }
         if (inFeat) {
             for (Object o : c.features) {
@@ -142,9 +151,136 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                 }
             }
         }
+        // the Inverted Shelf's hanging range (1.0.0): under big islands in its patches, faded in from a patch's edge
+        InvertedShelf.Column ic = c.hang[i];
+        ic.clear();
+        if (c.iv.settings().enabled()) {
+            double st = invertedStrength(c, l, ts, x, z);
+            if (st > 0) {
+                if (Double.isNaN(f)) f = islandHeight(c, l, x, z);
+                if (hang(c.iv, x, z, f, f > c.iv.settings().rimF() ? islandRadius(c, l, x, z) : 0, st, mask(c, l, ts, x, z), ic)) {
+                    fadeKeel(tc, ic.strength);
+                    lo = Math.min(Double.isFinite(tc.minY()) ? tc.minY() : Double.POSITIVE_INFINITY, ic.minY());
+                    hi = Math.max(Double.isFinite(tc.maxY()) ? tc.maxY() : Double.NEGATIVE_INFINITY, ic.maxY());
+                    if (rc.layers > 0) {
+                        lo = Math.min(lo, rc.minY());
+                        hi = Math.max(hi, rc.maxY());
+                    }
+                }
+            }
+        }
         c.lo[i] = lo;
         c.hi[i] = hi;
         c.valid[i] = true;
+    }
+
+    /**
+     * The range replaces the V1-J keel's jags where it hangs fully, so its terraces read flat; toward a patch's edge,
+     * where the range fades, the keel comes back in step (its depth times {@code 1 - strength}), so no cliff stands where
+     * the range ends. The keel's top (inside the island) stays.
+     */
+    static void fadeKeel(TallTerrain.Column tc, double strength) {
+        if (!(tc.keelTop > tc.keelBottom)) return;
+        double keep = 1 - Math.max(0, Math.min(1, strength));
+        if (keep <= 1e-3) {
+            tc.keelTop = -1e9;
+            tc.keelBottom = 1e9;
+            return;
+        }
+        double vb = tc.keelTop - KEEL_REACH_UP; // the vanilla bottom the keel hangs from
+        tc.keelBottom = Math.min(vb, vb - (vb - tc.keelBottom) * keep);
+    }
+
+    /** Blocks a V1-J keel's top reaches into its island past the vanilla bottom ({@link TallTerrain#column}). */
+    private static final double KEEL_REACH_UP = 3;
+
+    /** The Inverted Shelf's strength (0..1, before the clearance mask), blended from the chunk's four corners. */
+    private static double invertedStrength(ChunkCache c, ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
+        corners(c, l, ts);
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        return (c.inverted[0] * (1 - fz) + c.inverted[1] * fz) * (1 - fx) + (c.inverted[2] * (1 - fz) + c.inverted[3] * fz) * fx;
+    }
+
+    /** Whether the Inverted Shelf's range may hang anywhere in End chunk (cx, cz): any of its corners in a patch. From the seed alone. */
+    public static boolean hangingIn(ClusterLattice l, int cx, int cz) {
+        if (!InvertedShelfConfig.shape().enabled()) return false;
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        for (int k = 0; k < 4; k++)
+            if (corner(l, ts, (cx + (k >> 1)) << 4, (cz + (k & 1)) << 4).inverted() > 0) return true;
+        return false;
+    }
+
+    /**
+     * The one builder of a column's hanging rock, shared by world gen ({@link #fill}) and {@link #hangingColumn}: island
+     * height {@code f} and radius blended from the quart grid, the patch strength {@code st} and clearance mask {@code m}
+     * blended from the chunk's corners. Returns whether any rock hangs there.
+     */
+    private static boolean hang(InvertedShelf iv, int x, int z, double f, double radius, double st, double m, InvertedShelf.Column out) {
+        out.clear();
+        if (!iv.settings().enabled() || !(st > 0) || !(f > iv.settings().rimF())) return false;
+        iv.column(x, z, f, radius, st * m, out);
+        return out.any() || out.shelves > 0;
+    }
+
+    /**
+     * The Inverted Shelf's hanging rock in End column (x, z) as world gen makes it, from scratch (the smoke test, the Void
+     * Slate and the tour read it): the same quart-grid island height and corner blends as {@link #fill}, through the same
+     * builder. {@code out} is cleared first; returns the (blended) island height there.
+     */
+    public static double hangingColumn(ClusterLattice l, int x, int z, InvertedShelf.Column out) {
+        out.clear();
+        InvertedShelf.Settings is = InvertedShelfConfig.shape();
+        double[] rad = {0};
+        double f = quartHeight(l, x, z, rad);
+        if (!is.enabled() || !(f > is.rimF())) return f;
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        int x0 = x & ~15, z0 = z & ~15;
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        Corner a = corner(l, ts, x0, z0), b = corner(l, ts, x0, z0 + 16), d = corner(l, ts, x0 + 16, z0), e = corner(l, ts, x0 + 16, z0 + 16);
+        double st = (a.inverted() * (1 - fz) + b.inverted() * fz) * (1 - fx) + (d.inverted() * (1 - fz) + e.inverted() * fz) * fx;
+        double m = (a.mask() * (1 - fz) + b.mask() * fz) * (1 - fx) + (d.mask() * (1 - fz) + e.mask() * fz) * fx;
+        hang(InvertedShelf.of(l.seed(), is), x, z, f, rad[0], st, m, out);
+        return f;
+    }
+
+    /**
+     * The bottom of the V1-J keel left under End column (x, z) where the Inverted Shelf's range of strength
+     * {@code strength} hangs ({@link InvertedShelf.Column#strength}), as world gen leaves it ({@link #fadeKeel}), or
+     * +infinity where none hangs. From scratch, with the same blends as {@link #fill}.
+     */
+    public static double fadedKeelBottom(ClusterLattice l, int x, int z, double strength) {
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        if (!ts.enabled()) return Double.POSITIVE_INFINITY;
+        double[] rad = {0};
+        double f = quartHeight(l, x, z, rad);
+        int x0 = x & ~15, z0 = z & ~15;
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        double m = f > ts.keelF() - 8 ? (corner(l, ts, x0, z0).mask() * (1 - fz) + corner(l, ts, x0, z0 + 16).mask() * fz) * (1 - fx)
+                + (corner(l, ts, x0 + 16, z0).mask() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).mask() * fz) * fx : 0;
+        TallTerrain.Column tc = new TallTerrain.Column();
+        TallTerrain.of(l.seed(), ts).column(x, z, f, rad[0], m, tc);
+        fadeKeel(tc, strength);
+        return tc.keelTop > tc.keelBottom ? tc.keelBottom : Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * The island height at End (x, z) blended from the four quart-grid corners round it, exactly as {@link #islandHeight}
+     * does from a chunk's cache (float-rounded like it), with the blended radius in {@code rad[0]}. From scratch.
+     */
+    public static double quartHeight(ClusterLattice l, int x, int z, double[] rad) {
+        int x0 = x & ~3, z0 = z & ~3;
+        double fx = (x & 3) / 4.0, fz = (z & 3) / 4.0;
+        double[] r = {0};
+        double a = (float) ClusterIslandsDensity.height(l, x0, z0, r);
+        double ra = (float) r[0];
+        double b = (float) ClusterIslandsDensity.height(l, x0 + 4, z0, r);
+        double rb = (float) r[0];
+        double d = (float) ClusterIslandsDensity.height(l, x0, z0 + 4, r);
+        double rd = (float) r[0];
+        double e = (float) ClusterIslandsDensity.height(l, x0 + 4, z0 + 4, r);
+        double re = (float) r[0];
+        rad[0] = (ra * (1 - fx) + rb * fx) * (1 - fz) + (rd * (1 - fx) + re * fx) * fz;
+        return (a * (1 - fx) + b * fx) * (1 - fz) + (d * (1 - fx) + e * fx) * fz;
     }
 
     /**
@@ -293,25 +429,35 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             Corner q = corner(l, ts, (c.cx + (k >> 1)) << 4, (c.cz + (k & 1)) << 4);
             c.mask[k] = q.mask();
             c.clear[k] = q.clear();
+            c.inverted[k] = q.inverted();
         }
         c.maskValid = true;
     }
 
-    private record CornerKey(long seed, int x, int z) {}
+    /** Keyed on the Inverted Shelf's placement too: it differs between worlds whose biome sources do or don't place it. */
+    private record CornerKey(long seed, int x, int z, io.github.rowena151.endoverhaul.lattice.EndZones.Inverted inv) {}
 
     /** A chunk corner's full mask (lattice times structures) and the structures' clearance alone. */
-    private record Corner(double mask, double clear) {}
+    private record Corner(double mask, double clear, double inverted) {}
 
     private static final ConcurrentHashMap<CornerKey, Corner> CORNERS = new ConcurrentHashMap<>();
 
     private static Corner corner(ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
         if (CORNERS.size() > 65536) CORNERS.clear();
-        return CORNERS.computeIfAbsent(new CornerKey(l.seed(), x, z), k -> {
+        return CORNERS.computeIfAbsent(new CornerKey(l.seed(), x, z, EndBiomes.inverted()), k -> {
             double clear = clearAt(l, ts, k.x(), k.z());
             double m = clear <= 0 ? 0 : TallTerrain.mask(l, k.x(), k.z(), ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                     EndOverhaulConfig.wildIslandRadius());
-            return new Corner(m * clear, clear);
+            InvertedShelf.Settings is = InvertedShelfConfig.shape();
+            double inv = is.enabled() ? smooth(io.github.rowena151.endoverhaul.lattice.EndZones.invertedDepth(l, k.x(), k.z(), EndOverhaulConfig.biomeRules(),
+                    FirstSites.of(l), k.inv()) / Math.max(1e-6, is.edgeRamp())) : 0;
+            return new Corner(m * clear, clear, inv);
         });
+    }
+
+    /** Forgets the cached chunk corners (on server stop: the next world may differ in seed-independent ways, as its biome source). */
+    public static void clearCaches() {
+        CORNERS.clear();
     }
 
     private static double smooth(double t) {

@@ -47,8 +47,8 @@ public final class PreySpawner {
     public enum Kind {
         SCUTTER(() -> ModPrey.SCUTTER.get(), biome("end_wastes"), false, EndOverhaulConfig::scutterSpawnInterval, EndOverhaulConfig::scutterSpawnChance,
                 EndOverhaulConfig::scutterWildShare, EndOverhaulConfig::scutterSpawnCap, EndOverhaulConfig::scutterGroup,
-                // the Wastes' patch biomes (V1-I) are Wastes ground too
-                biome("obsidian_wastes"), biome("duskcap_forest")),
+                // the Wastes' patch biomes (V1-I) and the Inverted Shelf (1.0.0, End Stone tops over Wastes land) are Wastes ground too
+                biome("obsidian_wastes"), biome("duskcap_forest"), biome("inverted_shelf")),
         CHORUS_MOTH(() -> ModPrey.CHORUS_MOTH.get(), biome("chorus_grove"), true, EndOverhaulConfig::mothSpawnInterval, EndOverhaulConfig::mothSpawnChance,
                 EndOverhaulConfig::mothWildShare, EndOverhaulConfig::mothSpawnCap, EndOverhaulConfig::mothGroup),
         SHARDMOLE(() -> ModPrey.SHARDMOLE.get(), biome("crystal_shelf"), false, EndOverhaulConfig::shardmoleSpawnInterval,

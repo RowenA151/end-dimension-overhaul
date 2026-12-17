@@ -124,16 +124,29 @@ public final class VerticalTerrainSmoke {
         int[] at = liftedSpot(l);
         if (at == null) throw new AssertionError("no lifted island found round the spawn cluster");
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
-        int top = -999;
-        for (int y = 127; y > -40; y--)
-            if (!chunk.getBlockState(new BlockPos(at[0], y, at[1])).isAir()) {
+        int top = -999, any = -999;
+        for (int y = 127; y > -40; y--) {
+            var st = chunk.getBlockState(new BlockPos(at[0], y, at[1]));
+            if (any == -999 && !st.isAir()) any = y;
+            // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree
+            // stands where shifts whenever a biome gains a feature, so the check reads the rock)
+            if (ground(st)) {
                 top = y;
                 break;
             }
+        }
         // under the island: rock hangs below the vanilla bottom somewhere round here
-        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, top block {}", at[0], at[1], at[2], top);
+        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, ground top {} (highest block {})", at[0], at[1], at[2], top, any);
         // features (a tree, a crater) may sit on or pock the top; the lift itself must be there
         if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2]);
         if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top);
+    }
+
+    /** Whether a block is island ground (End Stone, Void Slate, the Grove's soils, Breath Moss, scorched stone). */
+    static boolean ground(net.minecraft.world.level.block.state.BlockState st) {
+        return st.is(Blocks.END_STONE) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())
+                || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get())
+                || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get())
+                || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get());
     }
 }

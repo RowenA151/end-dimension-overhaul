@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Obsidian Wastes and the Duskcap Forest (docs/11, V1-I): patch biomes over the End Wastes. */
+/** The Obsidian Wastes and the Duskcap Forest (docs/11, V1-I): patch biomes over the End Wastes; and the Inverted Shelf (1.0.0). */
 public final class ModPatchBiomes {
     private ModPatchBiomes() {}
 
@@ -27,6 +27,9 @@ public final class ModPatchBiomes {
             net.minecraft.resources.ResourceKey.create(Registries.BIOME, EndOverhaul.id("obsidian_wastes"));
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> DUSKCAP_FOREST =
             net.minecraft.resources.ResourceKey.create(Registries.BIOME, EndOverhaul.id("duskcap_forest"));
+    /** The Inverted Shelf (1.0.0): big islands hanging a range of spires and shelves under them. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> INVERTED_SHELF =
+            net.minecraft.resources.ResourceKey.create(Registries.BIOME, EndOverhaul.id("inverted_shelf"));
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
@@ -40,6 +43,8 @@ public final class ModPatchBiomes {
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> OBSIDIAN_OUTCROPS = FEATURES.register("obsidian_outcrops", ObsidianOutcropFeature::new);
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> DUSKCAPS = FEATURES.register("duskcaps", DuskcapFeature::new);
+    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> INVERTED_SHELF_GROWTH =
+            FEATURES.register("inverted_shelf_growth", io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature::new);
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
