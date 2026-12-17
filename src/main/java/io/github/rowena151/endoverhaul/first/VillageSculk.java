@@ -72,16 +72,21 @@ public final class VillageSculk {
     /**
      * Where a bloom's charge starts: in the air over the ground beside the catalyst, as a mob dying there would leave it.
      * Sculk veins never cover a catalyst, so a charge set over the catalyst itself finds nothing to cling to in an open
-     * court and dies within two updates. The ground is ground sculk can take or sculk already; failing all four sides,
+     * court and dies within two updates. Ground sculk can take (or sculk already) comes first, then any sturdy floor, which still holds veins; failing all four sides,
      * over the catalyst (which still works where a wall or sculk stands beside it).
      */
     static BlockPos start(ServerLevel level, BlockPos at) {
-        for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(level.random)) {
-            BlockPos ground = at.relative(d);
-            BlockState g = level.getBlockState(ground);
-            if ((g.is(BlockTags.SCULK_REPLACEABLE) || g.is(Blocks.SCULK)) && level.getBlockState(ground.above()).isAir()) return ground.above();
+        java.util.List<Direction> sides = Direction.Plane.HORIZONTAL.shuffledCopy(level.random);
+        BlockPos sturdy = null;
+        for (Direction d : sides) {
+            BlockPos ground = at.relative(d), over = ground.above();
+            BlockState g = level.getBlockState(ground), o = level.getBlockState(over);
+            if (!o.isAir() && !o.is(Blocks.SCULK_VEIN)) continue;
+            if (g.is(BlockTags.SCULK_REPLACEABLE) || g.is(Blocks.SCULK)) return over;
+            // Ground sculk can't take (loams, crusted stone, a player's bricks) still holds veins, as under a dying mob.
+            if (sturdy == null && g.isFaceSturdy(level, ground, Direction.UP)) sturdy = over;
         }
-        return at.above();
+        return sturdy != null ? sturdy : at.above();
     }
 
     /** Whether a catalyst at {@code pos} stands by a First well (within {@code sculk.catalystRadius}): it is the village's. */
