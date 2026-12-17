@@ -198,7 +198,7 @@ The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of 
 
 ### Built (2026-12-16, overnight build)
 
-- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; the bedrock post stays as the perch and the Heart's pedestal.
+- No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; one block of bedrock, flush in the floor of the nest's hollow, is the perch and the Heart's pedestal (round 3, 2026-12-17: the post is gone). The crystal pillars scatter loosely between `pillarRingRadius` and `pillarRingMax` (38 to 190 blocks) from the perch, each walked inward off void and other structures, and the dragon heals from any of them.
 - The nest (T13): trees cleared round the perch, Scorched End Stone terraces with a stair up to the perch, pillar shards, Scale Piles on Worn End Stone, crystal cradles (an amethyst cluster between End Rods, never a crystal that would heal the dragon). The pillars stand further out with a gap facing the Eyrie Spire. Dragon fireballs scorch End Stone.
 - The dragon at rest (T13, T13a): unprovoked it sits curled on its perch, stirs, stretches and roars at the sky now and then, gets up quietly to fly its circle or patrol and lands again. A player's hit, a crystal a player breaks, or a step onto the dais wakes it into the fight; it calms after a minute without provocation.
 - Weather (T14): a Dragon Storm wakes it to circle, and its lightning strikes the pillars; in a Hush it sleeps deep and shrugs off the first few hits.

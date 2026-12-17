@@ -27,10 +27,32 @@ public final class DragonArena {
     }
 
     /**
-     * The pillars, leaving an arc of {@code gapDegrees} open toward the Eyrie centre (north of the perch, -z), where the
-     * Eyrie Spire stands and its broken bridge points at the perch. With no gap the ring starts at a random angle.
+     * The pillars on an exact ring, leaving an arc of {@code gapDegrees} open toward the Eyrie centre (north of the
+     * perch, -z), where the Eyrie Spire stands and its broken bridge points at the perch. With no gap the ring starts at
+     * a random angle.
      */
     public static List<Pillar> pillars(long seed, CellPos cell, int count, int ring, double gapDegrees) {
+        return pillars(seed, cell, count, ring, ring, gapDegrees, (dx, dz, radius) -> true);
+    }
+
+    /** Whether a pillar of {@code radius} may stand at (dx, dz) from the perch: on land, off every other structure. */
+    @FunctionalInterface
+    public interface Site {
+        boolean ok(int dx, int dz, int radius);
+    }
+
+    /** Tries per pillar to find a site before it falls back to its first choice. */
+    private static final int TRIES = 24;
+
+    /**
+     * The pillars scattered loosely round the perch (Rowen, 2026-12-17: "way more random and up to at most 5x further"):
+     * each its own distance in {@code [ringMin, ringMax]} (nearer ones likelier), its angle jittered off an even share of
+     * the ring (outside the {@code gapDegrees} arc toward the Eyrie centre), its height one of 22 to 22 + 3 × (count − 1).
+     * A pillar whose spot {@code site} refuses (void, another structure) is walked inward and sideways until one is
+     * accepted, and no two pillars touch. Fixed per seed and cell (and the site test). With {@code ringMin == ringMax}
+     * and an always-true site the pillars keep to that ring.
+     */
+    public static List<Pillar> pillars(long seed, CellPos cell, int count, int ringMin, int ringMax, double gapDegrees, Site site) {
         Random r = new Random(seed ^ (cell.key() * 0x9E3779B97F4A7C15L) ^ 0x5DEECE66DL);
         List<Integer> heights = new ArrayList<>();
         for (int i = 0; i < count; i++) heights.add(22 + 3 * i);
@@ -42,14 +64,43 @@ public final class DragonArena {
             span = Math.PI * 2 - gap;
             start = -Math.PI / 2 + gap / 2; // -z is angle -pi/2 (cos -> x, sin -> z)
         }
+        int lo = Math.max(1, Math.min(ringMin, ringMax)), hi = Math.max(ringMin, ringMax);
+        double share = span / Math.max(1, count);
         List<Pillar> out = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            double a = gap > 0 ? start + span * (i + 0.5) / count : start + span * i / count;
             int h = heights.get(i);
             int radius = 2 + (h - 22) / 9; // taller pillars are thicker, like vanilla's
-            out.add(new Pillar((int) Math.round(Math.cos(a) * ring), (int) Math.round(Math.sin(a) * ring), radius, h, h <= 25));
+            // The pillar's own draws come first, whatever its tries need, so one refusal never reshuffles the rest.
+            double jitter = (r.nextDouble() - 0.5) * 0.6, reach = Math.pow(r.nextDouble(), 1.6), wobble = r.nextDouble();
+            double a0 = gap > 0 ? start + share * (i + 0.5 + jitter) : start + share * (i + jitter);
+            double d0 = lo + (hi - lo) * reach;
+            Pillar chosen = null, first = null;
+            for (int t = 0; t < TRIES && chosen == null; t++) {
+                // Walk in toward the near edge of the ring, swinging a little either side, a step at a time.
+                double d = d0 - (d0 - lo) * t / (TRIES - 1.0);
+                double swing = t == 0 ? 0 : (t % 2 == 0 ? 1 : -1) * ((t + 1) / 2) * share * 0.06 * (0.5 + wobble);
+                double a = clampAngle(a0 + swing, start, span, gap > 0, share);
+                Pillar p = new Pillar((int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), radius, h, h <= 25);
+                if (first == null) first = p;
+                if (apart(p, out) && site.ok(p.dx(), p.dz(), radius)) chosen = p;
+            }
+            out.add(chosen != null ? chosen : first);
         }
         return out;
+    }
+
+    /** Keeps an angle inside the ring's open span (half a share in from a gap's edges). */
+    private static double clampAngle(double a, double start, double span, boolean gapped, double share) {
+        if (!gapped) return a;
+        double margin = Math.min(share * 0.25, span / 2);
+        return Math.max(start + margin, Math.min(start + span - margin, a));
+    }
+
+    /** Whether {@code p} stands clear of every pillar already placed (a body's width and a walkway between). */
+    private static boolean apart(Pillar p, List<Pillar> placed) {
+        for (Pillar q : placed)
+            if (Math.hypot(p.dx() - q.dx(), p.dz() - q.dz()) <= p.radius() + q.radius() + 6) return false;
+        return true;
     }
 
     /**

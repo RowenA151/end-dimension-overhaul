@@ -639,25 +639,55 @@ public final class SmokeTest {
         // M3: one dragon and one fight per cluster.
         int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(spawn, e,
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
-        add.accept(new Check("the Eyrie has a perch with a bedrock post and a ring of pillars with End Crystals", () -> {
-            int ring = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() + 6;
-            for (int cx = (perch[0] - ring) >> 4; cx <= (perch[0] + ring) >> 4; cx++)
-                for (int cz = (perch[1] - ring) >> 4; cz <= (perch[1] + ring) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        add.accept(new Check("the Eyrie has a nest with a bedrock socket in its hollow and scattered pillars with End Crystals", () -> {
+            int ring = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 8;
+            for (int cx = (perch[0] - 24) >> 4; cx <= (perch[0] + 24) >> 4; cx++)
+                for (int cz = (perch[1] - 24) >> 4; cz <= (perch[1] + 24) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            // Each pillar's chunk is held (forced) while its crystal is counted: the pillars scatter far, and a chunk
+            // loaded only once lets its entities go again.
+            for (var pl : io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn)) {
+                end.setChunkForced((perch[0] + pl.dx()) >> 4, (perch[1] + pl.dz()) >> 4, true);
+                end.getChunk((perch[0] + pl.dx()) >> 4, (perch[1] + pl.dz()) >> 4, ChunkStatus.FULL, true);
+            }
             // The server has not ticked yet: let the pillars' chunks finish loading their entities (the crystals) before
             // counting, so the count doesn't depend on which checks ran first.
-            var pillarChunks = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees())
+            var pillarChunks = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn)
                     .stream().map(p -> net.minecraft.world.level.ChunkPos.asLong((perch[0] + p.dx()) >> 4, (perch[1] + p.dz()) >> 4)).distinct().toList();
             var em = ((io.github.rowena151.endoverhaul.mixin.ServerLevelEntitiesAccessor) end).endoverhaul$entityManager();
-            long deadline = System.currentTimeMillis() + 10000;
+            long deadline = System.currentTimeMillis() + 60000;
             server.managedBlock(() -> {
+                // A freshly generated pillar chunk is promoted to full (and so loads its entities) by a chunk task.
+                while (end.getChunkSource().pollTask()) {}
                 em.tick();
                 return System.currentTimeMillis() > deadline || pillarChunks.stream().allMatch(end::areEntitiesLoaded);
             });
-            require(pillarChunks.stream().allMatch(end::areEntitiesLoaded), "the perch pillars' chunk entities did not load");
+            require(pillarChunks.stream().allMatch(end::areEntitiesLoaded), "the perch pillars' chunk entities did not load: "
+                    + pillarChunks.stream().filter(k -> !end.areEntitiesLoaded(k)).map(k -> new net.minecraft.world.level.ChunkPos(k).toString()).toList());
             int y = top(end, perch[0], perch[1]);
-            require(end.getBlockState(new BlockPos(perch[0], y, perch[1])).is(net.minecraft.world.level.block.Blocks.BEDROCK),
-                    "no bedrock post on the perch at " + perch[0] + "," + y + "," + perch[1]);
+            require(end.getBlockState(new BlockPos(perch[0], y, perch[1])).is(net.minecraft.world.level.block.Blocks.BEDROCK)
+                            && !end.getBlockState(new BlockPos(perch[0], y - 1, perch[1])).is(net.minecraft.world.level.block.Blocks.BEDROCK),
+                    "no one-block bedrock socket on the perch at " + perch[0] + "," + y + "," + perch[1]);
+            // The socket lies in a hollow: the nest's ground round it stands higher on every side.
+            int rimmed = 0;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}) {
+                int lip = Integer.MIN_VALUE;
+                for (int k = 4; k <= 12; k++) lip = Math.max(lip, top(end, perch[0] + d[0] * k, perch[1] + d[1] * k));
+                if (lip > y + 1) rimmed++;
+            }
+            require(rimmed >= 6, "the socket at y " + y + " is not in a hollow (" + rimmed + " of 8 sides higher)");
+            // The pillars scatter: not all on one ring, none nearer than pillarRingRadius, none past pillarRingMax.
+            var ps = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn);
+            double near = Double.MAX_VALUE, far = 0;
+            for (var pl : ps) {
+                double r = Math.hypot(pl.dx(), pl.dz());
+                near = Math.min(near, r);
+                far = Math.max(far, r);
+                require(r >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() - 1 && r <= ring, "a pillar " + Math.round(r) + " from the perch");
+                int g = top(end, perch[0] + pl.dx() + pl.radius() + 2, perch[1] + pl.dz());
+                require(g > end.getMinBuildHeight() + 5, "the pillar at " + pl + " stands over the void");
+            }
+            require(ps.isEmpty() || far - near >= 12, "the pillars stand on one ring (" + Math.round(near) + " to " + Math.round(far) + ")");
+            EndOverhaul.LOGGER.info("SMOKE pillars {} to {} blocks from the perch", Math.round(near), Math.round(far));
             int crystals = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,
                     new net.minecraft.world.phys.AABB(perch[0], end.getMinBuildHeight(), perch[1], perch[0], end.getMaxBuildHeight(), perch[1])
                             .inflate(ring, 0, ring)).size();
@@ -705,7 +735,7 @@ public final class SmokeTest {
                     == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, "no storm at the perch after forcing one");
             BlockPos hit = io.github.rowena151.endoverhaul.weather.DomainWeather.stormStrike(end, spawn, java.util.List.of());
             require(hit != null, "the storm found nowhere to strike");
-            require(Math.hypot(hit.getX() - perch[0], hit.getZ() - perch[1]) <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing() + 8,
+            require(Math.hypot(hit.getX() - perch[0], hit.getZ() - perch[1]) <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 8,
                     "the strike at " + hit + " is not on the pillar ring round " + perch[0] + ", " + perch[1]);
             io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR, 0);
             require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
@@ -791,8 +821,7 @@ public final class SmokeTest {
             }
             int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
             require(portal[1] < origin.getZ() && origin.getZ() < perch[1], "the Spire is not between the portal " + portal[1] + " and the perch " + perch[1]);
-            for (var pl : io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees()))
+            for (var pl : io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn))
                 require(Math.hypot(perch[0] + pl.dx() - origin.getX(), perch[1] + pl.dz() - origin.getZ()) > 14, "a pillar stands at the Spire: " + pl);
             EndOverhaul.LOGGER.info("SMOKE Eyrie Spire at {}, vault {}, portal corner {},{}, perch {},{}", origin, v, portal[0], portal[1], perch[0], perch[1]);
         }));
@@ -861,7 +890,7 @@ public final class SmokeTest {
                 require(items.stream().anyMatch(i -> i.getItem().is(item)), "no " + item + " on the perch at " + p);
             }
             BlockPos fl = io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, p.getX(), p.getZ());
-            require(portalCells(end, fl) == 0, "the dragon's death made " + portalCells(end, fl) + " exit portal blocks around the post");
+            require(portalCells(end, fl) == 0, "the dragon's death made " + portalCells(end, fl) + " exit portal blocks around the socket");
             BlockPos v = eyrieVault(end, spawn, e);
             require(v != null && !io.github.rowena151.endoverhaul.dragon.EyrieRewards.sealed(end, v), "vault still sealed after the kill");
             // Vanilla rules: a scale opens it once per player.
@@ -990,7 +1019,8 @@ public final class SmokeTest {
         }));
         add.accept(new Check("a Heart on the pedestal and crystals on the pillars resummon the dragon; untravelled links re-chain", () -> {
             BlockPos floor = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
-            BlockPos pedestal = io.github.rowena151.endoverhaul.dragon.EyrieRewards.pedestal(floor);
+            BlockPos pedestal = io.github.rowena151.endoverhaul.dragon.EyrieRewards.pedestal(end, floor);
+            require(pedestal.equals(floor.above(2)), "the pedestal " + pedestal + " is not on a one-block socket over " + floor);
             // The fight's own crystals may still stand after a kill; they never pay for a resummon.
             var fates = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
             // One link travelled both ways stays lit for good.
@@ -1048,8 +1078,7 @@ public final class SmokeTest {
                     data.setKiller(spawn.cell(), killedBy);
                 }
             }
-            var pillars = io.github.rowena151.endoverhaul.dragon.DragonArena.pillars(ow.getSeed(), spawn.cell(),
-                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarCount(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRing(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarGapDegrees());
+            var pillars = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn);
             int need = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.resummonCrystals();
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "the fight's own crystals paid for a resummon");
             java.util.function.BiFunction<Integer, Integer, net.minecraft.world.entity.boss.enderdragon.EndCrystal> place = (pi, off) -> {
@@ -1099,11 +1128,11 @@ public final class SmokeTest {
             require(fates.touch(spawn.cell(), end.getGameTime()).state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "domain not active again");
             var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(d != null, "no dragon rose");
-            require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the post at " + pedestal.getY());
+            require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the socket at " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
             d.getPhaseManager().getCurrentPhase().doServerTick();
             var target = d.getPhaseManager().getCurrentPhase().getFlyTargetLocation();
-            require(target != null && (int) Math.floor(target.y) == pedestal.getY(), "the landing aims at " + target + ", not the post top at y " + pedestal.getY());
+            require(target != null && (int) Math.floor(target.y) == pedestal.getY(), "the landing aims at " + target + ", not the socket at y " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
             require(end.getBlockState(pedestal).is(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get()), "the Heart left the pedestal");
             var found = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());

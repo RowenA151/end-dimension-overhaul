@@ -59,7 +59,7 @@ public final class EyrieRewards {
     }
 
     /**
-     * Drops every reward beside the bedrock post on the perch floor {@code floor} (the block the post stands on):
+     * Drops every reward beside the bedrock socket on the perch floor {@code floor} (the block under the socket):
      * {@code firstKill} pays the large XP sum, and {@code storm} lets the Roost's air collapse into the breath storm.
      */
     public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm) {
@@ -104,8 +104,9 @@ public final class EyrieRewards {
     }
 
     /**
-     * The perch floor under the bedrock post at End (x, z): the first non-bedrock block below the post. Whatever stands
-     * on the post (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.
+     * The perch floor under the bedrock socket at End (x, z): the first non-bedrock block below the socket, which lies at
+     * the bottom of the nest's hollow (worlds made before 2026-12-17 have a three-high post there instead; it is found
+     * the same way). Whatever stands on it (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.
      */
     public static BlockPos floor(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4);
@@ -117,12 +118,17 @@ public final class EyrieRewards {
         return p.immutable();
     }
 
-    /** How far down from the top the post is looked for, past whatever stands on it. */
+    /** How far down from the top the socket is looked for, past whatever stands on it. */
     private static final int POST_LOOK = 16;
 
-    /** The pedestal: the block on top of the perch's bedrock post (3 high) over {@code floor}. */
-    public static BlockPos pedestal(BlockPos floor) {
-        return floor.above(4);
+    /**
+     * The pedestal: the place just above the perch's bedrock over {@code floor}, where the dragon lies and a Heart is
+     * set to resummon it. The nest's socket is one block (an older world's post is three), so it is read, not assumed.
+     */
+    public static BlockPos pedestal(net.minecraft.world.level.BlockGetter level, BlockPos floor) {
+        BlockPos.MutableBlockPos p = floor.above().mutable();
+        for (int i = 0; i < 8 && level.getBlockState(p).is(Blocks.BEDROCK); i++) p.move(0, 1, 0);
+        return p.immutable();
     }
 
     /** An Eyrie Vault, or a vanilla vault an older world generated in its place. */
