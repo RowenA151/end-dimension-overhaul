@@ -9,6 +9,7 @@
     "SlimeMoveControlAccessor",
     "MobTetherMixin",
     "StructureTemplatePoolAccessor",
+    "XpAltarClearingMixin",
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",
     "MapItemSavedDataInvoker",

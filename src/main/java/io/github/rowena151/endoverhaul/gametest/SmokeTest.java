@@ -466,8 +466,9 @@ public final class SmokeTest {
             ow.getChunk(c.getX() >> 4, c.getZ() >> 4, ChunkStatus.FULL, true);
             BlockPos block = null;
             for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight() && block == null; y++)
-                for (int dx = -8; dx <= 8 && block == null; dx++)
-                    for (int dz = -8; dz <= 8 && block == null; dz++) {
+                // Anywhere in the start's chunk: a site moves a few steps from the chunk's middle off broken ground.
+                for (int dx = -2; dx <= 17 && block == null; dx++)
+                    for (int dz = -2; dz <= 17 && block == null; dz++) {
                         BlockPos p = new BlockPos(c.getX() + dx, y, c.getZ() + dz);
                         if (ow.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get())) block = p;
                     }

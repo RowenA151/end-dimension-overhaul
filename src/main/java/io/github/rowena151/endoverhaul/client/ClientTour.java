@@ -255,8 +255,8 @@ public final class ClientTour {
             ow.getChunk(ap.getX() >> 4, ap.getZ() >> 4, ChunkStatus.FULL, true);
             search:
             for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
-                for (int dx = -8; dx <= 8; dx++)
-                    for (int dz = -8; dz <= 8; dz++) {
+                for (int dx = -2; dx <= 17; dx++) // anywhere in the start's chunk (a site steps aside off broken ground)
+                    for (int dz = -2; dz <= 17; dz++) {
                         BlockPos p = ap.offset(dx, 0, dz).atY(y);
                         if (ow.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get())) {
                             block = p;

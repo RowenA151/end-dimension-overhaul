@@ -31,9 +31,20 @@ final class StructTourXpAltar {
 
     static void stops(MinecraftServer server, Sink sink) {
         int far = envInt("ENDOVERHAUL_ST_FAR", 7000);
+        int[][] from = {{far, 0}, {0, far}, {-far, 0}, {0, -far}, {far, far}, {-far, -far}};
         sink.add("st-xp-setup", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
                 "gamerule doDaylightCycle false", "effect give @s minecraft:night_vision infinite 0 true"), 20, () -> gui(false));
-        int[][] from = {{far, 0}, {0, far}, {-far, 0}, {0, -far}, {far, far}, {-far, -far}};
+        String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
+        if (only != null && only.startsWith("st-xp-under")) {
+            // The low side of the first site (over a ravine), from below the floor: footings, piers and arches.
+            int fx = from[0][0], fz = from[0][1];
+            double[][] eyes = {{-12, -5, 0}, {12, -5, 0}, {0, -5, 12}, {0, -5, -12}, {-9, -8, 9}, {9, -8, -9}};
+            for (int i = 0; i < eyes.length; i++) {
+                double[] e = eyes[i];
+                sink.add("st-xp-under-" + (i + 1), List.of(), i == 0 ? 260 : 80, () -> look(server, 0, fx, fz, e[0], e[1], e[2], 0, -3, 0));
+            }
+            return;
+        }
         for (int i = 0; i < from.length; i++) {
             int k = i, fx = from[i][0], fz = from[i][1];
             String n = "st-xp-" + (i + 1);
@@ -68,8 +79,8 @@ final class StructTourXpAltar {
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) ow.getChunk((c.getX() >> 4) + dx, (c.getZ() >> 4) + dz, ChunkStatus.FULL, true);
         for (int y = ow.getMaxBuildHeight() - 1; y > ow.getMinBuildHeight(); y--)
-            for (int dx = -10; dx <= 10; dx++)
-                for (int dz = -10; dz <= 10; dz++) {
+            for (int dx = -4; dx <= 20; dx++)
+                for (int dz = -4; dz <= 20; dz++) {
                     BlockPos p = new BlockPos(c.getX() + dx, y, c.getZ() + dz);
                     if (ow.getBlockState(p).is(ModRift.XP_ALTAR.get())) {
                         EndOverhaul.LOGGER.info("TOUR st-xp: altar at {} (from {} {})", p, fx, fz);
