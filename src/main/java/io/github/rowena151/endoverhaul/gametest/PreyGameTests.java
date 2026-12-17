@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.first.FirstRole;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
@@ -11,8 +12,6 @@ import io.github.rowena151.endoverhaul.registry.ModPrey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -28,17 +27,8 @@ public class PreyGameTests {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
     }
 
-    @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper h, Vec3 at) {
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
-        Vec3 abs = h.absoluteVec(at);
-        p.moveTo(abs.x, abs.y, abs.z);
-        return p;
-    }
-
-    @GameTest(template = "empty5", batch = "prey")
-    public static void aScutterRollsUpWhenHurtAndTakesLessDamage(GameTestHelper h) {
+    @GameTest(template = "empty5", batch = "prey", timeoutTicks = 300)
+    public static void aScutterRollsUpWhenHurtTakesLessDamageAndUnrolls(GameTestHelper h) {
         floor(h);
         Scutter s = h.spawn(ModPrey.SCUTTER.get(), new Vec3(2.5, 1, 2.5));
         s.setPersistenceRequired();
@@ -50,9 +40,11 @@ public class PreyGameTests {
         s.hurt(h.getLevel().damageSources().generic(), 3.0F);
         h.assertTrue(before - s.getHealth() < 3.0F * 0.75F, "rolled up, it took " + (before - s.getHealth()) + " of 3 damage");
         h.assertTrue(s.huntable(), "a Scutter should always be huntable");
-        s.curl(0);
-        h.assertFalse(s.curled(), "it did not unroll");
-        h.succeed();
+        // Left alone, it unrolls by itself.
+        h.runAfterDelay(EndOverhaulConfig.scutterCurlTicks() + 10, () -> {
+            h.assertFalse(s.curled(), "it never unrolled");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty5", batch = "prey")
@@ -78,29 +70,31 @@ public class PreyGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "prey")
-    public static void aShardmoleDigsInWhenApproachedOrHurtAndTakesLessDamageThere(GameTestHelper h) {
+    @GameTest(template = "empty5", batch = "prey", timeoutTicks = 600)
+    public static void aShardmoleDigsInWhenApproachedOrHurtAndClimbsOutWhenLeftAlone(GameTestHelper h) {
         floor(h);
         Shardmole m = h.spawn(ModPrey.SHARDMOLE.get(), new Vec3(2.5, 1, 2.5));
         m.setPersistenceRequired();
-        h.runAfterDelay(2, () -> {
-            h.assertTrue(m.canDig(), "a Shardmole on End Stone can't dig");
-            ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
-            p.setShiftKeyDown(true);
-            h.assertFalse(m.threatened(), "a sneaking player frightened it");
-            p.setShiftKeyDown(false);
-            h.assertTrue(m.threatened(), "a player beside it did not frighten it");
-            p.discard();
-            m.hurt(h.getLevel().damageSources().generic(), 2.0F);
-            h.assertTrue(m.burrowed(), "a hurt Shardmole did not dig in");
+        // (Mock players always count as creative, so a NoAI First stands in for whoever comes close.)
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new Vec3(0.5, 1, 0.5));
+        f.setNoAi(true);
+        f.setPersistenceRequired();
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(m.threatened(), "a First beside it did not frighten it");
+            h.assertTrue(m.burrowed(), "with a First beside it, it did not dig in");
             h.assertFalse(m.huntable(), "a dug-in Shardmole is huntable");
             float before = m.getHealth();
             m.invulnerableTime = 0;
             m.hurt(h.getLevel().damageSources().generic(), 4.0F);
             h.assertTrue(before - m.getHealth() < 4.0F * 0.5F, "dug in, it took " + (before - m.getHealth()) + " of 4 damage");
-            m.setBurrowed(false);
-            h.assertTrue(m.huntable(), "out again, it is not huntable");
-            h.succeed();
+            f.discard();
+            h.runAfterDelay(EndOverhaulConfig.shardmoleEmergeTicks() + 20, () -> {
+                h.assertFalse(m.burrowed(), "left alone, it never climbed out");
+                h.assertTrue(m.huntable(), "out again, it is not huntable");
+                m.hurt(h.getLevel().damageSources().generic(), 1.0F);
+                h.assertTrue(m.burrowed(), "a hurt Shardmole did not dig in");
+                h.succeed();
+            });
         });
     }
 

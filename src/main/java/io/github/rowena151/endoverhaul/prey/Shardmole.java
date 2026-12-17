@@ -66,6 +66,7 @@ public class Shardmole extends PathfinderMob implements GeoEntity, EndPrey {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new HoldStillGoal(this, this::burrowed));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -109,11 +110,11 @@ public class Shardmole extends PathfinderMob implements GeoEntity, EndPrey {
                 && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
     }
 
+    /** Watches for threats here, not in the AI step, so it keeps watching (and climbs out) while dug in. */
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
-        if (burrowed()) getNavigation().stop();
-        if ((tickCount + getId()) % 5 != 0) return;
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide || !isAlive() || isNoAi() || (tickCount + getId()) % 5 != 0) return;
         boolean near = threatened();
         if (burrowed()) {
             calm = near ? 0 : calm + 5;
@@ -131,11 +132,6 @@ public class Shardmole extends PathfinderMob implements GeoEntity, EndPrey {
             calm = 0;
         }
         return hit;
-    }
-
-    @Override
-    protected boolean isImmobile() {
-        return super.isImmobile() || burrowed();
     }
 
     /** Dug in, nothing pushes it about. */

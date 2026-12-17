@@ -241,7 +241,7 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_RANGE,
+            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
@@ -766,6 +766,7 @@ public final class EndOverhaulConfig {
         MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
         MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
         MOLE_CAP = b.comment("Shardmole: most within spawnRange of a player before no more spawn.").defineInRange("shardmoleSpawnCap", 3, 0, 64);
+        MOLE_GROUP = b.comment("Shardmole: largest group that spawns together.").defineInRange("shardmoleGroup", 2, 1, 16);
         MOLE_RANGE = b.comment("Shardmole: blocks within which a player who is not sneaking, or a First, makes it dig in.").defineInRange("shardmoleBurrowRange", 7, 0, 32);
         MOLE_EMERGE = b.comment("Shardmole: ticks with nothing near before it climbs back out.").defineInRange("shardmoleEmergeTicks", 120, 1, 12000);
         MOLE_DAMAGE = b.comment("Shardmole: share of damage it takes while dug in.").defineInRange("shardmoleBurrowedDamage", 0.25, 0.0, 1.0);
@@ -1840,6 +1841,7 @@ public final class EndOverhaulConfig {
     public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }
     public static double shardmoleWildShare() { return safeD(MOLE_WILD, 0.4); }
     public static int shardmoleSpawnCap() { return safe(MOLE_CAP, 3); }
+    public static int shardmoleGroup() { return safe(MOLE_GROUP, 2); }
     public static int shardmoleBurrowRange() { return safe(MOLE_RANGE, 7); }
     public static int shardmoleEmergeTicks() { return safe(MOLE_EMERGE, 120); }
     public static double shardmoleBurrowedDamage() { return safeD(MOLE_DAMAGE, 0.25); }

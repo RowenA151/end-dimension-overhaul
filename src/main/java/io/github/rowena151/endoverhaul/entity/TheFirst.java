@@ -180,7 +180,13 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         int hunt = EndOverhaulConfig.firstHuntInterval();
         if (hunt > 0)
             targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
-                    net.minecraft.world.entity.LivingEntity.class, hunt, true, false, this::huntsNow));
+                    net.minecraft.world.entity.LivingEntity.class, hunt, true, false, this::huntsNow) {
+                // A chase ends as soon as the prey would no longer be picked (got away, out of range, into a domain).
+                @Override
+                public boolean canContinueToUse() {
+                    return mob.getTarget() instanceof net.minecraft.world.entity.LivingEntity t && huntsNow(t) && super.canContinueToUse();
+                }
+            });
         goalSelector.addGoal(5, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -282,7 +288,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (!(e instanceof io.github.rowena151.endoverhaul.prey.EndPrey prey) || !prey.huntable()) return false;
         io.github.rowena151.endoverhaul.first.FirstRole r = role();
         if (r == io.github.rowena151.endoverhaul.first.FirstRole.ELDER || r == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER) return false;
-        if (mourning() || watchingNow() || e.distanceToSqr(this) > 16 * 16) return false;
+        if (mourning() || watchingNow() || escorting() || e.distanceToSqr(this) > 16 * 16) return false;
         return !(e.level() instanceof ServerLevel sl) || !Domains.isActive(sl, e.getX(), e.getZ());
     }
 
@@ -306,8 +312,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (getNavigation().isInProgress())
             getNavigation().setSpeedModifier(reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed());
         if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
-        // Prey that got away (a moth took off, a Shardmole dug in) is let go.
-        if (getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey p && !p.huntable()) setTarget(null);
+        // Prey that got away (a moth took off, a Shardmole dug in, it fled too far) is let go.
+        if (getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey && !huntsNow(getTarget())) setTarget(null);
         if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {
             if (Domains.isActive(sl, a.getX(), a.getZ())) setTarget(null); // it fled into a domain: let it go
             else if (!a.getUUID().equals(mourned)) {

@@ -77,6 +77,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     protected void registerGoals() {
         float scare = EndOverhaulConfig.scutterScareRange();
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new HoldStillGoal(this, this::curled));
         goalSelector.addGoal(1, new PanicGoal(this, 1.5));
         if (scare > 0) {
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, scare, 1.0, 1.4,
@@ -116,18 +117,11 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         return hit;
     }
 
+    /** Counts its roll down here, not in the AI step, so it unrolls whatever its goals are doing. */
     @Override
-    protected boolean isImmobile() {
-        return super.isImmobile() || curled();
-    }
-
-    @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
-        if (curl > 0) {
-            getNavigation().stop();
-            if (--curl == 0) entityData.set(CURLED, false);
-        }
+    public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide && curl > 0 && --curl == 0) entityData.set(CURLED, false);
     }
 
     @Override
@@ -225,7 +219,8 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        curl(tag.getInt("Curl"));
+        curl = Math.max(0, tag.getInt("Curl"));
+        entityData.set(CURLED, curl > 0);
     }
 
     // ---- sounds ----

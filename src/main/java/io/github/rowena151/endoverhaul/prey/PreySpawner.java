@@ -50,7 +50,7 @@ public final class PreySpawner {
         CHORUS_MOTH(() -> ModPrey.CHORUS_MOTH.get(), biome("chorus_grove"), true, EndOverhaulConfig::mothSpawnInterval, EndOverhaulConfig::mothSpawnChance,
                 EndOverhaulConfig::mothWildShare, EndOverhaulConfig::mothSpawnCap, EndOverhaulConfig::mothGroup),
         SHARDMOLE(() -> ModPrey.SHARDMOLE.get(), biome("crystal_shelf"), false, EndOverhaulConfig::shardmoleSpawnInterval,
-                EndOverhaulConfig::shardmoleSpawnChance, EndOverhaulConfig::shardmoleWildShare, EndOverhaulConfig::shardmoleSpawnCap, () -> 2);
+                EndOverhaulConfig::shardmoleSpawnChance, EndOverhaulConfig::shardmoleWildShare, EndOverhaulConfig::shardmoleSpawnCap, EndOverhaulConfig::shardmoleGroup);
 
         final Supplier<? extends EntityType<? extends Mob>> type;
         public final ResourceKey<Biome> biome;
