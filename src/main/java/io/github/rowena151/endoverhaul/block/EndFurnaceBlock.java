@@ -19,7 +19,10 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** The End Furnace: vanilla's furnace in every way (smelting, fuel, menu, recipe book, sounds) but an End Stone look. */
+/**
+ * The End Furnace: vanilla's furnace (smelting, menu, recipe book, sounds) in an End Stone look, with two End perks (see
+ * {@link EndFurnaceBlockEntity}): chorus fuels burn longer, End foods and End stone cook faster.
+ */
 public class EndFurnaceBlock extends AbstractFurnaceBlock {
     public static final MapCodec<EndFurnaceBlock> CODEC = simpleCodec(EndFurnaceBlock::new);
 

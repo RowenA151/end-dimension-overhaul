@@ -42,7 +42,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * The Chorus Moth (2026-12-17): a pale moth with dusky-violet wings that flutters low through the Chorus Grove. It
  * settles on chorus flowers to rest (or on an End Rod's tip, drawn to its light), and a rest on a chorus flower may
- * make the flower grow a step. The First catch it while it rests. Two hits kill it; it leaves only a little XP.
+ * make the flower grow a step. The First catch it while it rests. Two hits kill it; it leaves a little XP and now and
+ * then a pinch of Moth Dust ({@link MothDustItem}).
  */
 public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
@@ -154,8 +155,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
         if (!(level() instanceof ServerLevel sl)) return false;
         BlockState s = sl.getBlockState(flower);
         if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
-        s.randomTick(sl, flower, random);
+        growFlower(sl, flower, random);
         return true;
+    }
+
+    /** One growth step of the chorus flower at {@code pos}, as a random tick would grow it (a moth's rest, Moth Dust). */
+    public static void growFlower(ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) {
+        level.getBlockState(pos).randomTick(level, pos, r);
     }
 
     /** Flies to a flower (or a rod) and rests on it for a while. */

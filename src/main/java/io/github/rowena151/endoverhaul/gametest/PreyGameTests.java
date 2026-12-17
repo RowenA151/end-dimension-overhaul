@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import net.minecraft.world.item.ItemStack;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
@@ -125,6 +126,53 @@ public class PreyGameTests {
         h.assertFalse(f.huntsNow(s), "an Elder would hunt");
         f.setRole(FirstRole.MOURNER);
         h.assertFalse(f.huntsNow(s), "a Mourner would hunt");
+        h.succeed();
+    }
+
+    /** Moth Dust grows a chorus flower of each type a step and is used up; on stone or a dead flower it does nothing and is kept. */
+    @GameTest(template = "empty5", batch = "prey")
+    public static void mothDustGrowsChorusFlowersAndNothingElse(GameTestHelper h) {
+        net.minecraft.server.level.ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModPrey.MOTH_DUST.get(), 8));
+        ItemStack dust = p.getMainHandItem();
+        java.util.function.Function<BlockPos, net.minecraft.world.InteractionResult> use = rel -> {
+            BlockPos abs = h.absolutePos(rel);
+            return dust.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(abs), net.minecraft.core.Direction.UP, abs, false)));
+        };
+        // A vanilla chorus flower on End Stone: one step up, as the moth's rest grows it.
+        BlockPos flower = new BlockPos(2, 2, 2);
+        h.setBlock(flower.below(), Blocks.END_STONE);
+        h.setBlock(flower, Blocks.CHORUS_FLOWER);
+        h.assertTrue(use.apply(flower).consumesAction(), "dust on a chorus flower did nothing");
+        h.assertTrue(dust.getCount() == 7, "dust on a chorus flower was not used up: " + dust.getCount());
+        h.assertTrue(h.getBlockState(flower).is(Blocks.CHORUS_PLANT) && h.getBlockState(flower.above()).is(Blocks.CHORUS_FLOWER),
+                "the chorus flower did not grow a step: " + h.getBlockState(flower) + " under " + h.getBlockState(flower.above()));
+        // An Unstable flower grows a plain step too (no blink, no chance roll).
+        BlockPos unstable = new BlockPos(1, 2, 3); // inside the test area: growth needs air on every side of the spot above
+        h.setBlock(unstable.below(), Blocks.END_STONE);
+        h.setBlock(unstable, io.github.rowena151.endoverhaul.registry.ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+        h.assertTrue(use.apply(unstable).consumesAction(), "dust on an Unstable flower did nothing");
+        h.assertTrue(h.getBlockState(unstable).is(io.github.rowena151.endoverhaul.registry.ModChorus.UNSTABLE_CHORUS_PLANT.get()),
+                "the Unstable flower did not grow: " + h.getBlockState(unstable));
+        // A picked Stabilised bud ripens.
+        BlockPos bud = new BlockPos(0, 2, 4);
+        h.setBlock(bud.below(), Blocks.END_STONE);
+        h.setBlock(bud, io.github.rowena151.endoverhaul.registry.ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock.RIPE - 1));
+        h.assertTrue(use.apply(bud).consumesAction(), "dust on a Stabilised bud did nothing");
+        h.assertTrue(h.getBlockState(bud).getValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE) == io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock.RIPE,
+                "the Stabilised bud did not ripen");
+        int left = dust.getCount();
+        // Stone, and a dead (ripe) flower: nothing, and the dust is kept.
+        BlockPos stone = new BlockPos(0, 1, 0);
+        h.setBlock(stone, Blocks.STONE);
+        h.assertFalse(use.apply(stone).consumesAction(), "dust on stone did something");
+        h.assertTrue(h.getBlockState(stone).is(Blocks.STONE), "dust changed stone");
+        h.assertFalse(use.apply(bud).consumesAction(), "dust on a ripe flower did something");
+        h.assertTrue(dust.getCount() == left, "dust was used up on stone or a ripe flower");
+        h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 }

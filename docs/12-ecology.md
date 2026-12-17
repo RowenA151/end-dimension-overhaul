@@ -15,14 +15,14 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
 | End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Core |
 | Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Built |
-| Void Drifter | 2 | The End's fish; the large one is the grounded player's boat | Core |
+| Void Drifter | 2 | The End's fish; the large one is the grounded player's boat; drops Drifter Fillets | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it (designed 2026-12-15: and a full First steps out) | Core |
 | Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Designed, not scheduled |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Designed, not scheduled |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
-| Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop | Core |
+| Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
@@ -39,6 +39,13 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 The three rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15 (the Vaulter, the fourth, was built on 2026-12-16). Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
 
 Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; a large Drifter is ridden like a horse (sprint, and a charged breach that clears about a hundred blocks, up from the low sea onto the islands, and throws its rider ashore when it comes down over land), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+
+## Built (2026-12-17, feature audit B: drops and the End Furnace)
+
+- Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
+- Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
+- Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
+- End Furnace: no longer only a furnace in an End Stone look. Chorus fuels (item tag `endoverhaul:chorus_fuel`: the litters, Chorus Bales, chorus wood, planks and their family, Popped Chorus Fruit) burn `materials.endFurnaceChorusBurn` (2.0) times as long, and End foods and End stone (tag `endoverhaul:end_furnace_fast`: Grazer Flank, Drifter Fillet, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook in `materials.endFurnaceFastCook` (0.5) of the time.
 
 ## Built (2026-12-16, overnight build)
 

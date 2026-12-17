@@ -152,7 +152,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue LITH_SWAY, LITH_TURN;
     private static final ModConfigSpec.IntValue LITH_SWAY_PERIOD, LITH_EGG_LANE;
     private static final ModConfigSpec.IntValue LITH_PAUSE, LITH_REGION, LITH_PER_REGION, LITH_MIN_GAP, LITH_MAX_GAP, LITH_CLIMB, LITH_HOME, LITH_VIEW;
-    private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION;
+    private static final ModConfigSpec.DoubleValue MITE_GATE, MITE_CRACK, MITE_POTION, MITE_PEARL;
     private static final ModConfigSpec.IntValue MITE_LURE, MITE_LOCAL_CAP, GRAZER_BREED_CAP;
     // T10: Grazer and Wyrm behaviour.
     private static final ModConfigSpec.IntValue GB_CRUISE_MIN, GB_CRUISE_MAX, GB_SWOOP_MIN, GB_SWOOP_MAX, GB_FLOWER_RANGE, GB_GRAZE_TICKS, GB_ROOST_RANGE;
@@ -177,7 +177,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
-    private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
+    private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE, FURNACE_CHORUS_BURN, FURNACE_FAST_COOK;
     private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH, DISH_DUSKCAP_NIGHT_VISION, POPPED_CHORUS_BURN;
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
@@ -1388,6 +1388,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
+        MITE_PEARL = b.comment("Chance an Endermite killed by a player drops an Ender Pearl (loot modifier endoverhaul:endermite_pearl).").defineInRange("pearlChance", 0.2, 0.0, 1.0);
         MITE_CRACK = b.comment("Added chance per crack stage (0 to 3) of the half crossed from: degrading gates draw more.").defineInRange("crackChance", 0.06, 0.0, 1.0);
         MITE_POTION = b.comment("Chance a Phase or Spatial Anchoring jump leaves an Endermite where the drinker left.").defineInRange("potionChance", 0.1, 0.0, 1.0);
         MITE_LURE = b.comment("Blocks within which an Endermite goes after a thrown Ender Pearl.").defineInRange("lureRange", 16, 0, 64);
@@ -1472,9 +1473,13 @@ public final class EndOverhaulConfig {
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
         POPPED_CHORUS_BURN = b.comment("Ticks one Popped Chorus Fruit burns in a furnace (100, like a stick; 0: not a fuel).").defineInRange("poppedChorusBurnTicks", 100, 0, 32000);
         b.pop();
-        b.comment("End materials (T9): Breath Gel and its block.").push("materials");
+        b.comment("End materials (T9): Breath Gel and its block, and the End Furnace.").push("materials");
         GEL_BLOCK_LIGHT = b.comment("Light from a Breath Gel Block.").defineInRange("gelBlockLight", 10, 0, 15);
         GEL_BLOCK_BOUNCE = b.comment("A Breath Gel Block throws you back up at this share of your landing speed (slime: 1.0).").defineInRange("gelBlockBounce", 0.6, 0.0, 1.0);
+        FURNACE_CHORUS_BURN = b.comment("An End Furnace burns chorus fuels (item tag endoverhaul:chorus_fuel) this many times as long as a furnace does.")
+                .defineInRange("endFurnaceChorusBurn", 2.0, 1.0, 16.0);
+        FURNACE_FAST_COOK = b.comment("An End Furnace cooks End foods and End stone (item tag endoverhaul:end_furnace_fast) in this share of the usual time (0.5: twice as fast).")
+                .defineInRange("endFurnaceFastCook", 0.5, 0.05, 1.0);
         b.pop();
         b.comment("End dishes: Grazer Stew, Driftberry Jelly, Seared Grazer Flank and the Breath-Glazed Grazer feast. Comfort and",
                 "Nourishment are Farmer's Delight's effects and are given only when it is installed (STARTUP: read at launch).").push("dishes");
@@ -2886,6 +2891,7 @@ public final class EndOverhaulConfig {
     public static double lithTurnRate() { return safeD(LITH_TURN, 1.5); }
     public static int lithEggLaneLength() { return safe(LITH_EGG_LANE, 32); }
     public static double miteGateChance() { return safeD(MITE_GATE, 0.04); }
+    public static double mitePearlChance() { return safeD(MITE_PEARL, 0.2); }
     public static double miteCrackChance() { return safeD(MITE_CRACK, 0.06); }
     public static double mitePotionChance() { return safeD(MITE_POTION, 0.1); }
     public static int miteLureRange() { return safe(MITE_LURE, 16); }
@@ -2988,6 +2994,8 @@ public final class EndOverhaulConfig {
     public static int feastNourishmentTicks() { return safe(DISH_FEAST_NOURISH, 6000); }
     public static int duskcapNightVisionSeconds() { return safe(DISH_DUSKCAP_NIGHT_VISION, 30); }
     public static double gelBlockBounce() { return safeD(GEL_BLOCK_BOUNCE, 0.6); }
+    public static double endFurnaceChorusBurn() { return safeD(FURNACE_CHORUS_BURN, 2.0); }
+    public static double endFurnaceFastCook() { return safeD(FURNACE_FAST_COOK, 0.5); }
     public static int harvestResetAge() { return safe(HARVEST_RESET, 4); }
     public static int harvestFruitMin() { return safe(HARVEST_MIN, 1); }
     public static int harvestFruitMax() { return safe(HARVEST_MAX, 2); }
