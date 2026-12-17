@@ -61,10 +61,12 @@ public final class LocateStructures {
     static final int OVERVIEW_BLOCKS = 6000;
     /** Region rings a single-structure search may scan, like vanilla /locate's radius of 100. */
     static final int MAX_RINGS = 100;
-    /** Stops a search for a rare structure before it stalls the server for long. */
+    /** Stops a search for a rare structure before it stalls the server for long (one structure). */
     static final int MAX_CHECKS = 6000;
+    /** The same cap shared by every structure of an overview, which runs in one server tick. */
+    static final int OVERVIEW_CHECKS = 2000;
     /** How far {@code goto} looks for ground around the structure. */
-    public static final int GROUND_RADIUS = 48;
+    public static final int GROUND_RADIUS = 32;
 
     private static final DynamicCommandExceptionType NOT_HERE = new DynamicCommandExceptionType(
             o -> Component.literal(o + " does not generate in that dimension"));
@@ -129,11 +131,16 @@ public final class LocateStructures {
      * first. Same checks as vanilla's nearest-structure search, but it keeps going past the first hit.
      */
     public static List<Hit> nearest(ServerLevel level, Holder<Structure> structure, BlockPos origin, int count, int maxBlocks) {
+        return nearest(level, structure, origin, count, maxBlocks, new int[] {MAX_CHECKS});
+    }
+
+    /** As above, spending at most {@code budget[0]} presence checks (and lowering it by what was spent). */
+    static List<Hit> nearest(ServerLevel level, Holder<Structure> structure, BlockPos origin, int count, int maxBlocks, int[] budget) {
         var state = level.getChunkSource().getGeneratorState();
         StructureManager sm = level.structureManager();
         List<Hit> hits = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
-        int[] checks = {0};
+        int[] checks = budget;
         for (StructurePlacement placement : state.getPlacementsForStructure(structure)) {
             if (placement instanceof ConcentricRingsStructurePlacement rings) {
                 List<ChunkPos> positions = state.getRingPositionsFor(rings);
@@ -147,15 +154,16 @@ public final class LocateStructures {
                 int spacing = spread.spacing();
                 int rings = Math.min(MAX_RINGS, Math.max(1, (int) Math.ceil(maxBlocks / (spacing * 16.0)) + 1));
                 int ox = SectionPos.blockToSectionCoord(origin.getX()), oz = SectionPos.blockToSectionCoord(origin.getZ());
-                for (int r = 0; r <= rings && checks[0] < MAX_CHECKS; r++) {
+                for (int r = 0; r <= rings && checks[0] > 0; r++) {
                     for (int dx = -r; dx <= r; dx++)
                         for (int dz = -r; dz <= r; dz++) {
                             if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
                             ChunkPos cp = spread.getPotentialStructureChunk(state.getLevelSeed(), ox + spacing * dx, oz + spacing * dz);
                             check(level, sm, structure, placement, cp, origin, maxBlocks, hits, seen, checks);
                         }
-                    // Ring r+1 starts at least (r * spacing) chunks away: once that is past the count-th hit, stop.
-                    if (enough(hits, count, r * spacing * 16.0)) break;
+                    // Ring r+1 starts at least (r * spacing) chunks away, less one cell for lattice satellites that sit
+                    // outside their own cluster's cell: once that is past the count-th hit, stop.
+                    if (enough(hits, count, Math.max(0, r - 1) * spacing * 16.0)) break;
                 }
             } else {
                 var found = level.getChunkSource().getGenerator().findNearestMapStructure(level,
@@ -180,8 +188,8 @@ public final class LocateStructures {
         if (!seen.add(cp.toLong())) return;
         BlockPos at = placement.getLocatePos(cp);
         double dist = horizontal(origin, at.getX(), at.getZ());
-        if (dist > maxBlocks) return;
-        checks[0]++;
+        if (dist > maxBlocks || checks[0] <= 0) return;
+        checks[0]--;
         StructureCheckResult r = sm.checkStructurePresence(cp, structure.value(), placement, false);
         if (r == StructureCheckResult.START_NOT_PRESENT) return;
         if (r != StructureCheckResult.START_PRESENT) {
@@ -198,6 +206,12 @@ public final class LocateStructures {
     }
 
     /** The searcher's position in the target dimension: scaled across the dimension hierarchy, else the origin. */
+    /** Where a search starts, said in the output header. */
+    private static String from(CommandSourceStack src, Dim d, BlockPos origin) {
+        boolean mapped = src.getLevel().dimension().equals(d.key) || !origin.equals(BlockPos.ZERO);
+        return origin.getX() + ", " + origin.getZ() + (mapped ? "" : " (the world origin: your dimension does not map onto it)");
+    }
+
     private static BlockPos originIn(CommandSourceStack src, Dim d) {
         var pos = src.getPosition();
         String from = src.getLevel().dimension().location().toString(), to = d.key.location().toString();
@@ -219,17 +233,18 @@ public final class LocateStructures {
         BlockPos origin = originIn(src, d);
         List<Hit> found = new ArrayList<>();
         List<Holder.Reference<Structure>> missing = new ArrayList<>();
+        int[] budget = {OVERVIEW_CHECKS};
         for (var s : structuresIn(level)) {
-            var hits = nearest(level, s, origin, 1, OVERVIEW_BLOCKS);
+            var hits = nearest(level, s, origin, 1, OVERVIEW_BLOCKS, budget);
             if (hits.isEmpty()) missing.add(s);
             else found.add(hits.get(0));
         }
         found.sort(Comparator.comparingDouble(Hit::distance));
-        src.sendSuccess(() -> Component.literal("Nearest structures in " + d.label + " from " + origin.getX() + ", " + origin.getZ()
+        src.sendSuccess(() -> Component.literal("Nearest structures in " + d.label + " from " + from(src, d, origin)
                 + " (click a name for more of it):").withStyle(ChatFormatting.GOLD), false);
         for (Hit h : found) src.sendSuccess(() -> line(d, h, true), false);
         if (!missing.isEmpty()) {
-            MutableComponent none = Component.literal("None within " + String.format(Locale.ROOT, "%,d", OVERVIEW_BLOCKS) + " blocks: ")
+            MutableComponent none = Component.literal("Not found within " + String.format(Locale.ROOT, "%,d", OVERVIEW_BLOCKS) + " blocks (click to search farther): ")
                     .withStyle(ChatFormatting.GRAY);
             for (int i = 0; i < missing.size(); i++) {
                 if (i > 0) none.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
@@ -252,7 +267,7 @@ public final class LocateStructures {
             src.sendFailure(Component.literal("No " + pretty(id) + " found near " + origin.getX() + ", " + origin.getZ() + " in " + d.label));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("Nearest " + pretty(id) + " in " + d.label + " from " + origin.getX() + ", " + origin.getZ() + ":")
+        src.sendSuccess(() -> Component.literal("Nearest " + pretty(id) + " in " + d.label + " from " + from(src, d, origin) + ":")
                 .withStyle(ChatFormatting.GOLD), false);
         for (Hit h : hits) src.sendSuccess(() -> line(d, h, false), false);
         return hits.size();
@@ -319,6 +334,10 @@ public final class LocateStructures {
         Optional<BlockPos> ground = findGround(level, x, z, GROUND_RADIUS);
         BlockPos to;
         boolean floating = ground.isEmpty();
+        if (floating && box == null && d == Dim.END) {
+            src.sendFailure(Component.literal("No ground within " + GROUND_RADIUS + " blocks of " + x + ", " + z + " in the End; not teleporting over the void"));
+            return 0;
+        }
         if (floating) to = new BlockPos(x, box != null ? Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2) : Math.max(level.getSeaLevel(), 100), z);
         else to = ground.get();
         player.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot());
@@ -333,15 +352,15 @@ public final class LocateStructures {
     }
 
     /**
-     * Standing room on solid, non-liquid ground nearest to (x, z): the column itself, then rings every 4 blocks out to
+     * Standing room on solid, non-liquid ground nearest to (x, z): the column itself, then rings every 8 blocks out to
      * {@code radius}. Loads (generates) the chunks it looks at.
      */
     public static Optional<BlockPos> findGround(ServerLevel level, int x, int z, int radius) {
-        for (int r = 0; r <= radius; r += 4) {
+        for (int r = 0; r <= radius; r += 8) {
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
-            for (int dx = -r; dx <= r; dx += 4)
-                for (int dz = -r; dz <= r; dz += 4) {
+            for (int dx = -r; dx <= r; dx += 8)
+                for (int dz = -r; dz <= r; dz += 8) {
                     if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
                     BlockPos p = standAt(level, x + dx, z + dz);
                     if (p != null && dx * dx + dz * dz < bestD) {
