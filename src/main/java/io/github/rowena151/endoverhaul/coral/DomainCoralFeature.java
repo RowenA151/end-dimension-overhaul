@@ -59,7 +59,7 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
                 if (!level.getBlockState(at).isAir() || !DomainCoralBlock.ground(level.getBlockState(at.below())) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
                 // Each coral inside the domain itself, or it would bleach at its first tick.
                 double bx = (x + 0.5) / e, bz = (z + 0.5) / e;
-                if (!l.nearestCluster(bx, bz).inDomain(bx, bz)) continue;
+                if (l.clusterDomainAt(bx, bz).isEmpty()) continue;
                 level.setBlock(at, coral, Block.UPDATE_CLIENTS);
                 placed++;
                 if (r.nextDouble() < EndOverhaulConfig.coralFanGenChance()) fanBeside(level, at, r, l, e);
@@ -103,6 +103,6 @@ public class DomainCoralFeature extends Feature<NoneFeatureConfiguration> {
 
     private static boolean inDomain(ClusterLattice l, int e, BlockPos p) {
         double bx = (p.getX() + 0.5) / e, bz = (p.getZ() + 0.5) / e;
-        return l.nearestCluster(bx, bz).inDomain(bx, bz);
+        return l.clusterDomainAt(bx, bz).isPresent();
     }
 }

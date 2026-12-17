@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring; this lays the
  * worn paving that ties them together: a broken ring walk through the shrines and a path in from each shrine toward the
  * portal, both only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
- * ({@link #grand}); the rest are light posts, so up to nine halves round the portal stay a calm ring.
+ * ({@link #grand}); the rest are light posts, so up to eleven halves round the portal stay a calm ring.
  */
 public final class EyrieLanding {
     private EyrieLanding() {}
@@ -24,7 +24,7 @@ public final class EyrieLanding {
 
     /** The landing piece's box round the Eyrie centre: the ring, its shrines' canopies, their foundations. */
     public static BoundingBox box(BlockPos c) {
-        int r = RiftLattice.EYRIE_RING + EyrieShrine.R + 2;
+        int r = RiftLattice.EYRIE_RING_WIDE + EyrieShrine.R + 2;
         return new BoundingBox(c.getX() - r, c.getY() - FOUNDATION - 4, c.getZ() - r, c.getX() + r, c.getY() + EyrieShrine.CLEAR + 1, c.getZ() + r);
     }
 
@@ -101,7 +101,7 @@ public final class EyrieLanding {
      * void slate tiles and polished void slate, broken where the ground shows through. Replaces only the top block.
      */
     public static void ring(EyriePortal.Setter set, Ground ground, long seed, Cluster c, int endScale, int cx, int cz) {
-        int ring = RiftLattice.EYRIE_RING, reach = ring + 1;
+        int ring = RiftLattice.eyrieRing(c), reach = ring + 1;
         for (int x = -reach; x <= reach; x++)
             for (int z = -reach; z <= reach; z++) {
                 double d = Math.sqrt(x * x + z * z);

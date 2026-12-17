@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.domain;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.DomainLife;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -10,9 +13,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * Tells a client whether its player is inside an active domain, and where the nearest living domain's breath layer
- * hangs (centre and radius in End blocks), so it can draw the layer from below or from outside. The client works out
- * the tide height from its own day time.
+ * Tells a client whether its player is inside an active domain, where the nearest living domain's breath layer
+ * hangs (centre and radius in End blocks), so it can draw the layer from below or from outside, and the domains that
+ * give life round it (centre, radius, their dragons' strength), so it can work out the life value anywhere near with
+ * the same pure sum the server uses. The client works out the tide height from its own day time.
  */
 public final class DomainSync {
     private DomainSync() {}
@@ -23,8 +27,29 @@ public final class DomainSync {
     public static volatile int clientCloudMean = 160, clientTideAmplitude = 16;
     /** On the client: the breath layer in view (centre x, z and radius in End blocks; radius 0 when none is near). */
     public static volatile int clientLayerX, clientLayerZ, clientLayerRadius;
+    /** On the client: the domains giving life round the player (End blocks, strength 0..1). */
+    public static volatile List<DomainLife.Source> clientSources = List.of();
 
-    public record InDomain(boolean active, int cloudMean, int tideAmplitude, int layerX, int layerZ, int layerRadius) implements CustomPacketPayload {
+    /** On the client: the life value at End (x, z), from the domains the server last sent. */
+    public static double clientLife(double x, double z) {
+        return DomainLife.life(x, z, clientSources, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape());
+    }
+
+    /** Strengths are sent in 64ths, so a fading domain resends a little at a time, not every second. */
+    private static final int STEPS = 64;
+
+    /** The sources as they go over the wire: whole-block centres and radii, strength in 64ths (none at 0). */
+    public static List<DomainLife.Source> quantise(List<DomainLife.Source> in) {
+        List<DomainLife.Source> out = new ArrayList<>(in.size());
+        for (DomainLife.Source s : in) {
+            int q = (int) Math.round(Math.max(0, Math.min(1, s.strength())) * STEPS);
+            if (q > 0) out.add(new DomainLife.Source(Math.floor(s.x()), Math.floor(s.z()), Math.floor(s.radius()), q / (double) STEPS));
+        }
+        return out;
+    }
+
+    public record InDomain(boolean active, int cloudMean, int tideAmplitude, int layerX, int layerZ, int layerRadius,
+            List<DomainLife.Source> sources) implements CustomPacketPayload {
         public static final Type<InDomain> TYPE = new Type<>(EndOverhaul.id("in_domain"));
         public static final StreamCodec<FriendlyByteBuf, InDomain> STREAM_CODEC = StreamCodec.of((buf, p) -> {
             buf.writeBoolean(p.active());
@@ -33,7 +58,22 @@ public final class DomainSync {
             buf.writeInt(p.layerX());
             buf.writeInt(p.layerZ());
             buf.writeVarInt(p.layerRadius());
-        }, buf -> new InDomain(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt()));
+            buf.writeVarInt(p.sources().size());
+            for (DomainLife.Source s : p.sources()) {
+                buf.writeInt((int) s.x());
+                buf.writeInt((int) s.z());
+                buf.writeVarInt((int) s.radius());
+                buf.writeByte((int) Math.round(s.strength() * STEPS));
+            }
+        }, buf -> {
+            boolean active = buf.readBoolean();
+            int mean = buf.readVarInt(), amp = buf.readVarInt(), lx = buf.readInt(), lz = buf.readInt(), lr = buf.readVarInt();
+            int n = Math.min(64, buf.readVarInt());
+            List<DomainLife.Source> sources = new ArrayList<>(n);
+            for (int i = 0; i < n; i++)
+                sources.add(new DomainLife.Source(buf.readInt(), buf.readInt(), buf.readVarInt(), (buf.readByte() & 0xFF) / (double) STEPS));
+            return new InDomain(active, mean, amp, lx, lz, lr, List.copyOf(sources));
+        });
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -50,14 +90,20 @@ public final class DomainSync {
                     clientLayerX = payload.layerX();
                     clientLayerZ = payload.layerZ();
                     clientLayerRadius = payload.layerRadius();
+                    clientSources = payload.sources();
                 }));
     }
 
     /** {@code layer}: {x, z, radius} of the living domain whose breath layer is in view, or null. */
     public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer) {
+        send(p, active, layer, List.of());
+    }
+
+    /** As {@link #send(ServerPlayer, boolean, int[])}, with the life sources round the player ({@link #quantise}d). */
+    public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer, List<DomainLife.Source> sources) {
         if (p.connection == null || !p.connection.hasChannel(InDomain.TYPE)) return; // a test player, or a client without the mod
         PacketDistributor.sendToPlayer(p, new InDomain(active, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cloudMean(),
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.tideAmplitude(), layer == null ? 0 : layer[0], layer == null ? 0 : layer[1],
-                layer == null ? 0 : layer[2]));
+                layer == null ? 0 : layer[2], List.copyOf(sources)));
     }
 }

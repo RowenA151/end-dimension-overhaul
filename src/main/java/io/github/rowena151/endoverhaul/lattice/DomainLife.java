@@ -35,4 +35,47 @@ public final class DomainLife {
         double e = Math.max(0, Math.min(1, edge));
         return 1 - (1 - e) * (dist / radius);
     }
+
+    /**
+     * The shape of one dragon's life over its domain (plan of record, 2026-12-17): full out to {@code full} of the
+     * radius, then halving every {@code halfStep} of the radius, and nothing at all past {@code cutoff}. Fractions of
+     * the radius; all config.
+     */
+    public record Shape(double full, double halfStep, double cutoff) {
+        public static final Shape DEFAULT = new Shape(0.70, 0.05, 1.05);
+
+        /** Life {@code dist} from the centre of a domain of {@code radius} (same unit), 0..1. */
+        public double at(double dist, double radius) {
+            if (radius <= 0 || dist < 0) return 0;
+            double f = dist / radius;
+            if (f <= full) return 1;
+            if (f > cutoff) return 0;
+            if (halfStep <= 0) return 0;
+            return Math.pow(0.5, (f - full) / halfStep);
+        }
+    }
+
+    /**
+     * How much of a dragon's life is still in its domain {@code sinceKill} ticks after it died: 1 at the kill, falling
+     * evenly to 0 over {@code fadeTicks} (at once when that is 0 or less). A negative {@code sinceKill} counts as the kill.
+     */
+    public static double fade(long sinceKill, long fadeTicks) {
+        if (fadeTicks <= 0) return 0;
+        double t = Math.max(0, sinceKill) / (double) fadeTicks;
+        return Math.max(0, 1 - t);
+    }
+
+    /** One domain as the life sum needs it: centre, radius (any one unit) and its dragon's strength now (1 alive, fading after a kill). */
+    public record Source(double x, double z, double radius, double strength) {}
+
+    /** Life at (x, z): the sum over every domain of its shape times its strength, capped at 1. */
+    public static double life(double x, double z, Iterable<Source> sources, Shape shape) {
+        double sum = 0;
+        for (Source s : sources) {
+            if (s.strength() <= 0) continue;
+            sum += s.strength() * shape.at(Math.hypot(x - s.x(), z - s.z()), s.radius());
+            if (sum >= 1) return 1;
+        }
+        return Math.max(0, Math.min(1, sum));
+    }
 }

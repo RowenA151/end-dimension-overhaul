@@ -8,8 +8,8 @@ import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * A cleared domain goes quiet (docs/16): the Chorus Grove's far wingbeats and chain creaks play only while the player
- * stands in a living domain. The low wind stays, so a dead grove still sounds like a place, just an emptier one.
+ * A cleared domain goes quiet (docs/16): the Chorus Grove's far wingbeats and chain creaks play only where living
+ * dragons give the spot enough life ({@code life.additionsMin}). The low wind stays, so a dead grove still sounds like a place, just an emptier one.
  */
 public final class GroveAmbience {
     private GroveAmbience() {}
@@ -26,6 +26,9 @@ public final class GroveAmbience {
     static boolean quiet(net.minecraft.resources.ResourceLocation id) {
         if (!id.equals(ModSounds.AMBIENT_DOMAIN_ADDITIONS.getId())) return false;
         var level = Minecraft.getInstance().level;
-        return level != null && level.dimension() == Level.END && !DomainSync.clientInDomain;
+        var player = Minecraft.getInstance().player;
+        // Quiet where the dragons' life is thin (V1-A): a domain's edge, or one whose dragon was killed days ago.
+        return level != null && level.dimension() == Level.END && (player == null
+                || DomainSync.clientLife(player.getX(), player.getZ()) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeAdditionsMin());
     }
 }

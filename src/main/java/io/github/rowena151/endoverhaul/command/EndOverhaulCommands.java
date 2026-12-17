@@ -151,11 +151,15 @@ public final class EndOverhaulCommands {
         sb.append(String.format("Nearest cluster %s: stronghold %d, %d / Eyrie %d, %d, %.0f Overworld blocks away%n",
                 nearest.cell(), nearest.centerX(), nearest.centerZ(), nearest.centerX() * e, nearest.centerZ() * e,
                 nearest.distance(ow[0], ow[1])));
-        if (nearest.inDomain(ow[0], ow[1])) {
-            DomainRegistry.Entry entry = DomainRegistry.get(server).touch(nearest.cell(), now);
-            sb.append(String.format("Inside its domain (radius %d / End %d): %s, first seen %d ticks ago, in this state %d ticks%n",
-                    nearest.domainRadius(), nearest.domainRadius() * e, entry.state().id(), now - entry.firstSeen(),
-                    now - entry.stateSince()));
+        var inside = lattice.domainAt(ow[0], ow[1]);
+        if (inside.isPresent()) {
+            var dom = inside.get();
+            DomainRegistry.Entry entry = DomainRegistry.get(server).touch(dom, now);
+            ServerLevel endLevel = server.getLevel(Level.END);
+            double life = endLevel == null ? 0 : io.github.rowena151.endoverhaul.domain.Domains.life(endLevel, ow[0] * e, ow[1] * e);
+            sb.append(String.format("Inside %s domain %s (radius %d / End %d): %s, first seen %d ticks ago, in this state %d ticks, life here %.2f%n",
+                    dom.isWild() ? "the wild" : "its", dom, dom.radius(), dom.radius() * e, entry.state().id(), now - entry.firstSeen(),
+                    now - entry.stateSince(), life));
         } else {
             sb.append("In the Wastes, outside every domain\n");
         }
@@ -184,6 +188,11 @@ public final class EndOverhaulCommands {
                     cl.centerZ() * e, cl.domainRadius(), cl.domainRadius() * e, entry == null ? "active (untouched)" : entry.state().id()));
             for (Satellite s : cl.satellites())
                 sb.append(String.format(" #%d %d %d -> %d %d;", s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+            for (var w : cl.wild()) {
+                DomainRegistry.Entry we = reg.peek(w);
+                sb.append(String.format(" wild%d nest %d %d -> %d %d radius %d/%d %s;", w.wild(), w.centerX(), w.centerZ(), w.centerX() * e,
+                        w.centerZ() * e, w.radius(), w.radius() * e, we == null ? "active (untouched)" : we.state().id()));
+            }
             sb.append('\n');
         }
         Path out = server.getWorldPath(LevelResource.ROOT).resolve("endoverhaul").resolve("lattice-dump.txt");
@@ -261,16 +270,16 @@ public final class EndOverhaulCommands {
         CommandSourceStack src = c.getSource();
         ServerLevel end = src.getServer().getLevel(Level.END);
         Vec3 at = src.getPosition();
-        Cluster cl = end == null || src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
+        var cl = end == null || src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
         if (cl == null) {
             src.sendFailure(Component.literal("You are not in a living domain"));
             return 0;
         }
         var data = io.github.rowena151.endoverhaul.weather.DomainWeather.get(src.getServer());
-        var st = data.state(cl.cell());
+        var st = data.state(cl);
         long now = end.getGameTime();
         var k = io.github.rowena151.endoverhaul.weather.DomainWeather.active(st, now, io.github.rowena151.endoverhaul.weather.WeatherMath.night(end.getDayTime()));
-        String msg = "Domain " + cl.cell() + " (age " + String.format(java.util.Locale.ROOT, "%.1f", io.github.rowena151.endoverhaul.weather.DomainWeather.ageDays(end, cl))
+        String msg = "Domain " + cl + " (age " + String.format(java.util.Locale.ROOT, "%.1f", io.github.rowena151.endoverhaul.weather.DomainWeather.ageDays(end, cl))
                 + " days): " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR
                         ? ", next roll allowed in " + Math.max(0, st.nextAllowed() - now) / 20 + " s"
                         : ", " + io.github.rowena151.endoverhaul.weather.WeatherMath.remaining(st, now) / 20 + " s left");
@@ -290,19 +299,25 @@ public final class EndOverhaulCommands {
             src.sendFailure(Component.literal("A Mote Swarm comes only at night (it ends at dawn); set the time to night first"));
             return 0;
         }
-        CellPos cell;
+        Object cell;
+        long key;
         if (here) {
             Vec3 at = src.getPosition();
-            Cluster cl = src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
+            var cl = src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
             if (cl == null) {
                 src.sendFailure(Component.literal("You are not in a living domain"));
                 return 0;
             }
-            cell = cl.cell();
-        } else cell = new CellPos(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+            cell = cl;
+            key = cl.key();
+        } else {
+            CellPos cp = new CellPos(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+            cell = cp;
+            key = cp.key();
+        }
         int ticks = seconds > 0 ? seconds * 20
                 : io.github.rowena151.endoverhaul.weather.WeatherMath.duration(k, end.random.nextDouble(), EndOverhaulConfig.weatherTiming());
-        io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, cell, k, ticks);
+        io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, key, k, ticks);
         String msg = "Domain " + cell + " weather: " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR ? "" : " for " + ticks / 20 + " s");
         src.sendSuccess(() -> Component.literal(msg), true);
         return 1;

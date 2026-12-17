@@ -176,12 +176,10 @@ public final class Destabilisation {
     /** The registry entry of the dead (slain or abandoned) domain covering End block (x, z), or null. */
     public static DomainRegistry.Entry deadDomain(ServerLevel end, double x, double z) {
         if (end.dimension() != Level.END) return null;
-        ClusterLattice l = EndLattice.get(end.getServer());
-        int s = l.settings().endScale();
-        // The same nearest-edge rule as Domains and the biomes, so "dead" and "active" never disagree near a border.
-        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / s, z / s);
-        if (!c.inDomain(x / s, z / s)) return null;
-        var entry = DomainRegistry.get(end.getServer()).peek(c.cell());
+        // The one rule Domains uses (main and wild domains alike), so "dead" and "active" never disagree near a border.
+        var c = Domains.at(end, x, z);
+        if (c == null) return null;
+        var entry = DomainRegistry.get(end.getServer()).peek(c);
         return entry != null && entry.state() != DomainState.ACTIVE ? entry : null;
     }
 

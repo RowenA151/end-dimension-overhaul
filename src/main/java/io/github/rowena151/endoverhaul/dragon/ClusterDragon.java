@@ -161,6 +161,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         builder.define(REBORN_AT, -1L);
         builder.define(RESTING, false);
         builder.define(WINDUP, false);
+        builder.define(WILD, false);
     }
 
     /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
@@ -227,6 +228,45 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     public void setCell(CellPos cell) {
         this.cell = cell;
+    }
+
+    /** Server: 0 for a cluster's own portal dragon, else the number of the wild nest it belongs to (V1-A). */
+    private int wild;
+    /** Synced so the client draws a wild dragon smaller. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WILD =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+
+    /** 0 for the cluster's portal dragon, else its wild nest's number. */
+    public int wild() {
+        return wild;
+    }
+
+    public boolean isWild() {
+        return entityData.get(WILD);
+    }
+
+    /**
+     * Makes it a wild dragon of nest {@code wild} (0: the portal dragon): smaller ({@code wildDragons.renderScale}) and
+     * weaker ({@code wildDragons.health}), the fight on its own nest and not the portal's.
+     */
+    public void setWild(int wild) {
+        this.wild = wild;
+        entityData.set(WILD, wild != 0);
+        if (wild != 0) {
+            var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(EndOverhaulConfig.wildDragonHealth());
+            setHealth(getMaxHealth());
+        }
+    }
+
+    /** The key of the domain it belongs to ({@link io.github.rowena151.endoverhaul.lattice.Domain#key}). */
+    public long domainKey() {
+        return io.github.rowena151.endoverhaul.lattice.Domain.key(cell, wild);
+    }
+
+    /** Client: how big the model is drawn (1 for the portal dragon). */
+    public float renderScale() {
+        return isWild() ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F;
     }
 
     /** Live crystals on this perch's pillars, counted at most once a second. */
@@ -715,8 +755,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         for (net.minecraft.server.level.ServerPlayer p : server.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             if (DragonArena.inRoost(p.getX(), p.getZ(), o.getX(), o.getZ(), roost)) roostOccupied = true;
-            Cluster c = Domains.activeAt(server, p.getX(), p.getZ());
-            if (c != null && c.cell().equals(cell)) domainWatched = true;
+            var c = Domains.activeAt(server, p.getX(), p.getZ());
+            if (c != null && c.key() == domainKey()) domainWatched = true;
         }
     }
 
@@ -945,8 +985,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** As {@link #planPatrol(ServerLevel, java.util.function.Predicate)}, on a loop {@code radius} out (tests). */
     public List<Vec3> planPatrol(ServerLevel end, java.util.function.Predicate<BlockPos> live, double radius) {
         var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(end.getServer());
-        Cluster c = lattice.cluster(cell);
-        int[] domain = Domains.layerOf(end, c);
+        var mine = lattice.cluster(cell).domain(wild);
+        int[] domain = Domains.layerOf(end, mine != null ? mine : lattice.cluster(cell).main());
         BlockPos o = getFightOrigin();
         double start = Math.atan2(getZ() - o.getZ(), getX() - o.getX());
         double[][] ring = DragonFlight.patrolRing(o.getX(), o.getZ(), radius, EndOverhaulConfig.dragonPatrolWaypoints(), start, getRandom().nextBoolean(),
@@ -955,8 +995,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         for (int i = 0; i < ring.length; i++) {
             BlockPos at = BlockPos.containing(ring[i][0], o.getY(), ring[i][1]);
             if (!end.hasChunk(at.getX() >> 4, at.getZ() >> 4) || !live.test(at)) continue;
-            Cluster here = Domains.activeAt(end, ring[i][0], ring[i][1]);
-            kept[i] = here != null && here.cell().equals(cell); // where domains meet, the edge is not a circle
+            var here = Domains.activeAt(end, ring[i][0], ring[i][1]);
+            kept[i] = here != null && here.key() == domainKey(); // where domains meet, the edge is not a circle
         }
         int[] run = DragonFlight.contiguousRun(kept);
         if (run == null) return List.of(); // kept points in pieces: the legs between would cross land it may not fly over
@@ -1022,8 +1062,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (getPhaseManager().getCurrentPhase().isSitting()) return null;
         int reach = EndOverhaulConfig.dragonReplantReach();
         if (reach <= 0 || EndOverhaulConfig.postReplantInterval() <= 0) return null; // replanting is off, for the dragon too
-        Cluster c = Domains.activeAt(end, getX(), getZ());
-        if (c == null || !c.cell().equals(cell)) return null;
+        var c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || c.key() != domainKey()) return null;
         List<net.minecraft.world.level.ChunkPos> lost = new java.util.ArrayList<>();
         int bx = getBlockX(), bz = getBlockZ();
         for (int cx = (bx - reach) >> 4; cx <= (bx + reach) >> 4; cx++)
@@ -1069,8 +1109,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.entity.AreaEffectCloud trailBreath(ServerLevel end) {
         if (getPhaseManager().getCurrentPhase().isSitting() || windupLeft > 0) return null;
-        Cluster c = Domains.activeAt(end, getX(), getZ());
-        if (c == null || !c.cell().equals(cell)) return null;
+        var c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || c.key() != domainKey()) return null;
         Vec3 v = getDeltaMovement();
         double h = Math.sqrt(v.x * v.x + v.z * v.z);
         double x = getX(), z = getZ();
@@ -1104,6 +1144,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putLong("Cell", cell.key());
+        if (wild != 0) tag.putInt("Wild", wild);
         BlockPos o = getFightOrigin();
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
@@ -1123,6 +1164,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         cell = CellPos.fromKey(tag.getLong("Cell"));
+        if (tag.getInt("Wild") != 0) {
+            wild = tag.getInt("Wild");
+            entityData.set(WILD, true); // its health attribute is saved by vanilla
+        }
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");

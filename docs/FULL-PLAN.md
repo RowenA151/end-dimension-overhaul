@@ -48,7 +48,7 @@ The End is therefore eight times slower to cross on foot than the Overworld. It 
 
 ### The cluster lattice
 
-One seeded lattice is the source of truth for both dimensions. From the world seed it computes cluster centers and, for each cluster, 4–9 satellite offsets. The Overworld places the main stronghold at the center and satellite structures at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places independently. A cluster is guaranteed within reach of world spawn, the way vanilla guarantees its first stronghold ring.
+One seeded lattice is the source of truth for both dimensions. From the world seed it computes cluster centers and, for each cluster, 3–11 satellite offsets. The Overworld places the main stronghold at the center and satellite structures at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places independently. A cluster is guaranteed within reach of world spawn, the way vanilla guarantees its first stronghold ring.
 
 | Feature | End blocks | Overworld blocks | Note |
 | --- | --- | --- | --- |
@@ -78,12 +78,12 @@ A dimension this size is only playable if the void is cheap. These are build tar
 
 ## Overworld stronghold clusters and End entry
 
-Vanilla ring-based stronghold generation is replaced by a custom structure placement that reads the cluster lattice. Each cluster in the Overworld is one main stronghold at the center and 4–9 satellite structures 250–750 blocks out in a star or hex pattern with noise displacement. The placement implements nearest-structure lookup, so Eyes of Ender and /locate keep working; Eyes fly to the nearest satellite, which makes the safer path the one players find first and the Cluster Chart the way they find the main stronghold.
+Vanilla ring-based stronghold generation is replaced by a custom structure placement that reads the cluster lattice. Each cluster in the Overworld is one main stronghold at the center and 3–11 satellite structures 250–750 blocks out in a star or hex pattern with noise displacement. The placement implements nearest-structure lookup, so Eyes of Ender and /locate keep working; Eyes fly to the nearest satellite, which makes the safer path the one players find first and the Cluster Chart the way they find the main stronghold.
 
 | Structure | Count per cluster | What it is | Where its portal goes |
 | --- | --- | --- | --- |
 | Main stronghold | 1 | Full vanilla-style stronghold, with a loose player-owned portal pair in the portal room | Directly onto the Eyrie, inside the dragon's domain. High risk, for players who know what they are doing |
-| Satellite structure | 4–9 | Smaller, modular, trial-chamber style with an End aesthetic; a miniboss (the Threshold Keeper), a dragon-motif vault, a 2×2 frame | A quiet arrival room on the matching satellite island |
+| Satellite structure | 3–11 (most often 5–7) | Smaller, modular, trial-chamber style with an End aesthetic; a miniboss (the Threshold Keeper), a dragon-motif vault, a 2×2 frame | A quiet arrival room on the matching satellite island |
 
 ### Inside a satellite
 
@@ -115,6 +115,12 @@ A domain is the dragon's territory: a circle of \~8,000 End blocks around the Ey
 ### The domain registry
 
 Biomes are baked at worldgen and cannot change when a dragon dies, so domain state lives in a runtime registry, not in biome tags. For each cluster it stores the center, radius, state (active, cleared, resummoned), the tick it was cleared or resummoned, and the Roost's extent. Any biome can carry the domain effect; the registry decides whether it currently does. Every system that cares (grounding, breath generation, Relay scoping, Grazer survival, coral, First spawning, city decay, the Destabilised effect) asks the registry "is this position in an active domain, and how old is it" and nothing else.
+
+### Wild dragons and the life value (1.0.0)
+
+About one cluster in two (`lattice.wildChance`) also holds one or two wild dragons (`lattice.wildMax`) besides the portal dragon on its Eyrie. Each wild nest is a seeded point out past the cluster's own domain (deterministic from the seed, so world gen raises a small island under it, `wildDragons.islandRadius`), clear of every other domain by its own reach and of the line halfway to every neighbouring cluster, so two clusters' wild dragons never share ground. A wild dragon is the cluster dragon in a smaller, weaker form (`wildDragons.renderScale`, `wildDragons.health`): it rises over its nest when a player first comes within `wildDragons.wakeDistance`, and its nest is a low broken ring of End Stone and Obsidian laid then (the nest bowls are the structures work). It is not the portal fight: no boss bar, no Heart or Head or egg, no links snap; it drops `wildDragons.membranes` Wing Membranes, `wildDragons.scalesMin..Max` Dragon Scales and `wildDragons.xp` XP on its nest. Every wild dragon has a full domain of its own (`lattice.wildRadius`, 150 Overworld blocks): its own registry entry (ACTIVE, SLAIN), Chain Posts and grounding, breath, the storm deck and domain weather, synced to clients like the Eyrie's. Wild dragons ignore other dragons.
+
+Life comes from living dragons. The **life value** (0..1) at a spot is the sum over every dragon's domain, capped at 1: full out to 70% of the domain's radius (`life.full`), halving every 5% of the radius past that (`life.halfStep`), nothing past 105% (`life.cutoff`). When a dragon is killed its domain's life does not vanish: it fades to nothing over `life.fadeDays` (3) in-game days from the kill time the registry keeps. Biomes stay fixed at world gen; the life value decides how alive a place looks and sounds now. The Grove's haze, the breath particles under the cloud, the domain's ambient bed (down to `life.loopFloor`) and its additions (`life.additionsMin`), Breath Moss creeping, and Breath Grazer and Wyrm spawns (none below `life.spawnMin`, fewer as life thins) all follow it, so a killed domain fades over days instead of snapping off, and a domain's edge thins out instead of ending on a line. Server code asks `Domains.life(level, x, z)`; clients get the nearby domains from the domain sync and work out the same sum. Whether a spot is *in* a domain has one rule for every system (`ClusterLattice.domainAt`): the domain, main or wild, whose edge lies farthest outside it.
 
 ### The boundary
 

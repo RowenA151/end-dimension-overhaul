@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 /**
  * Replaces vanilla's {@code minecraft:end_islands}: the End's 2D island field, driven by the cluster lattice.
  * Each cluster puts its Eyrie at 8 × its stronghold and a satellite island at 8 × each satellite; small debris
- * islands are dense inside a domain and sparse in the Wastes. There is no island at (0, 0).
+ * islands are dense inside a domain and sparse in the Wastes; each wild dragon's nest gets a small island of its own. There is no island at (0, 0).
  *
  * <p>Output uses vanilla's scale ((height - 8) / 128, height clamped to [-100, 80]) so the vanilla End noise
  * router, surface and biome thresholds work unchanged. Thread safe; reads only the immutable lattice and noise.
@@ -49,7 +49,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     public static float height(ClusterLattice lattice, int x, int z) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing());
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius());
     }
 
     /** With the default small-debris share and stepping-stone spacing. */
@@ -61,6 +61,12 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     /** {@link #height(ClusterLattice, int, int)} with explicit terrain numbers, for tests and previews. */
     public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
             double wastesChance, double smallShare, double stoneSpacing) {
+        return height(lattice, x, z, eyrieR, satR, domainChance, wastesChance, smallShare, stoneSpacing, satR * 0.6);
+    }
+
+    /** As above, with {@code wildR} the radius of the island under each wild dragon's nest. */
+    public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
+            double wastesChance, double smallShare, double stoneSpacing, double wildR) {
         double scale = lattice.settings().endScale();
         double owX = x / scale, owZ = z / scale;
         Cluster c = lattice.nearestCluster(owX, owZ);
@@ -76,6 +82,12 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
             double sx = x - s.x() * scale, sz = z - s.z() * scale;
             double d = Math.sqrt(sx * sx + sz * sz);
             if (d < satR * 2) f = Math.max(f, island(d / edge, satR));
+        }
+        // A wild dragon's nest stands on an island of its own, out in the Wastes past the domain's edge.
+        for (io.github.rowena151.endoverhaul.lattice.Domain w : c.wild()) {
+            double wx = x - w.centerX() * scale, wz = z - w.centerZ() * scale;
+            double d = Math.sqrt(wx * wx + wz * wz);
+            if (d < wildR * 2) f = Math.max(f, island(d / edge, wildR));
         }
         if (f >= 80f) return f;
 

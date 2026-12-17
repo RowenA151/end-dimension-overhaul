@@ -53,6 +53,9 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         float rollScale = dragon.rollScale(partialTick);
         pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight * rollScale));
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
+        // A wild dragon (V1-A) is the same dragon drawn smaller; its drop into the hitbox shrinks with it.
+        float s = dragon.renderScale();
+        if (s != 1.0F) pose.scale(s, s, s);
         pose.translate(0.0F, -dragon.renderDrop(partialTick), 0.0F);
     }
 

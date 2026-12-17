@@ -40,9 +40,9 @@ public final class WyrmSpawner {
     /** One Wyrm or a pair near {@code p}, if it stands in an active domain below the cap; returns those spawned. */
     public static List<Wyrm> trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         List<Wyrm> out = new ArrayList<>();
-        Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.activeAt(level, p.getX(), p.getZ());
         if (c == null) return out;
-        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c);
         long now = level.getGameTime();
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         int cap = cap(age);
@@ -54,10 +54,11 @@ public final class WyrmSpawner {
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         BlockPos column = new BlockPos(x, 0, z);
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return out;
-        if (!Domains.isActive(level, x, z)) return out;
+        // The spot's life (V1-A): none spawn where it is thin, and fewer toward a domain's edge.
+        double life = Domains.life(level, x, z);
+        if (life < EndOverhaulConfig.lifeSpawnMin() || r.nextDouble() > life || !Domains.isActive(level, x, z)) return out;
         // Never in the Roost: the dragon's own ground (as for Grazers).
-        int e = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()).settings().endScale();
-        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        int[] perch = Domains.perch(level, c);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return out;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // over the tear ocean or the void

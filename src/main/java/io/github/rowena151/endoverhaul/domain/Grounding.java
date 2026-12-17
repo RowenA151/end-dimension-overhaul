@@ -44,10 +44,12 @@ public final class Grounding {
         boolean safe;
         BlockPos post;
         /** The domain the player was last seen in, or null; null "synced" until the first check after joining. */
-        CellPos domain;
+        Long domain;
         boolean synced;
         /** The living domain whose breath layer the client was last told to draw, or null. */
-        CellPos layer;
+        Long layer;
+        /** The life sources the client was last sent. */
+        java.util.List<io.github.rowena151.endoverhaul.lattice.DomainLife.Source> sources = java.util.List.of();
     }
 
     private static final String DRAGGED_TAG = "endoverhaul_dragged";
@@ -103,17 +105,20 @@ public final class Grounding {
         if (s.safe) p.resetFallDistance();
 
         if (p.tickCount % 20 == 0 || !s.synced) {
-            Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
-            CellPos now = c == null ? null : c.cell();
+            var c = Domains.activeAt(level, p.getX(), p.getZ());
+            Long now = c == null ? null : c.key();
             // Leaving a living dragon's domain, not the domain dying around you.
             if (s.domain != null && now == null && !p.isSpectator()
                     && DomainRegistry.get(level.getServer()).touch(s.domain, level.getGameTime()).state() == DomainState.ACTIVE) {
                 award(p, "the_air_clears");
             }
-            Cluster near = c != null ? c : Domains.layerNear(level, p.getX(), p.getZ());
-            CellPos layer = near == null ? null : near.cell();
-            if (!s.synced || (s.domain == null) != (now == null) || !java.util.Objects.equals(layer, s.layer))
-                DomainSync.send(p, now != null, near == null ? null : Domains.layerOf(level, near));
+            var near = c != null ? c : Domains.layerNear(level, p.getX(), p.getZ());
+            Long layer = near == null ? null : near.key();
+            // The life round the player (V1-A) is sent too, when it changes enough to show.
+            var sources = DomainSync.quantise(Domains.sources(level, p.getX(), p.getZ()));
+            if (!s.synced || (s.domain == null) != (now == null) || !java.util.Objects.equals(layer, s.layer) || !sources.equals(s.sources))
+                DomainSync.send(p, now != null, near == null ? null : Domains.layerOf(level, near), sources);
+            s.sources = sources;
             s.domain = now;
             s.layer = layer;
             s.synced = true;

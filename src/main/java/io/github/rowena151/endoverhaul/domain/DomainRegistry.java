@@ -11,8 +11,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * Per-world state of every dragon domain that has been touched. Positions come from the lattice; only state that
- * changes (alive or slain, and since when) is stored. A domain no one has touched is implicitly ACTIVE.
+ * Per-world state of every dragon domain (a cluster's own, keyed by its cell, or a wild dragon's, by its hashed key) that has been touched. Positions come from the lattice; only state that
+ * changes (alive or slain, and since when: the kill time a slain domain's life fades from) is stored. A domain no one has touched is implicitly ACTIVE.
  * Stored on the Overworld so it survives the End being reset or unloaded.
  */
 public final class DomainRegistry extends SavedData {
@@ -31,6 +31,11 @@ public final class DomainRegistry extends SavedData {
     /** The domain's entry as world gen sees it; null if never recorded. Safe on any thread. */
     public static Entry viewOf(CellPos cell) {
         return view.get(cell.key());
+    }
+
+    /** As {@link #viewOf(CellPos)}, by domain key (main or wild). Safe on any thread. */
+    public static Entry viewOf(long key) {
+        return view.get(key);
     }
 
     private void publish() {
@@ -52,10 +57,20 @@ public final class DomainRegistry extends SavedData {
 
     /** The domain's entry, creating it as ACTIVE (first seen now) if new. */
     public Entry touch(CellPos cell, long gameTime) {
-        Entry e = entries.get(cell.key());
+        return touch(cell.key(), gameTime);
+    }
+
+    /** As {@link #touch(CellPos, long)}, for any domain (main or wild). */
+    public Entry touch(io.github.rowena151.endoverhaul.lattice.Domain d, long gameTime) {
+        return touch(d.key(), gameTime);
+    }
+
+    /** By domain key: a main domain's key is its cell's key, a wild one's {@link io.github.rowena151.endoverhaul.lattice.Domain#key()}. */
+    public Entry touch(long key, long gameTime) {
+        Entry e = entries.get(key);
         if (e == null) {
             e = new Entry(DomainState.ACTIVE, gameTime, gameTime);
-            entries.put(cell.key(), e);
+            entries.put(key, e);
             setDirty();
             publish();
         }
@@ -66,10 +81,30 @@ public final class DomainRegistry extends SavedData {
         return entries.get(cell.key());
     }
 
+    public Entry peek(io.github.rowena151.endoverhaul.lattice.Domain d) {
+        return entries.get(d.key());
+    }
+
+    public Entry peek(long key) {
+        return entries.get(key);
+    }
+
     public void setState(CellPos cell, DomainState state, long gameTime) {
-        Entry old = touch(cell, gameTime);
+        setState(cell.key(), state, gameTime);
+    }
+
+    public void setState(io.github.rowena151.endoverhaul.lattice.Domain d, DomainState state, long gameTime) {
+        setState(d.key(), state, gameTime);
+    }
+
+    /**
+     * Sets the domain's state, recording since when (for SLAIN, the kill time its life fades from). Setting the state
+     * it is already in changes nothing.
+     */
+    public void setState(long key, DomainState state, long gameTime) {
+        Entry old = touch(key, gameTime);
         if (old.state() != state) {
-            entries.put(cell.key(), new Entry(state, old.firstSeen(), gameTime));
+            entries.put(key, new Entry(state, old.firstSeen(), gameTime));
             setDirty();
             publish();
         }

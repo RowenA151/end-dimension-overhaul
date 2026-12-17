@@ -33,6 +33,11 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SPAWN_MIN;
     private static final ModConfigSpec.IntValue SPAWN_MAX;
     private static final ModConfigSpec.IntValue SAT_MIN;
+    private static final ModConfigSpec.IntValue SAT_PEAK, SAT_PEAK_WIDTH, WILD_MAX, WILD_RADIUS;
+    private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
+    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN;
+    private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
+    private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
     private static final ModConfigSpec.IntValue SAT_MAX;
     private static final ModConfigSpec.IntValue SAT_DIST_MIN;
     private static final ModConfigSpec.IntValue SAT_DIST_MAX;
@@ -275,6 +280,44 @@ public final class EndOverhaulConfig {
         SAT_DIST_MAX = b.comment("Farthest a satellite sits from its stronghold.").defineInRange("satelliteMaxDistance", d.satelliteMaxDistance(), 0, 10_000);
         DOMAIN_MARGIN = b.comment("Domain radius is the farthest satellite plus this.").defineInRange("domainMargin", d.domainMargin(), 0, 10_000);
         END_SCALE = b.comment("End blocks per Overworld block. The design is built on 8.").defineInRange("endScale", d.endScale(), 1, 64);
+        SAT_PEAK = b.comment("The satellite count clusters are weighted toward.").defineInRange("satellitePeak", d.satellitePeak(), 0, 16);
+        SAT_PEAK_WIDTH = b.comment("Counts within this many of satellitePeak weigh fully (1: 5..7 around a peak of 6).")
+                .defineInRange("satellitePeakWidth", d.satellitePeakWidth(), 0, 16);
+        SAT_FALLOFF = b.comment("Each satellite count further out than the peak band weighs this times the one inside it.")
+                .defineInRange("satelliteFalloff", d.satelliteFalloff(), 0.0, 1.0);
+        WILD_CHANCE = b.comment("Share of clusters that hold wild dragon nests besides the Eyrie (each wild dragon has a smaller domain of its own).")
+                .defineInRange("wildChance", d.wildChance(), 0.0, 1.0);
+        WILD_MAX = b.comment("Most wild nests in one cluster (a cluster with any has 1..wildMax).").defineInRange("wildMax", d.wildMax(), 0, 4);
+        WILD_RADIUS = b.comment("A wild dragon's domain radius (Overworld blocks; the End sees it times endScale).")
+                .defineInRange("wildRadius", d.wildRadius(), 0, 1000);
+        b.pop();
+
+        b.comment("The life value (0..1) living dragons give the End round them: haze, breath, ambience, growth and spawns follow it.").push("life");
+        LIFE_FULL = b.comment("Life is full out to this fraction of a domain's radius.").defineInRange("full", 0.70, 0.0, 2.0);
+        LIFE_HALF_STEP = b.comment("Past that it halves every this fraction of the radius.").defineInRange("halfStep", 0.05, 0.001, 1.0);
+        LIFE_CUTOFF = b.comment("And is nothing past this fraction of the radius.").defineInRange("cutoff", 1.05, 0.0, 3.0);
+        LIFE_FADE_DAYS = b.comment("In-game days a slain dragon's life takes to fade out of its domain (0: at once).")
+                .defineInRange("fadeDays", 3.0, 0.0, 100.0);
+        LIFE_HAZE_MIN = b.comment("Below this life the Grove's haze is gone (client); it thickens with life above it.").defineInRange("hazeMin", 0.05, 0.0, 1.0);
+        LIFE_ADDITIONS_MIN = b.comment("Below this life a domain's ambient additions (far wingbeats, chain creaks) stay quiet (client).")
+                .defineInRange("additionsMin", 0.25, 0.0, 1.0);
+        LIFE_LOOP_FLOOR = b.comment("The domain's ambient loop plays at this share of its volume where life is 0, full where life is 1 (client).")
+                .defineInRange("loopFloor", 0.35, 0.0, 1.0);
+        LIFE_SPAWN_MIN = b.comment("Domain creatures (Breath Grazers, Wyrms, Ingestors) spawn only where life is at least this; their chance scales with it.")
+                .defineInRange("spawnMin", 0.1, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
+        WILD_HEALTH = b.comment("A wild dragon's health (the portal dragon has 200).").defineInRange("health", 120.0, 1.0, 1024.0);
+        WILD_SCALE = b.comment("How big a wild dragon is drawn, as a share of the portal dragon (client).").defineInRange("renderScale", 0.6, 0.1, 1.0);
+        WILD_SCALES_MIN = b.comment("Fewest Dragon Scales a wild dragon drops.").defineInRange("scalesMin", 1, 0, 64);
+        WILD_SCALES_MAX = b.comment("Most Dragon Scales a wild dragon drops.").defineInRange("scalesMax", 3, 0, 64);
+        WILD_MEMBRANES = b.comment("Wing Membranes a wild dragon drops.").defineInRange("membranes", 1, 0, 16);
+        WILD_XP = b.comment("XP a wild dragon drops on its nest.").defineInRange("xp", 1500, 0, 100_000);
+        WILD_NEST_RADIUS = b.comment("Radius of a wild nest's ring of stone, End blocks.").defineInRange("nestRadius", 5, 2, 16);
+        WILD_ISLAND_RADIUS = b.comment("Radius of the island a wild nest stands on, End blocks.").defineInRange("islandRadius", 56, 16, 300);
+        WILD_ARENA = b.comment("A wild dragon rises over its nest when a player comes within this many blocks of it.")
+                .defineInRange("wakeDistance", 256, 32, 2048);
         b.pop();
 
         b.comment("Dimension hierarchy. Each step up multiplies coordinates by endScale.").push("scale");
@@ -1572,7 +1615,8 @@ public final class EndOverhaulConfig {
         if (l == null) {
             try {
                 l = new LatticeSettings(CLUSTER_SPACING.get(), JITTER.get(), SPAWN_MIN.get(), SPAWN_MAX.get(), SAT_MIN.get(),
-                        SAT_MAX.get(), SAT_DIST_MIN.get(), SAT_DIST_MAX.get(), DOMAIN_MARGIN.get(), END_SCALE.get());
+                        SAT_MAX.get(), SAT_DIST_MIN.get(), SAT_DIST_MAX.get(), DOMAIN_MARGIN.get(), END_SCALE.get(), SAT_PEAK.get(),
+                        SAT_PEAK_WIDTH.get(), SAT_FALLOFF.get(), WILD_CHANCE.get(), WILD_MAX.get(), WILD_RADIUS.get());
             } catch (IllegalArgumentException | IllegalStateException e) {
                 EndOverhaul.LOGGER.error("Invalid lattice config ({}); using defaults", e.getMessage());
                 l = LatticeSettings.DEFAULT;
@@ -1594,6 +1638,26 @@ public final class EndOverhaulConfig {
         }
         return s;
     }
+
+    // ---- life value and wild dragons (V1-A) ----
+    public static io.github.rowena151.endoverhaul.lattice.DomainLife.Shape lifeShape() {
+        return new io.github.rowena151.endoverhaul.lattice.DomainLife.Shape(safeD(LIFE_FULL, 0.70), safeD(LIFE_HALF_STEP, 0.05), safeD(LIFE_CUTOFF, 1.05));
+    }
+    /** Ticks a slain dragon's life takes to fade. */
+    public static long lifeFadeTicks() { return Math.round(safeD(LIFE_FADE_DAYS, 3.0) * 24000L); }
+    public static double lifeHazeMin() { return safeD(LIFE_HAZE_MIN, 0.05); }
+    public static double lifeAdditionsMin() { return safeD(LIFE_ADDITIONS_MIN, 0.25); }
+    public static double lifeLoopFloor() { return safeD(LIFE_LOOP_FLOOR, 0.35); }
+    public static double lifeSpawnMin() { return safeD(LIFE_SPAWN_MIN, 0.1); }
+    public static double wildDragonHealth() { return safeD(WILD_HEALTH, 120.0); }
+    public static double wildDragonScale() { return safeD(WILD_SCALE, 0.6); }
+    public static int wildScalesMin() { return safe(WILD_SCALES_MIN, 1); }
+    public static int wildScalesMax() { return Math.max(wildScalesMin(), safe(WILD_SCALES_MAX, 3)); }
+    public static int wildMembranes() { return safe(WILD_MEMBRANES, 1); }
+    public static int wildXp() { return safe(WILD_XP, 1500); }
+    public static int wildNestRadius() { return safe(WILD_NEST_RADIUS, 5); }
+    public static double wildIslandRadius() { return safe(WILD_ISLAND_RADIUS, 56); }
+    public static int wildWakeDistance() { return safe(WILD_ARENA, 256); }
 
     public static double eyrieRadius() {
         return safe(EYRIE_RADIUS, 180);

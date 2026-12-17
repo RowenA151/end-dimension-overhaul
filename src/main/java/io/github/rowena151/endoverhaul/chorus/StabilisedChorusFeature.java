@@ -46,7 +46,7 @@ public class StabilisedChorusFeature extends Feature<NoneFeatureConfiguration> {
             // Two blocks in from the chunk's edge: the arms reach one block out, the room check two.
             int x = (cx << 4) + 2 + r.nextInt(12), z = (cz << 4) + 2 + r.nextInt(12);
             double bx = (x + 0.5) / e, bz = (z + 0.5) / e;
-            if (!l.nearestCluster(bx, bz).inDomain(bx, bz)) continue;
+            if (l.clusterDomainAt(bx, bz).isEmpty()) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos ground = new BlockPos(x, y - 1, z);

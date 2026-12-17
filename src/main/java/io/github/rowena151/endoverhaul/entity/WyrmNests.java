@@ -63,9 +63,9 @@ public final class WyrmNests extends SavedData {
      */
     public static boolean oldLivingDomain(ServerLevel level, BlockPos pos) {
         if (level.dimension() == Level.END) {
-            Cluster c = Domains.activeAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+            io.github.rowena151.endoverhaul.lattice.Domain c = Domains.activeAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
             if (c == null) return false;
-            DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+            DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c);
             long now = level.getGameTime();
             long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
             return age >= EndOverhaulConfig.wyrmEggDomainDays() * 24000L;

@@ -70,6 +70,24 @@ public final class SmokeTest {
             int y = top(end, spawn.centerX() * e, spawn.centerZ() * e);
             require(y > 40, "Eyrie top y " + y + " at " + spawn.centerX() * e + "," + spawn.centerZ() * e);
         }));
+        add.accept(new Check("a wild nest stands on its own island in the Wastes and its wild dragon rises over it with a living domain", () -> {
+            var w = WildDragonGameTests.someWildNest(l);
+            require(w != null, "no cluster near spawn has a wild nest");
+            int x = w.centerX() * e, z = w.centerZ() * e;
+            int y = top(end, x, z);
+            require(y > 40, "no island under wild nest " + w + " at " + x + "," + z + " (top y " + y + ")");
+            require(l.cluster(w.cell()).main().pastEdge(w.centerX(), w.centerZ()) > 0, "the wild nest lies inside its cluster's own domain");
+            var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureWild(end, w, true);
+            try {
+                require(d != null && d.isWild() && d.domainKey() == w.key(), "no wild dragon rose over " + w);
+                require(w.equals(io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, x + 0.5, z + 0.5)), "the nest is not in its active domain");
+                double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, x + 0.5, z + 0.5);
+                require(life > 0.99, "life at the wild nest is " + life);
+                EndOverhaul.LOGGER.info("SMOKE wild nest {} at {} {} {}, life {}", w, x, y, z, life);
+            } finally {
+                if (d != null) d.discard();
+            }
+        }));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();

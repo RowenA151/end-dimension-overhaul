@@ -11,15 +11,15 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Chorus Grove's reduced visibility (docs/11): a haze among the chorus, not over the whole domain. The grove biome
- * covers every living domain, so the haze applies only down among the plants (the camera near the ground) and thins
+ * Chorus Grove's reduced visibility (docs/11): a haze among the chorus, not over the whole domain. It follows the life
+ * value living dragons give a spot (V1-A: thick where life is full, gone where there is none, fading after a kill), and
+ * applies only down among the plants (the camera near the ground) and thins
  * to nothing a few blocks up ({@code biomes.groveHazeClear}); from an island's edge, in the air or on a dragon's tail, you see as far
  * as your render distance allows.
  */
 public final class GroveFog {
     private GroveFog() {}
 
-    private static final ResourceKey<Biome> GROVE = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, EndOverhaul.id("chorus_grove"));
     /** The haze's current far plane, eased so passing over a chorus plant or an island edge does not pop it. */
     private static float eased = Float.NaN;
     private static long lastNanos;
@@ -52,9 +52,12 @@ public final class GroveFog {
             for (int i = 0; i < samples; i++) {
                 double ox = i == 0 ? 0 : (i == 1 ? spread : i == 2 ? -spread : 0), oz = i == 3 ? spread : i == 4 ? -spread : 0;
                 var at = net.minecraft.core.BlockPos.containing(eye.x + ox, eye.y, eye.z + oz);
-                if (!level.getBiome(at).is(GROVE)) continue;
+                // The haze follows the life living dragons give the spot (V1-A), not the biome: it thins toward a
+                // domain's edge and fades over the days after its dragon is killed.
+                float life = (float) io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(at.getX() + 0.5, at.getZ() + 0.5);
+                if (life <= EndOverhaulConfig.lifeHazeMin()) continue;
                 float up = Mth.clamp(groundBelow(level, eye.add(ox, 0, oz), clear) / clear, 0.0F, 1.0F);
-                among += 1.0F - io.github.rowena151.endoverhaul.domain.StormFogCurve.smooth(up);
+                among += life * (1.0F - io.github.rowena151.endoverhaul.domain.StormFogCurve.smooth(up));
             }
             among /= samples;
             // A Hush (T14) lifts the grove's haze.

@@ -27,7 +27,7 @@ public class FirstVillageStructure extends Structure {
         double e = l.settings().endScale();
         for (int[] d : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
             double px = (x + d[0] * clearance * (d[0] != 0 && d[1] != 0 ? 0.7071 : 1)) / e, pz = (z + d[1] * clearance * (d[0] != 0 && d[1] != 0 ? 0.7071 : 1)) / e;
-            if (l.nearestCluster(px, pz).inDomain(px, pz)) return false;
+            if (l.domainAt(px, pz).isPresent()) return false; // never in any dragon's domain, a wild one's included
         }
         return true;
     }

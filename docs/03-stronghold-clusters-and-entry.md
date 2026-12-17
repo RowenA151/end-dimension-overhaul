@@ -2,12 +2,12 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
 
-Vanilla ring-based stronghold generation is replaced by a custom structure placement that reads the cluster lattice. Each cluster in the Overworld is one main stronghold at the center and 4–9 satellite structures 250–750 blocks out in a star or hex pattern with noise displacement. The placement implements nearest-structure lookup, so Eyes of Ender and /locate keep working; Eyes fly to the nearest satellite, which makes the safer path the one players find first and the Cluster Chart the way they find the main stronghold.
+Vanilla ring-based stronghold generation is replaced by a custom structure placement that reads the cluster lattice. Each cluster in the Overworld is one main stronghold at the center and 3–11 satellite structures 250–750 blocks out in a star or hex pattern with noise displacement. The placement implements nearest-structure lookup, so Eyes of Ender and /locate keep working; Eyes fly to the nearest satellite, which makes the safer path the one players find first and the Cluster Chart the way they find the main stronghold.
 
 | Structure | Count per cluster | What it is | Where its portal goes |
 | --- | --- | --- | --- |
 | Main stronghold | 1 | Full vanilla-style stronghold, with a loose player-owned portal pair in the portal room | Directly onto the Eyrie, inside the dragon's domain. High risk, for players who know what they are doing |
-| Satellite structure | 4–9 | Smaller, modular, trial-chamber style with an End aesthetic; a miniboss (the Threshold Keeper), a dragon-motif vault, a 2×2 frame | A quiet arrival room on the matching satellite island |
+| Satellite structure | 3–11 (most often 5–7) | Smaller, modular, trial-chamber style with an End aesthetic; a miniboss (the Threshold Keeper), a dragon-motif vault, a 2×2 frame | A quiet arrival room on the matching satellite island |
 
 ## Inside a satellite
 
