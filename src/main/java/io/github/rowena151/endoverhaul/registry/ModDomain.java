@@ -66,5 +66,6 @@ public final class ModDomain {
         io.github.rowena151.endoverhaul.sky.SkySync.register(bus);
         io.github.rowena151.endoverhaul.domain.Destabilisation.register();
         io.github.rowena151.endoverhaul.domain.EndermanCalm.register();
+        io.github.rowena151.endoverhaul.compat.EndermanOverhaulCompat.register();
     }
 }

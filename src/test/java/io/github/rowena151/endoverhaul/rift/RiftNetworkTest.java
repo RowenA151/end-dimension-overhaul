@@ -166,4 +166,37 @@ class RiftNetworkTest {
         n.create(id(12), B);
         assertEquals(Refusal.NOT_ORPHANS, n.rePair(id(11), 0, id(12), 0, id(13)).refusal());
     }
+
+    /** The Tuning Fork's reading: what a placed half still lacks, in the order to fix it. */
+    @Test
+    void theForkReadsWhatAHalfLacks() {
+        RiftNetwork n = new RiftNetwork(6);
+        String ow = "minecraft:overworld", nether = "minecraft:the_nether";
+        Loose t = n.create(id(40), new Place(ow, 0, 64, 0));
+        var first = n.missing(id(40), 0);
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.PARTNER_UNPLACED, null), new RiftNetwork.Missing(RiftNetwork.Need.TUNING, ow)), first);
+        assertTrue(n.place(t, new Place(RiftNetwork.END, 100, 60, 0)).ok());
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.TUNING, ow)), n.missing(id(40), 1), "the End half reads its partner's need too");
+        n.tune(id(40), ow);
+        assertTrue(n.missing(id(40), 0).isEmpty(), "complete");
+        assertEquals(Refusal.NONE, n.canTravel(id(40), 0), "complete means it carries");
+        // Mined after both were placed: the half left behind is an orphan.
+        assertTrue(n.mine(id(40), 1).ok());
+        assertEquals(RiftNetwork.Need.PARTNER_TAKEN, n.missing(id(40), 0).get(0).need());
+        // Two worlds at once cannot both be reached.
+        Loose t2 = n.create(id(41), new Place(ow, 0, 64, 0));
+        n.place(t2, new Place(nether, 0, 64, 0));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.ONE_WORLD, null)), n.missing(id(41), 0));
+        // A chained lattice link names its chains first; a missing pair or an unplaced half reads nothing.
+        n.ensureLattice(id(42), "0,0,0");
+        n.notePlaced(id(42), 0, new Place(RiftNetwork.END, 5, 60, 5));
+        n.notePlaced(id(42), 1, new Place(RiftNetwork.END, 50, 60, 5));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(42), 0));
+        assertTrue(n.missing(id(99), 0).isEmpty());
+        // A world-generated lattice link whose far half nobody has touched: that half still stands where it was made.
+        n.ensureLattice(id(43), "1,0,0");
+        n.notePlaced(id(43), 0, new Place(RiftNetwork.END, 5, 60, 5));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(43), 0),
+                "an untouched lattice partner is not taken up");
+    }
 }

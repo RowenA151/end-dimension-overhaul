@@ -14,9 +14,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 /**
- * The Threshold Ruin's building kit: its weathered End-stone palette, the rock it was cut into, inset murals,
- * pilasters, corbels and the Overworld's slow work on it (cobwebs, hanging roots, fallen ceiling). Every roll is
- * seeded from the world seed, the ruin's origin and the position, so the chunks the ruin spans agree.
+ * The builders' kit shared by the Threshold Stronghold (Overworld) and the Keeper's dungeon (End): a weathered palette
+ * (overridable: End stone here, stone bricks in the stronghold), the rock a build is cut into, inset murals, pilasters,
+ * corbels and time's slow work on it (cobwebs, hanging roots, fallen ceiling). Every roll is seeded from the world
+ * seed, the build's origin and the position, so the chunks a build spans agree.
  */
 abstract class RuinBuild extends BuildPiece {
     static final BlockState BRICKS = Blocks.END_STONE_BRICKS.defaultBlockState();
@@ -28,17 +29,10 @@ abstract class RuinBuild extends BuildPiece {
     static final BlockState CRYING = Blocks.CRYING_OBSIDIAN.defaultBlockState();
 
     /**
-     * Every open space of the whole ruin (all its pieces), in the main piece's local coordinates. The rock poured round
+     * Every open space of the whole build (all its pieces), in the main piece's local coordinates. The rock poured round
      * one piece never fills another's rooms, whatever order the pieces are built in.
      */
-    static final List<BoundingBox> INTERIORS = List.of(
-            new BoundingBox(10, 1, -1, 12, 40, 14), // the stair and its shaft (built whole by its own walls)
-            new BoundingBox(2, 1, 16, 20, 8, 30), // the Keeper's hall
-            new BoundingBox(7, 1, 32, 15, 5, 36), // the vault
-            new BoundingBox(7, 1, 38, 15, 6, 46), // the frame room
-            new BoundingBox(10, 1, 31, 12, 3, 31), new BoundingBox(10, 1, 37, 12, 3, 37), // their doorways
-            new BoundingBox(-3, 1, 22, 1, 4, 24), new BoundingBox(21, 1, 22, 25, 4, 24), // the wing corridors
-            new BoundingBox(-12, 1, 18, -4, 7, 28), new BoundingBox(26, 1, 18, 34, 7, 28)); // the wings
+    protected abstract List<BoundingBox> interiors();
 
     protected RuinBuild(StructurePieceType type, BlockPos origin, long seed, BoundingBox box) {
         super(type, origin, seed, box);
@@ -118,8 +112,8 @@ abstract class RuinBuild extends BuildPiece {
                 }
     }
 
-    static boolean inside(int x, int y, int z) {
-        for (BoundingBox b : INTERIORS) if (b.isInside(x, y, z)) return true;
+    protected boolean inside(int x, int y, int z) {
+        for (BoundingBox b : interiors()) if (b.isInside(x, y, z)) return true;
         return false;
     }
 
@@ -244,12 +238,12 @@ abstract class RuinBuild extends BuildPiece {
                 int x = cx + dx, z = cz + dz;
                 int up = 1 + (int) ((r - d) * 1.2 + roll(x, 1, z, 33) * 2);
                 for (int y = ceiling; y <= ceiling + up; y++) set(x, y, z, AIR);
-                set(x, ceiling + up + 1, z, roll(x, 2, z, 34) < 0.5 ? Blocks.GRAVEL.defaultBlockState() : rock(x, ceiling + up + 1, z));
+                set(x, ceiling + up + 1, z, roll(x, 2, z, 34) < 0.5 ? loose() : rock(x, ceiling + up + 1, z));
                 hole.put(net.minecraft.world.level.ChunkPos.asLong(x, z), ceiling + up);
                 int heap = (int) Math.round((r - d) + roll(x, 3, z, 35) * 0.8);
                 for (int h = 1; h <= heap; h++) set(x, floor + h, z, debris(x, floor + h, z));
                 if (heap >= 0 && roll(x, 4, z, 36) < 0.5) set(x, floor + heap + 1, z, roll(x, 5, z, 37) < 0.5
-                        ? slab(Blocks.END_STONE_BRICK_SLAB, false) : Blocks.GRAVEL.defaultBlockState());
+                        ? slab(Blocks.END_STONE_BRICK_SLAB, false) : loose());
             }
         // The hole climbs past the sealed skin: wall its sides too, so no water, lava or sand comes in through them.
         for (var e : hole.entrySet()) {
@@ -267,9 +261,14 @@ abstract class RuinBuild extends BuildPiece {
         }
     }
 
+    /** Loose stuff that came down with a ceiling: gravel in the Overworld. */
+    protected BlockState loose() {
+        return Blocks.GRAVEL.defaultBlockState();
+    }
+
     protected BlockState debris(int x, int y, int z) {
         double r = roll(x, y, z, 39);
-        if (r < 0.35) return Blocks.GRAVEL.defaultBlockState();
+        if (r < 0.35) return loose();
         if (r < 0.55) return rock(x, y, z);
         if (r < 0.8) return wall(x, y, z);
         return Blocks.COBBLED_DEEPSLATE.defaultBlockState();

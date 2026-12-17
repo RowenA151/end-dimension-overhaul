@@ -78,4 +78,13 @@ public final class DomainLife {
         }
         return Math.max(0, Math.min(1, sum));
     }
+
+    /**
+     * The share of a creature's natural spawns kept at a spot of life {@code life} (0..1): {@code quiet} where nothing
+     * lives, all of them at full life, a straight line between (Enderman Overhaul's End variants lean to living domains).
+     */
+    public static double spawnShare(double life, double quiet) {
+        double l = Math.max(0, Math.min(1, life)), q = Math.max(0, Math.min(1, quiet));
+        return q + (1 - q) * l;
+    }
 }

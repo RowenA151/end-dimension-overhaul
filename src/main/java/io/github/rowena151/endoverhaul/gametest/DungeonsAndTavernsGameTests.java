@@ -15,7 +15,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Dungeons and Taverns (optional, mod id {@code mr_dungeons_andtaverns}): its End Castle, End Lighthouse and End Ship
  * are overridden to no biomes, so they never place in our End and no End structure set of its is live there; their
- * advancements are gone; Eyes of Ender still mean the Threshold Ruins; its Overworld structures are untouched.
+ * advancements are gone; Eyes of Ender still mean the Threshold Strongholds; its Overworld structures are untouched.
  * Without the mod none of the overrides load.
  */
 @GameTestHolder(EndOverhaul.MODID)
@@ -50,7 +50,7 @@ public final class DungeonsAndTavernsGameTests {
             h.assertTrue(server.getAdvancements().get(dnt(a)) == null, dnt(a) + " is an advancement for a structure that never places");
         var eyeTag = structures.getTag(StructureTags.EYE_OF_ENDER_LOCATED).orElseThrow();
         h.assertTrue(eyeTag.stream().noneMatch(st -> st.is(dnt("end_castle"))), "Eyes of Ender look for the End Castle");
-        h.assertTrue(eyeTag.stream().anyMatch(st -> st.is(EndOverhaul.id("threshold_ruin"))), "Eyes of Ender lost the Threshold Ruins");
+        h.assertTrue(eyeTag.stream().anyMatch(st -> st.is(EndOverhaul.id("threshold_stronghold"))), "Eyes of Ender lost the Threshold Strongholds");
         if (loaded) {
             var tavern = structures.get(dnt("tavern_oak"));
             h.assertTrue(tavern != null && tavern.biomes().size() > 0, "Dungeons and Taverns' Overworld taverns were touched");

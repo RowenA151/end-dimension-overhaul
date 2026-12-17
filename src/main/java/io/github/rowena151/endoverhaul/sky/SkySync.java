@@ -38,18 +38,21 @@ public final class SkySync {
 
     /**
      * The graph and the settings the client needs to draw it the way the server sees it: the Overworld-to-End scale,
-     * the halfway distances, the horizon and the merge angle (so a client's own config cannot disagree with the server's).
+     * the halfway distances, the horizon, how near gates merge into one star and how near stars join into a
+     * constellation (so a client's own config cannot disagree with the server's). The nodes are the raw gates; the
+     * client merges them into stars once per graph ({@link SkyStars}, cached in {@link #stars}).
      */
-    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double horizon, double mergeDegrees,
-            long nameSeed) implements CustomPacketPayload {
-        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 8.0, 2.0, 0L);
+    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double horizon, double mergeBlocks,
+            double linkBlocks, long nameSeed) implements CustomPacketPayload {
+        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 8.0, 256, 6000, 0L);
         public static final Type<Graph> TYPE = new Type<>(EndOverhaul.id("sky_graph"));
         public static final StreamCodec<FriendlyByteBuf, Graph> STREAM_CODEC = StreamCodec.of((buf, g) -> {
             buf.writeDouble(g.viewerScale());
             buf.writeDouble(g.halfway());
             buf.writeDouble(g.latticeHalfway());
             buf.writeDouble(g.horizon());
-            buf.writeDouble(g.mergeDegrees());
+            buf.writeDouble(g.mergeBlocks());
+            buf.writeDouble(g.linkBlocks());
             buf.writeLong(g.nameSeed());
             buf.writeVarInt(g.nodes().size());
             for (SkyGraph.Node n : g.nodes()) {
@@ -60,7 +63,8 @@ public final class SkySync {
                 buf.writeLong(n.id());
             }
         }, buf -> {
-            double scale = buf.readDouble(), halfway = buf.readDouble(), lattice = buf.readDouble(), horizon = buf.readDouble(), merge = buf.readDouble();
+            double scale = buf.readDouble(), halfway = buf.readDouble(), lattice = buf.readDouble(), horizon = buf.readDouble(), merge = buf.readDouble(),
+                    link = buf.readDouble();
             long nameSeed = buf.readLong();
             int size = Math.min(buf.readVarInt(), 65536);
             List<SkyGraph.Node> nodes = new ArrayList<>(size);
@@ -71,17 +75,62 @@ public final class SkySync {
                 int b = buf.readByte();
                 nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 3) % tints.length], (b & 0x10) != 0, buf.readLong()));
             }
-            return new Graph(List.copyOf(nodes), scale, halfway, lattice, horizon, merge, nameSeed);
+            return new Graph(List.copyOf(nodes), scale, halfway, lattice, horizon, merge, link, nameSeed);
         });
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
             return TYPE;
         }
+
+        /** The graph's gates as stars and constellations, worked out the first time they are asked for. */
+        public SkyStars.Sky stars() {
+            StarCache c = starCache;
+            if (c != null && c.of() == this) return c.sky();
+            // The last sky's leads stay leads, so a gate added near a star never moves it or renames it.
+            SkyStars.Sky s = SkyStars.of(nodes, mergeBlocks, linkBlocks, c == null ? null : c.sky());
+            starCache = new StarCache(this, s);
+            return s;
+        }
+    }
+
+    /** A graph and its stars, written as one so a reader never pairs one graph with another's stars. */
+    private record StarCache(Graph of, SkyStars.Sky sky) {}
+
+    /** The stars of the last graph asked ({@link Graph#stars}): records cannot hold a cache of their own. */
+    private static volatile StarCache starCache;
+
+    /**
+     * Gates the Rift network does not hold, shown as stars all the same: a later system's gates (shrines, extra Rift
+     * Gates) add a source here and become stars with no change to the sky. Each source answers every second on the
+     * server thread; give each gate a stable {@code id} (its name and visits hang on it), its place in its own
+     * dimension, and its End-space position in the node ({@link #gateStar} works that out).
+     */
+    @FunctionalInterface
+    public interface StarSource {
+        List<SkyGraph.Placed> stars(MinecraftServer server);
+    }
+
+    private static final List<StarSource> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Adds a source of gates to the sky (call once, at mod construction). */
+    public static void addSource(StarSource source) {
+        SOURCES.add(source);
+    }
+
+    /**
+     * One gate in {@code dimension} at block (x, z) as a sky node, at its place in End space (Overworld x8, Nether x64);
+     * null if the dimension has no place in End space.
+     */
+    @javax.annotation.Nullable
+    public static SkyGraph.Placed gateStar(String dimension, int x, int z, SkyGraph.Kind kind, SkyGraph.Tint tint, long id) {
+        double[] end = EndOverhaulConfig.scale().scale(dimension, io.github.rowena151.endoverhaul.scale.DimensionScale.END, x + 0.5, z + 0.5).orElse(null);
+        if (end == null) return null;
+        return new SkyGraph.Placed(new SkyGraph.Node(end[0], end[1], kind, tint, false, id), dimension, x + 0.5, z + 0.5);
     }
 
     public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("2").optional()
                 .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload)
                 .playToClient(SkyLore.Known.TYPE, SkyLore.Known.STREAM_CODEC, (payload, ctx) -> clientKnown = payload)
                 .playToServer(SkyLore.Scan.TYPE, SkyLore.Scan.STREAM_CODEC, (payload, ctx) -> {
@@ -131,6 +180,13 @@ public final class SkySync {
                     SkyGraph.latticeGateId(g[0], g[1])),
                     io.github.rowena151.endoverhaul.scale.DimensionScale.END, g[0] + 0.5, g[1] + 0.5));
         }
+        for (StarSource source : SOURCES) {
+            if (out.size() >= max) break;
+            for (SkyGraph.Placed p : source.stars(server)) {
+                if (out.size() >= max) break;
+                if (p != null) out.add(p);
+            }
+        }
         return List.copyOf(out);
     }
 
@@ -164,7 +220,7 @@ public final class SkySync {
     public static Graph payload(MinecraftServer server, List<SkyGraph.Node> nodes) {
         double scale = EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
         return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyLatticeHalfway(), EndOverhaulConfig.skyHorizon(),
-                EndOverhaulConfig.skyMergeDegrees(), SkyNames.nameSeed(server.getWorldData().worldGenOptions().seed()));
+                EndOverhaulConfig.skyStarMergeBlocks(), EndOverhaulConfig.skyConstellationBlocks(), SkyNames.nameSeed(server.getWorldData().worldGenOptions().seed()));
     }
 
     /** Sends the graph to everyone if it changed since the last send; returns whether it sent. */

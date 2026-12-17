@@ -1,0 +1,13 @@
+{
+  "placement": {
+    "type": "endoverhaul:cluster",
+    "salt": 1010,
+    "satellite": 10
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:threshold_stronghold",
+      "weight": 1
+    }
+  ]
+}

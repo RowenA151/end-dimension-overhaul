@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "endermanoverhaul"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "biomes": "#endoverhaul:enderman_overhaul/living",
+  "spawners": {
+    "type": "endermanoverhaul:end_enderman",
+    "weight": 3,
+    "minCount": 1,
+    "maxCount": 2
+  }
+}

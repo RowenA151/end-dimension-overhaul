@@ -11,7 +11,7 @@ Every name is final. Keep "The First" for the race and name their things after w
 | Dragon fight island | The Eyrie | |
 | Inner zone around the perch | The Roost | |
 | Player-built paired portals | Rift Gate (halves: Anchor and Tether; a recalled old half is a Severed Tether) | "Rift" fits a door torn between places; the Tether names the bound pair |
-| Satellite structures | Threshold Ruins | Pairs with the Threshold Keeper |
+| Satellite structures | Threshold Strongholds (pillager camp) | The Threshold Keeper moved to the End's dungeons |
 | Cluster map | Cluster Chart | |
 | First transit dimension | The Lattice | |
 | First transit structure | Lattice Gate | Was First Hub |
@@ -34,6 +34,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Quark | Paranoia complements the Wastes, do not duplicate; check Ender Watcher's niche before finalising Enderman changes; End Blossom present by default; Quark frogs are the Froglight source |
 | Quark Oddities | Totem of Holding: no conflict now that the Tether is a normal item. Matrix Enchanting: altars and Void Enchantments go one above its ceiling |
 | Aileron | Chain Post range tuned against its flight ceiling, not vanilla's |
+| Enderman Overhaul | Optional (2.0.3 for NeoForge 1.21.1; no compile dependency). Its End variants (`end_enderman`, `end_islands_enderman`) spawn by our biomes: more End Endermen in living Chorus Groves, no End Islands hunters round the First's wells or over the kelp sea (biome modifiers under `neoforge:mod_loaded`). Their natural spawns lean to living domains (config `endermen.endermanOverhaul.quietSpawnShare` kept where nothing lives). Its always-hostile End variants keep our stare rule inside living domains, and none of its Endermen turn on the First. Being Endermen, the stare threshold and the dragon head already apply to every variant |
 | Metal Bundles | An empty Leather Bundle (or vanilla Bundle) crafts with an Echo Shard and a First fragment into the Ender Bundle, the recipe this doc first meant; filled bundles are refused so nothing inside is lost. Its click handling leaves the Ender Bundle alone |
 | Spelunkery | Its chisel and blast miner spare the End's set pieces; its grindstone polishes Void Slate and wears End Stone into Worn End Stone; salt burns Tear Cubes and Shellless; Breath Gel makes glowsticks. Nothing of it generates in the End |
 | Farmer's Delight | Optional. End dishes (Grazer Stew and Driftberry Jelly from its Cooking Pot, Seared Grazer Flank, the Breath-Glazed Grazer feast) carry its Comfort and Nourishment; Grazer meat, Driftberries and Tendril Pods join its ingredient tags; chorus wood and Breathblooms go on its cutting board. Without it the dishes are crafted and give no Farmer's Delight effects |
@@ -42,7 +43,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Death and inventory mods | No priority rules needed; recall handles loss |
 | Creature, biome, tech mods | Check overlap with the First, Drifters and Endermen variants; biome mods join the domain registry by tag; tech mods may answer the End's economic identity |
 | Any mod adding elytra | Loot-table check in the compatibility pass |
-| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Ruins |
+| Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Strongholds |
 
 ## Server presets
 
