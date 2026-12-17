@@ -798,7 +798,7 @@ public final class EndOverhaulConfig {
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
         CITY_INNER = b.comment("No End City starts closer to its cluster's centre than the domain radius times this: cities ring a domain's outer edge (and stand in the Wastes beyond), never on the Eyrie. At or above cities.domainEdge there are no Domain Cities at all; 0 lets cities stand on Eyries.")
-                .defineInRange("innerLimit", 0.65, 0.0, 2.0);
+                .defineInRange("innerLimit", 0.8, 0.0, 2.0);
         CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite island's edge.").defineInRange("satelliteClearance", 200, 0, 4000);
         CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
         CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
@@ -1838,7 +1838,9 @@ public final class EndOverhaulConfig {
         MUSH_STALKS = b.comment("Most small Duskcap stalks per chunk of the biome.").defineInRange("stalks", 1, 0, 16);
         MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
         MUSH_MAX_H = b.comment("Tallest giant Duskcap stalk, blocks.").defineInRange("giantMaxHeight", 28, 4, 48);
-        MUSH_GLOW = b.comment("Life above which a Duskcap's cap glows (world gen reads the seeded life, random ticks the live life).").defineInRange("glowLife", 0.2, 0.0, 1.0);
+        MUSH_GLOW = b.comment("Live life at or above which a Duskcap's cap glows. Caps grow dim; a whole cap switches at once when its chunk loads and at each check.").defineInRange("glowLife", 0.2, 0.0, 1.0);
+        MUSH_GLOW_EVERY = b.comment("Ticks between checks of the loaded Duskcaps' glow against the live life (0: only when a chunk loads).").defineInRange("glowCheckInterval", 200, 0, 72000);
+        MUSH_GLOW_CHUNKS = b.comment("Most chunks of Duskcaps checked per tick (spreads a forest's switch over a few ticks).").defineInRange("glowChunksPerTick", 4, 1, 256);
         MUSH_SPORES = b.comment("Drifting spores and light motes made round you per tick at full live life in the biome (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
         MUSH_MIST = b.comment("How far you can see through the Mushroom biome's ground mist, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
         MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
@@ -1847,7 +1849,7 @@ public final class EndOverhaulConfig {
         STARTUP_SPEC = b.build();
     }
 
-    private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
+    private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_GLOW_EVERY, MUSH_GLOW_CHUNKS, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
 
@@ -1876,6 +1878,8 @@ public final class EndOverhaulConfig {
     public static int mushroomGiantMinHeight() { return safe(MUSH_MIN_H, 15); }
     public static int mushroomGiantMaxHeight() { return Math.max(mushroomGiantMinHeight(), safe(MUSH_MAX_H, 28)); }
     public static double mushroomGlowLife() { return safeD(MUSH_GLOW, 0.2); }
+    public static int mushroomGlowCheckInterval() { return safe(MUSH_GLOW_EVERY, 200); }
+    public static int mushroomGlowChunksPerTick() { return safe(MUSH_GLOW_CHUNKS, 4); }
     public static double mushroomSpores() { return safeD(MUSH_SPORES, 3.0); }
     public static int mushroomMistDistance() { return safe(MUSH_MIST, 72); }
     public static int mushroomMistDistanceQuiet() { return safe(MUSH_MIST_QUIET, 56); }

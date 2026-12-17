@@ -2,10 +2,7 @@ package io.github.rowena151.endoverhaul.patchbiome;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
-import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
-import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
-import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -20,8 +17,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * The Duskcap Forest's growth (docs/11, V1-I): now and then a giant Duskcap (a pale stalk 15..28 blocks high, leaning
  * as it rises, under a broad shallow cap with a drooping rim), a few small Duskcap stalks, and mycelium in patches over
- * the End Stone ({@code mushroom.groundShare}). A cap glows where a dragon's seeded life clears {@code mushroom.glowLife}
- * (random ticks follow the live life after that); world gen never reads the live state. A giant's stalk roots at least
+ * the End Stone ({@code mushroom.groundShare}). Every cap grows dim; {@link DuskcapGlow} lights a whole cap at once by
+ * the live life once its chunk loads (world gen never reads the live state). A giant's stalk roots at least
  * 5 blocks inside the chunk and its cap reaches at most 8 past it, inside the area a feature may write. Leaves chunks
  * with a structure on or by them alone.
  */
@@ -39,28 +36,38 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
         if (!PatchLand.free(level, cx, cz)) return false;
-        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.DUSKCAP_FOREST);
+        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.DUSKCAP_FOREST, headroom());
         if (land.land == 0) return false;
         if (!EyrieGen.clear(seed, land.x0 + 8, land.z0 + 8)) return false; // nothing in a nest's breath-cleared ground
-        ClusterLattice l = EndLattice.forSeed(seed);
-        boolean lit = DuskcapBlock.glows(EndBiomes.potential(l, land.x0 + 8, land.z0 + 8));
         boolean changed = ground(level, land, seed);
         if (r.nextDouble() < EndOverhaulConfig.mushroomGiantChance()) {
             java.util.List<Integer> mid = land.inner(5);
             if (!mid.isEmpty()) {
                 int i = mid.get(r.nextInt(mid.size()));
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
-                changed |= giant(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), min + r.nextInt(max - min + 1), lit);
+                changed |= giant(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), min + r.nextInt(max - min + 1));
             }
         }
         java.util.List<Integer> feet = land.inner(2);
         int stalks = r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
         for (int n = 0; n < stalks && !feet.isEmpty(); n++) {
             int i = feet.remove(r.nextInt(feet.size()));
-            changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), lit);
+            changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
         }
         return changed;
     }
+
+    /**
+     * Blocks a Duskcap needs over its island top: the tallest giant's stalk ({@code mushroom.giantMaxHeight}) from the air
+     * block over the ground, plus its cap's rise (at most 3 at the cap's widest, radius 9) and the block itself; a small
+     * stalk needs 9. So a giant's cap never meets the build limit, whatever the config says.
+     */
+    static int headroom() {
+        return Math.max(EndOverhaulConfig.mushroomGiantMaxHeight() + 1 + CAP_RISE + 1, 9);
+    }
+
+    /** The most a giant's cap rises over its stalk's top: round(max(1.5, 9 / 2.6)). */
+    static final int CAP_RISE = 3;
 
     /** Mycelium in patches over the End Stone, by a fine noise: a pure function of seed and position. */
     private static boolean ground(WorldGenLevel level, PatchLand land, long seed) {
@@ -79,8 +86,9 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return changed;
     }
 
-    private static BlockState cap(boolean lit) {
-        return ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, lit);
+    /** A cap as world gen grows it: dim, until {@link DuskcapGlow} sets it by the live life. */
+    private static BlockState cap() {
+        return ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, false);
     }
 
     private static BlockState stem() {
@@ -106,7 +114,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
      * tall, flared at the foot, leaning up to 3 blocks over its upper half; then a broad, shallow cap (radius 5..9) with
      * a drooping rim. Public for game tests. Writes within 3 + 10 blocks of the foot sideways and h + 4 up.
      */
-    public static boolean giant(WorldGenLevel level, RandomSource r, BlockPos foot, int h, boolean lit) {
+    public static boolean giant(WorldGenLevel level, RandomSource r, BlockPos foot, int h) {
         int thick = h >= 16 ? 2 : 1;
         double a = r.nextDouble() * Math.PI * 2, lean = r.nextDouble() * 3.0;
         double lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
@@ -148,25 +156,25 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 // the shell, filled down to its neighbours' height so a steep part has no holes
                 double fo = Math.min(1, (d + 1) / rad);
                 int below = top + (int) Math.round(rise * (1 - fo * fo));
-                for (int yy = Math.min(y, below); yy <= y; yy++) placed |= put(level, BlockPos.containing(px, yy, pz), cap(lit));
+                for (int yy = Math.min(y, below); yy <= y; yy++) placed |= put(level, BlockPos.containing(px, yy, pz), cap());
                 if (d > rad - 1.2) { // the rim droops a block or two
                     int droop = d > rad - 0.5 && r.nextInt(3) == 0 ? 2 : 1;
-                    for (int k = 1; k <= droop; k++) placed |= put(level, BlockPos.containing(px, y - k, pz), cap(lit));
+                    for (int k = 1; k <= droop; k++) placed |= put(level, BlockPos.containing(px, y - k, pz), cap());
                 }
             }
         return placed;
     }
 
     /** A small Duskcap: a pale stalk 3..7 high under a little cap (one block, or a cross of five over a crown). */
-    public static boolean stalk(WorldGenLevel level, RandomSource r, BlockPos foot, boolean lit) {
+    public static boolean stalk(WorldGenLevel level, RandomSource r, BlockPos foot) {
         int h = 3 + r.nextInt(5);
         boolean placed = false;
         for (int k = 0; k < h; k++) placed |= put(level, foot.above(k), stem());
         root(level, foot);
         BlockPos top = foot.above(h);
-        placed |= put(level, top, cap(lit));
+        placed |= put(level, top, cap());
         if (h >= 5) {
-            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) placed |= put(level, top.relative(d).below(), cap(lit));
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) placed |= put(level, top.relative(d).below(), cap());
         }
         return placed;
     }

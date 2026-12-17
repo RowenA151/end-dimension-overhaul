@@ -23,7 +23,14 @@ final class PatchLand {
         this.z0 = z0;
     }
 
-    static PatchLand of(WorldGenLevel level, int cx, int cz, ResourceKey<Biome> biome) {
+    /** Headroom the Obsidian Wastes' growth needs over an island top: columns closer to the build limit are left alone. */
+    static final int OBSIDIAN_HEADROOM = 33;
+
+    /**
+     * The chunk's tops in {@code biome}, leaving out columns with less than {@code headroom} blocks from the top block
+     * to the build limit (the tallest thing a feature grows there must fit: top + headroom <= max build height).
+     */
+    static PatchLand of(WorldGenLevel level, int cx, int cz, ResourceKey<Biome> biome, int headroom) {
         PatchLand p = new PatchLand(cx << 4, cz << 4);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         byte[] in = new byte[16]; // 0 not asked, 1 in the biome, 2 not
@@ -32,7 +39,7 @@ final class PatchLand {
             p.tops[i] = Integer.MIN_VALUE;
             int x = p.x0 + (i & 15), z = p.z0 + (i >> 4);
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-            if (y <= minY + 1 || y + 32 >= maxY) continue;
+            if (y <= minY + 1 || y + headroom > maxY) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a structure, a pool
             int q = ((i & 15) >> 2) + ((i >> 4) >> 2) * 4;
             if (in[q] == 0) in[q] = (byte) (level.getBiome(m.set(x, y, z)).is(biome) ? 1 : 2);

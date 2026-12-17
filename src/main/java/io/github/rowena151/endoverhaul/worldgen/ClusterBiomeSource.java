@@ -41,6 +41,11 @@ public class ClusterBiomeSource extends BiomeSource {
         return CODEC;
     }
 
+    /** Whether this source places either V1-I patch biome (a data pack may leave them out: End Wastes stands there then). */
+    public boolean hasPatchBiomes() {
+        return obsidian != wastes || mushroom != wastes;
+    }
+
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         return Stream.of(grove, margin, wastes, shelf, deep, obsidian, mushroom).distinct();

@@ -22,7 +22,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * it in patches ({@code obsidian.groundShare}), low outcrops break it, now and then a jagged ridge runs across an
  * island, leaning shards stand on it and, rarely, the stump of a small obsidian spike. Crying obsidian is mixed in, more
  * of it where a dragon's seeded life is high ({@code obsidian.cryingQuiet} to {@code cryingAlive}); world gen never
- * reads the live state. The ground patches are a pure function of seed and position, so chunks agree at their seams.
+ * reads the live state. That share is fixed once placed, deliberately: crying obsidian is a plain block that gives a
+ * little light, so swapping it later would mean a light update per block over a whole patch. What follows the live
+ * life instead is how hard it weeps ({@code obsidian.weepBoost}, client particles only, CryingObsidianLifeMixin). The ground patches are a pure function of seed and position, so chunks agree at their seams.
  * Formations stand on land at least 3 blocks inside the chunk and reach at most 8 past it, inside the area a feature
  * may write. Leaves chunks with a structure on or by them alone.
  */
@@ -40,7 +42,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
         if (!PatchLand.free(level, cx, cz)) return false;
-        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.OBSIDIAN_WASTES);
+        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.OBSIDIAN_WASTES, PatchLand.OBSIDIAN_HEADROOM);
         if (land.land == 0) return false;
         ClusterLattice l = EndLattice.forSeed(seed);
         if (!EyrieGen.clear(seed, land.x0 + 8, land.z0 + 8)) return false; // nothing in a nest's breath-cleared ground

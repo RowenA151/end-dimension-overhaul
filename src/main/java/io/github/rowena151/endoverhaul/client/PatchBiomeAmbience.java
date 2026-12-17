@@ -33,7 +33,7 @@ public final class PatchBiomeAmbience {
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.RenderFog e) -> {
-            if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+            if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || !clearAir(e.getCamera())) return;
             float s = mist(e.getCamera().getPosition());
             if (s <= 0.002F) return;
             float vanilla = e.getFarPlaneDistance();
@@ -46,12 +46,34 @@ public final class PatchBiomeAmbience {
             e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
+            if (!clearAir(e.getCamera())) return;
             float s = eased * 0.6F;
             if (s <= 0.002F) return;
             e.setRed(e.getRed() + (MIST_R - e.getRed()) * s);
             e.setGreen(e.getGreen() + (MIST_G - e.getGreen()) * s);
             e.setBlue(e.getBlue() + (MIST_B - e.getBlue()) * s);
         });
+    }
+
+    /**
+     * Whether the mist may touch this frame's fog: the camera in the End, in open air (not water, lava or powder snow),
+     * and its entity neither blind nor in the Darkness (their own fog wins). Anything else also drops the eased mist,
+     * so it never carries over into another dimension or out of water.
+     */
+    private static boolean clearAir(net.minecraft.client.Camera camera) {
+        ClientLevel level = Minecraft.getInstance().level;
+        boolean ok = level != null && level.dimension() == Level.END && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
+                && !(camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity le
+                        && (le.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || le.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)));
+        if (!ok) reset();
+        return ok;
+    }
+
+    /** Forget the mist at once (left the End, or under water): it eases in again from nothing. */
+    private static void reset() {
+        eased = 0.0F;
+        easedFar = 1024.0F;
+        lastNanos = 0;
     }
 
     /** How deep in the Duskcap mist the camera is, 0..1, eased in time; also eases the mist's far plane by the life. */
@@ -92,7 +114,11 @@ public final class PatchBiomeAmbience {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null || mc.isPaused() || level.dimension() != Level.END) return;
+        if (level == null || level.dimension() != Level.END) {
+            reset(); // left the End: no mist carried into the next dimension
+            return;
+        }
+        if (mc.player == null || mc.isPaused()) return;
         double rate = EndOverhaulConfig.mushroomSpores();
         if (rate <= 0) return;
         var r = level.random;
