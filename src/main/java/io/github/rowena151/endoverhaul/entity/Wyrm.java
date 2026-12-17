@@ -613,8 +613,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         if (hatchling) return; // too young to shed or nest
         if ((tickCount + getId()) % EndOverhaulConfig.wyrmEggCheckTicks() == 0) WyrmNests.tryLay(sl, this, false);
         if (shedTicks < 0) shedTicks = nextShed();
-        // Checked once a second: the timer only runs while it is nourished.
-        if ((tickCount % 20 == 0 || shedTicks <= 20) && BreathGrazer.nourishing(sl, position())) {
+        // Checked once a second: the timer only runs while it is nourished and awake (the shed clip would straighten a
+        // curled body in its nook).
+        if (!isCurled() && (tickCount % 20 == 0 || shedTicks <= 20) && BreathGrazer.nourishing(sl, position())) {
             shedTicks -= shedTicks <= 20 ? 1 : 20;
             if (shedTicks <= 0) {
                 shed(sl);
