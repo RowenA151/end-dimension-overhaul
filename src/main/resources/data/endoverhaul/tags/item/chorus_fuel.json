@@ -1,0 +1,19 @@
+{
+  "values": [
+    "endoverhaul:chorus_litter",
+    "endoverhaul:stable_chorus_litter",
+    "endoverhaul:unstable_chorus_litter",
+    "endoverhaul:chorus_bale",
+    "#endoverhaul:chorus_logs",
+    "endoverhaul:chorus_planks",
+    "endoverhaul:chorus_stairs",
+    "endoverhaul:chorus_slab",
+    "endoverhaul:chorus_fence",
+    "endoverhaul:chorus_fence_gate",
+    "endoverhaul:chorus_door",
+    "endoverhaul:chorus_trapdoor",
+    "endoverhaul:chorus_button",
+    "endoverhaul:chorus_pressure_plate",
+    "minecraft:popped_chorus_fruit"
+  ]
+}

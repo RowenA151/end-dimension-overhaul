@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
  * The Void Drifter (bestiary sphere 2): the End's fish. It drifts on the void-tear ocean rather than swims, turning
  * slowly. The large kind carries a rider over the tears without the tears carrying them home (see
  * {@link io.github.rowena151.endoverhaul.fluid.VoidTearsBlock}), steered with Chorus Fruit on a Stick the way a Strider
- * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. No drops. Ethereal: a wild one
+ * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. Drops Drifter Fillets (loot table: one from a small one, one or two from a large one). Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
 public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity,

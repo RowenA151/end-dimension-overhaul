@@ -48,6 +48,11 @@ public class UnstableChorusFlowerBlock extends ChorusFlowerBlock {
         }
     }
 
+    /** Moth Dust: one plain chorus growth step now (no blink, no chance roll, no surge). */
+    public void dustStep(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        if (state.getValue(AGE) < DEAD_AGE) super.randomTick(state, level, pos, r);
+    }
+
     private static boolean chorus(BlockState s) {
         return s.is(ModChorus.UNSTABLE_CHORUS_PLANT.get()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get());
     }
