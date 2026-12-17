@@ -24,7 +24,7 @@ public abstract class BiomeLoopHushMixin extends AbstractTickableSoundInstance {
         // The domain's own bed swells and fades with the life round the player (V1-A), never quite to nothing.
         if (this.location.equals(io.github.rowena151.endoverhaul.registry.ModSounds.AMBIENT_DOMAIN_LOOP.getId())) {
             var p = net.minecraft.client.Minecraft.getInstance().player;
-            double life = p == null ? 1 : io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(p.getX(), p.getZ());
+            double life = p == null ? 1 : io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(p.level().dimension(), p.getX(), p.getZ());
             double floor = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeLoopFloor();
             this.volume *= (float) (floor + (1 - floor) * life);
         }

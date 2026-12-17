@@ -61,12 +61,12 @@ public final class BreathLayer {
         // forcing also skips the Particles: Minimal setting, so honour it here
         if (mc.options.particles().get() == net.minecraft.client.ParticleStatus.MINIMAL) return;
         wisps(mc);
-        if (DomainSync.clientLife(mc.player.getX(), mc.player.getZ()) <= 0) return;
+        if (DomainSync.clientLife(mc.level.dimension(), mc.player.getX(), mc.player.getZ()) <= 0) return;
         double cloud = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         if (Math.abs(mc.player.getY() - cloud) > SHOW_WITHIN) return;
         RandomSource r = mc.level.random;
         // As thick as the life round the player (V1-A): a domain's edge, or a domain whose dragon was lately killed, thins it.
-        double life = DomainSync.clientLife(mc.player.getX(), mc.player.getZ());
+        double life = DomainSync.clientLife(mc.level.dimension(), mc.player.getX(), mc.player.getZ());
         for (int i = 0; i < PER_TICK; i++) {
             if (r.nextDouble() >= life) continue;
             double x = mc.player.getX() + (r.nextDouble() * 2 - 1) * RADIUS;

@@ -29,6 +29,6 @@ public final class GroveAmbience {
         var player = Minecraft.getInstance().player;
         // Quiet where the dragons' life is thin (V1-A): a domain's edge, or one whose dragon was killed days ago.
         return level != null && level.dimension() == Level.END && (player == null
-                || DomainSync.clientLife(player.getX(), player.getZ()) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeAdditionsMin());
+                || DomainSync.clientLife(level.dimension(), player.getX(), player.getZ()) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeAdditionsMin());
     }
 }

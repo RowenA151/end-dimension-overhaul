@@ -78,7 +78,8 @@ public final class Grounding {
         State s = STATES.get(p.getUUID());
         if (level.dimension() != Level.END) {
             if (s != null) {
-                if (s.domain != null || s.layer != null) DomainSync.send(p, false, null);
+                // Leaving the End clears everything the client was told: domain, layer and life sources alike.
+                if (s.synced || s.domain != null || s.layer != null || !s.sources.isEmpty()) DomainSync.send(p, false, null, java.util.List.of());
                 STATES.remove(p.getUUID());
             }
             return;

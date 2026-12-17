@@ -42,6 +42,58 @@ public final class WildDragonGameTests {
         return null;
     }
 
+    /** Raises the nest's wild dragon. The game-test End has no terrain (the smoke test checks the nest's island): a pad of End Stone stands in for it. */
+    static ClusterDragon raise(ServerLevel end, Domain w, int e) {
+        int bx = w.centerX() * e, bz = w.centerZ() * e;
+        end.getChunk(bx >> 4, bz >> 4);
+        if (end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) <= end.getMinBuildHeight() + 10)
+            for (int dx = -8; dx <= 8; dx++)
+                for (int dz = -8; dz <= 8; dz++)
+                    end.setBlock(new net.minecraft.core.BlockPos(bx + dx, 60, bz + dz), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), 2);
+        return ClusterFights.ensureWild(end, w, true);
+    }
+
+    /**
+     * A wild dragon is no boss: its slayer earns no Free the End, and it drops none of vanilla's death XP while it dies
+     * (only its nest's {@code wildDragons.xp}, when it is gone).
+     */
+    @GameTest(template = "empty5", timeoutTicks = 400, batch = "wildDragonXp")
+    public static void aWildDragonGivesNoFreeTheEndAndNoVanillaXp(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        ClusterDragon d = raise(end, w, e);
+        try {
+            h.assertTrue(d != null, "no wild dragon rose over the nest");
+            d.setNoAi(true);
+            var box = new net.minecraft.world.phys.AABB(w.centerX() * e - 64, end.getMinBuildHeight(), w.centerZ() * e - 64,
+                    w.centerX() * e + 64, end.getMaxBuildHeight(), w.centerZ() * e + 64);
+            for (var orb : end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box)) orb.discard();
+            net.minecraft.server.level.ServerPlayer p = h.makeMockServerPlayerInLevel();
+            d.setHealth(0);
+            d.die(end.damageSources().playerAttack(p));
+            h.assertTrue(p.getUUID().equals(d.slayer()), "the killing blow was not credited");
+            var kill = end.getServer().getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("end/kill_dragon"));
+            h.assertTrue(kill != null && !p.getAdvancements().getOrStartProgress(kill).isDone(), "a wild dragon's slayer was given Free the End");
+            // Vanilla drops its death XP from tick 155 to 200 of the death; none of it falls from a wild one.
+            for (int i = 0; i < 400 && d.dragonDeathTime < 199 && !d.isRemoved(); i++) d.tick();
+            h.assertTrue(d.dragonDeathTime >= 199 && !d.isRemoved(), "the death ran " + d.dragonDeathTime + " ticks");
+            h.assertTrue(end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).isEmpty(), "a dying wild dragon dropped vanilla's XP");
+            for (int i = 0; i < 10 && !d.isRemoved(); i++) d.tick();
+            h.assertTrue(d.isRemoved() && reg.peek(w).state() == DomainState.SLAIN, "the dying wild dragon did not end its fight");
+            int xp = 0;
+            for (var orb : end.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box)) xp += orb.getValue();
+            h.assertTrue(xp == EndOverhaulConfig.wildXp(), "the wild dragon left " + xp + " XP, not wildDragons.xp " + EndOverhaulConfig.wildXp());
+            h.succeed();
+        } finally {
+            reg.setState(w, DomainState.ACTIVE, end.getGameTime());
+            if (d != null && !d.isRemoved()) d.discard();
+        }
+    }
+
     @GameTest(template = "empty5")
     public static void aWildNestIsAnActiveDomainFullOfLife(GameTestHelper h) {
         ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
@@ -71,14 +123,7 @@ public final class WildDragonGameTests {
         h.assertTrue(w != null, "no cluster near the origin has a wild nest");
         double nx = w.centerX() * e + 0.5, nz = w.centerZ() * e + 0.5;
         DomainRegistry reg = DomainRegistry.get(end.getServer());
-        // The game-test End has no terrain (the smoke test checks the nest's island): a pad of End Stone stands in for it.
-        int bx = w.centerX() * e, bz = w.centerZ() * e;
-        end.getChunk(bx >> 4, bz >> 4);
-        if (end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) <= end.getMinBuildHeight() + 10)
-            for (int dx = -8; dx <= 8; dx++)
-                for (int dz = -8; dz <= 8; dz++)
-                    end.setBlock(new net.minecraft.core.BlockPos(bx + dx, 60, bz + dz), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), 2);
-        ClusterDragon d = ClusterFights.ensureWild(end, w, true);
+        ClusterDragon d = raise(end, w, e);
         try {
             h.assertTrue(d != null, "no wild dragon rose over the nest (no island under it?)");
             d.setNoAi(true);

@@ -30,8 +30,12 @@ public final class DomainSync {
     /** On the client: the domains giving life round the player (End blocks, strength 0..1). */
     public static volatile List<DomainLife.Source> clientSources = List.of();
 
-    /** On the client: the life value at End (x, z), from the domains the server last sent. */
-    public static double clientLife(double x, double z) {
+    /**
+     * On the client: the life value at (x, z) in dimension {@code dim} (the client level's), from the domains the server
+     * last sent; 0 outside the End, so nothing the End's life drives (haze, breath, music) can follow a player out.
+     */
+    public static double clientLife(@javax.annotation.Nullable net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, double x, double z) {
+        if (dim != net.minecraft.world.level.Level.END) return 0;
         return DomainLife.life(x, z, clientSources, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape());
     }
 

@@ -328,7 +328,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             // A machine's fake player never counts: no real player could then ever lift the Heart.
             if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 slayer = pl.getUUID();
-                if (pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                // A wild dragon is no boss: its kill earns neither Free the End nor the Monsters Hunted line.
+                if (wild == 0 && pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
             }
         }
         super.die(src);

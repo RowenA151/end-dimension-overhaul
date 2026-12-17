@@ -91,7 +91,13 @@ public final class Colonies {
         return null;
     }
 
+    /**
+     * The key arrivals are counted under: the dead domain's own (a wild nest's apart from its cluster's, so the two
+     * never reset each other's count), by the same rule {@link Destabilisation#deadDomain} found it with.
+     */
     private static long cellAt(ServerLevel end, BlockPos p) {
+        var d = io.github.rowena151.endoverhaul.domain.Domains.at(end, p.getX(), p.getZ());
+        if (d != null) return d.key();
         var l = EndLattice.get(end.getServer());
         int s = l.settings().endScale();
         var c = EndZones.domainCluster(l, p.getX() / (double) s, p.getZ() / (double) s).cell();

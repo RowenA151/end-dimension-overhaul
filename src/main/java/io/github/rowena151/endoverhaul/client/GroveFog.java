@@ -54,7 +54,7 @@ public final class GroveFog {
                 var at = net.minecraft.core.BlockPos.containing(eye.x + ox, eye.y, eye.z + oz);
                 // The haze follows the life living dragons give the spot (V1-A), not the biome: it thins toward a
                 // domain's edge and fades over the days after its dragon is killed.
-                float life = (float) io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(at.getX() + 0.5, at.getZ() + 0.5);
+                float life = (float) io.github.rowena151.endoverhaul.domain.DomainSync.clientLife(level.dimension(), at.getX() + 0.5, at.getZ() + 0.5);
                 if (life <= EndOverhaulConfig.lifeHazeMin()) continue;
                 float up = Mth.clamp(groundBelow(level, eye.add(ox, 0, oz), clear) / clear, 0.0F, 1.0F);
                 among += life * (1.0F - io.github.rowena151.endoverhaul.domain.StormFogCurve.smooth(up));

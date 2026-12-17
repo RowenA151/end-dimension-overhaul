@@ -37,14 +37,16 @@ public final class WyrmSpawner {
         return Math.min(EndOverhaulConfig.wyrmMaxCap(), EndOverhaulConfig.wyrmBaseCap() + (int) Math.floor(days * EndOverhaulConfig.wyrmCapPerDay()));
     }
 
-    /** One Wyrm or a pair near {@code p}, if it stands in an active domain below the cap; returns those spawned. */
+    /** One Wyrm or a pair near {@code p}, if it stands in a domain with life, below the cap; returns those spawned. */
     public static List<Wyrm> trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         List<Wyrm> out = new ArrayList<>();
-        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.activeAt(level, p.getX(), p.getZ());
+        // Any domain, living or lately slain (V1-A): the spot's life decides, so spawns thin out over the fade after
+        // a kill instead of stopping at once.
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.at(level, p.getX(), p.getZ());
         if (c == null) return out;
-        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c);
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).touch(c, level.getGameTime());
         long now = level.getGameTime();
-        long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
+        long age = entry.state() != io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         int cap = cap(age);
         int range = EndOverhaulConfig.wyrmRange();
         int near = level.getEntitiesOfClass(Wyrm.class, new AABB(p.blockPosition()).inflate(range, 128, range), w -> !w.isHatchling()).size(); // hatchlings are not adults
@@ -56,7 +58,7 @@ public final class WyrmSpawner {
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return out;
         // The spot's life (V1-A): none spawn where it is thin, and fewer toward a domain's edge.
         double life = Domains.life(level, x, z);
-        if (life < EndOverhaulConfig.lifeSpawnMin() || r.nextDouble() > life || !Domains.isActive(level, x, z)) return out;
+        if (life < EndOverhaulConfig.lifeSpawnMin() || r.nextDouble() > life) return out;
         // Never in the Roost: the dragon's own ground (as for Grazers).
         int[] perch = Domains.perch(level, c);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return out;

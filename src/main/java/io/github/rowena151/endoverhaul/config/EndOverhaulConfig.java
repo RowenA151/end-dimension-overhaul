@@ -35,7 +35,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SAT_MIN;
     private static final ModConfigSpec.IntValue SAT_PEAK, SAT_PEAK_WIDTH, WILD_MAX, WILD_RADIUS;
     private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
-    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN;
+    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN;
     private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
     private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
     private static final ModConfigSpec.IntValue SAT_MAX;
@@ -305,6 +305,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("loopFloor", 0.35, 0.0, 1.0);
         LIFE_SPAWN_MIN = b.comment("Domain creatures (Breath Grazers, Wyrms, Ingestors) spawn only where life is at least this; their chance scales with it.")
                 .defineInRange("spawnMin", 0.1, 0.0, 1.0);
+        LIFE_BREATH_MIN = b.comment("Breath clouds settle round a player only where life is at least this; more often the higher it is.")
+                .defineInRange("breathMin", 0.1, 0.0, 1.0);
+        LIFE_MUSIC_MIN = b.comment("The domain's music plays where life round the player is at least this (client).")
+                .defineInRange("musicMin", 0.25, 0.0, 1.0);
         b.pop();
 
         b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
@@ -1649,6 +1653,8 @@ public final class EndOverhaulConfig {
     public static double lifeAdditionsMin() { return safeD(LIFE_ADDITIONS_MIN, 0.25); }
     public static double lifeLoopFloor() { return safeD(LIFE_LOOP_FLOOR, 0.35); }
     public static double lifeSpawnMin() { return safeD(LIFE_SPAWN_MIN, 0.1); }
+    public static double lifeBreathMin() { return safeD(LIFE_BREATH_MIN, 0.1); }
+    public static double lifeMusicMin() { return safeD(LIFE_MUSIC_MIN, 0.25); }
     public static double wildDragonHealth() { return safeD(WILD_HEALTH, 120.0); }
     public static double wildDragonScale() { return safeD(WILD_SCALE, 0.6); }
     public static int wildScalesMin() { return safe(WILD_SCALES_MIN, 1); }
