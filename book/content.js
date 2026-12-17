@@ -69,7 +69,8 @@ ${tb(['PR','What it added'],[
 ['155, 158, 159, 160','Grazers swoop to graze and come in three colours; Wyrms rest in hollows and warn before they bite; the Tear Frog remodel; Crawlers chew and weave; the Vaulter; new animations for every creature; wild Brewers in the Grove'],
 ['157','The Eyrie Spire, the scorched nest, the Enhanced Grove, and a dragon that rests until provoked'],
 ['161–166','Overcharge shimmer and Golden Chorus Fruit; Chorus Saddle, Tether Lead and a Brewer’s Cage you carry; domain weather; Voidstep, Starsight and Voidbane; sounds and sculk; the Puffwisp'],
-['167–170','Every smoke seed passing, a coverage sweep, end-to-end system checks and a visual pass in game']])}`},
+['167–170','Every smoke seed passing, a coverage sweep, end-to-end system checks and a visual pass in game'],
+['188–212','A visual polish pass: amber Crusted End Stone, five vaults with their own faces and shapes, four uses for End Rods, a round Wyrm curl, the storm seen from outside, a woven Chorus Hive']])}`},
 {ch:'state', title:'Dec 16 in game', html:`
 <h2>Seen in game</h2>
 ${shots([['ground-blocks','The new ground: Chorus Loam, Pebbled Loam, Crusted End Stone and Breath Moss, with Void Slate sets in front'],['pith-trees','Pith trees, great and fork, in all three chorus types'],['gel-lift-cage','A caged Brewer, a Mote Light, a lit Lift Pad and a Breath Gel Block'],['vaults-scale-piles','Scale Piles, the five vaults and a Wyrm egg'],['tear-frogs','The remodelled Tear Frogs in their three colours'],['grazer-variants','Breath Grazers: violet, lavender and rose-gold']])}
@@ -209,7 +210,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
 <li><b>The Vaulter</b>: a chorus inchworm you charge and leap from island to island.</li>
-<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it.</li>
+<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it; in the End, a rod on crying obsidian over obsidian points to the nearest Lattice Gate.</li>
 <li><b>Breath Gel</b>: the block cancels fall damage and bounces you; the Floating potion lowers your gravity.</li>
 </ul>
 <p class="small">Pick one of the first six under the film to watch it. The rest are new since the films were made.</p>`},
@@ -226,9 +227,10 @@ ${blk('chorus-saddle','Chorus Saddle','Built','Three Husk Segments over Wyrm Sca
 ${blk('tether-lead','Tether Lead','Built','A lead with a Wyrm Scale or an Ender Pearl. It never snaps at 10 blocks: past 12 the creature blinks to a safe spot beside you (a Drifter into the tears, a Grazer into the air) and it snaps only past 64. Built on the vanilla lead, so knots and saving just work.')}
 ${blk('lift-pad','Lift Pad','Built','Crying obsidian with an End Rod set in it. Throws a column of light 24 blocks up, 8 more for each End Rod on its sides, up to 64. Stand in it to rise, crouch to sink. A column that ends under another pad hops you onto it. Free in a living domain; elsewhere crouch-use it to store a level of XP. The Eyrie Spire’s lift is two of these.')}
 ${blk('portal','End Rod light columns','Built','Three or more End Rods stacked in a line slow anything falling beside them: a landing light at the foot of a drop.')}
+${blk('portal','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts, as villages build it) is a Wayfinder stone: when placed, it swings to point at the nearest Lattice Gate past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
 `},
 {ch:'travel', title:'Saddled', html:`
-${shots([['vaulter-saddle','A tamed Vaulter in a Chorus Saddle'],['drifter-saddle','A large Void Drifter in a Chorus Saddle'],['gel-lift-cage','A lit Lift Pad’s column, between a Mote Light and a Breath Gel Block']])}`},
+${shots([['vaulter-saddle','A tamed Vaulter in a Chorus Saddle'],['drifter-saddle','A large Void Drifter in a Chorus Saddle'],['gel-lift-cage','A lit Lift Pad’s column, between a Mote Light and a Breath Gel Block'],['endrods-close','End Rod uses: a Puffwisp roosting over a rod post, three motes on a rod, a Wayfinder stone’s rod pointing west']])}`},
 {ch:'travel', title:'Moving inside the End', html:`
 ${pfilm('intravel','Six ways to move between End islands. Pick one; drag to turn the camera.')}`},
 
@@ -260,7 +262,8 @@ ${tb(['Weather','What happens'],[
 ['<b>Hush</b> (3–7 min)','The fog lifts and the sound goes: no ambience, no music. The dragon sleeps so deeply that it shrugs off a few hits before it wakes.'],
 ['<b>Mote Swarm</b> (night, 4–8 min)','Rivers of glowing motes wind through the trees, a few real Void Motes among them that drift toward you. Catch one: set the bottle down as a Mote Light.']])}
 <p class="small">The Hush leaves Endermen alone (Rowen: vanilla Endermen stay as they are). Admins can set or clear the weather with <code>/endoverhaul weather</code>.</p>
-${shots([['storm-above','The Dragon Storm from above'],['void-tears','The void-tear sea: a thin violet wash with fixed, twinkling stars']])}`},
+<p>From outside, the storm no longer vanishes at the deck’s draw range. Past it, a <b>far wall</b> of dark cloud masses stands on a world grid out to 3,000 blocks, heaped toward the domain’s centre, lit only at the crowns and flickering together in a Dragon Storm, so a domain looms on the horizon long before you reach its rim. ${st('Built')}</p>
+${shots([['storm-above','The Dragon Storm from above'],['storm-wall-outside','The storm wall seen from 160 blocks outside the domain'],['storm-wall-edge','The storm from the dome’s edge, looking in'],['void-tears','The void-tear sea: a thin violet wash with fixed, twinkling stars']])}`},
 
 {ch:'dragon', title:'The dragon', html:`
 <h2>A server should argue about whether to kill it</h2>
@@ -561,7 +564,7 @@ ${pfig('blocks','The new blocks and flora where they live. Pick one: the chorus 
 {ch:'ecosystem', title:'Chorus Grove', html:`
 <h3>${BI('grove')} Chorus Grove, inside domains</h3>
 ${blk('chorus-litter','Chorus Litter','Built','Carpet of half-popped fruit under chorus. Breaking any chorus plant drops it, so a chorus farm is a litter farm. Burns like a stick and composts. Chorus Crawlers drop it as they feed.')}
-${blk('chorus-hive','Chorus Nest and Chorus Hive','Built','Nests grow on chorus and in hollows in pith-tree trunks, with 2 or 3 Chorus Crawlers inside. Wild Crawlers only speed plain chorus. A crafted hive (six Chorus Planks around three Popped Chorus Fruit) tends one chorus plant: every four feeds a Crawler spends 20 seconds weaving its lowest block into Stabilised Chorus, the crack showing its progress, even outside a domain. Crawlers chew a stalk for 6 seconds to feed, and fill the hive (levels 0 to 5). Shear a full hive for 2 to 4 fruit. A campfire under it keeps them calm.')}
+${blk('chorus-hive','Chorus Nest and Chorus Hive','Built','Nests grow on chorus and in hollows in pith-tree trunks, with 2 or 3 Chorus Crawlers inside. Wild Crawlers only speed plain chorus. A crafted hive (six Chorus Planks around three Popped Chorus Fruit) tends one chorus plant: every four feeds a Crawler spends 20 seconds weaving its lowest block into Stabilised Chorus, the crack showing its progress, even outside a domain. Crawlers chew a stalk for 6 seconds to feed, and fill the hive (levels 0 to 5). Shear a full hive for 2 to 4 fruit. A campfire under it keeps them calm. The crafted hive is a stepped, woven skep with a bound crown, not a full block; the wild nest stays a block.')}
 ${blk('chorus-bale','Chorus Bale and Planks','Built','Nine litter press into a bale; a bale makes four Chorus Planks, or smelts to charcoal. The End’s renewable wood and torch fuel.')}
 ${blk('chorus-pith','Chorus Pith','Built','The trunk of the pith trees (next page). A full wood set: log, stripped, planks, stairs, slab, fence, gate, door, trapdoor, button, plate. No signs (they open a screen).')}
 ${blk('breathbloom','Breathbloom','Built','A 3D scaly bud that is open and glows (light 6) wherever its domain lives, also over a placed Heart, and roots only in Breath Moss. While open it condenses a small XP orb every 2 minutes, dropped under its soil if there is space there, so a bloom bed over a collector is an XP farm. Its power runs from 15 at the domain’s centre to 1 at the edge, so a comparator beside it points toward the Eyrie; a Dragon Storm opens every bloom fully. It breeds Grazers and makes magenta dye.')}
@@ -571,11 +574,11 @@ ${blk('worn-end-stone','Worn End Stone','Built','Stonecutter, 1:1 from end stone
 {ch:'ecosystem', title:'Grove ground', html:`
 <h3>${BI('grove')} The ground under the Grove ${st('Built')}</h3>
 <p>Walk into a Grove and the ground changes under you: End Stone, then Crusted End Stone, then Pebbled Loam, then Chorus Loam toward the middle. Under every island lies a core of Void Slate.</p>
-${blk('chorus-loam','Chorus Loam, Pebbled Loam, Crusted End Stone','Built','Dark mauve End soil and its two transitions. Chorus of every type roots in all three; sounds like rooted dirt.')}
+${blk('chorus-loam','Chorus Loam, Pebbled Loam, Crusted End Stone','Built','Dark mauve End soil and its two transitions. Crusted End Stone is a baked amber crust of large glazed plates with dark seams, so the Grove’s edge shows as its own band from far off. Chorus of every type roots in all three; sounds like rooted dirt.')}
 ${blk('breath-moss','Breath Moss and Breath Moss Carpet','Built','A full moss block that breathes in three frames. The only ground Breathblooms and Grove Sprouts plant on. Bone meal spreads it anywhere; inside a living domain it creeps by itself. Its carpet stands in for a Glow Ink Sac: on a sign, or with an item frame.')}
 ${blk('void-slate','Void Slate','Built','The End’s deepslate, blue-black, from about ten blocks below the surface. Cobbled, polished, bricks and tiles, each with stairs, slab and wall; cobbled smelts back to slate and crafts black dye.')}
 ${blk('scorched-stone','Scorched End Stone','Built','Rings of it round the perch; dragon fireballs and storm lightning scorch open End Stone. Dragon-proof, with bricks, stairs, slab and wall.')}
-${shots([['void-slate','Void Slate and its stairs, slabs and walls'],['ground-blocks','Loam, Pebbled, Crusted and Breath Moss']])}`},
+${shots([['void-slate','Void Slate and its stairs, slabs and walls'],['crusted-gradient','The Grove edge in the ground set, right to left: End Stone, Crusted End Stone, Pebbled Loam, Chorus Loam and Moss'],['crusted-close','Crusted End Stone’s amber plates beside Pebbled and Chorus Loam']])}`},
 {ch:'ecosystem', title:'Three kinds of chorus', html:`
 <h3>Three kinds of chorus ${st('Built')}</h3>
 <p>Right-click a ripe bud with an empty hand and it pops one or two fruit and grows back. Each kind has its own plant, flower, fruit, Grove Sprout, litter and two tree shapes.</p>
@@ -731,10 +734,10 @@ ${tb(['Vault','Where','How it opens','Status'],[
 [I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: every shulker, shelled or Shellless, within 12 blocks',st('Built')],
 ['Top vault','The top room of each Domain City’s fat tower','Its guards are dead, like a Guarded Vault. The best table and a sure Void Enchantment. A hook waits for the Custodian',st('Built')],
 [I('cracked-vault')+' Cracked Vault','Decaying cities, Dead Lattice rooms','By hand; the front panel hangs open so nobody hunts a key',st('Built')]])}
-<p class="small">Each of the five has its own look now (Guarded: End stone, purpur and magenta; Top: purpur and gold; Cracked: a dull cracked Guarded; Eyrie: obsidian and dragon red; Ruin: verdigris and aqua) and a Jade line saying what opens it. Each vault’s loot can hold a rare Void book: 50% in the Eyrie Vault, 25% in a top vault.</p>
-${shots([['vaults-scale-piles','The five vaults side by side, Scale Piles to the left']], 1)}
+<p class="small">Each of the five has its own face, frame, glow and shape, not just a colour, and a Jade line saying what opens it. <b>Guarded:</b> violet purpur, a shulker-shell clamp with a magenta seam, louvred sides, chains while sealed. <b>Top:</b> purpur in a thick gold frame, an arched window under a crown, corner spikes and a spire, gold glow. <b>Cracked:</b> dull grey stone and faded purpur, a split shell, no glow, the lid pried up. <b>Eyrie:</b> obsidian and dragon-scale crimson, a dragon eye shut at rest and open violet when active, breath vents, two horns. <b>Ruin:</b> Void Slate bricks bound with verdigris copper, a keyhole lit aqua. Each vault’s loot can hold a rare Void book: 50% in the Eyrie Vault, 25% in a top vault.</p>
+${shots([['vaults-guarded-top','Resting: Guarded, Top, Cracked, Eyrie'],['vaults-guarded-open','Active: the Guarded clamp and Top window light up'],['vaults-eyrie-ruin','Resting: Cracked, Eyrie with its eye shut, Ruin'],['vaults-eyrie-ruin-open','Active: the Eyrie eye opens, the Ruin keyhole glows']])}
 <h3>The Guarded Vault</h3>
-<p>Vanilla vault art with chains across its face. It stays sealed while any shulker, shelled or Shellless, is within 12 blocks (config); a click tells you how many guards are left. When the last is gone, the chains fall and it opens once per player, by hand. A guard that leaves or unloads stops counting, so no vault stays sealed for good. When the city decays it cracks into a Cracked Vault and remembers who has opened it. Shulker Shells go back to boxes and Rift Gates.</p>
+<p>A violet shulker-shell clamp with chains across its face. It stays sealed while any shulker, shelled or Shellless, is within 12 blocks (config); a click tells you how many guards are left. When the last is gone, the chains fall and it opens once per player, by hand. A guard that leaves or unloads stops counting, so no vault stays sealed for good. When the city decays it cracks into a Cracked Vault and remembers who has opened it. Shulker Shells go back to boxes and Rift Gates.</p>
 <h3>The Custodian ${st('Proposed')}</h3>
 <p>Designed, not approved to build. Reworked Dec 15 from a construct into a creature: a First that stayed in its city and was set rigid by stable space. It walks the tallest tower and keeps the top vault. Not a boss. Kill it and the top vault would open once for each player. When the domain dies it is not destroyed: it comes loose over the city’s decay and walks out as a Peeled, and the top vault cracks open with the rest. The full design is in the maybes chapter.</p>`},
 {ch:'vaults', title:'Vaults in 3D', html:`
@@ -867,7 +870,7 @@ ${ent('wyrm','Wyrm','Creature · Conditional','Built','Wingless lesser draconics
 ${ent('shadow','Wyrm-shadow Phantom','Phantom variant · Hostile','Built','Shadows cast by Wyrms; no insomnia needed. Weaker swoops. Tamed cats keep them away.','Phantom Membrane, reduced.')}
 ${ent('shellless','Shellless Shulker','Shulker variant · Hostile','Built','What a shulker becomes when space stops being reliable. Faster, no levitation bullet. Decaying Cities place them, beside shulkers with cracked shells.','Cracked Shulker Shell; two make a whole one.')}
 ${ent('dragon','Eyrie Dragon, one per cluster','New entity, own model · Boss','Built','One per Eyrie. Circles its Roost, flies patrols over its domain, replants Chain Posts, telegraphs its charge and fireball, roars at elytra, and rests curled on its perch hill. Its death clears the domain and lights every link. Calm until provoked: it rests on its perch, gets up to look round, and circles through a storm.','Heart, Head, Wings, 4–8 Scales, the Eyrie Vault; the egg on a first kill.')}
-${shots([['wyrm-curled','A Wyrm curled up in a hollow to rest']],1)}`},
+${shots([['wyrm-curled','A Wyrm curled at rest: one round coil, tail wrapped outside, head laid over the front'],['wyrm-curled-hollow','A Wyrm coiled in its hollow']])}`},
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
 <h3>Overworld</h3>
@@ -885,7 +888,7 @@ ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Built','Frogs that came thro
 ${ent('puffwisp','Puffwisp','Sphere 3 · Passive','Built','A translucent pale-violet gas sac with a glowing heart and five trailing tendrils, drifting a block a second over the Wastes, the Shelf and the Grove’s edge. Everything within 4 blocks gets Floating; whoever holds its lead gets Floating II, a slow safe fall, and it rides above their head. Every five seconds it pulses and lifts small animals. Breeds on Breath Gel; pops when it dies.','1 or 2 Breath Gel.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Built','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
 ${ent('crawlerseam','Seam Crawler','Sphere 2 · Hostile','Built','A pale six-legged crawler on the walls of End caves. It moves in jerky bursts, waits at the top of fissures and drops on players. It will not enter light 10 or brighter. Crawler Sacs on cave walls hatch it in the dark.','String, 0 to 2: the End’s string farm.')}
-${shots([['puffwisp','Puffwisps, lit from within'],['crawlers','Chorus Crawlers chewing by their hive']])}`},
+${shots([['puffwisp','Puffwisps, lit from within'],['crawlers','Chorus Crawlers chewing by their hive'],['chorus-hive','The crafted Chorus Hive: a woven skep with its entrance']])}`},
 {ch:'bestiary', title:'The First: roles', html:`
 <h3>The First get roles</h3>
 <p>One entity, six roles, like villager professions. Each role wears its own model pieces and texture, and Jade names it; all are still called the First. ${st('Built')}</p>
@@ -952,7 +955,7 @@ ${tb(['Creature','Clips','Highlights (PR)'],[
 ['End Brewer','15','peg-tripod waddle, flee by speed (189)'],
 ['Ingestor','13','four-beat walk, stamp, yawn (194)'],
 ['Eyrie Dragon','31','S-curved neck, staged wing folds, heavy landing, crouched take-off (196)']])}
-<p class="small">Also new since PR 170: Crusted End Stone has glazed amber plates that read at a distance (188), the five vaults each look their own (190), and End Rods have uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows; 193).</p>`},
+<p class="small">Also new since PR 170: Crusted End Stone has glazed amber plates that read at a distance (188), the five vaults each look their own (190), End Rods have uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows; 193), the curled Wyrm is one round coil (199), the storm shows as a far wall from outside (205), and the Chorus Hive is a woven skep (212).</p>`},
 {ch:'models', title:'The animation overhaul', html:`
 <h2>The first overhaul (Dec 16, PR 160)</h2>
 <p>On Dec 16 every creature but one got new clips: idle variations that take turns on a timer (the same on every player’s screen, no syncing), and active states for what it is doing. 79 clips were added across 17 existing models, and the Vaulter and Puffwisp arrived with 20 of their own.</p>
@@ -1135,6 +1138,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Polish','Every creature on a final model, sounds and music, Jade lines and info pages, JEI, REI, EMI, creative tab, balance pass, all the compat',st('Built')],
 ['Second playtest (Dec 16)','Grazer orbs, Drifter leap, Breathbloom range, storm clouds, void floor, sky constellations, nests on chorus stems',st('Built')],
 ['The ecosystem build (Dec 16)','Paired frames, sky names, Grove ground, three chorus types, Breath Gel, the Eyrie Spire, the resting dragon, weather, Lift Pads, the Vaulter, the Puffwisp, Void books, mounts and leads, sounds and sculk, new animations for every creature, then stability, coverage and a visual pass (PRs 145 to 170)',st('Built')],
+['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
 ['The maybes, reworked','Pinstone, the Custodian, the Onlooker, a Peeled made whole, the Elder Wyrm: design only',st('Proposed')],
 ['Further out','Guarded Vaults in Dead Lattice rooms, caves and ruins; the Inverted Shelf; First-sight and the violet grade; Dragonscale gear',st('Later')]])}`},
