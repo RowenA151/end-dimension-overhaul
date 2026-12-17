@@ -37,7 +37,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * cartography table, scaffolding at the dug-out mouth, Illager banners on poles, and a few pillagers who stay
  * (persistent, kept near the camp), a captain among them. Everything stands on the ground where it is, in the main
  * piece's coordinates (same origin; the stair's mouth is at x 11, z 0). No terrain adaptation: the camp sits on the
- * grass, it isn't buried with the stronghold.
+ * grass, it isn't buried with the stronghold. Where water lies under the camp (a river or lake over the stair), it moves
+ * to the nearest dry ground within {@code stronghold.campSearch} ({@link #site}); a moved camp has no scaffolding.
  */
 public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neoforge.common.world.PieceBeardifierModifier {
     /**
@@ -66,15 +67,25 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     /** Persistent-data key of a camp pillager's home: x, y, z, radius. */
     public static final String HOME_KEY = "endoverhaul_camp_home";
 
+    /** Index in {@link #SAMPLES} of the first pillager post (they follow {@link #POSTS}' order); the camp's middle (home) is the last sample. */
+    private static final int FIRST_POST = 27, HOME = SAMPLES.length - 1;
+
     private final int ground;
     /** Absolute ground y at each of {@link #SAMPLES}, MIN_VALUE under water. */
     private final int[] grounds;
+    /** Whether the camp was moved off the stair to dry ground (then no scaffolding at the mouth). */
+    private final boolean moved;
 
-    public StrongholdCampPiece(BlockPos origin, long seed, int ground, int[] grounds) {
-        super(ModStructures.STRONGHOLD_CAMP_PIECE.get(), origin, seed,
-                new BoundingBox(origin.getX() - 4, ground - 24, origin.getZ() - 20, origin.getX() + 26, ground + 32, origin.getZ() - 1));
-        this.ground = ground;
-        this.grounds = grounds.clone();
+    /** Where a camp stands: its origin (the stronghold's, or moved), its reference ground and the ground at each sample. */
+    public record Site(BlockPos origin, int ground, int[] grounds, boolean moved) {}
+
+    public StrongholdCampPiece(Site site, long seed) {
+        super(ModStructures.STRONGHOLD_CAMP_PIECE.get(), site.origin(), seed,
+                new BoundingBox(site.origin().getX() - 4, site.ground() - 24, site.origin().getZ() - 20,
+                        site.origin().getX() + 26, site.ground() + 32, site.origin().getZ() - 1));
+        this.ground = site.ground();
+        this.grounds = site.grounds().clone();
+        this.moved = site.moved();
     }
 
     public StrongholdCampPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -86,6 +97,12 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
             java.util.Arrays.fill(g, Integer.MIN_VALUE);
         }
         this.grounds = g;
+        this.moved = tag.getBoolean("moved");
+    }
+
+    /** Whether this camp was moved off the stair to dry ground. */
+    public boolean moved() {
+        return moved;
     }
 
     @Override
@@ -93,6 +110,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         super.addAdditionalSaveData(ctx, tag);
         tag.putInt("ground", ground);
         tag.putIntArray("grounds", grounds);
+        tag.putBoolean("moved", moved);
     }
 
     /**
@@ -101,13 +119,77 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
      */
     public static int[] surveyGround(BlockPos origin, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
         int[] out = new int[SAMPLES.length];
-        for (int i = 0; i < SAMPLES.length; i++) {
-            int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
-            int floor = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
-            int surface = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-            out[i] = surface > floor ? Integer.MIN_VALUE : floor;
-        }
+        for (int i = 0; i < SAMPLES.length; i++) out[i] = groundOf(origin, i, ctx);
         return out;
+    }
+
+    /** The noise ground at sample {@code i} of a camp at {@code origin}, MIN_VALUE under water. Thread safe. */
+    private static int groundOf(BlockPos origin, int i, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
+        int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
+        int floor = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
+        int surface = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        return surface > floor ? Integer.MIN_VALUE : floor;
+    }
+
+    /**
+     * Where the camp of the stronghold at {@code origin} stands: round the stair if its middle and every pillager post
+     * there are dry and near the stair's ground {@code stairGround}; otherwise the nearest spot on a grid of
+     * {@code stronghold.campSearchStep} within {@code stronghold.campSearch} where they are (dry and level with the
+     * camp's middle), clear of the stair's mouth; failing that, round the stair as it is (whatever is dry). Called once
+     * from the structure's generation point (thread safe; no level).
+     */
+    public static Site site(BlockPos origin, int stairGround, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
+        int[] here = surveyGround(origin, ctx);
+        if (dry(stairGround, i -> here[i])) return new Site(origin, stairGround, here, false);
+        int search = EndOverhaulConfig.strongholdCampSearch(), step = EndOverhaulConfig.strongholdCampStep();
+        for (int r = step; r <= search; r += step) {
+            java.util.List<int[]> ring = new java.util.ArrayList<>();
+            for (int dx = -r; dx <= r; dx += step)
+                for (int dz = -r; dz <= r; dz += step)
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r && !overMouth(dx, dz) && inReach(origin, dx, dz)) ring.add(new int[] {dx, dz});
+            ring.sort(java.util.Comparator.comparingInt(o -> o[0] * o[0] + o[1] * o[1]));
+            for (int[] o : ring) {
+                BlockPos at = origin.offset(o[0], 0, o[1]);
+                int home = groundOf(at, HOME, ctx);
+                if (home == Integer.MIN_VALUE) continue;
+                int[] seen = new int[SAMPLES.length];
+                java.util.Arrays.fill(seen, Integer.MAX_VALUE);
+                seen[HOME] = home;
+                // Posts first, one at a time, so a wet spot is given up on after a sample or two.
+                if (!dry(home, i -> seen[i] != Integer.MAX_VALUE ? seen[i] : (seen[i] = groundOf(at, i, ctx)))) continue;
+                int[] all = surveyGround(at, ctx);
+                return new Site(at, home, all, true);
+            }
+        }
+        return new Site(origin, stairGround, here, false);
+    }
+
+    /** Whether the camp's middle and every pillager post that will be used are dry and within {@link #STEP} of {@code ref}. */
+    private static boolean dry(int ref, java.util.function.IntUnaryOperator ground) {
+        int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
+        for (int k = -1; k < n; k++) {
+            int g = ground.applyAsInt(k < 0 ? HOME : FIRST_POST + k);
+            if (g == Integer.MIN_VALUE || Math.abs(g - ref) > STEP) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether a camp moved by (dx, dz) stays within {@link #REACH} chunks of the structure's start chunk (the satellite
+     * point's), so every chunk it touches still references the start.
+     */
+    private static boolean inReach(BlockPos origin, int dx, int dz) {
+        int sx = (origin.getX() + ThresholdStrongholdPiece.FRAME_X) >> 4, sz = (origin.getZ() + ThresholdStrongholdPiece.FRAME_Z) >> 4;
+        int x0 = (origin.getX() + dx - 4) >> 4, x1 = (origin.getX() + dx + 26) >> 4, z0 = (origin.getZ() + dz - 20) >> 4, z1 = (origin.getZ() + dz - 1) >> 4;
+        return Math.max(Math.max(sx - x0, x1 - sx), Math.max(sz - z0, z1 - sz)) <= REACH;
+    }
+
+    /** Chunks from the start chunk a moved camp may reach (structure references go out 8). */
+    private static final int REACH = 7;
+
+    /** Whether a camp moved by (dx, dz) would stand over the stair's mouth (x 10..12, z 0..1, with a block round it). */
+    private static boolean overMouth(int dx, int dz) {
+        return dx - 4 <= 13 && dx + 26 >= 9 && dz - 20 <= 2 && dz - 1 >= -1;
     }
 
     @Override
@@ -154,8 +236,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         put(8, -5, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         put(14, -16, Blocks.FLETCHING_TABLE.defaultBlockState());
         put(mirror ? 15 : 7, -7, Blocks.HAY_BLOCK.defaultBlockState());
-        // Scaffolding where they dug the mouth out.
-        for (int x : new int[] {7, 15}) {
+        // Scaffolding where they dug the mouth out (not at a camp moved off the stair).
+        for (int x : moved ? new int[0] : new int[] {7, 15}) {
             int g = groundAt(x, -1);
             if (g == Integer.MIN_VALUE) continue;
             for (int y = 0; y < 3; y++) set(x, g + y, -1, Blocks.SCAFFOLDING.defaultBlockState()

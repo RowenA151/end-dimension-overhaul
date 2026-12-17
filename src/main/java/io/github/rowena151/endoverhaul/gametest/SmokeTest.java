@@ -305,22 +305,35 @@ public final class SmokeTest {
             int ground = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez);
             require(open >= ground, "stronghold entrance at " + ex + "," + ez + " is buried: air stops at y " + open + " ("
                     + ow.getBlockState(new BlockPos(ex, open, ez)) + "), ground at " + ground);
-            // The pillagers' camp: persistent pillagers round the stair's mouth, no Keeper anywhere in the Overworld one.
-            for (int cx = -2; cx <= 2; cx++)
-                for (int cz = -2; cz <= 1; cz++) ow.getChunk(((ox + 11) >> 4) + cx, (oz >> 4) + cz, ChunkStatus.FULL, true);
-            var camp = new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4);
+            // The pillagers' camp: persistent pillagers round the stair's mouth (or on the nearest dry ground when water
+            // lies there), on dry ground, no Keeper anywhere in the Overworld one.
+            var strongholdStart = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(server.registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure.KEY));
+            require(strongholdStart != null && strongholdStart.isValid(), "no Threshold Stronghold start at the satellite point");
+            var campPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece)
+                    .map(p -> (io.github.rowena151.endoverhaul.structure.StrongholdCampPiece) p).findFirst();
+            require(campPiece.isPresent(), "the stronghold has no camp piece");
+            var campBox = campPiece.get().getBoundingBox();
+            int reach = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdCampSearch() + 32;
+            require(Math.abs(campBox.getCenter().getX() - ex) <= reach && Math.abs(campBox.getCenter().getZ() - ez) <= reach,
+                    "the camp at " + campBox + " is far from the stair at " + ex + "," + ez);
+            for (int cx = (campBox.minX() >> 4) - 1; cx <= (campBox.maxX() >> 4) + 1; cx++)
+                for (int cz = (campBox.minZ() >> 4) - 1; cz <= (campBox.maxZ() >> 4) + 1; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
+            var camp = net.minecraft.world.phys.AABB.of(campBox).inflate(4, 10, 4);
             var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
             int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
-            require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz);
+            require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz
+                    + " (camp " + campBox + (campPiece.get().moved() ? ", moved" : "") + ")");
+            require(pillagers.stream().noneMatch(p -> p.isInWater()), "a camp pillager stands in water");
             require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
             require(pillagers.stream().allMatch(p -> p.getPersistentData().getIntArray(io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.HOME_KEY).length == 4
                     && p.hasRestriction()), "a camp pillager has no saved home to come back to");
-            require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
+            require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
             int banners = 0;
-            for (BlockPos q : BlockPos.betweenClosed(ox - 6, oy, oz - 22, ox + 28, oy + 40, oz))
+            for (BlockPos q : BlockPos.betweenClosed(campBox.minX(), campBox.minY(), campBox.minZ(), campBox.maxX(), campBox.maxY(), campBox.maxZ()))
                 if (ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.WHITE_BANNER)) banners++;
             require(banners >= 1, "no Illager banner at the camp");
-            EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {}: {} pillagers, {} banners", ox, oy, oz, pillagers.size(), banners);
+            EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {}: {} pillagers, {} banners, camp {}{}", ox, oy, oz, pillagers.size(), banners, campBox, campPiece.get().moved() ? " (moved to dry ground)" : "");
         }));
         add.accept(new Check("arrival room with a lit return frame on the satellite island; frames land inside it", () -> {
             Satellite s = l.nearestSatellite(0, 0);
