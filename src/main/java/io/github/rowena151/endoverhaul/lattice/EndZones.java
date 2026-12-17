@@ -61,10 +61,12 @@ public final class EndZones {
      * @param coverOuter share of the land in patches {@code coverRamp} Overworld blocks past every domain's edge and beyond
      * @param coverRamp  Overworld blocks past the nearest domain's edge over which the cover grows from inner to outer
      * @param innerLimit share of a domain's radius inside which no patch lies
+     * @param innerRamp  share of a domain's radius past {@code innerLimit} over which the cover fades in from nothing
+     * @param clearRamp  End blocks past the Eyrie's clearing and a First Margin's ragged edge over which the cover fades in
      */
-    public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit) {
-        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.6);
-        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.6);
+    public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp) {
+        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.6, 0.12, 96);
+        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.6, 0.12, 96);
 
         public boolean on() {
             return coverInner > 0 || coverOuter > 0;
@@ -201,7 +203,7 @@ public final class EndZones {
         if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         double e = lattice.settings().endScale();
         java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
-        Zone base = outer(lattice, around, x, z, r, ribbons, inv);
+        Zone base = outer(lattice, around, x, z, r, sites, ribbons, inv);
         return base == Zone.WASTES ? patch(lattice, around, x, z, p) : base;
     }
 
@@ -215,25 +217,55 @@ public final class EndZones {
         if (!inv.on()) return -1;
         double e = lattice.settings().endScale();
         java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
-        double d = invertedRank(lattice, around, x, z, inv);
+        double d = invertedRank(lattice, around, x, z, r, sites, inv);
         if (d <= 0) return d;
         if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
         double g = groveStrength(lattice, around, x, z, r);
         return g > 0 ? -1 : Math.min(d, -g);
     }
 
-    /** The patch rank's margin over the Inverted Shelf's bar at End (x, z): positive in a patch; -1 inside a domain's inner part. */
-    private static double invertedRank(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Inverted inv) {
+    /**
+     * The patch rank's margin over the Inverted Shelf's bar at End (x, z): positive in a patch; -1 inside a domain's inner
+     * part. The cover fades in from nothing over {@code innerRamp} of a domain's radius past {@code innerLimit}, and over
+     * {@code clearRamp} End blocks past the Eyrie's clearing and a First Margin's farthest edge, so the patches thin out
+     * toward those instead of ending in a straight cut.
+     */
+    private static double invertedRank(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r, Sites sites, Inverted inv) {
         if (!inv.on()) return -1;
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
-        for (Domain d : around) if (d.radius() > 0 && d.distance(ox, oz) < d.radius() * inv.innerLimit()) return -1;
+        double fade = 1;
+        for (Domain d : around) {
+            if (d.radius() <= 0) continue;
+            double q = d.distance(ox, oz) / d.radius() - inv.innerLimit();
+            if (q < 0) return -1;
+            if (inv.innerRamp() > 0) fade = Math.min(fade, smooth(q / inv.innerRamp()));
+        }
+        if (fade <= 0) return -1;
         double past = Math.max(0, pastAnyEdge(around, ox, oz));
-        double t = Math.min(1, past / Math.max(1, inv.coverRamp()));
-        t = t * t * (3 - 2 * t);
-        double cover = Math.max(0, Math.min(0.95, inv.coverInner() + (inv.coverOuter() - inv.coverInner()) * t));
+        double t = smooth(past / Math.max(1, inv.coverRamp()));
+        double cover = Math.max(0, Math.min(0.95, inv.coverInner() + (inv.coverOuter() - inv.coverInner()) * t)) * fade;
         if (cover <= 0) return -1;
+        double ramp = inv.clearRamp();
+        if (ramp > 0) {
+            if (r.eyrieClear() > 0) {
+                Cluster c = lattice.nearestCluster(ox, oz);
+                double de = Math.hypot(x - c.centerX() * e, z - c.centerZ() * e) - r.eyrieClear();
+                if (de < ramp) cover *= smooth(de / ramp);
+            }
+            if (r.marginRadius() > 0 && cover > 0) {
+                double reach = r.marginRadius() * (1 + Math.abs(r.marginWobble()));
+                double dm = sites.nearest(x, z, reach + ramp) - reach;
+                if (dm < ramp) cover *= smooth(dm / ramp);
+            }
+            if (cover <= 0) return -1;
+        }
         return GroundMath.patchRank(lattice.seed() ^ INVERTED_SALT, (int) Math.floor(x), (int) Math.floor(z), inv.scale()) - (1 - cover);
+    }
+
+    private static double smooth(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * (3 - 2 * t);
     }
 
     /** End Wastes, or an Obsidian or Mushroom patch over it (V1-I). */
@@ -249,7 +281,7 @@ public final class EndZones {
     }
 
     /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, a Ribbon strip, the outer Wastes' Shelf and Kelp Forest, or End Wastes. */
-    private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r,
+    private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r, Sites sites,
             io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv) {
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
@@ -257,7 +289,7 @@ public final class EndZones {
         double past = pastAnyEdge(around, ox, oz);
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
         if (ribbons != null && ribbons.biome(ix, iz, past)) return Zone.RIBBON;
-        if (invertedRank(lattice, around, x, z, inv) > 0) return Zone.INVERTED;
+        if (invertedRank(lattice, around, x, z, r, sites, inv) > 0) return Zone.INVERTED;
         if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
         long seed = lattice.seed();
         double deepEdge = Math.max(r.shelfStart() + 1, r.deep() + r.deepWobble() * GroundMath.patchNoise(seed ^ DEEP_SALT, ix, iz, 512));

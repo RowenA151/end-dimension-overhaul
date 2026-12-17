@@ -41,6 +41,20 @@ public final class InvertedShelfSmoke {
         return at == null ? null : new int[] {at[0], at[1], best[0]};
     }
 
+    /** Whether a block is something the decoration hangs under the rock (a Driftvine, an End Rod lantern, a crystal bud). */
+    static boolean hangsFrom(net.minecraft.world.level.block.state.BlockState st) {
+        return st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get()) || st.is(Blocks.END_ROD)
+                || st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get())
+                || st.is(io.github.rowena151.endoverhaul.registry.ModShelf.MEDIUM_SHELF_CRYSTAL_BUD.get());
+    }
+
+    /** A column's blocks from {@code lo} to {@code hi} as '#' (solid) and '.' (air), for the log when a column is off. */
+    private static String dump(ChunkAccess ch, int x, int z, int lo, int hi) {
+        StringBuilder sb = new StringBuilder(lo + ":");
+        for (int y = lo; y <= hi; y++) sb.append(ch.getBlockState(new BlockPos(x, y, z)).isAir() ? '.' : '#');
+        return sb.toString();
+    }
+
     static void hangs(ServerLevel end, ClusterLattice l) {
         int[] at = spot(l);
         if (at == null) throw new AssertionError("no Inverted Shelf island hanging its range within 60000 End blocks of the spawn Eyrie");
@@ -67,8 +81,14 @@ public final class InvertedShelfSmoke {
                         lowest = y;
                         break;
                     }
-                int want = (int) Math.ceil(col.bottom);
-                if (Math.abs(lowest - want) <= 2 || lowest < want) match++; // a vine or a lantern may hang under it
+                // the lowest rock the maths puts here: the range (its shelves too) or what is left of the keel at a patch's edge
+                int want = (int) Math.ceil(Math.min(col.minY(), TallTerrainDensity.fadedKeelBottom(l, x, z, col.strength)));
+                if (Math.abs(lowest - want) <= 2) match++;
+                else if (lowest < want && lowest >= want - io.github.rowena151.endoverhaul.config.InvertedShelfConfig.vineMaxLength() - 2
+                        && hangsFrom(ch.getBlockState(new BlockPos(x, lowest, z)))) match++; // a vine, a lantern or a bud under it
+                else EndOverhaul.LOGGER.info("SMOKE Inverted Shelf column {} {} off: lowest {} ({}), predicted {} (range bottom {}, {} shelves, strength {}), blocks from y {}", x, z,
+                        lowest, lowest == Integer.MAX_VALUE ? "none" : ch.getBlockState(new BlockPos(x, lowest, z)), want, col.bottom, col.shelves, col.strength,
+                        dump(ch, x, z, want - 6, (int) TallTerrain.vanillaBottom(f) + 6));
                 if (lowest < TallTerrain.vanillaBottom(f) - 6) deep++;
             }
         EndOverhaul.LOGGER.info("SMOKE Inverted Shelf: {} of {} columns round the spot hang as predicted, {} hang deep", match, asked, deep);

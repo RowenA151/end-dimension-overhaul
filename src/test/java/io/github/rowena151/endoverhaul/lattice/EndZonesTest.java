@@ -280,4 +280,30 @@ class EndZonesTest {
             assertTrue(EndZones.invertedDepth(l, x, z, R, EndZones.Sites.NONE, EndZones.Inverted.NONE) <= 0);
         }
     }
+    /** The cover fades in past innerLimit (no straight cut): thinner in the first part of the ramp than past its end. */
+    @Test
+    void invertedShelfFadesInPastTheInnerLimit() {
+        EndZones.Inverted inv = new EndZones.Inverted(288, 0.5, 0.5, 900, 0.6, 0.2, 0);
+        int lowN = 0, lowInv = 0, highN = 0, highInv = 0;
+        for (long seed = 0; seed < 4; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Random r = new Random(seed + 11);
+            for (int i = 0; i < 40000; i++) {
+                double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
+                double q = Double.POSITIVE_INFINITY;
+                for (Domain d : l.domainsAround(ox, oz)) if (d.radius() > 0) q = Math.min(q, d.distance(ox, oz) / d.radius());
+                boolean in = EndZones.invertedDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE, inv) > 0;
+                if (q >= 0.6 && q < 0.62) {
+                    lowN++;
+                    if (in) lowInv++;
+                } else if (q >= 0.8 && q < 0.9) {
+                    highN++;
+                    if (in) highInv++;
+                }
+            }
+        }
+        assertTrue(lowN > 50 && highN > 50, lowN + " / " + highN);
+        assertTrue(lowInv / (double) lowN < 0.5 * highInv / (double) highN,
+                "no fade past innerLimit: " + lowInv + "/" + lowN + " at its edge, " + highInv + "/" + highN + " past the ramp");
+    }
 }

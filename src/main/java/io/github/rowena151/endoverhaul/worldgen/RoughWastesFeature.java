@@ -85,7 +85,8 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight() - 1;
         // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
         boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
-        boolean sheared = !lifted && shear(level, lattice, seed, x0, z0, minY, maxY);
+        // 1.0.0: nor under the Inverted Shelf's hanging range, which a shear would lift whole (spires, shelves and all)
+        boolean sheared = !lifted && !TallTerrainDensity.hangingIn(lattice, cx, cz) && shear(level, lattice, seed, x0, z0, minY, maxY);
         if (sheared) STATS.incrementAndGet(0);
         boolean stepped = !lifted && terrace(level, seed, x0, z0, rough, minY);
         if (stepped) STATS.incrementAndGet(1);

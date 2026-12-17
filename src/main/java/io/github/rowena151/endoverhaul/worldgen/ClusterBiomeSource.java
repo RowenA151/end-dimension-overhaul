@@ -21,7 +21,7 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.optionalFieldOf("ribbon").forGetter(s -> java.util.Optional.of(s.ribbon)),
             Biome.CODEC.optionalFieldOf("obsidian").forGetter(s -> java.util.Optional.of(s.obsidian)),
             Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom)),
-            Biome.CODEC.optionalFieldOf("inverted").forGetter(s -> java.util.Optional.of(s.inverted))).apply(i, ClusterBiomeSource::new));
+            Biome.CODEC.optionalFieldOf("inverted").forGetter(s -> java.util.Optional.ofNullable(s.inverted))).apply(i, ClusterBiomeSource::new));
 
     private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
     /** V1-I's patches over the Wastes; a data pack without them keeps End Wastes there. */

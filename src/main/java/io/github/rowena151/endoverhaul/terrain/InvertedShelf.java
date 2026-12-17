@@ -35,11 +35,20 @@ public final class InvertedShelf {
      * @param shelfOut     how far a shelf juts out past its tier
      * @param shelfThick   thickness of a shelf
      * @param floor        nothing hangs below this y (the void-tear sea lies at -40)
+     * @param thickExp     exponent of the island's thickness curve (rim to plateau); under 1 thickens it quickly
+     * @param thinDepth    share of the underside's depth a thin island still hangs (the rest grows with thickness)
+     * @param jagShare     share of the underside's depth the jag noise takes away at its shallowest
+     * @param thinSpire    share of the spires' length a thin island still hangs (the rest grows with thickness)
+     * @param fadeRadius   share of a spire's radius left where the range fades out (the rest grows with strength)
+     * @param reachUp      blocks the hanging rock reaches up into the island past its vanilla bottom (one piece of rock)
+     * @param shelfTaper   share of {@code shelfOut} a spire's deepest shelf loses (shelves narrow down the spire)
      */
     public record Settings(boolean enabled, double edgeRamp, double minRadius, double fullRadius, double rimF, double baseMax, double baseStep,
             int baseJagScale, int spireCell, double spireChance, double spireMinR, double spireMaxR, double spireMinLen, double spireMaxLen,
-            double tierHeight, double shelfChance, int shelfEvery, double shelfOut, double shelfThick, double floor) {
-        public static final Settings DEFAULT = new Settings(true, 0.05, 26, 48, 10, 10, 4, 47, 21, 0.7, 3, 8, 22, 56, 3, 0.65, 3, 3, 2, -36);
+            double tierHeight, double shelfChance, int shelfEvery, double shelfOut, double shelfThick, double floor, double thickExp, double thinDepth,
+            double jagShare, double thinSpire, double fadeRadius, double reachUp, double shelfTaper) {
+        public static final Settings DEFAULT = new Settings(true, 0.05, 26, 48, 10, 10, 4, 47, 21, 0.7, 3, 8, 22, 56, 3, 0.65, 3, 3, 2, -36,
+                0.7, 0.25, 0.35, 0.45, 0.6, 3, 0.4);
 
         /** Farthest a spire's rock reaches from its axis. */
         public double reach() {
@@ -81,8 +90,11 @@ public final class InvertedShelf {
         public final double[] shelfTop = new double[MAX_SHELVES], shelfBottom = new double[MAX_SHELVES];
         /** The terraced underside's bottom here (before spires), for tests and the decoration. */
         public double base = 1e9;
+        /** The range's strength here (0..1: patch, clearance and island size together); 0 where nothing hangs. */
+        public double strength;
 
         public void clear() {
+            strength = 0;
             top = -1e9;
             bottom = 1e9;
             base = 1e9;
@@ -136,7 +148,7 @@ public final class InvertedShelf {
         double len = (s.spireMinLen() + (Math.max(s.spireMinLen(), s.spireMaxLen()) - s.spireMinLen()) * unit(mix(h + 4))) * k;
         int tiers = (int) Math.floor(len / Math.max(1, s.tierHeight()));
         if (tiers < 2) return null;
-        r *= 0.6 + 0.4 * k;
+        r *= s.fadeRadius() + (1 - s.fadeRadius()) * k;
         // the axis on a block's centre, so the last tier is a one-block needle
         return new Spire(Math.floor(x) + 0.5, Math.floor(z) + 0.5, r, tiers, unit(mix(h + 5)) < s.shelfChance());
     }
@@ -159,18 +171,19 @@ public final class InvertedShelf {
         if (k <= 0.02) return;
         double vb = TallTerrain.vanillaBottom(f);
         if (Double.isNaN(vb)) return;
-        double thick = Math.pow(Math.min(1, (f - s.rimF()) / Math.max(1, 80 - s.rimF())), 0.7);
+        double thick = Math.pow(Math.min(1, (f - s.rimF()) / Math.max(1, 80 - s.rimF())), s.thickExp());
         double j = 0.5 + 0.5 * jag.noise(x / (double) Math.max(1, s.baseJagScale()), z / (double) Math.max(1, s.baseJagScale()));
         double step = Math.max(1, s.baseStep());
-        double depth = s.baseMax() * k * (0.25 + 0.75 * thick) * (0.65 + 0.35 * j);
+        double depth = s.baseMax() * k * (s.thinDepth() + (1 - s.thinDepth()) * thick) * (1 - s.jagShare() + s.jagShare() * j);
         // flat terraces at the same heights across the island: the underside's ground, mirrored
         double base = Math.floor((vb - depth) / step) * step;
         if (base > vb - 1) base = vb - 1;
-        out.top = vb + 3; // reaches into the island, so the range is one piece of rock with it
+        out.strength = k;
+        out.top = vb + s.reachUp(); // reaches into the island, so the range is one piece of rock with it
         out.base = base;
         double bottom = base - 0.5;
         // the spires of the cells round the column (and their shelves)
-        double kk = k * (0.45 + 0.55 * thick);
+        double kk = k * (s.thinSpire() + (1 - s.thinSpire()) * thick);
         int cell = Math.max(4, s.spireCell());
         double reach = s.reach();
         double th = Math.max(1, s.tierHeight());
@@ -189,7 +202,7 @@ public final class InvertedShelf {
                 if (deepest >= 0) bottom = Math.min(bottom, base - (deepest + 1) * th - 0.5);
                 if (!sp.shelves()) continue;
                 for (int t = Math.max(1, s.shelfEvery()); t < sp.tiers() - 1; t += Math.max(1, s.shelfEvery())) {
-                    double rs = tierRadius(sp, t) + s.shelfOut() * (1 - 0.4 * t / (double) sp.tiers());
+                    double rs = tierRadius(sp, t) + s.shelfOut() * (1 - s.shelfTaper() * t / (double) sp.tiers());
                     if (d > rs || d <= tierRadius(sp, t)) continue;
                     double top = base - t * th - 0.5;
                     addShelf(out, top, top - Math.max(1, s.shelfThick()));
@@ -199,7 +212,7 @@ public final class InvertedShelf {
         // shelves under the floor or inside the solid rock go
         int n = 0;
         for (int i = 0; i < out.shelves; i++) {
-            if (out.shelfBottom[i] < s.floor() || out.shelfTop[i] <= out.bottom + 0.01 && out.shelfBottom[i] >= out.bottom - 0.01) continue;
+            if (out.shelfBottom[i] < s.floor() || out.shelfBottom[i] >= out.bottom - 0.01 && out.shelfTop[i] <= out.top + 0.01) continue;
             out.shelfTop[n] = out.shelfTop[i];
             out.shelfBottom[n] = out.shelfBottom[i];
             n++;

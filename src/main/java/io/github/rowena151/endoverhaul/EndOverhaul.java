@@ -105,6 +105,7 @@ public final class EndOverhaul {
             EndLattice.clearActiveSeed();
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(true);
+            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
     }

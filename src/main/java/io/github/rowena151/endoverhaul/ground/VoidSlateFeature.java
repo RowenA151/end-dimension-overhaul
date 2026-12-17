@@ -73,7 +73,8 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                 double hangTop = Double.NEGATIVE_INFINITY;
                 if (hanging) {
                     double f = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.hangingColumn(tl, x, z, hang);
-                    if (hang.any() || hang.shelves > 0) hangTop = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(f) - 2;
+                    if (hang.any() || hang.shelves > 0) hangTop = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(f)
+                            - io.github.rowena151.endoverhaul.config.InvertedShelfConfig.slateGap();
                 }
                 int limit = GroundMath.slateDepth(seed, x, z, depth, jitter);
                 int run = 0;

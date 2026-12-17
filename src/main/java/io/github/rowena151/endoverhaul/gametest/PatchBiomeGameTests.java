@@ -96,4 +96,28 @@ public final class PatchBiomeGameTests {
         }
         h.succeed();
     }
+    /**
+     * A biome source built without the Inverted Shelf (an older data pack) still encodes (level.dat is written from it)
+     * and comes back without one; with it, the biome survives the round trip.
+     */
+    @GameTest(template = "empty5")
+    public static void aBiomeSourceWithoutTheInvertedShelfStillEncodes(GameTestHelper h) {
+        var access = h.getLevel().registryAccess();
+        var biomes = access.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var end = biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.THE_END);
+        var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, access);
+        var codec = io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource.CODEC.codec();
+        var without = new io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource(end, end, end, end, java.util.Optional.empty(), java.util.Optional.empty(),
+                java.util.Optional.empty(), java.util.Optional.empty());
+        var tag = codec.encodeStart(ops, without).getOrThrow(e -> new AssertionError("encoding failed: " + e));
+        var back = codec.parse(ops, tag).getOrThrow(e -> new AssertionError("decoding failed: " + e));
+        h.assertFalse(back.hasInvertedShelf(), "a source without the Inverted Shelf came back with one");
+        var inv = biomes.getHolderOrThrow(ModPatchBiomes.INVERTED_SHELF);
+        var with = new io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource(end, end, end, end, java.util.Optional.empty(), java.util.Optional.empty(),
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(inv));
+        var back2 = codec.parse(ops, codec.encodeStart(ops, with).getOrThrow(e -> new AssertionError("encoding failed: " + e)))
+                .getOrThrow(e -> new AssertionError("decoding failed: " + e));
+        h.assertTrue(back2.hasInvertedShelf(), "the Inverted Shelf did not survive the round trip");
+        h.succeed();
+    }
 }

@@ -21,9 +21,13 @@ public final class HollowSpawner {
 
     public static final ResourceKey<Biome> END_WASTES = ResourceKey.create(Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("end_wastes"));
 
-    /** The Wastes the Hollow and the Peeled walk: End Wastes and the Obsidian Wastes' patches over it (V1-I). */
+    /**
+     * The Wastes the Hollow and the Peeled walk: End Wastes, the Obsidian Wastes' patches over it (V1-I) and the Inverted
+     * Shelf (1.0.0), whose plain End Stone tops replace Wastes land.
+     */
     public static boolean wastes(net.minecraft.core.Holder<Biome> b) {
-        return b.is(END_WASTES) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES);
+        return b.is(END_WASTES) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
+                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.INVERTED_SHELF);
     }
 
     public static void onLevelTick(LevelTickEvent.Post e) {

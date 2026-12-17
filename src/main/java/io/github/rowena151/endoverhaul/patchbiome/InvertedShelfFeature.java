@@ -51,8 +51,11 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         double lantern = lerp(InvertedShelfConfig.lanternQuiet(), InvertedShelfConfig.lanternAlive(), life);
         double berries = InvertedShelfConfig.berryShare() * life;
         double crystal = InvertedShelfConfig.crystalChance();
-        int vineMax = Math.max(1, InvertedShelfConfig.vineMaxLength());
-        int minY = level.getMinBuildHeight() + 2;
+        int vineMax = Math.max(1, InvertedShelfConfig.vineMaxLength()), vineMin = Math.max(1, InvertedShelfConfig.vineMinLength());
+        Growth g = new Growth(vine, vineMin, vineMax, InvertedShelfConfig.vineTipAgeMin(), InvertedShelfConfig.vineTipAgeMax(), berries, lantern, crystal,
+                InvertedShelfConfig.mediumCrystalShare());
+        // nothing hangs below the range's floor: start the scan just under it, not at the bottom of the world
+        int minY = Math.max(level.getMinBuildHeight() + 2, (int) Math.floor(InvertedShelfConfig.shape().floor()) - 1);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
         byte[] in = new byte[16]; // 0 not asked, 1 in the biome, 2 not
         boolean changed = false;
@@ -68,8 +71,8 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = minY; y <= top; y++) {
                 BlockState st = level.getBlockState(m.set(x, y, z));
                 boolean air = st.isAir();
-                if (!air && airBelow && rock(st)) changed |= dress(level, r, m.immutable(), n, vine, vineMax, berries, lantern, crystal);
-                airBelow = level.getBlockState(m.set(x, y, z)).isAir();
+                if (!air && airBelow && rock(st)) changed |= dress(level, r, m.immutable(), n, g);
+                airBelow = air;
             }
         }
         return changed;
@@ -83,9 +86,11 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         return s.is(Blocks.END_STONE);
     }
 
+    /** What a chunk's undersides grow (its config values, with the seeded life already applied). */
+    private record Growth(double vine, int vineMin, int vineMax, int ageMin, int ageMax, double berries, double lantern, double crystal, double mediumBud) {}
+
     /** Dresses one underside block at {@code at}: a lantern on a needle tip, else maybe a vine or a crystal bud. */
-    private static boolean dress(WorldGenLevel level, RandomSource r, BlockPos at, BlockPos.MutableBlockPos n, double vine, int vineMax, double berries,
-            double lantern, double crystal) {
+    private static boolean dress(WorldGenLevel level, RandomSource r, BlockPos at, BlockPos.MutableBlockPos n, Growth g) {
         BlockPos below = at.below();
         if (!level.getBlockState(below).isAir()) return false;
         boolean needle = true;
@@ -95,14 +100,17 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
                 break;
             }
         if (needle) {
-            if (r.nextDouble() >= lantern) return false;
+            if (r.nextDouble() >= g.lantern()) return false;
             level.setBlock(below, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN), Block.UPDATE_CLIENTS);
             return true;
         }
         double roll = r.nextDouble();
-        if (roll < vine) return hang(level, r, at, 2 + r.nextInt(Math.max(1, vineMax - 1)), berries) > 0;
-        if (roll < vine + crystal) {
-            BlockState bud = (r.nextInt(3) == 0 ? ModShelf.MEDIUM_SHELF_CRYSTAL_BUD.get() : ModShelf.SMALL_SHELF_CRYSTAL_BUD.get()).defaultBlockState()
+        if (roll < g.vine()) {
+            int len = g.vineMin() + r.nextInt(Math.max(1, g.vineMax() - g.vineMin() + 1));
+            return hang(level, r, at, len, g.ageMin(), g.ageMax(), g.berries()) > 0;
+        }
+        if (roll < g.vine() + g.crystal()) {
+            BlockState bud = (r.nextDouble() < g.mediumBud() ? ModShelf.MEDIUM_SHELF_CRYSTAL_BUD.get() : ModShelf.SMALL_SHELF_CRYSTAL_BUD.get()).defaultBlockState()
                     .setValue(AmethystClusterBlock.FACING, Direction.DOWN);
             level.setBlock(below, bud, Block.UPDATE_CLIENTS);
             return true;
@@ -111,13 +119,13 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Hangs up to {@code length} Driftvine segments under {@code from}, stopping at anything not air; ripe in {@code berries} of them. */
-    static int hang(WorldGenLevel level, RandomSource r, BlockPos from, int length, double berries) {
+    static int hang(WorldGenLevel level, RandomSource r, BlockPos from, int length, int ageMin, int ageMax, double berries) {
         int k = 0;
         while (k < length && level.isEmptyBlock(from.below(k + 1)) && from.below(k + 1).getY() > level.getMinBuildHeight() + 1) k++;
         if (k == 0) return 0;
         for (int i = 1; i <= k; i++) {
             boolean tip = i == k;
-            BlockState s = (tip ? ModChorus.DRIFTVINE.get().defaultBlockState().setValue(DriftvineBlock.AGE, Math.min(25, 14 + r.nextInt(8)))
+            BlockState s = (tip ? ModChorus.DRIFTVINE.get().defaultBlockState().setValue(DriftvineBlock.AGE, Math.min(25, ageMin + r.nextInt(Math.max(1, ageMax - ageMin + 1))))
                     : ModChorus.DRIFTVINE_PLANT.get().defaultBlockState()).setValue(Driftvine.BERRIES, r.nextDouble() < berries);
             level.setBlock(from.below(i), s, Block.UPDATE_CLIENTS);
         }

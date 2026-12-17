@@ -38,7 +38,8 @@ class InvertedShelfTest {
             assertFalse(col(iv, x, 5, S.rimF() - 1, 70, 1).any(), "a thin rim hangs");
             InvertedShelf off = InvertedShelf.of(2, new InvertedShelf.Settings(false, S.edgeRamp(), S.minRadius(), S.fullRadius(), S.rimF(), S.baseMax(),
                     S.baseStep(), S.baseJagScale(), S.spireCell(), S.spireChance(), S.spireMinR(), S.spireMaxR(), S.spireMinLen(), S.spireMaxLen(),
-                    S.tierHeight(), S.shelfChance(), S.shelfEvery(), S.shelfOut(), S.shelfThick(), S.floor()));
+                    S.tierHeight(), S.shelfChance(), S.shelfEvery(), S.shelfOut(), S.shelfThick(), S.floor(), S.thickExp(), S.thinDepth(),
+                    S.jagShare(), S.thinSpire(), S.fadeRadius(), S.reachUp(), S.shelfTaper()));
             assertFalse(col(off, x, 5, 80, 70, 1).any(), "hangs when off");
         }
     }
@@ -78,6 +79,8 @@ class InvertedShelfTest {
                     InvertedShelf.Column c = col(iv, x, z, 80, 70, 1);
                     for (int i = 0; i < c.shelves; i++) {
                         assertTrue(c.shelfTop[i] - c.shelfBottom[i] >= 1);
+                        // a shelf wholly inside the hanging rock adds nothing and is dropped
+                        assertFalse(c.shelfBottom[i] >= c.bottom - 0.01 && c.shelfTop[i] <= c.top + 0.01, "a shelf inside the rock was kept");
                         if (c.shelfTop[i] + 2 < c.bottom) ledges++;
                     }
                 }
