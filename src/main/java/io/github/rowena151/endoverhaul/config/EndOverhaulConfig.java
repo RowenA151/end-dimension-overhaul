@@ -512,7 +512,7 @@ public final class EndOverhaulConfig {
         DECK_EYE_FADE = b.comment("A cell thins to nothing over this many blocks before the centre (or the eye).").defineInRange("deckCentreFade", 140, 1, 1024);
         DECK_RIM_FADE = b.comment("A cell gathers over this many blocks in from the rim.").defineInRange("deckRimFade", 110, 1, 1024);
         DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.25, 0.0, 1.0);
-        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited by the far plane, about four times the render distance, and never under 256).").defineInRange("deckView", 1536, 64, 2048);
+        DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited by the far plane, about four times the render distance, and never under 256).").defineInRange("deckDrawDistance", 1536, 64, 2048);
         DECK_FOG_NEAR = b.comment("Where the fog ends nearer than this (a grove's haze, a storm's), the storm is drawn only a little past it, blocks.").defineInRange("deckFogNear", 120, 0, 1024);
         DECK_REBUILD = b.comment("Ticks between rebuilds of the storm's mesh (it glides in between).").defineInRange("deckRebuildTicks", 3, 1, 40);
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
@@ -522,7 +522,7 @@ public final class EndOverhaulConfig {
         DECK_SHEET = b.comment("Opacity of each storm cell's flat top sheet, which merges the cells into one cloud deck seen from above (0: none; client).").defineInRange("deckSheetOpacity", 0.95, 0.0, 1.0);
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
-        DECK_MAX_PUFFS = b.comment("Most cloud boxes drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxPuffs", 20000, 100, 100000);
+        DECK_MAX_PUFFS = b.comment("Most cloud boxes drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxBoxes", 20000, 100, 100000);
         DECK_CHIP_SIZE = b.comment("Width of one cloud box, blocks: the storm is built of many soft-edged, see-through boxes heaped together, as blocky clouds are (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
         DECK_CHIP_OPACITY = b.comment("Opacity of one cloud box within the cloud layer (below 1, boxes show through each other; client).").defineInRange("deckChipOpacity", 0.95, 0.05, 1.0);
         DECK_CHIP_HEIGHT = b.comment("Height of one cloud box as a share of its width (the storm is built of soft, see-through boxes lined up with the world; client).").defineInRange("deckChipHeight", 0.5, 0.1, 2.0);

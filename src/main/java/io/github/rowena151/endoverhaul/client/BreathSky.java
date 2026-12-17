@@ -133,7 +133,7 @@ public final class BreathSky {
         double time = WeatherClient.deckTime(partial); // the game's clock, quickened in a Dragon Storm (T14)
         Vec3 cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
-        // Out as far as the far plane allows (Rowen: the clouds stopped far too close in), up to deckView.
+        // Out as far as the far plane allows (Rowen: the clouds stopped far too close in), up to deckDrawDistance.
         float view = (float) Mth.clamp(mc.gameRenderer.getDepthFar() * 0.9, 256.0, Math.max(256, EndOverhaulConfig.deckView()));
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
         if (Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
@@ -164,8 +164,11 @@ public final class BreathSky {
         int target = GlStateManager.getBoundFramebuffer();
         RenderTarget main = mc.getMainRenderTarget();
         int w = main.width, h = main.height;
-        if (layer == null) {
+        if (layer == null || layer.isStencilEnabled() != main.isStencilEnabled()) {
+            if (layer != null) layer.destroyBuffers();
             layer = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+            // The depth copy needs the same depth format as the world's (a stencil changes it).
+            if (main.isStencilEnabled()) layer.enableStencil();
             layer.setClearColor(0, 0, 0, 0);
         } else if (layer.width != w || layer.height != h) layer.resize(w, h, Minecraft.ON_OSX);
         layer.clear(Minecraft.ON_OSX);
@@ -195,15 +198,24 @@ public final class BreathSky {
         }
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+        else {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
+            GlStateManager._viewport(0, 0, w, h);
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+            return;
+        }
         // Lay the layer over the world: its colour already carries its coverage, so it adds in at the layer's opacity
-        // and covers what is behind by that coverage. The target's alpha is left alone (Fabulous composites by it).
+        // and covers what is behind by that coverage. Coverage goes into the target's alpha too, as translucent blocks'
+        // does: under Fabulous the bound target is the translucent one, which is composited by its alpha.
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, w, h);
         float op = (float) EndOverhaulConfig.deckLayerOpacity();
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
-                GlStateManager.DestFactor.ONE);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, 1, 0, 1, -1, 1), VertexSorting.ORTHOGRAPHIC_Z);
@@ -413,7 +425,7 @@ public final class BreathSky {
      * sheet's ragged edge (far off, half as many and twice the size). Returns the new entry count.
      */
     private static int sheetChips(int n, long seed, double px, double py, double pz, double half, float[] col, float a, double d, float limit, boolean fast,
-            long key) {
+            long key, float cellD) {
         double size = chipSize * 0.8;
         if (d > limit * 0.75) size *= 3;
         else if (d > limit * 0.5 || fast) size *= 2;
@@ -443,7 +455,10 @@ public final class BreathSky {
                 scratch[o + 12] = LOWER;
                 scratch[o + 13] = (float) (BreathDeck.unit(cs, 9) * Math.PI * 2);
                 scratch[o + 14] = 0;
-                order[n] = key | n;
+                // Far to near within the sheet too: the boxes write depth in the clouds' layer, so a nearer one drawn
+                // first would cut its soft edge out of a farther one.
+                double cd = Math.sqrt((px + x) * (px + x) + (pz + z) * (pz + z) + py * py * 0.25);
+                order[n] = key | (Math.max(0, Math.min(1023, 1023 - (long) ((cd - cellD + 128) * 4))) << 20) | n;
                 n++;
             }
         return n;
@@ -528,7 +543,7 @@ public final class BreathSky {
                     if (a < 0.012F) continue;
                     // the sheet: the middle layer
                     n = sheetChips(n, BreathDeck.mix(BreathDeck.mix(seed, i), 900 + sheetNo), px, py, pz, sh.half(), sheetColour, a, d, limit, fast,
-                            cellKey | (1L << 30));
+                            cellKey | (1L << 30), cellD);
                 }
             int j = 0;
             for (BreathDeck.Puff puff : BreathDeck.puffs(c.shape(), grow, strength, towerShare)) {
