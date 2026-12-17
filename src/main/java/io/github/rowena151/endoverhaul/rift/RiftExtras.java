@@ -45,10 +45,15 @@ public final class RiftExtras {
      * @param targetChance chance the farthest of two or more leads to a {@code rift_gate_targets} structure instead
      * @param ring         End blocks from the satellite's centre to its waystones
      * @param clearance    a far half keeps at least this far (End blocks) from any satellite's or Eyrie's point
-     * @param tries        sites tried for each far half before it is given up
+     * @param tries        sites tried for each far half (for island ground; with none, it hangs over the void)
+     * @param targetBeyond Overworld blocks past the domain's edge a target gate's search starts (the Keeper's dungeons lie out there)
      */
-    public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries) {
-        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 320, 256, 0.8, 0.35, 15, 96, 10);
+    public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond) {
+        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 320, 256, 0.8, 0.35, 15, 96, 24, 96);
+
+        public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries) {
+            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96);
+        }
     }
 
     /** Whether there is island ground (thick enough to build on) at End block (x, z). */
@@ -146,17 +151,37 @@ public final class RiftExtras {
         for (int n = 1; n <= count; n++) {
             Kind kind = target && n == count ? Kind.TARGET : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
             int fx = 0, fz = 0;
-            boolean found = false;
-            for (int t = 0; t < Math.max(1, st.tries()) && !found; t++) {
-                long h = mix(seed, n * 1000L + t);
-                double a = out0 + (unit(h, 1) * 2 - 1) * st.spread();
-                double d = st.distance() + (n - 1) * (double) st.step() + (unit(h, 2) - 0.5) * st.step() * 0.5;
-                fx = (int) Math.floor(sx + Math.cos(a) * d);
-                fz = (int) Math.floor(sz + Math.sin(a) * d);
-                // A target's far point is only where its search starts: it needs no ground of its own.
-                found = kind == Kind.TARGET || (land.at(fx, fz) && clear.at(fx, fz) && clearOfPoints(l, fx, fz, st.clearance()));
+            if (kind == Kind.TARGET) {
+                // Only where its search starts (it needs no ground of its own): out past the domain's edge, where the
+                // Keeper's dungeons lie, along the satellite's bearing.
+                double a = out0 + (unit(mix(seed, n * 1000L), 1) * 2 - 1) * st.spread() * 0.5;
+                double d = (c.domainRadius() + st.targetBeyond()) * (double) e;
+                fx = (int) Math.floor(c.centerX() * (double) e + Math.cos(a) * d);
+                fz = (int) Math.floor(c.centerZ() * (double) e + Math.sin(a) * d);
+            } else {
+                // The first site with island ground; with none, the first clear one (its shrine hangs over the void).
+                boolean found = false, fallback = false;
+                int bx = 0, bz = 0;
+                for (int t = 0; t < Math.max(1, st.tries()) && !found; t++) {
+                    long h = mix(seed, n * 1000L + t);
+                    double a = out0 + (unit(h, 1) * 2 - 1) * st.spread();
+                    double d = st.distance() + (n - 1) * (double) st.step() + (unit(h, 2) - 0.5) * st.step() * 0.5;
+                    fx = (int) Math.floor(sx + Math.cos(a) * d);
+                    fz = (int) Math.floor(sz + Math.sin(a) * d);
+                    if (!clear.at(fx, fz) || !clearOfPoints(l, fx, fz, st.clearance())) continue;
+                    if (!fallback) {
+                        fallback = true;
+                        bx = fx;
+                        bz = fz;
+                    }
+                    found = land.at(fx, fz);
+                }
+                if (!found && !fallback) continue;
+                if (!found) {
+                    fx = bx;
+                    fz = bz;
+                }
             }
-            if (!found) continue;
             // The waystone stands on the side of the room facing where it leads, in a free sector.
             double toFar = Math.atan2(fz - sz, fx - sx);
             int want = Math.floorMod((int) Math.round(toFar / (Math.PI * 2 / SECTORS)), SECTORS), sector = want;

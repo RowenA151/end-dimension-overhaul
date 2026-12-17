@@ -155,7 +155,10 @@ public final class RiftExtraGates {
             for (var h : io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, origin, 1, EndOverhaulConfig.riftExtraTargetSearch()))
                 if (best == null || h.distance() < best.distance()) best = h;
         }
-        if (best == null) return null;
+        if (best == null) {
+            EndOverhaul.LOGGER.warn("Extra Rift Gate {}: no rift_gate_targets structure within {} blocks of {}", x.ref(), EndOverhaulConfig.riftExtraTargetSearch(), origin);
+            return null;
+        }
         ChunkAccess chunk = end.getChunk(best.pos().getX() >> 4, best.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
         StructureStart start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), best.structure().value(), chunk);
         if (start == null || !start.isValid()) return null;
@@ -187,6 +190,7 @@ public final class RiftExtraGates {
             EndOverhaul.LOGGER.debug("Extra Rift Gate {} set its far half at {} {}", x.ref(), best.structure().getRegisteredName(), p);
             return p;
         }
+        EndOverhaul.LOGGER.warn("Extra Rift Gate {}: no room for its far half at {} (arrival {})", x.ref(), best.pos(), arrive);
         return null;
     }
 

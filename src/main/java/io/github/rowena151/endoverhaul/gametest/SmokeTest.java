@@ -541,7 +541,7 @@ public final class SmokeTest {
                     BlockPos b = riftHalf(end, x.farX(), x.farZ(), id);
                     if (b == null) bad.add(x.ref() + " " + x.kind() + " half at " + x.farX() + "," + x.farZ());
                     else {
-                        boolean crypt = top(end, x.farX(), x.farZ()) > b.getY() + 3;
+                        boolean crypt = end.getBlockState(b.below(2)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
                         if (crypt) crypts++;
                         else shrines++;
                         if (hop == null && a != null) {
@@ -549,7 +549,7 @@ public final class SmokeTest {
                             hopA = a;
                             hopB = b;
                         }
-                        EndOverhaul.LOGGER.info("SMOKE extra gate {} {} ({}) far half at {}", x.ref(), x.kind(), crypt ? "underground" : "on top", b);
+                        EndOverhaul.LOGGER.info("SMOKE extra gate {} {} ({}) far half at {}", x.ref(), x.kind(), crypt ? "crypt" : "shrine", b);
                     }
                 }
             }

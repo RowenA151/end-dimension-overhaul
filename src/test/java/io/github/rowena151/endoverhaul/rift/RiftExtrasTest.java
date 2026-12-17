@@ -74,8 +74,10 @@ class RiftExtrasTest {
     void noLandNoGateAndChancesTurnThemOff() {
         ClusterLattice l = new ClusterLattice(7L, LatticeSettings.DEFAULT);
         Satellite s = l.cluster(0, 0).satellites().get(0);
-        // With no ground anywhere only a target gate (which needs none) could stand; with no chance, none at all.
-        for (RiftExtras.Extra x : RiftExtras.plan(l, s, S, (x, z) -> false, CLEAR)) assertEquals(RiftExtras.Kind.TARGET, x.kind());
+        // With no ground anywhere the gates still stand (their shrines hang over the void); off every clear site, none do
+        // but a target (which needs no site of its own); with no chance, none at all.
+        assertFalse(RiftExtras.plan(l, s, S, (x, z) -> false, CLEAR).isEmpty());
+        for (RiftExtras.Extra x : RiftExtras.plan(l, s, S, LAND, (x, z) -> false)) assertEquals(RiftExtras.Kind.TARGET, x.kind());
         RiftExtras.Settings off = new RiftExtras.Settings(new double[] {0, 1, 1, 1}, 320, 256, 0.8, 0.35, 15, 96, 10);
         assertTrue(RiftExtras.plan(l, s, off, LAND, CLEAR).isEmpty());
         RiftExtras.Settings all = new RiftExtras.Settings(new double[] {1, 1, 1, 1}, 320, 256, 0.8, 0.0, 15, 96, 10);

@@ -250,7 +250,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS;
     private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
     private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
-            EXTRA_MITES, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
+            EXTRA_MITES, EXTRA_TARGET_BEYOND, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
     private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
@@ -511,10 +511,11 @@ public final class EndOverhaulConfig {
         EXTRA_SPREAD = b.comment("How far (radians, either way) a far end may stray from straight out from the Eyrie (world gen).").defineInRange("spread", 0.8, 0.0, 3.14);
         EXTRA_TARGET_CHANCE = b.comment("Chance that the farthest of two or more extra gates leads to the nearest #endoverhaul:rift_gate_targets structure",
                 "(the Keeper's dungeon) instead of a shrine or crypt of its own.").defineInRange("targetChance", 0.35, 0.0, 1.0);
-        EXTRA_TARGET_SEARCH = b.comment("How far from its planned far end such a gate looks for its target structure, End blocks.").defineInRange("targetSearch", 4096, 256, 32768);
+        EXTRA_TARGET_SEARCH = b.comment("How far from its planned far end such a gate looks for its target structure, End blocks.").defineInRange("targetSearch", 24000, 256, 65536);
+        EXTRA_TARGET_BEYOND = b.comment("Overworld blocks past its domain's edge where such a gate starts looking (the Keeper's dungeons lie past every domain).").defineInRange("targetBeyond", 96, 0, 2048);
         EXTRA_RING = b.comment("End blocks from a satellite's centre to its waystones (outside its arrival room; world gen).").defineInRange("waystoneRing", 15, 12, 40);
         EXTRA_CLEARANCE = b.comment("A far end keeps at least this far from any satellite's point (and three times this from an Eyrie; world gen).").defineInRange("clearance", 96, 0, 2048);
-        EXTRA_TRIES = b.comment("Sites tried for each far end before the gate is left out (world gen).").defineInRange("tries", 10, 1, 64);
+        EXTRA_TRIES = b.comment("Sites tried for each far end for island ground; with none it hangs its shrine over the void (world gen).").defineInRange("tries", 24, 1, 64);
         EXTRA_SHULKERS = b.comment("Shulkers lurking in each extra gate's crypt (world gen).").defineInRange("cryptShulkers", 2, 0, 8);
         EXTRA_MITES = b.comment("Endermites lurking in each extra gate's crypt (world gen).").defineInRange("cryptEndermites", 3, 0, 8);
         b.pop();
@@ -3095,9 +3096,9 @@ public final class EndOverhaulConfig {
         }
         return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
                 safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
-                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()));
+                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()));
     }
-    public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 4096); }
+    public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 24000); }
     public static int riftExtraShulkers() { return safe(EXTRA_SHULKERS, 2); }
     public static int riftExtraEndermites() { return safe(EXTRA_MITES, 3); }
     public static boolean heartClouds() { return safeB(HEART_CLOUDS, true); }
