@@ -20,9 +20,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * The ground of a Chorus Grove, in two passes over one chunk.
  *
- * <p>Soil: End Stone turns, from the Grove's edge inward, to Crusted End Stone, then Pebbled Loam, then Chorus Loam
- * ({@link GroundMath#soil}: a ramp of {@code ground.groveSoilRamp} End blocks with patchy noise), loam a few blocks
- * deep. Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
+ * <p>Soil: End Stone stays the Grove's ground; the soils lie in small patches over it ({@link GroundMath#soil}: a
+ * Crusted rim, a Pebbled ring, a Chorus Loam core a few blocks deep), their share of the ground ramping up over
+ * {@code ground.groveSoilRamp} End blocks from the edge to {@code ground.groveSoilCover}. Only open ground changes (air above, or vanilla chorus, which roots in the soils), so coral, posts, nests and
  * structures keep the End Stone they stand on. Dead domains keep their soil.
  *
  * <p>Cover: patches of Breath Moss (a full block now, set into the ground) and Grove Sprouts (each on moss), as many as
@@ -123,8 +123,8 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         double a = inside(l, rx0, rz0), b = inside(l, rx0 + 32, rz0), c = inside(l, rx0, rz0 + 32), d = inside(l, rx0 + 32, rz0 + 32);
         if (a <= 0 && b <= 0 && c <= 0 && d <= 0) return 0;
         long seed = level.getSeed();
-        double ramp = EndOverhaulConfig.groveSoilRamp(), amount = EndOverhaulConfig.groveSoilNoise();
-        int scale = EndOverhaulConfig.groveSoilNoiseScale(), depth = EndOverhaulConfig.loamDepth();
+        double ramp = EndOverhaulConfig.groveSoilRamp(), cover = EndOverhaulConfig.groveSoilCover();
+        int scale = EndOverhaulConfig.groveSoilPatchScale(), depth = EndOverhaulConfig.loamDepth();
         BlockState loam = ModGround.CHORUS_LOAM.get().defaultBlockState();
         int changed = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -134,7 +134,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 double fx = (lx + 8) / 32.0, fz = (lz + 8) / 32.0;
                 double in = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
                 int x = x0 + lx, z = z0 + lz;
-                GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.noise(seed, x, z, scale), amount);
+                GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.patchRank(seed, x, z, scale), cover);
                 if (band == GroundMath.Soil.END_STONE) continue;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 if (y <= level.getMinBuildHeight() + 1) continue;

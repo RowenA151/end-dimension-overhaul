@@ -79,8 +79,7 @@ final class VisualPassTour {
         var spawn = l.cluster(0, 0);
         int e = l.settings().endScale();
         double ramp = EndOverhaulConfig.groveSoilRamp(), edgeR = (spawn.domainRadius() - EndOverhaulConfig.biomeMargin()) * (double) e;
-        double[] borders = {io.github.rowena151.endoverhaul.ground.GroundMath.CRUST_FROM, io.github.rowena151.endoverhaul.ground.GroundMath.PEBBLES_FROM,
-                io.github.rowena151.endoverhaul.ground.GroundMath.LOAM_FROM};
+        double[] borders = {0.25, 0.6, 1.0}; // into the patch ramp: thin, half, full cover
         String[] borderNames = {"crust", "pebbled", "loam"};
         for (int bi = 0; bi < borders.length; bi++) {
             int[] at = null;
