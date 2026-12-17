@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seam Crawler, animation pass: a flat, eyeless hunter on six long legs that moves in bursts and freezes between.
 
-Run after crawlers.py and creature_anims.py (both rewrite some of its clips): python3 scripts/models/seam_crawler_anims.py
+Run after crawlers.py (which rewrites some of its clips): python3 scripts/models/seam_crawler_anims.py
 Every clip below replaces the one of the same name.
 
 Its legs are long and thin and its feet stay where they land (gaitlib: numeric IK over the real model, the three

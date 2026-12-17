@@ -412,6 +412,9 @@ public final class ClientTour {
         animRow("anim-tear-cube", ow1, "tear_cube", ",Size:1", ox, anY, anZ + 40, 2.0, 2.6,
                 "idle", "crouch", "hop", "fall", "land", "idle_wobble", "idle_settle");
         animEnd("anim-tear-cube");
+        animRow("anim-lith", ow1, "lith", ",NoGravity:1b", ox, anY + 3, anZ + 56, 9.0, 9.0,
+                "drift", "drift_roll", "drift_stir", "dock", "undock", "limp", "crumble");
+        animEnd("anim-lith");
         STOPS.add(new Stop("rift-items", List.of("gamemode creative @s", "clear @s",
                 "give @s endoverhaul:rift_gate", "give @s endoverhaul:rift_tether", "give @s endoverhaul:tuning_fork",
                 "give @s endoverhaul:broken_rift_gate", "give @s endoverhaul:severed_tether", "give @s endoverhaul:xp_altar",
