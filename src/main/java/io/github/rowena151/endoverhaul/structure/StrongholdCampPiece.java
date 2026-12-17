@@ -49,23 +49,65 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     /** Where pillagers are spawned (x, z), the first one the captain. */
     static final int[][] POSTS = {{11, -12}, {4, -7}, {18, -6}, {8, -2}, {15, -14}, {2, -14}, {20, -12}, {13, -4}};
 
-    private final int ground;
+    /**
+     * Every column (x, z) the camp stands anything on. Their ground is worked out once from the noise when the structure
+     * is placed ({@link #surveyGround}), never read from the live heightmap while building: the camp's own blocks would
+     * feed back into it and the chunks would disagree depending on the order they're generated in.
+     */
+    static final int[][] SAMPLES = {
+            {7, -1}, {15, -1}, // scaffolding
+            {19, -10}, {2, -10}, {3, -8}, {19, -8}, // tent middles (either side)
+            {11, -9}, {10, -11}, {11, -11}, {13, -9}, {13, -8}, {9, -10}, // campfire and benches
+            {5, -3}, {5, -4}, {16, -3}, {16, -4}, {18, -16}, {18, -17}, {3, -16}, {3, -17}, // crates
+            {8, -5}, {14, -16}, {15, -7}, {7, -7}, // tables and hay
+            {4, -4}, {18, -4}, {11, -19}, // banners
+            {11, -12}, {4, -7}, {18, -6}, {8, -2}, {15, -14}, {2, -14}, {20, -12}, {13, -4}, // pillager posts
+            {11, -8}}; // the camp's middle, the pillagers' home
+    /** Persistent-data key of a camp pillager's home: x, y, z, radius. */
+    public static final String HOME_KEY = "endoverhaul_camp_home";
 
-    public StrongholdCampPiece(BlockPos origin, long seed, int ground) {
+    private final int ground;
+    /** Absolute ground y at each of {@link #SAMPLES}, MIN_VALUE under water. */
+    private final int[] grounds;
+
+    public StrongholdCampPiece(BlockPos origin, long seed, int ground, int[] grounds) {
         super(ModStructures.STRONGHOLD_CAMP_PIECE.get(), origin, seed,
                 new BoundingBox(origin.getX() - 4, ground - 24, origin.getZ() - 20, origin.getX() + 26, ground + 32, origin.getZ() - 1));
         this.ground = ground;
+        this.grounds = grounds.clone();
     }
 
     public StrongholdCampPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.STRONGHOLD_CAMP_PIECE.get(), tag);
         this.ground = tag.getInt("ground");
+        int[] g = tag.getIntArray("grounds");
+        if (g.length != SAMPLES.length) { // not surveyed: leave the camp out rather than guess
+            g = new int[SAMPLES.length];
+            java.util.Arrays.fill(g, Integer.MIN_VALUE);
+        }
+        this.grounds = g;
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putInt("ground", ground);
+        tag.putIntArray("grounds", grounds);
+    }
+
+    /**
+     * The noise ground at each of {@link #SAMPLES} for a camp at {@code origin}: the first open block over the floor,
+     * or MIN_VALUE where water lies over it. Called once from the structure's generation point (thread safe; no level).
+     */
+    public static int[] surveyGround(BlockPos origin, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
+        int[] out = new int[SAMPLES.length];
+        for (int i = 0; i < SAMPLES.length; i++) {
+            int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
+            int floor = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
+            int surface = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+            out[i] = surface > floor ? Integer.MIN_VALUE : floor;
+        }
+        return out;
     }
 
     @Override
@@ -92,12 +134,10 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
 
     /** The first open block over dry ground at (x, z), relative to the origin, or MIN_VALUE in water or off the camp's level. */
     private int groundAt(int x, int z) {
-        if (!nearClip(x, z, 15)) return Integer.MIN_VALUE; // past the chunks this one may read; built from nearer ones
-        BlockPos p = at(x, 0, z);
-        int g = level().getHeight(Heightmap.Types.OCEAN_FLOOR_WG, p.getX(), p.getZ());
+        int g = Integer.MIN_VALUE;
+        for (int i = 0; i < SAMPLES.length; i++) if (SAMPLES[i][0] == x && SAMPLES[i][1] == z) g = grounds[i];
         // Water over it, or a cliff away from the stair (grass, snow and flowers on top are fine: put() replaces them).
-        if (!level().getFluidState(new BlockPos(p.getX(), g, p.getZ())).isEmpty() || Math.abs(g - ground) > STEP) return Integer.MIN_VALUE;
-        if (g >= getBoundingBox().maxY() - 4) return Integer.MIN_VALUE;
+        if (g == Integer.MIN_VALUE || Math.abs(g - ground) > STEP || g >= getBoundingBox().maxY() - 4) return Integer.MIN_VALUE;
         return g - origin.getY();
     }
 
@@ -198,6 +238,17 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
             be.fromItem(Raid.getLeaderBannerInstance(level().holderLookup(Registries.BANNER_PATTERN)), DyeColor.WHITE);
     }
 
+    /** Puts a camp pillager's home back when it loads (restrictTo isn't saved with the mob). */
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StrongholdCampPiece::onJoin);
+    }
+
+    private static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide || !(e.getEntity() instanceof net.minecraft.world.entity.Mob m)) return;
+        int[] h = m.getPersistentData().getIntArray(HOME_KEY);
+        if (h.length == 4) m.restrictTo(new BlockPos(h[0], h[1], h[2]), h[3]);
+    }
+
     private void pillagers() {
         int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
         for (int i = 0; i < n; i++) {
@@ -211,7 +262,12 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
             p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (float) (rand(600 + i) * 360), 0);
             p.finalizeSpawn(level(), level().getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
             p.setPersistenceRequired();
-            p.restrictTo(at(11, g, -8), EndOverhaulConfig.strongholdCampRadius());
+            int home = groundAt(11, -8);
+            BlockPos centre = at(11, home == Integer.MIN_VALUE ? g : home, -8);
+            int radius = EndOverhaulConfig.strongholdCampRadius();
+            p.restrictTo(centre, radius);
+            // restrictTo isn't saved: keep the home in the pillager's data and put it back each time it loads.
+            p.getPersistentData().putIntArray(HOME_KEY, new int[] {centre.getX(), centre.getY(), centre.getZ(), radius});
             if (i == 0 && EndOverhaulConfig.strongholdCaptain()) {
                 p.setPatrolLeader(true);
                 p.setItemSlot(EquipmentSlot.HEAD, Raid.getLeaderBannerInstance(level().holderLookup(Registries.BANNER_PATTERN)));

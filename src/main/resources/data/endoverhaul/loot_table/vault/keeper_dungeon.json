@@ -20,12 +20,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:trial_key",
-          "functions": [
-            {
-              "function": "endoverhaul:bind_key"
-            }
-          ]
+          "name": "endoverhaul:trial_key"
         }
       ],
       "conditions": [

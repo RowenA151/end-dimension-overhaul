@@ -2,11 +2,7 @@
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": {
-        "type": "minecraft:uniform",
-        "min": 3,
-        "max": 6
-      },
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
@@ -112,18 +108,7 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.2
-        }
-      ],
-      "entries": [
+        },
         {
           "type": "minecraft:item",
           "name": "minecraft:book",
@@ -133,7 +118,8 @@
               "options": "#endoverhaul:void_rare",
               "only_compatible": false
             }
-          ]
+          ],
+          "weight": 1
         }
       ]
     }

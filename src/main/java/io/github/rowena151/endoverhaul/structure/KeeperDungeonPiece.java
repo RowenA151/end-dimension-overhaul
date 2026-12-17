@@ -26,7 +26,6 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChainBlock;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.VaultBlock;
@@ -56,8 +55,9 @@ public class KeeperDungeonPiece extends RuinBuild {
     public static final BlockPos VAULT = new BlockPos(11, 1, 38), SPAWNER = new BlockPos(15, 1, 9);
     public static final ResourceKey<LootTable> VAULT_LOOT =
             ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/keeper_dungeon"));
-    public static final ResourceKey<LootTable> CHEST_LOOT =
-            ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/keeper_dungeon"));
+    /** One stack in each of the builders' urns round the vault (decorated pots: no Overworld furniture in the End). */
+    public static final ResourceKey<LootTable> POT_LOOT =
+            ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/keeper_dungeon"));
 
     private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y);
     private static final BlockState SOUL_LANTERN = Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
@@ -370,10 +370,11 @@ public class KeeperDungeonPiece extends RuinBuild {
             if (level().getBlockEntity(v) instanceof VaultBlockEntity vault)
                 vault.setConfig(new VaultConfig(VAULT_LOOT, 4.0, 4.5, new ItemStack(ModItems.TRIAL_KEY.get()), Optional.empty()));
         }
-        for (int x : new int[] {8, 14}) {
-            if (!inClip(x, 1, 37)) continue;
-            set(x, 1, 37, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH));
-            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(x, 1, 37).asLong()), at(x, 1, 37), CHEST_LOOT);
+        // The builders' urns, two each side of the vault, one stack of loot in each.
+        for (int[] u : new int[][] {{8, 37}, {8, 36}, {14, 37}, {14, 36}}) {
+            if (!inClip(u[0], 1, u[1])) continue;
+            set(u[0], 1, u[1], Blocks.DECORATED_POT.defaultBlockState());
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(u[0], 1, u[1]).asLong()), at(u[0], 1, u[1]), POT_LOOT);
         }
         mural(6, 5, 36, Direction.WEST, murals + 1, 3, 3);
         mural(16, 5, 34, Direction.EAST, 4, 3, 3);

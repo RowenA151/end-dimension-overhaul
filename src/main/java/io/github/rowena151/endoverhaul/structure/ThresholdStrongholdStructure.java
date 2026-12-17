@@ -41,9 +41,10 @@ public class ThresholdStrongholdStructure extends Structure {
         BlockPos origin = new BlockPos(s.x() - ThresholdStrongholdPiece.FRAME_X, floor, s.z() - ThresholdStrongholdPiece.FRAME_Z);
         int ground = Math.max(entrance, floor + ThresholdStrongholdPiece.DEPTH + 1);
         long seed = ctx.seed();
+        int[] grounds = StrongholdCampPiece.surveyGround(origin, ctx);
         return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> {
             b.addPiece(new ThresholdStrongholdPiece(origin, seed, shaft));
-            b.addPiece(new StrongholdCampPiece(origin, seed, ground));
+            b.addPiece(new StrongholdCampPiece(origin, seed, ground, grounds));
         }));
     }
 
