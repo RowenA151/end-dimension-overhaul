@@ -87,6 +87,7 @@ public final class EndInfo {
             "grove_sprout",
             "aberrant_enderman_spawn_egg",
             "architectural_fragment",
+            "first_trinket",
             "bleached_domain_coral",
             "breath_grazer_spawn_egg",
             "breath_gel",

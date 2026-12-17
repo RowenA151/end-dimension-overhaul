@@ -1,9 +1,7 @@
 {
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "endoverhaul:first_well",
     "salt": 31415927,
-    "spacing": 16,
-    "separation": 6,
     "exclusion_zone": {
       "other_set": "minecraft:end_cities",
       "chunk_count": 3

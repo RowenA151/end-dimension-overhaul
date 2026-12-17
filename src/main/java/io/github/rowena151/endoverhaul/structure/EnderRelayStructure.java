@@ -27,7 +27,7 @@ public class EnderRelayStructure extends Structure {
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
         if (!EndLattice.gates(ctx.seed()).near(x, z, 96).isEmpty()) return Optional.empty(); // keep clear of Lattice Gates
-        if (FirstVillageStructure.villageMayStartNear(ctx, ctx.chunkPos(), 2)) return Optional.empty(); // and off a village's role sites
+        if (FirstWellStructure.wellMayStartNear(ctx, ctx.chunkPos(), 2)) return Optional.empty(); // and off a village's role sites
         int floor = ctx.heightAccessor().getMinBuildHeight() + 2;
         int y = height(ctx, x, z);
         if (y <= floor) return Optional.empty(); // the void
@@ -41,7 +41,7 @@ public class EnderRelayStructure extends Structure {
     }
 
     private static int height(GenerationContext ctx, int x, int z) {
-        return FirstVillageStructure.ground(ctx, x, z); // dry ground only: the void-tear ocean counts as void
+        return FirstWellStructure.ground(ctx, x, z); // dry ground only: the void-tear ocean counts as void
     }
 
     @Override

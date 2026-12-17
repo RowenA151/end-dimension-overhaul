@@ -37,6 +37,8 @@ public final class ModWorldgen {
 
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement>> KEEPER_DUNGEON_PLACEMENT =
             PLACEMENTS.register("keeper_dungeon", () -> () -> io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.FirstWellPlacement>> FIRST_WELL_PLACEMENT =
+            PLACEMENTS.register("first_well", () -> () -> io.github.rowena151.endoverhaul.worldgen.FirstWellPlacement.CODEC);
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement>> RIFT_OUTPOST_PLACEMENT =
             PLACEMENTS.register("rift_outpost", () -> () -> io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement.CODEC);
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement>> LATTICE_GATE_PLACEMENT =

@@ -40,6 +40,30 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
             }
         });
         shadowRadius = 0.4F;
+        // What it carries (a Gatherer's block for a cairn, a Mender's chorus): held in its right hand.
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<>(this) {
+            @Override
+            protected net.minecraft.world.item.ItemStack getStackForBone(software.bernie.geckolib.cache.object.GeoBone bone, TheFirst first) {
+                return "hand_right".equals(bone.getName()) && !first.getMainHandItem().isEmpty() ? first.getMainHandItem() : null;
+            }
+
+            @Override
+            protected net.minecraft.world.item.ItemDisplayContext getTransformTypeForStack(software.bernie.geckolib.cache.object.GeoBone bone,
+                    net.minecraft.world.item.ItemStack stack, TheFirst first) {
+                return net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            }
+
+            @Override
+            protected void renderStackForBone(PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, net.minecraft.world.item.ItemStack stack,
+                    TheFirst first, MultiBufferSource buffers, float partialTick, int light, int overlay) {
+                pose.pushPose();
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+                pose.translate(0, 0.1, -0.15);
+                pose.scale(0.8F, 0.8F, 0.8F);
+                super.renderStackForBone(pose, bone, stack, first, buffers, partialTick, light, overlay);
+                pose.popPose();
+            }
+        });
     }
 
     /** Width and height for each role's build. */

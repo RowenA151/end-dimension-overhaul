@@ -2,8 +2,6 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
-import io.github.rowena151.endoverhaul.lattice.EndLattice;
-import io.github.rowena151.endoverhaul.lattice.LatticeGates;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -24,9 +22,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Wayfinder (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"): give it a Bottled Void Mote and
- * it walks you to the nearest Lattice Gate within {@code first.wayfinderRange}, waiting when you fall behind and
- * phasing across the void where there is no ground to walk, then phases home to its well.
+ * The Wayfinder (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"; 1.0.0: wells, not gates): give
+ * it a Bottled Void Mote and it walks you to the next First well within {@code firstWells.wayfinderRange}, waiting when
+ * you fall behind and phasing across the void where there is no ground to walk, then phases home to its own well.
  */
 public final class Wayfinder {
     private Wayfinder() {}
@@ -37,19 +35,12 @@ public final class Wayfinder {
                 : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
     }
 
-    /** The nearest Lattice Gate to (x, z) within {@code first.wayfinderRange}, skipping any closer than {@code ignoreWithin}; null if none. Pure lattice maths. */
+    /** Where {@code f} would lead a player: the next well on, never its own (or the one it stands by); null if none is in reach. */
     @Nullable
-    public static LatticeGates.Gate nearestGate(long seed, int x, int z, double ignoreWithin) {
-        LatticeGates.Gate best = null;
-        double bestD = Double.MAX_VALUE;
-        for (LatticeGates.Gate g : EndLattice.gates(seed).near(x, z, EndOverhaulConfig.wayfinderRange())) {
-            double d = g.distance(x, z);
-            if (d >= ignoreWithin && d < bestD) {
-                best = g;
-                bestD = d;
-            }
-        }
-        return best;
+    public static BlockPos target(ServerLevel sl, TheFirst f) {
+        BlockPos from = f.home() != null ? f.home() : f.blockPosition();
+        return Wells.nearest(sl, from.getX(), from.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin())
+                .map(w -> new BlockPos(w.x(), (int) f.getY(), w.z())).orElse(null);
     }
 
     /** A player used something on a Wayfinder: PASS unless it is a Bottled Void Mote. */
@@ -60,20 +51,19 @@ public final class Wayfinder {
         if (!(f.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         if (f.escorting()) return InteractionResult.FAIL;
         if (!Level.END.equals(sl.dimension())) return InteractionResult.FAIL;
-        var gates = EndLattice.gates(sl.getSeed()).near(f.getX(), f.getZ(), EndOverhaulConfig.wayfinderRange());
-        if (gates.isEmpty()) {
+        BlockPos next = target(sl, f);
+        if (next == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.wayfinder.none"), true);
             f.playAction("flicker");
             return InteractionResult.FAIL;
         }
-        double[] exit = LatticeGates.exit(gates.get(0));
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
             ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
             if (stack.isEmpty()) player.setItemInHand(hand, bottle);
             else if (!player.getInventory().add(bottle)) player.drop(bottle, false);
         }
-        f.escort(player, BlockPos.containing(exit[0], EndOverhaulConfig.latticeFloorY(), exit[1]));
+        f.escort(player, next);
         f.playAction("offering");
         f.speak();
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, f.getX(), f.getY() + 1.5, f.getZ(), 20, 0.3, 0.5, 0.3, 0.02);
@@ -93,7 +83,7 @@ public final class Wayfinder {
         return new Vec3(col.getX() + 0.5, y, col.getZ() + 0.5);
     }
 
-    /** Leads its player to the gate: walks, waits for them, phases over gaps, then goes home. */
+    /** Leads its player to the next well: walks, waits for them, phases over gaps, then goes home. */
     public static final class EscortGoal extends Goal {
         private final TheFirst f;
         private int stuck, repath, failed;
@@ -131,8 +121,8 @@ public final class Wayfinder {
                 finish(sl, false);
                 return;
             }
-            double toGate = Math.sqrt(f.distanceToSqr(Vec3.atBottomCenterOf(target)));
-            if (toGate < 5) {
+            double toGate = Math.hypot(f.getX() - target.getX() - 0.5, f.getZ() - target.getZ() - 0.5);
+            if (toGate < 6) {
                 finish(sl, true);
                 return;
             }
