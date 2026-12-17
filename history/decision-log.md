@@ -1717,5 +1717,7 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
   (1 then 2 px in, the entrance across both), a shoulder and a small bound crown. They are cut from the existing T22d
   textures, and every fill and Crawler state keeps its own side texture.
 - `ChorusHiveBlock.HIVE_SHAPE` matches the boxes (outline and collision), and the hive no longer occludes its
-  neighbours' faces. The wild Chorus Nest stays a full block (it hangs off chorus by its stalk).
+  neighbours' faces, and mobs path round it as round a chest (not pathfindable). A hive set against a chorus stem
+  grows its stalk in to the tiers' inset (`chorus_hive_stalk`, from the nest's). The wild Chorus Nest stays a full
+  block (it hangs off chorus by its stalk).
 - Test: `CrawlerGameTests.aCraftedHiveIsASkepAndAWildNestAFullBlock`. Before/after from tour stops `vp-mobs-crawlers*`.
