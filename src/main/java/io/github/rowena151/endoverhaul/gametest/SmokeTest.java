@@ -535,6 +535,78 @@ public final class SmokeTest {
             var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
             require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b)) < 3, "would land at " + land + ", Eyrie half at " + b);
         }));
+        add.accept(new Check("every spawn satellite's extra Rift Gates stand lit on their waystones and at their shrines or crypts, and a pearl hops out to one", () -> {
+            List<String> bad = new ArrayList<>();
+            long seed = ow.getSeed();
+            int gates = 0, crypts = 0, shrines = 0, targets = 0;
+            io.github.rowena151.endoverhaul.rift.RiftExtras.Extra hop = null;
+            BlockPos hopA = null, hopB = null;
+            for (Satellite s : spawn.satellites()) {
+                var xs = io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, s);
+                if (xs.isEmpty()) bad.add("satellite " + s.index() + " has no extra gate");
+                for (var x : xs) {
+                    gates++;
+                    java.util.UUID id = x.pair(seed);
+                    BlockPos a = riftHalf(end, x.nearX(), x.nearZ(), id);
+                    if (a == null) bad.add(x.ref() + " waystone at " + x.nearX() + "," + x.nearZ());
+                    else if (end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED)) bad.add(x.ref() + " waystone chained");
+                    if (x.kind() == io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.TARGET) {
+                        targets++;
+                        continue;
+                    }
+                    BlockPos b = riftHalf(end, x.farX(), x.farZ(), id);
+                    if (b == null) bad.add(x.ref() + " " + x.kind() + " half at " + x.farX() + "," + x.farZ());
+                    else {
+                        boolean crypt = end.getBlockState(b.below(2)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
+                        if (crypt) crypts++;
+                        else shrines++;
+                        if (hop == null && a != null) {
+                            hop = x;
+                            hopA = a;
+                            hopB = b;
+                        }
+                        EndOverhaul.LOGGER.info("SMOKE extra gate {} {} ({}) far half at {}", x.ref(), x.kind(), crypt ? "crypt" : "shrine", b);
+                    }
+                }
+            }
+            EndOverhaul.LOGGER.info("SMOKE extra gates round the spawn cluster: {} ({} crypts, {} shrines, {} to targets)", gates, crypts, shrines, targets);
+            require(bad.isEmpty(), "missing or wrong: " + bad);
+            require(hop != null, "no extra gate with a far half to hop to");
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            player.setPos(hopA.getX() + 0.5, hopA.getY() + 1, hopA.getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, hopA, player), "the waystone refused the hop");
+            var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(hop.pair(seed)).orElseThrow();
+            require(pair.travelled(0) && !pair.chained() && hop.ref().equals(pair.extra()), "the hop was not recorded on a lit extra pair");
+            var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, hopB);
+            require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(hopB)) < 3, "would land at " + land + ", far half at " + hopB);
+            java.util.Set<Long> ids = new java.util.HashSet<>();
+            for (var st : io.github.rowena151.endoverhaul.sky.SkySync.placed(server)) ids.add(st.node().id());
+            require(ids.contains(io.github.rowena151.endoverhaul.sky.SkyGraph.halfId(hop.pair(seed), 1)), "the far half is not a star");
+        }));
+        add.accept(new Check("an extra gate to a target leads into the Keeper's dungeon", () -> {
+            long seed = ow.getSeed();
+            io.github.rowena151.endoverhaul.rift.RiftExtras.Extra t = null;
+            for (int r = 0; r <= 1 && t == null; r++)
+                for (Cluster c : l.clustersAround(spawn.centerX(), spawn.centerZ(), r))
+                    for (Satellite s : c.satellites())
+                        for (var x : io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, s))
+                            if (t == null && x.kind() == io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.TARGET) t = x;
+            require(t != null, "no target gate in the clusters round spawn");
+            java.util.UUID id = t.pair(seed);
+            BlockPos a = riftHalf(end, t.nearX(), t.nearZ(), id);
+            require(a != null, "the target gate's waystone is missing at " + t.nearX() + "," + t.nearZ());
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            player.setPos(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the target gate refused the hop");
+            var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
+            require(at != null, "the far half was not set");
+            var saved = io.github.rowena151.endoverhaul.rift.RiftRegistry.target(server, t.ref());
+            require(saved != null && saved.found(), "the target lookup was not saved: " + saved);
+            BlockPos b = new BlockPos(at.x(), at.y(), at.z());
+            var keeper = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.nearest(end, b, 96);
+            require(keeper.isPresent(), "the far half at " + b + " is not at a Keeper's dungeon");
+            EndOverhaul.LOGGER.info("SMOKE target gate {} leads to {} (dungeon at {})", t.ref(), b, keeper.get());
+        }));
         add.accept(new Check("the main stronghold's portal room has a chest with a Rift Gate", () -> {
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var stronghold = reg.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
@@ -3037,7 +3109,7 @@ public final class SmokeTest {
      * Every End structure the furniture rule covers: no Overworld furniture or wood in any of them (Rowen, round 3).
      */
     private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room", "endoverhaul:lattice_gate",
-            "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon"};
+            "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
 

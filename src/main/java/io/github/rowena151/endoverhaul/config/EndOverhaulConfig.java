@@ -247,6 +247,13 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue POST_CHANCE_CENTER, POST_CHANCE_EDGE, DRAG_SPEED;
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
+    // V1-F: a satellite's extra Rift Gates, and Dragon Hearts breathing clouds.
+    private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS;
+    private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
+    private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
+            EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_GATE_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
+            EXTRA_HANG_Y, EXTRA_CRYPT_COVER, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
+    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
@@ -496,6 +503,37 @@ public final class EndOverhaulConfig {
         ALTAR_SEEPED = b.comment("Seeped Sculk one bottle of First Liquid grows when poured within an XP Altar's reach.").defineInRange("altarSeepedPerBottle", 8, 1, 64);
         b.pop();
 
+        b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
+                "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon. Distances are End blocks.").push("riftExtras");
+        EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
+        EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
+                .defineListAllowEmpty("chances", List.of(1.0, 0.55, 0.3, 0.15), () -> 0.5, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
+        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its first extra gate's far end (world gen).").defineInRange("distance", 320, 64, 8192);
+        EXTRA_STEP = b.comment("End blocks further out for each extra gate after the first (world gen).").defineInRange("step", 256, 16, 8192);
+        EXTRA_SPREAD = b.comment("How far (radians, either way) a far end may stray from straight out from the Eyrie (world gen).").defineInRange("spread", 0.8, 0.0, 3.14);
+        EXTRA_TARGET_CHANCE = b.comment("Chance that the farthest of two or more extra gates leads to the nearest #endoverhaul:rift_gate_targets structure",
+                "(the Keeper's dungeon) instead of a shrine or crypt of its own.").defineInRange("targetChance", 0.35, 0.0, 1.0);
+        EXTRA_TARGET_SEARCH = b.comment("How far from its planned far end such a gate looks for its target structure, End blocks (worked out once per gate",
+                "from the seed and the structure's placement, then saved).").defineInRange("targetSearch", 8192, 256, 65536);
+        EXTRA_TARGET_CHECKS = b.comment("Most candidate target sites (nearest first) whose structure starts are generated to confirm one, per lookup.")
+                .defineInRange("targetChecks", 8, 1, 256);
+        EXTRA_TARGET_RETRY = b.comment("Ticks before a target gate that found no target looks again (the miss is saved meanwhile).")
+                .defineInRange("targetRetryTicks", 24000, 20, 10000000);
+        EXTRA_ARRIVAL_SPOTS = b.comment("Spots beside a Keeper's dungeon arrival (west and east of it, stepping south) a target gate's far half may stand on.")
+                .defineInRange("arrivalSpots", 6, 1, 16);
+        EXTRA_TARGET_BEYOND = b.comment("Overworld blocks past its domain's edge where such a gate starts looking (the Keeper's dungeons lie past every domain).").defineInRange("targetBeyond", 96, 0, 2048);
+        EXTRA_RING = b.comment("End blocks from a satellite's centre to its waystones (outside its arrival room; world gen).").defineInRange("waystoneRing", 15, 12, 40);
+        EXTRA_CLEARANCE = b.comment("A far end keeps at least this far from any satellite's point (and three times this from an Eyrie; world gen).").defineInRange("clearance", 96, 0, 2048);
+        EXTRA_LAND_SOLID = b.comment("Island height (vanilla density units, 80 a full plateau) a far end's site and a satellite's own point need to count",
+                "as ground; a satellite without it gets no extra gates, since its arrival room may not generate (world gen).").defineInRange("landSolid", 12.0, 0.0, 80.0);
+        EXTRA_GATE_CLEARANCE = b.comment("A far end keeps at least this far from any Lattice Gate's site (world gen).").defineInRange("gateClearance", 128, 0, 2048);
+        EXTRA_HANG_Y = b.comment("Height a far end's shrine hangs at where there is no ground under it (world gen).").defineInRange("hangY", 62, 0, 250);
+        EXTRA_CRYPT_COVER = b.comment("Rock a far end's crypt needs over its chamber's ceiling, else it is a shrine (world gen).").defineInRange("cryptCover", 3, 0, 32);
+        EXTRA_TRIES = b.comment("Sites tried for each far end for island ground; with none it hangs its shrine over the void (world gen).").defineInRange("tries", 24, 1, 64);
+        EXTRA_SHULKERS = b.comment("Shulkers lurking in each extra gate's crypt (world gen).").defineInRange("cryptShulkers", 2, 0, 8);
+        EXTRA_MITES = b.comment("Endermites lurking in each extra gate's crypt (world gen).").defineInRange("cryptEndermites", 3, 0, 8);
+        b.pop();
+
         b.comment("Each cluster's dragon and its fight.").push("dragon");
         HEART_REMOVAL = b.comment("Who may lift a Dragon Heart off its perch pedestal: PRESET (anyone on private servers, the killer on public), ANYONE or KILLER_ONLY.")
                 .defineEnum("heartRemoval", HeartRemoval.PRESET);
@@ -631,6 +669,22 @@ public final class EndOverhaulConfig {
         DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.45, 0.0, 1.0);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
+        b.pop();
+
+        b.comment("Placed Dragon Hearts breathe out breath clouds (V1-F): the server sends every player the Hearts placed in their dimension",
+                "and the client gathers storm cells round each, feeding the storm deck (inside a domain they join its deck).").push("heartClouds");
+        HEART_CLOUDS = b.comment("Whether placed Dragon Hearts breathe clouds.").define("enabled", true);
+        HEART_CLOUD_RADIUS = b.comment("How far out from a Heart its clouds drift before they thin away, blocks.").defineInRange("radius", 96, 16, 1024);
+        HEART_CLOUD_CELLS = b.comment("Storm cells round each Heart at once (client).").defineInRange("cells", 9, 1, 64);
+        HEART_CLOUD_DENSITY = b.comment("How thick a Heart's clouds are, 0..1: their weight, and the storm strength they are shaped at (client).").defineInRange("density", 0.7, 0.0, 1.0);
+        HEART_CLOUD_FEED = b.comment("Inside a domain, how much a Heart's breath thickens the deck's storm near it (added to its strength, fading out to the radius; client).")
+                .defineInRange("deckFeed", 0.35, 0.0, 1.0);
+        HEART_CLOUD_HEIGHT = b.comment("Outside a domain's deck, how high over a Heart its clouds gather, blocks.").defineInRange("height", 28, 4, 256);
+        HEART_CLOUD_CYCLE = b.comment("Ticks a breath cloud takes from the Heart out to the radius.").defineInRange("cycleTicks", 2400, 100, 72000);
+        HEART_CLOUD_JOBS = b.comment("Most Heart cloud cells built at once (the nearest kept), a share of their own beside the deck's (client).")
+                .defineInRange("cellCap", 512, 0, 8192);
+        DECK_JOBS = b.comment("Most storm deck cells built at once (the nearest kept; client).").defineInRange("deckCellCap", 4096, 64, 65536);
+        HEART_CLOUD_MAX = b.comment("Most Hearts sent to each player (the nearest to them are kept).").defineInRange("maxHearts", 64, 0, 1024);
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
@@ -3081,4 +3135,39 @@ public final class EndOverhaulConfig {
             return PotionBoost.AMPLIFIER;
         }
     }
+
+    // ---- V1-F: extra Rift Gates and Heart clouds ----
+    public static boolean riftExtras() { return safeB(EXTRA_GATES, true); }
+    public static io.github.rowena151.endoverhaul.rift.RiftExtras.Settings riftExtraSettings() {
+        io.github.rowena151.endoverhaul.rift.RiftExtras.Settings d = io.github.rowena151.endoverhaul.rift.RiftExtras.Settings.DEFAULT;
+        double[] chances;
+        try {
+            chances = EXTRA_CHANCES.get().stream().mapToDouble(Number::doubleValue).toArray();
+        } catch (IllegalStateException e) {
+            chances = d.chances();
+        }
+        return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
+                safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
+                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()));
+    }
+    public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 8192); }
+    public static int riftExtraTargetChecks() { return safe(EXTRA_TARGET_CHECKS, 8); }
+    public static int riftExtraTargetRetry() { return safe(EXTRA_TARGET_RETRY, 24000); }
+    public static int riftExtraArrivalSpots() { return safe(EXTRA_ARRIVAL_SPOTS, 6); }
+    public static float riftExtraLandSolid() { return (float) safeD(EXTRA_LAND_SOLID, 12.0); }
+    public static int riftExtraGateClearance() { return safe(EXTRA_GATE_CLEARANCE, 128); }
+    public static int riftExtraHangY() { return safe(EXTRA_HANG_Y, 62); }
+    public static int riftExtraCryptCover() { return safe(EXTRA_CRYPT_COVER, 3); }
+    public static int heartCloudJobCap() { return safe(HEART_CLOUD_JOBS, 512); }
+    public static int deckJobCap() { return safe(DECK_JOBS, 4096); }
+    public static int riftExtraShulkers() { return safe(EXTRA_SHULKERS, 2); }
+    public static int riftExtraEndermites() { return safe(EXTRA_MITES, 3); }
+    public static boolean heartClouds() { return safeB(HEART_CLOUDS, true); }
+    public static int heartCloudRadius() { return safe(HEART_CLOUD_RADIUS, 96); }
+    public static int heartCloudCells() { return safe(HEART_CLOUD_CELLS, 9); }
+    public static double heartCloudDensity() { return safeD(HEART_CLOUD_DENSITY, 0.7); }
+    public static double heartCloudFeed() { return safeD(HEART_CLOUD_FEED, 0.35); }
+    public static int heartCloudHeight() { return safe(HEART_CLOUD_HEIGHT, 28); }
+    public static int heartCloudCycle() { return safe(HEART_CLOUD_CYCLE, 2400); }
+    public static int heartCloudMax() { return safe(HEART_CLOUD_MAX, 64); }
 }

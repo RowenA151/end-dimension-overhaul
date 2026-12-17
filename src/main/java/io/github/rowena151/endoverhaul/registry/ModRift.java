@@ -94,5 +94,6 @@ public final class ModRift {
         PIECES.register(bus);
         CONDITIONS.register(bus);
         RiftGates.register();
+        io.github.rowena151.endoverhaul.rift.RiftExtraGates.register();
     }
 }
