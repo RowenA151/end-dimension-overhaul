@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BEB",
+    "FCF",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:end_stone_bricks"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "F": {
+      "item": "endoverhaul:architectural_fragment"
+    },
+    "C": {
+      "item": "minecraft:ender_chest"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:ender_relay"
+  }
+}

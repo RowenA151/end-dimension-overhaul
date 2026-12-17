@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SGS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "endoverhaul:shelf_crystal"
+    },
+    "G": {
+      "item": "endoverhaul:breath_gel"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:drift_crystal"
+  }
+}

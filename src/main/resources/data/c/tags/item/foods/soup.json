@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:grazer_stew"
+    "endoverhaul:grazer_stew",
+    "endoverhaul:duskcap_stew"
   ]
 }

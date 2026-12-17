@@ -79,8 +79,8 @@ public final class MaterialGameTests {
         for (var type : new RecipeType<?>[] {RecipeType.SMOKING, RecipeType.CAMPFIRE_COOKING})
             h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor((RecipeType) type, new SingleRecipeInput(new ItemStack(ModMaterials.GRAZER_FLANK.get())), h.getLevel()).isPresent(),
                     "flank does not cook by " + type);
-        h.assertFalse(craft(h, 2, 1, List.of(new ItemStack(ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE))).is(Items.DRAGON_BREATH),
-                "gel still bottles into Dragon's Breath");
+        h.assertTrue(craft(h, 2, 1, List.of(new ItemStack(ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE))).is(Items.DRAGON_BREATH),
+                "gel does not bottle into Dragon's Breath");
         h.succeed();
     }
 

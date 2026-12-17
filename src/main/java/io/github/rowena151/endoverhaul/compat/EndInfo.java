@@ -98,6 +98,7 @@ public final class EndInfo {
             "grazer_flank",
             "cooked_grazer_flank",
             "grazer_stew",
+            "duskcap_stew",
             "driftberry_jelly",
             "seared_grazer_flank",
             "breath_glazed_grazer",

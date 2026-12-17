@@ -93,6 +93,34 @@ public class FirstGameTests {
         h.succeed();
     }
 
+    /** A First Trinket in the thrower's inventory makes the First kinder to that offering (audit 2026-12-17). */
+    @GameTest(template = "empty5")
+    public static void aTrinketCarrierIsGreetedMoreKindly(GameTestHelper h) {
+        @SuppressWarnings("removal")
+        var thrower = h.makeMockServerPlayerInLevel();
+        ItemEntity star = loose(h, new ItemStack(Items.NETHER_STAR));
+        star.setThrower(thrower);
+        ItemEntity stray = loose(h, new ItemStack(Items.NETHER_STAR));
+        double plain = FirstWell.generosityFor(h.getLevel(), null, star);
+        h.assertTrue(FirstWell.generosityFor(h.getLevel(), null, stray) == plain, "an empty-handed thrower and no thrower should be met alike");
+        thrower.getInventory().add(new ItemStack(ModFirst.FIRST_TRINKET.get()));
+        h.assertTrue(FirstWell.carriesTrinket(thrower), "a trinket in the inventory is not carried");
+        double kind = FirstWell.generosityFor(h.getLevel(), null, star);
+        double bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.trinketGenerosity();
+        h.assertTrue(Math.abs(kind - plain - bonus) < 1e-9, "a trinket added " + (kind - plain) + ", expected " + bonus);
+        // Kinder means the rarer answer at a roll that would otherwise give the usual one.
+        var params = io.github.rowena151.endoverhaul.first.Offerings.Params.DEFAULT;
+        double roll = params.sometimes() + params.swing() * 0.5 * Math.min(1, bonus);
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Offerings.respond("minecraft:nether_star", 0.99, roll, 0, true, params)
+                == io.github.rowena151.endoverhaul.first.Offerings.Response.THREE_FIRST_LIQUID, "the plain answer at this roll is not the usual one");
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Offerings.respond("minecraft:nether_star", 0.99, roll, bonus, true, params)
+                == io.github.rowena151.endoverhaul.first.Offerings.Response.ANCHOR, "a trinket's kindness did not bring the rarer answer");
+        star.discard();
+        stray.discard();
+        h.getLevel().getServer().getPlayerList().remove(thrower);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void anItemNoPlayerThrewIsNoOffering(GameTestHelper h) {
         h.setBlock(WELL, ModFirst.VOID_WELL.get());

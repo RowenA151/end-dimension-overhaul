@@ -178,7 +178,7 @@ public final class EndOverhaulConfig {
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
     private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE;
-    private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH;
+    private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH, DISH_DUSKCAP_NIGHT_VISION, POPPED_CHORUS_BURN;
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
@@ -226,7 +226,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
-    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY;
+    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
+    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD;
     private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
     private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
@@ -1096,6 +1097,10 @@ public final class EndOverhaulConfig {
         RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
+        TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
+                .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
+        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (used on an End Respawn Anchor it charges it fully instead).")
+                .defineInRange("sealedLiquidYield", 4, 1, 16);
         b.pop();
         b.comment("The First's wells (1.0.0): each well of First Liquid is their portal; they live around it, raise cairns and totems,",
                 "tend small crops, hold rites and hunt. Distances in blocks unless said.").push("firstWells");
@@ -1465,6 +1470,7 @@ public final class EndOverhaulConfig {
         LITTER_GEN_GROVE = b.comment("Chance each bare End Stone column next to a chorus plant in a Chorus Grove gets Chorus Litter (world gen).").defineInRange("litterGenChanceGrove", 0.35, 0.0, 1.0);
         LITTER_GEN_ELSEWHERE = b.comment("The same chance under chorus outside the Groves.").defineInRange("litterGenChanceElsewhere", 0.1, 0.0, 1.0);
         LITTER_BURN = b.comment("Ticks one Chorus Litter burns in a furnace (100, like a stick).").defineInRange("litterBurnTicks", 100, 0, 32000);
+        POPPED_CHORUS_BURN = b.comment("Ticks one Popped Chorus Fruit burns in a furnace (100, like a stick; 0: not a fuel).").defineInRange("poppedChorusBurnTicks", 100, 0, 32000);
         b.pop();
         b.comment("End materials (T9): Breath Gel and its block.").push("materials");
         GEL_BLOCK_LIGHT = b.comment("Light from a Breath Gel Block.").defineInRange("gelBlockLight", 10, 0, 15);
@@ -1475,6 +1481,7 @@ public final class EndOverhaulConfig {
         DISH_JELLY_FLOAT = b.comment("Ticks of Floating from a bowl of Driftberry Jelly (200 = 10 s).").defineInRange("jellyFloatingTicks", 200, 1, 12000);
         DISH_STEW_COMFORT = b.comment("Ticks of Comfort from Grazer Stew (3600, as Farmer's Delight's stews).").defineInRange("stewComfortTicks", 3600, 1, 72000);
         DISH_SEARED_NOURISH = b.comment("Ticks of Nourishment from Seared Grazer Flank (3600, as Farmer's Delight's plated meals).").defineInRange("searedNourishmentTicks", 3600, 1, 72000);
+        DISH_DUSKCAP_NIGHT_VISION = b.comment("Seconds of Night Vision from a bowl of Duskcap Stew.").defineInRange("duskcapStewNightVisionSeconds", 30, 1, 3600);
         DISH_FEAST_NOURISH = b.comment("Ticks of Nourishment from a serving of Breath-Glazed Grazer (6000, as Farmer's Delight's feasts).").defineInRange("feastNourishmentTicks", 6000, 1, 72000);
         b.pop();
         b.comment("Chorus types (T7): plain, stable and unstable chorus, harvesting by hand, Grove Sprouts, pith-tree shapes and Driftvine.").push("chorus");
@@ -2542,6 +2549,8 @@ public final class EndOverhaulConfig {
     public static int recoilTicks() { return safe(RECOIL_TICKS, 12000); }
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
+    public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
+    public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
     public static int firstSpawnSweep() { return safe(FIRST_SPAWN_SWEEP, 8); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
@@ -2971,11 +2980,13 @@ public final class EndOverhaulConfig {
     public static double litterGenChanceGrove() { return safeD(LITTER_GEN_GROVE, 0.35); }
     public static double litterGenChanceElsewhere() { return safeD(LITTER_GEN_ELSEWHERE, 0.1); }
     public static int litterBurnTicks() { return safe(LITTER_BURN, 100); }
+    public static int poppedChorusBurnTicks() { return safe(POPPED_CHORUS_BURN, 100); }
     public static int gelBlockLight() { return safe(GEL_BLOCK_LIGHT, 10); }
     public static int jellyFloatingTicks() { return safe(DISH_JELLY_FLOAT, 200); }
     public static int stewComfortTicks() { return safe(DISH_STEW_COMFORT, 3600); }
     public static int searedNourishmentTicks() { return safe(DISH_SEARED_NOURISH, 3600); }
     public static int feastNourishmentTicks() { return safe(DISH_FEAST_NOURISH, 6000); }
+    public static int duskcapNightVisionSeconds() { return safe(DISH_DUSKCAP_NIGHT_VISION, 30); }
     public static double gelBlockBounce() { return safeD(GEL_BLOCK_BOUNCE, 0.6); }
     public static int harvestResetAge() { return safe(HARVEST_RESET, 4); }
     public static int harvestFruitMin() { return safe(HARVEST_MIN, 1); }

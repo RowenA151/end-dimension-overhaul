@@ -17,13 +17,20 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
-/** The Ender Relay: a generated drop point, no screen. Use is handled in {@code relay.EnderRelays}. */
+/**
+ * The Ender Relay: a drop point, no screen. Use is handled in {@code relay.EnderRelays}. A generated Relay cannot be
+ * mined (a shared drop point cannot be torn out); one a player placed ({@link #PLACED}, crafted from Architectural
+ * Fragments) mines with a pickaxe and drops itself.
+ */
 public class EnderRelayBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<EnderRelayBlock> CODEC = simpleCodec(EnderRelayBlock::new);
+    /** Placed by a player (false for every generated Relay). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty PLACED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("placed");
 
     public EnderRelayBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(PLACED, false));
     }
 
     @Override
@@ -33,12 +40,18 @@ public class EnderRelayBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING);
+        b.add(FACING, PLACED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite()).setValue(PLACED, true);
+    }
+
+    /** A generated Relay is unbreakable in survival; a placed one mines like any block of its hardness. */
+    @Override
+    protected float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return state.getValue(PLACED) ? super.getDestroyProgress(state, player, level, pos) : 0.0F;
     }
 
     @Override

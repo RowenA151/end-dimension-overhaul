@@ -77,11 +77,12 @@ public final class ModFirst {
             PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstWellPiece::new);
     public static final DeferredItem<io.github.rowena151.endoverhaul.first.FirstLiquidItem> FIRST_LIQUID = ITEMS.register("first_liquid",
             () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
-    public static final DeferredItem<TooltipItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
-            () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    /** Unseals into First Liquid, or charges an End Respawn Anchor fully (audit 2026-12-17). */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
+            () -> new io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<TooltipItem> ARCHITECTURAL_FRAGMENT = ITEMS.register("architectural_fragment",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
-    /** What a rite at a First totem sometimes brings (1.0.0): a keepsake, nothing more. */
+    /** What a rite at a First totem sometimes brings (1.0.0): a keepsake; carried, the First are kinder to its bearer's offerings. */
     public static final DeferredItem<TooltipItem> FIRST_TRINKET = ITEMS.register("first_trinket",
             () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<DeferredSpawnEggItem> THE_FIRST_SPAWN_EGG = ITEMS.register("the_first_spawn_egg",

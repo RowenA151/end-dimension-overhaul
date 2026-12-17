@@ -56,6 +56,15 @@ public class DomainCoralFanBlock extends TooltipBlock {
         return true;
     }
 
+    /** Coral Dust wakes a bleached fan where living coral could live (as on the coral plant). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, net.minecraft.world.level.Level level,
+            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (living || !held.is(io.github.rowena151.endoverhaul.registry.ModCoral.CORAL_DUST.get()))
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return DomainCoralBlock.wake(held, level, pos, player, counterpart.get().withPropertiesOf(state));
+    }
+
     /** As the coral plant: living fans bleach when nothing feeds them (on the domain's timetable); bleached ones wake when fed. */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {

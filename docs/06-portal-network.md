@@ -20,7 +20,7 @@ By default a pair connects only within the End. To use one across dimensions, tu
 
 ## Degradation and repair
 
-Each mine-and-place after the first on each side adds visible damage, three crack stages like an anvil. After a configurable count (default six moves) the portal becomes a Broken Portal item, unusable until repaired, never destroyed. Repair is the XP Altar, a rare naturally generated structure that absorbs nearby sculk as fuel. Degradation and the altar ship together. Recall is not a placement and adds no damage.
+Each mine-and-place after the first on each side adds visible damage, three crack stages like an anvil. After a configurable count (default six moves) the portal becomes a Broken Portal item, unusable until repaired, never destroyed. Repair is the XP Altar, a rare naturally generated structure that absorbs nearby sculk as fuel; since the 2026-12-17 audit it is also crafted (Architectural Fragments round a Sculk Catalyst on Polished Void Slate, `recipe/xp_altar`) and drops itself when mined with a diamond pickaxe. A Severed Tether crafts back into an Ender Pearl. Degradation and the altar ship together. Recall is not a placement and adds no damage.
 
 ## Supply
 

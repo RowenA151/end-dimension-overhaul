@@ -136,6 +136,13 @@ public final class ModChorusWood {
         FEATURES.register(bus);
         LOOT_MODIFIERS.register(bus);
         bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(ModChorusWood::flammable));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModChorusWood::poppedChorusFuel);
+    }
+
+    /** Popped Chorus Fruit burns like a stick (audit 2026-12-17; config {@code chorusWood.poppedChorusBurnTicks}). */
+    private static void poppedChorusFuel(net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) {
+        int ticks = EndOverhaulConfig.poppedChorusBurnTicks();
+        if (ticks > 0 && e.getItemStack().is(net.minecraft.world.item.Items.POPPED_CHORUS_FRUIT)) e.setBurnTime(ticks);
     }
 
     /** Burns like its vanilla counterparts: logs slowly, planks and their shapes faster, litter and bales like grass and hay. */

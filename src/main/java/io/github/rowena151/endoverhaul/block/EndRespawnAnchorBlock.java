@@ -73,7 +73,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     }
 
     public static boolean isFuel(ItemStack s) {
-        return s.is(Items.SCULK) || s.is(ModFirst.FIRST_LIQUID.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get());
+        return s.is(Items.SCULK) || s.is(ModFirst.FIRST_LIQUID.get()) || s.is(ModFirst.SEALED_FIRST_LIQUID.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get());
     }
 
     /** A player's experience in points, from level and progress (totalExperience drifts: enchanting never lowers it). */
@@ -86,6 +86,20 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
+        // Sealed First Liquid: the whole bottle at once, a full charge.
+        if (stack.is(ModFirst.SEALED_FIRST_LIQUID.get())) {
+            if (state.getValue(CHARGE) >= maxCharge()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (!level.isClientSide) {
+                BlockState full = state.setValue(CHARGE, maxCharge()).setValue(MOTES, 0);
+                level.setBlock(pos, full, Block.UPDATE_ALL);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+                stack.consume(1, player);
+                chargeSound(level, pos, full);
+                if (level instanceof ServerLevel sl)
+                    sl.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean sculk = stack.is(Items.SCULK);
         boolean mote = stack.is(ModFirst.FIRST_LIQUID.get()) || stack.is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get());
         if (!sculk && !mote) {

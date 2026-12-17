@@ -8,6 +8,8 @@ Nothing that generates in the End opens a screen, and nothing the mod adds opens
 
 ## Two city states
 
+Crumbled purpur (block, stairs, slab, pillar) crafted with a Popped Chorus Fruit is restored to its purpur counterpart (audit 2026-12-17).
+
 Domain End Cities generate inside or at the edge of active domains, vanilla in layout and function: shulkers present and hostile, ships with elytra, full loot in vaults. The domain's atmosphere preserves them. Decaying End Cities generate in the Wastes and are what a Domain City becomes once its dragon dies and the days pass: towers truncated, bridges broken, purpur degraded into a crumbled variant, shulkers absent or shellless, ships crashed and mostly stripped, void-tear pools seeping up through the lower levels, First architecture growing on the purpur. Both are one structure set with two processors; the registry picks the state at generation and the Destabilised timers carry a city from one to the other at runtime.
 
 Elytra remain tied to ships, with the distribution widened slightly: Domain City ships at normal rates, and damaged elytra on crashed Decaying City ships, so the kill is the clean route to flight rather than the only one. The Dragonwing Elytra sits above both.
@@ -24,7 +26,7 @@ Smithing templates: End trim templates ship. The End upgrade is Anchored (built,
 
 ## Ender Relay and Ender Bundle
 
-The Ender Relay is a naturally generated structure in the Wastes and at village edges, not a craftable block. Crouch + right-click deposits the held stack; right-click retrieves the most recently deposited kind (up to a stack); no screen at the Relay itself. A Relay holds items, not stacks: each kind is one line with a count, the newest on top. Inside an active domain every Relay shares one communal store capped at `relay.communalItems` (1728) items (refusals are visible), so a server coordinates; outside, a Relay draws on the player's personal store (`relay.personalItems`, 1728). Communal scoping is a config, on by default for private servers. A domain's clearance turns its Relays personal.
+The Ender Relay is a naturally generated structure in the Wastes and at village edges. Since the 2026-12-17 audit it is also crafted (End Stone Bricks, an Eye of Ender over an Ender Chest flanked by two Architectural Fragments, `recipe/ender_relay`); a Relay a player placed (`placed=true`) mines with a pickaxe and drops itself, while a generated one stays unbreakable so a shared drop point cannot be torn out. Crouch + right-click deposits the held stack; right-click retrieves the most recently deposited kind (up to a stack); no screen at the Relay itself. A Relay holds items, not stacks: each kind is one line with a count, the newest on top. Inside an active domain every Relay shares one communal store capped at `relay.communalItems` (1728) items (refusals are visible), so a server coordinates; outside, a Relay draws on the player's personal store (`relay.personalItems`, 1728). Communal scoping is a config, on by default for private servers. A domain's clearance turns its Relays personal.
 
 The personal store is its own storage, apart from the ender chest. An ender chest a player places opens its usual grid with a Relay panel on the right (Rowen's 2026-12-15 call, the one deliberate exception to the no-screen rule): click a kind to take a stack to the cursor, shift-click to send it to the inventory, click with an item held to store it.
 

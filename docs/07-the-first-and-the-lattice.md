@@ -31,7 +31,7 @@ The exchange with the First is the well. Throw an item into it and the First res
 | Resin | Nothing | An architectural fragment |
 | Echo Shard | The First go still and mourn | Nothing; the shard is returned |
 
-Goat horn variant, the time of day and how often the well was drained shift every row toward or away from the generous column, and there is always a small chance of nothing.
+Goat horn variant, the time of day and how often the well was drained shift every row toward or away from the generous column, and there is always a small chance of nothing. A First Trinket (the keepsake a rite at a totem sometimes brings) carried anywhere in the thrower's inventory adds `first.trinketGenerosity` (0.5) to that player's offerings (audit 2026-12-17; `FirstWell.generosityFor`). The First never flee from or turn on a player, trinket or not; they only phase away when struck. A Sealed First Liquid, used, unseals into `first.sealedLiquidYield` (4) bottles of First Liquid.
 
 The First will not enter an active domain. If a dragon is resummoned over a village that colonised a former domain, the colonists convert into Aberrant Endermen, and the First who find a converted kin mourn it in silence and then hunt it. It is their only hostility.
 

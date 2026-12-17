@@ -98,10 +98,7 @@ public final class FirstWell {
             }
             return;
         }
-        double g = generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
-                + (heart == null ? 0 : heart.mood(level.getGameTime()))
-                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
-                + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0); // an Elder: one step kinder
+        double g = generosityFor(level, heart, item);
         // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
         boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));
         Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, heard,
@@ -142,6 +139,18 @@ public final class FirstWell {
         }
     }
 
+    /**
+     * How kind the First at a well are to this offering: the hour and moon, the well's drains, mood and motes, an Elder,
+     * and a First Trinket carried by the player who threw it. Unclamped ({@link Offerings#respond} clamps).
+     */
+    public static double generosityFor(ServerLevel level, @javax.annotation.Nullable io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart, ItemEntity item) {
+        return generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
+                + (heart == null ? 0 : heart.mood(level.getGameTime()))
+                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
+                + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0) // an Elder: one step kinder
+                + (item.getOwner() instanceof net.minecraft.world.entity.player.Player thrower && carriesTrinket(thrower) ? EndOverhaulConfig.trinketGenerosity() : 0);
+    }
+
     /** What the well gives for an answer. The anchor comes uncharged. */
     public static ItemStack gift(Offerings.Response r) {
         return switch (r) {
@@ -165,6 +174,11 @@ public final class FirstWell {
         double g = (t >= 13000 && t < 23000) ? EndOverhaulConfig.firstNightGenerosity() : 0;
         g += (ow.getMoonBrightness() - 0.5) * 2 * EndOverhaulConfig.firstMoonGenerosity();
         return Math.max(-1, Math.min(1, g));
+    }
+
+    /** A First Trinket anywhere in a player's inventory: the First are kinder to their offerings (a keepsake of a rite they shared). */
+    public static boolean carriesTrinket(net.minecraft.world.entity.player.Player p) {
+        return p.getInventory().hasAnyMatching(s -> s.is(ModFirst.FIRST_TRINKET.get()));
     }
 
     public static void answered(ItemEntity item) {
