@@ -77,20 +77,27 @@ public class EyrieSpirePiece extends BuildPiece {
         return new BoundingBox(o.getX() - 17, o.getY() - 32, o.getZ() - 22, o.getX() + 17, o.getY() + 46, o.getZ() + 20);
     }
 
-    /** Whether column (x, z) is part of a half's shrine (its form's footprint), which the Spire leaves to the landing. */
+    /**
+     * Whether column (x, z) is part of a half's shrine, which the Spire leaves to the landing: its form's footprint, or
+     * in a Spire saved before the forms (whose landing may already hold old arches) the whole 5x5.
+     */
     private boolean nearHalf(int x, int z) {
-        for (int i = 0; i + 1 < halves.length; i += 2)
-            if (EyrieShrine.footprint(x - halves[i], z - halves[i + 1], out[i / 2], grand[i / 2])) return true;
+        for (int i = 0; i + 1 < halves.length; i += 2) {
+            int dx = x - halves[i], dz = z - halves[i + 1];
+            if (landDy == ANY_HEIGHT ? Math.abs(dx) <= EyrieShrine.R && Math.abs(dz) <= EyrieShrine.R
+                    : EyrieShrine.footprint(dx, dz, out[i / 2], grand[i / 2])) return true;
+        }
         return false;
     }
 
     /**
-     * Whether (x, y, z) is in a shrine's room: its footprint from its floor up to its cleared height. A Spire saved
-     * before the landing's height was kept leaves the whole column, as it always did.
+     * Whether (x, y, z) is in a shrine's room: its footprint from its floor up to its cleared height over the higher of
+     * its floor and the Spire's ground (a shrine lower than the forecourt is never roofed by it). A Spire saved before
+     * the landing's height was kept leaves the whole column, as it always did.
      */
     private boolean inShrine(int x, int y, int z) {
         if (!nearHalf(x, z)) return false;
-        return landDy == ANY_HEIGHT || y >= landDy && y <= landDy + EyrieShrine.CLEAR;
+        return landDy == ANY_HEIGHT || y >= landDy && y <= Math.max(landDy, 0) + EyrieShrine.CLEAR;
     }
 
     private static boolean court(int x, int z) {
