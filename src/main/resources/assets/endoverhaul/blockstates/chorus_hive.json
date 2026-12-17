@@ -77,7 +77,7 @@
         "stalk": "north"
       },
       "apply": {
-        "model": "endoverhaul:block/chorus_nest_stalk"
+        "model": "endoverhaul:block/chorus_hive_stalk"
       }
     },
     {
@@ -85,7 +85,7 @@
         "stalk": "east"
       },
       "apply": {
-        "model": "endoverhaul:block/chorus_nest_stalk",
+        "model": "endoverhaul:block/chorus_hive_stalk",
         "y": 90
       }
     },
@@ -94,7 +94,7 @@
         "stalk": "south"
       },
       "apply": {
-        "model": "endoverhaul:block/chorus_nest_stalk",
+        "model": "endoverhaul:block/chorus_hive_stalk",
         "y": 180
       }
     },
@@ -103,7 +103,7 @@
         "stalk": "west"
       },
       "apply": {
-        "model": "endoverhaul:block/chorus_nest_stalk",
+        "model": "endoverhaul:block/chorus_hive_stalk",
         "y": 270
       }
     }

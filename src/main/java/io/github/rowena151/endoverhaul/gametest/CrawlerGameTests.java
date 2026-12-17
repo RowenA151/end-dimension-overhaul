@@ -67,6 +67,21 @@ public class CrawlerGameTests {
         h.getLevel().getChunkAt(h.absolutePos(ROOT)).setData(ModCrawlers.TENDED.get(), 0L);
     }
 
+    /** A crafted hive is a skep (stepped in, a crown on top) and doesn't hide its neighbours' faces; a wild nest is a full block. */
+    @GameTest(template = "empty5", batch = "crawler_shape")
+    public static void aCraftedHiveIsASkepAndAWildNestAFullBlock(GameTestHelper h) {
+        h.setBlock(ROOT, ModCrawlers.CHORUS_HIVE.get());
+        h.setBlock(ROOT.east(2), ModCrawlers.CHORUS_NEST.get());
+        var level = h.getLevel();
+        BlockPos hive = h.absolutePos(ROOT), nest = h.absolutePos(ROOT.east(2));
+        var hs = level.getBlockState(hive).getShape(level, hive);
+        h.assertTrue(!net.minecraft.world.level.block.Block.isShapeFullBlock(hs), "the hive is not a full cube");
+        h.assertTrue(Math.abs(hs.max(Direction.Axis.Y) - 1.0) < 1e-6 && Math.abs(hs.min(Direction.Axis.X)) < 1e-6, "foot full width, crown at the top");
+        h.assertTrue(!level.getBlockState(hive).canOcclude(), "the hive does not cull its neighbours' faces");
+        h.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(level.getBlockState(nest).getShape(level, nest)), "a wild nest stays a full block");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "crawler_tend")
     public static void aWildCrawlerNeverStabilisesChorus(GameTestHelper h) {
         floor(h);
