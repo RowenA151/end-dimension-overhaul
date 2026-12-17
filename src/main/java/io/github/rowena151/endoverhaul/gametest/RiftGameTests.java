@@ -123,6 +123,56 @@ public final class RiftGameTests {
         done(h, p);
     }
 
+    /** Every translation key in a message, in order (the game-test server has no mod language to compare text with). */
+    private static java.util.List<String> keys(net.minecraft.network.chat.Component c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        collect(c, out);
+        return out;
+    }
+
+    private static void collect(net.minecraft.network.chat.Component c, java.util.List<String> out) {
+        if (c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+            out.add(t.getKey());
+            for (Object a : t.getArgs()) if (a instanceof net.minecraft.network.chat.Component ac) collect(ac, out);
+        }
+        for (var s : c.getSiblings()) collect(s, out);
+    }
+
+    /** Rowen: the fork, struck empty-handed on a gate, says on the action bar what the gate still lacks, or that it is complete. */
+    @GameTest(template = "empty5")
+    public static void forkSaysWhatAGateLacks(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RIFT_GATE.get()));
+        BlockPos anchor = useOnTop(h, p, new BlockPos(0, 0, 0));
+        ItemStack tether = findLoose(p);
+        UUID pair = tether.get(ModRift.RIFT_HALF.get()).pair();
+        // Only the Anchor, in the Overworld: its Tether, and tuning to the Overworld with a Diamond.
+        var first = keys(io.github.rowena151.endoverhaul.item.RiftItems.TuningFork.reading(h.getLevel(), anchor));
+        h.assertTrue(first.get(0).equals("message.endoverhaul.rift.fork_missing"), "not a missing reading: " + first);
+        h.assertTrue(first.contains("message.endoverhaul.rift.need.partner_unplaced"), "Tether not named: " + first);
+        h.assertTrue(first.contains("message.endoverhaul.rift.need.tuning") && first.contains("item.minecraft.diamond"), "tuning not named: " + first);
+        // Struck with the fork and nothing else in hand, the reading is what the player sees (and the click is used).
+        p.getInventory().clearContent();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.TUNING_FORK.get()));
+        var r = p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false)));
+        h.assertTrue(r.consumesAction(), "the fork's reading did not take the click: " + r);
+        // The Tether placed: only the tuning is left; tuned: complete.
+        p.setItemInHand(InteractionHand.MAIN_HAND, tether);
+        useOnTop(h, p, new BlockPos(4, 0, 4));
+        var second = keys(io.github.rowena151.endoverhaul.item.RiftItems.TuningFork.reading(h.getLevel(), anchor));
+        h.assertFalse(second.contains("message.endoverhaul.rift.need.partner_unplaced"), "Tether still missing: " + second);
+        h.assertTrue(second.contains("message.endoverhaul.rift.need.tuning"), "tuning no longer missing: " + second);
+        RiftRegistry.edit(h.getLevel().getServer(), n -> n.tune(pair, Level.OVERWORLD.location().toString()));
+        var done = keys(io.github.rowena151.endoverhaul.item.RiftItems.TuningFork.reading(h.getLevel(), anchor));
+        h.assertTrue(done.equals(java.util.List.of("message.endoverhaul.rift.fork_complete")), "a tuned, placed pair is not complete: " + done);
+        // Its tooltip lists every tuning material.
+        var tip = keys(io.github.rowena151.endoverhaul.item.RiftItems.TuningFork.materials());
+        h.assertTrue(tip.contains("item.minecraft.diamond") && tip.contains("block.minecraft.ancient_debris") && tip.contains("item.minecraft.echo_shard"),
+                "materials missing from the tooltip: " + tip);
+        done(h, p);
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void pearlCarriesPlayerAndLeashedMob(GameTestHelper h) {
         floor(h);

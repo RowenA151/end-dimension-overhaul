@@ -360,6 +360,46 @@ public final class RiftNetwork {
         return Refusal.NONE;
     }
 
+    /** One thing a placed half still lacks before it carries a traveller (the Tuning Fork's reading). */
+    public enum Need {
+        /** Chained: a Trial Key (or its dragon's death) lights the link. */
+        CHAINS,
+        /** Its partner is broken: mend it at an XP Altar, then place it. */
+        PARTNER_BROKEN,
+        /** Its partner was placed once and taken up again: place it back, or fuse this orphan with another. */
+        PARTNER_TAKEN,
+        /** Its partner (the Tether) has never been placed. */
+        PARTNER_UNPLACED,
+        /** The pair must be tuned to {@code dimension} to work where a half stands. */
+        TUNING,
+        /** The halves stand in two different non-End dimensions: a pair holds one tuning, so one half must move. */
+        ONE_WORLD
+    }
+
+    /** A need and, for {@link Need#TUNING}, the dimension the pair must be tuned to (else null). */
+    public record Missing(Need need, String dimension) {}
+
+    /**
+     * What the placed half on {@code side} still lacks before the link works, in the order to fix it; empty when it is
+     * complete. Empty too for a pair or half that does not exist (there is nothing to read).
+     */
+    public java.util.List<Missing> missing(UUID id, int side) {
+        Pair p = pairs.get(id);
+        java.util.List<Missing> out = new java.util.ArrayList<>();
+        if (p == null || p.halves[side].placed == null) return out;
+        Half here = p.halves[side], there = p.halves[1 - side];
+        if (p.chained) out.add(new Missing(Need.CHAINS, null));
+        if (there.placed == null)
+            out.add(new Missing(there.broken ? Need.PARTNER_BROKEN : there.everPlaced ? Need.PARTNER_TAKEN : Need.PARTNER_UNPLACED, null));
+        String a = here.placed.dimension(), b = there.placed == null ? END : there.placed.dimension();
+        if (!END.equals(a) && !END.equals(b) && !a.equals(b)) out.add(new Missing(Need.ONE_WORLD, null));
+        else {
+            String need = !END.equals(a) ? a : b;
+            if (!END.equals(need) && !need.equals(p.tuning)) out.add(new Missing(Need.TUNING, need));
+        }
+        return out;
+    }
+
     /** A pair always works in the End; elsewhere only in the dimension it is tuned to. */
     public static boolean reaches(Pair p, String dimension) {
         return END.equals(dimension) || dimension.equals(p.tuning);
