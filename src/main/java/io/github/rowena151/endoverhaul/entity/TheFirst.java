@@ -175,6 +175,12 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                 io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
                 a -> (!(a.level() instanceof ServerLevel sl) || !Domains.isActive(sl, a.getX(), a.getZ())) && leadsHunt(a)));
+        // They hunt the small prey (2026-12-17): a Scutter, a Shardmole above ground, a Chorus Moth at rest; never an Elder or a
+        // Mourner, never into an active domain, and only close by.
+        int hunt = EndOverhaulConfig.firstHuntInterval();
+        if (hunt > 0)
+            targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
+                    net.minecraft.world.entity.LivingEntity.class, hunt, true, false, this::huntsNow));
         goalSelector.addGoal(5, new Stroll());
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -271,6 +277,15 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
                 k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER && k.hasLineOfSight(a)).isEmpty();
     }
 
+    /** Whether this one would hunt {@code e} now: catchable prey within 16 blocks, outside any active domain. Public for tests. */
+    public boolean huntsNow(net.minecraft.world.entity.LivingEntity e) {
+        if (!(e instanceof io.github.rowena151.endoverhaul.prey.EndPrey prey) || !prey.huntable()) return false;
+        io.github.rowena151.endoverhaul.first.FirstRole r = role();
+        if (r == io.github.rowena151.endoverhaul.first.FirstRole.ELDER || r == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER) return false;
+        if (mourning() || watchingNow() || e.distanceToSqr(this) > 16 * 16) return false;
+        return !(e.level() instanceof ServerLevel sl) || !Domains.isActive(sl, e.getX(), e.getZ());
+    }
+
     @Nullable
     public BlockPos well() {
         return well;
@@ -291,13 +306,15 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (getNavigation().isInProgress())
             getNavigation().setSpeedModifier(reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed());
         if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
+        // Prey that got away (a moth took off, a Shardmole dug in) is let go.
+        if (getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey p && !p.huntable()) setTarget(null);
         if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {
             if (Domains.isActive(sl, a.getX(), a.getZ())) setTarget(null); // it fled into a domain: let it go
             else if (!a.getUUID().equals(mourned)) {
                 // On first seeing an Aberrant: silence, then the hunt, with every First nearby.
                 mourned = a.getUUID();
                 if (EndOverhaulConfig.firstAberrantMournTicks() > 0) mourn(EndOverhaulConfig.firstAberrantMournTicks(), a.position().add(0, 2, 0));
-                for (TheFirst kin : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && k.getTarget() == null))
+                for (TheFirst kin : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && (k.getTarget() == null || k.getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey)))
                     kin.setTarget(a);
             }
         }
@@ -369,7 +386,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) playAction("hurt");
-        if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && getTarget() == null) setTarget(ab);
+        if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && (getTarget() == null || getTarget() instanceof io.github.rowena151.endoverhaul.prey.EndPrey)) setTarget(ab);
         // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
         if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
                 && !(attacker instanceof net.neoforged.neoforge.common.util.FakePlayer) && attacker.gameMode.getGameModeForPlayer().isSurvival() && heart() != null) {
