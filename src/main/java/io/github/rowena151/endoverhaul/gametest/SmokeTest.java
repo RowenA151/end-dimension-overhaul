@@ -202,10 +202,17 @@ public final class SmokeTest {
             // Per band: columns, and the sum of how far in they lie (for the mean).
             int[] count = new int[5];
             double[] sum = new double[5];
-            int rays = 16, pockets = 0;
+            // Growing in: the soil's share ramps up over groveSoilRamp from a pocket's edge (GroundMathTest checks the maths).
+            // A line crosses too few patches to tell, so count every column of the chunks the walks load, bucketed by the
+            // depth the soil pass itself reads (GroveCoverFeature.soilDepth, world-aligned, the same for every chunk):
+            // the outer third of the ramp, the rest of it, and past it. More rays are walked until the outer third, a
+            // narrow band, has land enough to judge by.
+            int[] walked = new int[3], soiled = new int[3], byType = new int[12];
+            int rays = 48, pockets = 0;
             var walkedChunks = new java.util.LinkedHashSet<Long>();
-            for (int k = 0; k < rays && pockets < 6; k++) {
-                double a = k * Math.PI * 2 / rays + 0.13;
+            for (int k = 0; k < rays && pockets < 24 && (pockets < 6 || walked[0] <= 400); k++) {
+                // three turns of 16 rays, each turn offset by a third of a ray's spacing
+                double a = (k % 16 + (k / 16) / 3.0) * Math.PI * 2 / 16 + 0.13;
                 double hit = -1;
                 for (double r = 160; r < spawn.domainRadius() * e * 0.7; r += 16) {
                     int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
@@ -221,7 +228,23 @@ public final class SmokeTest {
                     int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
                     double in = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x, z);
                     if (in <= 0) continue;
-                    walkedChunks.add(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4));
+                    if (walkedChunks.add(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4))) {
+                        int x0 = x >> 4 << 4, z0 = z >> 4 << 4;
+                        for (int bx = x0; bx < x0 + 16; bx++)
+                            for (int bz = z0; bz < z0 + 16; bz++) {
+                                double d = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.soilDepth(l, bx, bz);
+                                // the nest and the Spire keep their own ground (the arena lays its own crust)
+                                if (d <= 0 || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(end.getSeed(), bx, bz)) continue;
+                                int band = groveGround(end, bx, bz, moss, crust, pebble, loam);
+                                if (band < 0) continue;
+                                int bucket = d < ramp / 3 ? 0 : d < ramp ? 1 : 2;
+                                walked[bucket]++;
+                                if (band >= 1 && band <= 3) {
+                                    soiled[bucket]++;
+                                    byType[bucket * 4 + band]++;
+                                }
+                            }
+                    }
                     int band = groveGround(end, x, z, moss, crust, pebble, loam);
                     if (band < 0) continue;
                     count[band]++;
@@ -236,40 +259,18 @@ public final class SmokeTest {
             int soilCols = count[1] + count[2] + count[3];
             require(soilCols > 0 && count[3] > 0, "a walk across Grove pockets finds no soil patches: " + sb);
             require(count[0] > 3 * soilCols, "End Stone is not the Grove's main ground: " + sb);
-            // Growing in: the soil's share ramps up over groveSoilRamp from a pocket's edge (GroundMathTest checks the maths).
-            // In the world the soil pass reads the depth bilinearly between the corners of each chunk's 32-block reach
-            // (GroveCoverFeature.soil), which blurs the ramp: on some seeds (1, 4) the band holds about as much soil as the
-            // ground past it (on most it holds a third or less). So check only that the soil never crowds the edges, over
-            // every column of the chunks the walk loaded (a line crosses too few patches to tell), by the depth the soil
-            // pass reads.
-            int[] walked = new int[2], soiled = new int[2], byType = new int[8];
-            for (long key : walkedChunks) {
-                int x0 = net.minecraft.world.level.ChunkPos.getX(key) << 4, z0 = net.minecraft.world.level.ChunkPos.getZ(key) << 4;
-                double qa = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x0 - 8, z0 - 8), qb = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x0 + 24, z0 - 8),
-                        qc = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x0 - 8, z0 + 24), qd = io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, x0 + 24, z0 + 24);
-                for (int x = x0; x < x0 + 16; x++)
-                    for (int z = z0; z < z0 + 16; z++) {
-                        double fx = (x - x0 + 8) / 32.0, fz = (z - z0 + 8) / 32.0;
-                        double in = (qa * (1 - fx) + qb * fx) * (1 - fz) + (qc * (1 - fx) + qd * fx) * fz;
-                        // the nest and the Spire keep their own ground (the arena lays its own crust)
-                        if (in <= 0 || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(end.getSeed(), x, z)) continue;
-                        int band = groveGround(end, x, z, moss, crust, pebble, loam);
-                        if (band < 0) continue;
-                        int deep = in >= ramp ? 1 : 0;
-                        walked[deep]++;
-                        if (band >= 1 && band <= 3) {
-                            soiled[deep]++;
-                            byType[deep * 4 + band]++;
-                        }
-                    }
+            String[] buckets = {"outer third of the ramp", "rest of the ramp", "past it"};
+            double[] share = new double[3];
+            sb.append("; over ").append(walkedChunks.size()).append(" chunks (").append(pockets).append(" pockets), soil");
+            for (int k = 0; k < 3; k++) {
+                share[k] = soiled[k] / (double) Math.max(1, walked[k]);
+                sb.append(' ').append(soiled[k]).append('/').append(walked[k]).append(String.format(" (%.3f, crusted/pebbled/loam %d/%d/%d) ", share[k],
+                        byType[k * 4 + 1], byType[k * 4 + 2], byType[k * 4 + 3])).append(buckets[k]).append(k < 2 ? "," : "");
             }
-            sb.append("; over ").append(walkedChunks.size()).append(" chunks, soil ").append(soiled[0]).append('/').append(walked[0])
-                    .append(" in the ramp band, ").append(soiled[1]).append('/').append(walked[1]).append(" past it (crusted/pebbled/loam ")
-                    .append(byType[1]).append('/').append(byType[2]).append('/').append(byType[3]).append(" in the band, ").append(byType[5]).append('/').append(byType[6]).append('/').append(byType[7]).append(" past)");
             EndOverhaul.LOGGER.info("SMOKE grove soil ramp: {}", sb);
-            double edgeShare = soiled[0] / (double) Math.max(1, walked[0]), innerShare = soiled[1] / (double) Math.max(1, walked[1]);
-            require(walked[1] > 0 && soiled[1] > 0, "no soil past the ramp: " + sb);
-            require(edgeShare <= innerShare * 1.5, "soil patches crowd the Grove pockets' edges: " + sb);
+            for (int k = 0; k < 3; k++) require(walked[k] > 200, "only " + walked[k] + " land columns in the " + buckets[k] + " to judge the soil ramp by: " + sb);
+            require(soiled[2] > 0, "no soil past the ramp: " + sb);
+            require(share[0] < share[2] * 0.5, "the soil does not grow in from the Grove pockets' edges: " + sb);
         }));
         add.accept(new Check("every satellite of the spawn cluster has an island", () -> {
             for (Satellite s : spawn.satellites()) {
@@ -1301,15 +1302,15 @@ public final class SmokeTest {
             require(near == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pulseFastest(), "the egg pulses every " + near + " ticks beside a dragon");
             holder.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
             // Pillars scatter out to pillarRingMax (190 by default), past any fixed box round the floor: count at each top.
-            int crowned = 0, fresh = 0;
+            int fresh = 0, index = 0;
             for (var p : pillars) {
                 BlockPos top = new BlockPos(perch[0] + p.dx(), floor.getY() + p.height(), perch[1] + p.dz());
                 var here = end.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, new net.minecraft.world.phys.AABB(top.above()).inflate(2.5, 1.0, 2.5));
-                crowned += here.size();
                 for (var c : here) if (!c.showsBottom()) fresh++;
+                require(here.size() == 1, "pillar #" + index + " (top " + top + ") holds " + here.size() + " crystals after the resummon, not 1");
+                index++;
             }
             require(fresh == 0, fresh + " player crystals left after paying for the resummon");
-            require(crowned == pillars.size(), crowned + " crystals after the resummon, not one per pillar (" + pillars.size() + ")");
             int rechained = 0;
             for (Satellite s : spawn.satellites()) {
                 var id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);

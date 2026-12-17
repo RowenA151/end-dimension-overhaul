@@ -188,8 +188,14 @@ public class CrawlerGameTests {
     /** T11: a short way on open ground it walks; it doesn't phase. */
     @GameTest(template = "empty5", batch = "crawler_walk", timeoutTicks = 160)
     public static void aCrawlerWalksAShortWayInsteadOfPhasing(GameTestHelper h) {
+        // The pathfinder reads only chunks loaded in full: wait for the arena's, or a first path judged before they are
+        // ready finds no way and the Crawler phases (a CI flake).
+        TestChunks.force(h, 2);
         floor(h);
         ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
+        // Its own goals would steer it too (a random stroll, or a mock player's chorus fruit from a test near by tempting
+        // it): led away and back for crawler.stuckTicks without beating its best distance, it phases. Only moveToward here.
+        c.dropGoals();
         net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3)));
         h.onEachTick(() -> c.moveToward(h.getLevel(), to));
         h.succeedWhen(() -> {
