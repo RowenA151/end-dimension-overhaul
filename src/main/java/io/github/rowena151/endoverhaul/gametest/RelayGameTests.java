@@ -147,7 +147,17 @@ public class RelayGameTests {
             h.assertTrue(pool != null && VillageRelays.holds(pool), "the " + v + " village houses pool has no Relay plot");
         }
         h.assertTrue(VillageRelays.inject(h.getLevel().getServer()) == 0, "the plot was added twice");
-        h.assertTrue(h.getLevel().getStructureManager().get(ResourceLocation.parse(VillageRelays.TEMPLATE)).isPresent(), "the plot template is missing");
+        for (String v : VillageRelays.VILLAGES)
+            for (String t : VillageRelays.templates(v)) {
+                var template = h.getLevel().getStructureManager().get(ResourceLocation.parse(t));
+                h.assertTrue(template.isPresent(), "the plot template " + t + " is missing");
+                // Each holds a Relay on its obsidian heart and a way in from the street.
+                var blocks = template.get().filterBlocks(net.minecraft.core.BlockPos.ZERO,
+                        new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), ModRelay.ENDER_RELAY.get());
+                h.assertTrue(blocks.size() == 1, t + " holds " + blocks.size() + " Relays");
+                h.assertTrue(!template.get().filterBlocks(net.minecraft.core.BlockPos.ZERO,
+                        new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), net.minecraft.world.level.block.Blocks.JIGSAW).isEmpty(), t + " has no jigsaw");
+            }
         h.succeed();
     }
 }
