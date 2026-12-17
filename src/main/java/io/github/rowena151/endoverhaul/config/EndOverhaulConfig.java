@@ -169,9 +169,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
-    private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_NOISE_SCALE, LOAM_DEPTH, SCORCH_RADIUS, SCORCH_PERIOD,
+    private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_PATCH_SCALE, LOAM_DEPTH, SCORCH_RADIUS, SCORCH_PERIOD,
             MOSS_MEAL_RADIUS, MOSS_MEAL_TRIES, MOSS_CORAL_RANGE;
-    private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_NOISE, SCORCH_SHARE, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
+    private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_COVER, SCORCH_SHARE, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
             MOSS_CARPET, MOSS_SPROUT;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
@@ -888,8 +888,8 @@ public final class EndOverhaulConfig {
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
         SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
         SHELF_SMALL_ISLAND = b.comment("A Shelf island with at most this many land columns in a chunk (of 256) counts as small and is crusted most heavily (world gen).").defineInRange("smallIslandColumns", 110, 0, 256);
-        SHELF_CRUST_SMALL = b.comment("Share of a small Shelf island's top that is crusted with Shelf Crystal (world gen).").defineInRange("crustShareSmall", 0.55, 0.0, 1.0);
-        SHELF_CRUST_LARGE = b.comment("Share of the top crusted where a whole chunk is Shelf land; chunks between ease from the small share to this.").defineInRange("crustShareLarge", 0.22, 0.0, 1.0);
+        SHELF_CRUST_SMALL = b.comment("Share of a small Shelf island's top that is crusted with Shelf Crystal (world gen).").defineInRange("crustShareSmall", 0.3, 0.0, 1.0);
+        SHELF_CRUST_LARGE = b.comment("Share of the top crusted where a whole chunk is Shelf land; chunks between ease from the small share to this.").defineInRange("crustShareLarge", 0.12, 0.0, 1.0);
         SHELF_HANG_CHANCE = b.comment("Chance a Shelf island column grows a tooth of Shelf Crystal from its underside (doubled on a small island; world gen).").defineInRange("hangChance", 0.12, 0.0, 0.5);
         SHELF_BUD_GROWTH = b.comment("Chance per random tick that a Shelf Crystal Bud inside a natural Drift field grows a stage (outside one it never grows).").defineInRange("budGrowthChance", 0.2, 0.0, 1.0);
         SHELF_BUD_CHANCE = b.comment("Chance each open face of a crystal spire gets a Shelf Crystal Bud (world gen).").defineInRange("budChance", 0.04, 0.0, 1.0);
@@ -1222,18 +1222,18 @@ public final class EndOverhaulConfig {
         BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
         BLOOM_XP_AMOUNT = b.comment("XP in each orb an open bloom condenses; it drops under the bloom's soil when that space is open (a collector farm), else at the bloom.").defineInRange("xpAmount", 2, 1, 100);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
-        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 2.0, 0.0, 16.0);
-        GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 14, 0, 64);
-        GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 7.0, 0.0, 64.0);
+        GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 0.6, 0.0, 16.0);
+        GROVE_MOSS_SIZE = b.comment("Tries to set moss in one Breath Moss patch (world gen).").defineInRange("mossPatchSize", 10, 0, 64);
+        GROVE_SPROUTS = b.comment("Grove Sprouts per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("sproutsPerChunk", 4.0, 0.0, 64.0);
         BREATH_MOSS_LIGHT = b.comment("Light level of Breath Moss.").defineInRange("breathMossLight", 3, 0, 15);
         b.pop();
         b.comment("Ground blocks (ecosystem, Chorus Grove): Void Slate under the islands, the Grove's soils, Scorched End Stone and Breath Moss.").push("ground");
         VOID_SLATE = b.comment("Whether island cores and undersides are Void Slate (world gen).").define("voidSlate", true);
         SLATE_DEPTH = b.comment("Blocks of rock between open air above and the first Void Slate (world gen): the surface stays End Stone.").defineInRange("slateDepth", 10, 1, 128);
         SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
-        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which End Stone turns, through Crusted End Stone and Pebbled Loam, to Chorus Loam (world gen).").defineInRange("groveSoilRamp", 1200.0, 1.0, 100000.0);
-        SOIL_NOISE = b.comment("How patchy the Grove's soil bands are: noise added to the ramp's 0..1 (world gen).").defineInRange("groveSoilNoise", 0.1, 0.0, 2.0);
-        SOIL_NOISE_SCALE = b.comment("Size in blocks of the Grove's soil patches.").defineInRange("groveSoilNoiseScale", 32, 2, 512);
+        SOIL_RAMP = b.comment("End blocks into a Chorus Grove (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 300.0, 1.0, 100000.0);
+        SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
+        SOIL_PATCH_SCALE = b.comment("Rough size in blocks of the Grove's soil patches (the patch field's grid; patches are smaller than this).").defineInRange("groveSoilPatchScale", 14, 2, 512);
         LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
         SCORCH_RADIUS = b.comment("Blocks from the dragon's perch within which the ground lies in rings of Scorched End Stone (world gen).").defineInRange("scorchedRadius", 30, 0, 128);
         SCORCH_PERIOD = b.comment("Blocks from one scorched ring to the next.").defineInRange("scorchedRingPeriod", 7, 2, 64);
@@ -2078,8 +2078,8 @@ public final class EndOverhaulConfig {
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
     public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
     public static int shelfSmallIsland() { return safe(SHELF_SMALL_ISLAND, 110); }
-    public static double shelfCrustSmall() { return safeD(SHELF_CRUST_SMALL, 0.55); }
-    public static double shelfCrustLarge() { return safeD(SHELF_CRUST_LARGE, 0.22); }
+    public static double shelfCrustSmall() { return safeD(SHELF_CRUST_SMALL, 0.3); }
+    public static double shelfCrustLarge() { return safeD(SHELF_CRUST_LARGE, 0.12); }
     public static double shelfHangChance() { return safeD(SHELF_HANG_CHANCE, 0.12); }
     public static double shelfBudGrowth() { return safeD(SHELF_BUD_GROWTH, 0.2); }
     public static double shelfBudChance() { return safeD(SHELF_BUD_CHANCE, 0.04); }
@@ -2437,16 +2437,16 @@ public final class EndOverhaulConfig {
     public static double driftvineRipenChance() { return safeD(DRIFTVINE_RIPEN, 0.05); }
     public static double driftvineGenBerries() { return safeD(DRIFTVINE_GEN_BERRIES, 0.3); }
     public static double groveLushnessEdge() { return safeD(GROVE_LUSH_EDGE, 0.35); }
-    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 2.0); }
-    public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 14); }
-    public static double groveSprouts() { return safeD(GROVE_SPROUTS, 7.0); }
+    public static double groveMossPatches() { return safeD(GROVE_MOSS_PATCHES, 0.6); }
+    public static int groveMossPatchSize() { return safe(GROVE_MOSS_SIZE, 10); }
+    public static double groveSprouts() { return safeD(GROVE_SPROUTS, 4.0); }
     public static int breathMossLight() { return safe(BREATH_MOSS_LIGHT, 3); }
     public static boolean voidSlate() { return safeB(VOID_SLATE, true); }
     public static int slateDepth() { return safe(SLATE_DEPTH, 10); }
     public static int slateJitter() { return safe(SLATE_JITTER, 3); }
-    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 1200.0); }
-    public static double groveSoilNoise() { return safeD(SOIL_NOISE, 0.1); }
-    public static int groveSoilNoiseScale() { return safe(SOIL_NOISE_SCALE, 32); }
+    public static double groveSoilRamp() { return safeD(SOIL_RAMP, 300.0); }
+    public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
+    public static int groveSoilPatchScale() { return safe(SOIL_PATCH_SCALE, 14); }
     public static int loamDepth() { return safe(LOAM_DEPTH, 2); }
     public static int scorchedRadius() { return safe(SCORCH_RADIUS, 30); }
     public static int scorchedRingPeriod() { return safe(SCORCH_PERIOD, 7); }

@@ -11,8 +11,11 @@ public final class GroundMath {
     /** The four soil bands from a Grove's edge inward. */
     public enum Soil { END_STONE, CRUSTED, PEBBLED, LOAM }
 
-    /** Band edges on the ramp (0 at the Grove's edge, 1 a full ramp in): stone, then crust, then pebbles, then loam. */
-    public static final double CRUST_FROM = 0.25, PEBBLES_FROM = 0.45, LOAM_FROM = 0.65;
+    /**
+     * Rims of a soil patch, in rank units over the patch threshold (see {@link #soil}): the outermost ring is Crusted End
+     * Stone, the next Pebbled Loam, the core Chorus Loam.
+     */
+    public static final double CRUST_RIM = 0.015, PEBBLE_RIM = 0.045;
 
     /** A well-mixed 64-bit hash of a seed and three ints. */
     public static long hash(long seed, int x, int y, int z) {
@@ -53,16 +56,44 @@ public final class GroundMath {
     }
 
     /**
-     * The soil band of a Grove column {@code inside} End blocks in from the Grove's edge: the ramp's share plus patchy
-     * noise ({@code noise} in [-1, 1] times {@code amount}). Outside the Grove ({@code inside} &lt;= 0) it is End Stone.
+     * The soil band of a Grove column {@code inside} End blocks in from the Grove's edge. End Stone stays the ground;
+     * the soils come only in patches. {@code patch} is the column's rank in the patch field ({@link #patchRank}, 0..1,
+     * evenly spread), and a column is in a patch when its rank is in the top {@code cover} share, ramped up from none at
+     * the edge to the full share {@code ramp} blocks in. A patch has a thin Crusted rim, then a Pebbled ring, then a
+     * Chorus Loam core; small patches near the edge are mostly rim.
      */
-    public static Soil soil(double inside, double ramp, double noise, double amount) {
-        if (inside <= 0) return Soil.END_STONE;
-        double t = inside / Math.max(1e-6, ramp) + noise * amount;
-        if (t >= LOAM_FROM) return Soil.LOAM;
-        if (t >= PEBBLES_FROM) return Soil.PEBBLED;
-        if (t >= CRUST_FROM) return Soil.CRUSTED;
-        return Soil.END_STONE;
+    public static Soil soil(double inside, double ramp, double patch, double cover) {
+        if (inside <= 0 || cover <= 0) return Soil.END_STONE;
+        double t = Math.min(1, inside / Math.max(1e-6, ramp));
+        double share = Math.min(1, cover) * t * t * (3 - 2 * t);
+        double over = patch - (1 - share);
+        if (over <= 0) return Soil.END_STONE;
+        if (over < CRUST_RIM) return Soil.CRUSTED;
+        if (over < PEBBLE_RIM) return Soil.PEBBLED;
+        return Soil.LOAM;
+    }
+
+    /** Two octaves of {@link #noise}: blobs about {@code scale} blocks across with ragged edges, in [-1, 1]. */
+    public static double patchNoise(long seed, int x, int z, int scale) {
+        return 0.7 * noise(seed, x, z, scale) + 0.3 * noise(seed ^ 0x5DEECE66DL, x, z, Math.max(1, scale / 3));
+    }
+
+    /** The patch field's ranks: sorted samples of {@link #patchNoise}, so a value maps to the share of ground below it. */
+    private static final double[] RANKS;
+
+    static {
+        int n = 4096;
+        RANKS = new double[n];
+        for (int i = 0; i < n; i++) RANKS[i] = patchNoise(0x2545F4914F6CDD1DL, (i * 7919) % 4099 * 3, (i * 104729) % 4091 * 5, 16);
+        java.util.Arrays.sort(RANKS);
+    }
+
+    /** Where column (x, z) ranks in the patch field, 0..1 and evenly spread: the top {@code s} of ranks covers about {@code s} of the ground. */
+    public static double patchRank(long seed, int x, int z, int scale) {
+        double v = patchNoise(seed, x, z, scale);
+        int i = java.util.Arrays.binarySearch(RANKS, v);
+        if (i < 0) i = -i - 1;
+        return i / (double) RANKS.length;
     }
 
     /**

@@ -7,21 +7,34 @@ import org.junit.jupiter.api.Test;
 
 class GroundMathTest {
     @Test
-    void soilRunsFromEndStoneAtTheEdgeToLoamInside() {
-        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(0, 400, 0, 0.35));
-        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(-50, 400, 1, 0.35), "outside the Grove");
-        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(40, 400, 0, 0.35));
-        assertEquals(GroundMath.Soil.CRUSTED, GroundMath.soil(120, 400, 0, 0.35));
-        assertEquals(GroundMath.Soil.PEBBLED, GroundMath.soil(200, 400, 0, 0.35));
-        assertEquals(GroundMath.Soil.LOAM, GroundMath.soil(300, 400, 0, 0.35));
-        assertEquals(GroundMath.Soil.LOAM, GroundMath.soil(4000, 400, -1, 0.35), "deep inside, loam whatever the noise");
-        // The order never goes backwards as you walk in.
-        int last = 0;
-        for (int d = 0; d < 600; d += 5) {
-            int b = GroundMath.soil(d, 400, 0, 0.35).ordinal();
-            assertTrue(b >= last, "soil band went back at " + d);
-            last = b;
-        }
+    void soilIsPatchesOverEndStone() {
+        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(-50, 300, 0.999, 0.15), "outside the Grove");
+        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(0, 300, 0.999, 0.15), "at the edge");
+        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(4000, 300, 0.8, 0.15), "deep inside, still End Stone off a patch");
+        assertEquals(GroundMath.Soil.CRUSTED, GroundMath.soil(4000, 300, 0.855, 0.15), "a patch's rim");
+        assertEquals(GroundMath.Soil.PEBBLED, GroundMath.soil(4000, 300, 0.88, 0.15));
+        assertEquals(GroundMath.Soil.LOAM, GroundMath.soil(4000, 300, 0.95, 0.15), "a patch's core");
+        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(4000, 300, 0.95, 0), "no cover, no soil");
+        // Fewer patches near the edge than deep in.
+        assertEquals(GroundMath.Soil.END_STONE, GroundMath.soil(30, 300, 0.9, 0.15));
+    }
+
+    @Test
+    void patchesCoverAboutTheirShareInSmallBlobs() {
+        int soil = 0, n = 0, inPatch = 0, edges = 0;
+        for (int x = 0; x < 400; x++)
+            for (int z = 0; z < 400; z++) {
+                boolean s = GroundMath.soil(4000, 300, GroundMath.patchRank(99, x, z, 14), 0.15) != GroundMath.Soil.END_STONE;
+                boolean e = GroundMath.soil(4000, 300, GroundMath.patchRank(99, x + 1, z, 14), 0.15) != GroundMath.Soil.END_STONE;
+                n++;
+                if (s) soil++;
+                if (s) inPatch++;
+                if (s != e) edges++;
+            }
+        double share = soil / (double) n;
+        assertTrue(share > 0.09 && share < 0.22, "soil share " + share);
+        // Patches, not specks: many blocks per patch edge crossing (a speckle would be ~1).
+        assertTrue(inPatch / (double) Math.max(1, edges) > 2.5, "patches too speckled: " + inPatch + " / " + edges);
     }
 
     @Test
