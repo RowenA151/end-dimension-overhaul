@@ -210,7 +210,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
 <li><b>The Vaulter</b>: a chorus inchworm you charge and leap from island to island.</li>
-<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it; a rod on crying obsidian points to the nearest Lattice Gate.</li>
+<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it; in the End, a rod on crying obsidian over obsidian points to the nearest Lattice Gate.</li>
 <li><b>Breath Gel</b>: the block cancels fall damage and bounces you; the Floating potion lowers your gravity.</li>
 </ul>
 <p class="small">Pick one of the first six under the film to watch it. The rest are new since the films were made.</p>`},
@@ -227,7 +227,7 @@ ${blk('chorus-saddle','Chorus Saddle','Built','Three Husk Segments over Wyrm Sca
 ${blk('tether-lead','Tether Lead','Built','A lead with a Wyrm Scale or an Ender Pearl. It never snaps at 10 blocks: past 12 the creature blinks to a safe spot beside you (a Drifter into the tears, a Grazer into the air) and it snaps only past 64. Built on the vanilla lead, so knots and saving just work.')}
 ${blk('lift-pad','Lift Pad','Built','Crying obsidian with an End Rod set in it. Throws a column of light 24 blocks up, 8 more for each End Rod on its sides, up to 64. Stand in it to rise, crouch to sink. A column that ends under another pad hops you onto it. Free in a living domain; elsewhere crouch-use it to store a level of XP. The Eyrie Spire’s lift is two of these.')}
 ${blk('portal','End Rod light columns','Built','Three or more End Rods stacked in a line slow anything falling beside them: a landing light at the foot of a drop.')}
-${blk('portal','More uses for End Rods','Built','An End Rod set on crying obsidian over obsidian (a purpur pillar between counts, as villages build it) is a Wayfinder stone: it swings to point at the nearest Lattice Gate past 96 blocks and says which way and how far. Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
+${blk('portal','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts, as villages build it) is a Wayfinder stone: when placed, it swings to point at the nearest Lattice Gate past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
 `},
 {ch:'travel', title:'Saddled', html:`
 ${shots([['vaulter-saddle','A tamed Vaulter in a Chorus Saddle'],['drifter-saddle','A large Void Drifter in a Chorus Saddle'],['gel-lift-cage','A lit Lift Pad’s column, between a Mote Light and a Breath Gel Block'],['endrods-close','End Rod uses: a Puffwisp roosting over a rod post, three motes on a rod, a Wayfinder stone’s rod pointing west']])}`},
@@ -578,7 +578,7 @@ ${blk('chorus-loam','Chorus Loam, Pebbled Loam, Crusted End Stone','Built','Dark
 ${blk('breath-moss','Breath Moss and Breath Moss Carpet','Built','A full moss block that breathes in three frames. The only ground Breathblooms and Grove Sprouts plant on. Bone meal spreads it anywhere; inside a living domain it creeps by itself. Its carpet stands in for a Glow Ink Sac: on a sign, or with an item frame.')}
 ${blk('void-slate','Void Slate','Built','The End’s deepslate, blue-black, from about ten blocks below the surface. Cobbled, polished, bricks and tiles, each with stairs, slab and wall; cobbled smelts back to slate and crafts black dye.')}
 ${blk('scorched-stone','Scorched End Stone','Built','Rings of it round the perch; dragon fireballs and storm lightning scorch open End Stone. Dragon-proof, with bricks, stairs, slab and wall.')}
-${shots([['void-slate','Void Slate and its stairs, slabs and walls'],['crusted-gradient','The Grove edge in the ground set: End Stone, Crusted End Stone, Pebbled Loam, Chorus Loam'],['crusted-close','Crusted End Stone’s amber plates beside Pebbled and Chorus Loam']])}`},
+${shots([['void-slate','Void Slate and its stairs, slabs and walls'],['crusted-gradient','The Grove edge in the ground set, right to left: End Stone, Crusted End Stone, Pebbled Loam, Chorus Loam and Moss'],['crusted-close','Crusted End Stone’s amber plates beside Pebbled and Chorus Loam']])}`},
 {ch:'ecosystem', title:'Three kinds of chorus', html:`
 <h3>Three kinds of chorus ${st('Built')}</h3>
 <p>Right-click a ripe bud with an empty hand and it pops one or two fruit and grows back. Each kind has its own plant, flower, fruit, Grove Sprout, litter and two tree shapes.</p>
