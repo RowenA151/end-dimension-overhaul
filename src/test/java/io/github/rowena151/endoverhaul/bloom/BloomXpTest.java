@@ -30,4 +30,12 @@ class BloomXpTest {
         assertFalse(BloomXp.due(100, 40, 0, 1));
         assertEquals(false, BloomXp.due(100, 0, 2400, 1));
     }
+
+    @Test
+    void aBloomHoldsOneMorePerCondenseUpToItsCap() {
+        assertEquals(1, BloomXp.stored(0, 8));
+        assertEquals(8, BloomXp.stored(7, 8));
+        assertEquals(8, BloomXp.stored(8, 8));
+        assertEquals(9, BloomXp.stored(9, 3)); // a lowered cap never takes held XP away
+    }
 }

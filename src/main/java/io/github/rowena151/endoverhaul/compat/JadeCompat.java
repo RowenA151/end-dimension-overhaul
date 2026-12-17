@@ -67,6 +67,9 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
         r.registerEntityComponent(JadeLines.VaulterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Vaulter.class);
         r.registerEntityComponent(JadeLines.PuffwispInfo.INSTANCE, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Scutter.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.ChorusMoth.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Shardmole.class);
         r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
         r.registerBlockComponent(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
         r.registerBlockComponent(JadeLines.CageInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.class);
@@ -227,6 +230,8 @@ public class JadeCompat implements IWailaPlugin {
                     : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
                     : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
             t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+            int held = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED);
+            if (held > 0) t.add(Component.translatable("jade.endoverhaul.breathbloom.stored", held * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpAmount()).withStyle(ChatFormatting.GREEN));
         }
 
         @Override

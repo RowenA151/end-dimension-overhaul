@@ -48,6 +48,18 @@
     {
       "entries": ["endoverhaul:tear_cube"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:void_kelp_forest"]
+    },
+    {
+      "entries": ["endoverhaul:scutter"],
+      "values": ["endoverhaul:end_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:chorus_moth"],
+      "values": ["endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:shardmole"],
+      "values": ["endoverhaul:crystal_shelf"]
     }
   ]
 }

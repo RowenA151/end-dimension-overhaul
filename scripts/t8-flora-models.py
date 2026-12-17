@@ -5,8 +5,7 @@ Usage: python3 scripts/t8-flora-models.py <mockups-v2/source dir>
 Reads the mock-ups' Java block models (models/) and textures (tex/) and writes, under src/main/resources/assets/endoverhaul:
   - Domain Coral, coral fans (floor and a wall version built from the floor fan), Breathbloom (shut/open), Grove Sprout,
     plus bleached coral/fans (greyed texture, no glow);
-  - the Chain Post (one model; its links glow through NeoForge light data and a 3-frame animated texture walks the lit
-    links up each chain, so it flickers with no block-state change or client tick);
+  - (the Chain Post moved to scripts/chain-post-visuals.py in its 2026-12-17 redesign);
   - the Rift Gate (core frame + glowing rim, a black window the block entity renderer fills with the End-portal stars;
     crack stages 1-3 drawn on the frame; chained halves lose the glow and get a chain cross over each window).
 The old flat models go to the optional built-in pack resourcepacks/flat_flora.
@@ -132,70 +131,6 @@ def flora():
         flat_pack(b, "minecraft:block/coral_wall_fan", "fan", "endoverhaul:block/" + t)
 
 
-# ---------------------------------------------------------------- chain post
-def chain_post():
-    f0 = load_model("chain_post_3d_f0")
-    els = json.loads(json.dumps(f0["elements"]))
-    # Elements: base, glow overlay, cap, heart crystal, then the links.
-    links = els[4:]
-    # links: 4 chains x 6 links, in model order (link 0 at the base). Every link glows: the animated texture does the dimming.
-    assert len(links) == 24, len(links)
-    for e in links:
-        e["neoforge_data"] = dict(LIGHT)
-        e["shade"] = False
-    img0, img1 = tex("chain_post_3d_f0"), tex("chain_post_3d_f1")
-
-    def regions(e):
-        out = []
-        for face in e["faces"].values():
-            u0, v0, u1, v1 = face["uv"]
-            out.append((int(round(min(u0, u1) * 4)), int(round(min(v0, v1) * 4)), int(round(max(u0, u1) * 4)), int(round(max(v0, v1) * 4))))
-        return out
-
-    # Lit/dark pixels of each link: f0 lights links 0 and 3, f1 lights 1 and 4; links 2 and 5 are lit nowhere, so they
-    # borrow the lit look of the same-shaped link two below (0 -> 2, 3 -> 5).
-    def lit_of(i):
-        k = i % 6
-        if k in (0, 3):
-            return img0, i
-        if k in (1, 4):
-            return img1, i
-        return img0, i - 2
-
-    def dark_of(i):
-        k = i % 6
-        return (img1 if k in (0, 3) else img0), i
-
-    frames = []
-    for phase in range(3):
-        fr = img0.copy()
-        for i, e in enumerate(links):
-            lit = (i % 6) % 3 == phase
-            src, j = lit_of(i) if lit else dark_of(i)
-            for (a, (x0, y0, x1, y1)) in zip(regions(links[j]), regions(e)):
-                patch = src.crop(a)
-                if not lit:
-                    # Full-bright (emissive) all the time, so the dark frame is drawn darker to read as unlit.
-                    patch = ImageEnhance.Brightness(patch).enhance(0.55)
-                fr.paste(patch.resize((x1 - x0, y1 - y0)), (x0, y0))
-        frames.append(fr)
-    strip = Image.new("RGBA", (64, 64 * 3))
-    for i, fr in enumerate(frames):
-        strip.paste(fr, (0, 64 * i))
-    save(strip, "chain_post_3d")
-    with open(os.path.join(TEX, "chain_post_3d.png.mcmeta"), "w") as f:
-        # Lit links climb the chains, with an irregular beat so a stand of posts doesn't pulse in step.
-        json.dump({"animation": {"interpolate": True, "frames": [
-            {"index": 0, "time": 14}, {"index": 1, "time": 10}, {"index": 2, "time": 16},
-            {"index": 0, "time": 8}, {"index": 1, "time": 18}, {"index": 2, "time": 9}]}}, f, indent=2)
-        f.write("\n")
-    for n in ("chain_post_side", "chain_post_side_glow", "chain_post_top"):
-        save(tex(n), n)
-    textures = {"0": "endoverhaul:block/chain_post_3d", "side": "endoverhaul:block/chain_post_side", "top": "endoverhaul:block/chain_post_top",
-                "glow": "endoverhaul:block/chain_post_side_glow", "particle": "endoverhaul:block/chain_post_side"}
-    write_json(os.path.join(MODELS, "chain_post.json"), model(els, textures, [64, 64]))
-
-
 # ---------------------------------------------------------------- rift gate
 WINDOW = (5, 11)  # window interior pixels [5, 11) on every face; rim at 4 and 11
 
@@ -293,6 +228,5 @@ def rift_gate():
 
 if __name__ == "__main__":
     flora()
-    chain_post()
     rift_gate()
     print("written under", ASSETS)

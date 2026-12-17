@@ -29,6 +29,7 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        if (!EyrieGen.clear(level.getSeed(), o.getX() + 0.5, o.getZ() + 0.5)) return false; // nothing lives in the breath zone (T13)
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX(), o.getZ());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(o.getX(), top, o.getZ());
         int floor = level.getMinBuildHeight() + 1;

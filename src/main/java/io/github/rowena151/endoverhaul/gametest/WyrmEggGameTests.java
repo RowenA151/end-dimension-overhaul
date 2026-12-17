@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class WyrmEggGameTests {
     private WyrmEggGameTests() {}
 
-    private static final int HEIGHT = 10;
+    private static final int HEIGHT = 16;
 
     /** The game-test world has no domains: a Heart's zone stands in for an old living one. */
     private static BlockPos heart(GameTestHelper h) {

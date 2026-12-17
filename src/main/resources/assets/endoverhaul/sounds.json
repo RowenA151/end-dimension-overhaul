@@ -2077,5 +2077,137 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.entity.puffwisp.pulse"
+  },
+  "entity.scutter.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.ambient",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 1.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.scutter.ambient"
+  },
+  "entity.scutter.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.hurt",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.scutter.hurt"
+  },
+  "entity.scutter.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.death",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.scutter.death"
+  },
+  "entity.scutter.curl": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.armadillo.roll",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.scutter.curl"
+  },
+  "entity.chorus_moth.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 1.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.ambient"
+  },
+  "entity.chorus_moth.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.hurt",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.hurt"
+  },
+  "entity.chorus_moth.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.death",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.death"
+  },
+  "entity.shardmole.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.armadillo.ambient",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.1
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.ambient"
+  },
+  "entity.shardmole.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.armadillo.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.0
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.hurt"
+  },
+  "entity.shardmole.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.armadillo.death",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.0
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.death"
+  },
+  "entity.shardmole.burrow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sniffer.digging",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.burrow"
+  },
+  "entity.shardmole.emerge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.emerge"
   }
 }
