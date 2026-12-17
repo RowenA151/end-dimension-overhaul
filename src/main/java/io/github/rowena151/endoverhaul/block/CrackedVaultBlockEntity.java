@@ -61,6 +61,11 @@ public class CrackedVaultBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** The loot table it rolls. */
+    public ResourceKey<LootTable> loot() {
+        return loot;
+    }
+
     public boolean hasOpenedFor(UUID player) {
         return opened.contains(player);
     }

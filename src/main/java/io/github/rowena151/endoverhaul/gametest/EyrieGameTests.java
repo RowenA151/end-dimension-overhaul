@@ -36,7 +36,7 @@ public final class EyrieGameTests {
 
     /**
      * The Spire holds what the design asks for: a lift pad in the lower tower straight under one in the floating upper
-     * tower with an open column between, within a pad's reach; the Eyrie Vault in its pod on obsidian; a chest; a needle
+     * tower with an open column between, within a pad's reach; the Eyrie Vault in its pod on obsidian; a Cracked Vault cache (no chest, no Overworld furniture); a needle
      * about 45 high; the portal's footprint left open for the frame; and no spawners (no guards).
      */
     @GameTest(template = "empty5")
@@ -62,13 +62,16 @@ public final class EyrieGameTests {
         BlockState vault = at(print, SpireBlueprint.VAULT);
         h.assertTrue(vault != null && vault.is(ModEnchanting.EYRIE_VAULT.get()), "no Eyrie Vault in the pod: " + vault);
         h.assertTrue(at(print, SpireBlueprint.VAULT.below()).is(Blocks.OBSIDIAN), "the vault does not stand on obsidian");
-        h.assertTrue(at(print, SpireBlueprint.CHEST) != null && at(print, SpireBlueprint.CHEST).is(Blocks.CHEST), "no chest in the lower tower");
+        h.assertTrue(at(print, SpireBlueprint.CACHE) != null && at(print, SpireBlueprint.CACHE).is(ModEnchanting.CRACKED_VAULT.get()),
+                "no Cracked Vault cache in the lower tower: " + at(print, SpireBlueprint.CACHE));
         int top = Integer.MIN_VALUE;
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             top = Math.max(top, BlockPos.getY(e.getKey()));
             h.assertFalse(e.getValue().is(Blocks.SPAWNER) || e.getValue().is(Blocks.TRIAL_SPAWNER), "a spawner in the Spire");
             // T22c: no shulker boxes to carry off before the fight.
             h.assertFalse(e.getValue().is(net.minecraft.tags.BlockTags.SHULKER_BOXES), "a shulker box in the Spire");
+            // Round 3: no Overworld furniture or wood in an End structure.
+            h.assertFalse(overworldFurniture(e.getValue()), "variant " + variant + ": Overworld furniture in the Spire: " + e.getValue());
         }
         h.assertTrue(top >= 40 && top <= 50, "variant " + variant + ": the Spire is " + top + " high, not about 45");
         for (int x = SpireBlueprint.PORTAL_DX - 1; x <= SpireBlueprint.PORTAL_DX + 3; x++)
@@ -77,6 +80,17 @@ public final class EyrieGameTests {
                     BlockState s = at(print, new BlockPos(x, y, z));
                     h.assertTrue(s == null || s.isAir(), "the portal's footprint holds " + s + " at " + x + "," + y + "," + z);
                 }
+    }
+
+    /** Overworld furniture and wood, which no End structure holds (Rowen, Round 3); chorus wood and mod blocks are fine. */
+    static boolean overworldFurniture(BlockState s) {
+        if (s.is(Blocks.CHEST) || s.is(Blocks.TRAPPED_CHEST) || s.is(Blocks.BARREL) || s.is(Blocks.LECTERN) || s.is(Blocks.BOOKSHELF)
+                || s.is(Blocks.CHISELED_BOOKSHELF) || s.is(Blocks.BREWING_STAND) || s.is(Blocks.CRAFTING_TABLE)
+                || s.is(net.minecraft.tags.BlockTags.WOOL_CARPETS) || s.is(net.minecraft.tags.BlockTags.BEDS) || s.is(net.minecraft.tags.BlockTags.CANDLES)
+                || s.is(net.minecraft.tags.BlockTags.BANNERS)) return true;
+        boolean vanilla = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("minecraft");
+        return vanilla && (s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)
+                || s.is(net.minecraft.tags.BlockTags.WOODEN_STAIRS) || s.is(net.minecraft.tags.BlockTags.WOODEN_FENCES));
     }
 
     /** Scale piles stack to three layers by placing more on them, and need ground under them. */
