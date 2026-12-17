@@ -1,4 +1,4 @@
-// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (main c45f512, PR 170, 2026-12-16).
+// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (version 1.0.0: main through PR 250, plus PR 249, 2026-12-17).
 {
 const I = window.ICON, BI = window.BIOME;
 const tb = (h, rows, c='') => `<div class="tw"><table class="${c}"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -29,33 +29,71 @@ const pages = [
  <p class="cvk">A design for Minecraft Java Edition · NeoForge 1.21.1</p>
  <h1>End Dimension Overhaul</h1>
  ${fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'hero')}
- <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to PR 170 on Dec 16, 2026 · Rowen</p>
+ <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to version 1.0.0 on Dec 17, 2026 · Rowen</p>
 </div>`},
 
 {ch:'contents', title:'Contents', html:`
 <h2>Contents</h2>
 <p class="lede">The End Dimension Overhaul as it plays today, with 3D models you can turn, short films of how travel works, the mod’s own creature models, and drawings of the items, potions and biomes it adds. Turn pages with the corner tabs, arrow keys or a swipe.</p>
-<p class="small">Almost everything is built. Where a status is shown, it is as of the evening of Dec 16, 2026 (main through PR 170):</p>${legend}
+<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 17, 2026, version 1.0.0 (main through PR 250). Start with What’s new in 1.0.0 if you read the book before.</p>${legend}
 <ol class="toc" id="toc"></ol>`},
+
+{ch:'v1', title:'What’s new in 1.0.0', html:`
+<h2>Version 1.0.0: life comes from living dragons</h2>
+<p class="lede">Rowen’s plan for 1.0.0 (Dec 17, 2026) turned on one idea. Biomes are fixed when the world is made, and a live <b>life value</b> from living dragons decides whether a place looks alive or quiet. Kill a dragon and its lands fade over a few days, with no terrain rebuilt.</p>
+${tb(['Area','What changed'],[
+['<b>The void</b>','The void-tear sea sits at Y −40, drawn near black, so the void reads as the vanilla void again. A Void Drifter’s charged breach clears about 110 blocks'],
+['<b>Dragons</b>','A life value from every living dragon. 3 to 11 satellites a cluster, most often 5 to 7. Wild dragons with nests of their own in about half the clusters. A breath-cleared zone round every nest. Boss bar and music only once you attack'],
+['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest and the Ribbons, with taller, cliffier islands'],
+['<b>Rift Gates</b>','Each gate is a star; gates within 256 blocks merge into one, and near stars join into constellations. Extra hop-to gates: waystones, shrines, crypts and Keeper dungeons. Placed Dragon Hearts breathe clouds'],
+['<b>The First</b>','No villages. They live round a First Liquid well that is their portal, build cairns and totems, grow chorus, hold rites that bring trinkets, and hunt. Lattice Gates are ruins'],
+['<b>Structures</b>','The Keeper’s dungeon, underground in the End. The Threshold Stronghold, a small classic stronghold with its portal and a pillager camp. A reworked Eyrie Spire and nest. No Overworld furniture in any End structure'],
+['<b>Creatures and blocks</b>','Prey: the Scutter, Chorus Moth and Shardmole. Chorus trees as Pith candelabras and stalks. Breathblooms hold their XP. A new Chain Post. End Cobblestone and the End Furnace. Enderman Overhaul support']])}
+<p class="small">The rest of this book is updated to match: the pages on domains, biomes, the First, Lattice Gates, the Keeper and the strongholds describe 1.0.0, not the build before it.</p>`},
+{ch:'v1', title:'1.0.0, pull request by pull request', html:`
+<h3>What merged for 1.0.0 ${st('Built')}</h3>
+${tb(['PR','What it added'],[
+['221–232','End Cobblestone and the End Furnace; structure locate commands; End Stone back as the ground, new soils only in patches; Better Clouds-style boxes; the Lattice Gate henge, XP Altar, decaying city, Eyrie landing and arrival room reworks'],
+['227','The void reads as void: sea level −40, a near-black surface to the fog, small tear stubs, a ~110-block Drifter breach'],
+['233, 234','Breathblooms store XP; the boss bar and fight music only for those who attack'],
+['235, 236','The Chain Post as an iron anchor with living chains; chorus trees as Pith candelabras and Pith stalks'],
+['237','Three prey mobs: Scutter, Chorus Moth, Shardmole'],
+['238','Rift Gate stars and constellations, the Tuning Fork’s reading, Enderman Overhaul compat'],
+['239','The life value, 3 to 11 satellites, wild dragons with full domains of their own'],
+['240, 242–244','The breath zone round every nest; the Eyrie Spire rework; a natural nest hollow and scattered pillars; no Overworld furniture in the End'],
+['241','The Keeper’s dungeon in the End; the Threshold Stronghold and its pillager camp'],
+['245','The First live round a well that is their portal; Lattice Gates become ruins'],
+['246','Biomes by noise and rules, alive or quiet by the life value'],
+['247','Extra Rift Gates and Dragon Heart clouds'],
+['248','Obsidian Wastes and Duskcap Forest'],
+['249','The Ribbons and taller, cliffier terrain'],
+['250','The stronghold camp moves to dry ground']])}
+<p class="small">Every one was reviewed by a separate agent and passed its game tests and the smoke test on several seeds before merging.</p>`},
+{ch:'v1', title:'1.0.0 in game', html:`
+${shots([['v1-void','The void from the islands: black to the horizon'],['v1-well-cairns','A First well with its cairns and totem'],['v1-duskcap-alive','Duskcap Forest where a dragon lives'],['v1-ribbons','The Ribbons, snaking over the void'],['v1-strong-camp','The pillager camp at a Threshold Stronghold'],['v1-keeper-hall','The Keeper’s hall, under an End island']])}
+<p class="small">Screenshots from the 1.0.0 client tours, End light, no shaders.</p>`},
+{ch:'v1', title:'1.0.0 in game', html:`
+${shots([['v1-spire-front','The reworked Eyrie Spire'],['v1-nest-socket','The nest hollow and its bedrock socket'],['v1-waystone','A waystone beside an arrival room'],['v1-crypt','A crypt you hop to by Rift Gate'],['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-tall-mesa','A tall mesa island with grooved cliffs']])}`},
 
 {ch:'state', title:'Where it stands', html:`
 <h2>The whole plan is in the mod</h2>
-<p class="lede">As of the evening of Dec 16, 2026, every milestone of the plan, both playtests’ fixes, and the whole ecosystem doc are built and merged on main: 170 pull requests. This book describes the mod as it plays.</p>
+<p class="lede">As of Dec 17, 2026, version 1.0.0: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc and Rowen’s 1.0.0 plan are built and merged on main, about 250 pull requests. This book describes the mod as it plays.</p>
 ${tb(['Area','What is in','Status'],[
-['<b>Getting in and around</b>','Stronghold clusters, Threshold Ruins and the Keeper, the End at 8×, paired End frames, Rift Gates in their shrines, the void-tear ocean, dimensional potions, the Lattice, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle',st('Built')],
-['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests on its perch until provoked; the Eyrie Spire and the scorched nest; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
+['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle',st('Built')],
+['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
-['<b>The First</b>','Villages around every Lattice Gate, six roles each with its own look, the Void Well, a Sculk Catalyst fed by the well, shriekers that call the Wellkeeper, Mender, Gatherer and Wayfinder, Seeped Sculk',st('Built')],
-['<b>The living End</b>','Five biomes, End caves, Grove soils and Void Slate, three chorus types, pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that condense XP, coral fans, tear pools, gravity fields',st('Built')],
-['<b>Creatures</b>','Twenty creature models, the Vaulter and Puffwisp new this round; all but the Wyrm-shadow have idle variations and active states',st('Built')],
-['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF',st('Built')]])}
+['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
+['<b>The living End</b>','Eight biomes by noise and rules, taller terrain, End caves, Grove soils in patches and Void Slate, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
+['<b>Creatures</b>','Twenty-three creature models, the Scutter, Chorus Moth and Shardmole new in 1.0.0; all but the Wyrm-shadow have idle variations and active states',st('Built')],
+['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF, Enderman Overhaul',st('Built')]])}
 <h3>Not built</h3>
 ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
 ['The maybes, reworked: Pinstone, the Custodian, the Onlooker, a Peeled returning as a First, the Elder Wyrm (design only)',st('Proposed')],
-['The tabled integrations (Spelunkery, Field Guide, Dungeons and Taverns), dragon variants, three more domain biomes, Guarded Vaults in Dead Lattice rooms and caves, the Inverted Shelf, First-sight, Dragonscale gear',st('Later')]])}
-<p class="small">Worlds made before Dec 16 keep their old Eyrie, ground and pillar ring: play the new build in a fresh End.</p>`},
+['The Inverted Shelf: islands hanging under big islands (in the 1.0.0 plan, not on main yet)',st('Planned')],
+['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
+<p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'The first playtest in 3D', html:`
 ${pfig('changes','What Rowen’s first playtest changed, in 3D. Pick one: the reworked Eyrie, where cities may stand, the Drifter rework, and leaving the Lattice. The Eyrie’s full-size portal shown here was replaced on Dec 16 by the Spire’s 3×3 portal.')}`},
 {ch:'state', title:'What Dec 16 added', html:`
@@ -92,16 +130,16 @@ ${shots([['ground-blocks','The new ground: Chorus Loam, Pebbled Loam, Crusted En
 
 {ch:'first-session', title:'A first session', html:`
 <h2>A first session</h2>
-<p>The End becomes a dimension eight times the Overworld’s scale, organised into clusters: a dragon’s island, the Eyrie, ringed by satellite islands inside the dragon’s domain, with vast Wastes between. Rift Gates you carry link it together; the First’s ancient Lattice crosses hundreds of thousands of blocks in seconds.</p>
-<p class="story">You follow Eyes of Ender and they lead you not to a stronghold but to something smaller a few hundred blocks short of one: a trial-chamber-style ruin with an End aesthetic. The construct in its last room drops a key. Behind the dragon-motif door the vault ejects a map, a 32:1 rendering of an island cluster with a dragon on the central island, and the 2×2 frame in the next room already has two Eyes in it. You add two more.</p>
-<div class="strip">${I('eye','Eye of Ender')}${I('trial-key','Trial Key')}${I('chart','Cluster Chart')}</div>
-<p class="story">You arrive in a quiet room on a satellite island. Breath clouds drift at mid-height and the horizon shimmers like the inside of a dome. You put the key to the dark chained frame in the corner; it lights, and its partner lights somewhere you can’t see.</p>`},
+<p>The End becomes a dimension eight times the Overworld’s scale, organised into clusters: a dragon’s island, the Eyrie, ringed by satellite islands inside the dragon’s domain, with vast Wastes between, where now and then a wild dragon keeps a nest of its own. Rift Gates you carry link it together.</p>
+<p class="story">You follow Eyes of Ender and they lead you not to a stronghold but to something smaller a few hundred blocks short of one: a little half-buried stronghold, with pillagers camped round its stair, studying it. Below, a chest in the storeroom holds a map, a 32:1 rendering of an island cluster with a dragon on the central island, and the 2×2 frame in the portal room already has two Eyes in it. You add two more.</p>
+<div class="strip">${I('eye','Eye of Ender')}${I('chart','Cluster Chart')}${I('trial-key','Trial Key')}</div>
+<p class="story">You arrive in a quiet room on a satellite island. Breath clouds drift at mid-height and the horizon shimmers like the inside of a dome. The frame in the corner is chained. Outside, a small waystone is lit; it hops you far out into the Wastes, to a shrine, a crypt, or a shaft into an island where the Threshold Keeper waits in its hall. Its key unlocks the chained frame, and its partner lights somewhere you can’t see.</p>`},
 
 {ch:'first-session', title:'A first session', html:`
-<p class="story">You step out of the 3×3 portal in the Spire’s forecourt. The dragon lies curled on its perch on the scorched hill and lets you be, as long as you keep off its dais. Lightning walks across the pillars. Everything around the perch is alive: slow creatures grazing the clouds with their mouths open, serpents in the breath, glowing growth on every surface. You have no elytra, but you learn fast what the posts with chains do to anyone who tries.</p>
+<p class="story">You step out of the 3×3 portal in the Spire’s forecourt. The dragon lies curled in the hollow of its scorched hill and lets you be, as long as you leave it alone. Lightning walks across the pillars scattered round it. Its breath has scoured the ground bare for sixty blocks around, but past that everything is alive: slow creatures grazing the clouds with their mouths open, serpents in the breath, glowing growth on every surface. You have no elytra, but you learn fast what the posts with chains do to anyone who tries.</p>
 <p class="story">You come back with friends, and one night you kill it. The storm collapses into a fog you can bottle. Every frame on the island snaps its chains and lights in sequence. The Eyrie Vault, high in the Spire’s floating pod, opens for each of you once. The heart is in your hand, and everything around you has started to shiver.</p>
 <div class="strip">${I('breath','Dragon’s Breath')}${I('dragon-heart','Dragon Heart')}${I('portal','Lit portal')}</div>
-<p class="story">Back in the Overworld, people look up and see a radial pattern of stars where there was nothing. Your network is visible from home.</p>
+<p class="story">Back in the Overworld, people look up and see a new constellation where there was nothing: one star for each gate, the near ones merged into brighter stars. Your network is visible from home.</p>
 <p class="note">The dragon is not the point. Alive, it pays out services; killed, it pays out objects. The deeper game is building a Rift Gate network across many clusters while slowly learning what the First were.</p>`},
 
 {ch:'scale', title:'Scale and geometry', html:`
@@ -118,35 +156,51 @@ ${fig('scale','The same spot in three dimensions: one Nether block, an 8×8 Over
 
 {ch:'scale', title:'The cluster lattice', html:`
 <h2>One seeded lattice, two dimensions</h2>
-<p>From the world seed one lattice computes cluster centers and, for each, 4–9 satellite offsets. The Overworld places the main stronghold at the center and satellites at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places on its own. A cluster is guaranteed near world spawn.</p>
+<p>From the world seed one lattice computes cluster centers and, for each, 3–11 satellite offsets (most often 5–7), and for about half the clusters one or two wild dragons’ nests past the domain’s edge. The Overworld places the main stronghold at the center and satellites at the offsets; the End places the Eyrie at 8 × center and satellite islands at 8 × (center + offset). Neither dimension places on its own. A cluster is guaranteed near world spawn.</p>
 ${tb(['Feature','End','Overworld'],[
 ['Dragon island to dragon island','~32,000','~4,000'],
 ['Satellite to its Eyrie','2,000–6,000','250–750'],
 ['Domain radius','~8,000','~1,000'],
 ['The Roost (inner domain)','64–96','—'],
 ['Wastes gap between domains','~16,000','~2,000'],
-['Lattice Gate spacing','one per ~48k × 48k, never within 10k of a domain, each inside a First village','—'],
-['Esoteric biomes','over 12,000 from any domain center','—']])}
+['Wild dragon nest and its domain','past the domain edge, clear of every other domain; radius ~1,200','150'],
+['First well','at most one per 256 × 256, in the Wastes, clear of every domain','—'],
+['Lattice Gate (a ruin since 1.0.0)','one per ~48k × 48k, never within 10k of a domain','—'],
+['Crystal Shelf, then Kelp Forest','Shelf from ~5,600 out past a domain, Kelp Forest from ~8,000','700, 1,000']])}
 <p class="small">Eyes of Ender lead to the nearest satellite, so the satellite-to-Eyrie distance is the first walk.</p>`},
 
 {ch:'strongholds', title:'Stronghold clusters', html:`
 <h2>Eyes lead to the safe door first</h2>
-<p>Vanilla’s ring of strongholds is replaced by a placement that reads the cluster lattice: one main stronghold at the center and 4–9 satellite structures 250–750 blocks out in a star or hex, with noise. Nearest-structure lookup keeps Eyes of Ender and /locate working. Eyes fly to the nearest satellite, so the safer path is the one players find first, and the Cluster Chart is how they find the main stronghold.</p>
+<p>Vanilla’s ring of strongholds is replaced by a placement that reads the cluster lattice: one main stronghold at the center and 3–11 satellite structures (most often 5–7) 250–750 blocks out in a star or hex, with noise. Nearest-structure lookup keeps Eyes of Ender and /locate working. Eyes fly to the nearest satellite, so the safer path is the one players find first, and the Cluster Chart is how they find the main stronghold.</p>
 ${tb(['Structure','Per cluster','Its portal leads to'],[
 ['Main stronghold: full vanilla-style, with a loose portal pair in the portal room','1','Straight onto the Eyrie. High risk'],
-['Satellite (Threshold Ruins): trial-chamber style, End aesthetic, miniboss, dragon-motif vault, 2×2 frame','4–9','A quiet arrival room on the matching satellite island']])}
+['Satellite (Threshold Stronghold): a small classic stone-brick stronghold, the Cluster Chart in its storeroom, a 2×2 frame, a pillager camp at its door','3–11','A quiet arrival room on the matching satellite island']])}
 `},
 
 {ch:'strongholds', title:'Stronghold clusters', html:`
 ${fig('cluster','An Overworld cluster: the main stronghold in the middle, satellites in a star. The Eye flies to the nearest satellite.','', 'tall')}`},
 
 {ch:'strongholds', title:'Inside a satellite', html:`
-<h2>Key, chart, frame, and a way in</h2>
-<p>The <b>Threshold Keeper</b> ${st('Built')} is a construct the stronghold builders left to guard their survey: end stone and chains animated by one Eye of Ender. Slow heavy melee, a telegraphed chain sweep, a chain pull at range that previews domain grounding, and a vulnerable window after the sweep. It drops the Trial Key; the vault takes it and ejects the Cluster Chart, a 32:1 map of the cluster. The 2×2 frame takes two to four Eyes.</p>
-<div class="strip">${I('trial-key','Trial Key')}${I('chart','Cluster Chart')}${I('eye','2–4 Eyes')}</div>
+<h2>Chart, frame, and a way in</h2>
+<p>Since 1.0.0 every satellite point holds a <b>Threshold Stronghold</b> ${st('Built')}: a small, half-buried stronghold in the classic stone-brick style. A stair (a ladder shaft where the ground is higher) leads down to a corridor, the builders’ survey library, a storeroom whose chest holds the <b>Cluster Chart</b> (a 32:1 map of the cluster) beside a spent Void Altar, and the portal room: the 2×2 frame on a dais between railed lava pools, with a silverfish spawner. The frame takes two to four Eyes.</p>
+<p><b>Pillagers found it first.</b> A survey camp stands round the stair’s mouth: two tents, a campfire with benches, crates, a cartography and a fletching table, Illager banners, a few pillagers who stay by the camp and sometimes a captain. Where the stair opens into water the camp moves to the nearest dry, level ground within 96 blocks. There is no boss in the Overworld any more.</p>
+<div class="strip">${I('chart','Cluster Chart')}${I('eye','2–4 Eyes')}${I('trial-key','Trial Key, now from the End')}</div>
 <h3>End frames</h3>
-<p>Frames come in pairs and are two-way: a satellite’s frame and its Threshold Ruin’s, the Eyrie portal and its cluster’s main stronghold. Going through lights the pair, whatever Eyes it holds, and you arrive standing on one of its frame blocks facing away from the opening, never in the hole or a wall. ${st('Built')} They can’t be crafted or moved. Items and mobs still land by position.</p>
-<p>The arrival room holds the return frame, the island’s chained portal half, a broken frame as a hint that portals move, and no hostile mobs. The Trial Key lights that one link to the Eyrie; the dragon’s death lights every link at once. Nobody arrives with elytra, so first arrival is grounded by circumstance.</p>`},
+<p>Frames come in pairs and are two-way: a satellite’s frame and its Threshold Stronghold’s, the Eyrie portal and its cluster’s main stronghold. Going through lights the pair, whatever Eyes it holds, and you arrive standing on one of its frame blocks facing away from the opening, never in the hole or a wall. ${st('Built')} They can’t be crafted or moved. Items and mobs still land by position.</p>
+<p>The arrival room holds the return frame, the island’s chained portal half, a broken frame as a hint that portals move, and no hostile mobs. Beside it stands a lit waystone, an extra Rift Gate that hops you out into the Wastes. A Trial Key from the Keeper’s dungeon lights that one chained link to the Eyrie; the dragon’s death lights every link at once. Nobody arrives with elytra, so first arrival is grounded by circumstance.</p>`},
+{ch:'strongholds', title:'The Threshold Stronghold', html:`
+${shots([['v1-strong-camp','The pillagers’ survey camp: tents, campfire, banners'],['v1-strong-mouth','The stair’s mouth in its dug-out gatehouse'],['v1-strong-library','The survey library'],['v1-strong-portal','The portal room: the 2×2 frame between lava pools']])}
+<p class="small">The Threshold Stronghold replaced the trial-chamber-style Threshold Ruin in 1.0.0. Old worlds keep the ruins they already generated.</p>`},
+{ch:'strongholds', title:'The Keeper’s dungeon', html:`
+<h2>The Keeper moved into the End ${st('Built')}</h2>
+<p>The <b>Threshold Keeper</b> is a construct the stronghold builders left to guard their survey: end stone and chains animated by one Eye of Ender. Since 1.0.0 it guards the <b>Keeper’s dungeons</b>, far out in the Wastes, well past any domain’s edge and clear of the First’s wells, cut into an island thick enough to hold them.</p>
+<ul>
+<li>A shaft drops from a broken parapet on the island’s top to a corridor with a spawner alcove (a Seam Crawler spawner by default; config can turn it off or pick another of the mod’s mobs).</li>
+<li>The Keeper’s hall: four banded columns for cover from its Glare, murals, chains and soul lanterns. Slow heavy melee, a telegraphed chain sweep, a chain pull at range, and a vulnerable window after the sweep. It drops the Trial Key.</li>
+<li>The reward room: the Keeper’s vault takes the key and gives each player once a Rift Gate, the chart of the nearest cluster and, for the first opener, an unbound Trial Key that unlocks whichever chained gate you choose. Four of the builders’ urns hold the rest.</li>
+</ul>
+<p>You find one by chance, or hop there: a satellite’s farthest extra Rift Gate sometimes leads straight to the nearest Keeper’s dungeon. The boss bar shows only once you attack it.</p>
+${shots([['v1-keeper-island','The island above a dungeon'],['v1-keeper-mouth','The broken parapet over the shaft'],['v1-keeper-hall','The Keeper’s hall'],['v1-keeper-fight','The Keeper rises']])}`},
 
 {ch:'travel', title:'Getting around', html:`
 <h2>The End is a shortcut only through its networks</h2>
@@ -164,24 +218,25 @@ ${tb(['Method','Cost','Best for'],[
 [I('portal','Rift Gate pair'),'A pearl per trip; carrying and cracking the pair','Base to Eyrie, island to island, cross-dimension once tuned'],
 [I('potion-phase','Dimensional Phase'),'Void Tears; arrive at ×8 or ÷8 (or ×4, ×16, ×24 with charge)','Jumping a dimension anywhere, no portal'],
 [I('void-tears','Falling into the void'),'Free, but you land at End ÷ 8, far from home','An emergency exit, or a cheap long hop'],
-['Void Drifter','Taming; ridden like a horse','Crossing the void while grounded; a charged leap throws you ashore'],
+['Void Drifter','Taming; ridden like a horse','Crossing the void while grounded; a charged breach throws you about 110 blocks up and 60 ahead, back onto the islands'],
 ['Lith','A bell at a Mooring; free','Riding a fixed lane between Wastes islands, on a timetable you set'],
 [I('driftberries','Vaulter'),'Tamed with Driftberries, never under a stare','Island tops, gaps and cliffs: a charged leap of about 20 blocks'],
 [I('lift-pad','Lift Pad'),'Free in a living domain, stored XP elsewhere','Straight up a column of End Rod light, and down again'],
 [I('breath-gel','Puffwisp on a lead'),'Breath Gel to breed one','Floating II for whoever holds the lead: a slow, safe fall'],
 [I('potion-ascent','Potion of Ascent'),'Phantom Membrane','Getting above the cloud layer in a domain'],
-[I('drifting-eye','Lattice Gate + Lattice'),'Finding a gate; a Wayfinder walks you there for a Bottled Void Mote','Crossing hundreds of thousands of blocks in seconds'],
-[I('potion-anchoring','+ Spatial Anchoring'),'First Liquid, breath, tears, stabilised chorus','Arriving at the true Overworld coordinates instead of ÷ 8']])}
+[I('portal','Extra Rift Gates'),'Free: a waystone by each arrival room, already lit','Hopping from a satellite straight to a far shrine, crypt or Keeper’s dungeon'],
+[I('potion-anchoring','Spatial Anchoring'),'First Liquid, breath, tears, stabilised chorus','Shifting dimension at the true coordinates instead of × 8 or ÷ 8'],
+[I('drifting-eye','Lattice Gate + Lattice'),'Closed in 1.0.0: every gate is a ruin','Crossing hundreds of thousands of blocks in seconds, in a later version']])}
 <p class="small">Elytra are grounded by Chain Posts below a domain’s clouds; the Dragonwing Elytra ignores them but wears out fast there.</p>`},
 {ch:'travel', title:'Crossing the world', html:`
-${film('film_cross','The long trip: Overworld to End by potion, a Lattice Gate into the Lattice, then Spatial Anchoring back down at the true coordinates.')}`},
+${film('film_cross','The long trip as designed: Overworld to End by potion, a Lattice Gate into the Lattice, then Spatial Anchoring back down at the true coordinates. In 1.0.0 the Lattice Gates are ruins, so this trip waits for a later version.')}`},
 {ch:'travel', title:'Your first way in', html:`
 <h2>Your first way in</h2>
 <ol class="steps">
-<li>${I('eye')}<span>Throw an Eye of Ender. It leads to the <b>nearest satellite</b> of a stronghold cluster, the safe door, not the main stronghold.</span></li>
-<li>${I('trial-key')}<span>Beat the Threshold Keeper for the <b>Trial Key</b>; the vault ejects the <b>Cluster Chart</b>.</span></li>
+<li>${I('eye')}<span>Throw an Eye of Ender. It leads to the <b>nearest satellite</b> of a stronghold cluster, the safe door, not the main stronghold: a <b>Threshold Stronghold</b> with pillagers camped at its stair.</span></li>
+<li>${I('chart')}<span>Take the <b>Cluster Chart</b> from the storeroom chest.</span></li>
 <li>${I('eye')}<span>Fill the 2×2 frame with two to four Eyes and step in. You land at <b>8× your position</b> on the matching satellite island.</span></li>
-<li>${I('portal')}<span>The arrival room’s portal half is chained. The Trial Key lights it, and its partner on the Eyrie.</span></li>
+<li>${I('portal')}<span>The arrival room’s portal half is chained. Its <b>waystone</b> hops you out to shrines, crypts and Keeper’s dungeons; the Keeper’s <b>Trial Key</b> lights the chained half and its partner on the Eyrie.</span></li>
 <li>${I('dragon-heart')}<span>Kill the dragon and every remaining link on the Eyrie lights at once. Leave it alive and you key the satellites one by one.</span></li>
 </ol>
 <p class="small">The main stronghold’s own portal goes straight to the Eyrie: high risk, for players who know what they’re doing. Void Tears gate the Dimensional Phase potion, so strongholds are the only way in the first time.</p>`},
@@ -189,9 +244,10 @@ ${film('film_cross','The long trip: Overworld to End by potion, a Lattice Gate i
 ${film('film_entry','From an Overworld satellite to the Eyrie: Eye, key, frame, arrival room, the chained link, and a pearl through.')}`},
 {ch:'travel', title:'Falling is a journey', html:`
 <h2>Falling is a journey, not a death</h2>
-<p>The void under the End is ${I('void-tears','Void Tears')}, an ocean from Y 0 down. Falling in sends you to the Overworld at your End position ÷ 8, at the surface or the nearest open spot. From the End’s outer clusters that can be tens of thousands of blocks from home.</p>
+<p>The void under the End is ${I('void-tears','Void Tears')}, an ocean with its surface at Y −40, far below the islands. Since 1.0.0 its surface is drawn near black all the way to the fog, so from the islands it reads as the vanilla void; the tear spires are small stubs now. Falling in sends you to the Overworld at your End position ÷ 8, at the surface or the nearest open spot. From the End’s outer clusters that can be tens of thousands of blocks from home.</p>
 <div class="strip">${I('void-tears','Bottle: back to spawn')}${I('potion-phase','Brew: Dimensional Phase')}</div>
-<p>To cross the void on purpose, ride a large Void Drifter: it swims through void tears and never triggers the transport. It works inside domains and across the Wastes, so a grounded player always has a way between islands. Dense domain terrain also lets you pearl-hop between neighbouring islands.</p>
+<p>To cross the void on purpose, ride a large Void Drifter: it swims through void tears and never triggers the transport. A full charge <b>breaches</b>: it clears about 110 blocks up and 60 ahead, so it can throw you from the low sea back onto the islands, and you drift down slowly when you let go. It works inside domains and across the Wastes, so a grounded player always has a way between islands. Dense domain terrain also lets you pearl-hop between neighbouring islands.</p>
+${shots([['v1-void','The void from the islands since 1.0.0: black to the horizon']],1)}
 <p class="small">Dying in the End also returns you through the void: you go to spawn and your items drop where you died, unless a charged End Respawn Anchor brings them back.</p>`},
 {ch:'travel', title:'Falling and the Drifter', html:`
 ${film('film_void','Two ways off an island: fall into the void-tear ocean and surface in the Overworld at ÷ 8, or ride a Void Drifter across.')}`},
@@ -205,12 +261,12 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
 <li><b>Void Drifter</b>: ride it through the void tears like a horse, and leap ashore.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
-<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest Lattice Gate.</li>
+<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest Lattice Gate (a ruin, in 1.0.0).</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
 <li><b>The Vaulter</b>: a chorus inchworm you charge and leap from island to island.</li>
-<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it; in the End, a rod on crying obsidian over obsidian points to the nearest Lattice Gate.</li>
+<li><b>Lift Pads and End Rods</b>: a column of light that carries you up; a line of three rods softens any fall beside it; in the End, a rod on crying obsidian over obsidian points to the nearest First well.</li>
 <li><b>Breath Gel</b>: the block cancels fall damage and bounces you; the Floating potion lowers your gravity.</li>
 </ul>
 <p class="small">Pick one of the first six under the film to watch it. The rest are new since the films were made.</p>`},
@@ -227,7 +283,7 @@ ${blk('chorus-saddle','Chorus Saddle','Built','Three Husk Segments over Wyrm Sca
 ${blk('tether-lead','Tether Lead','Built','A lead with a Wyrm Scale or an Ender Pearl. It never snaps at 10 blocks: past 12 the creature blinks to a safe spot beside you (a Drifter into the tears, a Grazer into the air) and it snaps only past 64. Built on the vanilla lead, so knots and saving just work.')}
 ${blk('lift-pad','Lift Pad','Built','Crying obsidian with an End Rod set in it. Throws a column of light 24 blocks up, 8 more for each End Rod on its sides, up to 64. Stand in it to rise, crouch to sink. A column that ends under another pad hops you onto it. Free in a living domain; elsewhere crouch-use it to store a level of XP. The Eyrie Spire’s lift is two of these.')}
 ${blk('portal','End Rod light columns','Built','Three or more End Rods stacked in a line slow anything falling beside them: a landing light at the foot of a drop.')}
-${blk('portal','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts, as villages build it) is a Wayfinder stone: when placed, it swings to point at the nearest Lattice Gate past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
+${blk('portal','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts) is a Wayfinder stone: when placed, it swings to point at the nearest First well past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
 `},
 {ch:'travel', title:'Saddled', html:`
 ${shots([['vaulter-saddle','A tamed Vaulter in a Chorus Saddle'],['drifter-saddle','A large Void Drifter in a Chorus Saddle'],['gel-lift-cage','A lit Lift Pad’s column, between a Mote Light and a Breath Gel Block'],['endrods-close','End Rod uses: a Puffwisp roosting over a rod post, three motes on a rod, a Wayfinder stone’s rod pointing west']])}`},
@@ -238,21 +294,35 @@ ${pfilm('intravel','Six ways to move between End islands. Pick one; drag to turn
 <h2>A domain is an ecosystem under a dragon</h2>
 <p>A circle of ~8,000 End blocks around the Eyrie covering every satellite. It is where the End feels most like the End you know, and stronghold portals always arrive inside one.</p>
 <h3>The domain registry</h3>
-<p>Biomes are baked at worldgen and can’t change when a dragon dies, so domain state lives in a runtime registry: per cluster, its center, radius, state (active, cleared, resummoned), when that changed, and the Roost’s extent. Grounding, breath, Relays, Grazers, coral, the First, city decay and Destabilised all ask one question: is this position in an active domain, and how old is it?</p>
+<p>Biomes are baked at worldgen and can’t change when a dragon dies, so domain state lives in a runtime registry: per domain (every Eyrie, and every wild dragon’s nest), its center, radius, state (active or slain), when it was killed, and the Roost’s extent. Grounding, breath, Relays, Grazers, coral, the First, city decay and Destabilised all ask one question: is this position in an active domain, and how old is it? Since 1.0.0 a second question rides on it: <b>how much life is here?</b> (next pages).</p>
 <h3>The boundary is a cloud</h3>
 <p>Dragon’s breath hangs as a cloud layer over the whole region at a fixed height (default Y 160), denser toward the Eyrie and thickest near the edge. Reaching the cloud is the boundary test. A faint shimmering dome marks the edge from outside; leaving fires the advancement “The Air Clears”. The cloud is a tide: it rises and falls with the moon.</p>`},
 
+{ch:'domains', title:'The life value', html:`
+<h2>Life comes from living dragons ${st('Built')}</h2>
+<p>Every spot in the End has a <b>life value</b> from 0 to 1, worked out live from the dragons near it. It decides whether a place looks alive or quiet: the Grove’s haze, breath particles, the domain’s ambient sound, Breath Moss creeping, Breathblooms opening, coral, Duskcaps glowing, crying obsidian weeping, and how many Grazers, Wyrms, Vaulters, Brewers and prey spawn.</p>
+${bars([['Out to 70% of the radius',100,'full (1)'],['75%',50,'½'],['80%',25,'¼'],['90%',6.25,'1/16'],['Past 105%',0.4,'~0']])}
+<ul>
+<li><b>Shape:</b> full out to 70% of a domain’s radius, then it halves every 5% of the radius, and it is nothing past 105%.</li>
+<li><b>Overlap:</b> where two domains reach, their life adds up, capped at 1.</li>
+<li><b>After a kill:</b> a slain domain’s life fades over three in-game days from the kill, so a domain goes quiet slowly, with no terrain rebuilt and no patchwork of dead chunks.</li>
+<li><b>Wild dragons</b> give the same: every wild nest has a full domain of its own.</li>
+</ul>
+<p class="small">All of it is config (<code>life.*</code>). <code>/endoverhaul where</code> shows the domain you stand in and its life. World gen never reads live state: it lays down what a place could grow, and the life value decides at runtime what shows.</p>`},
 {ch:'domains', title:'Dragon domains', html:`
 ${fig('domain','The domain: Eyrie and pillars, satellites, Chain Posts, the breath layer. A glider under the clouds near a post is dragged down; one above flies free.','', 'tall')}`},
 
 {ch:'domains', title:'Chain Posts and the Roost', html:`
 <h3>Chain Posts and grounding</h3>
-<p>Grounding comes from Chain Posts, sculk-sensor-like objects scattered through the domain, densest near the Eyrie and along the dragon’s routes. Fall-fly below the cloud layer in range of one and its chains animate out, the dragon roars, and you are dragged to the ground (“Grounded”). Short bursts of flight work; sustained flight doesn’t. Above the clouds there is no grounding, and the Potion of Ascent is the fast way up.</p>
+<p>Grounding comes from Chain Posts scattered through the domain, densest near the Eyrie and along the dragon’s routes. Since 1.0.0 a post is an <b>iron anchor with living chains</b>: a Void Slate plinth, a dark anchor stone with breathing violet veins, an iron band and collar, and four chains swaying out of step from its corner bosses round a heart crystal that spins and beats in a glass shell. Come within 10 blocks and the chains perk up and lean toward you. Fall-fly below the cloud layer in range of one and they reach for you, taut and shivering with every link lit, the dragon roars, and you are dragged to the ground (“Grounded”). Short bursts of flight work; sustained flight doesn’t. Above the clouds there is no grounding, and the Potion of Ascent is the fast way up.</p>
 <p>Posts are breakable: clear an area and it is free to fly in, until they are replanted: on a timer, on resummon, and by the dragon in person, which flies to a broken post and sets it back. ${st('Built')} When a domain clears they go inert and crumble. Range and density are the two balance levers. A grounded player crosses the void on a large Void Drifter, or pearl-hops between dense islands.</p>
 <h3>Breath and the Roost</h3>
 <p>Breath clouds generate slowly and can be bottled: farm dragon’s breath without killing anything. The storm over the Eyrie is soft layered cloud now, spiralling in over three days with no dark eye at its centre. The Roost, 64–96 blocks around the perch, is the ecosystem at full strength: Grazer herds, Wyrms, coral on every surface, clouds thick enough to bottle by walking through, and an End storm of lightning on the pillars. The most dangerous and most valuable place in the cluster is the same place.</p>
 <h3>Endermen</h3>
 <p>Eye contact has to be held for three seconds before an Enderman takes offence, and a worn dragon head makes them all but ignore you, everywhere. ${st('Built')}</p>`},
+{ch:'domains', title:'Chain Posts in game', html:`
+${shots([['v1-chainpost','The 1.0.0 Chain Post: an iron anchor with living chains'],['v1-chainpost-stir','Stirred: the chains lean toward a player close by']])}
+<p class="small">Each post sways on its own phase; a glow climbs the chains, portal motes drift up and a chain clinks about once a minute. Every part of it can be turned off in the client config.</p>`},
 {ch:'domains', title:'Domain weather', html:`
 <h2>Every domain has weather ${st('Built')}</h2>
 <p>Each living domain with a player in it rolls its own weather now and then, with long clear spells between. Older domains get storms and Mote Swarms more often; the Eyrie’s own island leans to Ember Fall.</p>
@@ -261,14 +331,14 @@ ${tb(['Weather','What happens'],[
 ['<b>Ember Fall</b> (5–10 min)','Warm amber motes drift down. Chorus, Breath Moss, coral and Driftvine grow faster, Grove Sprouts sometimes grow by themselves, and Chorus Crawlers work twice as fast.'],
 ['<b>Hush</b> (3–7 min)','The fog lifts and the sound goes: no ambience, no music. The dragon sleeps so deeply that it shrugs off a few hits before it wakes.'],
 ['<b>Mote Swarm</b> (night, 4–8 min)','Rivers of glowing motes wind through the trees, a few real Void Motes among them that drift toward you. Catch one: set the bottle down as a Mote Light.']])}
-<p class="small">The Hush leaves Endermen alone (Rowen: vanilla Endermen stay as they are). Admins can set or clear the weather with <code>/endoverhaul weather</code>.</p>
+<p class="small">The Hush leaves Endermen alone (Rowen: vanilla Endermen stay as they are). Admins can set or clear the weather with <code>/endoverhaul weather</code>. A placed Dragon Heart breathes clouds of its own: on a domain’s deck they feed the storm, heavier near the Heart; anywhere else, the Overworld included, they make a small cloud above it.</p>
 <p>From outside, the storm no longer vanishes at the deck’s draw range. Past it, a <b>far wall</b> of dark cloud masses stands on a world grid out to 3,000 blocks, heaped toward the domain’s centre, lit only at the crowns and flickering together in a Dragon Storm, so a domain looms on the horizon long before you reach its rim. ${st('Built')}</p>
 ${shots([['storm-above','The Dragon Storm from above'],['storm-wall-outside','The storm wall seen from 160 blocks outside the domain'],['storm-wall-edge','The storm from the dome’s edge, looking in'],['void-tears','The void-tear sea: a thin violet wash with fixed, twinkling stars']])}`},
 
 {ch:'dragon', title:'The dragon', html:`
 <h2>A server should argue about whether to kill it</h2>
-<p>Every cluster has its own dragon and its own fight. The vanilla dragon is cut: each Eyrie has an <b>Eyrie Dragon</b>, a new entity with its own model and flight, and a controller per cluster runs its pillars, crystals, a boss bar scoped to the domain, the kill and the resummon. ${st('Built')}</p>
-<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. It telegraphs its charge with a wind-up and its fireball with a pause. Left alone it is calm: it sits curled on its perch for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near no longer wakes it. Hitting it, breaking a crystal or stepping onto the dais does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects.</p>
+<p>Every cluster has its own dragon and its own fight. The vanilla dragon is cut: each Eyrie has an <b>Eyrie Dragon</b>, a new entity with its own model and flight, and a controller per cluster runs its pillars, crystals, the boss bar, the kill and the resummon. ${st('Built')} The boss bar, and with it the fight music, shows only to players who have attacked it (a hit, a shot or a broken crystal), and goes again on death, on leaving, or 200 blocks away.</p>
+<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. It telegraphs its charge with a wind-up and its fireball with a pause. Left alone it is calm: it sits curled in its nest for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near doesn’t wake it. Hitting it or breaking a crystal does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects.</p>
 <h3>What a living dragon gives</h3>
 ${tb(['Service','How',''],[
 ['Falling XP','Trails XP orbs while flying over the Roost',st('Built')],
@@ -281,7 +351,7 @@ ${tb(['Service','How',''],[
 {ch:'dragon', title:'What the kill gives', html:`
 <h3>What the kill gives</h3>
 ${tb(['Object','What it does'],[
-[I('dragon-heart','Dragon Heart'),'One per kill. The resummon key, not consumed. A spare heart projects a ~48-block mini-domain that keeps the ecosystem alive and heals Destabilised creatures'],
+[I('dragon-heart','Dragon Heart'),'One per kill. The resummon key, not consumed. A spare heart projects a ~48-block mini-domain that keeps the ecosystem alive and heals Destabilised creatures, and breathes out clouds that feed the storm deck'],
 [I('dragon-head','Dragon Head'),'Guaranteed. Endermen ignore the wearer'],
 [I('wing','Dragon Wings'),'Two membranes. With an elytra: the Dragonwing Elytra, which Chain Posts ignore, but which burns durability fast in an active domain'],
 [I('smithing','Eyrie Vault'),'In the Eyrie Spire’s floating pod; a Dragon Scale opens it once per player after the kill. Always a Rift Gate pair and a Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and scales'],
@@ -291,15 +361,33 @@ ${tb(['Object','What it does'],[
 [I('dragon-heart','Dragon egg'),'A cluster’s first kill only']])}
 <p class="small">Plus vanilla-pattern XP: a large sum for a cluster’s first kill, a small one on repeats. The rewards land by the perch. All built.</p>`},
 {ch:'dragon', title:'The Eyrie Spire', html:`
-<h2>The Eyrie Spire and the nest ${st('Built')}</h2>
-<p>Every Eyrie has the same Spire, 18 blocks from the island’s centre toward the perch. You arrive in its forecourt through the 3×3 portal between two pylons. Above an octagonal lower tower of Void Slate and purpur there is a break, and the upper tower floats on, leaning, over the gap. Two Lift Pads carry you up through both. At the top a vault pod holds the Eyrie Vault, and a broken bridge points straight at the perch. The Spire has no guards and no spawners, chorus has grown over it, and the dragon’s body can’t break it.</p>
+<h2>The Eyrie Spire ${st('Built')}</h2>
+<p>Every Eyrie has a Spire, 18 blocks from the island’s centre toward the perch: a dragon-age Eyrie of the First, reworked for 1.0.0. You arrive in its forecourt through the 3×3 portal. A round, battered Void Slate root rises into weathered purpur, the colours changing in soft patches with a crumbled seam between them. Dark slate and obsidian ribs grip the wall, slit windows sit deep under hoods, the door is a pointed arch set with crying obsidian, and breath vents open in the batter.</p>
+<p>The break is a gap you can see: the lower wall’s jagged top drops away, and the upper tower floats on a hollow slate keel round the lift column, bellied out with spine fins and thorns. On top leans a twisted horn with froglight eyes and an obsidian tip. Each Spire differs in its ribs, the horn’s lean and its chorus; one has a taller needle, and in another the horn has snapped and its tip hangs above the stump.</p>
+<p>Inside is End-native only: a crying-obsidian breath-vent rosette, shelf crystal, coral and froglights below, the Lift Pads, shed scales and Breath Moss in the middle, a mural of the First and a froglight chandelier in the keeper’s eyrie, and the Eyrie Vault in its slate-husked pod. The old chest is a Cracked Vault cache now (it opens once per player). No barrels, lecterns, carpets, candles or banners. The Spire has no guards and no spawners, and the dragon’s body can’t break it.</p>
 `},
 {ch:'dragon', title:'The Spire in game', html:`
-${shots([['spire-far','The Spire through the Grove, the dragon over it'],['spire-court','The forecourt and its portal'],['spire-break','The break between the two towers'],['spire-pod','Inside the vault pod']])}`},
+${shots([['v1-spire-front','The Spire from the forecourt'],['v1-spire-crown','The variant with the taller needle'],['v1-spire-snapped','The variant whose horn has snapped'],['v1-spire-cache','The lower room and its Cracked Vault cache']])}
+<p class="small">The 1.0.0 Spire. Before it, the Spire read as a pastel purpur castle with flat yellow bands and Overworld furniture inside.</p>`},
 {ch:'dragon', title:'The nest', html:`
-<h3>The nest</h3>
-<p>Trees and flora stay back 26 blocks from the perch. The hill is cut into Scorched End Stone terraces with a scorched brick stair up to the perch, Scale Piles lie on Worn End Stone, four fallen pillar shards are half sunk in the ground, and crystal cradles hold amethyst between End Rods. The pillar ring sits farther out and leaves a gap that faces the Spire. Around it the main island is an <b>Enhanced Grove</b>: twice the trees, blooms and coral, more Grazers.</p>
+<h2>The nest ${st('Built')}</h2>
+<p>The nest is natural, not built: a rough hill of End Stone with tilted Void Slate and crusted strata, its outline, knolls, gullies and bare outcrops all from noise. On top is a hollow three deep with a scorched, crusted floor, drifts of Scale Piles and a few crying-obsidian drips, and in its floor one block of bedrock, flush: the dragon lies there, and you set the Heart on it to resummon. A broken lip of raw rock runs round the hollow with three to six leaning slate fangs, some snapped. On the north side a breach opens onto a scree spur toward the Spire. Half-buried rib cages, fallen pillar shards and ragged scorch bands lie on the flanks.</p>
+<p><b>The pillars</b> are scattered, not ringed: each at its own distance from 38 out to 190 blocks (up to five times as far as before), nearer likelier, with the gap toward the Spire kept. Each stands on solid land and keeps clear of the nest, the Spire and the landing; one that fits nowhere is left out. The dragon heals from crystals that far.</p>
+<p><b>The breath zone.</b> Round every nest the dragon’s breath is too thick for life: a clearing 48 to 96 blocks across (about 64 on average), lobed and off centre, its edge a ragged 12-block fringe where life thins back in. Nothing grows there and nothing spawns naturally; the ground is a patchwork of Scorched and Worn End Stone, with a faint haze of ash and breath motes. Past it the island is an <b>Enhanced Grove</b>: twice the trees, blooms and coral, more Grazers.</p>
 ${blk('scale-pile','Scale Pile','Built','One to three layers of shed scales on the nest floor. Decoration only: Silk Touch takes it, and it never gives Dragon Scales.')}`},
+{ch:'dragon', title:'The nest in game', html:`
+${shots([['v1-nest-socket','The hollow and its bedrock socket'],['v1-nest-side','The nest hill from its flank'],['v1-nest-above','The nest from above, pillars scattered round it'],['v1-breath-zone','The breath zone from above: a lobed, scoured clearing'],['v1-breath-zone-inside','Inside the breath zone: scoured ground, no life']])}
+<p class="small">The breath-zone shots were taken before the pillar rework, so they still show the old even ring.</p>`},
+{ch:'dragon', title:'Wild dragons', html:`
+<h2>Wild dragons and their nests ${st('Built')}</h2>
+<p>The portal dragon is still the big fight, and every cluster’s Eyrie has one. Since 1.0.0 about one cluster in two also has <b>one or two wild dragons</b>, each on a nest of its own out past the cluster’s domain, clear of every other domain. World gen raises a small island under each nest.</p>
+<ul>
+<li><b>Smaller:</b> drawn at 0.6 of the Eyrie Dragon’s size, 120 health, no boss bar. It rises when a player comes near its nest, and lays a broken ring of End Stone and obsidian there the first time.</li>
+<li><b>Its own drops:</b> membranes, a few Dragon Scales and XP, on its nest. No Heart, Head or egg, and it lights no links.</li>
+<li><b>A full domain:</b> life, Chain Posts and grounding, breath, its own storm deck and weather, Grove pockets and coral round the nest. Kill it and its domain fades like any other.</li>
+<li>Wild dragons rarely meet, and ignore each other when they do.</li>
+</ul>
+<p class="small">Config: <code>lattice.wildChance</code> (0.5), <code>lattice.wildMax</code> (2), <code>lattice.wildRadius</code> (150 Overworld blocks) and the <code>wildDragons.*</code> section.</p>`},
 
 {ch:'dragon', title:'The visible cost', html:`
 ${fig('roost','The Roost alive, then after the kill: coral bleaches, Grazers shiver grey, Wyrms fall, breath turns to ash. Resummon and what survived recovers.', btn('kill','Kill the dragon')+btn('resummon','Resummon'), 'tall')}`},
@@ -311,7 +399,7 @@ ${tb(['What','Grace','Then'],[
 ['Breath Grazers','5 minutes','Die'],['Wyrms','1 day','Fall, scattering their last scales'],['Ingestors','2 days','Shrink back into Brewers, spilling what they held'],['Domain Coral','2 days','Bleaches outward from the Eyrie'],['Shulkers','7 days','Shed their shells'],['Domain Cities','10 days','Decay: towers truncate, purpur crumbles'],['Chain Posts','Immediate','Inert, crumble'],['Dome and storm','Immediate','Gone']])}
 <p>Anything still alive recovers if the domain returns or it reaches a placed Heart’s zone, so a leashed herd can be walked to a hearth and saved. What has converted stays converted.</p>
 <h3>Resummoning</h3>
-<p>Place the Dragon Heart on the perch pedestal and End Crystals on the pillars. The heart stays. The dragon is reborn, the domain and storm return, links never travelled both ways re-chain, survivors recover, and First who colonised the old domain become Aberrant Endermen. A heart left on the pedestal is a cluster anyone can revive; a pocketed one is one person’s decision.</p>
+<p>Place the Dragon Heart on the bedrock socket in the nest’s hollow and End Crystals on the pillars. The heart stays. The dragon is reborn, the domain and storm return, links never travelled both ways re-chain, survivors recover, and First who colonised the old domain become Aberrant Endermen. A heart left on the pedestal is a cluster anyone can revive; a pocketed one is one person’s decision.</p>
 <div class="strip">${I('draconic-compass','Draconic Compass')}<span class="small">The egg, from a cluster’s first kill, is a trophy: craft it with an Eye for a compass to the nearest living dragon, or hold it and feel it pulse faster as you near one.</span></div>`},
 
 {ch:'portals', title:'The portal network', html:`
@@ -331,12 +419,12 @@ ${fig('portal','The Rift Gate. Pick a dye for its frame and step through its deg
 <h3>Activation and travel</h3>
 <p>Throw an ender pearl through the frame. One pearl per player per trip; mobs pass, and anything leashed passes at a pearl each. Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes make a closed economy.</p>
 <h3>Tuning</h3>
-<p>A pair links only within the End until tuned with the ${I('tuning-fork','Tuning Fork')} and a dimension material. Retuning overwrites; the material is spent.</p>
+<p>A pair links only within the End until tuned with the ${I('tuning-fork','Tuning Fork')} and a dimension material. Retuning overwrites; the material is spent. The fork’s tooltip lists the materials, and since 1.0.0 striking a gate with the fork and nothing in your other hand reads it: the action bar says what the gate still lacks (its chains, its other half, tuning and the material for it, or a half in the End) or that it is complete.</p>
 <div class="strip">${I('debris','Nether')}${I('diamond','Overworld')}${I('eye','End')}${I('echo-shard','Dead pocket')}</div>
 <h3>Degradation and repair</h3>
-<p>Each move after the first adds a crack, three stages like an anvil. After six moves (config) it becomes a ${I('broken-portal','Broken Rift Gate')}: never destroyed, unusable until repaired. Two ways: the ${I('xp-altar','XP Altar')}, a rare structure that eats eight sculk blocks within 6 blocks (pour First Liquid by it to grow Seeped Sculk), or a First village’s Mender, for one bottle of First Liquid. Recall adds no damage.</p>
+<p>Each move after the first adds a crack, three stages like an anvil. After six moves (config) it becomes a ${I('broken-portal','Broken Rift Gate')}: never destroyed, unusable until repaired. Two ways: the ${I('xp-altar','XP Altar')}, a rare structure that eats eight sculk blocks within 6 blocks (pour First Liquid by it to grow Seeped Sculk), or a First well’s Mender, for one bottle of First Liquid. Recall adds no damage.</p>
 <h3>Supply and permanence</h3>
-<p>Gates come from satellites, the main stronghold’s portal room and the Eyrie Vault. They can be crafted, at a price only the End pays: a Nether Star, two Lodestones, two Shulker Shells and four Crying Obsidian make one pair, so a gate is a way back, never a way in. A link travelled both ways never shuts off again.</p>`},
+<p>Gates come from satellites, the main stronghold’s portal room, the Eyrie Vault and the Keeper’s vault. They can be crafted, at a price only the End pays: a Nether Star, two Lodestones, two Shulker Shells and four Crying Obsidian make one pair, so a gate is a way back, never a way in. A link travelled both ways never shuts off again.</p>`},
 
 {ch:'portals', title:'The network', html:`
 ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lights them all in sequence. Pearls travel lit links; the base link is tuned with a diamond to reach the Overworld.', btn('key','Use a Trial Key')+btn('killnet','Kill the dragon')+btn('resetnet','Reset'), 'tall')}`},
@@ -358,9 +446,19 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
 <circle cx="110" cy="236" r="3" fill="#8a8696"/><text x="118" y="250" fill="#e8e2ff" font-size="11">inside a domain</text>
-</svg><figcaption>Near links sit high, far ones sink toward the horizon; Lattice Gates spread up the sky by distance instead of bunching at the horizon. Nodes within about 2° merge. Through any spyglass a light stays a point and is named; the Amethyst Spyglass reaches further, and Spyglass Improvements’ hotkey raises it.</figcaption></figure>
+</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. Through any spyglass a light is named; the Amethyst Spyglass only adds stars past the naked-eye horizon and never moves one.</figcaption></figure>
 <p class="small">The server sends each player the raw graph about once a minute and on every unlock, move or break; the client draws it after the stars. The End sky shows nothing: inside, you navigate by the Chart.</p>`},
 
+{ch:'portals', title:'Extra Rift Gates', html:`
+<h2>Gates you hop to ${st('Built')}</h2>
+<p>Every satellite plans one to four <b>extra Rift Gates</b> (each further one rarer), linked past the dragon’s node so they are already lit. The near half is a <b>waystone</b>, a small Void Slate plinth beside the satellite’s arrival room. Its far half stands out in the Wastes:</p>
+<ul>
+<li><b>A shrine:</b> a stepped End Stone Brick plinth with purpur obelisks, floating as a small knot over the void where there is no ground.</li>
+<li><b>A crypt:</b> a stair down to a chamber, a gallery with shulkers, a reliquary of decorated pots and an ossuary with endermites. End materials only.</li>
+<li><b>A Keeper’s dungeon:</b> sometimes a satellite’s farthest extra gate leads straight to the nearest one, past the domain’s edge.</li>
+</ul>
+<p>Extra gates are full Rift Gates: the fork, travel and recall work on them, and both halves are stars in the sky. They are never chained.</p>
+${shots([['v1-waystone','A waystone by an arrival room'],['v1-shrine','A far shrine in a Grove pocket'],['v1-shrine-floating','A shrine floating over the void'],['v1-crypt-reliquary','A crypt’s reliquary']])}`},
 {ch:'portals', title:'The sky, from home', html:`
 ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; the spyglass zooms in. Eyries are purple, satellites white, Lattice Gates amber; colour tints mark moved, orphaned and in-domain links.', btn('spy','Spyglass'), 'tall')}`},
 {ch:'portals', title:'Lights with names', html:`
@@ -373,31 +471,46 @@ ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; t
 <li><b>Naming:</b> hold a spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
 <li>Constellations now glide as you walk, and inside the Lattice the gate you lock onto shows its sky name.</li>
 </ul>
+${shots([['v1-stars','Rift Gate stars over the Overworld at night, joined into a constellation'],['v1-heart-clouds','A placed Dragon Heart breathing a cloud over the Overworld']])}
 <p class="small">Starsight, a rare Void enchantment, reads names by eye (see End gear).</p>`},
 {ch:'first', title:'The First', html:`
 <h2>The End’s original people never left</h2>
 <p>The First are tall, elongated beings whose limbs arrive before their bodies, who flicker out of phase between movements, and who are old enough that the player doesn’t register as a threat. They predate the dragons. Their biology is dimensional, they are the only thing in the End that grows sculk, and their residue explains sculk, Echo Shards and the Ancient Cities.</p>
-<h3>Villages and wells</h3>
-<p>They live in the Wastes, never in or beside an active domain, in groups of 2–5 around a Void Well, and every Lattice Gate stands inside one of their villages. A village feels like a campsite: a paved well court, low half-sunk shelters, a place for each role, sculk along the paths, and no beds, farms or doors, because the First phase. The well holds ${I('first-liquid','First Liquid')}, their biological anchor and the only ingredient for Spatial Anchoring; it can’t be manufactured.</p>
-<p>At the center sits the <b>Well Heart</b>: unmineable, explosion-proof, refilling the well over a day, and retaliating when attacked. A bottle on the well drains it in one go; a bottle on the thin cloud around it collects slowly and leaves it whole. Drain it again and again and the First drift toward you, then the village gets smaller. Strike the Heart and it shrieks: Darkness, you are phased about 32 blocks away, and the village’s First are gone for a day. The dimension doesn’t punish; it just becomes less.</p>
+<h3>The well is their portal ${st('Built')}</h3>
+<p>Since 1.0.0 there are no villages. The First live in the Wastes, never in or beside an active domain, in groups of 2–5 around a well of ${I('first-liquid','First Liquid')}, and the well is their portal: they rise out of it when they come and sink back into it when they leave. A site is the well in a worn, broken rim on an obsidian floor, a little cracked paving, sculk where they have stood, a few weathered fragments of something older (a broken wall, a fallen purpur pillar, a leaning obsidian slab) and one to three starter cairns, the first of them the well’s totem. No houses. Rowen: “They live there but it cannot sustain them.” Over the void a well stands on a small islet. First Liquid is their biological anchor and the only ingredient for Spatial Anchoring; it can’t be manufactured.</p>
+<p>At the center sits the <b>Well Heart</b>: unmineable, explosion-proof, refilling the well over a day, and retaliating when attacked. A bottle on the well drains it in one go; a bottle on the thin cloud around it collects slowly and leaves it whole. Drain it again and again and the First drift toward you, then there are fewer of them. Strike the Heart and it shrieks: Darkness, you are phased about 32 blocks away, and the well’s First sink into it until the next day. The dimension doesn’t punish; it just becomes less.</p>
 <p>Wells degrade toward domains: intact deep in First territory, unstable near borders, decayed to void tears inside domains. The End’s history is readable in where the void gathers.</p>`},
 
-{ch:'first', title:'A First village', html:`
-${fig('village','A First village in the Wastes: the Void Well and its Heart, the First standing in thought, Motes drifting, a Dimensional Tear nearby and the void-tear ocean below.','', 'tall')}`},
+{ch:'first', title:'A First well', html:`
+${fig('village','A First well in the Wastes: the well and its Heart, the First standing in thought, Motes drifting, a Dimensional Tear nearby and the void-tear ocean below. (This model predates 1.0.0’s cairns and totems; see the next page for the well in game.)','', 'tall')}`},
+{ch:'first', title:'Life at the well', html:`
+<h2>Their days by the well ${st('Built')}</h2>
+<p>The First mostly stay about their well, and walk back to it when they wander off. They are neutral to players unless attacked. What they do, a little at a time over in-game days:</p>
+<ul>
+<li><b>Cairns and totems.</b> They gather a nearby block (End Stone, obsidian, purpur, bone, a withered chorus flower) and set it on a cairn, up to 4 high, or a totem, up to 6. At most 7 stacks a well and 4 blocks a day, only on the well’s own ground and only into air. A player’s build is never touched, and the mobGriefing rule and land claims are obeyed.</li>
+<li><b>Cultivation.</b> They plant a few chorus flowers near the well, replant a lost one and harvest one grown tall, leaving its fruit on the ground.</li>
+<li><b>Rites.</b> Every half day the Elder, or the Wellkeeper if there is none, holds a rite at a grown totem. The others gather round, it glows, and something comes: a Void Mote, bleached coral, a fan, sometimes a <b>First Trinket</b>.</li>
+<li><b>Hunting.</b> They hunt the small prey (Scutters, Chorus Moths, Shardmoles) and wild Breath Grazers and Void Drifters within reach, never a baby or one a player has named, leashed, tamed or fed, and now and then eat a Void Mote that drifts close.</li>
+</ul>
+<p>Roles show in what each one does: the Gatherer builds most and carries its block in its hand, the Mender tends the crops, the Mourner raises a grave cairn, the Elder leads the rites, and the Wayfinder walks to the edge of the well’s ground and stands looking out toward the next well.</p>`},
+{ch:'first', title:'Wells in game', html:`
+${shots([['v1-well-close','A well and its Heart, the First about it'],['v1-well-grown','A well after some days: taller cairns, a totem'],['v1-well-totem','A grown totem of obsidian and purpur'],['v1-gate-ruin','A Lattice Gate in 1.0.0: a dead ruin']])}
+<p class="small">Wells stand at most one per 256 × 256 blocks of the Wastes, so they are common: a First Margin ring of their own biome marks each one.</p>`},
 
 {ch:'first', title:'Offerings and gates', html:`
 <h3>Offerings</h3>
 <p>The exchange is the well. Throw an item in and the First answer, while the Wellkeeper stands at it. Each energy-dense item has a usual answer and a rarer one, and there is always a small chance of nothing. Anything with no energy in it floats back. There is no exchange rate and no menu, and nothing is ever taken from your inventory.</p>
 ${tb(['Offering','Usually','Sometimes'],[
 ['Ancient Debris','First Liquid','A locating item'],['Nether Star','Three First Liquid','An uncharged End Respawn Anchor'],['Netherite','An architectural fragment','A locating item'],['Wither Skeleton Skull','An architectural fragment','First Liquid'],['Heart of the Sea','Sealed First Liquid','A locating item'],['Bottle o’ Enchanting','Nothing','First Liquid'],['Echo Shard','The First go still and mourn; it comes back',''],['Bleached coral','Welcome: a domain died and their space came back',''],['Living coral, Breathblooms','They recoil','']])}
-<p class="small">The time of day and a village’s Elder make the rarer answer likelier. A goat horn blown in the End echoes back through the void, lower and longer.</p>
-<p>The First won’t enter an active domain. If a dragon is resummoned over a village that colonised a former domain, the colonists become Aberrant Endermen, and their kin mourn in silence and then hunt them. It is their only hostility.</p>
-<h3>Lattice Gates</h3>
-<p>Rare structures in the Wastes, never within 10,000 blocks of a domain, each inside a First village. A ${I('drifting-eye','Drifting Ender Eye')} from a vault doesn’t shatter; it drifts toward the nearest gate, and a village’s Wayfinder walks you to one for a Bottled Void Mote. Each gate holds a fixed portal to the Lattice that can’t be widened, copied or moved, but can be destroyed, sealing that entry for good (the public preset makes them unbreakable). Players own the consequence.</p>`},
+<p class="small">The time of day and a well’s Elder make the rarer answer likelier. A goat horn blown in the End echoes back through the void, lower and longer.</p>
+<p>The First won’t enter an active domain. If a dragon is resummoned over First who colonised a former domain, the colonists become Aberrant Endermen, and their kin mourn in silence and then hunt them. It is their only hostility.</p>
+<h3>Lattice Gates: ruins since 1.0.0 ${st('Built')}</h3>
+<p>Rare structures in the Wastes, never within 10,000 blocks of a domain. Since 1.0.0 every gate is a dead ruin: its frame of dull obsidian broken and unlit, its lintel fallen, and no portal. A Lattice portal block set by hand is inert too. The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault still drifts toward the nearest gate. The Lattice and its travel code stay in the mod for a later version (<code>latticeGates.travel</code>, off).</p>`},
 
 {ch:'first', title:'An offering', html:`
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
+<p class="small">${st('Later')} Closed in 1.0.0: the gates are ruins, and this is how the Lattice plays when it returns.</p>
 <h2>Cross 200,000 blocks by looking where you want to go</h2>
 <p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip to a neighbouring gate takes about 13 seconds and even the longest well under half a minute. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
 <h3>200,000 Overworld blocks</h3>
@@ -412,13 +525,13 @@ ${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space spee
 <h3>The Dead Lattice</h3>
 <p>Every vanilla Ancient City has a side frame beside its empty central frame, never inside it, left by the First fleeing toward the Deep Dark. Its portal leads to cold pockets of First geometry: no constellations, no Eye, remnant architecture, ambient lore, and a small chance of a ready Potion of Dimensional Phase. A dead end; it counts as End-tier, so shifting down lands near the city. A pair tuned with an ${I('echo-shard','Echo Shard')} makes a private void room of its own. A Dimensional Tear framed with a portal becomes a fixed pocket portal.</p>
 <h2>The void is an ocean, not a death</h2>
-<p>Below the islands lies ${I('void-tears','Void Tears')}, a liquid from Y 0 down, with pools on undersides and in crevices. Fall in and you surface in the Overworld at End ÷ 8, often tens of thousands of blocks from home. That landing is the cost of the fall. A ridden large Void Drifter crosses it safely.</p>
+<p>Below the islands lies ${I('void-tears','Void Tears')}, a liquid sea with its surface at Y −40, drawn near black, with pools on undersides and in crevices. Fall in and you surface in the Overworld at End ÷ 8, often tens of thousands of blocks from home. That landing is the cost of the fall. A ridden large Void Drifter crosses it safely.</p>
 <p>Tears are bottleable only in the End. Drinking a bottle returns you to spawn, a panic escape. They make the Potion of Dimensional Phase, so that potion is never a first way in. Dying in the End sends you to spawn with your items at the death spot; beds still explode. An item with the Anchored upgrade is never lost to the void: it floats back up.</p>`},
 
 {ch:'potions', title:'Respawn and potions', html:`
 <h3>The End Respawn Anchor</h3>
 <div class="strip">${I('respawn-anchor','End Respawn Anchor')}${I('mote','Bottled Void Mote')}</div>
-<p>First-origin infrastructure: found at village entrances, mineable from First structures with a diamond pickaxe, a rare answer to a Nether Star at the well, and craftable at a price meant to be felt: a Recovery Compass, four Echo Shards and four Crying Obsidian. Fuel is sculk, raw XP, or Bottled Void Motes at low efficiency; Seeped Sculk doesn’t count.</p>
+<p>First-origin infrastructure: mineable from First structures with a diamond pickaxe, a rare answer to a Nether Star at the well, and craftable at a price meant to be felt: a Recovery Compass, four Echo Shards and four Crying Obsidian. Fuel is sculk, raw XP, or Bottled Void Motes at low efficiency; Seeped Sculk doesn’t count.</p>
 <p>Die with a charged anchor as your respawn point and every carried item returns to the anchor, and all charges are spent. An uncharged anchor protects nothing. It doesn’t reset sleep timers.</p>
 <h2>Potions</h2>
 <p>Dimensional potions work on drinking, no portal needed. Splash, lingering and tipped-arrow versions all exist. Arrival is always a surface: in the Nether the nearest air pocket below Y 120, in the End the nearest island within 64 blocks or a small end-stone platform.</p>
@@ -461,7 +574,7 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 <p>A <b>Void Enchantment</b> is a physical item for one enchantment at one level. Right-click it on a held item and that enchantment goes one above max. Allowed where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing), never binary ones (Mending, Silk Touch, Infinity, Channeling). Each city has a one-time altar on the same path: fixed in a Domain City, random in a Decaying one. Rarer still are the Void books (Voidstep, Starsight, Voidbane), bound at any altar; see End gear.</p>
 <p>Smithing: End trims ship. Dragon Scales make the <b>Anchored</b> upgrade (an item can’t be lost to the void). End power comes from Overcharge at the spent altars (see End gear), not a new gear tier.</p>
 <h3>Ender Relay and Ender Bundle</h3>
-<p>The ${I('ender-relay','Ender Relay')} generates in the Wastes and at village edges. Crouch + right-click deposits the held stack; right-click takes back the latest. Inside an active domain every Relay shares one pool; outside, it is personal. The Ender Bundle draws on the personal pool. The Relay keeps its own store of items with counts, read from a panel beside the ender chest grid (next page).</p>`},
+<p>The ${I('ender-relay','Ender Relay')} generates in the Wastes. Crouch + right-click deposits the held stack; right-click takes back the latest. Inside an active domain every Relay shares one pool; outside, it is personal. The Ender Bundle draws on the personal pool. The Relay keeps its own store of items with counts, read from a panel beside the ender chest grid (next page).</p>`},
 {ch:'cities', title:'The Relay and the ender chest', html:`
 <h2>The Relay gets its own store</h2>
 <p>The one deliberate exception to “no screens in the End” (Rowen, Dec 15). Relays in the world are the way in: crouch and use to deposit. The panel is where you take things back.</p>
@@ -476,42 +589,68 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 
 {ch:'structures', title:'Structures', html:`
 <h2>Structures</h2>
-<p>Nine of the mod’s structures, from the stronghold you start in to the First’s infrastructure out in the void.</p>
-<p><b>Satellite (Threshold Ruins)</b> and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>Lattice Gate</b>, <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
-<p class="small">Not in the picker: End Cities (next chapter), the Eyrie Spire, Rift Gate shrines, First villages and camps, Lith Moorings, tear pools and tear spires, and the End caves.</p>
+<p>Nine of the mod’s structures, from the stronghold you start in to the First’s infrastructure out in the void. The models were made before 1.0.0.</p>
+<p><b>Satellite</b> (the model shows the old Threshold Ruin; 1.0.0 builds a Threshold Stronghold there) and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>Lattice Gate</b> (a ruin in 1.0.0), <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
+<p class="small">Not in the picker: End Cities (next chapter), the Eyrie Spire and nest, Rift Gate shrines, waystones and crypts, First wells, the Threshold Stronghold and the Keeper’s dungeon (Stronghold clusters chapter), Lith Moorings, tear pools and tear spires, and the End caves. Since 1.0.0 no End structure holds Overworld furniture: no chests, barrels, lecterns, bookshelves, carpets or beds, checked by the smoke test on every seed.</p>
 <p class="small">Pick a structure under the model. Drag to turn it, scroll to zoom.</p>`},
 {ch:'structures', title:'Structures', html:`
 ${pfig('struct','Nine structures in the redesigned End. Pick one to inspect it.')}`},
 
 {ch:'biomes', title:'Biomes', html:`
-<h2>The closer to a dragon, the more familiar</h2>
-<p>Biomes follow distance from the domain, not noise, so the world is legible: domains are the warm zone, the Wastes are cold and sparse, the deep Wastes are strange and nearly empty. Any biome can carry the domain effect; the registry decides.</p>
+<h2>Biomes by noise and rules, alive or quiet by life</h2>
+<p>Since 1.0.0 the rings round each domain are gone. Biomes are set at world gen by seeded noise and a few rules, and never change. What changes is the <b>life value</b> from living dragons: each biome has an alive look and a quiet one, and a kill turns one into the other over a few days. End Stone stays the ground almost everywhere, so the End keeps its vanilla look.</p>
 ${tb(['','Biome','Where','Status'],[
-[BI('wastes'),'End Wastes','Everywhere between clusters; First habitat, Decaying Cities',st('Built')],
-[BI('grove'),'Chorus Grove','Inside domains; stabilised near the Roost',st('Built')],
-[BI('margin'),'First Margin','Domain edges; degrading wells',st('Built')],
-[BI('kelp'),'Void Kelp Forest','Deep Wastes; Drifter habitat, tendrils hang from islands',st('Built')],
-[BI('crystal'),'Crystal Shelf','Outer Wastes; crystals, low-gravity Drift fields',st('Built')],
-[BI('inverted'),'Inverted Shelf','Deep Wastes, rare; islands grow down from a ceiling',st('Later')]])}
-<p class="small">Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals, and around placed crystals a Dragon Heart powers. The farther from a dragon, the rougher the islands. New blocks for each biome are in the chapter The living End.</p>`},
+[BI('wastes'),'End Wastes','The default, about 60% of the End; every Eyrie and its arrival keep it',st('Built')],
+[BI('grove'),'Chorus Grove','Noise pockets near every nest, main and wild, more where life would be fuller; never a whole domain',st('Built')],
+[BI('margin'),'First Margin','A ragged ring round each First well',st('Built')],
+[BI('crystal'),'Crystal Shelf','Patches from past the domains, thicker toward the deep Wastes',st('Built')],
+[BI('kelp'),'Void Kelp Forest','The deep Wastes, with a wandering edge',st('Built')],
+[BI('wastes'),'Obsidian Wastes','Uncommon patches from 0.65 of a domain’s radius out into the Wastes',st('Built')],
+[BI('grove'),'Duskcap Forest','Rare, anywhere in the Wastes: giant violet mushrooms',st('Built')],
+[BI('crystal'),'Ribbons','Long snaking strips of End Stone in the outer Wastes',st('In progress')],
+[BI('inverted'),'Inverted Shelf','Islands hanging under big islands; in the 1.0.0 plan',st('Planned')]])}
+<p class="small">The Ribbons are PR 249, merging as this was written. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
 
-{ch:'biomes', title:'Biomes by distance', html:`
-${fig('biomes','Biomes laid out by distance from the Eyrie: grove inside the domain, the margin at its edge, then the Wastes, and the strange biomes deep in the void.','', 'tall')}`},
+{ch:'biomes', title:'A biome map', html:`
+<h3>How the rules lay out a world</h3>
+${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (violet) round each nest, the Wastes between, Shelf and Kelp Forest deep out']],1)}
+<ul>
+<li>The Eyrie and its arrival stay <b>End Wastes</b> for 128 blocks round, so you land in the vanilla look.</li>
+<li><b>Grove pockets</b> clear a noise bar that drops as the dragon’s life would rise, so they cluster toward a nest and never spill past a domain’s edge.</li>
+<li>The <b>First Margin</b> rings each well within about 112 blocks, ragged at its edge; wells and Margins always agree.</li>
+<li>Past a domain’s edge <b>Crystal Shelf</b> patches start and thicken outward, then the <b>Void Kelp Forest</b> fills the deep Wastes, still freckled with Shelf.</li>
+<li><b>Obsidian Wastes</b>, <b>Duskcap Forest</b> and the <b>Ribbons</b> are laid only over land the rules would otherwise make End Wastes.</li>
+</ul>
+<p class="small">World gen decorates what a place could grow and never reads live state, so a domain slain before its chunks load doesn’t become a patchwork. The old ring layout (the 3D model the book used to show here) is gone.</p>`},
+{ch:'biomes', title:'Obsidian Wastes and Duskcap Forest', html:`
+<h3>Obsidian Wastes ${st('Built')}</h3>
+<p>End Stone is still most of the ground. Obsidian comes up through it in ground patches, outcrops, ridges, leaning shards and the odd stump of a spike; the more life there would be, the more of it is crying obsidian. Where a dragon lives the crying obsidian weeps up to four times as much; faint reverse-portal motes drift in both looks.</p>
+<h3>Duskcap Forest ${st('Built')}</h3>
+<p>The mushroom biome, rare and meant to feel mystical rather than whimsical: giant mushrooms 15 to 28 blocks tall on stem stalks, with broad violet caps of a new block, <b>Duskcap</b>, plus small stalks and mycelium patches. A lilac ground mist hangs in both looks. Where dragons live the caps glow, spores fall and motes rise; where none live the caps go dark and the air is still.</p>
+${shots([['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-obsidian-quiet','The same spot, quiet'],['v1-duskcap-alive','Duskcap Forest, alive'],['v1-duskcap-quiet','Duskcap Forest, quiet'],['v1-duskcap-under','Under a glowing Duskcap']])}`},
+{ch:'biomes', title:'The Ribbons and taller islands', html:`
+<h3>The Ribbons ${st('In progress')}</h3>
+<p>Long, snaking strips of End Stone 3 to 20 blocks wide that rise and fall around Y 66; in half their regions a second layer runs 28 blocks higher, so strips stack and cross. They appear in the outer Wastes, from 120 to 820 Overworld blocks past a domain’s edge, and fade before the deep Wastes. Sparse vanilla chorus grows on them.</p>
+<h3>Taller, cliffier islands ${st('In progress')}</h3>
+<p>Outer islands lift up to 38 blocks into tiered mesas with grooved cliffs, overhangs and deep keels; stacked islands and arches are rare. None of it comes near an Eyrie, satellites, wild nests, the paths between them or any spot a structure can start, and it stays plain End Stone. It costs under half a percent of a chunk’s terrain time.</p>
+${shots([['v1-ribbons-under','A ribbon from beneath'],['v1-tall-mesa','A tiered mesa with grooved cliffs'],['v1-stacked','A stacked island'],['v1-arch','An arch in the outer Wastes']])}
+<p class="small">Both are PR 249, merging into 1.0.0 as this was written. Config: <code>terrain.ribbons.*</code> and <code>terrain.vertical.*</code>.</p>`},
 
 {ch:'biomes', title:'Biomes up close', html:`
 <h2>Biomes up close</h2>
 <p>Each biome as a small diorama, built from its signature blocks and the life in it.</p>
 <ul>
-<li><b>Chorus Grove</b>: inside domains. Dense chorus, low visibility, Stabilised Chorus near the Roost.</li>
-<li><b>First Margin</b>: domain edges, where wells decay to void tears and the First venture in after a clearance.</li>
-<li><b>End Wastes</b>: sparse, sheared and spired islands over the void-tear ocean, with Decaying City stumps, First villages and Lith lanes.</li>
+<li><b>Chorus Grove</b>: pockets near nests. Dense chorus, low visibility, Stabilised Chorus near the Roost.</li>
+<li><b>First Margin</b>: round the First’s wells.</li>
+<li><b>End Wastes</b>: sparse, sheared and spired islands over the void-tear ocean, with Decaying City stumps, First wells and Lith lanes.</li>
 <li><b>Void Kelp Forest</b>: deep Wastes. Climbable void tendrils hang from islands, with Tendril Pods; Drifters live among them.</li>
 <li><b>Crystal Shelf</b>: outer Wastes. Large crystals, low-gravity Drift fields, Shelf Crystal Buds.</li>
-<li><b>Inverted Shelf</b>: deep Wastes, rare. Islands grow down from a ceiling layer. Later.</li>
+<li><b>Inverted Shelf</b>: islands hanging under big islands. Planned.</li>
 </ul>
+<p class="small">Obsidian Wastes, Duskcap Forest and the Ribbons have no diorama; see the pages before.</p>
 <p class="small">Pick a biome under the model. Drag to turn it.</p>`},
 {ch:'biomes', title:'Biomes up close', html:`
-${pfig('biome','The End’s biomes as dioramas: five built and the Inverted Shelf to come. Pick one to look at it.')}`},
+${pfig('biome','The original five biomes as dioramas, and the Inverted Shelf to come. Pick one to look at it.')}`},
 
 {ch:'ecology', title:'Ecology', html:`
 <h2>Three biospheres push against each other</h2>
@@ -541,7 +680,7 @@ ${fig('spheres','The three biospheres side by side: the First at their well; End
 ${web([
 [I('dragon-head','A living domain'),'keeps open',I('breathbloom','Breathblooms'),1],
 [I('breathbloom','Open bloom'),'fed to',I('breath','Grazers breed'),0],
-[I('breathbloom','Open bloom'),'condenses',I('xp-orb','XP every 2 min'),1],
+[I('breathbloom','Open bloom'),'stores',I('xp-orb','XP, let go near you'),1],
 [I('breath','Grazer orbs'),'pop into',I('breath-gel','Breath Gel'),1],
 [I('breath-gel','Breath Gel'),'grows',I('brewer-cage','A Brewer into an Ingestor'),1],
 [I('breath','Grazer breath'),'grows',I('coral-fan','Coral and fans'),1],
@@ -567,13 +706,13 @@ ${blk('chorus-litter','Chorus Litter','Built','Carpet of half-popped fruit under
 ${blk('chorus-hive','Chorus Nest and Chorus Hive','Built','Nests grow on chorus and in hollows in pith-tree trunks, with 2 or 3 Chorus Crawlers inside. Wild Crawlers only speed plain chorus. A crafted hive (six Chorus Planks around three Popped Chorus Fruit) tends one chorus plant: every four feeds a Crawler spends 20 seconds weaving its lowest block into Stabilised Chorus, the crack showing its progress, even outside a domain. Crawlers chew a stalk for 6 seconds to feed, and fill the hive (levels 0 to 5). Shear a full hive for 2 to 4 fruit. A campfire under it keeps them calm. The crafted hive is a stepped, woven skep with a bound crown, not a full block; the wild nest stays a block.')}
 ${blk('chorus-bale','Chorus Bale and Planks','Built','Nine litter press into a bale; a bale makes four Chorus Planks, or smelts to charcoal. The End’s renewable wood and torch fuel.')}
 ${blk('chorus-pith','Chorus Pith','Built','The trunk of the pith trees (next page). A full wood set: log, stripped, planks, stairs, slab, fence, gate, door, trapdoor, button, plate. No signs (they open a screen).')}
-${blk('breathbloom','Breathbloom','Built','A 3D scaly bud that is open and glows (light 6) wherever its domain lives, also over a placed Heart, and roots only in Breath Moss. While open it condenses a small XP orb every 2 minutes, dropped under its soil if there is space there, so a bloom bed over a collector is an XP farm. Its power runs from 15 at the domain’s centre to 1 at the edge, so a comparator beside it points toward the Eyrie; a Dragon Storm opens every bloom fully. It breeds Grazers and makes magenta dye.')}
+${blk('breathbloom','Breathbloom','Built','A 3D scaly bud that is open and glows (light 6) wherever its domain lives, also over a placed Heart, and roots only in Breath Moss. While open it condenses a small XP orb’s worth every 2 minutes and, since 1.0.0, holds it: up to 8 orbs (16 XP), and a full bloom stops. It lets it all go as one orb when a player comes within 4 blocks, or at once when a redstone signal reaches it or its soil, under its soil if there is space there, so a bloom bed over a collector is still an XP farm. Breaking one spills what it holds; Jade shows how much. Its power runs from 15 at the domain’s centre to 1 at the edge, so a comparator beside it points toward the Eyrie; a Dragon Storm opens every bloom fully. It breeds Grazers and makes magenta dye.')}
 ${blk('coral-fan','Domain Coral fans','Built','3D coral and floor and wall fans. Living fans glow (light 4), craft into Coral Dust, and two make pink dye. Breath Moss spreads four times as fast near coral.')}
 ${blk('bone-meal','Bleached coral → Bone Meal','Built','Coral bleaches out of a domain or when it clears. A bleached fan or block crafts into three Bone Meal: the End’s only bone meal.')}
 ${blk('worn-end-stone','Worn End Stone','Built','Stonecutter, 1:1 from end stone. Dragon- and wither-proof, and no mob spawns on it: the block for living inside a domain. It also frames a Lith Mooring.')}`},
 {ch:'ecosystem', title:'Grove ground', html:`
 <h3>${BI('grove')} The ground under the Grove ${st('Built')}</h3>
-<p>Walk into a Grove and the ground changes under you: End Stone, then Crusted End Stone, then Pebbled Loam, then Chorus Loam toward the middle. Under every island lies a core of Void Slate.</p>
+<p>End Stone stays the Grove’s ground. Since Rowen’s Dec 17 playtest the new soils come only as small patches over it, a thin Crusted rim, a Pebbled ring and a Loam core, growing more common toward a Grove’s heart (up to about 15% of the ground). Under every island lies a core of Void Slate.</p>
 ${blk('chorus-loam','Chorus Loam, Pebbled Loam, Crusted End Stone','Built','Dark mauve End soil and its two transitions. Crusted End Stone is a baked amber crust of large glazed plates with dark seams, so the Grove’s edge shows as its own band from far off. Chorus of every type roots in all three; sounds like rooted dirt.')}
 ${blk('breath-moss','Breath Moss and Breath Moss Carpet','Built','A full moss block that breathes in three frames. The only ground Breathblooms and Grove Sprouts plant on. Bone meal spreads it anywhere; inside a living domain it creeps by itself. Its carpet stands in for a Glow Ink Sac: on a sign, or with an item frame.')}
 ${blk('void-slate','Void Slate','Built','The End’s deepslate, blue-black, from about ten blocks below the surface. Cobbled, polished, bricks and tiles, each with stairs, slab and wall; cobbled smelts back to slate and crafts black dye.')}
@@ -586,12 +725,12 @@ ${tb(['Kind','Where','Its fruit'],[
 [I('chorus','Plain'),'Everywhere chorus grows','Vanilla’s'],
 [I('stabilised-chorus','Stabilised'),'Near the Roost, and from hives','Teleports with intent'],
 [I('unstable-chorus','Unstable'),'Hot pink to near-black, at domain edges and in dead domains. Its tips blink a block sideways now and then','Throws you 12 to 24 blocks in a random direction, then gives Unstable: the next hit blinks you away instead of knocking you back']])}
-${blk('pith-joint','Pith trees and Pith Joints','Built','Bone meal a Grove Sprout and it grows into a chorus plant; four in a square grow a pith tree. Great trees have an amethyst core and a wide root flare; fork trees lean and split in two. Every branch tip ends in a Pith Joint with chorus on it.')}
+${blk('pith-joint','Pith trees and Pith Joints','Built','Bone meal a Grove Sprout and it grows into a chorus plant; four in a square grow a pith tree. Since 1.0.0 they are sparser, taller and closer to vanilla chorus. The great tree is a <b>Pith candelabra</b>: a 3×3 trunk with an amethyst geode up its middle, a one-wide leader 16 to 22 tall, and two or three side leaders. The small one is a <b>Pith stalk</b>, one wide and 11 to 15 tall, with a stub or two and a tall chorus crown. Every leader ends in a Pith Joint with chorus on it.')}
 ${blk('driftberries','Driftvine and Driftberries','Built','Hangs from Pith Joints and branches, climbable, glowing faintly where it bears. Driftberries give 3 hunger and 6 seconds of Slow Falling, tame Vaulters and make light blue dye. Shears give string.')}
 ${blk('chorus-litter','Litter palette','Built','Each kind’s litter packs into a block and bricks, with stairs, slab and wall: fifteen blocks. Three litter of any kind make three paper.')}
 `},
 {ch:'ecosystem', title:'Chorus in game', html:`
-${shots([['pith-trees','Great and fork trees of each kind'],['pith-joint-driftvine','Pith Joints with chorus on top and Driftvine below'],['unstable-chorus','Unstable trees and chorus'],['litter-palettes','The three litter palettes']])}`},
+${shots([['v1-chorus-trees','1.0.0: Pith candelabras and stalks under the storm deck'],['pith-trees','The trees before 1.0.0, for comparison'],['pith-joint-driftvine','Pith Joints with chorus on top and Driftvine below'],['unstable-chorus','Unstable trees and chorus'],['litter-palettes','The three litter palettes']])}`},
 {ch:'ecosystem', title:'Breath Gel and materials', html:`
 <h3>New materials, all from creatures ${st('Built')}</h3>
 ${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into now, in place of the Breath Bulb. Grazers give no Dragon’s Breath any more. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
@@ -605,7 +744,7 @@ ${blk('golden-chorus','Golden Chorus Fruit','Built','Eight gold around a chorus 
 <h3>${BI('margin')} First Margin</h3>
 ${blk('first-liquid','Sculk vein recession','Built','After a resummon, the First’s sculk veins recede one face at a time. The edge visibly moves both ways. No new block.')}
 <h3>${BI('wastes')} End Wastes</h3>
-<p class="small">No new blocks: the Wastes stay cold and sparse.</p>
+<p class="small">No new natural blocks: the Wastes stay cold and sparse. End Stone now has a stone path of its own (next page). Obsidian Wastes and Duskcap Forest are in the Biomes chapter.</p>
 <h3>${BI('crystal')} Crystal Shelf</h3>
 ${blk('shelf-bud','Shelf Crystal Buds','Built','Grow in stages only inside a natural Drift Crystal’s field. A full cluster drops a Shelf Crystal.')}
 ${blk('suspended-stone','Suspended End Stone','Built','Eight end stone around a Shelf Crystal. Stays where you place it inside a field, falls like sand outside: bridges and launch pads with no scaffolding.')}
@@ -614,6 +753,23 @@ ${blk('tendril-pod','Tendril Pods','Built','Dim teal pods on tendrils: light 4, 
 ${blk('tendril-mat','Tendril Mat','Built','Root-matted block on Forest islands, or four tendrils. Cuts fall damage by 80%, the End’s hay bale.')}
 <h3>Void-tear pools</h3>
 ${blk('froglight-teal','Void Froglights','Built','Violet, teal and pale grey, from Tear Frogs eating small Tear Cubes; a frog’s colour follows where it lives. The End’s best natural light, no fuel.')}`},
+{ch:'ecosystem', title:'End Stone’s stone path', html:`
+<h3>End Cobblestone and the End Furnace ${st('Built')}</h3>
+<p>Rowen (Dec 17): mining End Stone should give End cobble, follow a standard stone path, and make a furnace. So it does.</p>
+${blk('worn-end-stone','End Cobblestone','Built','End Stone drops it without Silk Touch, and it smelts back into End Stone. Stairs, slab and wall; it makes stone tools. Mossy End Cobblestone is cobble with Breath Moss.')}
+${blk('void-slate','The rest of the path','Built','End Stone stairs and slab; Cracked End Stone Bricks (smelt the bricks), Chiseled End Stone Bricks, and Mossy End Stone Bricks with stairs, slab and wall. Vanilla’s End Stone Bricks stay the brick step.')}
+${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furnace in End Stone’s colours, with vanilla’s furnace screen and recipe book. Placed by a player, so it is no exception to the End’s no-screens rule for what generates.')}
+<p class="small">JEI, REI and EMI list the End Furnace as a smelting and fuel workstation.</p>`},
+{ch:'ecosystem', title:'Prey the First hunt', html:`
+<h2>Three small prey ${st('Built')}</h2>
+<p>New in 1.0.0, one per biome, and what the First hunt. Each spawns more where life is fuller (full out to 70% of a living domain’s radius, then halving every 5%), and keeps its own wild share where nothing lives. Their models are in the Creature models chapter.</p>
+<h4>Scutter ${st('Built')}</h4>
+<p>End Wastes. A plated End Stone isopod that wanders in small groups and stops to nose the dust. It runs from players who aren’t sneaking, and from the First. Hurt, it rolls into a ball for four seconds and takes 40% damage. Breeds on Chorus Fruit, and can drop one.</p>
+<h4>Chorus Moth ${st('Built')}</h4>
+<p>Chorus Grove. It rests on chorus flowers, or on End Rods, drawn to their light. Each rest on a flower has a one-in-four chance to grow it a step. The First can only catch it at rest.</p>
+<h4>Shardmole ${st('Built')}</h4>
+<p>Crystal Shelf. A crystal-backed mole. When a player who isn’t sneaking or a First comes within 7 blocks, or it is hurt, it digs in until only its crystals show and takes a quarter of the damage; it climbs out after six quiet seconds. Can drop a Small Shelf Crystal Bud.</p>
+<p class="small">The First never hunt as an Elder or a Mourner, never while escorting you and never into an active domain. Jade lines, Field Guide entries, spawn eggs, sounds and loot for all three; every number is in the <code>prey</code> config section.</p>`},
 {ch:'ecosystem', title:'Gravity', html:`
 <h3>More gravity play ${st('Built')}</h3>
 <p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide.</p>
@@ -621,13 +777,13 @@ ${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart p
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
 ${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
-${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf reverse gravity. Natural only, deep Wastes only.')}
+${blk('portal','Inverted fields','Later','Crystals of the Inverted Shelf, when it comes, would reverse gravity. Natural only.')}
 <p class="small">Inside a field arrows, pearls and thrown potions arc flatter, and a ridden mount floats with you.</p>`},
 {ch:'ecosystem', title:'Farms and interactions', html:`
 <h3>Farms at a glance</h3>
 ${tb(['Farm','Output','Needs'],[
 ['Wyrm grove','Wyrm Scales (Phantom Membrane, leather), Wyrm eggs','An old live domain; Wyrms nest in big chorus crowns'],
-['Breathbloom bed over a collector','XP, a small orb per bloom every 2 minutes','A live domain and Breath Moss'],
+['Breathbloom bed over a collector','XP, stored in each bloom until you come near or a redstone pulse lets it go','A live domain and Breath Moss'],
 ['Grazer pen','Breath Gel, Grazer Flank','A live domain or a Heart'],
 ['Driftvine under pith trees','Driftberries, string','Pith trees anywhere in the End'],
 ['Coral by a Grazer pen','Coral Dust; Bone Meal when bleached','A domain, then carry out'],
@@ -654,7 +810,7 @@ ${tb(['Farm','Output','Needs'],[
 <h2>Desolate, strange, and paid in XP</h2>
 <p class="lede">Rowen (Dec 15): the First don’t have potions or the things to use them. Their lands run on XP. The Wastes need more creatures, stranger ones, and rougher ground.</p>
 <ul>
-<li><b>No potions in First villages.</b> The Tender role became the Gatherer.</li>
+<li><b>No potions at First wells.</b> The Tender role became the Gatherer.</li>
 <li><b>XP is their economy.</b> The well takes Bottles o’ Enchanting for First Liquid. The Mender takes First Liquid, itself bought with XP at the well; the Gatherer carries stray XP to the well, so XP is something you see moving through the Wastes.</li>
 <li>First Liquid stays: it is their own substance, not a potion.</li>
 </ul>
@@ -675,7 +831,7 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end ston
 <ul>
 <li>Two Tear Cubes of the same size that touch merge into the next size up.</li>
 <li>Seam Crawler hatchlings and small Tear Cubes are Tear Frog food.</li>
-<li>The Gatherer works only near its village, never near a player and never on death drops.</li>
+<li>The Gatherer works only near its well, never near a player and never on death drops.</li>
 <li>The Wayfinder never walks you into a living domain.</li>
 </ul>
 <p class="small">The Onlooker, an XP-keeping eye for the Wastes, is designed but not approved: see the maybes chapter. Riders stand on a moving Lith now and are carried with it; it sways a little as it crosses and turns slowly, and a spawn egg makes one with a short lane of its own.</p>`},
@@ -686,19 +842,17 @@ ${blk('portal','Timetable by redstone','Built','While a Mooring has a signal, th
 ${blk('dragon-scale','Killable','Built','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
-['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with amethyst clusters'],['Pooled','A crying-obsidian hollow on top'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near villages'],['Ruin-bearing','A broken purpur pillar stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
+['Bare','Plain pitted end stone, the common one'],['Grove','A crown of small chorus'],['Shelf','Studded with amethyst clusters'],['Pooled','A crying-obsidian hollow on top'],['Kelp-trailing','Void Tendrils hanging underneath'],['Carved','Worn First carvings, near wells'],['Ruin-bearing','A broken purpur pillar stuck in it'],['Pocked','Craters and sheared edges, deep Wastes']])}
 <p class="small">Eight variants (Rowen asked for 5 to 10), all on one GeckoLib model. Nobody owns a Lith. On a public server a Mooring belongs to whoever placed it: only they can point a Lith at it or hold it with redstone.</p>`},
-{ch:'wastes', title:'Sculk and village buildings', html:`
+{ch:'wastes', title:'Sculk at the altar', html:`
 <h3>First Liquid makes sculk ${st('Built')}</h3>
 <p>The XP Altar repairs a Broken Rift Gate by eating eight sculk blocks within 6 blocks, and today runs dry. Rowen’s idea: sculk is First residue, so pour a bottle of First Liquid near an altar and it grows <b>Seeped Sculk</b> on up to 8 connected blocks: sculk with a faint First-violet sheen. One bottle, one repair’s fuel. Away from an altar the bottle does nothing, so nobody spreads sculk across the world. Seeped Sculk drops nothing, even with Silk Touch, and doesn’t charge the End Respawn Anchor. The liquid comes from the Void Well, some for Bottles o’ Enchanting and some free from its daily cloud, so a village gives a handful of repairs a day.</p>
 <div class="strip">${I('first-liquid','First Liquid')}${I('xp-altar','Sculk at the altar')}${I('broken-portal','Gate repaired')}</div>
-<h3>First villages get buildings ${st('Built')}</h3>
-<h3>Real sculk, at the pace the First take XP ${st('Built')}</h3>
-<p>Each village has a Sculk Catalyst in its well court. XP the First take in at the well (a Gatherer’s pour, an answered Bottle o’ Enchanting) blooms it, so real sculk spreads round the village and can be silk-touched. A sculk shrieker near a well calls the Wellkeeper, who phases beside it and watches whoever set it off; no Warden ever comes there.</p>
-<p>Low carved end stone and obsidian, half sunk into the island: a Wellkeeper’s well court, a Mender’s alcove with a crying-obsidian bench, a Gatherer’s niche where gathered orbs glow, a Wayfinder’s marker stone whose End Rod points to the nearest Lattice Gate within 64,000 blocks, and low half-sunk shelters of end stone brick with open slab roofs. Every Lattice Gate stands inside a village, with its own camp of standing stones and sculk. No beds, farms or doors, since the First phase. Sculk veins run along their paths, and each First takes up the place that matches its role.</p>`},
+<h3>Village buildings: gone in 1.0.0 ${st('Dropped')}</h3>
+<p>Before 1.0.0 every Lattice Gate stood inside a First village of half-sunk shelters, a Mender’s alcove, a Gatherer’s niche and a Sculk Catalyst in the well court. Rowen’s 1.0.0 plan took the villages away: the First live round a bare well that is their portal, with cairns and totems of their own building (see The First and the Lattice). Sculk still lies where they have stood, and a sculk shrieker near a well still calls the Wellkeeper, who phases beside it and watches whoever set it off; no Warden ever comes there.</p>`},
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Built')}</h3>
-<p>Domains stay smooth. The Margin gets rougher edges. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>, the big ones built into the island’s own terrain. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. Ground under structures is left alone.</p>
+<p>Domains stay smooth. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>, the big ones built into the island’s own terrain. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. Ground under structures is left alone. In 1.0.0 outer islands also grow tall: tiered mesas, grooved cliffs, overhangs and keels (see Biomes).</p>
 ${fig('wastes','From a domain (left) out to the deep Wastes (right): smooth, rough-edged, sheared and spired, then pocked. A Lith ferries a rider with Drifters following below; the eye over the Hollow is the proposed Onlooker.','', 'tall')}`},
 {ch:'wastes', title:'Baby mobs and the Elder Wyrm', html:`
 <h3>Baby mobs</h3>
@@ -729,7 +883,7 @@ ${fig('cave','An island cut in half: fissures from the side, a geode, obsidian v
 {ch:'vaults', title:'Vaults and keys', html:`
 <h2>Every vault has a way in</h2>
 ${tb(['Vault','Where','How it opens','Status'],[
-['Threshold Ruin vault','Overworld satellite','Trial Key from the Threshold Keeper',st('Built')],
+['Ruin vault (the Keeper’s vault)','The Keeper’s dungeon in the End (in the Overworld’s Threshold Ruins before 1.0.0)','Trial Key from the Threshold Keeper',st('Built')],
 ['Eyrie Vault','In the Eyrie Spire’s pod','Dragon Scale from the kill',st('Built')],
 [I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: every shulker, shelled or Shellless, within 12 blocks',st('Built')],
 ['Top vault','The top room of each Domain City’s fat tower','Its guards are dead, like a Guarded Vault. The best table and a sure Void Enchantment. A hook waits for the Custodian',st('Built')],
@@ -753,7 +907,7 @@ ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the propo
 <li>mining speed or attack damage +20%.</li>
 </ul>
 <p>${tip('Diamond Pickaxe',['eEfficiency VI','eFortune III','oOvercharged 412/500 · enchantments +1, 20% stronger'])} It shimmers with violet and gold bands in place of the enchantment glint, in hand, in frames and as worn armour, sheds gold and violet motes, and shows a thin charge bar. When the charge runs out it is the same item as before.</p>
-<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. Spent altars stand in places now: beside some End City vaults, in First village courts, in every Threshold Ruin’s vault room and in the Spire’s forecourt.</p>
+<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. Spent altars stand in places now: beside some End City vaults, in every Threshold Stronghold’s storeroom and in the Spire’s forecourt.</p>
 ${tb(['Config (voidAltars)','Default','What it does'],[
 ['overchargeDepth','1 (0–3)','Levels every enchantment counts above its own while charged'],
 ['overchargeMode','TEMPORARY','PERMANENT: a charge taken at the cap and used up leaves +1 on one enchantment'],
@@ -778,7 +932,7 @@ ${tb(['Option','Why not'],[
 <div class="blk">${I('book-voidstep')}<div><h4>Voidstep I</h4><p>Boots. Fall 8 blocks below the world’s floor and you blink back to the last solid ground you stood on, within 64 blocks. With no such ground it lifts you up with Slow Falling. Three minutes to recharge; 20 durability a save. The void tears still carry you to the Overworld: Voidstep answers the open void.</p></div></div>
 <div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Helmets and spyglasses. Overworld sky lights near your look are named under their figures, even unscanned ones; hold the look and their distance shows. A glance never counts as a scan.</p></div></div>
 <div class="blk">${I('book-voidbane')}<div><h4>Voidbane I–III</h4><p>Swords and axes. Smite for the End: +2.5 a level against Endermen, Endermites, shulkers, Aberrants, the Peeled, Seam Crawlers, Shellless, Tear Cubes, Wyrms and Ingestors. Never dragons. Exclusive with Sharpness, Smite and Bane.</p></div></div>
-<p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Threshold Ruin vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
+<p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
 <h2>The maybes, settled</h2>
 <p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. Only the Vaulter has been built since (Dec 16, see Getting around); the rest is design only.</p>
@@ -793,7 +947,7 @@ ${tb(['Idea','Verdict','Status'],[
 ['The Elder Wyrm','Unchanged',st('Proposed')],
 ['The Inverted Shelf','Unchanged; its specifics get a mock-up later',st('Later')]])}
 <h3>A Peeled becomes a First ${st('Proposed')}</h3>
-<p>Lead a Peeled to a village’s Void Well as today. It steps in, the well supercharges as built, and a full First steps out and joins the village, every time. It takes a role like any new villager. A village tops out at eight this way. Restoring a Hollow was the one way a village could grow; this is the second.</p>`},
+<p>Lead a Peeled to a First well as today. It steps in, the well supercharges as built, and a full First steps out and joins the well, every time. It takes a role like any new villager. A village tops out at eight this way. Restoring a Hollow was the one way a village could grow; this is the second.</p>`},
 {ch:'maybes', title:'Pinstone', html:`
 <h2>Something to mine</h2>
 ${blk('worn-end-stone','Pinstone','Proposed','Rowen: a hard no on an End ore, but something worth mining is wanted. Pinstone is a rock. You mine it, it drops itself, and it works the moment you put it down. No ore block, no smelting, no ingot, nothing crafted from it.')}
@@ -830,7 +984,7 @@ ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','Rowen found th
 <li><b>It warns you.</b> An eye that was on you and is now staring past your shoulder has seen something hostile within 16 blocks.</li>
 <li><b>It can be kept nearby.</b> It stays a day within 32 blocks of where it was last paid, and Endermen leave the ground it watches.</li>
 </ul>
-<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First village.</p>`},
+<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First well.</p>`},
 {ch:'maybes', title:'Ideas to expand on', html:`
 <h2>Not ready yet</h2>
 <p class="lede">Ideas Rowen likes that need more design before they are worth building.</p>
@@ -849,8 +1003,8 @@ ${fig('beast','The bestiary’s models. Pick a creature to turn it over.', `<spa
 
 {ch:'bestiary', title:'Sphere 1 · The Origin', html:`
 <h3>Sphere 1 · The Origin</h3>
-${ent('first','The First','Creature · Passive','Built','Wastes only, 2–5 around a Void Well, each in one of six roles. Limbs stretch toward a destination before the body follows. They leave sculk where they walk, colonise a cleared domain over days, and hunt only their own converted kin.','Sculk Catalyst, rarely. Killing one yields almost nothing and the village becomes less.')}
-${ent('mote','Void Mote','Creature · Passive','Built','Tiny drifting lights near villages, wells and Tears. Bottle one: release it near the First for goodwill, shake it to point at First Liquid, burn it in a Respawn Anchor, or release it by a Hollow to steady it.','Nothing.')}
+${ent('first','The First','Creature · Neutral','Built','Wastes only, 2–5 around a First Liquid well that is their portal, each in one of six roles. Limbs stretch toward a destination before the body follows. They build cairns and totems, grow chorus, hold rites, hunt small prey, Grazers and Drifters, leave sculk where they walk, colonise a cleared domain over days, and turn on their own converted kin. Neutral to players unless attacked.','Sculk Catalyst, rarely. Killing one yields almost nothing and the well becomes less.')}
+${ent('mote','Void Mote','Creature · Passive','Built','Tiny drifting lights near wells and Tears. The First sometimes eat one. Bottle one: release it near the First for goodwill, shake it to point at First Liquid, burn it in a Respawn Anchor, or release it by a Hollow to steady it.','Nothing.')}
 ${ent('hollow','The Hollow','Creature · Passive','Built','A First that lost its well, drifting one way and coming apart. Steady it with Motes and lead it to a well to restore it, or witness it fade.','An Echo Shard, only from natural decay.')}
 `},
 
@@ -873,17 +1027,17 @@ ${ent('dragon','Eyrie Dragon, one per cluster','New entity, own model · Boss','
 ${shots([['wyrm-curled','A Wyrm curled at rest: one round coil, tail wrapped outside, head laid over the front'],['wyrm-curled-hollow','A Wyrm coiled in its hollow']])}`},
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
-<h3>Overworld</h3>
-${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The satellite miniboss: end stone and chains, one Eye for a head. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten.','Trial Key, 2 to 6 Chains, 4 to 10 End Stone.')}
+<h3>The Keeper’s dungeon</h3>
+${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The dungeon boss, deep in an End island since 1.0.0 (it used to guard the Overworld’s Threshold Ruins): end stone and chains, one Eye for a head. Its boss bar shows only once you attack it. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten.','Trial Key, 2 to 6 Chains, 4 to 10 End Stone.')}
 <h3>Placed features</h3>
-${ent('post','Chain Post','Placed feature','Built','Drags fall-flying players down below the clouds. Breakable; the dragon flies out and puts it back.','1 to 3 Chains.')}
-${ent('tear','Dimensional Tear','Placed feature','Built','A vertical slash with something faint behind it. Walking through skips your coordinates briefly. One within ~2,000 blocks means a village.','None.')}
-${ent('wellheart','Well Heart','Placed feature · Conditional','Built','Refills the Void Well over a day. Unmineable; when struck it shrieks: Darkness, the attacker phased away, the village gone for a day.','None.')}
+${ent('post','Chain Post','Placed feature','Built','An iron anchor with four living chains round a beating heart crystal. They lean toward you when you come near and reach for anyone fall-flying, dragging them down below the clouds. Breakable; the dragon flies out and puts it back.','1 to 3 Chains.')}
+${ent('tear','Dimensional Tear','Placed feature','Built','A vertical slash with something faint behind it. Walking through skips your coordinates briefly. One within ~2,000 blocks means a well.','None.')}
+${ent('wellheart','Well Heart','Placed feature · Conditional','Built','Refills the Void Well over a day. Unmineable; when struck it shrieks: Darkness, the attacker phased away, the well’s First gone for a day.','None.')}
 ${ent('coral','Domain Coral and Stabilised Chorus','Flora','Built','Coral glows with domain health and bleaches on clearance; its dust extends Ascent. Stabilised Chorus grows only in domains; its fruit teleports you with intent.','Living Coral, Coral Dust, Stabilised Chorus Fruit.')}`},
 
 {ch:'bestiary', title:'Ecosystem creatures', html:`
 <h3>New in the ecosystem plan</h3>
-<p class="small">All built, with their own models (see Creature models). The Vaulter is in Getting around; the Lith and the Ingestor are in the chapter on the Wastes. The Custodian is designed, not approved (see the maybes).</p>
+<p class="small">All built, with their own models (see Creature models). The Vaulter is in Getting around; the Lith and the Ingestor are in the chapter on the Wastes; the 1.0.0 prey (Scutter, Chorus Moth, Shardmole) are in The living End. The Custodian is designed, not approved (see the maybes).</p>
 ${ent('tearfrog','Tear Frog','Sphere 2 · Passive','Built','Frogs that came through a portal long ago: a round body of dark glass with the void inside, a big throat sac and three soft glowing sacs on its back. Violet in the Chorus Grove, teal in the Kelp Forest, pale elsewhere. They sit at void-tear pools, eat small Tear Cubes (leaving a Void Froglight), Seam Crawler hatchlings and Endermites (XP only).','XP only. Breeds on Chorus Fruit or Tendril Pods, straight into a new frog.')}
 ${ent('puffwisp','Puffwisp','Sphere 3 · Passive','Built','A translucent pale-violet gas sac with a glowing heart and five trailing tendrils, drifting a block a second over the Wastes, the Shelf and the Grove’s edge. Everything within 4 blocks gets Floating; whoever holds its lead gets Floating II, a slow safe fall, and it rides above their head. Every five seconds it pulses and lifts small animals. Breeds on Breath Gel; pops when it dies.','1 or 2 Breath Gel.')}
 ${ent('tearcube','Tear Cube','Sphere 2 · Hostile','Built','A hopping cube of void tears with a turning black core. Splits like a magma cube. Its hit can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.','The smallest size sometimes drops a Bottle of Void Tears.')}
@@ -894,11 +1048,12 @@ ${shots([['puffwisp','Puffwisps, lit from within'],['crawlers','Chorus Crawlers 
 <p>One entity, six roles, like villager professions. Each role wears its own model pieces and texture, and Jade names it; all are still called the First. ${st('Built')}</p>
 ${tb(['Role','Look','What changes for you'],[
 ['<b>Wellkeeper</b>','Tallest, carries a bowl of First Liquid','Offerings only count while it stands at the well. If it dies or turns Aberrant, the well is quiet for a day'],
-['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs a Broken Rift Gate for one bottle of First Liquid instead of the altar’s eight sculk: the same price as seeping sculk at an altar, paid at the village'],
-['<b>Gatherer</b>','Stooped, a green shimmer of XP orbs at its hands','Carries stray XP orbs about to expire (never near a player, never death drops) to the well; halves the well’s Bottle o’ Enchanting cooldown'],
-['<b>Wayfinder</b>','Thin, restless, faces outward','Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate'],
-['<b>Mourner</b>','Dark-marked, stands apart','Leads the hunt when an Aberrant appears'],
-['<b>Elder</b>','Longest limbs, motes around it; big villages only','Offerings in its village roll one step more generous']])}`},
+['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs a Broken Rift Gate for one bottle of First Liquid instead of the altar’s eight sculk: the same price as seeping sculk at an altar, paid at the well. Tends the chorus crops'],
+['<b>Gatherer</b>','Stooped, a green shimmer of XP orbs at its hands','Carries stray XP orbs about to expire (never near a player, never death drops) to the well; halves the well’s Bottle o’ Enchanting cooldown. Builds most of the cairns, the block in its hand'],
+['<b>Wayfinder</b>','Thin, restless, faces outward','Give it a Bottled Void Mote and it walks you to the next First well. Stands at the edge of the well’s ground looking toward it'],
+['<b>Mourner</b>','Dark-marked, stands apart','Leads the hunt when an Aberrant appears; raises a grave cairn'],
+['<b>Elder</b>','Longest limbs, motes around it; big wells only','Offerings at its well roll one step more generous; leads the rites']])}
+<p class="small">Roles show lightly, in what each one carries and builds, as Rowen asked for 1.0.0.</p>`},
 {ch:'bestiary', title:'The First: roles', html:`
 ${fig('roles','The six roles side by side at a Void Well, left to right: Wellkeeper, Mender, Gatherer, Wayfinder, Mourner, Elder. The mod’s own role models are in the Creature models chapter.','', 'tall')}`},
 
@@ -912,7 +1067,7 @@ ${fig('roles','The six roles side by side at a Void Well, left to right: Wellkee
 <li><b>Endermites</b> crowd a degrading portal, and sometimes drop an Eye.</li>
 <li>The <b>End Brewer</b> brews from one ingredient, with no screen.</li>
 <li>Resummon over settled First and one turns <b>Aberrant</b>. They mourn it, then hunt it.</li>
-<li>Lead <b>the Peeled</b> into a Void Well and it supercharges.</li>
+<li>Lead <b>the Peeled</b> into a First well and it supercharges.</li>
 </ul>
 <p class="small">Pick one under the film to watch it.</p>`},
 {ch:'bestiary', title:'How they behave', html:`
@@ -920,15 +1075,16 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 
 {ch:'models', title:'Creature models', html:`
 <h2>Creature models</h2>
-<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (PR 202, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the bold buttons under it play each state the way the game chains it (idle into its variations, land into perch into take-off), and the row under a state drills into any one clip on a loop.</p>
+<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (version 1.0.0, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the bold buttons under it play each state the way the game chains it (idle into its variations, land into perch into take-off), and the row under a state drills into any one clip on a loop.</p>
 <h3>In this chapter</h3>
 <ul class="pr">
 <li><b>Sphere 1 · Origin:</b> the First and its six roles, Void Mote, the Hollow.</li>
 <li><b>Sphere 2 · Corruption:</b> End Brewer, Tear Frog, Tear Cube, Chorus Crawler, Seam Crawler, the Lith, Void Drifter, the Peeled, the Vaulter.</li>
+<li><b>Prey (1.0.0):</b> the Scutter, the Chorus Moth, the Shardmole.</li>
 <li><b>Sphere 3 · Dragon Domain:</b> Ingestor, Breath Grazer, Puffwisp, Wyrm, Wyrm-shadow, Shellless Shulker, the Eyrie Dragon.</li>
-<li><b>Overworld:</b> the Threshold Keeper.</li>
+<li><b>The Keeper’s dungeon:</b> the Threshold Keeper.</li>
 </ul>
-<p class="small">Twenty models, all in the mod. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
+<p class="small">Twenty-three models, all in the mod. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
 {ch:'models', title:'Fresh animations', html:`
 <h2>Every creature brought to life (Dec 16–17)</h2>
 <p>A second pass took all twenty models to the standard of the best animation resource packs, as the mod’s own work. Every clip is now made by a script per creature (<code>scripts/models/&lt;creature&gt;_anims.py</code>), and a <b>life layer</b> runs on top of every clip in game: heads turn to look at you, chests breathe faster when the creature exerts itself, eyes blink, tails, tendrils and filaments lag and overshoot after turns, fliers bank into curves, and ears and antennae flick now and then. Walks and swims play at the speed the creature actually moves, so feet stay planted. The book shows the clips only; the life layer is code.</p>
@@ -988,9 +1144,9 @@ mobPage('the-first', 'The First', 'Sphere 1 · Origin', 'Limbs reach toward wher
 mobPage('the-first@wellkeeper', 'The First: Wellkeeper', 'Sphere 1 · Origin · role', 'The tallest, carrying a bowl of First Liquid. Offerings only count while it stands at the well; if it dies or turns Aberrant, the well is quiet for a day.'),
 mobPage('the-first@mender', 'The First: Mender', 'Sphere 1 · Origin · role', 'Hands stained crying-obsidian purple. For one bottle of First Liquid it mends a Broken Rift Gate.'),
 mobPage('the-first@gatherer', 'The First: Gatherer', 'Sphere 1 · Origin · role', 'Stooped, with a green shimmer of XP at its hands. It carries stray orbs about to expire to the well and halves the well’s rest between Bottles o’ Enchanting.'),
-mobPage('the-first@wayfinder', 'The First: Wayfinder', 'Sphere 1 · Origin · role', 'Thin and restless, facing outward. Give it a Bottled Void Mote and it walks you to the nearest Lattice Gate, never through a living domain.'),
+mobPage('the-first@wayfinder', 'The First: Wayfinder', 'Sphere 1 · Origin · role', 'Thin and restless, facing outward. Give it a Bottled Void Mote and it walks you to the next First well, never through a living domain.'),
 mobPage('the-first@mourner', 'The First: Mourner', 'Sphere 1 · Origin · role', 'Dark-marked, standing apart. When a kinsman turns Aberrant it leads the hunt.'),
-mobPage('the-first@elder', 'The First: Elder', 'Sphere 1 · Origin · role', 'Longest limbs, a halo of motes, only in big villages. Offerings in its village roll one step more generous.'),
+mobPage('the-first@elder', 'The First: Elder', 'Sphere 1 · Origin · role', 'Longest limbs, a halo of motes, only at big wells; it leads the rites. Offerings at its well roll one step more generous.'),
 mobPage('void-mote', 'Void Mote', 'Sphere 1 · Origin', 'A bright core in a small turning lattice, with three sparks circling it. It goes into a bottle, comes back out, and fades if left alone. New: it <i>pulse</i>s, <i>spin</i>s and <i>flutter</i>s while it drifts, and <i>follow</i>s on a lead.', 'https://claude.ai/artifact/RQYvwU3jh6SgWMMLR9be7m'),
 mobPage('hollow', 'The Hollow', 'Sphere 1 · Origin', 'A First that lost its well, coming apart as it drifts. Motes <i>steady</i> it, a well can <i>restore</i> it, or it will <i>fade away</i>. New: it <i>reach</i>es, <i>look</i>s and <i>curl</i>s as it drifts.', 'https://claude.ai/artifact/QPD2fWgd1PwMC4AoDypPWQ'),
 mobPage('end-brewer', 'End Brewer', 'Sphere 2 · Corruption', 'A living brewing stand. Feed it, watch it brew, then take the sticky clump. The potion is painted near-white so the game tints it the brew’s colour. New: idles that <i>look</i>, <i>stir</i> and <i>bubble</i>, and a fast <i>flee</i> when feral.', 'https://claude.ai/artifact/YHN5sJMKyxAHxF2F7KyTsS'),
@@ -1004,6 +1160,9 @@ mobPage('lith', 'Lith', 'Sphere 2 · The Wastes', 'A living slab of pitted end s
 mobPage('void-drifter', 'Void Drifter', 'Sphere 2 · Corruption', 'A glass-bodied fish: a dark core and pink star flecks show through the shell, with rippling side membranes and a ring of eyes under the jaw. The large one can be <i>ridden</i>, and it <i>boost</i>s when steered. New: it <i>roll</i>s, <i>yawn</i>s and ripples its <i>filaments</i> as it drifts, <i>swim</i>s when hurrying and holds a <i>leap</i> pose in the air.', 'https://claude.ai/artifact/MZKuWqYt2EFK884Mi9nYuk'),
 mobPage('vaulter', 'Vaulter', 'Sphere 2 · Chorus Grove', 'New on Dec 16: the chorus inchworm mount. It <i>walk</i>s as an inchworm, gathers into a <i>charge</i> arch, <i>leap</i>s straight, <i>glide</i>s and <i>land</i>s, <i>eat</i>s, <i>refuse</i>s food under a stare and <i>sit</i>s when told to stay. In game its spine nubs light with the charge.'),
 mobPage('peeled', 'The Peeled', 'Sphere 2 · Corruption', 'An Enderman unwinding toward First. It <i>stretch</i>es and glimpses sideways, follows a lead, and steps into a Void Well to supercharge it (<i>step in</i>). New: it <i>look</i>s, <i>pick</i>s at itself and <i>twitch</i>es.', 'https://claude.ai/artifact/2ZfWdQUwKhbJJpXApTVj4o'),
+mobPage('scutter', 'Scutter', 'Prey · End Wastes (1.0.0)', 'A plated End Stone isopod, the First’s commonest prey. It <i>walk</i>s in small groups, stops to <i>forage</i> in the dust, and when hurt rolls into a ball (<i>curl</i>) for four seconds.'),
+mobPage('chorus-moth', 'Chorus Moth', 'Prey · Chorus Grove (1.0.0)', 'A violet moth that <i>fly</i>s between chorus flowers and End Rods and settles to <i>rest</i>, wings opening and closing. A rest on a flower can grow it a step.'),
+mobPage('shardmole', 'Shardmole', 'Prey · Crystal Shelf (1.0.0)', 'A mole with a back of shelf crystal. It <i>walk</i>s the Shelf and, when a player or a First comes close, digs in (<i>burrow</i>) until only its crystals show.'),
 mobPage('breath-grazer', 'Breath Grazer', 'Sphere 3 · Dragon Domain', 'Slow and open-mouthed, filtering the dragon’s breath. Twenty-one animations, from <i>feed</i> and <i>rest drift</i> to the <i>pop</i> when an orb is struck. New: <i>hover bob</i>, <i>cruise</i>, the <i>swoop</i> down to <i>graze</i> and <i>rise</i> again, <i>orb flinch</i> and <i>breed</i>. Violet; the next page is rose-gold.', 'https://claude.ai/artifact/QCoJtLW8s2SZqQ9rMfYn6e'),
 mobPage('breath-grazer@rose_gold', 'Breath Grazer, rose-gold', 'Sphere 3 · Dragon Domain · colour', 'One in twenty Grazers, one in four near the Roost. Lavender is the third colour, most common at the First Margin.'),
 mobPage('puffwisp', 'Puffwisp', 'Sphere 3 · Wastes, Shelf, Grove edge', 'New on Dec 16: a gas sac with a glowing heart and five tendrils. It <i>drift</i>s leaning with its tendrils streaming, pulls taut when <i>tethered</i>, <i>pulse</i>s to lift small animals, and <i>pop</i>s when it dies. Idles: <i>idle pulse</i> and <i>idle curl</i>.'),
@@ -1011,7 +1170,7 @@ mobPage('wyrm', 'Wyrm', 'Sphere 3 · Dragon Domain', 'A long wingless dragon wit
 mobPage('wyrm-shadow', 'Wyrm-shadow', 'Sphere 3 · Dragon Domain', 'The shadow a Wyrm casts, hunting on its own. It glides, circles and swoops, and recoils from a tamed cat.', 'https://claude.ai/artifact/13nQbynAxWtcSRbZfAXh3U'),
 mobPage('shellless-shulker', 'Shellless Shulker', 'Sphere 3 · Dragon Domain', 'A shulker that left its shell. The old lid opens as a biting mouth, and it can walk, leap and squeeze out of a cracked shell. New: it <i>look</i>s, <i>curl</i>s and <i>shiver</i>s, and <i>cling</i>s inside a Lith’s pit.', 'https://claude.ai/artifact/QixHV5agUnTQyU5LisLjs4'),
 mobPage('cluster-dragon', 'Eyrie Dragon', 'Sphere 3 · Dragon Domain', 'The dragon of each Eyrie: void-black scales, purpur plates down the spine, shingle wings that fold in stages along its flanks, and a glowing heart behind breastplates that open when a crystal heals it. New in the mod: <i>bank left</i> and <i>right</i>, <i>fly lazy</i>, <i>soar</i>, the <i>charge windup</i> tell, and its rest: <i>lie down</i>, <i>rest curled</i> with its head under a wing, and <i>wake up</i>. New: what it does when it gets up on its perch: <i>perch breathe</i>, <i>perch look</i>, <i>perch wing stretch</i>, <i>perch tail sweep</i> and a <i>perch roar</i> to the sky.', 'https://claude.ai/artifact/XcaLgsduCY9a2x27HoLVtz'),
-mobPage('threshold-keeper', 'Threshold Keeper', 'Overworld · Threshold Ruins', 'The satellite miniboss: end stone and chains, one Eye for a head. It pulls its chains, sweeps, goes <i>vulnerable</i> when a thrown Eye staggers it, and sinks into the floor when beaten. New: three idles (<i>scan</i>, <i>chains</i>, <i>shift</i>), a <i>combat stance</i>, <i>stalk</i> and <i>run</i>, and telegraphs for its <i>slam</i>, <i>glare</i> and <i>phase shift</i>.', 'https://claude.ai/artifact/PdjibmkEw2kAo4TAcrGyiw'),
+mobPage('threshold-keeper', 'Threshold Keeper', 'The Keeper’s dungeon, in the End', 'The satellite miniboss: end stone and chains, one Eye for a head. It pulls its chains, sweeps, goes <i>vulnerable</i> when a thrown Eye staggers it, and sinks into the floor when beaten. New: three idles (<i>scan</i>, <i>chains</i>, <i>shift</i>), a <i>combat stance</i>, <i>stalk</i> and <i>run</i>, and telegraphs for its <i>slam</i>, <i>glare</i> and <i>phase shift</i>.', 'https://claude.ai/artifact/PdjibmkEw2kAo4TAcrGyiw'),
 
 {ch:'lore', title:'Lore', html:`
 <h2>The story is never told; it is accumulated</h2>
@@ -1058,8 +1217,8 @@ ${tb(['Vanilla','Reading'],[
 <p>The design allows almost no words, so tone lives in sound. Every zone has a sound you can know with your eyes closed, nothing is loud outside the Roost and the fight, and every sound starts from a vanilla one so it belongs. Every sound has a subtitle. ${st('Built')}</p>
 ${tb(['Zone','Music'],[
 ['Living domain','The domain theme, rare: low strings over the vanilla End drone'],
-['The Roost and the fight','None while the dragon rests; the fight has its own track'],
-['Cleared domain, First village','Silence'],
+['The Roost and the fight','None while the dragon rests; the fight has its own track, which plays (with the boss bar) only for those who have attacked'],
+['Cleared domain, First well','Silence'],
 ['The Wastes','Very rare, sparse piano'],
 ['The Lattice','Nothing at all, except a hum that rises with speed and a chime when a gate locks']])}
 <ul>
@@ -1081,10 +1240,11 @@ ${tb(['Thing','Name','Was'],[
 ['Its dragon','The Eyrie Dragon','Cluster dragon'],
 ['Inner zone around the perch','The Roost','—'],
 ['Player-built paired portals','Rift Gate: the placed Anchor and the carried Tether; a recalled old half is a Severed Tether','Phase Links'],
-['Satellite structures','Threshold Ruins','Rift Outposts'],
+['Satellite structures','Threshold Strongholds (Threshold Ruins before 1.0.0)','Rift Outposts'],
 ['Cluster map','Cluster Chart','Dragon Roost Map'],
 ['First transit dimension','The Lattice','First Space'],
-['First transit structure','Lattice Gate','First Hub'],
+['First transit structure','Lattice Gate (a ruin in 1.0.0)','First Hub'],
+['Where the First live','A First well (no villages since 1.0.0)','First village'],
 ['Isolated dead pocket','The Dead Lattice','Dead First Space'],
 ['First pool','Void Well','—'],
 ['Grounding object','Chain Post','—'],
@@ -1108,6 +1268,7 @@ ${tb(['Mod','What it gets'],[
 ['<b>Create</b>','Saw recipes for the chorus wood; millstone and crushing wheel recipes for coral, bleached coral and Chorus Bales; deployers count as players for drops'],
 ['<b>Quark</b>','Its variant chests no longer stop End Cities getting their vaults; the full smoke test passes with it loaded'],
 ['<b>ETF</b> (and EMF)','A bundled pack, on only with ETF: a pale and a deep variant and glow layers for twelve mobs'],
+['<b>Enderman Overhaul</b> (1.0.0)','Its End Endermen lean to living domains (a quarter kept where nothing lives) and more come in living Groves, none in the First Margin or Kelp Forest; its always-hostile variants follow our three-second stare rule inside living domains, and none of them target the First'],
 ['End Remastered','Not supported: it replaces the same stronghold and Eye loop, so frames take vanilla Eyes only']])}
 <h3>Server presets</h3>
 ${tb(['Setting','Private (default)','Public'],[
@@ -1123,7 +1284,7 @@ ${tb(['Setting','Private (default)','Public'],[
 <li style="--n:6"><b>M2 Rift Gates ${st('Built')}</b><span>Gate pairs, recall, tuning, repair at the altar, the sky</span></li>
 <li style="--n:9"><b>M3 Dragons and domains ${st('Built')}</b><span>Per-cluster fight, clouds and Chain Posts, Roost, rewards, Destabilised, resummon, compass, Ascent</span></li>
 <li style="--n:3"><b>M4 Cities and loot ${st('Built')}</b><span>Two city states, Void Enchantments and altars, Ender Relay</span></li>
-<li style="--n:7"><b>M5 The First ${st('Built')}</b><span>Lattice Gates, Drifting Eye, villages and wells, Anchoring, Respawn Anchor, Dead Lattice</span></li>
+<li style="--n:7"><b>M5 The First ${st('Built')}</b><span>Lattice Gates, Drifting Eye, villages and wells (wells alone since 1.0.0), Anchoring, Respawn Anchor, Dead Lattice</span></li>
 <li style="--n:9"><b>M6 Ecology and biomes ${st('Built')}</b><span>Biomes, every creature, Crystal Shelf, sound, presets, Jade</span></li>
 </ol>
 <p class="small">Every change is its own pull request with game tests and a review by a separate agent; worldgen changes also run a dedicated server on several seeds, and visual ones a screenshot tour.</p>`},
@@ -1134,14 +1295,17 @@ ${tb(['Batch','What it added','Status'],[
 ['Cities and gear','Caged and feral Brewers, the Ingestor, Guarded and top vaults, cracked and Shellless shulkers, First architecture over decaying purpur, Overcharge, Homing, Pinning',st('Built')],
 ['The living End','Chorus trees and wood, hives, Breathblooms, coral fans, Kelp Forest tendrils and pods, Shelf buds, Suspended End Stone, gravity fields and potions, Tear Frogs and Tear Cubes, End caves and Seam Crawlers, rough Wastes and spires, sculk recession, the Lith',st('Built')],
 ['The dragon','Flight with banking and telegraphed attacks, patrols, perch cycle, posts replanted in person, breath trail, storm fog, Wyrm eggs',st('Built')],
-['The First','Village buildings, Lattice Gates inside villages, six roles with their own looks, Mender, Gatherer, Wayfinder, coral offerings, Seeped Sculk',st('Built')],
+['The First','Village buildings and Lattice Gates inside villages (both replaced in 1.0.0), six roles with their own looks, Mender, Gatherer, Wayfinder, coral offerings, Seeped Sculk',st('Built')],
 ['Polish','Every creature on a final model, sounds and music, Jade lines and info pages, JEI, REI, EMI, creative tab, balance pass, all the compat',st('Built')],
 ['Second playtest (Dec 16)','Grazer orbs, Drifter leap, Breathbloom range, storm clouds, void floor, sky constellations, nests on chorus stems',st('Built')],
 ['The ecosystem build (Dec 16)','Paired frames, sky names, Grove ground, three chorus types, Breath Gel, the Eyrie Spire, the resting dragon, weather, Lift Pads, the Vaulter, the Puffwisp, Void books, mounts and leads, sounds and sculk, new animations for every creature, then stability, coverage and a visual pass (PRs 145 to 170)',st('Built')],
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
 ['The maybes, reworked','Pinstone, the Custodian, the Onlooker, a Peeled made whole, the Elder Wyrm: design only',st('Proposed')],
-['Further out','Guarded Vaults in Dead Lattice rooms, caves and ruins; the Inverted Shelf; First-sight and the violet grade; Dragonscale gear',st('Later')]])}`},
+['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 250)',st('Built')],
+['The Ribbons and taller terrain','PR 249, merging into 1.0.0',st('In progress')],
+['The Inverted Shelf','Islands hanging under big islands, in the 1.0.0 plan',st('Planned')],
+['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; First-sight and the violet grade; Dragonscale gear; Alex’s Mobs',st('Later')]])}`},
 
 {ch:'open', title:'What was cut', html:`
 <h2>What was cut or put off</h2>
@@ -1167,7 +1331,7 @@ ${tb(['Vanilla','Now'],[
 ['End City chests','Vaults: Guarded Vaults, a top vault, Cracked Vaults'],
 ['Brewing stand on End ships','A caged End Brewer'],
 ['End City ender chest','Ender Relay'],
-['The ring of strongholds','Stronghold clusters with Threshold Ruins']])}`},
+['The ring of strongholds','Stronghold clusters with Threshold Strongholds']])}`},
 
 {ch:'open', title:'Resolved questions', html:`
 <h2>Nothing is open</h2>
@@ -1177,7 +1341,7 @@ ${tb(['Question','Decision'],[
 ['Endermen','Three seconds of staring before they take offence; a worn dragon head pacifies them'],
 ['Destabilised timers','Grazers 5 minutes, Wyrms 1 day, Ingestors and coral 2 days, shulkers 7 days, cities 10 days'],
 ['Rift Gate recipe','Ships enabled: Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian'],
-['Well Heart retaliation','A shriek: Darkness, the attacker phased away, the village gone for a day'],
+['Well Heart retaliation','A shriek: Darkness, the attacker phased away, the well’s First gone for a day'],
 ['Dragonwing Elytra','864 durability, 4× drain in a domain, membrane and scale repair'],
 ['Dragon Scale upgrade','Anchored: never lost to the void'],
 ['Eyrie Vault loot','A Rift Gate pair and a Drifting Eye, plus two rolls'],
@@ -1186,7 +1350,7 @@ ${tb(['Question','Decision'],[
 ['End power','Overcharge at spent Void Altars, plus Homing and Pinning; no ore, no gear tier'],
 ['The maybes','Settled Dec 15 and 16; see the maybes chapter'],
 ['Breath Gel to grow an Ingestor','8 (the doc left it open)'],
-['The Spire’s five shulker boxes','Barrels, so nothing valuable is free before the fight'],
+['The Spire’s five shulker boxes','Barrels at first; since 1.0.0 a Cracked Vault cache, as no End structure holds Overworld furniture'],
 ['The “Incubator”','Nothing by that name exists; read as the Wyrm Egg, no change made'],
 ['Names','Rift Gate, Lattice Gate, the Dead Lattice; Still Reaches cut'],
 ['The vanilla dragon','Cut; each cluster has its own Eyrie Dragon'],
@@ -1199,10 +1363,10 @@ ${tb(['Question','Decision'],[
 <li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>Lattice Gates destroyable.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore.</li><li>The First keep their name in every role.</li>
 </ul>
 <div class="strip end">${I('dragon-heart')}${I('portal')}${I('drifting-eye')}${I('first-liquid')}</div>
-<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 16, 2026. Pages condense; the repository has the full text and every number.</p>`}
+<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 17, 2026. Pages condense; the repository has the full text and every number.</p>`}
 ];
 
 const chapters = [
-['contents','Contents'],['state','Where it stands'],['philosophy','Design philosophy'],['first-session','A first session'],['scale','Scale and geometry'],['strongholds','Stronghold clusters and entry'],['travel','Getting around'],['domains','Dragon domains'],['dragon','The dragon'],['portals','Rift Gates and the sky'],['first','The First and the Lattice'],['void','The void, death and respawn'],['potions','Potions'],['cities','End Cities, loot, storage'],['structures','Structures'],['biomes','Biomes'],['ecology','Ecology'],['ecosystem','The living End'],['wastes','The Wastes and the XP economy'],['caves','Under the islands'],['vaults','Vaults and keys'],['gear','End gear'],['maybes','The maybes, reworked'],['bestiary','Bestiary'],['models','Creature models'],['lore','Lore and the Sift'],['sound','Sound and music'],['naming','Naming and compatibility'],['build','How it was built'],['open','Cut and resolved']];
+['contents','Contents'],['v1','What’s new in 1.0.0'],['state','Where it stands'],['philosophy','Design philosophy'],['first-session','A first session'],['scale','Scale and geometry'],['strongholds','Stronghold clusters and entry'],['travel','Getting around'],['domains','Dragon domains'],['dragon','The dragon'],['portals','Rift Gates and the sky'],['first','The First and the Lattice'],['void','The void, death and respawn'],['potions','Potions'],['cities','End Cities, loot, storage'],['structures','Structures'],['biomes','Biomes'],['ecology','Ecology'],['ecosystem','The living End'],['wastes','The Wastes and the XP economy'],['caves','Under the islands'],['vaults','Vaults and keys'],['gear','End gear'],['maybes','The maybes, reworked'],['bestiary','Bestiary'],['models','Creature models'],['lore','Lore and the Sift'],['sound','Sound and music'],['naming','Naming and compatibility'],['build','How it was built'],['open','Cut and resolved']];
 window.BOOK = {pages, chapters};
 }

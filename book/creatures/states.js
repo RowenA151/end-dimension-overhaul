@@ -11,6 +11,9 @@ window.MOBSTATES = {
   ['Orbs popped', 'Each breath sac pops with a whole-body flinch', ['pop_left','orb_flinch','pop_right','orb_flinch','pop_top']],
   ['Breeding', '', ['breed']],
   ['Hurt and death', '', ['hurt','death']]],
+'chorus-moth': [
+  ['Flying', 'Flutters between chorus flowers and End Rods', ['fly']],
+  ['Resting', 'Settled on a flower or a rod, wings opening and closing', ['rest']]],
 'chorus-crawler': [
   ['Idle', 'Still: main idle and its variations', ['idle','idle_scan','idle','idle_tap','idle','idle_settle','groom']],
   ['Moving', 'Walks, turns, scurries when fast, climbs stalks', ['walk','turn_left','walk','turn_right','scurry','climb','hop']],
@@ -56,11 +59,19 @@ window.MOBSTATES = {
   ['Tethered', 'Held on a rod or lead', ['tethered']],
   ['Breeding', '', ['breed']],
   ['Hurt and pop', '', ['hurt','pop']]],
+'scutter': [
+  ['Idle', 'Still, then noses the dust', ['idle','forage','idle']],
+  ['Moving', 'Wanders in its group, runs from players and the First', ['walk']],
+  ['Curled', 'Hurt: rolls into a ball for four seconds', ['curl']]],
 'seam-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
   ['Moving', 'Walks, turns, climbs seams', ['walk','turn_left','walk','turn_right','climb']],
   ['Hunting', 'Freezes when seen, stalks, leaps, bites and spins', ['freeze','stalk','leap','attack','spin']],
   ['Hurt and death', '', ['hurt','death']]],
+'shardmole': [
+  ['Idle', '', ['idle']],
+  ['Moving', '', ['walk']],
+  ['Dug in', 'A player or a First too close: it digs in until only its crystals show', ['burrow']]],
 'shellless-shulker': [
   ['Idle', 'Main idle and its variations', ['idle','idle_look','idle','idle_curl','idle','idle_shiver']],
   ['Emerging', '', ['emerge','idle']],
