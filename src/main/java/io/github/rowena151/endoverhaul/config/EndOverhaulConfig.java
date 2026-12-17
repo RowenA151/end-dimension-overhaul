@@ -77,7 +77,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue TRAIL_CHANCE, STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
-            DRAGON_SEEK_SECONDS;
+            DRAGON_SEEK_SECONDS, DRAGON_BAR_FORGET_SECONDS;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
             BREATH_MAX_NEARBY, BREATH_DURATION;
     private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
@@ -439,6 +439,8 @@ public final class EndOverhaulConfig {
         DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
                 .defineInRange("seekSeconds", 10, 1, 600);
+        DRAGON_BAR_FORGET_SECONDS = b.comment("Its boss bar and fight music show only to players who have attacked it. One who stays out of its",
+                "domain this long is forgotten and must attack it again to see them.").defineInRange("barForgetSeconds", 120, 0, 3600);
         DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player (the charge_windup animation",
                 "runs 28). 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
         DRAGON_STRAFE_AIM = b.comment("Ticks the dragon must hold its line on a player, breath gathering at its jaws, before it spits a fireball",
@@ -1843,6 +1845,7 @@ public final class EndOverhaulConfig {
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
     public static int dragonSeekSeconds() { return safe(DRAGON_SEEK_SECONDS, 10); }
+    public static int dragonBarForgetSeconds() { return safe(DRAGON_BAR_FORGET_SECONDS, 120); }
     public static boolean domeEdge() { return safeB(DOME_EDGE, true); }
     public static double domeStrength() { return safeD(DOME_STRENGTH, 0.22); }
     public static double domeInside() { return safeD(DOME_INSIDE, 0.4); }

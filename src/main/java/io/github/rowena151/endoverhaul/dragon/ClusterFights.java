@@ -57,7 +57,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * The per-cluster fight controller that replaces vanilla's singleton. For every cluster with a player near its perch it
  * keeps the arena loaded and makes sure the cluster's dragon exists while the domain is active; it shows a boss bar to
- * players inside that domain only; and when the dragon dies it marks the domain slain and snaps the chains on every
+ * players inside that domain who have attacked the dragon only; and when the dragon dies it marks the domain slain and snaps the chains on every
  * Eyrie link of the cluster, one after another.
  */
 public final class ClusterFights {
@@ -169,9 +169,16 @@ public final class ClusterFights {
             if (d != null && d.dragonDeathTime == 0 && inRoost.contains(key) && arenaLoaded(end, f.perchChunk)) {
                 Roost.tick(end, cell, DragonArena.perch(l.cluster(cell), e, EndOverhaulConfig.perchOffset()), d, f.roost, 20);
             }
-            f.bar.setVisible(d != null);
-            if (d != null) f.bar.setProgress(d.getHealth() / d.getMaxHealth());
-            Set<ServerPlayer> want = new HashSet<>(d == null ? List.of() : inDomain.getOrDefault(key, List.of()));
+            // The bar (and with it the fight music, which the client plays while a boss bar asks for it) shows only
+            // to players in the domain who have attacked this dragon: one flying by is scenery, not a fight.
+            Set<ServerPlayer> want = new HashSet<>();
+            if (d != null) {
+                List<ServerPlayer> here = inDomain.getOrDefault(key, List.of());
+                d.refreshEngaged(here.stream().map(ServerPlayer::getUUID).toList(), EndOverhaulConfig.dragonBarForgetSeconds() * 20L);
+                for (ServerPlayer p : here) if (d.isEngaged(p.getUUID())) want.add(p);
+                f.bar.setProgress(d.getHealth() / d.getMaxHealth());
+            }
+            f.bar.setVisible(!want.isEmpty());
             for (ServerPlayer p : new ArrayList<>(f.bar.getPlayers())) if (!want.contains(p)) f.bar.removePlayer(p);
             for (ServerPlayer p : want) f.bar.addPlayer(p);
         }

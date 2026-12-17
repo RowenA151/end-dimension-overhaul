@@ -41,6 +41,34 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-17: the boss bar and fight music come only once you attack it. A hit engages that player; a
+     *  save keeps it; a long absence from the domain forgets it. */
+    @GameTest(template = "empty5")
+    public static void onlyAttackersGetTheBossBar(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        var other = h.makeMockServerPlayerInLevel();
+        h.assertFalse(d.isEngaged(p.getUUID()), "a bystander is engaged");
+        d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 1.0F);
+        h.assertTrue(d.isEngaged(p.getUUID()), "a hit did not engage the attacker");
+        h.assertFalse(d.isEngaged(other.getUUID()), "a hit engaged someone else");
+        d.hurt(d.head, h.getLevel().damageSources().magic(), 1.0F);
+        h.assertFalse(d.isEngaged(other.getUUID()), "a hit by no one engaged someone");
+
+        net.minecraft.nbt.CompoundTag tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        ClusterDragon back = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(back.isEngaged(p.getUUID()), "a save forgot the attacker");
+
+        d.refreshEngaged(java.util.List.of(p.getUUID()), 0);
+        h.assertTrue(d.isEngaged(p.getUUID()), "a fighter in the domain was forgotten");
+        d.refreshEngaged(java.util.List.of(), -1);
+        h.assertFalse(d.isEngaged(p.getUUID()), "a fighter long gone was kept");
+        d.discard();
+        back.discard();
+        h.succeed();
+    }
+
     /** Nothing is a vanilla dragon any more: a cluster dragon's slayer earns Free the End and its Monsters Hunted line. */
     @GameTest(template = "empty5")
     public static void slayingAClusterDragonFreesTheEnd(GameTestHelper h) {

@@ -272,6 +272,29 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return findClosestNode(getX(), getY(), getZ());
     }
 
+    /**
+     * The players fighting it, each with the game time they were last in its domain (or last hit it). Only they see
+     * its boss bar, and so hear the fight music: a player who has not attacked it watches it fly by in silence.
+     * Somebody who stays out of the domain for dragon.barForgetSeconds is forgotten, and must attack again.
+     */
+    private final java.util.Map<java.util.UUID, Long> engaged = new java.util.HashMap<>();
+
+    /** A player attacked it (a blow, a shot, a broken healing crystal): show them the fight. */
+    public void engage(java.util.UUID player) {
+        engaged.put(player, level().getGameTime());
+    }
+
+    public boolean isEngaged(java.util.UUID player) {
+        return engaged.containsKey(player);
+    }
+
+    /** Keeps the fighters still in its domain; forgets the ones away longer than {@code forgetTicks}. */
+    public void refreshEngaged(java.util.Collection<java.util.UUID> inDomain, long forgetTicks) {
+        long now = level().getGameTime();
+        for (java.util.UUID id : inDomain) engaged.computeIfPresent(id, (k, v) -> now);
+        engaged.values().removeIf(seen -> now - seen > forgetTicks);
+    }
+
     /** The player who dealt the killing blow, kept through the 10 s death (vanilla forgets kill credit after 5 s). */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID slayer;
@@ -487,7 +510,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
+            engage(pl.getUUID());
             // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
             if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
                     && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
@@ -1107,6 +1131,17 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         BlockPos o = getFightOrigin();
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
         if (slayer != null) tag.putUUID("Slayer", slayer);
+        if (!engaged.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            long now = level().getGameTime();
+            engaged.forEach((id, seen) -> {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("Id", id);
+                t.putLong("Away", Math.max(0, now - seen));
+                list.add(t);
+            });
+            tag.put("Engaged", list);
+        }
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
         long provoked = provokedUntil - level().getGameTime();
         if (provoked > 0) tag.putLong("ProvokedFor", provoked);
@@ -1126,6 +1161,11 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
+        engaged.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Engaged", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            if (c.hasUUID("Id")) engaged.put(c.getUUID("Id"), level().getGameTime() - c.getLong("Away"));
+        }
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);
