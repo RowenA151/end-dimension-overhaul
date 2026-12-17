@@ -1465,6 +1465,25 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("/endoverhaul locate finds the nearest First villages in order, no farther than vanilla's nearest, and its teleport lands on End ground", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, village, BlockPos.ZERO, 3, Integer.MAX_VALUE / 2);
+            require(hits.size() == 3, "found " + hits.size() + " of 3 First villages");
+            require(hits.get(0).distance() <= hits.get(1).distance() && hits.get(1).distance() <= hits.get(2).distance(), "hits out of order: " + hits);
+            var vanilla = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(vanilla != null && hits.get(0).distance() <= Math.hypot(vanilla.getFirst().getX(), vanilla.getFirst().getZ()) + 1,
+                    "nearest " + hits.get(0).pos() + " is farther than vanilla's " + (vanilla == null ? null : vanilla.getFirst()));
+            BlockPos at = hits.get(0).pos().offset(8, 0, 8);
+            var ground = io.github.rowena151.endoverhaul.command.LocateStructures.findGround(end, at.getX(), at.getZ(), io.github.rowena151.endoverhaul.command.LocateStructures.GROUND_RADIUS);
+            require(ground.isPresent(), "no ground to land on at the village " + at);
+            require(!end.getBlockState(ground.get().below()).isAir() && end.getBlockState(ground.get()).getCollisionShape(end, ground.get()).isEmpty(),
+                    "bad landing spot " + ground.get());
+            require(io.github.rowena151.endoverhaul.command.LocateStructures.structuresIn(end).stream().noneMatch(h -> h.key().location().getPath().equals("xp_altar")),
+                    "the End offers an Overworld structure");
+            EndOverhaul.LOGGER.info("SMOKE locate: First villages at {}, landing {}", hits.stream().map(h -> h.pos().toShortString()).toList(), ground.get());
+        }));
         add.accept(new Check("First villages stand in the Wastes with a Void Well round its Heart; the cloud fills a bottle without draining the well, a bottle on the well drains it, and it refills in a day", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
