@@ -595,8 +595,13 @@ public final class BreathSky {
         jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
         jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        // The cap keeps only the nearest boxes, and cells come nearest first: once a little more than the cap is built,
+        // every box still to come would be cut. Stop there (the eighth over keeps the far edge's soft falloff). Over a
+        // whole deck in a Dragon Storm that is some 20 thousand boxes a build instead of nearly 400 thousand, which
+        // stalled the frame several times a second at the fight (Rowen, 2026-12-18).
+        int budget = EndOverhaulConfig.deckMaxPuffs() + EndOverhaulConfig.deckMaxPuffs() / 8;
         for (Job job : jobs) {
-            if (n >= INDEX - 1024) break; // a cell adds at most a few hundred chips
+            if (n >= INDEX - 1024 || n >= budget) break; // a cell adds at most a few hundred chips
             double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();
             float flash = job.flash();
             long cellSeed = job.seed();
