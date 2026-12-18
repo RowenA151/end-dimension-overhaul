@@ -19,7 +19,7 @@ public final class InvertedShelfConfig {
 
     private static ModConfigSpec.BooleanValue ENABLED;
     private static ModConfigSpec.IntValue SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
-    private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
+    private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, COVER_DOMAIN, DOMAIN_BAND, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
             SPIRE_CHANCE, SPIRE_MIN_R, SPIRE_MAX_R, SPIRE_MIN_LEN, SPIRE_MAX_LEN, TIER_H, SHELF_CHANCE, SHELF_OUT, SHELF_THICK, FLOOR,
             THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER,
             VINE_QUIET, VINE_ALIVE, BERRY, ROD_QUIET, ROD_ALIVE, BUD_CHANCE, MEDIUM_BUD, MOTES, DUST, SLATE_GAP;
@@ -44,6 +44,11 @@ public final class InvertedShelfConfig {
                 "a domain's inner part instead of ending in a straight cut.").defineInRange("innerRamp", p.innerRamp(), 0.0, 1.0);
         CLEAR_RAMP = b.comment("End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in from nothing.")
                 .defineInRange("clearRamp", p.clearRamp(), 0.0, 2000.0);
+        COVER_DOMAIN = b.comment("Share of the eligible land in patches inside a living domain's rim, past innerLimit, where its dragon's life is full",
+                "(so the range is seen alive: Driftvine, lanterns, motes); the Eyrie's clearing, Margins, Grove pockets and the structures' clearance stay theirs.")
+                .defineInRange("coverDomain", p.coverDomain(), 0.0, 0.95);
+        DOMAIN_BAND = b.comment("Share of a domain's radius in from its edge over which the cover grows from coverInner (at the edge) to coverDomain.")
+                .defineInRange("domainBand", p.domainBand(), 0.0, 1.0);
         ENABLED = b.comment("The hanging range under the patches' big islands (off: the biome stays, the undersides are as elsewhere).").define("hangingRange", t.enabled());
         EDGE_RAMP = b.comment("How softly the range grows in from a patch's edge (patch-rank units; smaller is sharper).").defineInRange("edgeRamp", t.edgeRamp(), 0.001, 1.0);
         MIN_R = b.comment("Islands smaller than this (radius, blocks) hang nothing.").defineInRange("minIslandRadius", t.minRadius(), 0.0, 500.0);
@@ -104,7 +109,7 @@ public final class InvertedShelfConfig {
         if (c != null) return c;
         EndZones.Inverted d = EndZones.Inverted.DEFAULT;
         c = new EndZones.Inverted(i(SCALE, d.scale()), v(COVER_INNER, d.coverInner()), v(COVER_OUTER, d.coverOuter()), v(COVER_RAMP, d.coverRamp()),
-                v(INNER_LIMIT, d.innerLimit()), v(INNER_RAMP, d.innerRamp()), v(CLEAR_RAMP, d.clearRamp()));
+                v(INNER_LIMIT, d.innerLimit()), v(INNER_RAMP, d.innerRamp()), v(CLEAR_RAMP, d.clearRamp()), v(COVER_DOMAIN, d.coverDomain()), v(DOMAIN_BAND, d.domainBand()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) placementCache = c;
         return c;
     }

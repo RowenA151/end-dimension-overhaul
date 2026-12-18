@@ -1238,6 +1238,44 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return true;
     }
 
+    /** Server: game time of its last heal spill (rate limit: {@code dragon.healSpillInterval}). */
+    private long lastHealSpill = Long.MIN_VALUE / 2;
+
+    /**
+     * Heal-spill XP (docs/05): an End Crystal just mended it, so {@code dragon.healSpillXp} XP spills as orbs scattered
+     * round that crystal's pillar base, at most once every {@code dragon.healSpillInterval} ticks. Each orb lands on the
+     * ground {@code dragon.healSpillRadius} out from the pillar (a random side), or at the crystal if that side is void.
+     * Returns whether XP spilled. Called by vanilla's crystal heal (DragonCrystalRingsMixin), server side.
+     */
+    public boolean spillHealXp(ServerLevel server, EndCrystal crystal) {
+        int xp = EndOverhaulConfig.healSpillXp();
+        if (xp <= 0 || crystal == null || crystal.isRemoved()) return false;
+        long now = server.getGameTime();
+        if (now - lastHealSpill < EndOverhaulConfig.healSpillInterval()) return false;
+        lastHealSpill = now;
+        double r = EndOverhaulConfig.healSpillRadius();
+        // a few orbs, one per point up to three, so it scatters rather than landing in one heap
+        int orbs = Math.min(3, xp);
+        for (int i = 0; i < orbs; i++) {
+            int share = xp / orbs + (i < xp % orbs ? 1 : 0);
+            Vec3 at = crystal.position(); // every side void (or walled): it drops from the crystal
+            for (int tries = 0; tries < 4; tries++) {
+                double a = random.nextDouble() * Math.PI * 2;
+                double d = r * (0.75 + 0.25 * random.nextDouble());
+                int x = Mth.floor(crystal.getX() + Math.cos(a) * d), z = Mth.floor(crystal.getZ() + Math.sin(a) * d);
+                if (!server.hasChunk(x >> 4, z >> 4)) continue;
+                int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // the ground round the pillar's foot: not the void, and not the pillar's own top
+                if (y > server.getMinBuildHeight() + 1 && y < crystal.getY() - 3) {
+                    at = new Vec3(x + 0.5, y + 0.2, z + 0.5);
+                    break;
+                }
+            }
+            server.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(server, at.x, at.y, at.z, share));
+        }
+        return true;
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);

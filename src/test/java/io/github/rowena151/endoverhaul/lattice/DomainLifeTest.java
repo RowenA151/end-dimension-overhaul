@@ -51,4 +51,14 @@ class DomainLifeTest {
             last = l;
         }
     }
+
+    @Test
+    void aWildDragonReturnsOnlyAfterReturnDaysUnwatchedAndWhenOn() {
+        long days7 = 7 * 24000L;
+        assertTrue(DomainLife.wildReturnDue(true, days7, days7, false));
+        assertTrue(!DomainLife.wildReturnDue(true, days7 - 1, days7, false), "returned before returnDays");
+        assertTrue(!DomainLife.wildReturnDue(true, days7 * 2, days7, true), "returned with a player at the nest");
+        assertTrue(!DomainLife.wildReturnDue(false, days7 * 2, days7, false), "returned with returns off");
+        assertTrue(DomainLife.wildReturnDue(true, 0, 0, false), "returnDays 0 must return at once");
+    }
 }

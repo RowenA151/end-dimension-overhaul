@@ -50,6 +50,9 @@ final class TerrainTour {
             sink.add("v1j-ribbons-wide", List.of(tp(x - 90.5, y + 45, z - 90.5, x, y, z)), 100, null);
             sink.add("v1j-ribbons-low", List.of(tp(x - 90.5, y + 12, z + 40.5, x, y - 4, z)), 200, null);
             sink.add("v1j-ribbons-close", List.of(tp(x - 22.5, y + 9, z - 18.5, x, y, z)), 120, null);
+            // straight over the strip (its edges and crown from above) and level with it from the side (its edge profile)
+            sink.add("v1j-ribbons-top", List.of(tp(x - 3.5, y + 26, z - 3.5, x, y, z)), 120, null);
+            sink.add("v1j-ribbons-side", List.of(tp(x - 26.5, y + 2, z + 0.5, x, y, z)), 120, null);
             sink.add("v1j-ribbons-under", List.of(tp(x - 40.5, y - 22, z - 30.5, x, y - 4, z)), 120, null);
             sink.add("v1j-ribbons-dark", List.of("effect clear @s minecraft:night_vision", tp(x - 90.5, y + 45, z - 90.5, x, y, z)), 120, null);
         }

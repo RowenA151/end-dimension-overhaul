@@ -69,7 +69,11 @@ class RibbonsTest {
                     if (c.layers > 0) {
                         if (x % 2 == 0) solid++;
                         assertTrue(c.maxY() <= 122.5 && c.minY() > 0, "ribbon out of range " + c.minY() + ".." + c.maxY());
-                        for (int i = 0; i < c.layers; i++) assertTrue(c.top[i] - c.bottom[i] >= 1, "too thin");
+                        // thin only at its rounded edge: two blocks in from the edge it is at least a block thick
+                        for (int i = 0; i < c.layers; i++) {
+                            assertTrue(c.top[i] >= c.bottom[i], "inside out");
+                            if (c.inside[i] >= 2) assertTrue(c.top[i] - c.bottom[i] >= 1, "too thin");
+                        }
                     }
                 }
             }
@@ -168,5 +172,74 @@ class RibbonsTest {
         assertTrue(with[EndZones.Zone.WASTES.ordinal()] > with[EndZones.Zone.RIBBON.ordinal()], "Ribbons outnumber the Wastes: " + shares);
         assertTrue(with[EndZones.Zone.OBSIDIAN.ordinal()] >= 0.8 * without[EndZones.Zone.OBSIDIAN.ordinal()], "Ribbons swallow Obsidian: " + shares);
         assertTrue(with[EndZones.Zone.MUSHROOM.ordinal()] >= 0.8 * without[EndZones.Zone.MUSHROOM.ordinal()], "Ribbons swallow Mushroom: " + shares);
+    }
+
+    /** The cross-section's profile falls continuously from 1 on the centre line to 0 at the edge, steepest at the edge (rounded). */
+    @Test
+    void theProfileFallsSmoothlyToNothingAtTheEdge() {
+        for (double shape : new double[] {S.crownShape(), S.keelShape()}) {
+            assertEquals(1, Ribbons.profile(0, shape), 1e-12);
+            assertEquals(0, Ribbons.profile(1, shape), 1e-12);
+            assertEquals(0, Ribbons.profile(1.3, shape), 1e-12, "rock past the edge");
+            double last = 1;
+            for (int k = 1; k <= 1000; k++) {
+                double t = k / 1000.0, v = Ribbons.profile(t, shape);
+                assertTrue(v <= last + 1e-12, "the profile rose toward the edge at " + t);
+                // continuous: no jump anywhere but the rounded last hundredth of the half width, where it drops to nothing
+                if (t <= 0.99) assertTrue(last - v < 0.07, "a step of " + (last - v) + " at " + t + " (shape " + shape + ")");
+                last = v;
+            }
+            assertTrue(Ribbons.profile(0.99, shape) < 0.5, "the edge does not round over (shape " + shape + ")");
+        }
+        // the crown is an ellipse: a quarter of the way in from the edge it has most of its height, so the edge rounds over
+        assertEquals(Math.sqrt(1 - 0.75 * 0.75), Ribbons.profile(0.75, 0.5), 1e-12);
+    }
+
+    /**
+     * Across a strip, block by block, the crown slopes down to the edge and the rock thins to nothing there: no lip, no
+     * wall a few blocks high at the last column (the stepped look before), and the density is continuous across it.
+     */
+    @Test
+    void aStripRoundsOverAtItsEdges() {
+        Ribbons r = Ribbons.of(2, S);
+        int[] at = regionSpot(r);
+        Ribbons.Column c = new Ribbons.Column();
+        int edges = 0;
+        for (int z = at[1] - 300; z < at[1] + 300 && edges < 40; z += 7) {
+            java.util.List<double[]> cross = new java.util.ArrayList<>(); // (thickness, inside) of each column of one crossing
+            for (int x = at[0] - 300; x < at[0] + 300; x++) {
+                r.column(x, z, MID, c);
+                if (c.layers == 1) {
+                    cross.add(new double[] {c.top[0] - c.bottom[0], c.inside[0]});
+                    continue;
+                }
+                if (cross.size() >= 3) {
+                    double max = 0;
+                    for (double[] q : cross) max = Math.max(max, q[0]);
+                    // its first and last columns, at the very edge, are a thin rounded rim: no wall nearly as tall as the strip
+                    for (double[] q : new double[][] {cross.get(0), cross.get(cross.size() - 1)})
+                        if (q[1] < 1) {
+                            assertTrue(q[0] < 0.6 * max, "a " + q[0] + "-block wall at the edge of a " + max + "-block strip at z " + z);
+                            edges++;
+                        }
+                }
+                cross.clear();
+            }
+        }
+        assertTrue(edges > 5, "too few strip edges crossed: " + edges);
+        // the density through the centre-line height is continuous as a column moves out across the edge
+        Ribbons.Column a = new Ribbons.Column();
+        a.layers = 1;
+        double prev = Double.NaN;
+        for (int k = 0; k <= 100; k++) {
+            double t = k / 100.0;
+            a.top[0] = 66 + S.crown() * Ribbons.profile(t, S.crownShape());
+            a.bottom[0] = 66 - S.keel() * Ribbons.profile(t, S.keelShape());
+            a.inside[0] = 8 * (1 - t);
+            double v = a.density(66);
+            if (!Double.isNaN(prev)) assertTrue(Math.abs(v - prev) < 0.25, "density jumped " + prev + " -> " + v + " at " + t);
+            prev = v;
+        }
+        assertEquals(0, prev, 1e-9, "rock left at the edge");
     }
 }

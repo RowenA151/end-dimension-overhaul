@@ -85,6 +85,15 @@ public final class DomainLife {
         return Math.min(1, from + ticks / (double) seedTicks);
     }
 
+    /**
+     * Whether a new wild dragon may return to a slain wild domain {@code sinceKill} ticks after its kill: only when
+     * returns are on, {@code returnTicks} have passed, and no player stands within the nest's wake distance
+     * ({@code watched}), so no one sees it simply appear.
+     */
+    public static boolean wildReturnDue(boolean on, long sinceKill, long returnTicks, boolean watched) {
+        return on && !watched && sinceKill >= Math.max(0, returnTicks);
+    }
+
     /** One domain as the life sum needs it: centre, radius (any one unit) and its dragon's strength now (1 alive, fading after a kill). */
     public record Source(double x, double z, double radius, double strength) {}
 

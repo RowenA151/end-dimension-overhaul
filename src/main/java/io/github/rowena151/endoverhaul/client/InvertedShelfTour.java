@@ -37,12 +37,7 @@ final class InvertedShelfTour {
         sink.add("inv-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect clear @s"), 40,
                 () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         int[] quiet = InvertedShelfSmoke.spot(l);
-        InvertedShelf.Column col = new InvertedShelf.Column();
-        int[] alive = PatchSearch.nearest(l, c0.centerX() * e, c0.centerZ() * e, EndZones.Zone.INVERTED, 120000, 50, (x, z) -> {
-            if (EndBiomes.domainNear(l, x, z).isWild() || EndBiomes.potential(l, x, z) < 0.3) return false;
-            double f = TallTerrainDensity.hangingColumn(l, x, z, col);
-            return col.any() && col.bottom < TallTerrain.vanillaBottom(f) - 6;
-        });
+        int[] alive = InvertedShelfSmoke.aliveSpot(l, 120000, 0.3);
         EndOverhaul.LOGGER.info("TOUR Inverted Shelf: hanging spot {}, alive spot {}", java.util.Arrays.toString(quiet), java.util.Arrays.toString(alive));
         if (quiet != null) views(sink, end, l, quiet, "inv-far-");
         if (alive != null) {
