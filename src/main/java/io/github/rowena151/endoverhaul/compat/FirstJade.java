@@ -29,6 +29,10 @@ public class FirstJade implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof TheFirst p && p.pilgrim()) {
+                t.add(Component.translatable("jade.endoverhaul.first.pilgrim").withStyle(ChatFormatting.DARK_AQUA));
+                return;
+            }
             if (!(a.getEntity() instanceof TheFirst f) || f.role() == FirstRole.NONE) return;
             t.add(Component.translatable("jade.endoverhaul.first." + f.role().id()).withStyle(ChatFormatting.LIGHT_PURPLE));
         }

@@ -51,6 +51,14 @@ public final class ModRelay {
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
                     .requiresCorrectToolForDrops().strength(22.5F, 600.0F).sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> CRAFTED_ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(CRAFTED_ENDER_RELAY);
+    /** Relays as points of interest, so a First coming to the Overworld finds one near a player without a block search (docs/07). */
+    public static final DeferredRegister<net.minecraft.world.entity.ai.village.poi.PoiType> POI_TYPES =
+            DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType> RELAY_POI =
+            net.minecraft.resources.ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("ender_relay"));
+    public static final DeferredHolder<net.minecraft.world.entity.ai.village.poi.PoiType, net.minecraft.world.entity.ai.village.poi.PoiType> RELAY_POI_TYPE =
+            POI_TYPES.register("ender_relay", () -> new net.minecraft.world.entity.ai.village.poi.PoiType(com.google.common.collect.ImmutableSet.<net.minecraft.world.level.block.state.BlockState>builder()
+                    .addAll(ENDER_RELAY.get().getStateDefinition().getPossibleStates()).addAll(CRAFTED_ENDER_RELAY.get().getStateDefinition().getPossibleStates()).build(), 0, 1));
 
     /** A carried Relay on the personal pool (docs/10); crafted like a bundle (rabbit hide and string; the vanilla Bundle is feature-flagged in 1.21.1) around an Echo Shard and a First fragment. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.relay.EnderBundleItem> ENDER_BUNDLE = ITEMS.register("ender_bundle",
@@ -68,6 +76,7 @@ public final class ModRelay {
         TYPES.register(bus);
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
+        POI_TYPES.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
         VillageRelays.register();
