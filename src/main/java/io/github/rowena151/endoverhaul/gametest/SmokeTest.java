@@ -1915,7 +1915,7 @@ public final class SmokeTest {
             if (near != null) near.discard();
             require(near == null, "a Hollow appeared beside the well at " + well.get());
         }));
-        add.accept(new Check("The Peeled stand alone on Wastes islands, never in a domain's grove", () -> {
+        add.accept(new Check("The Peeled stand alone on Wastes islands, and in a domain only by its rare roll", () -> {
             var pl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
             var pr = new java.util.Random(9);
             io.github.rowena151.endoverhaul.peeled.Peeled made = null;
@@ -1942,6 +1942,16 @@ public final class SmokeTest {
             var inDomain = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, ex, ez, false);
             if (inDomain != null) inDomain.discard();
             require(inDomain == null, "a Peeled appeared inside the spawn cluster's domain");
+            // ...unless the domain roll allows it: rarely, a Peeled does walk a dragon's domain.
+            io.github.rowena151.endoverhaul.peeled.Peeled rare = null;
+            for (int i = 0; i < 25 && rare == null; i++) {
+                int dx = ex + (i % 5 - 2) * 6, dz = ez + (i / 5 - 2) * 6;
+                end.getChunk(dx >> 4, dz >> 4);
+                if (io.github.rowena151.endoverhaul.domain.Domains.isActive(end, dx, dz))
+                    rare = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, dx, dz, false, true);
+            }
+            if (rare != null) rare.discard();
+            require(rare != null, "no Peeled could stand anywhere near " + ex + ", " + ez + " inside the domain even when allowed");
         }));
         add.accept(new Check("A First deep inside an active domain, with nowhere to phase to, becomes an Aberrant Enderman", () -> {
             var al = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
