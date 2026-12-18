@@ -96,7 +96,7 @@ public class HoardGameTests {
         var drops = Block.getDrops(h.getBlockState(at), level, abs, level.getBlockEntity(abs), null, new ItemStack(Items.IRON_PICKAXE));
         h.assertTrue(drops.size() == 1 && drops.get(0).is(io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.asItem()), "dropped " + drops);
         level.destroyBlock(abs, false);
-        int orbs = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(abs).inflate(3)).stream().mapToInt(ExperienceOrb::getValue).sum();
+        int orbs = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(abs).inflate(3)).stream().mapToInt(HoardGameTests::worth).sum();
         h.assertTrue(orbs == 70, "gave back " + orbs);
         h.succeed();
     }
@@ -112,5 +112,12 @@ public class HoardGameTests {
         h.assertBlockPresent(ModHoard.HOARD_CRYSTAL.get(), at);
         h.assertTrue(level.getEntitiesOfClass(ExperienceOrb.class, new AABB(abs).inflate(3)).isEmpty(), "creative pour made orbs");
         h.succeed();
+    }
+
+    /** An orb's whole worth: award() can fold equal orbs into one with a count, which getValue doesn't show. */
+    private static int worth(ExperienceOrb orb) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        orb.addAdditionalSaveData(tag);
+        return orb.getValue() * Math.max(1, tag.getInt("Count"));
     }
 }
