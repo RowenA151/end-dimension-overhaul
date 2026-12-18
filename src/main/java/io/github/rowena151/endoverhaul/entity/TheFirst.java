@@ -87,6 +87,16 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
             net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** XP a Gatherer carries to its well. */
     private int carried;
+    /** A visitor to the Overworld (docs/07): synced for its sculk tint and its fade. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> PILGRIM =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Ticks left of a visitor's fade (0: not fading). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> FADING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TheFirst.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** A visitor's last game tick before it fades, and where it walks to (the city, portal or Relay it came to). */
+    private long pilgrimUntil;
+    @Nullable
+    private BlockPos pilgrimTo;
     private static final net.minecraft.resources.ResourceLocation ELDER_PACE = io.github.rowena151.endoverhaul.EndOverhaul.id("elder_pace");
     /** Ticks still mourning (an Echo Shard in the well), and what it faces. */
     private int mourning;
@@ -155,6 +165,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         b.define(MOURNING, false);
         b.define(ROLE, (byte) 0);
         b.define(CARRYING, false);
+        b.define(PILGRIM, false);
+        b.define(FADING, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -167,6 +179,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
         goalSelector.addGoal(1, new WatchGoal());
+        goalSelector.addGoal(3, new PilgrimGoal());
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
@@ -263,6 +276,15 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide || isDeadOrDying()) return;
+        if (fading() > 0) {
+            // A visitor's fade: it comes apart into sculk souls and motes, rising.
+            for (int i = 0; i < 3; i++)
+                level().addParticle(random.nextInt(3) == 0 ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL : net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                        getRandomX(0.8), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.8), 0, 0.03 + random.nextDouble() * 0.03, 0);
+            return;
+        }
+        if (pilgrim() && random.nextInt(30) == 0)
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SCULK_CHARGE_POP, getRandomX(0.6), getY() + random.nextDouble() * 0.3, getRandomZ(0.6), 0, 0.01, 0);
         switch (role()) {
             case GATHERER -> {
                 if (random.nextInt(entityData.get(CARRYING) ? 1 : 6) == 0) {
@@ -323,6 +345,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (pilgrim() && level() instanceof ServerLevel psl && pilgrimTick(psl)) return;
         // At rest it now and then slips briefly out of phase.
         if (!mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
         if (mourning > 0 && --mourning == 0) {
@@ -333,7 +356,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         // the client's drawing in step with it.
         boolean reaching = reachPhase(level().getGameTime() + getId());
         if (getNavigation().isInProgress())
-            getNavigation().setSpeedModifier(reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed());
+            getNavigation().setSpeedModifier((reaching ? EndOverhaulConfig.firstReachSpeed() : EndOverhaulConfig.firstFollowSpeed())
+                    * (pilgrim() ? EndOverhaulConfig.visitWalkSpeed() : 1.0));
         if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
         // Prey that got away (a moth took off, a Shardmole dug in, it fled too far) is let go.
         if (quarry(getTarget()) && !huntsNow(getTarget())) setTarget(null);
@@ -347,7 +371,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
                     kin.setTarget(a);
             }
         }
-        if (onGround() && getDeltaMovement().horizontalDistanceSqr() > 1.0E-4 && random.nextDouble() < EndOverhaulConfig.firstTrailChance()) trail();
+        if (!pilgrim() && onGround() && getDeltaMovement().horizontalDistanceSqr() > 1.0E-4 && random.nextDouble() < EndOverhaulConfig.firstTrailChance()) trail();
     }
 
     /** The only thing in the End that grows sculk: a vein or a patch of End Sculk where it has just stepped. */
@@ -413,6 +437,12 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // A visitor hurt by anything simply goes: it blinks away, leaving nothing.
+        if (pilgrim() && !level().isClientSide && !isInvulnerableTo(source) && isAlive()
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && level() instanceof ServerLevel sl) {
+            blinkAway(sl);
+            return true;
+        }
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) playAction("hurt");
         if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && (getTarget() == null || quarry(getTarget()))) setTarget(ab);
@@ -566,7 +596,110 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
 
     @Override
     public boolean removeWhenFarAway(double distance) {
+        // A visitor is not kept: left far behind, it is gone.
+        return pilgrim() && distance > 96.0 * 96.0;
+    }
+
+    /** A visitor's steps wake no sculk sensor or Warden. */
+    @Override
+    public boolean dampensVibrations() {
+        return pilgrim() || super.dampensVibrations();
+    }
+
+    // ---- a visitor to the Overworld (docs/07, 2026-12-18) ----
+
+    public boolean pilgrim() {
+        return entityData.get(PILGRIM);
+    }
+
+    /** Ticks left of its fade; 0 when not fading. */
+    public int fading() {
+        return entityData.get(FADING);
+    }
+
+    @Nullable
+    public BlockPos pilgrimTo() {
+        return pilgrimTo;
+    }
+
+    public long pilgrimUntil() {
+        return pilgrimUntil;
+    }
+
+    /** Makes this one a visitor: plain (no role, no well), walking to {@code to}, fading after game time {@code until}. */
+    public void makePilgrim(@Nullable BlockPos to, long until) {
+        entityData.set(PILGRIM, true);
+        setRole(io.github.rowena151.endoverhaul.first.FirstRole.NONE);
+        setWell(null);
+        pilgrimTo = to;
+        pilgrimUntil = until;
+    }
+
+    /** Begins the slow fade (no-op if already fading). */
+    public void startFade() {
+        if (fading() > 0 || !isAlive()) return;
+        entityData.set(FADING, Math.max(1, EndOverhaulConfig.visitFadeTicks()));
+        getNavigation().stop();
+        playSound(net.minecraft.sounds.SoundEvents.SCULK_CATALYST_BLOOM, 0.8F, 0.6F);
+    }
+
+    /** A visitor's own tick; true when it is fading (nothing else runs). */
+    private boolean pilgrimTick(ServerLevel sl) {
+        int f = fading();
+        if (f > 0) {
+            getNavigation().stop();
+            if (f == 1) fadeAway(sl);
+            else entityData.set(FADING, f - 1);
+            return true;
+        }
+        // Its time is up, or the sun has come up on it where it stands.
+        if (sl.getGameTime() >= pilgrimUntil
+                || tickCount % 20 == 0 && !io.github.rowena151.endoverhaul.first.Pilgrims.night(sl.getDayTime()) && sl.canSeeSky(blockPosition())) {
+            startFade();
+            return true;
+        }
         return false;
+    }
+
+    /** Faded: one Echo Shard where it stood and a little sculk on the ground round it. */
+    public void fadeAway(ServerLevel sl) {
+        if (isRemoved()) return;
+        net.minecraft.world.entity.item.ItemEntity shard = new net.minecraft.world.entity.item.ItemEntity(sl, getX(), getY() + 0.5, getZ(),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ECHO_SHARD));
+        shard.setDefaultPickUpDelay();
+        sl.addFreshEntity(shard);
+        if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) sculkPatch(sl, blockPosition());
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, getX(), getY() + 1.5, getZ(), 20, 0.3, 0.9, 0.3, 0.02);
+        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_BREAK, getSoundSource(), 0.7F, 0.5F);
+        discard();
+    }
+
+    /** Sculk on the ground round {@code at}: the block it stood on, and a share of the rest within the radius. */
+    private void sculkPatch(ServerLevel sl, BlockPos at) {
+        int r = EndOverhaulConfig.visitPatchRadius();
+        double share = EndOverhaulConfig.visitPatchShare();
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz > r * r + r) continue;
+                if ((dx != 0 || dz != 0) && random.nextDouble() >= share) continue;
+                for (int dy = 1; dy >= -2; dy--) {
+                    BlockPos g = at.offset(dx, dy - 1, dz), above = g.above();
+                    var state = sl.getBlockState(g);
+                    if (!state.is(net.minecraft.tags.BlockTags.SCULK_REPLACEABLE) || sl.getBlockEntity(g) != null) continue;
+                    var up = sl.getBlockState(above);
+                    if (!up.isAir() && !up.canBeReplaced()) continue;
+                    if (!up.isAir()) sl.removeBlock(above, false); // grass and flowers over it go
+                    sl.setBlockAndUpdate(g, Blocks.SCULK.defaultBlockState());
+                    break;
+                }
+            }
+    }
+
+    /** Hurt: it is no longer here. No shard, no sculk. */
+    public void blinkAway(ServerLevel sl) {
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
+        sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.8F, 1.3F);
+        discard();
     }
 
     @Override
@@ -607,6 +740,12 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         tag.putString("Role", role().id());
         if (carried > 0) tag.putInt("Carried", carried);
         if (trinketReadyAt > 0) tag.putLong("TrinketReadyAt", trinketReadyAt);
+        if (pilgrim()) {
+            tag.putBoolean("Pilgrim", true);
+            tag.putLong("PilgrimUntil", pilgrimUntil);
+            if (pilgrimTo != null) tag.putLong("PilgrimTo", pilgrimTo.asLong());
+            if (fading() > 0) tag.putInt("Fading", fading());
+        }
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
@@ -625,6 +764,12 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (tag.contains("Role")) setRole(io.github.rowena151.endoverhaul.first.FirstRole.byName(tag.getString("Role")));
         carry(tag.getInt("Carried"));
         trinketReadyAt = tag.getLong("TrinketReadyAt");
+        if (tag.getBoolean("Pilgrim")) {
+            // Summoned as one with no end given: it stays its usual while from now.
+            long until = tag.contains("PilgrimUntil") ? tag.getLong("PilgrimUntil") : level().getGameTime() + EndOverhaulConfig.visitStayTicks();
+            makePilgrim(tag.contains("PilgrimTo") ? BlockPos.of(tag.getLong("PilgrimTo")) : null, until);
+            entityData.set(FADING, Math.max(0, tag.getInt("Fading")));
+        }
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
@@ -693,6 +838,101 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         public void tick() {
             if (--watching <= 0) watched = null;
             else if (watched != null && watched.isAlive()) getLookControl().setLookAt(watched);
+        }
+    }
+
+    /**
+     * A visitor's walk: slowly to the nearest sculk, else to the place it came to; now and then it stops and looks up at
+     * the sky a long while (it is homesick). A player close by draws its look instead (and can offer it a trinket).
+     */
+    private final class PilgrimGoal extends Goal {
+        private int gaze;
+        @Nullable
+        private BlockPos goal;
+        private int repath;
+
+        PilgrimGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return pilgrim() && fading() == 0 && level().getNearestPlayer(TheFirst.this, 5.0) == null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            repath = 0;
+        }
+
+        @Override
+        public void stop() {
+            gaze = 0;
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (gaze > 0) {
+                gaze--;
+                getNavigation().stop();
+                double yaw = Math.toRadians(yBodyRot + 90);
+                getLookControl().setLookAt(getX() + Math.cos(yaw) * 2, getEyeY() + 12, getZ() + Math.sin(yaw) * 2, 10F, 10F);
+                return;
+            }
+            if (random.nextInt(Math.max(1, EndOverhaulConfig.visitGazeEvery())) == 0) {
+                gaze = EndOverhaulConfig.visitGazeTicks();
+                return;
+            }
+            if (--repath > 0) return;
+            repath = 100;
+            if (level() instanceof ServerLevel sl) {
+                BlockPos sculk = nearestSculk(sl);
+                goal = sculk != null ? sculk : pilgrimTo;
+            }
+            if (goal == null) return;
+            int arrive = EndOverhaulConfig.visitArriveDistance();
+            double dx = goal.getX() + 0.5 - getX(), dz = goal.getZ() + 0.5 - getZ();
+            if (dx * dx + dz * dz <= arrive * arrive) {
+                getNavigation().stop();
+                return;
+            }
+            // Far off, a step of up to 16 blocks toward it on the surface.
+            double d = Math.sqrt(dx * dx + dz * dz), step = Math.min(d, 16);
+            int x = Mth.floor(getX() + dx / d * step), z = Mth.floor(getZ() + dz / d * step);
+            if (!level().hasChunkAt(new BlockPos(x, 0, z))) return;
+            int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            getNavigation().moveTo(x + 0.5, y, z + 0.5, 1.0);
+        }
+
+        /** The nearest sculk on the ground about it (a small box, read a few times a minute); null if none. */
+        @Nullable
+        private BlockPos nearestSculk(ServerLevel sl) {
+            int r = EndOverhaulConfig.visitSculkRange();
+            if (r <= 0) return null;
+            BlockPos me = blockPosition(), best = null;
+            double bestSq = Double.MAX_VALUE;
+            for (BlockPos p : BlockPos.betweenClosed(me.offset(-r, -3, -r), me.offset(r, 2, r))) {
+                if (!sl.isLoaded(p)) continue;
+                var st = sl.getBlockState(p);
+                if (!st.is(Blocks.SCULK) && !st.is(Blocks.SCULK_VEIN) && !st.is(Blocks.SCULK_CATALYST)) continue;
+                double sq = p.distSqr(me);
+                if (sq < bestSq) {
+                    bestSq = sq;
+                    best = p.immutable();
+                }
+            }
+            return best;
         }
     }
 

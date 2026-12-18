@@ -17,7 +17,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * A First Trinket handed to any of the First (2026-12-18): the trinket is taken and the First gives back one good item
- * from {@code first.trinketGifts}, then won't take another for {@code first.trinketGiftCooldownTicks}.
+ * from {@code first.trinketGifts}, then won't take another for {@code first.trinketGiftCooldownTicks} (a visitor to the
+ * Overworld never takes another).
  */
 public final class TrinketOffer {
     private TrinketOffer() {}
@@ -44,7 +45,8 @@ public final class TrinketOffer {
         ItemStack gift = g == null ? ItemStack.EMPTY : giftStack(g);
         if (gift.isEmpty()) return InteractionResult.FAIL;
         stack.consume(1, player);
-        f.setTrinketReadyAt(now + EndOverhaulConfig.trinketGiftCooldownTicks());
+        // A visitor to the Overworld gives only once.
+        f.setTrinketReadyAt(f.pilgrim() ? Long.MAX_VALUE : now + EndOverhaulConfig.trinketGiftCooldownTicks());
         if (!player.getInventory().add(gift)) player.drop(gift, false);
         f.getNavigation().stop();
         f.getLookControl().setLookAt(player);

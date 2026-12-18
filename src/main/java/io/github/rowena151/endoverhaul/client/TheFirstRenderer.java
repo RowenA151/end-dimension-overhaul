@@ -96,6 +96,14 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
         super.preRender(pose, first, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
 
+    /** A visitor to the Overworld is tinted toward sculk (a cold teal cast over the plain First). */
+    @Override
+    public software.bernie.geckolib.util.Color getRenderColor(TheFirst first, float partialTick, int packedLight) {
+        return first.pilgrim() ? PILGRIM_TINT : super.getRenderColor(first, partialTick, packedLight);
+    }
+
+    private static final software.bernie.geckolib.util.Color PILGRIM_TINT = software.bernie.geckolib.util.Color.ofRGB(0.62F, 0.86F, 0.90F);
+
     /** It falls by its own death animation, not vanilla's sideways tip. */
     @Override
     protected float getDeathMaxRotation(TheFirst first) {

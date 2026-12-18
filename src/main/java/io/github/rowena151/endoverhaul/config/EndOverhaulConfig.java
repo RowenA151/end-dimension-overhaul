@@ -230,6 +230,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
+    private static final ModConfigSpec.BooleanValue VISITS_ON;
+    private static final ModConfigSpec.DoubleValue VISITS_CHANCE, VISITS_WALK_SPEED, VISITS_PATCH_SHARE;
+    private static final ModConfigSpec.IntValue VISITS_ROLL, VISITS_CITY_RANGE, VISITS_PORTAL_RANGE, VISITS_RELAY_RANGE, VISITS_ALONE, VISITS_STAY,
+            VISITS_FADE, VISITS_GAZE_EVERY, VISITS_GAZE_TICKS, VISITS_PATCH_RADIUS, VISITS_MIN_DIST, VISITS_MAX_DIST, VISITS_SCULK_RANGE, VISITS_ARRIVE;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW, PEELED_STARE, PEELED_LOOK_BACK;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
@@ -1314,6 +1318,26 @@ public final class EndOverhaulConfig {
         PEELED_WELL_RANGE = b.comment("Blocks from a village's Void Well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
+        b.pop();
+        b.comment("A First visiting the Overworld (docs/07): a lone pilgrim, at night, near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay").push("firstVisits");
+        VISITS_ON = b.comment("Whether the First ever visit the Overworld.").define("enabled", true);
+        VISITS_ROLL = b.comment("Ticks between visit rolls per player in the Overworld.").defineInRange("rollTicks", 6000, 20, 240000);
+        VISITS_CHANCE = b.comment("Chance per roll that a First comes, when the player is near somewhere it would come to at night (0 turns visits off).").defineInRange("chance", 0.04, 0.0, 1.0);
+        VISITS_CITY_RANGE = b.comment("Blocks (across) from an Ancient City's middle within which a First may come.").defineInRange("cityRange", 96, 0, 512);
+        VISITS_PORTAL_RANGE = b.comment("Blocks (across) from a lit Threshold Stronghold portal within which a First may come.").defineInRange("portalRange", 64, 0, 512);
+        VISITS_RELAY_RANGE = b.comment("Blocks from an Ender Relay (in loaded chunks) within which a First may come.").defineInRange("relayRange", 48, 0, 256);
+        VISITS_ALONE = b.comment("No First comes within this many blocks of another visitor.").defineInRange("aloneRadius", 128, 0, 512);
+        VISITS_MIN_DIST = b.comment("Fewest blocks from the player a visitor appears.").defineInRange("minDistance", 16, 4, 128);
+        VISITS_MAX_DIST = b.comment("Most blocks from the player a visitor appears.").defineInRange("maxDistance", 32, 4, 128);
+        VISITS_STAY = b.comment("Ticks a visitor stays before it fades (a Minecraft day is 24000); it fades at sunrise too if it stands under the sky.").defineInRange("stayTicks", 24000, 200, 240000);
+        VISITS_FADE = b.comment("Ticks a visitor takes to fade, leaving an Echo Shard and a little sculk.").defineInRange("fadeTicks", 100, 1, 1200);
+        VISITS_WALK_SPEED = b.comment("A visitor's walking pace, as a share of a First's.").defineInRange("walkSpeed", 0.6, 0.05, 2.0);
+        VISITS_SCULK_RANGE = b.comment("Blocks round a visitor it looks for sculk to walk to (0: it only walks toward the place it came to).").defineInRange("sculkRange", 8, 0, 16);
+        VISITS_ARRIVE = b.comment("Blocks from where it walks to at which a visitor stops and stays.").defineInRange("arriveDistance", 4, 1, 32);
+        VISITS_GAZE_EVERY = b.comment("Average ticks between a visitor's stops to look at the sky.").defineInRange("gazeEvery", 400, 20, 24000);
+        VISITS_GAZE_TICKS = b.comment("Ticks a visitor stands looking at the sky.").defineInRange("gazeTicks", 100, 10, 2400);
+        VISITS_PATCH_RADIUS = b.comment("Radius of the sculk patch a faded visitor leaves (0: just the block it stood on).").defineInRange("sculkPatchRadius", 2, 0, 6);
+        VISITS_PATCH_SHARE = b.comment("Share of the ground in that radius (beyond the middle) that turns to sculk.").defineInRange("sculkPatchShare", 0.5, 0.0, 1.0);
         b.pop();
         b.comment("The Dragonwing Elytra (docs/05): an elytra lined with two Wing Membranes that Chain Posts don't hold").push("dragonwing");
         DRAGONWING_DURABILITY = b.comment("Its durability (an elytra's is 432).").defineInRange("durability", 864, 1, 100000);
@@ -2600,6 +2624,24 @@ public final class EndOverhaulConfig {
     public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
     public static int peeledSuperchargeTicks() { return safe(PEELED_SUPERCHARGE, 6000); }
     public static int peeledOverflowBottles() { return safe(PEELED_OVERFLOW, 6); }
+    public static boolean visitsOn() { return safeB(VISITS_ON, true); }
+    public static int visitRollTicks() { return safe(VISITS_ROLL, 6000); }
+    public static double visitChance() { return safeD(VISITS_CHANCE, 0.04); }
+    public static int visitCityRange() { return safe(VISITS_CITY_RANGE, 96); }
+    public static int visitPortalRange() { return safe(VISITS_PORTAL_RANGE, 64); }
+    public static int visitRelayRange() { return safe(VISITS_RELAY_RANGE, 48); }
+    public static int visitAloneRadius() { return safe(VISITS_ALONE, 128); }
+    public static int visitMinDistance() { return safe(VISITS_MIN_DIST, 16); }
+    public static int visitMaxDistance() { return safe(VISITS_MAX_DIST, 32); }
+    public static int visitStayTicks() { return safe(VISITS_STAY, 24000); }
+    public static int visitFadeTicks() { return safe(VISITS_FADE, 100); }
+    public static double visitWalkSpeed() { return safeD(VISITS_WALK_SPEED, 0.6); }
+    public static int visitSculkRange() { return safe(VISITS_SCULK_RANGE, 8); }
+    public static int visitArriveDistance() { return safe(VISITS_ARRIVE, 4); }
+    public static int visitGazeEvery() { return safe(VISITS_GAZE_EVERY, 400); }
+    public static int visitGazeTicks() { return safe(VISITS_GAZE_TICKS, 100); }
+    public static int visitPatchRadius() { return safe(VISITS_PATCH_RADIUS, 2); }
+    public static double visitPatchShare() { return safeD(VISITS_PATCH_SHARE, 0.5); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }

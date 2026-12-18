@@ -737,6 +737,33 @@ public final class ClientTour {
         }
         // Animation pass (fliers): AnimFlyTour.
         if (only != null && only.startsWith("anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("pilgrim")) {
+            // A First visiting the Overworld at night (docs/07): a grass deck with sculk, the visitor looking up at the sky.
+            int vx = ox - 70, vy = oy + 70, vz = oz + 90;
+            String view = ow1 + "tp @s " + (vx + 2.0) + " " + (vy + 2.4) + " " + (vz - 3.0) + " 15 -8";
+            List<String> deck = new java.util.ArrayList<>(List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false",
+                    "time set midnight", "weather clear", "effect clear @s minecraft:night_vision", "kill @e[type=endoverhaul:the_first]",
+                    ow1 + "fill " + (vx - 9) + " " + vy + " " + (vz - 6) + " " + (vx + 9) + " " + vy + " " + (vz + 8) + " minecraft:grass_block",
+                    ow1 + "fill " + (vx - 9) + " " + (vy - 1) + " " + (vz - 6) + " " + (vx + 9) + " " + (vy - 1) + " " + (vz + 8) + " minecraft:dirt",
+                    ow1 + "fill " + (vx - 1) + " " + vy + " " + (vz + 1) + " " + (vx + 2) + " " + vy + " " + (vz + 4) + " minecraft:sculk",
+                    ow1 + "setblock " + (vx + 3) + " " + vy + " " + (vz + 3) + " minecraft:sculk",
+                    ow1 + "setblock " + (vx - 2) + " " + vy + " " + (vz + 2) + " minecraft:sculk",
+                    ow1 + "setblock " + (vx + 1) + " " + vy + " " + (vz + 5) + " minecraft:sculk_catalyst",
+                    ow1 + "setblock " + (vx + 2) + " " + (vy + 1) + " " + (vz + 1) + " minecraft:sculk_vein[down=true]",
+                    ow1 + "setblock " + (vx - 3) + " " + (vy + 1) + " " + (vz + 4) + " minecraft:short_grass",
+                    ow1 + "setblock " + (vx + 4) + " " + (vy + 1) + " " + (vz + 1) + " minecraft:short_grass",
+                    ow1 + "summon endoverhaul:the_first " + (vx + 0.5) + " " + (vy + 1) + " " + (vz + 2.5)
+                            + " {NoAI:1b,PersistenceRequired:1b,Pilgrim:1b,Rotation:[160f,-35f]}",
+                    view));
+            // Out there first (a fill needs its chunks loaded), then the deck, then the shot.
+            STOPS.add(new Stop("pilgrim-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", view), 100,
+                    () -> Minecraft.getInstance().execute(() -> {
+                        Minecraft.getInstance().options.hideGui = true;
+                        Minecraft.getInstance().options.gamma().set(1.0);
+                    })));
+            STOPS.add(new Stop("pilgrim-deck", deck, 60));
+            STOPS.add(new Stop("pilgrim-night", List.of(view), 60));
+        }
         if (only != null && only.startsWith("anim-hollow")) {
             // Animation pass: two Hollows held in the air over a deck (one whole, one more than half faded), each idle in turn.
             int hx = ox - 70, hy = oy + 70, hz = oz + 30;
