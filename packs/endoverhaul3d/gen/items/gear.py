@@ -115,7 +115,12 @@ def column(cx, cz, sections, tex, uvfn, rotation=None):
     for y0, y1, r, uv in sections:
         a, b = r * math.cos(math.radians(22.5)), r * math.sin(math.radians(22.5))
         for hx, hz in ((a, b), (b, a)):
-            u = uv if isinstance(uv, dict) else {d: uv for d in mc.FACES}
+            u = dict(uv) if isinstance(uv, dict) else {d: uv for d in mc.FACES}
+            for d in ('up', 'down'):  # planar caps: the crossing boxes agree where they overlap (no z-fight)
+                if d in u:
+                    u0, v0, u1, v1 = u[d]
+                    uc, vc, hu, hv = (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2 * hx / r, (v1 - v0) / 2 * hz / r
+                    u[d] = (uc - hu, vc - hv, uc + hu, vc + hv)
             faces = {d: mc.face(tex, u[d]) for d in mc.FACES if d in u}
             els.append(mc.box((cx - hx, y0, cz - hz), (cx + hx, y1, cz + hz), faces, rotation))
     return els
@@ -185,7 +190,7 @@ def compass(frame):
         rim = [[grid[y][x] and lv[y][x] <= 2 for x in range(16)] for y in range(16)]
         inner = [[grid[y][x] and lv[y][x] >= 3 for x in range(16)] for y in range(16)]
         im = ctx.image(sprite_ref)
-        needle = [[grid[y][x] and im.getpixel((x, y)) != face_im.getpixel((x, y)) for x in range(16)]
+        needle = [[inner[y][x] and im.getpixel((x, y)) != face_im.getpixel((x, y)) for x in range(16)]
                   for y in range(16)]
         els = []
         # the case: a raised rim around a sunken dial
@@ -212,9 +217,9 @@ def elytra(ctx):
         els += wing
         # the leading-edge bone along the top of each wing
         if side == 'l':
-            b = sbox('layer0', 1.6, 2, 7, 3.2, 7.1, 8.9, rotation=((hinge, 8, 8), 'y', ang))
+            b = sbox('layer0', 1.6, 2, 7, 3.2, 7.05, 8.95, rotation=((hinge, 8, 8), 'y', ang))
         else:
-            b = sbox('layer0', 9, 2, 14.4, 3.2, 7.1, 8.9, rotation=((hinge, 8, 8), 'y', ang))
+            b = sbox('layer0', 9, 2, 14.4, 3.2, 7.05, 8.95, rotation=((hinge, 8, 8), 'y', ang))
         for d in ('south', 'north', 'up', 'down', 'east', 'west'):
             b['faces'][d] = mc.face('layer0', px(4, 2))
         els.append(b)
@@ -262,7 +267,7 @@ def chorus_saddle(ctx):
 def chorus_fruit_on_a_stick(ctx):
     T = 'layer0'
     wood, wood2, grey, reel, fruit, fruit2, fruit3, flower = (
-        px(6, 8), px(5, 9), px(13, 8), px(6, 11), px(10, 13), px(11, 12), px(14, 12), px(10, 11))
+        px(6, 8), px(5, 9), px(13, 8), px(6, 11), px(10, 13), px(11, 12), px(12, 12), px(10, 11))
     els = bar((1.6, 1.6), (13.2, 13.2), 1.4, T, wood, uvs={'up': wood2, 'east': wood2})
     els.append(cbox((12.6, 12.6, 7.3), (14.0, 14.4, 8.7), T, grey))  # tip ring
     els.append(cbox((13.2, 5.6, 7.8), (13.7, 13.2, 8.3), T, grey))   # line

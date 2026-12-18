@@ -234,7 +234,10 @@ def bottle(ctx, liquid, specks_cols, cork_side, cork_top, rim, seed, sealed=Fals
     top_y = body[-1][1]
     els = turn('t', 8, 8, body, side=band(0, 16, top_y, body[0][0], 0, 12), top=(0, 0, 16, 12),
                bottom=(0, 0, 16, 12))
-    shell = [(y0 - (0.4 if i == 0 else 0), y1 + (0.4 if i == len(body) - 1 else 0), a + 0.4)
+    # the glass sits 0.4 outside the liquid: also 0.4 above each shoulder, so its caps don't share the liquid's plane
+    last = len(body) - 1
+    shell = [(y0 - 0.4 if i == 0 else y0 + (0.4 if body[i - 1][2] > a else 0),
+              y1 + (0.4 if i == last or body[i + 1][2] < a else 0), a + 0.4)
              for i, (y0, y1, a) in enumerate(body)]
 
     def gside(az, y0, y1):

@@ -333,7 +333,7 @@ def bulb(tex, cx, cz, y0, y1, rmax, layers=5, top=0.45):
         for ra, rb in ((r, r * 0.5), (r * 0.5, r), (r * 0.82, r * 0.82)):
             uvs = {d: (8 - ra, v0, 8 + ra, v1) for d in ('north', 'south')}
             uvs.update({d: (8 - rb, v0, 8 + rb, v1) for d in ('east', 'west')})
-            uvs['up'] = uvs['down'] = (8 - ra, 0, 8 + ra, 2 * rb)
+            uvs['up'] = uvs['down'] = (8 - ra, 8 - rb, 8 + ra, 8 + rb)  # planar: overlapping caps agree
             els.append(mc.solid((cx - ra, a, cz - rb), (cx + ra, b, cz + rb), tex, uvs))
     return els
 

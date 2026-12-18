@@ -55,10 +55,7 @@ def egg_elements(tex, tint, grow=0.0):
         a, b = Y0 + (Y1 - Y0) * i / LAYERS, Y0 + (Y1 - Y0) * (i + 1) / LAYERS
         r = radius(((a + b) / 2 - Y0) / (Y1 - Y0)) + grow
         v0, v1 = 16 - b, 16 - a  # one texel per unit, top of the egg at the top of the texture
-        if i == 0:
-            a -= grow
-        if i == LAYERS - 1:
-            b += grow
+        a, b = a - grow, b + grow  # the spot shell's caps clear the shell's own (coplanar caps z-fight)
         for k, (ra, rb) in enumerate(((r, r * 0.42), (r * 0.42, r), (r * 0.78, r * 0.78))):
             uvs = {}
             # u: where the face sits around the egg (its centre at u 8 plus a per-side shift), width = its width.
