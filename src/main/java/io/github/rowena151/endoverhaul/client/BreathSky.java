@@ -89,7 +89,7 @@ public final class BreathSky {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             builtX = Double.NaN;
-            DeckMesh.clear();
+            DeckMesh.release();
             HeartSync.clientHearts = HeartSync.Hearts.EMPTY; // the next world starts with none
         });
     }

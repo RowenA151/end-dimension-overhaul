@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import java.io.IOException;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.neoforged.api.distmarker.Dist;
@@ -60,7 +59,7 @@ public final class DeckMesh {
             {{-1, -1, -1}, {-1, 1, -1}, {1, 1, -1}, {1, -1, -1}}};
 
     @SubscribeEvent
-    static void shaders(RegisterShadersEvent e) throws IOException {
+    static void shaders(RegisterShadersEvent e) {
         if (format == null) {
             box = element(VertexFormatElement.Type.FLOAT, 4);
             pull = element(VertexFormatElement.Type.FLOAT, 1);
@@ -72,7 +71,18 @@ public final class DeckMesh {
             format = VertexFormat.builder().add("Position", VertexFormatElement.POSITION).add("Color", VertexFormatElement.COLOR)
                     .add("Box", box).add("Pull", pull).add("Corner", corner).build();
         }
-        e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("storm_deck"), format), s -> shader = s);
+        // The old instance is closed by this reload: forget it, so a failed load below leaves the per-frame path.
+        shader = null;
+        filled = false;
+        ShaderInstance made;
+        try {
+            made = new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("storm_deck"), format);
+        } catch (Exception | LinkageError ex) {
+            // Never fail the whole shader reload (vanilla turns that into a crash) over the deck: draw it the old way.
+            EndOverhaul.LOGGER.warn("The storm deck's shader did not load: it is built every frame instead", ex);
+            return;
+        }
+        e.registerShader(made, s -> shader = s);
     }
 
     /** A generic vertex element on the highest free id (other mods that register theirs tend to take low ones). */
@@ -85,12 +95,63 @@ public final class DeckMesh {
 
     /** Whether the cached mesh can be used (its shader loaded). */
     static boolean available() {
-        return shader != null && format != null;
+        return shader != null && format != null && !shaderPackInUse();
+    }
+
+    /** Iris's API object and its isShaderPackInUse, looked up once; null when Iris (or Oculus) is not loaded. */
+    @Nullable
+    private static Object irisApi;
+    @Nullable
+    private static java.lang.reflect.Method irisInUse;
+    private static boolean irisLooked, irisBroken;
+
+    /**
+     * Whether an Iris (or Oculus) shader pack is drawing the world: its pipeline does not know the deck's own shader
+     * and vertex format, so the deck then keeps the per-frame boxes with vanilla's shader, which it handles.
+     */
+    private static boolean shaderPackInUse() {
+        if (!irisLooked) {
+            irisLooked = true;
+            var mods = net.neoforged.fml.ModList.get();
+            if (mods != null && (mods.isLoaded("iris") || mods.isLoaded("oculus"))) {
+                try {
+                    Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                    irisApi = c.getMethod("getInstance").invoke(null);
+                    irisInUse = c.getMethod("isShaderPackInUse");
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+                    EndOverhaul.LOGGER.warn("Iris is loaded but its API was not found: the storm deck is built every frame", ex);
+                    irisBroken = true;
+                }
+            }
+        }
+        if (irisBroken) return true;
+        if (irisInUse == null) return false;
+        try {
+            return (Boolean) irisInUse.invoke(irisApi);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            irisBroken = true;
+            return true;
+        }
     }
 
     /** Forgets the uploaded build (a new world, or the mesh switched off). */
     static void clear() {
         filled = false;
+    }
+
+    /** Forgets the uploaded build and frees its buffer on the graphics card (leaving a world). */
+    static void release() {
+        filled = false;
+        if (RenderSystem.isOnRenderThread()) close();
+        else RenderSystem.recordRenderCall(DeckMesh::close);
+    }
+
+    private static void close() {
+        filled = false;
+        if (buffer != null) {
+            buffer.close();
+            buffer = null;
+        }
     }
 
     /**
