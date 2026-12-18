@@ -236,6 +236,9 @@ public final class EndOverhaulConfig {
             VISITS_FADE, VISITS_GAZE_EVERY, VISITS_GAZE_TICKS, VISITS_PATCH_RADIUS, VISITS_MIN_DIST, VISITS_MAX_DIST, VISITS_SCULK_RANGE, VISITS_ARRIVE, VISITS_DESPAWN;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW, PEELED_STARE, PEELED_LOOK_BACK;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
+    private static final ModConfigSpec.IntValue PEELED_VILLAGE_CAP, PEELED_STEP_OUT;
+    private static final ModConfigSpec.IntValue PIN_RADIUS, PIN_TRIES, PIN_VEIN_MIN, PIN_VEIN_MAX, PIN_FIRST_CHECK, PIN_HIVE_SLOWDOWN;
+    private static final ModConfigSpec.DoubleValue PIN_CENTRE, PIN_EDGE, PIN_WASTES;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
@@ -1318,6 +1321,19 @@ public final class EndOverhaulConfig {
         PEELED_WELL_RANGE = b.comment("Blocks from a village's Void Well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
+        PEELED_VILLAGE_CAP = b.comment("A village's ceiling for First that step out of its well after a Peeled steps in (docs/19). At this many First the well still supercharges but no First comes out. A restored Hollow is always taken in.").defineInRange("villageCap", 8, 0, 64);
+        PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 40, 0, 1200);
+        b.pop();
+        b.comment("Pinstone (docs/19): rock mined under domain islands; nothing teleports near a block of it").push("pinstone");
+        PIN_RADIUS = b.comment("Blocks round a Pinstone block within which nothing teleports, in or out (a redstone signal turns a block's field off).").defineInRange("radius", 6, 0, 32);
+        PIN_TRIES = b.comment("Spots in each chunk's cave band tried for a Pinstone vein (world gen; each try then rolls the chance for where it is).").defineInRange("veinTries", 4, 0, 64);
+        PIN_CENTRE = b.comment("Chance per try that a vein sets at a domain's centre (its dragon's own island; world gen).").defineInRange("chanceCentre", 0.5, 0.0, 1.0);
+        PIN_EDGE = b.comment("Chance per try at a domain's edge (it falls off evenly from the centre; world gen).").defineInRange("chanceEdge", 0.08, 0.0, 1.0);
+        PIN_WASTES = b.comment("Chance per try in the Wastes outside any domain; none at all in the deep Wastes (world gen).").defineInRange("chanceWastes", 0.01, 0.0, 1.0);
+        PIN_VEIN_MIN = b.comment("Fewest blocks in a Pinstone vein (world gen).").defineInRange("veinMin", 3, 1, 64);
+        PIN_VEIN_MAX = b.comment("Most blocks in a Pinstone vein (world gen).").defineInRange("veinMax", 9, 1, 64);
+        PIN_FIRST_CHECK = b.comment("Ticks between a First's checks for a Pinstone field round it (it leaves one by the shortest way).").defineInRange("firstCheckTicks", 10, 1, 200);
+        PIN_HIVE_SLOWDOWN = b.comment("A Chorus Crawler hive inside a Pinstone field works this many times slower.").defineInRange("hiveSlowdown", 2, 1, 16);
         b.pop();
         b.comment("A First visiting the Overworld (docs/07): a lone pilgrim, at night, near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay").push("firstVisits");
         VISITS_ON = b.comment("Whether the First ever visit the Overworld.").define("enabled", true);
@@ -2644,6 +2660,17 @@ public final class EndOverhaulConfig {
     public static int visitPatchRadius() { return safe(VISITS_PATCH_RADIUS, 2); }
     public static double visitPatchShare() { return safeD(VISITS_PATCH_SHARE, 0.5); }
     public static int visitDespawnDistance() { return safe(VISITS_DESPAWN, 96); }
+    public static int peeledVillageCap() { return safe(PEELED_VILLAGE_CAP, 8); }
+    public static int peeledStepOutTicks() { return safe(PEELED_STEP_OUT, 40); }
+    public static int pinstoneRadius() { return safe(PIN_RADIUS, 6); }
+    public static int pinstoneVeinTries() { return safe(PIN_TRIES, 4); }
+    public static double pinstoneChanceCentre() { return safeD(PIN_CENTRE, 0.5); }
+    public static double pinstoneChanceEdge() { return safeD(PIN_EDGE, 0.08); }
+    public static double pinstoneChanceWastes() { return safeD(PIN_WASTES, 0.01); }
+    public static int pinstoneVeinMin() { return safe(PIN_VEIN_MIN, 3); }
+    public static int pinstoneVeinMax() { return Math.max(pinstoneVeinMin(), safe(PIN_VEIN_MAX, 9)); }
+    public static int pinstoneFirstCheckTicks() { return safe(PIN_FIRST_CHECK, 10); }
+    public static int pinstoneHiveSlowdown() { return safe(PIN_HIVE_SLOWDOWN, 2); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }

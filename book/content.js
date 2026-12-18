@@ -91,7 +91,7 @@ ${tb(['Area','What is in','Status'],[
 ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['The maybes, reworked: Pinstone, the Custodian, the Onlooker, a Peeled returning as a First, the Elder Wyrm (design only)',st('Proposed')],
+['The maybes, reworked: the Custodian, the Onlooker, the Elder Wyrm (design only; Pinstone and a Peeled returning as a First were built on Dec 18)',st('Proposed')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
@@ -919,7 +919,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['Tear Frog','None','Fed Chorus Fruit or Tendril Pods, two make a new frog outright: no frogspawn, no tadpoles'],
 ['Seam Crawler',st('Built'),'Hatchlings from Crawler Sacs in the dark are Tear Frog food'],
 ['End Brewer',st('Built'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
-['The First','None','Rowen (Dec 15): no young First. Proposed instead: a Peeled led into a well would come out a full First (see the maybes)']])}
+['The First',st('Built'),'Rowen (Dec 15): no young First. Instead a Peeled led into a well comes out a full First and joins it (built Dec 18, see the maybes)']])}
 <p class="small">Tear Cubes have sizes, not babies. Shellless, Endermites, Motes and the Hollow don’t reproduce.</p>
 <h3>The Elder Wyrm ${st('Proposed')}</h3>
 <p>Not approved to build. A rare, larger Wyrm in old domains, the only ridable one: slow flight that hovers, for reaching the breath clouds, chorus crowns and Eyrie pillars while the dragon lives. Needs a living domain or a Heart’s zone. Tame it with Coral Dust while riding through a breath cloud; steer with a Breathbloom on a stick. It is the live-dragon path to the sky, as the Dragonwing Elytra is the kill path.</p>`},
@@ -928,7 +928,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 <p>Inside the big islands only: each cluster’s central island, the large satellites and the biggest Wastes islands. Small islands stay solid, so a cave is always somewhere you go into, never a hole that drops you out the bottom. Entrances are cracks in the island’s side and underside; the surface keeps its vanilla look. ${st('Built')}</p>
 <ul>
 <li><b>Shape:</b> tall narrow fissures and a few rounded chambers. No lava, no water. Small void-tear pools in the deepest chambers.</li>
-<li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No ore, on purpose. Proposed: veins of <b>Pinstone</b> under domain islands (see the maybes chapter).</li>
+<li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No ore, on purpose. Veins of <b>Pinstone</b>, thickest under domain islands, which stop teleports where you set them down (built Dec 18, see the maybes chapter).</li>
 <li><b>Old First carvings</b> on the deepest walls: lore only, no sculk, so sculk comes only from the First (their trails, and First Liquid poured at an altar).</li>
 <li><b>Seam Crawlers</b> on the walls, hatched from Crawler Sacs in the dark. Light a cave with froglights and it is safe.</li>
 </ul>
@@ -990,35 +990,36 @@ ${tb(['Option','Why not'],[
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
 <h2>The maybes, settled</h2>
-<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. Only the Vaulter has been built since (Dec 16, see Getting around); the rest is design only.</p>
+<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), and Pinstone and a Peeled becoming a First on Dec 18; the rest is design only.</p>
 ${tb(['Idea','Verdict','Status'],[
 ['Crystal tempering','Cut. Interesting, but it would be bad to play',st('Dropped')],
 ['First-sight and the violet grade','Needs more design before it is useful; parked at the end of this chapter',st('Later')],
-['A young First from a Peeled','A Peeled led into a Void Well comes out a full First',st('Proposed')],
+['A young First from a Peeled','A Peeled led into a Void Well comes out a full First; built on Dec 18',st('Built')],
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
-['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is',st('Proposed')],
+['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
 ['The Custodian','A creature: a First the city finished corrupting',st('Proposed')],
 ['The Onlooker','Common in the Wastes, and an XP bank that covers your death',st('Proposed')],
 ['The Elder Wyrm','Unchanged',st('Proposed')],
 ['The Inverted Shelf','Three options mocked up; the hanging range under big islands was picked and built in 1.0.0 (PR 253)',st('Built')]])}
-<h3>A Peeled becomes a First ${st('Proposed')}</h3>
-<p>Lead a Peeled to a First well as today. It steps in, the well supercharges as built, and a full First steps out and joins the well, every time. It takes a role like any new First. A well tops out at eight this way. Restoring a Hollow was the one way a well could grow; this is the second.</p>`},
+<h3>A Peeled becomes a First ${st('Built')}</h3>
+<p>Lead a Peeled to a First well. The First turn to watch, it steps in, the well supercharges for its five minutes, and two seconds later a full First rises out of the well with the First’s own arrival and joins the village, every time. It takes the role the village needs next like any new First, but never Elder, so leading Peeled in is no way to farm generous offerings. A village tops out at eight this way (<code>peeled.villageCap</code>): at eight the Peeled still steps in and the well still supercharges, but nothing comes out. A village with no First left takes no Peeled at all. Restoring a Hollow was the one way a village could grow, and a Hollow is always taken in; this is the second way, and the one you can go looking for.</p>`},
 {ch:'maybes', title:'Pinstone', html:`
 <h2>Something to mine</h2>
-${blk('worn-end-stone','Pinstone','Proposed','Rowen: a hard no on an End ore, but something worth mining is wanted. Pinstone is a rock. You mine it, it drops itself, and it works the moment you put it down. No ore block, no smelting, no ingot, nothing crafted from it.')}
-<p>Dragons hold space still where they roost, and under an island that has had a dragon over it for ages some of the stone has taken that stillness in. It is matte, dark steel violet, and the particles near it hang in the air instead of drifting.</p>
+${blk('pinstone','Pinstone','Built','Rowen: a hard no on an End ore, but something worth mining is wanted. Pinstone is a rock. You mine it, it drops itself, and it works the moment you put it down. No ore block, no smelting, no ingot, nothing crafted from it. Built on Dec 18.')}
+<p>Dragons hold space still where they roost, and under an island that has had a dragon over it for ages some of the stone has taken that stillness in. It is matte, dark steel violet with a fine straight grain and a line of pale pins down it, and a few motes hang still in the air beside it.</p>
 <ul>
-<li><b>Where:</b> veins of three to nine blocks in the End caves, thickest under a cluster’s central island, rare in the Wastes, absent in the deep Wastes. Iron pickaxe or better.</li>
-<li><b>What it does:</b> nothing teleports within 6 blocks of a placed block, in or out. A redstone signal switches it off.</li>
+<li><b>Where:</b> veins of three to nine blocks in the walls, floors and roofs of the End caves, thickest under a domain’s central island and thinning to its edge, rare in the Wastes, absent in the deep Wastes. Iron pickaxe or better, about as slow as deepslate; it drops itself and Fortune does nothing.</li>
+<li><b>What it does:</b> nothing teleports within 6 blocks of a placed block (<code>pinstone.radius</code>), in or out. A redstone signal switches it off, and its pins go dark.</li>
 </ul>
 ${tb(['Inside the field',''],[
 ['Endermen, Aberrants','Cannot teleport in, out or away'],
-['Shulkers','Stay put when hurt'],
+['Shulkers','Stay put when hurt, so they cannot duplicate'],
 ['Tear Cubes','Their shove does nothing'],
-['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit is plain food'],
-['The Custodian','Cannot blink'],
+['Chorus Crawlers','Walk instead of hopping; a hive works at half speed'],
+['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit (Stabilised and Golden too) is plain food'],
+['The Custodian, the Onlooker','Would not blink (both still design only)'],
 ['Rift Gates, Lattice Gates, Tethers','Unaffected: portals are doors, not teleports']])}
-<p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First will not walk into its field: stability is what unmade them.</p>`},
+<p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First leave its field by the shortest way and never flicker in it, and Pinstone in a well is a recoil offering: stability is what unmade them.</p>`},
 {ch:'maybes', title:'The Custodian', html:`
 ${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Proposed','When the dragons came, most First caught in a domain came loose and stood up as Endermen. A few would not leave the cities they had just built, and stable space set them rigid. Purpur plates have grown over a First’s long frame, its head is fixed to one side, and one forearm has thickened into a slab. It walks the tallest tower of each living city and still keeps the vault.','XP. Its death opens the top vault.')}
 <h3>One rule</h3>
@@ -1067,7 +1068,7 @@ ${ent('hollow','The Hollow','Creature · Passive','Built','A First that lost its
 <h3>Sphere 2 · The Corruption</h3>
 ${ent('drifter','Void Drifter','Creature · Passive','Built','The End’s fish, drifting through void tears. The large one carries a player through the void without Overworld transport, ridden like a horse: steer with the keys, sprint, hold jump for a charged leap that throws you ashore. No saddle needed (a Chorus Saddle makes it faster and quicker to turn); a Chorus Fruit on a Stick still gives a burst. Catch small ones in a bucket. Lured and bred with Tendril Pods or Chorus Fruit, and it follows a Lith’s shadow.','Nothing.')}
 ${ent('crawler','Chorus Crawler','Creature · Passive','Built','Brought back by Rowen (Dec 15) as a colony animal that works chorus like bees work flowers. Hand-sized, many-legged, it walks and climbs the stalks and only phases over real gaps or when it flees. It clings and chews to feed, and hive Crawlers weave their plant into Stabilised Chorus. Not tameable and fetches nothing.','Killed full: 1 or 2 fruit of what it fed on, plus Chorus Litter.')}
-${ent('peeled','The Peeled','Enderman variant · Conditional','Built','An Enderman alone in the deep Wastes, unwinding toward First. Since Dec 18 it is also rare elsewhere: 2% of natural Overworld Endermen, and a 2% chance per spawn roll inside a living domain on any ground (8% deep in the Wastes outside one). Hold its eyes for three seconds and it freezes, looks back at you, then attacks; a pumpkin or a dragon head hides your gaze. Leashed to a well, it steps in and supercharges it.','High XP, Echo Shard chance, Sculk Sensor.')}
+${ent('peeled','The Peeled','Enderman variant · Conditional','Built','An Enderman alone in the deep Wastes, unwinding toward First. Since Dec 18 it is also rare elsewhere: 2% of natural Overworld Endermen, and a 2% chance per spawn roll inside a living domain on any ground (8% deep in the Wastes outside one). Hold its eyes for three seconds and it freezes, looks back at you, then attacks; a pumpkin or a dragon head hides your gaze. Leashed to a well, it steps in and supercharges it, and a moment later a full First steps out and joins that village (up to eight First).','High XP, Echo Shard chance, Sculk Sensor.')}
 ${ent('aberrant','Aberrant Enderman','Enderman variant · Hostile','Built','A First caught in a resummoned domain. Other First mourn it, then hunt it.','Standard Enderman drops.')}
 ${ent('endermite','Endermite','Vanilla, changed · Hostile','Built','Feeds on travel residue. Crowds at degrading portals, chases thrown pearls.','Eye of Ender at 2–5%, scaling with Looting.')}
 ${ent('brewer','End Brewer','Sphere 2 · Passive','Built','A living brewing stand. Feed it one ingredient and it brews without the awkward base; take a sticky clump by hand or bottle it for longer duration. Caged in Domain City brewing rooms and on ships; feral in Decaying Cities and, a few, in the Chorus Grove, where a lead or Chorus Fruit calms it. Carry a calm one in a Brewer’s Cage. Twice as fast in a living domain. Fed 8 Breath Gel it becomes the Ingestor.','Brewer Residue.')}`},
@@ -1123,7 +1124,7 @@ ${fig('roles','The six roles side by side at a Void Well, left to right: Wellkee
 <li><b>Endermites</b> crowd a degrading portal, and sometimes drop an Eye.</li>
 <li>The <b>End Brewer</b> brews from one ingredient, with no screen.</li>
 <li>Resummon over settled First and one turns <b>Aberrant</b>. They mourn it, then hunt it.</li>
-<li>Lead <b>the Peeled</b> into a First well and it supercharges.</li>
+<li>Lead <b>the Peeled</b> into a First well and it supercharges, and a First steps out to join the village.</li>
 </ul>
 <p class="small">Pick one under the film to watch it.</p>`},
 {ch:'bestiary', title:'How they behave', html:`
@@ -1373,7 +1374,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Feature audit and Dec 18 calls','Real uses for dead-end items, one aimed Phase potion, Starsight-only sky names, Spyglass Improvements, compass and clock in the End, elytra repair, Dragon Egg re-seeding, the “Lattice” disc, the crafted Ender Relay, remade prey and companion models, rare Peeled in the Overworld and domains, amethyst on the End Stone bugs, the Hoard Crystal (PRs 257 to 266)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
-['The maybes, reworked','Pinstone, the Custodian, the Onlooker, a Peeled made whole, the Elder Wyrm: design only',st('Proposed')],
+['The maybes, reworked','Pinstone and a Peeled made whole built Dec 18; the Custodian, the Onlooker, the Elder Wyrm: design only',st('Proposed')],
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
@@ -1384,7 +1385,7 @@ ${tb(['Batch','What it added','Status'],[
 <div class="strip">${I('dragon-scale','Dragonscale gear (not now)')}${I('diamond','End ore (no)')}${I('void-enchantment','Crystal tempering (cut)')}</div>
 ${tb(['Item','Why','Status'],[
 ['Dragonscale armour and tools','Not now: the Dragonwing Elytra is enough and scales stay the Anchored upgrade. Rowen (Dec 15): not never, just not today.',st('Later')],
-['An End ingot, ore or gear tier','Rowen (Dec 15): a hard no on anything that upgrades diamond or netherite. Overcharge is the End’s power path; Pinstone, a rock you mine and use as it is, is proposed in its place.',st('Dropped')],
+['An End ingot, ore or gear tier','Rowen (Dec 15): a hard no on anything that upgrades diamond or netherite. Overcharge is the End’s power path; Pinstone, a rock you mine and use as it is, was built in its place (Dec 18).',st('Dropped')],
 ['Crystal tempering','Rowen (Dec 15): interesting, but it would be bad to play. Void Enchantments and Overcharge cover power past max.',st('Dropped')],
 ['The vanilla Ender Dragon','Replaced by one Eyrie Dragon per cluster.',st('Dropped')],
 ['Still Reaches (and the Void Shard)','The floating-forms biome had no interaction; the shard had no job.',st('Dropped')],

@@ -144,7 +144,7 @@ public final class SmokeTest {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
             double[] at = {0.3, 0.85, 1.15};
-            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3], hoard = new int[3];
+            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3], hoard = new int[3], pinstone = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
             String[] outsideAt = {""};
             int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
@@ -175,8 +175,11 @@ public final class SmokeTest {
                             }
                             for (int y = top - 4; y > top - 40 && y > end.getMinBuildHeight(); y--)
                                 if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) { slate[ring]++; break; }
-                            for (int y = top - 4; y > end.getMinBuildHeight(); y--)
-                                if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard[ring]++;
+                            for (int y = top - 4; y > end.getMinBuildHeight(); y--) {
+                                var bs = ch.getBlockState(new BlockPos(wx, y, wz));
+                                if (bs.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard[ring]++;
+                                else if (bs.is(io.github.rowena151.endoverhaul.registry.ModPinstone.PINSTONE.get())) pinstone[ring]++;
+                            }
                         }
                 }
             EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
@@ -192,6 +195,13 @@ public final class SmokeTest {
             require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
             EndOverhaul.LOGGER.info("SMOKE ground: hoard crystal blocks {} {} {}", hoard[0], hoard[1], hoard[2]);
+            EndOverhaul.LOGGER.info("SMOKE ground: pinstone blocks {} {} {} (centre, edge, outside); {} placed by world gen so far in all chunks",
+                    pinstone[0], pinstone[1], pinstone[2], io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
+            // Veins are thickest under the dragon's island: a domain with slate under it and no Pinstone at all means the pass is off.
+            if (slate[0] > 3000 && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pinstoneVeinTries() > 0
+                    && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pinstoneChanceCentre() > 0)
+                require(pinstone[0] + pinstone[1] > 0 || io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get() > 0,
+                        "no Pinstone in the domain (" + slate[0] + " slate columns near its centre)");
             // Veins are rare and only in deep rock; a lot of slate with not one crystal means the vein pass is off.
             if (slate[0] + slate[1] + slate[2] > 3000 && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalChance() > 0)
                 require(hoard[0] + hoard[1] + hoard[2] > 0, "no Hoard Crystal in " + (slate[0] + slate[1] + slate[2]) + " slate columns");
@@ -3073,6 +3083,7 @@ public final class SmokeTest {
                 EndOverhaul.LOGGER.error("SMOKE FAIL: {}: {}", c.name(), t.getMessage());
             }
         }
+        EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
         server.halt(false);
     }

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "powered=false": { "model": "endoverhaul:block/pinstone" },
+    "powered=true": { "model": "endoverhaul:block/pinstone_off" }
+  }
+}

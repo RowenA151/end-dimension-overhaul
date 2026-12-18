@@ -559,6 +559,7 @@ const D = {
  'echo-shard':['shard',{A:'#1f6d73',B:'#0d3c44',h:'#77f0e6'}],
  'amethyst':['shard',{A:'#b48ee8',B:'#7a52b8',h:'#f2e6ff'}],
  'hoard-crystal':['shard',{A:'#92cc3a',B:'#4f8a22',h:'#ecffb0'}],
+ 'pinstone':['block',{O:'#4e4468',o:'#7a6e9a',G:'#342d48',g:'#cec0f0'}],
  'music-disc':['orb',{A:'#2a2238',B:'#120c1a',h:'#7a6a8a',p:'#3fd0b0'}],
  'dragon-egg':['orb',{A:'#2a1d36',B:'#120c1a',h:'#9a6cc0',p:'#4d1458'}],
  'end-compass':['compass',{O:'#8a8a94',d:'#4a4a55',R:'#d14fc8',W:'#e8e2c8'}],
