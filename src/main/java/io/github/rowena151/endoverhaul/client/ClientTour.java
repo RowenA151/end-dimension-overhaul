@@ -72,9 +72,13 @@ public final class ClientTour {
         }
         if (--timer > 0) return;
         Stop s = STOPS.get(index);
+        // Read now: the callback runs on the IO pool after the next stop has begun (and after mc.stop() on the last).
+        float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        int renderDist = mc.options.getEffectiveRenderDistance() * 16;
+        var camera = mc.gameRenderer.getMainCamera().getPosition();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
-                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {})", c.getString(), lastFog,
-                        mc.options.getEffectiveRenderDistance() * 16, mc.gameRenderer.getMainCamera().getPosition(), mc.player.getYRot(), mc.player.getXRot()));
+                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {})", c.getString(), fog,
+                        renderDist, camera, yaw, pitch));
         if (++index >= STOPS.size()) {
             EndOverhaul.LOGGER.info("TOUR DONE");
             mc.stop();

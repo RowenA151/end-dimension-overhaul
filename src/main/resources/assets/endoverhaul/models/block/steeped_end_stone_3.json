@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
+  "render_type": "minecraft:cutout_mipped",
   "textures": {
     "particle": "endoverhaul:block/steeped_end_stone_3",
     "all": "endoverhaul:block/steeped_end_stone_3",
