@@ -156,7 +156,11 @@ class LifeLayerTest {
         assertTrue(bad.isEmpty(), "profiles name missing bones: " + bad);
     }
 
-    /** Geos drawn over another creature's bones and clips, which use that creature's profile (SeamCrawlerRenderer). */
+    /**
+     * Geos drawn over another creature's bones, whose animation files start from that creature's clips (the Chainbound
+     * Crawler's are the Seam Crawler's plus its own lash clips, over extra plate and chain bones): every base bone must
+     * still be there, hinged in the same place.
+     */
     private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of("chainbound_crawler", "seam_crawler");
 
     private static java.util.Map<String, String> bonePivots(String model) throws IOException {

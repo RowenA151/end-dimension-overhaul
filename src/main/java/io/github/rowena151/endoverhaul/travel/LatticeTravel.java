@@ -108,6 +108,62 @@ public final class LatticeTravel {
         });
     }
 
+    /**
+     * Into the Lattice from where {@code p} stands in the End, on a guided trip to End (tx, tz) (a Sealed First Liquid
+     * drunk): the Lattice carries them there whatever their gaze, and they arrive on the island surface nearest it.
+     * Crouching a while lets them out where they drank. False if there is no Lattice.
+     */
+    public static boolean enterGuided(ServerPlayer p, int tx, int tz) {
+        ServerLevel lattice = p.server.getLevel(ModLattice.LATTICE);
+        if (lattice == null || p.level().dimension() != Level.END) return false;
+        int slot = freeSlot(lattice, p);
+        Vec3 park = parking(slot);
+        buildCell(lattice, park);
+        int ex = p.getBlockX(), ez = p.getBlockZ();
+        LatticeNav.State start = new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez);
+        p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
+            if (entity instanceof ServerPlayer sp) {
+                sp.setData(ModLattice.TRIP, LatticeTrip.guided(start, slot, tx, tz));
+                sp.setPortalCooldown();
+            }
+        }));
+        return p.level() == lattice;
+    }
+
+    /** One tick of a guided trip: on toward its target whatever the gaze; crouch a while to get out where it began. */
+    private static void guidedTick(ServerPlayer p, LatticeTrip trip, List<LatticeGates.Gate> visible, int crouched) {
+        LatticeNav.State s = trip.nav();
+        if (crouched >= EndOverhaulConfig.latticeLeaveTicks()) {
+            CROUCHED.remove(p.getUUID());
+            arriveAt(p, s.entryX(), s.entryZ());
+            return;
+        }
+        LatticeGates.Gate target = new LatticeGates.Gate(Integer.MIN_VALUE, Integer.MIN_VALUE, trip.targetX(), trip.targetZ());
+        LatticeNav.Step step = LatticeNav.step(s, target, List.of(target), EndOverhaulConfig.latticeNav());
+        // Nearly there already (a star overhead): no trip to speak of.
+        if (step.arrived() != null || Math.hypot(trip.targetX() + 0.5 - s.x(), trip.targetZ() + 0.5 - s.z()) <= EndOverhaulConfig.latticeNav().arrive()) {
+            arriveAt(p, trip.targetX(), trip.targetZ());
+            return;
+        }
+        if (step.state().speed() > 0 && p.tickCount % 30 == 0) {
+            float f = (float) Math.max(0, Math.min(1, Math.log1p(step.state().speed()) / Math.log1p(EndOverhaulConfig.latticeNav().maxSpeed() * 100)));
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
+        }
+        p.setData(ModLattice.TRIP, trip.next(step.state()));
+        List<LatticeGates.Gate> shown = new ArrayList<>(visible);
+        shown.add(0, target);
+        send(p, step.state(), shown, target);
+    }
+
+    /** Out of the Lattice in the End at (x, z): the nearest island surface (endLandingSearchRadius), else a platform. */
+    public static void arriveAt(ServerPlayer p, int x, int z) {
+        ServerLevel end = p.server.getLevel(Level.END);
+        if (end == null) return;
+        BlockPos land = PositionalTravel.endLanding(end, x, z);
+        p.setData(ModLattice.TRIP, LatticeTrip.NONE);
+        p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
+    }
+
     /** Gates the traveller can see: all within sight, and at speed those ahead out to far sight. Sealed gates are dark. */
     public static List<LatticeGates.Gate> visible(ServerLevel any, LatticeNav.State s) {
         LatticeGates gates = EndLattice.gates(any.getServer().getWorldData().worldGenOptions().seed());
@@ -153,6 +209,10 @@ public final class LatticeTravel {
         if (crouched > 0 && crouched % 10 == 1)
             p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
                     0.5F + 1.5F * Math.min(1F, crouched / (float) EndOverhaulConfig.latticeLeaveTicks()));
+        if (trip.guided()) {
+            guidedTick(p, trip, visible, crouched);
+            return;
+        }
         if (crouched >= EndOverhaulConfig.latticeLeaveTicks() || visible.isEmpty()) {
             CROUCHED.remove(p.getUUID());
             LatticeGates.Gate entry = new LatticeGates.Gate(0, 0, s.entryX(), s.entryZ());

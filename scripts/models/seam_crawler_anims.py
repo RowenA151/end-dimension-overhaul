@@ -2,6 +2,7 @@
 """Seam Crawler, animation pass: a flat, eyeless hunter on six long legs that moves in bursts and freezes between.
 
 Run after crawlers.py (which rewrites some of its clips): python3 scripts/models/seam_crawler_anims.py
+Then rerun chainbound_crawler.py: the Chainbound Crawler's animation file copies these clips.
 Every clip below replaces the one of the same name.
 
 Its legs are long and thin and its feet stay where they land (gaitlib: numeric IK over the real model, the three

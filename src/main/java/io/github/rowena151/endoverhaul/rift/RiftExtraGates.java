@@ -27,7 +27,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -51,7 +50,17 @@ public final class RiftExtraGates {
     private static final ConcurrentHashMap<Key, List<RiftExtras.Extra>> PLANS = new ConcurrentHashMap<>();
 
     public static void register() {
-        SkySync.addSource(RiftExtraGates::stars);
+        SkySync.addSource(new SkySync.StarSource() {
+            @Override
+            public List<SkyGraph.Placed> stars(MinecraftServer server) {
+                return RiftExtraGates.stars(server);
+            }
+
+            @Override
+            public List<SkyGraph.Placed> planned(MinecraftServer server, List<Cluster> clusters) {
+                return RiftExtraGates.planned(server, clusters);
+            }
+        });
     }
 
     /**
@@ -277,9 +286,9 @@ public final class RiftExtraGates {
     // ---- the sky ----
 
     /**
-     * Every extra gate as a star: each registered pair's halves where they stand (or, untouched, where generation put
-     * them), and the planned halves of the clusters round every player and the spawn cluster. A target gate's far half
-     * shows once it has been set.
+     * Every registered extra gate as a star: each pair's halves where they stand (or, untouched, where generation put
+     * them). A target gate's far half shows once it has been set. The planned ones nobody has touched are
+     * {@link #planned}.
      */
     public static List<SkyGraph.Placed> stars(MinecraftServer server) {
         if (!EndOverhaulConfig.riftExtras()) return List.of();
@@ -287,10 +296,8 @@ public final class RiftExtraGates {
         int e = l.settings().endScale();
         RiftNetwork net = RiftRegistry.network(server);
         List<SkyGraph.Placed> out = new ArrayList<>();
-        Set<UUID> done = new HashSet<>();
         for (RiftNetwork.Pair p : net.pairs()) {
             if (p.extra() == null) continue;
-            done.add(p.id());
             RiftExtras.Extra x = fromRef(l, p.extra());
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = p.half(side).placed();
@@ -301,16 +308,21 @@ public final class RiftExtraGates {
                 }
             }
         }
-        Set<Long> clusters = new HashSet<>();
-        List<Cluster> near = new ArrayList<>();
-        List<double[]> around = new ArrayList<>();
-        around.add(new double[] {l.cluster(0, 0).centerX(), l.cluster(0, 0).centerZ()});
-        for (ServerPlayer pl : server.getPlayerList().getPlayers()) {
-            if (pl.level().dimension() == Level.END) around.add(new double[] {pl.getX() / e, pl.getZ() / e});
-            else if (pl.level().dimension() == Level.OVERWORLD) around.add(new double[] {pl.getX(), pl.getZ()});
-        }
-        for (double[] a : around)
-            for (Cluster c : l.clustersAround(a[0], a[1], 1)) if (clusters.add(c.cell().key())) near.add(c);
+        out.removeIf(java.util.Objects::isNull);
+        return out;
+    }
+
+    /**
+     * The extra gates planned among {@code near} (the clusters the sky shows, {@link SkySync#clustersInView}) that the
+     * registry does not hold yet, each half where world generation puts it.
+     */
+    public static List<SkyGraph.Placed> planned(MinecraftServer server, List<Cluster> near) {
+        if (!EndOverhaulConfig.riftExtras()) return List.of();
+        ClusterLattice l = EndLattice.get(server);
+        RiftNetwork net = RiftRegistry.network(server);
+        Set<UUID> done = new HashSet<>();
+        for (RiftNetwork.Pair p : net.pairs()) if (p.extra() != null) done.add(p.id());
+        List<SkyGraph.Placed> out = new ArrayList<>();
         long seed = l.seed();
         for (Cluster c : near)
             for (Satellite s : c.satellites())

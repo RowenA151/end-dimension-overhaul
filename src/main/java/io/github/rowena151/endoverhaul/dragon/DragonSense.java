@@ -45,6 +45,18 @@ public final class DragonSense {
 
     /** The nearest living dragon to End (x, z), within {@code senseCells} cells; null if none or not in the End. */
     public static BlockPos nearestLiving(ServerLevel level, double x, double y, double z) {
+        return nearest(level, x, z, false);
+    }
+
+    /**
+     * The perch of the nearest Eyrie whose dragon lives (the vanilla compass's End target), at y 0; null if none or not
+     * in the End. Unlike {@link #nearestLiving} it never follows a flying dragon, so it stays put.
+     */
+    public static BlockPos nearestLivingEyrie(ServerLevel level, double x, double z) {
+        return nearest(level, x, z, true);
+    }
+
+    private static BlockPos nearest(ServerLevel level, double x, double z, boolean perchOnly) {
         if (level.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
@@ -63,7 +75,7 @@ public final class DragonSense {
             if (d != null && d.dragonDeathTime > 0) continue; // dying: its domain falls in a moment
             // The y is the dragon's or 0: the compass reads only x and z, and a target that does not move with the
             // holder is not rewritten (and the held compass not re-equipped) every second.
-            if (d != null && d.isAlive()) at = new BlockPos(d.getBlockX(), 0, d.getBlockZ());
+            if (!perchOnly && d != null && d.isAlive()) at = new BlockPos(d.getBlockX(), 0, d.getBlockZ());
             else {
                 int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
                 at = new BlockPos(perch[0], 0, perch[1]);

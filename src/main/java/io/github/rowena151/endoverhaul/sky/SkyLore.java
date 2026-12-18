@@ -30,10 +30,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What players know of the sky lights, kept per world: the names players gave lights (for everyone), and for each
- * player the lights they have scanned (held a spyglass on: its name is known) and the places they have visited (its
- * description is known too). A light nobody gave a name has its seeded name (SkyNames).
+ * player the lights they have scanned (held a Starsight spyglass on) and the places they have visited (its
+ * description is known too). A light nobody gave a name has its seeded name (SkyNames). Names are read only through a
+ * spyglass carrying Starsight; by eye or through a plain glass the lights have none.
  * <p>
- * Naming: hold a spyglass on a light with a named Name Tag in the other hand (the off hand, or the main hand when
+ * Naming: hold a Starsight spyglass on a light with a named Name Tag in the other hand (the off hand, or the main hand when
  * Spyglass Improvements' hotkey put the glass in the off hand). The tag is not used up. Only a player who has been to
  * the light's place (or an operator) may name it, unless {@code sky.renameNeedsVisit} is off.
  */
@@ -88,20 +89,61 @@ public final class SkyLore extends SavedData {
     // ---- server: scans from clients, visits each second ----
 
     /**
-     * A player held a spyglass on light {@code id} (a light the server is showing). The scan is recorded, and with a
-     * named Name Tag in either hand the light takes the tag's name.
+     * A player held a Starsight spyglass on light {@code id} (a light the server is showing). The light is locked as
+     * their travel target ({@link StarLock}), the scan is recorded, and with a named Name Tag in either hand the light
+     * takes the tag's name. {@code hotkey}: the client zooms with Spyglass Improvements' hotkey, raising no item.
      */
-    public static void scanned(ServerPlayer p, long id) {
-        if (SkySync.showing(id) && canScan(p)) read(p, id);
+    public static void scanned(ServerPlayer p, long id, boolean hotkey) {
+        if (!SkySync.showing(id) || !canScan(p, hotkey)) return;
+        SkyGraph.Node node = SkySync.node(id);
+        // The client says which star it read; the server checks it could have: refused quietly otherwise.
+        if (node == null || !skyShown(p) || !inView(p, node, hotkey)) return;
+        StarLock.aim(p, node);
+        read(p, id);
     }
 
     /**
-     * Whether the server sees {@code p} reading the sky (T22c): looking through a spyglass (any item that scopes, as
-     * the Amethyst Spyglass and Spyglass Improvements' hotkey do) or wearing or holding Starsight. A scan packet from
-     * anyone else is dropped.
+     * Whether {@code p} sees the network sky now, as the client decides it (SkyRenderer): in the Overworld (the only
+     * sky it is drawn in), the stars out (vanilla's star brightness less rain, over the client's 0.01: by day it draws
+     * nothing at all), open sky above the eyes, and neither Blindness nor Darkness. The client's fog checks (a foggy
+     * biome, a boss's fog) are client-only and left out.
+     */
+    public static boolean skyShown(ServerPlayer p) {
+        net.minecraft.world.level.Level level = p.level();
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return false;
+        if (SkyMath.brightness(SkyMath.starBrightness(level.getTimeOfDay(1.0F)), level.getRainLevel(1.0F)) <= 0.01F) return false;
+        if (!level.canSeeSky(net.minecraft.core.BlockPos.containing(p.getEyePosition()))) return false;
+        return !p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+    }
+
+    /**
+     * Whether {@code node} is within reach of the glass {@code p} reads through ({@link Spyglasses#zoomed}): the
+     * Amethyst Spyglass's range ({@code sky.amethystSpyglassRange}) for one, else a spyglass's ({@code sky.spyglassRange});
+     * an Amethyst Spyglass held in either hand counts too, as the client's lens has it. Measured as the client measures
+     * it: from the player's place times the Overworld-to-End scale, in the light's own kind's halfway units.
+     */
+    public static boolean inView(ServerPlayer p, SkyGraph.Node node, boolean hotkey) {
+        boolean amethyst = Spyglasses.zoomed(p, hotkey).getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
+        for (InteractionHand hand : InteractionHand.values())
+            amethyst |= p.getItemInHand(hand).getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
+        double range = amethyst ? EndOverhaulConfig.skyAmethystRange() : EndOverhaulConfig.skySpyglassRange();
+        double scale = SkySync.viewerScale();
+        return SkyMath.inRange(node.x(), node.z(), node.kind(), p.getX() * scale, p.getZ() * scale, EndOverhaulConfig.skyHalfway(),
+                EndOverhaulConfig.skyLatticeHalfway(), range);
+    }
+
+    /**
+     * Whether the server sees {@code p} reading the sky (T22c): looking through a spyglass that carries Starsight (any
+     * item that scopes, as the Amethyst Spyglass and Spyglass Improvements' hotkey do). Without Starsight no glass reads
+     * a light's name, so a scan packet from anyone else is dropped (and no Name Tag names a light).
      */
     public static boolean canScan(ServerPlayer p) {
-        return p.isScoping() || io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(p);
+        return canScan(p, false);
+    }
+
+    /** As {@link #canScan(ServerPlayer)}, for a client zooming with Spyglass Improvements' hotkey (a worn glass). */
+    public static boolean canScan(ServerPlayer p, boolean hotkey) {
+        return io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(p, hotkey);
     }
 
     /**
@@ -193,10 +235,16 @@ public final class SkyLore extends SavedData {
         }
     }
 
-    /** A client held a spyglass on a light long enough to read it. */
-    public record Scan(long id) implements CustomPacketPayload {
+    /**
+     * A client held a Starsight spyglass on a light long enough to read it. {@code hotkey}: it looks through Spyglass
+     * Improvements' hotkey zoom with no item raised (a glass worn in a Curios slot), which a dedicated server cannot see.
+     */
+    public record Scan(long id, boolean hotkey) implements CustomPacketPayload {
         public static final Type<Scan> TYPE = new Type<>(EndOverhaul.id("sky_scan"));
-        public static final StreamCodec<FriendlyByteBuf, Scan> STREAM_CODEC = StreamCodec.of((buf, s) -> buf.writeLong(s.id()), buf -> new Scan(buf.readLong()));
+        public static final StreamCodec<FriendlyByteBuf, Scan> STREAM_CODEC = StreamCodec.of((buf, s) -> {
+            buf.writeLong(s.id());
+            buf.writeBoolean(s.hotkey());
+        }, buf -> new Scan(buf.readLong(), buf.readBoolean()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

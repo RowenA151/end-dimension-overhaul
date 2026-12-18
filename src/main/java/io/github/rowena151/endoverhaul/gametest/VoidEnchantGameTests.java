@@ -103,20 +103,37 @@ public class VoidEnchantGameTests {
         p.setExperienceLevels(10);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
         h.assertTrue(sword.getEnchantmentLevel(ench(h, RareVoidEnchants.VOIDBANE)) == 0 && p.experienceLevel == 10, "Voidbane bound beside Sharpness");
-        // Without the levels, nothing.
+        // Starsight goes on spyglasses only: a helmet will not take it.
         ItemStack helm = new ItemStack(Items.IRON_HELMET);
         p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.STARSIGHT, 1));
         p.setItemInHand(InteractionHand.OFF_HAND, helm);
+        p.setExperienceLevels(10);
+        VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
+        h.assertTrue(helm.getEnchantments().isEmpty() && VoidBinding.isVoidBook(p.getMainHandItem()), "Starsight bound onto a helmet");
+        // Without the levels, nothing.
+        ItemStack glass = new ItemStack(Items.SPYGLASS);
+        p.setItemInHand(InteractionHand.OFF_HAND, glass);
         p.setExperienceLevels(0);
         if (EndOverhaulConfig.voidBindLevels() > 0) {
             VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
-            h.assertTrue(helm.getEnchantments().isEmpty(), "bound with no levels");
+            h.assertTrue(glass.getEnchantments().isEmpty(), "bound with no levels");
         }
         p.setExperienceLevels(10);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
-        h.assertTrue(helm.getEnchantmentLevel(ench(h, RareVoidEnchants.STARSIGHT)) == 1, "Starsight did not bind onto a helmet");
-        p.setItemSlot(EquipmentSlot.HEAD, helm);
-        h.assertTrue(RareVoidEnchants.starsight(p), "a Starsight helmet does not read the sky");
+        h.assertTrue(glass.getEnchantmentLevel(ench(h, RareVoidEnchants.STARSIGHT)) == 1, "Starsight did not bind onto a spyglass");
+        // And onto the Amethyst Spyglass.
+        ItemStack amethyst = new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.AMETHYST_SPYGLASS.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.STARSIGHT, 1));
+        p.setItemInHand(InteractionHand.OFF_HAND, amethyst);
+        VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
+        h.assertTrue(amethyst.getEnchantmentLevel(ench(h, RareVoidEnchants.STARSIGHT)) == 1, "Starsight did not bind onto an Amethyst Spyglass");
+        // It reads the sky only while the glass is raised.
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, glass);
+        h.assertFalse(RareVoidEnchants.starsight(p), "a Starsight spyglass reads the sky without being raised");
+        p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(p.isScoping() && RareVoidEnchants.starsight(p), "a raised Starsight spyglass does not read the sky");
+        p.releaseUsingItem();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }

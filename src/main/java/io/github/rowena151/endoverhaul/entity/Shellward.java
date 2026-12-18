@@ -34,6 +34,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * The Shellward (2026-12-17): a small guard of the Keeper's hall. The builders housed a Shellless Shulker in a box of
@@ -54,6 +55,8 @@ import net.minecraft.world.phys.Vec3;
 public class Shellward extends Monster implements software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
     private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
+    /** Charging a Glare (synced: the model braces and its Eye swells, the seams brighten). */
+    private static final EntityDataAccessor<Boolean> DATA_CHARGING = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private int glareCooldown = 20, glareWindup = -1, openFor, idle;
     @Nullable
     private LivingEntity aim;
@@ -79,6 +82,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         super.defineSynchedData(b);
         b.define(DATA_OPEN, false);
         b.define(DATA_AWAKE, false);
+        b.define(DATA_CHARGING, false);
     }
 
     /** Lid up: its Eye is out and it takes full damage (synced, for the model). */
@@ -91,7 +95,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     }
 
     public boolean isCharging() {
-        return glareWindup >= 0;
+        return level().isClientSide ? entityData.get(DATA_CHARGING) : glareWindup >= 0;
     }
 
     /** Stand guard here: it keeps within {@code leash} of the post. */
@@ -182,7 +186,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         boolean shut = !isOpen() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (shut) dealt *= (float) EndOverhaulConfig.shellwardShutDamage();
         boolean hit = super.hurt(source, dealt);
-        if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive()) playAction(isOpen() ? "hurt_open" : "hurt_shut");
         return hit;
     }
 
@@ -299,14 +303,15 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         public void start() {
             aim = getTarget();
             glareWindup = EndOverhaulConfig.shellwardGlareWindup();
+            entityData.set(DATA_CHARGING, true);
             getNavigation().stop();
-            playAction("charge");
             playSound(ModSounds.SHELLWARD_GLARE.get(), 1.0F, 1.0F);
         }
 
         @Override
         public void stop() {
             glareWindup = -1;
+            entityData.set(DATA_CHARGING, false);
             aim = null;
         }
 
@@ -329,6 +334,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
                 }
             }
             if (--glareWindup >= 0) return;
+            playAction("fire");
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
                 aim.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
                 level().playSound(null, aim.blockPosition(), net.minecraft.sounds.SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.0F, 1.2F);
@@ -414,25 +420,126 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "shellward";
-    /** Blocks a second its trot covers at controller speed 1: 4-px legs swinging 30 degrees either way (a quarter block a step), two steps in its 0.5 s cycle. */
-    private static final double WALK_BPS = 1.0;
+    /**
+     * The clips' own ground speeds at controller speed 1 (scripts/models/shellward.py prints them): a four-beat walk
+     * (home at 0.9 of its speed, about 1.4 blocks a second) and a trot (closing in at 1.1, about 2.1).
+     */
+    private static final double WALK_BPS = 1.25, RUN_BPS = 2.23;
+    /** Clip lengths in ticks (settle, wake, close). */
+    private static final int SETTLE_TICKS = 36, WAKE_TICKS = 46, CLOSE_TICKS = 14;
+    private static final software.bernie.geckolib.animation.RawAnimation DEATH = Anims.hold(MODEL, "death"),
+            DORMANT = Anims.loop(MODEL, "dormant"), SETTLE = Anims.hold(MODEL, "settle"),
+            WAKE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "wake")).thenLoop(Anims.name(MODEL, "idle")),
+            WALK = Anims.loop(MODEL, "walk"), RUN = Anims.loop(MODEL, "run"), BRACE = Anims.loop(MODEL, "brace"),
+            OPEN = RawAnimation.begin().thenPlay(Anims.name(MODEL, "open")).thenLoop(Anims.name(MODEL, "open_idle")),
+            OPEN_IDLE = Anims.loop(MODEL, "open_idle"),
+            CLOSE = Anims.once(MODEL, "close"),
+            CHARGE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "charge")).thenLoop(Anims.name(MODEL, "charge_hold"));
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    /**
+     * Client side: when it last woke or shut down, opened or closed, began charging (tickCount), its gait, and whether
+     * its last opening was a plain one (held open), not the lid going up for a Glare, which the charge clip shows.
+     */
+    private int awakeAt = -10000, openAt = -10000, chargeAt = -10000;
+    private boolean seenAwake, seenOpen, seenCharging, running, plainOpen;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) trackStates();
+    }
+
+    /** Client side: notes each change of its synced states, so the model plays the clip that goes into the new one. */
+    private void trackStates() {
+        boolean awake = isAwake(), open = isOpen(), charging = isCharging();
+        if (tickCount < 5) { // its first states arrive with it: already awake or open, it doesn't wake or open again
+            seenAwake = awake;
+            seenOpen = open;
+            seenCharging = charging;
+            return;
+        }
+        if (awake != seenAwake) {
+            seenAwake = awake;
+            awakeAt = tickCount;
+            dust(awake ? 14 : 6);
+        }
+        if (open != seenOpen) {
+            seenOpen = open;
+            openAt = tickCount;
+            // DATA_OPEN can arrive a tick after DATA_CHARGING: opening while charging is the Glare's, not a fresh open
+            plainOpen = open && !charging;
+        }
+        if (charging != seenCharging) {
+            seenCharging = charging;
+            if (charging) chargeAt = tickCount;
+        }
+    }
+
+    /** Dust shaken off its stone as it wakes (or settles). */
+    private void dust(int n) {
+        var p = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState());
+        for (int i = 0; i < n; i++)
+            level().addParticle(p, getX() + (random.nextDouble() - 0.5) * 0.9, getY() + 0.5 + random.nextDouble() * 0.5, getZ() + (random.nextDouble() - 0.5) * 0.9, 0, 0, 0);
+    }
+
+    /**
+     * How bright its seams glow now, 0..1 (client side, for ShellwardRenderer): a faint slow pulse while it stands
+     * dormant, steady when awake, brighter open, rising to a flicker at full as a Glare charges; dark as it dies.
+     */
+    public float seamGlow(float partialTick) {
+        float t = (tickCount + partialTick) / 20.0F;
+        if (isDeadOrDying()) return Math.max(0, 1 - (deathTime + partialTick) / 30.0F) * (deathTime < 6 ? 1.0F : 0.6F);
+        if (!isAwake()) return seamGlowFor(false, false, -1, t);
+        return seamGlowFor(true, isOpen(), isCharging() ? (tickCount - chargeAt + partialTick) / Math.max(1, EndOverhaulConfig.shellwardGlareWindup()) : -1, t);
+    }
+
+    /** The pure part of {@link #seamGlow}: charge is the share of the Glare's wind-up gone (-1 when not charging), t seconds. */
+    public static float seamGlowFor(boolean awake, boolean open, float charge, float t) {
+        if (!awake) return 0.22F + 0.12F * (float) Math.sin(t * Math.PI * 2 / 6.0);
+        if (charge >= 0) {
+            float c = Math.min(1, charge);
+            return Math.min(1, 0.65F + 0.35F * c + 0.08F * c * (float) Math.sin(t * Math.PI * 2 * (3 + 6 * c)));
+        }
+        return (open ? 0.7F : 0.5F) + 0.06F * (float) Math.sin(t * Math.PI * 2 / 3.0);
+    }
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(Anims.gaitController(this, "base", 4, state -> {
+        // Base (the box and its legs): asleep at its post it sits down on its feet; it settles into that and wakes out of
+        // it; awake it stands guard (peeking out, re-setting its feet, the Shellless knocking about inside), walks home
+        // in a heavy four-beat walk, trots to close in, and braces planted while it charges. Its feet keep pace with the
+        // ground.
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 4, state -> {
             state.setControllerSpeed(1);
-            if (isDeadOrDying()) return state.setAndContinue(Anims.hold(MODEL, "death"));
+            if (isDeadOrDying()) return state.setAndContinue(DEATH);
             String tour = Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
-            if (isOpen()) return state.setAndContinue(Anims.hold(MODEL, "open"));
-            if (state.isMoving()) {
-                state.setControllerSpeed(Anims.gait(this, WALK_BPS, 0.5F, 2.0F));
-                return state.setAndContinue(Anims.loop(MODEL, "walk"));
+            if (!isAwake()) return state.setAndContinue(tickCount - awakeAt < SETTLE_TICKS ? SETTLE : DORMANT);
+            if (tickCount - awakeAt < WAKE_TICKS) return state.setAndContinue(WAKE);
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            if (state.isMoving() || ground > 0.15) {
+                running = ground > (running ? 1.5 : 1.8);
+                state.setControllerSpeed(Anims.gaitFor(ground, running ? RUN_BPS : WALK_BPS, 0.5F, 2.0F));
+                return state.setAndContinue(running ? RUN : WALK);
             }
-            return state.setAndContinue(Anims.loop(MODEL, "idle"));
+            running = false;
+            if (isCharging()) return state.setAndContinue(BRACE);
+            return state.setAndContinue(IDLES.pick(this));
         }));
-        controllers.add(Anims.actions(this, MODEL, "charge", "bash", "hurt"));
+        // Shell (the lid and the Shellless, over the base): it opens to charge a Glare (or when held open) and holds
+        // open, looking about; it shuts with a slam. Shut, it leaves the lid to the base clips (their peeks and rattles).
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "shell", 4, state -> {
+            if (isDeadOrDying()) return state.setAndContinue(DEATH);
+            if (Anims.tourPose(this) != null) return software.bernie.geckolib.animation.PlayState.STOP;
+            if (isCharging()) return state.setAndContinue(CHARGE);
+            // A plain opening plays open and runs on into open_idle in the one clip (swapping to OPEN_IDLE would restart
+            // the loop); open after a Glare, or open when it came into view, it just holds open.
+            if (isOpen()) return state.setAndContinue(plainOpen && openAt > chargeAt ? OPEN : OPEN_IDLE);
+            if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
+            return software.bernie.geckolib.animation.PlayState.STOP;
+        }));
+        controllers.add(Anims.actions(this, MODEL, "bash", "fire", "hurt_shut", "hurt_open"));
     }
 
     @Override
@@ -444,10 +551,13 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
     }
 
-    /** Its death (the lid sliding off, the box settling) plays out before it goes. */
+    /**
+     * Its death (the legs giving way, the box cracking, the lid thrown off, the Shellless slumping out) plays out before it
+     * goes: the 1.9 s clip after a 4-tick blend is 42 ticks, and it lies still for two more.
+     */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 30 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 44 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

@@ -38,7 +38,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SAT_MIN;
     private static final ModConfigSpec.IntValue SAT_PEAK, SAT_PEAK_WIDTH, WILD_MAX, WILD_RADIUS;
     private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
-    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN;
+    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN, LIFE_SEED_DAYS;
+    private static final ModConfigSpec.IntValue LIFE_SEED_INTERVAL;
     private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
     private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
     private static final ModConfigSpec.IntValue SAT_MAX;
@@ -97,14 +98,15 @@ public final class EndOverhaulConfig {
             RESUMMON_CRYSTALS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> DESTABILISE_FATES;
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
-    private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
+    private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST, EYRIE_SYNC_TICKS;
+    private static final ModConfigSpec.BooleanValue COMPASS_FINDS_EYRIE, CLOCK_IN_END;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.DoubleValue SKY_VISIT_RADIUS;
     private static final ModConfigSpec.BooleanValue SKY_RENAME_VISIT;
     private static final ModConfigSpec.DoubleValue EO_QUIET_SPAWN, EO_LIFE_EDGE;
     private static final ModConfigSpec.BooleanValue EO_CALM, EO_SPARE_FIRST;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
-    private static final ModConfigSpec.DoubleValue SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE;
+    private static final ModConfigSpec.DoubleValue SKY_EYE_RANGE, SKY_SPYGLASS_RANGE, SKY_AMETHYST_RANGE, SKY_RANGE_FADE, SKY_EYE_BRIGHTNESS, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue SKY_STAR_GROWTH_MAX;
     private static final ModConfigSpec.DoubleValue SKY_STAR_MERGE, SKY_CONSTELLATION, SKY_STAR_GROWTH, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
@@ -209,8 +211,8 @@ public final class EndOverhaulConfig {
             STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
-    private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
-    private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW;
+    private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_LASH_SLACK, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
+    private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW, CB_LASH_WINDUP, CB_LASH_MISS;
     private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
     private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -227,7 +229,12 @@ public final class EndOverhaulConfig {
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
-    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD;
+    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD, TRINKET_GIFT_COOLDOWN, SKY_LOCK_MINUTES;
+    private static final ModConfigSpec.DoubleValue SEALED_DRINK_IGNORE;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> TRINKET_GIFTS;
+    private static final List<String> DEFAULT_TRINKET_GIFTS = List.of("minecraft:diamond=3", "minecraft:emerald*4=5", "minecraft:ender_pearl*4=5",
+            "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4", "endoverhaul:sealed_first_liquid=3",
+            "endoverhaul:architectural_fragment=4");
     private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
     private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
@@ -273,13 +280,12 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
-    private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -344,6 +350,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("breathMin", 0.1, 0.0, 1.0);
         LIFE_MUSIC_MIN = b.comment("The domain's music plays where life round the player is at least this (client).")
                 .defineInRange("musicMin", 0.25, 0.0, 1.0);
+        LIFE_SEED_DAYS = b.comment("In-game days a Dragon Egg on a placed Dragon Heart takes to bring a slain domain's life from nothing back to full (no dragon, no fight).")
+                .defineInRange("seedDays", 5.0, 0.05, 100.0);
+        LIFE_SEED_INTERVAL = b.comment("Ticks between the server's checks of eggs seeding slain domains (progress is counted per tick between them).")
+                .defineInRange("seedIntervalTicks", 20, 1, 1200);
         b.pop();
 
         b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
@@ -438,7 +448,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("endPlatformY", 49, -40, 250);
         NETHER_SCAN_TOP = b.comment("Arriving in the Nether, scan down from this height for open floor.")
                 .defineInRange("netherScanTop", 120, 8, 250);
-        HALF_CHARGE = b.comment("Potion of Dimensional Phase: distance multiplier of the half charge (Sugar).")
+        HALF_CHARGE = b.comment("Potion of Ascent: duration multiplier of the half charge (Sugar).")
                 .defineInRange("halfCharge", 0.5, 0.01, 1.0);
         DOUBLE_CHARGE = b.comment("...of the double charge (Glowstone).").defineInRange("doubleCharge", 2.0, 1.0, 64.0);
         TRIPLE_CHARGE = b.comment("...of the triple charge (Amethyst Shard).").defineInRange("tripleCharge", 3.0, 1.0, 64.0);
@@ -491,6 +501,9 @@ public final class EndOverhaulConfig {
         CB_LASH_PULL = b.comment("Chainbound Crawler: how hard the lash yanks its target toward it.").defineInRange("lashPull", 0.8, 0.0, 4.0);
         CB_LASH_COOLDOWN = b.comment("Chainbound Crawler: ticks between lashes.").defineInRange("lashCooldown", 100, 1, 6000);
         CB_LASH_SLOW = b.comment("Chainbound Crawler: ticks of Slowness the lash leaves.").defineInRange("lashSlowTicks", 40, 0, 1200);
+        CB_LASH_WINDUP = b.comment("Chainbound Crawler: ticks it rears and swings its chain before the lash lands (0: at once).").defineInRange("lashWindup", 8, 0, 100);
+        CB_LASH_SLACK = b.comment("Chainbound Crawler: blocks past lashMaxRange a target may have stepped during the wind-up and still be hit (the chain is already swinging).").defineInRange("lashReachSlack", 1.0, 0.0, 8.0);
+        CB_LASH_MISS = b.comment("Chainbound Crawler: ticks before it may try again when a wound-up lash misses (out of reach, out of sight, or the target changed).").defineInRange("lashMissCooldown", 50, 0, 6000);
         CB_ASSIST = b.comment("The Keeper's companions within this many blocks of it answer it: Chainbound Crawlers and Shellwards turn on whoever hurts it, its rising wakes its Shellwards and its death breaks them.")
                 .defineInRange("companionRange", 24.0, 0.0, 128.0);
         SW_HEALTH = b.comment("Shellward: health (a Shellless Shulker housed in the Keeper's stone).").defineInRange("shellwardHealth", 24.0, 1.0, 1024.0);
@@ -794,6 +807,11 @@ public final class EndOverhaulConfig {
         PULSE_FAR = b.comment("Beyond this many blocks the egg pulses at its slowest (about half a cell, so it quickens over a whole journey).").defineInRange("pulseFar", 16000, 64, 262144);
         PULSE_FASTEST = b.comment("Ticks between pulses at its fastest.").defineInRange("pulseFastest", 8, 2, 200);
         PULSE_SLOWEST = b.comment("Ticks between pulses at its slowest.").defineInRange("pulseSlowest", 80, 2, 1200);
+        COMPASS_FINDS_EYRIE = b.comment("In the End a plain (not lodestone-bound) vanilla Compass points to the nearest Eyrie whose dragon lives, instead of spinning.")
+                .define("compassFindsEyrie", true);
+        EYRIE_SYNC_TICKS = b.comment("Ticks between the server's checks of the nearest living Eyrie for each player in the End (sent only when it changes).")
+                .defineInRange("eyrieSyncTicks", 40, 5, 1200);
+        CLOCK_IN_END = b.comment("In the End a vanilla Clock shows the Overworld's time of day, instead of spinning.").define("clockInEnd", true);
         b.pop();
 
         b.comment("Endermen everywhere: eye contact is a threshold, and a dragon head hides you.").push("endermen");
@@ -813,12 +831,19 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The network in the Overworld night sky.").push("sky");
-        SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 2000, 0, 65536);
+        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not). The gates the registry holds and lit Lattice Gates come first, then the untouched ones nearest a player; those within sky.spyglassRange of a player always show, even past this cap.").defineInRange("maxNodes", 4096, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
         SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
                 .defineInRange("latticeHalfway", 48000, 100, 10000000);
-        SKY_HORIZON = b.comment("A light further than this many times its halfway distance has sunk below the horizon and is not drawn (8: lights stay at least 7 degrees up).")
-                .defineInRange("horizon", 8.0, 1.0, 1000.0);
+        SKY_EYE_RANGE = b.comment("End blocks from where you stand in End space (Overworld x8) out to which the naked eye sees lights; past it a light is below the horizon. Lattice Gates reach as much further as their halfway distance is. Kept short so the horizon stays sparse now that every gate shows (32000: about one cluster out, at least 14 degrees up).")
+                .defineInRange("eyeRange", 32000.0, 1000.0, 10000000.0);
+        SKY_SPYGLASS_RANGE = b.comment("The same while a spyglass is held or raised (40000: at least 11 degrees up).").defineInRange("spyglassRange", 40000.0, 1000.0, 10000000.0);
+        SKY_AMETHYST_RANGE = b.comment("The same while an Amethyst Spyglass is held (56000: at least 8 degrees up). The server sends every gate of the clusters within this of a player.")
+                .defineInRange("amethystSpyglassRange", 56000.0, 1000.0, 10000000.0);
+        SKY_RANGE_FADE = b.comment("Lights fade out over this share of the range nearest its end, so the sky thins toward the horizon instead of ending on a ring (0: a hard edge).")
+                .defineInRange("rangeFade", 0.3, 0.0, 1.0);
+        SKY_EYE_BRIGHTNESS = b.comment("How bright the lights (and their lines) are to the naked eye, against looking through a spyglass (1): faint, but there on a clear night.")
+                .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
         SKY_CONSTELLATION = b.comment("Stars within this many End blocks of each other are joined by faint lines into one constellation (the shortest tree over them; 0: no lines).")
@@ -827,7 +852,8 @@ public final class EndOverhaulConfig {
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
+        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a Starsight spyglass stays locked as your travel target (a Potion of Dimensional Phase drunk in the Overworld, or a Sealed First Liquid drunk in the End, takes you there). Locking another replaces it.")
+                .defineInRange("lockMinutes", 10, 1, 1440);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
         SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off, or visitRadius 0: anyone may name any light.").define("renameNeedsVisit", true);
@@ -894,9 +920,7 @@ public final class EndOverhaulConfig {
         VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
         VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
         VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
-        VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
-        VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
-        VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
+        VE_SIGHT_TICKS = b.comment("Starsight (spyglasses only): ticks a Starsight spyglass must hold on a sky light to read its distance (and take a Name Tag's name); the lights in its view are named at once.").defineInRange("starsightTicks", 10, 1, 200);
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
@@ -935,6 +959,8 @@ public final class EndOverhaulConfig {
         SC_CURL_DAMAGE = b.comment("Scutter: share of damage it takes while rolled up.").defineInRange("scutterCurlDamage", 0.4, 0.0, 1.0);
         SC_SCARE = b.comment("Scutter: blocks within which a player who is not sneaking, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
         SC_FORAGE = b.comment("Scutter: about once in this many ticks a resting Scutter stops to nose the dust.").defineInRange("scutterForageInterval", 160, 1, 72000);
+        SC_LOVE_CHANCE = b.comment("Scutter: in love, about once in this many ticks it does its little courting dance (animation only).").defineInRange("scutterLoveDanceInterval", 60, 1, 72000);
+        SC_LOVE_COOLDOWN = b.comment("Scutter: fewest ticks between two courting dances (the dance lasts 40, so less would cut it short).").defineInRange("scutterLoveDanceCooldown", 60, 40, 72000);
         MOTH_INTERVAL = b.comment("Chorus Moth: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("mothSpawnInterval", 300, 0, 72000);
         MOTH_CHANCE = b.comment("Chorus Moth: chance each try spawns a flutter, at full life.").defineInRange("mothSpawnChance", 0.35, 0.0, 1.0);
         MOTH_WILD = b.comment("Chorus Moth: share of its spawn chance where there is no life.").defineInRange("mothWildShare", 0.2, 0.0, 1.0);
@@ -1103,8 +1129,14 @@ public final class EndOverhaulConfig {
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
                 .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
-        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (used on an End Respawn Anchor it charges it fully instead).")
+        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (sneak-use; used on an End Respawn Anchor it charges it fully instead).")
                 .defineInRange("sealedLiquidYield", 4, 1, 16);
+        SEALED_DRINK_IGNORE = b.comment("A Sealed First Liquid drunk in the End with no star locked carries you through the Lattice to the nearest First well at least this many blocks away (so not the one you stand at).")
+                .defineInRange("sealedDrinkIgnoreWithin", 128.0, 0.0, 100000.0);
+        TRINKET_GIFTS = b.comment("What one of the First gives back for a First Trinket handed to it, id*count=weight (count optional, default 1).")
+                .defineListAllowEmpty("trinketGifts", DEFAULT_TRINKET_GIFTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
+        TRINKET_GIFT_COOLDOWN = b.comment("Ticks one of the First waits after taking a First Trinket before it takes another.")
+                .defineInRange("trinketGiftCooldownTicks", 6000, 0, 10000000);
         b.pop();
         b.comment("The First's wells (1.0.0): each well of First Liquid is their portal; they live around it, raise cairns and totems,",
                 "tend small crops, hold rites and hunt. Distances in blocks unless said.").push("firstWells");
@@ -1994,6 +2026,9 @@ public final class EndOverhaulConfig {
     public static double lifeSpawnMin() { return safeD(LIFE_SPAWN_MIN, 0.1); }
     public static double lifeBreathMin() { return safeD(LIFE_BREATH_MIN, 0.1); }
     public static double lifeMusicMin() { return safeD(LIFE_MUSIC_MIN, 0.25); }
+    /** Ticks a Dragon Egg on a Heart takes to seed a slain domain's life from 0 back to 1. */
+    public static long lifeSeedTicks() { return Math.max(1, Math.round(safeD(LIFE_SEED_DAYS, 5.0) * 24000L)); }
+    public static int lifeSeedInterval() { return safe(LIFE_SEED_INTERVAL, 20); }
     public static double wildDragonHealth() { return safeD(WILD_HEALTH, 120.0); }
     public static double wildDragonScale() { return safeD(WILD_SCALE, 0.6); }
     public static int wildScalesMin() { return safe(WILD_SCALES_MIN, 1); }
@@ -2118,6 +2153,9 @@ public final class EndOverhaulConfig {
     public static double chainboundLashPull() { return safeD(CB_LASH_PULL, 0.8); }
     public static int chainboundLashCooldown() { return safe(CB_LASH_COOLDOWN, 100); }
     public static int chainboundLashSlow() { return safe(CB_LASH_SLOW, 40); }
+    public static int chainboundLashWindup() { return safe(CB_LASH_WINDUP, 8); }
+    public static double chainboundLashReachSlack() { return safeD(CB_LASH_SLACK, 1.0); }
+    public static int chainboundLashMissCooldown() { return safe(CB_LASH_MISS, 50); }
     public static double companionRange() { return safeD(CB_ASSIST, 24.0); }
     public static double shellwardSpeed() { return safeD(SW_SPEED, 0.2); }
     public static int shellwardRestTicks() { return safe(SW_REST, 200); }
@@ -2222,6 +2260,8 @@ public final class EndOverhaulConfig {
     public static double scutterCurlDamage() { return safeD(SC_CURL_DAMAGE, 0.4); }
     public static int scutterScareRange() { return safe(SC_SCARE, 6); }
     public static int scutterForageInterval() { return safe(SC_FORAGE, 160); }
+    public static int scutterLoveDanceInterval() { return safe(SC_LOVE_CHANCE, 60); }
+    public static int scutterLoveDanceCooldown() { return safe(SC_LOVE_COOLDOWN, 60); }
     public static int mothSpawnInterval() { return safe(MOTH_INTERVAL, 300); }
     public static double mothSpawnChance() { return safeD(MOTH_CHANCE, 0.35); }
     public static double mothWildShare() { return safeD(MOTH_WILD, 0.2); }
@@ -2250,8 +2290,6 @@ public final class EndOverhaulConfig {
     public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
     public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
     public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
-    public static double starsightDegrees() { return safeD(VE_SIGHT_DEGREES, 3.0); }
-    public static double starsightConeDegrees() { return safeD(VE_SIGHT_CONE, 12.0); }
 
     public static OverchargeMode overchargeMode() {
         try {
@@ -2423,10 +2461,14 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
-    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 2000); }
+    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
     public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
     public static int skyLatticeHalfway() { return safe(SKY_LATTICE_HALFWAY, 48000); }
-    public static double skyHorizon() { return safeD(SKY_HORIZON, 8.0); }
+    public static double skyEyeRange() { return safeD(SKY_EYE_RANGE, 32000.0); }
+    public static double skySpyglassRange() { return safeD(SKY_SPYGLASS_RANGE, 40000.0); }
+    public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 56000.0); }
+    public static double skyRangeFade() { return safeD(SKY_RANGE_FADE, 0.3); }
+    public static double skyNakedEyeBrightness() { return safeD(SKY_EYE_BRIGHTNESS, 0.22); }
     public static double eoQuietSpawnShare() { return safeD(EO_QUIET_SPAWN, 0.25); }
     public static double eoDomainEdgeLife() { return safeD(EO_LIFE_EDGE, 0.4); }
     public static boolean eoCalmInLivingDomains() { return safeB(EO_CALM, true); }
@@ -2439,7 +2481,6 @@ public final class EndOverhaulConfig {
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
     public static double skyVisitRadius() { return safeD(SKY_VISIT_RADIUS, 32.0); }
     public static boolean skyRenameNeedsVisit() { return safeB(SKY_RENAME_VISIT, true); }
-    public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 2.0); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
     public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
     public static double skyStarNear() { return safeD(SKY_FIGURE_NEAR, 0.35); }
@@ -2567,6 +2608,20 @@ public final class EndOverhaulConfig {
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
     public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
+    public static double sealedDrinkIgnoreWithin() { return safeD(SEALED_DRINK_IGNORE, 128.0); }
+    public static int skyLockMinutes() { return safe(SKY_LOCK_MINUTES, 10); }
+    public static int trinketGiftCooldownTicks() { return safe(TRINKET_GIFT_COOLDOWN, 6000); }
+
+    /** What the First give for a First Trinket ({@code first.trinketGifts}), parsed. */
+    public static List<io.github.rowena151.endoverhaul.first.TrinketGifts.Gift> trinketGifts() {
+        List<? extends String> raw;
+        try {
+            raw = TRINKET_GIFTS.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_TRINKET_GIFTS;
+        }
+        return io.github.rowena151.endoverhaul.first.TrinketGifts.parse(raw);
+    }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
     public static int firstSpawnSweep() { return safe(FIRST_SPAWN_SWEEP, 8); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
@@ -2683,6 +2738,9 @@ public final class EndOverhaulConfig {
     public static int ascentLandingTicks() { return safe(ASCENT_LANDING, 1200); }
     public static boolean firstKillEgg() { return safeB(FIRST_KILL_EGG, true); }
     public static int senseCells() { return safe(SENSE_CELLS, 2); }
+    public static boolean compassFindsEyrie() { return safeB(COMPASS_FINDS_EYRIE, true); }
+    public static int eyrieSyncTicks() { return safe(EYRIE_SYNC_TICKS, 40); }
+    public static boolean clockInEnd() { return safeB(CLOCK_IN_END, true); }
     public static int pulseNear() { return safe(PULSE_NEAR, 64); }
     public static int pulseFar() { return Math.max(pulseNear() + 1, safe(PULSE_FAR, 16000)); }
     public static int pulseFastest() { return safe(PULSE_FASTEST, 8); }

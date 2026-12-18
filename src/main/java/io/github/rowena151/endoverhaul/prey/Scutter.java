@@ -57,6 +57,8 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> CURLED = SynchedEntityData.defineId(Scutter.class, EntityDataSerializers.BOOLEAN);
     /** Ticks left rolled up (server). */
     private int curl;
+    /** Ticks until it may court again (server), so the 2 s love clip is never cut short and restarted. */
+    private int loveCooldown;
 
     public Scutter(EntityType<? extends Scutter> type, Level level) {
         super(type, level);
@@ -122,6 +124,14 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && curl > 0 && --curl == 0) entityData.set(CURLED, false);
+        // In love, it courts now and then (a little dance: animation only).
+        if (!level().isClientSide) {
+            if (loveCooldown > 0) loveCooldown--;
+            else if (isInLove() && !curled() && random.nextInt(EndOverhaulConfig.scutterLoveDanceInterval()) == 0) {
+                triggerAnim(Anims.ACTION, "love");
+                loveCooldown = EndOverhaulConfig.scutterLoveDanceCooldown();
+            }
+        }
     }
 
     @Override
@@ -193,7 +203,10 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         boolean food = isFood(player.getItemInHand(hand));
         var r = super.mobInteract(player, hand);
-        if (food && r.consumesAction() && !level().isClientSide) setPersistenceRequired();
+        if (food && r.consumesAction() && !level().isClientSide) {
+            setPersistenceRequired();
+            triggerAnim(Anims.ACTION, "eat");
+        }
         return r;
     }
 
@@ -253,19 +266,84 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "scutter";
-    private static final RawAnimation IDLE = Anims.loop(MODEL, "idle");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk");
-    private static final RawAnimation CURL = Anims.hold(MODEL, "curl");
+    private static final RawAnimation RUN = Anims.loop(MODEL, "run");
+    /** Rolling up: curl_in once, then the curled loop (a breath, a rock, a peek now and then). */
+    private static final RawAnimation CURL = RawAnimation.begin().thenPlay(Anims.name(MODEL, "curl_in")).thenLoop(Anims.name(MODEL, "curled"));
+    private static final RawAnimation CURLED_LOOP = Anims.loop(MODEL, "curled");
+    private static final RawAnimation CURLED_ROLL = Anims.loop(MODEL, "curled_roll");
+    private static final RawAnimation UNCURL = Anims.hold(MODEL, "uncurl");
+    private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_groom", "idle_ripple", "idle_sniff");
+    /** The clips' own speeds at controller speed 1 (scripts/models/scutter_anims.py prints them). */
+    private static final double WALK_BPS = 0.95, RUN_BPS = 2.78;
+    /** Ticks curl_in and uncurl last (0.5 s and 0.8 s). */
+    private static final int CURL_IN_TICKS = 10, UNCURL_TICKS = 16;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    /** Client side: the roll state the animations last saw, when it rolled up, until when it is unrolling, whether it runs, and
+     *  whether the curled loop plays on its own (after a tumble, or rolled up when first seen) rather than after curl_in. */
+    private boolean wasCurled, running, tumbled;
+    private int curledAt, uncurlUntil;
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 4, state -> {
-            RawAnimation pose = curled() ? CURL : state.isMoving() ? WALK : IDLE;
-            state.setControllerSpeed(pose == WALK ? Anims.gait(this, 2.0, 0.5F, 2.2F) : 1.0F);
-            return state.setAndContinue(pose);
+            String tour = Anims.tourPose(this);
+            if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
+            // Its legs plant: play the gait at the pace the body covers (a baby is half size).
+            double size = isBaby() ? 0.5 : 1, ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            RawAnimation a = basePose(ground / size);
+            state.setControllerSpeed(a == WALK ? Anims.gaitFor(ground, WALK_BPS * size, 0.4F, 2.2F)
+                    : a == RUN ? Anims.gaitFor(ground, RUN_BPS * size, 0.6F, 1.8F) : 1F);
+            return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
-        controllers.add(Anims.actions(this, MODEL, "forage"));
+        controllers.add(Anims.actions(this, MODEL, "forage", "eat", "love", "hurt"));
+    }
+
+    /** The base clip now, or null for one of its idles (client side; speed in blocks/s, scaled to an adult). */
+    private RawAnimation basePose(double speed) {
+        if (isDeadOrDying()) return DEATH;
+        if (curled()) {
+            if (!wasCurled) {
+                wasCurled = true;
+                tumbled = tickCount < 5; // seen already rolled up: straight to the loop, no curl_in
+                curledAt = tickCount < 5 ? -CURL_IN_TICKS : tickCount; // already rolled up when it came into view
+            }
+            if (tickCount - curledAt < CURL_IN_TICKS) return CURL;
+            if (speed > 0.4) { // knocked about, the ball tumbles
+                tumbled = true;
+                return CURLED_ROLL;
+            }
+            // CURL already runs on into the curled loop: swapping to CURLED_LOOP would restart it, so only after a tumble.
+            return tumbled ? CURLED_LOOP : CURL;
+        }
+        if (wasCurled) {
+            wasCurled = false;
+            uncurlUntil = tickCount + UNCURL_TICKS;
+        }
+        if (tickCount < uncurlUntil) return UNCURL;
+        if (speed <= 0.08) {
+            running = false;
+            return null;
+        }
+        running = speed > (running ? 1.6 : 2.0);
+        return running ? RUN : WALK;
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(Anims.ACTION, "hurt");
+    }
+
+    /** Its death animation (1.2 s, after a 4-tick blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 28 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override

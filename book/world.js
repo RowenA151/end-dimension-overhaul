@@ -1089,7 +1089,7 @@ SC.charge = () => {
   const fl = burst(s,'#c58cff');
   let c = 8, t0 = -9, view = null;
   const lab = {t:'', p:V3()};
-  const names = {4:'Sugar: half charge, × 4', 8:'Standard, × 8', 16:'Glowstone: double, × 16', 24:'Amethyst: triple, × 24'};
+  const names = {8:'Unaimed, × 8', 24:'Aimed at a star'};
   const set = k => { c = k; t0 = -1; if (view){ view.tgt.set(2*k + 2, 9, 0); view.dist = 55 + k*3; } document.querySelectorAll('[data-act=ch]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === c)); };
   return {scene:s, cam:{target:V3(18,9,0), dist:80, el:.22, az:.5, min:15, max:200},
     labels:[{t:'Overworld · you at 1,000', p:V3(4,3.2,0)},{t:'Origin (0, 0)', p:V3(0,20,0)}, lab],

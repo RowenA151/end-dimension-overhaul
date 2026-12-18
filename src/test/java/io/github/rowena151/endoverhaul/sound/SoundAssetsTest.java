@@ -48,8 +48,8 @@ class SoundAssetsTest {
                 bad.add("not in sounds.json: " + name);
                 continue;
             }
-            // Every event has a subtitle, as vanilla's do, but music, beds (loops) and block falls.
-            boolean exempt = name.startsWith("music.") || name.endsWith(".loop") || name.startsWith("block.") && name.endsWith(".fall");
+            // Every event has a subtitle, as vanilla's do, but music (zone tracks and discs, which show "Now playing"), beds (loops) and block falls.
+            boolean exempt = name.startsWith("music.") || name.startsWith("music_disc.") || name.endsWith(".loop") || name.startsWith("block.") && name.endsWith(".fall");
             if (!exempt && !sounds.getAsJsonObject(name).has("subtitle")) bad.add("no subtitle: " + name);
         }
         assertTrue(registered > 50, "found only " + registered + " registered sounds");

@@ -33,7 +33,11 @@ import org.joml.Matrix4f;
  * with daylight and rain like the stars, from the camera's own position × the Overworld-to-End scale. Gates close
  * together are one larger, brighter star, and nearby stars are joined into constellations ({@link SkyStars}); where a
  * star sits and its colour come from the pure {@link SkyMath}; this class only draws them: one plain glow per star,
- * its size, brightness and colour the only things that differ. A spyglass held on a light for a moment names it.
+ * its size, brightness and colour the only things that differ. To the naked eye the stars are faint
+ * ({@code sky.nakedEyeBrightness}) and reach {@code sky.eyeRange}; a spyglass shows them clearly and further
+ * ({@code sky.spyglassRange}, the Amethyst Spyglass {@code sky.amethystSpyglassRange}), fading out toward that range.
+ * Names only through a spyglass carrying Starsight: the stars in its view are named, and holding on one reads its
+ * distance (and scans it, so a Name Tag in the other hand names it).
  */
 public final class SkyRenderer {
     private SkyRenderer() {}
@@ -63,17 +67,15 @@ public final class SkyRenderer {
      */
     private static List<SkyMath.Light> lights(double camX, double camZ) {
         SkySync.Graph g = SkySync.clientGraph;
-        // Through an Amethyst Spyglass: further (distant stars lift off the horizon), one kind.
+        // Through a spyglass further, through an Amethyst Spyglass further still and one kind.
         Lens lens = lens();
         double ex = camX * g.viewerScale(), ez = camZ * g.viewerScale();
         if (g == cachedGraph && lens.equals(cachedLens) && Math.hypot(ex - cachedX, ez - cachedZ) < g.halfway() / 100.0) return cached;
-        // The glass keeps every naked-eye star as it is and only adds stars past the naked-eye horizon, and hides other
-        // kinds: no star ever moves when a spyglass is held or raised (the stars are the same either way, only more of them).
+        // The glass keeps every naked-eye star as it is and only adds stars further out, and hides other kinds: no star
+        // ever moves when a spyglass is held or raised (the stars are the same either way, only more of them).
         List<SkyGraph.Node> stars = g.stars().stars();
         List<SkyGraph.Node> nodes = lens.kind == null ? stars : stars.stream().filter(n -> n.kind() == lens.kind).toList();
-        cached = lens.amethyst
-                ? SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), 0, g.horizon() * EndOverhaulConfig.skyAmethystRange(), 0)
-                : SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), g.horizon(), 0);
+        cached = SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), horizon(g, lens), 0);
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;
@@ -125,15 +127,18 @@ public final class SkyRenderer {
         return out;
     }
 
-    /** How the sky is being looked at: plainly, or through an Amethyst Spyglass set to a kind (null: all). */
-    private record Lens(boolean amethyst, @javax.annotation.Nullable SkyGraph.Kind kind) {}
+    /**
+     * How the sky is being looked at: plainly, with a spyglass ({@code glass}), or with an Amethyst Spyglass
+     * ({@code amethyst}) set to a kind (null: all).
+     */
+    private record Lens(boolean glass, boolean amethyst, @javax.annotation.Nullable SkyGraph.Kind kind) {}
 
-    private static final Lens PLAIN = new Lens(false, null);
+    private static final Lens PLAIN = new Lens(false, false, null), GLASS = new Lens(true, false, null);
     private static Lens cachedLens = PLAIN;
 
     /**
      * Held, not only raised: the lights sit where the glass reads them, so a light aimed at by eye is still there when the
-     * glass goes up.
+     * glass goes up (it only gets brighter). Any item that scopes counts as a spyglass while it is raised.
      */
     private static Lens lens() {
         var p = Minecraft.getInstance().player;
@@ -141,9 +146,22 @@ public final class SkyRenderer {
         for (var hand : net.minecraft.world.InteractionHand.values()) {
             var stack = p.getItemInHand(hand);
             if (stack.getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem)
-                return new Lens(true, io.github.rowena151.endoverhaul.item.AmethystSpyglassItem.filter(stack));
+                return new Lens(true, true, io.github.rowena151.endoverhaul.item.AmethystSpyglassItem.filter(stack));
         }
-        return PLAIN;
+        for (var hand : net.minecraft.world.InteractionHand.values())
+            if (p.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.SpyglassItem) return GLASS;
+        // Nothing in hand: Spyglass Improvements' hotkey zooms from a glass worn in a Curios slot (which counts as held,
+        // so the lights stay put when Z goes down), or in creative from nothing at all.
+        var glass = p.isScoping() ? io.github.rowena151.endoverhaul.sky.Spyglasses.zoomed(p) : io.github.rowena151.endoverhaul.sky.Spyglasses.wornForRange(p);
+        if (glass.getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem)
+            return new Lens(true, true, io.github.rowena151.endoverhaul.item.AmethystSpyglassItem.filter(glass));
+        return !glass.isEmpty() || p.isScoping() ? GLASS : PLAIN;
+    }
+
+    /** How far the lights reach through {@code lens}, in halfway units ({@link SkyMath#horizon}). */
+    private static double horizon(SkySync.Graph g, Lens lens) {
+        double range = lens.amethyst ? g.amethystRange() : lens.glass ? g.spyglassRange() : g.eyeRange();
+        return SkyMath.horizon(range, g.halfway());
     }
 
     /** Whether vanilla would show stars here: the Overworld's normal sky, no fog wall, nothing in the eyes. */
@@ -182,6 +200,11 @@ public final class SkyRenderer {
         if (base.isEmpty()) return;
         List<SkyMath.Light> lights = seen(base, cam.x, cam.z);
         boolean scoped = mc.player != null && mc.player.isScoping();
+        // To the naked eye the stars are faint; through a glass they are clear.
+        bright *= scoped ? 1.0F : (float) EndOverhaulConfig.skyNakedEyeBrightness();
+        if (bright <= 0.002F) return;
+        SkySync.Graph graph = SkySync.clientGraph;
+        double horizon = horizon(graph, cachedLens), fade = graph.rangeFade();
         boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(mc.player);
         float zoom = zoom(e.getProjectionMatrix());
         // Through a spyglass (and further still with a zoom mod) a star would swell to a blot filling the glass: keep it
@@ -216,14 +239,16 @@ public final class SkyRenderer {
                 SkyMath.Light t = lights.get(k);
                 float[] c = SkyMath.colour(l.kind(), l.tint());
                 boolean held = spied != null && (spied.id() == l.id() || spied.id() == t.id());
-                float a = bright * c[3] * Math.min(SkyMath.nearness(l.reach(), near), SkyMath.nearness(t.reach(), near)) * lines * (held ? 1.8F : 1.0F);
+                float a = bright * c[3] * Math.min(SkyMath.nearness(l.reach(), near), SkyMath.nearness(t.reach(), near)) * lines * (held ? 1.8F : 1.0F)
+                        * Math.min(SkyMath.rangeFade(l.reach(), horizon, fade), SkyMath.rangeFade(t.reach(), horizon, fade));
                 SkyDraw.line(b, pose, l.dir().x(), l.dir().y(), l.dir().z(), t.dir().x(), t.dir().y(), t.dir().z(), lineWidth * (held ? 1.4F : 1.0F), c, a);
             }
         for (SkyMath.Light l : lights) {
             float[] c = SkyMath.colour(l.kind(), l.tint());
             float grow = SkyMath.grow(l.count(), growth, growMax);
             // One gate is a quiet star; a knot of them is larger and brighter (alpha tops out at full).
-            float a = bright * c[3] * SkyMath.nearness(l.reach(), near) * Math.min(1.0F, 0.9F * grow);
+            float a = bright * c[3] * SkyMath.nearness(l.reach(), near) * Math.min(1.0F, 0.9F * grow) * SkyMath.rangeFade(l.reach(), horizon, fade);
+            if (a <= 0.001F) continue;
             if (l.flicker()) {
                 // Each loose light stutters on its own phase, seeded from where it is.
                 double p = (l.seed() & 0xffff) / 65536.0 * Math.PI * 2;
@@ -242,45 +267,46 @@ public final class SkyRenderer {
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
-        if (scoped || sight) names(e, lights, bright, zoom, growth, growMax, scoped, sight);
+        // Names only through a glass that carries Starsight.
+        if (scoped && sight) names(e, lights, bright, zoom, growth, growMax, horizon, fade);
     }
 
     private static final float[] WHITE = {1.0F, 0.97F, 0.92F};
 
-    /** Through a spyglass, the stars in view are named under them, fading in; the one held on most. */
-    private static void names(RenderLevelStageEvent e, List<SkyMath.Light> lights, float bright, float zoom, double growth, int growMax, boolean scoped, boolean sight) {
+    /** Through a Starsight spyglass, the stars in view are named under them, fading in; the one held on most. */
+    private static void names(RenderLevelStageEvent e, List<SkyMath.Light> lights, float bright, float zoom, double growth, int growMax, double horizon,
+            double fade) {
         Minecraft mc = Minecraft.getInstance();
         var look = mc.player.getViewVector(1.0F);
         SkyMath.Dir view = new SkyMath.Dir(look.x, look.y, look.z);
-        // Starsight by eye names only the lights near the look, so the sky is not covered in words.
-        double cone = scoped ? Math.atan(zoom * Math.tan(Math.toRadians(35))) : Math.toRadians(EndOverhaulConfig.starsightConeDegrees());
+        double cone = Math.atan(zoom * Math.tan(Math.toRadians(35)));
         float in = Mth.clamp(scopedTicks / 12.0F, 0.0F, 1.0F);
         var buffers = mc.renderBuffers().bufferSource();
         for (SkyMath.Light l : lights) {
             double off = view.angleTo(l.dir());
             if (off > cone) continue;
             boolean held = spied != null && spied.seed() == l.seed();
-            float a = bright * in * (held ? 0.95F : 0.55F) * (float) Mth.clamp((cone - off) / (cone * 0.4), 0.0, 1.0);
+            float a = bright * in * (held ? 0.95F : 0.55F) * (float) Mth.clamp((cone - off) / (cone * 0.4), 0.0, 1.0)
+                    * SkyMath.rangeFade(l.reach(), horizon, fade);
+            if (a <= 0.01F) continue;
             float[] c = SkyMath.colour(l.kind(), l.tint());
             int rgb = ((int) (Math.min(1, c[0] * 0.5F + 0.5F) * 255) << 16) | ((int) (Math.min(1, c[1] * 0.5F + 0.5F) * 255) << 8) | (int) (Math.min(1, c[2] * 0.5F + 0.5F) * 255);
             // Under the star, clear of its glow (a larger star sits its name a little lower).
             double radius = 0.6 * SkyMath.grow(l.count(), growth, growMax);
             float height = (float) (Math.tan(cone) * SkyDraw.DIST * 0.045);
             SkyDraw.name(e.getModelViewMatrix(), e.getCamera(), buffers, l.dir().x(), l.dir().y(), l.dir().z(), radius * 1.15 + Math.toDegrees(cone) * 0.03,
-                    name(l, sight), height, rgb, a);
+                    name(l), height, rgb, a);
         }
         buffers.endBatch();
     }
 
     /**
-     * What a light is called. Not yet scanned: "Unknown light". Scanned: its name (a player's, else its seeded one).
-     * Visited too: its name and what it is (its kind, its state, how many it stands for).
+     * What a light is called through a Starsight glass: its name (a player's, else its seeded one). Visited too: its
+     * name and what it is (its kind, its state, how many it stands for).
      */
-    private static Component name(SkyMath.Light l, boolean sight) {
+    private static Component name(SkyMath.Light l) {
         var known = SkySync.clientKnown;
         boolean visited = known.visited().contains(l.id());
-        // Starsight (T18) reads a light's name without a scan.
-        if (!sight && !visited && !known.scanned().contains(l.id())) return Component.translatable("sky.endoverhaul.unknown");
         String own = known.names().get(l.id());
         Component called = Component.literal(own != null ? own : io.github.rowena151.endoverhaul.sky.SkyNames.generate(SkySync.clientGraph.nameSeed(), l.id()));
         return visited ? Component.translatable("sky.endoverhaul.named", called, describe(l)) : called;
@@ -295,13 +321,17 @@ public final class SkyRenderer {
         return name;
     }
 
-    /** Held on a light through a spyglass for a moment, the light is named on the action bar. */
+    /**
+     * Held on a light through a Starsight spyglass for a moment, the light's name and distance show on the action bar,
+     * and the scan goes to the server (which names the light after a Name Tag in the other hand). A plain glass reads
+     * nothing.
+     */
     private static void spyglass() {
         Minecraft mc = Minecraft.getInstance();
         var camera = mc.gameRenderer.getMainCamera();
+        // Starsight is only ever read through a raised glass.
         boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(mc.player);
-        boolean scoping = mc.player != null && mc.player.isScoping();
-        if (mc.player == null || mc.level == null || !(scoping || sight) || !skyShown(mc, camera)
+        if (mc.player == null || mc.level == null || !sight || !skyShown(mc, camera)
                 || SkyMath.brightness(mc.level.getStarBrightness(1.0F), mc.level.getRainLevel(1.0F)) <= 0.01F
                 || !mc.level.canSeeSky(net.minecraft.core.BlockPos.containing(mc.player.getEyePosition()))) {
             spyTicks = 0;
@@ -312,7 +342,7 @@ public final class SkyRenderer {
         scopedTicks++;
         var look = mc.player.getViewVector(1.0F);
         SkyMath.Dir view = new SkyMath.Dir(look.x, look.y, look.z);
-        double threshold = Math.toRadians(scoping ? EndOverhaulConfig.skySpyglassDegrees() : EndOverhaulConfig.starsightDegrees());
+        double threshold = Math.toRadians(EndOverhaulConfig.skySpyglassDegrees());
         var cam = camera.getPosition();
         List<SkyMath.Light> lights = seen(lights(cam.x, cam.z), cam.x, cam.z);
         // Keep the light already held while the view stays on it, even if the lights were just recomputed.
@@ -336,23 +366,24 @@ public final class SkyRenderer {
             spyTicks = 0;
             return;
         }
-        int hold = !scoping ? EndOverhaulConfig.starsightTicks()
-                : lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks();
-        if (sight) hold = Math.min(hold, EndOverhaulConfig.starsightTicks());
+        int hold = Math.min(lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks(),
+                EndOverhaulConfig.starsightTicks());
         if (++spyTicks == hold) {
-            // Read: its name is known from now on (and with a named Name Tag in the other hand, the server renames it).
+            // Read: scanned (and with a named Name Tag in the other hand, the server renames it).
             long id = spied.id();
-            // Only a raised spyglass scans (and renames, with a Name Tag): a Starsight glance only reads.
-            if (scoping && !SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
+            if (!SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
             var conn = mc.getConnection();
-            if (scoping && conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE))
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id));
-            if (sight) {
-                // Starsight: the distance too, in End blocks from where the viewer stands in the End's frame.
-                double sc = SkySync.clientGraph.viewerScale();
-                long dist = Math.round(Math.hypot(spied.x() - cam.x * sc, spied.z() - cam.z * sc));
-                mc.gui.setOverlayMessage(Component.translatable("sky.endoverhaul.distance", name(spied, true), dist), false);
-            } else mc.gui.setOverlayMessage(name(spied, false), false);
+            // The server locks the star as a travel target and answers "Aimed at" with its name and distance. With
+            // Spyglass Improvements' hotkey no item is raised, so the scan says so (the server then reads a worn glass).
+            if (conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE)) {
+                boolean hotkey = mc.player.isScoping() && !mc.player.isUsingItem();
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id, hotkey));
+                return;
+            }
+            // Its name and its distance, in End blocks from where the viewer stands in the End's frame.
+            double sc = SkySync.clientGraph.viewerScale();
+            long dist = Math.round(Math.hypot(spied.x() - cam.x * sc, spied.z() - cam.z * sc));
+            mc.gui.setOverlayMessage(Component.translatable("sky.endoverhaul.distance", name(spied), dist), false);
         }
     }
 }
