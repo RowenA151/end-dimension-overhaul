@@ -37,6 +37,10 @@ def shell_fn(face, x, y, w, h, rng):
     # the Seam Crawler's shadowed end stone, a shade warmer where the plate's rust has run
     if rng.random() < 0.08:
         return hexc('3f3c31')
+    # a thin amethyst vein through the stone (2026-12-18, Rowen: not fully End Stone coloured)
+    if face != 'down' and (x + 2 * y + w) % 9 == 0 and rng.random() < 0.7:
+        a = rng.uniform(-10, 10)
+        return (150 + a, 104 + a, 196 + a, 255) if face == 'up' else (118 + a, 82 + a, 158 + a, 255)
     n = rng.uniform(-7, 7) + math.sin(x * 0.6 + y * 0.9) * 4
     c = (116, 108, 84) if face == 'up' else (90, 84, 66) if face != 'down' else (64, 61, 52)
     if x == 0 or y == 0 or x == w - 1 or y == h - 1:
@@ -59,7 +63,7 @@ def plate_fn(face, x, y, w, h, rng):
 
 shell = Material((112, 107, 86), fn=shell_fn)
 plate = Material((214, 210, 160), fn=plate_fn)
-seg = Material(hexc('4a4638'), var=6, edge=0.2)
+seg = Material(hexc('4a4152'), var=6, edge=0.2, specks=((hexc('7a5a9c'), 0.12),))  # amethyst-tinged joints
 legm = Material(hexc('6d6852'), var=8, edge=0.1, specks=((hexc('48443a'), 0.15),))
 legtip = Material(hexc('2d2a22'), var=4, edge=0)
 slit = Material(hexc('1a0d2a'), var=2, edge=0, glow=(170, 90, 255, 255))

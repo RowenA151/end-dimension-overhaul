@@ -19,8 +19,8 @@ m = Model('scutter', bounds=(1.2, 0.8, 0.3))
 
 STONE = Material(hexc('d9d49c'), var=11, blot=9, edge=0.28, top=1.03, specks=((hexc('bdb47a'), 0.12), (hexc('ece7b8'), 0.05)))
 STONE_B = Material(hexc('cfc991'), var=11, blot=9, edge=0.28, top=1.03, specks=((hexc('b5ad74'), 0.12),), seed=1)
-RIDGE = Material(hexc('d2cb94'), var=8, edge=0.2, top=0.98)
-LIP = Material(hexc('9f976a'), var=8, edge=0.1)
+RIDGE = Material(hexc('d2cb94'), var=8, edge=0.2, top=0.98, specks=((hexc('a77fd0'), 0.16),))  # amethyst flecks along the ridge
+LIP = Material(hexc('8d76a6'), var=8, edge=0.1)  # an amethyst rim under each plate
 FLANGE = Material(hexc('b9b17d'), var=9, edge=0.25, grad=(hexc('8a8258'), 'bottom', 0.5))
 STONE_D = Material(hexc('a79f6c'), var=10, blot=6, edge=0.25, specks=((hexc('8e8758'), 0.12),))
 BELLY = Material(hexc('6b4f86'), var=8, edge=0.2, stripes=(hexc('553d6e'), 2, 'v'))
