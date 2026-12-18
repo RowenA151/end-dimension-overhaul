@@ -578,7 +578,6 @@ public final class BreathSky {
     private static float[] scratch = new float[F * 1024];
     private static final long INDEX = (1L << 20) - 1;
 
-    /** The scratch offset for entry {@code n}, growing the arrays when full (and never past what the index bits hold). */
     /** A far wall mass as chips with its own proportions (see {@link #chips}). */
     private static int wallChips(int n, long seed, double r, double st, float a, long keyHi) {
         double halfW = r * Math.sqrt(st) * 0.62, height = r / Math.sqrt(st) * 1.24;
@@ -605,6 +604,7 @@ public final class BreathSky {
         return n;
     }
 
+    /** The scratch offset for entry {@code n}, growing the arrays when full (and never past what the index bits hold). */
     private static int room(int n) {
         if ((n + 1) * F > scratch.length) {
             scratch = Arrays.copyOf(scratch, scratch.length * 2);
