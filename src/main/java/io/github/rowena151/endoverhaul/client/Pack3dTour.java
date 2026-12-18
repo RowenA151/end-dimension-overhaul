@@ -54,7 +54,12 @@ final class Pack3dTour {
         for (String v : VANILLA)
             sink.add("pack3d-vanilla-" + v.substring(10), List.of("clear @s", "item replace entity @s weapon.mainhand with " + v,
                     "item replace entity @s weapon.offhand with " + v), 25, () -> screen(false));
-        sink.add("pack3d-done", List.of("clear @s"), 5, () -> screen(false));
+        // The tour world is kept between prefixes: leave the player as the other tours expect (spectator, no effects, chat on).
+        sink.add("pack3d-done", List.of("clear @s", "effect clear @s", "gamemode spectator @s"), 5, () -> {
+            screen(false);
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
+        });
     }
 
     private static void screen(boolean open) {
