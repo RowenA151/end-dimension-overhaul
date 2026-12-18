@@ -173,4 +173,62 @@ public final class AimedTravelGameTests {
         h.assertFalse(SkyLore.canScan(p, true), "a creative hotkey zoom through a plain glass read names");
         done(h, p);
     }
+
+    /**
+     * The server checks a scan before it locks anything: the star must be one the player's glass could show, at night
+     * in the Overworld. Beyond a plain spyglass's reach (sky.spyglassRange) it is refused; within it, it locks; by day
+     * nothing is read. Time, rain and the lights shown are set and put back within this one tick.
+     */
+    @GameTest(template = "empty")
+    public static void aScanOfAStarOutOfTheGlassesReachIsRefused(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.setGameMode(GameType.CREATIVE);
+        p.getInventory().clearContent();
+        p.getInventory().add(starsightGlass(h));
+        ServerLevel level = h.getLevel();
+        p.teleportTo(level, p.getX(), level.getMaxBuildHeight() - 4, p.getZ(), 0, 0);
+        double s = io.github.rowena151.endoverhaul.sky.SkySync.viewerScale(), ex = p.getX() * s, ez = p.getZ() * s;
+        double range = EndOverhaulConfig.skySpyglassRange();
+        SkyGraph.Node near = new SkyGraph.Node(ex + range * 0.5, ez, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 0xA11CEL);
+        SkyGraph.Node far = new SkyGraph.Node(ex, ez + range * 1.05, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 0xB0BL);
+        long day = level.getDayTime();
+        float rain = level.getRainLevel(1.0F);
+        try {
+            level.setRainLevel(0);
+            level.setDayTime(18000);
+            io.github.rowena151.endoverhaul.sky.SkySync.withShown(java.util.List.of(near, far), () -> {
+                SkyLore.scanned(p, far.id(), true);
+                h.assertTrue(StarLock.of(p).isEmpty(), "a star past the spyglass's reach was locked");
+                SkyLore.scanned(p, near.id(), true);
+                h.assertTrue(StarLock.of(p).map(l -> l.id() == near.id()).orElse(false), "a star within the spyglass's reach did not lock");
+                StarLock.clear(p);
+                level.setDayTime(6000);
+                SkyLore.scanned(p, near.id(), true);
+                h.assertTrue(StarLock.of(p).isEmpty(), "a star was read by day");
+            });
+        } finally {
+            level.setDayTime(day);
+            level.setRainLevel(rain);
+        }
+        done(h, p);
+    }
+
+    /** A locked star past the End's world border lands inside it, the same for Phase and the Sealed First Liquid. */
+    @GameTest(template = "empty")
+    public static void aLockedStarPastTheBorderIsKeptInside(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        h.assertTrue(end != null, "no End");
+        var border = end.getWorldBorder();
+        double far = border.getCenterX() + border.getSize();
+        StarLock.set(p, 99L, far, -far);
+        p.teleportTo(end, 400.5, 120, 400.5, 0, 0);
+        var target = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
+        int[] at = StarLock.of(p).orElseThrow().endBlock(border);
+        h.assertTrue(target.isPresent() && target.get()[0] == at[0] && target.get()[1] == at[1], "the drink and Phase disagree on where the star is");
+        h.assertTrue(border.isWithinBounds(at[0], at[1]) && border.getDistanceToBorder(at[0] + 0.5, at[1] + 0.5) >= StarLock.BORDER_MARGIN - 1,
+                "the landing is not inside the border: " + at[0] + ", " + at[1]);
+        StarLock.clear(p);
+        done(h, p);
+    }
 }

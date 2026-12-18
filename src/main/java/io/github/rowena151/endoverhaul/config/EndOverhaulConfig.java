@@ -828,7 +828,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The network in the Overworld night sky.").push("sky");
-        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not; the nearest clusters' come first).").defineInRange("maxNodes", 4096, 0, 65536);
+        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not). The gates the registry holds and lit Lattice Gates come first, then the untouched ones nearest a player; those within sky.spyglassRange of a player always show, even past this cap.").defineInRange("maxNodes", 4096, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
         SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
                 .defineInRange("latticeHalfway", 48000, 100, 10000000);

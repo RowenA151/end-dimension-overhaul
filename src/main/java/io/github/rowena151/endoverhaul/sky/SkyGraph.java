@@ -175,6 +175,33 @@ public final class SkyGraph {
         return xz == null ? UNKNOWN : new RiftNetwork.Place(DimensionScale.END, (int) Math.floor(xz[0]), 0, (int) Math.floor(xz[1]));
     }
 
+    /**
+     * {@code fixed} (the lights the registry holds, kept as given) and then the dim {@code candidates} ordered by their
+     * End-space distance to the nearest of {@code viewers} (ties by id, so the order is the same every second), filled up
+     * to {@code max}. A candidate within {@code keepWithin} End blocks of a viewer is added even past {@code max} (the
+     * sky a plain spyglass reads always shows), but never past {@code hardMax} (what the packet carries). Pure.
+     */
+    public static List<Placed> fill(List<Placed> fixed, List<Placed> candidates, List<double[]> viewers, int max, double keepWithin, int hardMax) {
+        int n = candidates.size();
+        double[] dist = new double[n];
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            Node c = candidates.get(i).node();
+            double best = Double.POSITIVE_INFINITY;
+            for (double[] v : viewers) best = Math.min(best, Math.hypot(c.x() - v[0], c.z() - v[1]));
+            dist[i] = best;
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, (a, b) -> dist[a] != dist[b] ? Double.compare(dist[a], dist[b])
+                : Long.compare(candidates.get(a).node().id(), candidates.get(b).node().id()));
+        List<Placed> out = new ArrayList<>(fixed);
+        for (int i : order) {
+            if (out.size() >= hardMax || out.size() >= max && dist[i] > keepWithin) break;
+            out.add(candidates.get(i));
+        }
+        return out;
+    }
+
     /** Whether the cap dropped lights (for a one-time warning). */
     public static boolean capped(List<Node> built, int max) {
         return built.size() >= max;

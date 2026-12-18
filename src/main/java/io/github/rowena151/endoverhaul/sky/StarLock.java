@@ -50,6 +50,26 @@ public record StarLock(boolean active, long id, double x, double z, long until) 
         return l;
     }
 
+    /** Blocks inside the End's world border a locked star's landing is kept (the border's own damage zone aside). */
+    public static final double BORDER_MARGIN = 16;
+
+    /**
+     * Where this lock lands in the End, as a block column inside {@code border} (the End's): both ways of travelling
+     * to a star (Dimensional Phase, the Sealed First Liquid) go through this, so neither lands past the border.
+     */
+    public int[] endBlock(net.minecraft.world.level.border.WorldBorder border) {
+        return clamp(x, z, border.getCenterX(), border.getCenterZ(), border.getSize(), BORDER_MARGIN);
+    }
+
+    /**
+     * End (x, z) as a block column pulled inside a square border centred on (cx, cz), {@code size} wide, at least
+     * {@code margin} blocks in (to its centre if the border is narrower than that). Pure.
+     */
+    public static int[] clamp(double x, double z, double cx, double cz, double size, double margin) {
+        double half = Math.max(0, size / 2 - margin);
+        return new int[] {(int) Math.floor(Math.max(cx - half, Math.min(cx + half, x))), (int) Math.floor(Math.max(cz - half, Math.min(cz + half, z)))};
+    }
+
     public static void clear(ServerPlayer p) {
         p.setData(ModLattice.STAR_LOCK, NONE);
     }

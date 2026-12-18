@@ -96,8 +96,8 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         MinecraftServer server = from.getServer();
         ServerLevel end = server.getLevel(Level.END);
         if (end == null) return false;
-        double border = end.getWorldBorder().getSize() / 2 - 16;
-        int x = (int) Math.floor(Math.max(-border, Math.min(border, lock.x()))), z = (int) Math.floor(Math.max(-border, Math.min(border, lock.z())));
+        int[] at = lock.endBlock(end.getWorldBorder());
+        int x = at[0], z = at[1];
         io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
         net.minecraft.core.BlockPos land = PositionalTravel.endLanding(end, x, z);
         // Facing the star's gate from where they stand.

@@ -96,8 +96,40 @@ public final class SkyLore extends SavedData {
     public static void scanned(ServerPlayer p, long id, boolean hotkey) {
         if (!SkySync.showing(id) || !canScan(p, hotkey)) return;
         SkyGraph.Node node = SkySync.node(id);
-        if (node != null) StarLock.aim(p, node);
+        // The client says which star it read; the server checks it could have: refused quietly otherwise.
+        if (node == null || !skyShown(p) || !inView(p, node, hotkey)) return;
+        StarLock.aim(p, node);
         read(p, id);
+    }
+
+    /**
+     * Whether {@code p} sees the network sky now, as the client decides it (SkyRenderer): in the Overworld (the only
+     * sky it is drawn in), the stars out (vanilla's star brightness less rain, over the client's 0.01: by day it draws
+     * nothing at all), open sky above the eyes, and neither Blindness nor Darkness. The client's fog checks (a foggy
+     * biome, a boss's fog) are client-only and left out.
+     */
+    public static boolean skyShown(ServerPlayer p) {
+        net.minecraft.world.level.Level level = p.level();
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return false;
+        if (SkyMath.brightness(SkyMath.starBrightness(level.getTimeOfDay(1.0F)), level.getRainLevel(1.0F)) <= 0.01F) return false;
+        if (!level.canSeeSky(net.minecraft.core.BlockPos.containing(p.getEyePosition()))) return false;
+        return !p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+    }
+
+    /**
+     * Whether {@code node} is within reach of the glass {@code p} reads through ({@link Spyglasses#zoomed}): the
+     * Amethyst Spyglass's range ({@code sky.amethystSpyglassRange}) for one, else a spyglass's ({@code sky.spyglassRange});
+     * an Amethyst Spyglass held in either hand counts too, as the client's lens has it. Measured as the client measures
+     * it: from the player's place times the Overworld-to-End scale, in the light's own kind's halfway units.
+     */
+    public static boolean inView(ServerPlayer p, SkyGraph.Node node, boolean hotkey) {
+        boolean amethyst = Spyglasses.zoomed(p, hotkey).getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
+        for (InteractionHand hand : InteractionHand.values())
+            amethyst |= p.getItemInHand(hand).getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
+        double range = amethyst ? EndOverhaulConfig.skyAmethystRange() : EndOverhaulConfig.skySpyglassRange();
+        double scale = SkySync.viewerScale();
+        return SkyMath.inRange(node.x(), node.z(), node.kind(), p.getX() * scale, p.getZ() * scale, EndOverhaulConfig.skyHalfway(),
+                EndOverhaulConfig.skyLatticeHalfway(), range);
     }
 
     /**

@@ -276,6 +276,28 @@ public final class SkyMath {
         return (float) (t * t * (3 - 2 * t));
     }
 
+    /**
+     * Whether a light at End ({@code x}, {@code z}) of {@code kind} is drawn at all from End ({@code viewerX},
+     * {@code viewerZ}) through a lens that reaches {@code range} End blocks: the client's own test (its reach, in its
+     * kind's halfway units, short of the horizon {@link #horizon}{@code (range, halfway)}, where {@link #rangeFade} is
+     * still above nothing). The server asks the same of a scan, so no client reads a star its glass could not show.
+     */
+    public static boolean inRange(double x, double z, SkyGraph.Kind kind, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+            double range) {
+        double h = kind == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+        return Math.hypot(x - viewerX, z - viewerZ) / Math.max(1.0E-9, h) < horizon(range, halfway);
+    }
+
+    /**
+     * Vanilla's star brightness (0 by day to 0.5 at night) for a time of day (0 to 1, as {@code getTimeOfDay}):
+     * {@code ClientLevel#getStarBrightness}, which a server level lacks.
+     */
+    public static float starBrightness(float timeOfDay) {
+        float f = 1.0F - ((float) Math.cos(timeOfDay * (float) (Math.PI * 2)) * 2.0F + 0.25F);
+        f = Math.max(0.0F, Math.min(1.0F, f));
+        return f * f * 0.5F;
+    }
+
     /** How bright the lights are: vanilla's star brightness (0 to 0.5 at night) brought to 0 to 1, less any rain. */
     public static float brightness(float starBrightness, float rain) {
         return Math.max(0, Math.min(1, starBrightness * 2)) * (1 - rain);

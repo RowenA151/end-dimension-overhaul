@@ -116,7 +116,16 @@ public final class SkySync {
      */
     @FunctionalInterface
     public interface StarSource {
+        /** The gates the source holds (lit or placed): shown before any planned gate. */
         List<SkyGraph.Placed> stars(MinecraftServer server);
+
+        /**
+         * Gates planned among {@code clusters} that no one has touched yet: shown dim, with the dormant lattice links,
+         * nearest a player first ({@link SkyGraph#fill}).
+         */
+        default List<SkyGraph.Placed> planned(MinecraftServer server, List<Cluster> clusters) {
+            return List.of();
+        }
     }
 
     private static final List<StarSource> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -180,6 +189,29 @@ public final class SkySync {
         return byId.get(id);
     }
 
+    /**
+     * Runs {@code run} with {@code extra} counted among the lights last sent, then puts the sent lights back (game
+     * tests: a scan of a light of their own, on the server thread within one tick).
+     */
+    public static void withShown(List<SkyGraph.Node> extra, Runnable run) {
+        it.unimi.dsi.fastutil.longs.LongSet wasShowing = showing;
+        java.util.Map<Long, SkyGraph.Node> wasById = byId;
+        it.unimi.dsi.fastutil.longs.LongSet ids = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(wasShowing);
+        java.util.Map<Long, SkyGraph.Node> map = new java.util.HashMap<>(wasById);
+        for (SkyGraph.Node n : extra) {
+            ids.add(n.id());
+            map.put(n.id(), n);
+        }
+        showing = ids;
+        byId = map;
+        try {
+            run.run();
+        } finally {
+            showing = wasShowing;
+            byId = wasById;
+        }
+    }
+
     /** The graph as it stands. */
     public static List<SkyGraph.Node> graph(MinecraftServer server) {
         return placed(server).stream().map(SkyGraph.Placed::node).toList();
@@ -205,16 +237,33 @@ public final class SkySync {
                 if (p != null) out.add(p);
             }
         }
-        // Last, the lattice links nobody has touched yet, dim, nearest clusters first: every constellation shows.
-        if (out.size() < max) {
-            ClusterLattice l = EndLattice.get(server);
-            RiftNetwork net = RiftRegistry.network(server);
-            for (SkyGraph.Placed p : SkyGraph.dormant(l, clustersInView(server), id -> net.pair(id).isPresent())) {
-                if (out.size() >= max) break;
-                out.add(p);
-            }
+        // Last, the gates nobody has touched yet, dim (the lattice links and every source's planned gates) as one list,
+        // nearest a player first, so the cap only ever drops the furthest; those within a plain spyglass's reach of a
+        // player always show (an old config's lower cap cannot leave the sky a player can read empty).
+        ClusterLattice l = EndLattice.get(server);
+        RiftNetwork net = RiftRegistry.network(server);
+        List<Cluster> clusters = clustersInView(server);
+        List<SkyGraph.Placed> dim = new ArrayList<>(SkyGraph.dormant(l, clusters, id -> net.pair(id).isPresent()));
+        for (StarSource source : SOURCES)
+            for (SkyGraph.Placed p : source.planned(server, clusters)) if (p != null) dim.add(p);
+        return List.copyOf(SkyGraph.fill(out, dim, viewers(server), max, EndOverhaulConfig.skySpyglassRange(), 65536));
+    }
+
+    /** Where the online players stand in End space (those in a dimension with a place there); the spawn cluster's centre if none. */
+    public static List<double[]> viewers(MinecraftServer server) {
+        List<double[]> out = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            double[] end = EndOverhaulConfig.scale().scale(p.level().dimension().location().toString(),
+                    io.github.rowena151.endoverhaul.scale.DimensionScale.END, p.getX(), p.getZ()).orElse(null);
+            if (end != null) out.add(end);
         }
-        return List.copyOf(out);
+        if (out.isEmpty()) {
+            ClusterLattice l = EndLattice.get(server);
+            Cluster spawn = l.cluster(0, 0);
+            int e = l.settings().endScale();
+            out.add(new double[] {spawn.centerX() * e, spawn.centerZ() * e});
+        }
+        return out;
     }
 
     /**
@@ -279,9 +328,14 @@ public final class SkySync {
         return p.connection != null && p.connection.hasChannel(Graph.TYPE);
     }
 
+    /** The Overworld-to-End scale the client places the viewer by ({@link Graph#viewerScale}). */
+    public static double viewerScale() {
+        return EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
+    }
+
     /** The graph with the server's sky settings. */
     public static Graph payload(MinecraftServer server, List<SkyGraph.Node> nodes) {
-        double scale = EndOverhaulConfig.scale().factor(io.github.rowena151.endoverhaul.scale.DimensionScale.OVERWORLD, io.github.rowena151.endoverhaul.scale.DimensionScale.END).orElse(8.0);
+        double scale = viewerScale();
         return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyLatticeHalfway(), EndOverhaulConfig.skyEyeRange(),
                 EndOverhaulConfig.skySpyglassRange(), EndOverhaulConfig.skyAmethystRange(), EndOverhaulConfig.skyRangeFade(), EndOverhaulConfig.skyStarMergeBlocks(), EndOverhaulConfig.skyConstellationBlocks(), SkyNames.nameSeed(server.getWorldData().worldGenOptions().seed()));
     }
@@ -303,7 +357,7 @@ public final class SkySync {
         byId = map;
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
-            EndOverhaul.LOGGER.warn("The sky shows only the first {} sky lights (Rift Gate halves near the players and lit Lattice Gates, sky.maxNodes); the rest stay dark", now.size());
+            EndOverhaul.LOGGER.warn("The sky shows only {} sky lights (sky.maxNodes: the registry's gates and lit Lattice Gates, then the untouched gates nearest the players); the rest stay dark", now.size());
         }
         Graph g = payload(server, now);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (canReceive(p)) PacketDistributor.sendToPlayer(p, g);
