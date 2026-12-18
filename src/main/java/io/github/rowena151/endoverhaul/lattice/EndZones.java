@@ -63,13 +63,23 @@ public final class EndZones {
      * @param innerLimit share of a domain's radius inside which no patch lies
      * @param innerRamp  share of a domain's radius past {@code innerLimit} over which the cover fades in from nothing
      * @param clearRamp  End blocks past the Eyrie's clearing and a First Margin's ragged edge over which the cover fades in
+     * @param coverDomain share of the eligible land in patches inside a living domain's rim (where its dragon's life is
+     *                    full, so the range is seen alive), past {@code innerLimit}
+     * @param domainBand share of a domain's radius in from its edge over which the cover grows from {@code coverInner}
+     *                   (at the edge) to {@code coverDomain}
      */
-    public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp) {
-        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.6, 0.12, 96);
-        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.6, 0.12, 96);
+    public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp,
+            double coverDomain, double domainBand) {
+        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.5, 0.05, 96, 0.14, 0.35);
+        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.5, 0.05, 96, 0, 0.35);
+
+        /** The 1.0.0 placement, before the domain-inner allowance (rare inside domains). */
+        public Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp) {
+            this(scale, coverInner, coverOuter, coverRamp, innerLimit, innerRamp, clearRamp, coverInner, 0);
+        }
 
         public boolean on() {
-            return coverInner > 0 || coverOuter > 0;
+            return coverInner > 0 || coverOuter > 0 || coverDomain > 0;
         }
     }
 
@@ -234,17 +244,21 @@ public final class EndZones {
         if (!inv.on()) return -1;
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
-        double fade = 1;
+        double fade = 1, inside = 0;
         for (Domain d : around) {
             if (d.radius() <= 0) continue;
-            double q = d.distance(ox, oz) / d.radius() - inv.innerLimit();
+            double f = d.distance(ox, oz) / d.radius();
+            double q = f - inv.innerLimit();
             if (q < 0) return -1;
             if (inv.innerRamp() > 0) fade = Math.min(fade, smooth(q / inv.innerRamp()));
+            if (f < 1) inside = Math.max(inside, inv.domainBand() > 0 ? smooth((1 - f) / inv.domainBand()) : 1);
         }
         if (fade <= 0) return -1;
         double past = Math.max(0, pastAnyEdge(around, ox, oz));
         double t = smooth(past / Math.max(1, inv.coverRamp()));
-        double cover = Math.max(0, Math.min(0.95, inv.coverInner() + (inv.coverOuter() - inv.coverInner()) * t)) * fade;
+        double base = inv.coverInner() + (inv.coverOuter() - inv.coverInner()) * t;
+        // inside a domain's rim the cover grows toward coverDomain, so the range is seen where its dragon's life is full
+        double cover = Math.max(0, Math.min(0.95, base + (inv.coverDomain() - base) * inside)) * fade;
         if (cover <= 0) return -1;
         double ramp = inv.clearRamp();
         if (ramp > 0) {

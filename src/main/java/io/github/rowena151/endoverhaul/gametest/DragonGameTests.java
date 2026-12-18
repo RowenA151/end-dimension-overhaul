@@ -369,6 +369,40 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Heal-spill XP (docs/05): a crystal mending the dragon spills a little XP round its pillar, rate-limited. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aHealingCrystalSpillsXpRoundItsPillar(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        EndCrystal c = h.spawn(EntityType.END_CRYSTAL, new BlockPos(2, 4, 2));
+        c.setShowBottom(false);
+        var level = h.getLevel();
+        net.minecraft.world.phys.AABB round = c.getBoundingBox().inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillRadius() + 2, 48, 
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillRadius() + 2);
+        level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).forEach(net.minecraft.world.entity.Entity::discard);
+        h.assertTrue(d.spillHealXp(level, c), "a heal spilled no XP");
+        h.assertFalse(d.spillHealXp(level, c), "a second heal at once spilled XP: not rate-limited");
+        net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+        d.addAdditionalSaveData(saved);
+        h.assertTrue(saved.getLong("LastHealSpill") == level.getGameTime(), "the heal spill's rate limit is not saved with the dragon");
+        var orbs = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round);
+        h.assertTrue(!orbs.isEmpty(), "no XP orb round the pillar");
+        int total = orbs.stream().mapToInt(net.minecraft.world.entity.ExperienceOrb::getValue).sum();
+        h.assertTrue(total == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillXp(), "spilled " + total + " XP, not healSpillXp");
+        orbs.forEach(net.minecraft.world.entity.Entity::discard);
+        // through vanilla's own heal: once the interval has passed, the crystal's next mend spills again
+        d.setHealth(d.getMaxHealth() - 20);
+        float before = d.getHealth();
+        d.nearestCrystal = c;
+        h.succeedWhen(() -> {
+            d.nearestCrystal = c;
+            h.assertTrue(d.getHealth() > before, "the crystal has not healed the dragon yet");
+            h.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).isEmpty(), "the crystal's heal spilled no XP");
+            level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).forEach(net.minecraft.world.entity.Entity::discard);
+            c.discard();
+            d.discard();
+        });
+    }
+
     @GameTest(template = "empty5")
     public static void aDragonOverItsRoostTrailsXpOnlyInFlightAndOnlyWithSomeoneThere(GameTestHelper h) {
         ClusterDragon d = still(h, new BlockPos(2, 6, 2));

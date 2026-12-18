@@ -377,7 +377,7 @@ ${shots([['storm-above','The Dragon Storm from above'],['storm-wall-outside','Th
 {ch:'dragon', title:'The dragon', html:`
 <h2>A server should argue about whether to kill it</h2>
 <p>Every cluster has its own dragon and its own fight. The vanilla dragon is cut: each Eyrie has an <b>Eyrie Dragon</b>, a new entity with its own model and flight, and a controller per cluster runs its pillars, crystals, the boss bar, the kill and the resummon. ${st('Built')} The boss bar, and with it the fight music, shows only to players who have attacked it (a hit, a shot or a broken crystal), and goes again on death, on leaving, or 200 blocks away.</p>
-<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. It telegraphs its charge with a wind-up and its fireball with a pause. Left alone it is calm: it sits curled in its nest for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near doesn’t wake it. Hitting it or breaking a crystal does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects.</p>
+<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. It telegraphs its charge with a wind-up and its fireball with a pause. Left alone it is calm: it sits curled in its nest for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near doesn’t wake it. Hitting it or breaking a crystal does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects. Each time a pillar’s crystal mends it, a little XP spills round that pillar’s foot (3 points, at most every 2 seconds).</p>
 <h3>What a living dragon gives</h3>
 ${tb(['Service','How',''],[
 ['Falling XP','Trails XP orbs while flying over the Roost',st('Built')],
@@ -424,7 +424,7 @@ ${shots([['v1-nest-socket','The hollow and its bedrock socket'],['v1-nest-side',
 <li><b>Its own look</b> (Dec 18): a lean, sand-grey dragon the colour of the outer islands, with dark spines, swept horns, head frills, torn violet wings and a split bladed tail, no heart and teal eyes. It flies quicker and lighter than the Eyrie Dragon and on its nest it sniffs, scratches and shakes itself (see Creature models).</li>
 <li><b>Smaller:</b> drawn at 0.6 of the Eyrie Dragon’s size, 120 health, no boss bar. It rises when a player comes near its nest, and lays a broken ring of End Stone and obsidian there the first time.</li>
 <li><b>Its own drops:</b> membranes, a few Dragon Scales and XP, on its nest. No Heart, Head or egg, and it lights no links.</li>
-<li><b>A full domain:</b> life, Chain Posts and grounding, breath, its own storm deck and weather, Grove pockets and coral round the nest. Kill it and its domain fades like any other.</li>
+<li><b>A full domain:</b> life, Chain Posts and grounding, breath, its own storm deck and weather, Grove pockets and coral round the nest. Kill it and its domain fades like any other, but not for ever: a week (7 in-game days) after the kill, once no one is near its nest, a new wild dragon takes the nest and the domain lives again; any First that moved in stay on as neighbours (<code>wildDragons.returns</code>, <code>returnDays</code>).</li>
 <li>Wild dragons rarely meet, and ignore each other when they do.</li>
 </ul>
 <p class="small">Config: <code>lattice.wildChance</code> (0.5), <code>lattice.wildMax</code> (2), <code>lattice.wildRadius</code> (150 Overworld blocks) and the <code>wildDragons.*</code> section.</p>`},
@@ -652,7 +652,7 @@ ${tb(['','Biome','Where','Status'],[
 [BI('wastes'),'Obsidian Wastes','Uncommon patches from 0.65 of a domain’s radius out into the Wastes',st('Built')],
 [BI('grove'),'Duskcap Forest','Rare, anywhere in the Wastes: giant violet mushrooms',st('Built')],
 [BI('crystal'),'Ribbons','Long snaking strips of End Stone in the outer Wastes',st('Built')],
-[BI('inverted'),'Inverted Shelf','Rare patches from 0.6 of a domain’s radius out, commoner in the deep Wastes: a range of spires hangs under big islands',st('Built')]])}
+[BI('inverted'),'Inverted Shelf','Patches from half a domain’s radius out, commonest in a living domain’s rim (where it is seen alive) and the deep Wastes: a range of spires hangs under big islands',st('Built')]])}
 <p class="small">Nine biomes in all. The Ribbons are PR 249, the Inverted Shelf PR 253. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
 
 {ch:'biomes', title:'A biome map', html:`
@@ -664,7 +664,7 @@ ${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (vio
 <li>The <b>First Margin</b> rings each well within about 112 blocks, ragged at its edge; wells and Margins always agree.</li>
 <li>Past a domain’s edge <b>Crystal Shelf</b> patches start and thicken outward, then the <b>Void Kelp Forest</b> fills the deep Wastes, still freckled with Shelf.</li>
 <li><b>Obsidian Wastes</b>, <b>Duskcap Forest</b> and the <b>Ribbons</b> are laid only over land the rules would otherwise make End Wastes.</li>
-<li>Rare <b>Inverted Shelf</b> patches start at 0.6 of a domain’s radius and grow commoner toward the deep Wastes; they take over Wastes, Shelf and Kelp Forest, never an Eyrie’s clearing, a Margin, a Grove pocket or a Ribbon.</li>
+<li><b>Inverted Shelf</b> patches start at half a domain’s radius, are commonest in a living domain’s rim (so its hanging range is seen alive, vines and lanterns thick) and again toward the deep Wastes; they take over Wastes, Shelf and Kelp Forest, never an Eyrie’s clearing, a Margin, a Grove pocket or a Ribbon.</li>
 </ul>
 <p class="small">World gen decorates what a place could grow and never reads live state, so a domain slain before its chunks load doesn’t become a patchwork. The old ring layout (the 3D model the book used to show here) is gone.</p>`},
 {ch:'biomes', title:'Obsidian Wastes and Duskcap Forest', html:`

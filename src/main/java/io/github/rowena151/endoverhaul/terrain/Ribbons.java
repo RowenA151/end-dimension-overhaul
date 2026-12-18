@@ -44,12 +44,27 @@ public final class Ribbons {
      * @param stackRamp   patch-rank units over which the second layer fades in
      * @param islandMerge a ribbon whose underside would hang less than this many blocks over an island's top reaches
      *                    down into it instead (no strips hovering a block or two over the ground)
+     * @param crownShape  the crown's height over the centre line is {@code crown * (1 - (d/w)^2)^crownShape}: under 0.5
+     *                    a flat-topped walk with a rounded shoulder that slopes down to nothing at the edge (no lip)
+     * @param keelShape   the keel's depth is {@code keel * (1 - (d/w)^2)^keelShape}: over 1 keeps it under the middle,
+     *                    so the edge is a thin, even rim instead of a ragged wall
      */
     public record Settings(boolean enabled, double start, double fade, double end, int regionScale, double regionCover, int ridgeScale, double widthMin,
             double widthMax, int widthScale, double baseY, double rise, int riseScale, double crown, double keel, double stackShare,
-            double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge) {
-        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8);
-        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8);
+            double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge, double crownShape, double keelShape) {
+        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.2, 2.0);
+        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.2, 2.0);
+    }
+
+    /**
+     * The share (0..1) of a ribbon's full crown or keel left at {@code t} = distance from its centre line / its half
+     * width: {@code (1 - t^2)^shape}, 1 on the centre line falling continuously to 0 at the edge (0 past it). With
+     * shape 0.5 it is an ellipse, so the strip rounds over at its edge instead of ending in a lip or a wall.
+     */
+    public static double profile(double t, double shape) {
+        double p = 1 - t * t;
+        if (p <= 0) return 0;
+        return p >= 1 ? 1 : Math.pow(p, shape);
     }
 
     /** One column of ribbon: up to two layers. Mutable so a world-gen thread can reuse one per column. */
@@ -195,14 +210,18 @@ public final class Ribbons {
         double d = Math.abs(n) / g;
         out.nearest = Math.min(out.nearest, d - w);
         if (d >= w) return;
-        double p = 1 - (d / w) * (d / w);
+        double t = d / w;
         double cy = s.baseY() + (i == 1 ? s.stackLift() : 0) + s.rise() * riseN[i].noise(x / (double) s.riseScale(), z / (double) s.riseScale())
                 + 2.5 * riseN[i].noise(x / 70.0 + 40, z / 70.0);
-        double top = cy + s.crown() * (0.35 + 0.65 * Math.sqrt(p));
+        // a lens: the crown rounds over (an ellipse) and the keel thins to the same line at the edge, so the strip's
+        // thickness falls continuously to nothing there and the density has no hard in/out step at its edge
+        double top = cy + s.crown() * profile(t, s.crownShape());
         double hang = 0.6 + 0.4 * (0.5 + 0.5 * keelN.noise(x / 64.0 + i * 9.1, z / 64.0));
-        double bottom = cy - s.keel() * p * hang;
-        top = Math.min(top, s.topCap());
-        if (top - bottom < 1.2) bottom = top - 1.2;
+        double bottom = cy - s.keel() * hang * profile(t, s.keelShape());
+        if (top > s.topCap()) {
+            bottom -= top - s.topCap(); // pressed under the cap it keeps its thickness
+            top = s.topCap();
+        }
         int k = out.layers++;
         out.top[k] = top;
         out.bottom[k] = bottom;

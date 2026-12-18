@@ -41,6 +41,23 @@ public final class InvertedShelfSmoke {
         return at == null ? null : new int[] {at[0], at[1], best[0]};
     }
 
+    /**
+     * The nearest hanging Inverted Shelf island to the spawn Eyrie inside a living main domain (seeded life at least
+     * {@code minLife}), as {@link #spot} reports it; null if none within {@code reach} End blocks. The tour's alive views
+     * and the smoke log use it.
+     */
+    public static int[] aliveSpot(ClusterLattice l, int reach, double minLife) {
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        return PatchSearch.nearest(l, c0.centerX() * e, c0.centerZ() * e, EndZones.Zone.INVERTED, reach, 50, (x, z) -> {
+            if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.domainNear(l, x, z).isWild()
+                    || io.github.rowena151.endoverhaul.worldgen.EndBiomes.potential(l, x, z) < minLife) return false;
+            double f = TallTerrainDensity.hangingColumn(l, x, z, col);
+            return col.any() && col.bottom < TallTerrain.vanillaBottom(f) - 6;
+        });
+    }
+
     /** Whether a block is something the decoration hangs under the rock (a Driftvine, an End Rod lantern, a crystal bud). */
     static boolean hangsFrom(net.minecraft.world.level.block.state.BlockState st) {
         return st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get()) || st.is(Blocks.END_ROD)
@@ -62,6 +79,10 @@ public final class InvertedShelfSmoke {
         int e = l.settings().endScale();
         EndOverhaul.LOGGER.info("SMOKE nearest hanging Inverted Shelf island at {} {} ({} blocks out), predicted bottom y {}", at[0], at[1],
                 (int) Math.hypot(at[0] - c0.centerX() * e, at[1] - c0.centerZ() * e), at[2]);
+        int[] alive = aliveSpot(l, 80000, 0.3);
+        EndOverhaul.LOGGER.info("SMOKE nearest hanging Inverted Shelf island inside a living domain: {}", alive == null ? "none within 80000"
+                : alive[0] + " " + alive[1] + " (" + (int) Math.hypot(alive[0] - c0.centerX() * e, alive[1] - c0.centerZ() * e) + " blocks out, life "
+                + String.format(java.util.Locale.ROOT, "%.2f", io.github.rowena151.endoverhaul.worldgen.EndBiomes.potential(l, alive[0], alive[1])) + ")");
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
         String biome = end.getBiome(new BlockPos(at[0], 64, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
         if (!biome.equals("inverted_shelf")) throw new AssertionError("an Inverted-zone island at " + at[0] + "," + at[1] + " has biome " + biome);

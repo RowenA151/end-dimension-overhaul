@@ -133,6 +133,7 @@ public final class ClusterFights {
 
     private static void tick(ServerLevel end) {
         tickSnaps(end);
+        if (end.getGameTime() % EndOverhaulConfig.wildReturnCheckTicks() == 0) tickReturns(end);
         if (end.getGameTime() % 20 != 0) return;
         MinecraftServer server = end.getServer();
         ClusterLattice l = EndLattice.get(server);
@@ -422,9 +423,51 @@ public final class ClusterFights {
         DragonData.get(server).markKilled(key);
         DragonData.get(server).setKiller(key, dragon.slayer());
         DomainRegistry.get(server).setState(key, DomainState.SLAIN, end.getGameTime());
+        var w = EndLattice.get(server).cluster(dragon.cell()).domain(dragon.wild());
+        if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
         BlockPos o = dragon.getFightOrigin();
         EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o));
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());
+    }
+
+    /**
+     * Slain wild domains recover (docs/04, wildDragons.returns): {@code wildDragons.returnDays} after its kill, with no
+     * player within {@code wildDragons.wakeDistance} of its nest, a wild domain lives again. Its life comes back full
+     * from now, its posts hold and are replanted, its coral and creatures recover as in any living domain, and a new
+     * wild dragon rises over the nest the next time a player comes near (as the first one did). A First colony that
+     * moved in stays as neighbours. Returns how many domains came back.
+     */
+    public static int tickReturns(ServerLevel end) {
+        if (!EndOverhaulConfig.wildReturns()) return 0;
+        MinecraftServer server = end.getServer();
+        DomainRegistry domains = DomainRegistry.get(server);
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        long now = end.getGameTime();
+        int back = 0;
+        for (var ref : domains.wilds().entrySet()) {
+            DomainRegistry.Entry entry = domains.peek(ref.getKey());
+            if (entry == null || entry.state() == DomainState.ACTIVE) continue;
+            var w = l.cluster(CellPos.fromKey(ref.getValue().cell())).domain(ref.getValue().wild());
+            if (w == null || w.key() != ref.getKey()) continue;
+            boolean watched = false;
+            double wake = EndOverhaulConfig.wildWakeDistance();
+            for (ServerPlayer p : end.players())
+                if (!p.isSpectator() && Math.hypot(p.getX() - w.centerX() * e, p.getZ() - w.centerZ() * e) <= wake) watched = true;
+            if (!io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(true, now - entry.stateSince(), EndOverhaulConfig.wildReturnTicks(), watched)) continue;
+            returnWild(end, w);
+            back++;
+        }
+        return back;
+    }
+
+    /** A new wild dragon takes slain wild domain {@code w}'s nest: the domain is ACTIVE from now (fresh life, no seeding). */
+    public static void returnWild(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain w) {
+        MinecraftServer server = end.getServer();
+        DomainRegistry.get(server).setState(w, DomainState.ACTIVE, end.getGameTime());
+        // the old dragon is gone for good: the nest raises a new one when a player next comes near
+        DragonData.get(server).setDragon(w.key(), null);
+        EndOverhaul.LOGGER.info("A new wild dragon returns to the nest of {}; its domain lives again", w);
     }
 
     /**

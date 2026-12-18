@@ -80,6 +80,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RIFT_MOVE_LIMIT, RIFT_LEASH_RADIUS, ALTAR_SCULK_COST, ALTAR_RADIUS, ALTAR_SEEPED, ALTAR_MEND;
     private static final ModConfigSpec.IntValue DRAGON_REST_AFTER, DRAGON_WAKE_RADIUS;
     private static final ModConfigSpec.IntValue DRAGON_CHARGE_WINDUP, DRAGON_STRAFE_AIM, DRAGON_PERCH_MIN, DRAGON_PERCH_MAX;
+    private static final ModConfigSpec.IntValue HEAL_SPILL_XP, HEAL_SPILL_INTERVAL, WILD_RETURN_CHECK;
+    private static final ModConfigSpec.DoubleValue HEAL_SPILL_RADIUS, WILD_RETURN_DAYS;
+    private static final ModConfigSpec.BooleanValue WILD_RETURNS;
     private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, TRAIL_INTERVAL, TRAIL_MAX_NEARBY, TRAIL_RADIUS,
@@ -371,6 +374,12 @@ public final class EndOverhaulConfig {
         WILD_ISLAND_RADIUS = b.comment("Radius of the island a wild nest stands on, End blocks.").defineInRange("islandRadius", 56, 16, 300);
         WILD_ARENA = b.comment("A wild dragon rises over its nest when a player comes within this many blocks of it.")
                 .defineInRange("wakeDistance", 256, 32, 2048);
+        WILD_RETURNS = b.comment("A slain wild domain recovers: returnDays after the kill, with no player within wakeDistance of the nest,",
+                "a new wild dragon takes the nest and the domain lives again. Off: a slain wild domain stays dead.").define("returns", true);
+        WILD_RETURN_DAYS = b.comment("In-game days after a wild dragon's kill before a new one may return to its nest.")
+                .defineInRange("returnDays", 7.0, 0.0, 3650.0);
+        WILD_RETURN_CHECK = b.comment("Ticks between the server's checks for slain wild domains a dragon may return to.")
+                .defineInRange("returnCheckTicks", 200, 1, 72000);
         b.pop();
 
         b.comment("Dimension hierarchy. Each step up multiplies coordinates by endScale.").push("scale");
@@ -638,6 +647,12 @@ public final class EndOverhaulConfig {
                 "still happen between).").defineInRange("perchEveryMin", 6000, 200, 72000);
         DRAGON_PERCH_MAX = b.comment("The longest an awake dragon flies before its perch cycle brings it down (ticks).")
                 .defineInRange("perchEveryMax", 9600, 200, 72000);
+        HEAL_SPILL_XP = b.comment("XP a healing End Crystal spills round its pillar's base each time it mends the dragon (0: none).")
+                .defineInRange("healSpillXp", 3, 0, 1000);
+        HEAL_SPILL_INTERVAL = b.comment("Fewest ticks between two heal spills of one dragon (vanilla's crystal heals 1 health every 10 ticks).")
+                .defineInRange("healSpillInterval", 40, 1, 72000);
+        HEAL_SPILL_RADIUS = b.comment("How far from the healing crystal the spilled XP orbs land round its pillar's foot, blocks (3/4 of it to all of it).")
+                .defineInRange("healSpillRadius", 8.0, 0.0, 64.0);
         DRAGON_PATROL = b.comment("With players in its domain and none in its Roost, the dragon now and then flies a wide patrol loop out over",
                 "its domain (waking from rest for it), then returns to its circle.").define("patrol", true);
         PATROL_MIN = b.comment("Fewest ticks between the dragon's patrols.").defineInRange("patrolEveryMin", 3600, 200, 72000);
@@ -2065,6 +2080,12 @@ public final class EndOverhaulConfig {
     public static int wildNestRadius() { return safe(WILD_NEST_RADIUS, 5); }
     public static double wildIslandRadius() { return safe(WILD_ISLAND_RADIUS, 56); }
     public static int wildWakeDistance() { return safe(WILD_ARENA, 256); }
+    public static boolean wildReturns() { return safeB(WILD_RETURNS, true); }
+    public static long wildReturnTicks() { return Math.round(safeD(WILD_RETURN_DAYS, 7.0) * 24000L); }
+    public static int wildReturnCheckTicks() { return safe(WILD_RETURN_CHECK, 200); }
+    public static int healSpillXp() { return safe(HEAL_SPILL_XP, 3); }
+    public static int healSpillInterval() { return safe(HEAL_SPILL_INTERVAL, 40); }
+    public static double healSpillRadius() { return safeD(HEAL_SPILL_RADIUS, 8.0); }
 
     public static double eyrieRadius() {
         return safe(EYRIE_RADIUS, 180);

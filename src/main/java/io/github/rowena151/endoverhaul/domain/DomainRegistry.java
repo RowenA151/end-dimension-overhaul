@@ -29,6 +29,14 @@ public final class DomainRegistry extends SavedData {
     private final Map<Long, Entry> entries = new HashMap<>();
 
     /**
+     * A wild domain's place in the lattice (its cluster's cell key and nest number), kept for every slain wild domain
+     * so the server can find its nest again when a new dragon returns to it (wildDragons.returns): the key alone is a hash.
+     */
+    public record WildRef(long cell, int wild) {}
+
+    private final Map<Long, WildRef> wilds = new HashMap<>();
+
+    /**
      * An immutable copy of the entries, republished on every change, for world-gen threads (city state at
      * generation): they must not touch the live map or the server level.
      */
@@ -138,6 +146,18 @@ public final class DomainRegistry extends SavedData {
         }
     }
 
+    /** Remembers where wild domain {@code d} lies (its cell and nest number), so a dragon can return to it later. */
+    public void noteWild(io.github.rowena151.endoverhaul.lattice.Domain d) {
+        if (!d.isWild()) return;
+        WildRef ref = new WildRef(d.cell().key(), d.wild());
+        if (!ref.equals(wilds.put(d.key(), ref))) setDirty();
+    }
+
+    /** The wild domains noted (key to its place), a copy. */
+    public Map<Long, WildRef> wilds() {
+        return Map.copyOf(wilds);
+    }
+
     public int size() {
         return entries.size();
     }
@@ -155,6 +175,15 @@ public final class DomainRegistry extends SavedData {
             list.add(t);
         }
         tag.put("domains", list);
+        ListTag w = new ListTag();
+        for (Map.Entry<Long, WildRef> e : wilds.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("key", e.getKey());
+            t.putLong("cell", e.getValue().cell());
+            t.putInt("wild", e.getValue().wild());
+            w.add(t);
+        }
+        tag.put("wilds", w);
         return tag;
     }
 
@@ -165,6 +194,10 @@ public final class DomainRegistry extends SavedData {
             DomainState s = DomainState.byId(t.getString("state"));
             if (s == null) s = DomainState.ACTIVE;
             r.entries.put(t.getLong("cell"), new Entry(s, t.getLong("firstSeen"), t.getLong("stateSince"), t.getDouble("seed")));
+        }
+        for (Tag raw : tag.getList("wilds", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            r.wilds.put(t.getLong("key"), new WildRef(t.getLong("cell"), t.getInt("wild")));
         }
         r.publish();
         return r;

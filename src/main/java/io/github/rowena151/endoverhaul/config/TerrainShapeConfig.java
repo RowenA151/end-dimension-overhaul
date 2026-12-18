@@ -21,7 +21,7 @@ public final class TerrainShapeConfig {
     private static ModConfigSpec.DoubleValue HEIGHT_CAP, STACK_CAP, STACK_MIN_FIT, ARCH_CAP, ARCH_THICK, ARCH_THICK_VAR, ARCH_WIDTH, ARCH_WIDTH_VAR,
             STACK_LAND, ARCH_LAND, ARCH_FOOT_LAND, F_MIN_MASK;
     private static ModConfigSpec.DoubleValue R_START, R_FADE, R_END, R_COVER, R_WMIN, R_WMAX, R_BASE, R_RISE, R_CROWN, R_KEEL, R_STACK, R_STACK_LIFT, R_MARGIN,
-            R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE;
+            R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE;
     private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE;
 
     /** Defines the two sections; called inside {@code terrain} while the STARTUP spec is built. */
@@ -121,6 +121,11 @@ public final class TerrainShapeConfig {
         R_STACK_RAMP = b.comment("How softly the second layer fades in (patch-rank units).").defineInRange("stackRamp", r.stackRamp(), 0.001, 1.0);
         R_MERGE = b.comment("A ribbon whose underside would hang less than this many blocks over an island's top reaches down into it instead.")
                 .defineInRange("islandMerge", r.islandMerge(), 0.0, 32.0);
+        R_CROWN_SHAPE = b.comment("How a ribbon's crown falls from its centre line to its edge: its height is crown x (1 - (d/w)^2)^this, so the strip",
+                "thins continuously to nothing at its edge (no lip). 0.5 is an ellipse (a sloping crown, more terraces); smaller is a flatter walk with a rounded shoulder.")
+                .defineInRange("crownShape", r.crownShape(), 0.05, 4.0);
+        R_KEEL_SHAPE = b.comment("How a ribbon's keel thins toward its edge: its depth is keel x (1 - (d/w)^2)^this. Over 1 keeps the underside",
+                "under the middle and the edge a thin rounded lip instead of a ragged wall.").defineInRange("keelShape", r.keelShape(), 0.05, 4.0);
         b.pop();
     }
 
@@ -154,7 +159,8 @@ public final class TerrainShapeConfig {
                 i(R_RIDGE, d.ridgeScale()), v(R_WMIN, d.widthMin()), Math.max(v(R_WMIN, d.widthMin()), v(R_WMAX, d.widthMax())), i(R_WSCALE, d.widthScale()),
                 v(R_BASE, d.baseY()), v(R_RISE, d.rise()), i(R_RISE_SCALE, d.riseScale()), v(R_CROWN, d.crown()), v(R_KEEL, d.keel()), v(R_STACK, d.stackShare()),
                 v(R_STACK_LIFT, d.stackLift()), v(R_MARGIN, d.biomeMargin()), v(R_TOP_CAP, d.topCap()), v(R_REGION_RAMP, d.regionRamp()),
-                v(R_STACK_RAMP, d.stackRamp()), v(R_MERGE, d.islandMerge()));
+                v(R_STACK_RAMP, d.stackRamp()), v(R_MERGE, d.islandMerge()),
+                v(R_CROWN_SHAPE, d.crownShape()), v(R_KEEL_SHAPE, d.keelShape()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) ribbonCache = c;
         return c;
     }

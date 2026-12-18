@@ -13,7 +13,7 @@ The design goal is that a server argues about whether to kill it. The living dra
 | Falling XP | While flying inside the Roost the dragon trails XP orbs. Standing in the most dangerous part of the domain is paid for | Accepted |
 | Dragon Scales | Shed one per perch cycle (every 5–8 minutes). 30–60 minutes of farming matches a kill's drop | Accepted |
 | The Roost | Sphere 3 at full density, the storm, breath thick enough to bottle by walking | Accepted |
-| Heal-spill XP | Each crystal heal spills XP around the pillar | Accepted |
+| Heal-spill XP | Each crystal heal spills XP around the pillar | Built (2026-12-18): each time a crystal mends the dragon, `dragon.healSpillXp` (3) XP spills as up to three orbs on the ground `dragon.healSpillRadius` (8, three quarters to all of it) from the crystal round its pillar's foot (the crystal itself where that side is void), at most every `dragon.healSpillInterval` (40) ticks per dragon (`ClusterDragon.spillHealXp`, from vanilla's heal via `DragonCrystalRingsMixin`). Game test `aHealingCrystalSpillsXpRoundItsPillar` |
 | Farms | Breath Grazers, Wyrm scales, Domain Coral, intact Domain End Cities | Accepted |
 
 Crystal tempering (an item in a pillar-top cradle, raised one enchantment level by the healing beam) was cut on 2026-12-15: interesting on paper, bad to play. Void Enchantments and Overcharge already cover power past max. See [The maybes, reworked](19-maybes-reworked.md).

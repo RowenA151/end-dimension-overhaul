@@ -306,4 +306,29 @@ class EndZonesTest {
         assertTrue(lowInv / (double) lowN < 0.5 * highInv / (double) highN,
                 "no fade past innerLimit: " + lowInv + "/" + lowN + " at its edge, " + highInv + "/" + highN + " past the ramp");
     }
+
+    /** The domain-inner allowance: inside a living domain's rim, where its life is full, patches are far commoner than 1.0.0's. */
+    @Test
+    void invertedShelfIsSeenInsideLivingDomains() {
+        EndZones.Inverted old = new EndZones.Inverted(288, 0.03, 0.08, 900, 0.6, 0.12, 96);
+        EndZones.Inverted now = EndZones.Inverted.DEFAULT;
+        int n = 0, oldIn = 0, nowIn = 0;
+        for (long seed = 0; seed < 3; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Random r = new Random(seed + 29);
+            for (int i = 0; i < 60000; i++) {
+                double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
+                double q = Double.POSITIVE_INFINITY;
+                for (Domain d : l.domainsAround(ox, oz)) if (d.radius() > 0 && !d.isWild()) q = Math.min(q, d.distance(ox, oz) / d.radius());
+                if (q < 0.55 || q > 0.7) continue;
+                n++;
+                if (EndZones.invertedDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE, old) > 0) oldIn++;
+                if (EndZones.invertedDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE, now) > 0) nowIn++;
+            }
+        }
+        assertTrue(n > 200, "too few samples in the rims: " + n);
+        assertTrue(nowIn > 3 * Math.max(1, oldIn) && nowIn > 0.04 * n, "not commoner in living rims: " + nowIn + " now, " + oldIn + " before, of " + n);
+        // still rare overall inside a domain: most of its land keeps its own biome
+        assertTrue(nowIn < 0.25 * n, "too common in living rims: " + nowIn + " of " + n);
+    }
 }

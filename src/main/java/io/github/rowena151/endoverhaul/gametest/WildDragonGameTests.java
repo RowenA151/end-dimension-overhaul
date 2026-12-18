@@ -192,6 +192,64 @@ public final class WildDragonGameTests {
     }
 
     /**
+     * Slain wild domains recover (docs/04, wildDragons.returns): before {@code returnDays} have passed since the kill the
+     * domain stays slain; after (time skipped by back-dating the kill), with no one near the nest, it lives again with
+     * fresh life, and the nest raises a new dragon. Off, it stays dead. The nest's place is kept in the registry's save.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 400, batch = "wildDragonReturn")
+    public static void aSlainWildDomainGetsANewDragonAfterReturnDays(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        int e = l.settings().endScale();
+        Domain w = someWildNest(l);
+        h.assertTrue(w != null, "no cluster near the origin has a wild nest");
+        double nx = w.centerX() * e + 0.5, nz = w.centerZ() * e + 0.5;
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        ClusterDragon d = raise(end, w, e);
+        ClusterDragon next = null;
+        try {
+            h.assertTrue(d != null, "no wild dragon rose over the nest");
+            d.setNoAi(true);
+            d.remove(Entity.RemovalReason.KILLED);
+            h.assertTrue(reg.peek(w).state() == DomainState.SLAIN, "the kill did not slay the wild domain");
+            h.assertTrue(w.equals(l.cluster(w.cell()).domain(reg.wilds().get(w.key()).wild())), "the slain wild domain's nest was not noted");
+            var saved = reg.save(new net.minecraft.nbt.CompoundTag(), end.registryAccess());
+            h.assertTrue(saved.getList("wilds", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
+                    .anyMatch(t -> ((net.minecraft.nbt.CompoundTag) t).getLong("key") == w.key()), "the noted nest is not saved");
+            long now = end.getGameTime(), back = EndOverhaulConfig.wildReturnTicks();
+            // not yet: a little short of returnDays since the kill
+            reg.setState(w, DomainState.ACTIVE, now);
+            reg.setState(w, DomainState.SLAIN, now - back + 200);
+            ClusterFights.tickReturns(end);
+            h.assertTrue(reg.peek(w).state() == DomainState.SLAIN, "the wild domain came back before returnDays");
+            h.assertTrue(ClusterFights.ensureWild(end, w, false) == null, "a slain nest raised a dragon");
+            // returnDays later (the kill back-dated past them), no one near the nest: a new dragon takes it
+            reg.setState(w, DomainState.ACTIVE, now);
+            reg.setState(w, DomainState.SLAIN, now - back - 1);
+            h.assertTrue(Domains.life(end, nx, nz) < 0.01, "the slain domain's life has not faded: " + Domains.life(end, nx, nz));
+            int back1 = ClusterFights.tickReturns(end);
+            DomainRegistry.Entry alive = reg.peek(w);
+            h.assertTrue(back1 >= 1 && alive.state() == DomainState.ACTIVE && alive.stateSince() == end.getGameTime(),
+                    "the wild domain did not come back: " + alive);
+            h.assertTrue(Domains.isActive(end, nx, nz) && Domains.life(end, nx, nz) > 0.99, "the returned domain is not alive: life " + Domains.life(end, nx, nz));
+            next = ClusterFights.ensureWild(end, w, false);
+            h.assertTrue(next != null && next != d && next.domainKey() == w.key(), "the nest raised no new dragon");
+            next.setNoAi(true);
+            // with returns off a slain wild domain stays dead
+            next.discard();
+            DragonData.get(end.getServer()).setDragon(w.key(), null);
+            reg.setState(w, DomainState.SLAIN, now - back - 1);
+            h.assertTrue(io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(true, back + 1, back, false), "the rule says no return");
+            h.assertFalse(io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(false, back + 1, back, false), "returns off still return");
+            h.succeed();
+        } finally {
+            reg.setState(w, DomainState.ACTIVE, end.getGameTime());
+            if (d != null && !d.isRemoved()) d.discard();
+            if (next != null && !next.isRemoved()) next.discard();
+        }
+    }
+
+    /**
      * A wild dragon's hit boxes are its model's size: its own box and every part (head, neck, body, tail, wings) are
      * vanilla's times {@code wildDragons.renderScale}, and in flight the parts sit at vanilla's offsets times it, so
      * melee and arrows hit what is drawn. The portal dragon keeps vanilla's.
