@@ -119,12 +119,12 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
-    private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS,
+    private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
             WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
             CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
             WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
-    private static final ModConfigSpec.BooleanValue CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
+    private static final ModConfigSpec.BooleanValue WELL_PATHS, WELL_CROP_PATCH, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
     private static final List<String> DEFAULT_RITE_OUTPUTS = List.of("endoverhaul:void_mote=5", "endoverhaul:bleached_domain_coral=3",
             "endoverhaul:bleached_domain_coral_fan=2", "endoverhaul:first_trinket=1");
@@ -1178,6 +1178,11 @@ public final class EndOverhaulConfig {
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
+        WELL_MARKERS = b.comment("Small markers a new well starts with besides its cairns (low stone piles, a bone-capped stone, an End Rod waymark),",
+                "so even a lone well reads as lived in.").defineInRange("groundMarkers", 3, 0, 8);
+        WELL_PATHS = b.comment("Whether a new well has worn footpaths from its rim out to its cairns, markers and crop patch.").define("wornPaths", true);
+        WELL_CROP_PATCH = b.comment("Whether a new well has a small chorus crop patch (cut stubs in furrowed End Stone) the First have worked.")
+                .define("cropPatch", true);
         WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye while latticeGates.travel is off) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
@@ -2850,6 +2855,9 @@ public final class EndOverhaulConfig {
     public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
     public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
     public static int wellRuinFragments() { return safe(WELL_FRAGMENTS, 4); }
+    public static int wellGroundMarkers() { return safe(WELL_MARKERS, 3); }
+    public static boolean wellPaths() { return safeB(WELL_PATHS, true); }
+    public static boolean wellCropPatch() { return safeB(WELL_CROP_PATCH, true); }
     public static int wellWayfinderRange() { return safe(WELL_WAYFINDER_RANGE, 4096); }
     public static int wellReturnDistance() { return safe(WELL_RETURN_DISTANCE, 10); }
     public static int wayfinderEdgeTicks() { return safe(WELL_EDGE_INTERVAL, 1200); }

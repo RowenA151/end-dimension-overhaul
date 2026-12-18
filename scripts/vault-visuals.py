@@ -3,11 +3,12 @@
 
 Each vault gets its own material, face design, front motif, lit-state glow and model silhouette, so they no longer read as
 recolours of vanilla's trial vault:
-  guarded_vault  Domain City, shulker-guarded: End Stone with purpur trim, a shulker-shell clamp with a magenta seam,
-                 louvred sides, four purpur corner posts (chains when sealed).
-  top_vault      top of a Domain City's tallest tower: purpur pillar with gold, an arched window under a crown, a gold
-                 plinth and four gold crown finials on top.
-  cracked_vault  Decaying City: crumbled purpur, the shell split by cracks, broken louvres, no glow, its lid pried ajar.
+  guarded_vault  Domain City, shulker-guarded: dark shulker-shell body (2026-12-18: no longer purpur, so it never reads
+                 as the Top Vault at range), a clamp with a magenta seam, louvred sides, four shulker-purple corner posts
+                 (chains when sealed).
+  top_vault      top of a Domain City's tallest tower: purpur pillar clad in gold, an arched window under a crown, a gold
+                 plinth, four gold crown finials and a tall gold spire on top (a pointed silhouette at range).
+  cracked_vault  Decaying City: crumbled purpur, one crack down the shell, two louvres gone, no glow, its lid pried ajar.
   eyrie_vault    the dragon's hoard: obsidian with dragon-scale crimson, a dragon eye (shut while it waits, open and
                  violet when active), two horns on top.
   ruin_vault     Threshold Ruin, Trial Key: Void Slate bricks, a keyhole with an aqua glow, verdigris copper bands.
@@ -49,11 +50,11 @@ def noise(x, y, seed):
 # ---------------------------------------------------------------------------------------------------------------
 PAL = {
     'guarded_vault': dict(
-        a=[0xA472A3, 0xAC7BAC, 0x9D6F9C], A=[0xC7A8C7, 0xBA95BA], q=[0x7A4E7E, 0x6E4472], b=[0x6A3A86, 0x74428F, 0x5E3278],
-        B=[0xEEF6B4, 0xDEE6A4], p=[0x3A1E4E, 0x341A46], dark=0x1E0E2C, x=[0x906590], X=[0xE4CCE4],
-        glow={'off': (0x4E2E52, 0x7A4A7A, 0x5E405E), 'on': (0xB0287A, 0xE0399A, 0xFF8FD0), 'eject': (0xE0399A, 0xFF8FD0, 0xFFE6F6)}),
+        a=[0x3E2E4C, 0x45344F, 0x372842], A=[0x5E4670, 0x56406A], q=[0x281C34, 0x22182C], b=[0x8E5E9E, 0x96669F, 0x845894],
+        B=[0xB98AC4, 0xAD7EB8], p=[0x3A1E4E, 0x341A46], dark=0x120A1A, x=[0x906590], X=[0xE4CCE4],
+        glow={'off': (0x4E2E52, 0x6A3A6A, 0x5E405E), 'on': (0xC02888, 0xFF4FB8, 0xFFA8DC), 'eject': (0xFF4FB8, 0xFFA8DC, 0xFFE6F6)}),
     'top_vault': dict(
-        a=[0xB286B2, 0xAC7BAC, 0xBA95BA], A=[0xC7A8C7, 0xD2B6D2], q=[0x906590, 0x86598A], b=[0xD9A42E, 0xE6B440, 0xC99628],
+        a=[0xB286B2, 0xAC7BAC, 0xBA95BA], A=[0xF0D27A, 0xE6C466], q=[0x906590, 0x86598A], b=[0xD9A42E, 0xE6B440, 0xC99628],
         B=[0xFFE38A, 0xFFD45C], p=[0x8A5A12, 0x7A4E0E], dark=0x2E1A3A, x=[0xF2B43A], X=[0xFFFBE0],
         glow={'off': (0x6A4A2A, 0x8A6A3A, 0x5A3E22), 'on': (0xE09A2A, 0xFFD45C, 0xFFF0B0), 'eject': (0xFFD45C, 0xFFF0B0, 0xFFFFF0)}),
     'cracked_vault': dict(
@@ -184,21 +185,21 @@ FACES = {
         bottom=None),
     'cracked_vault': dict(
         front=[
-            "bbbbbbb#bbbbbbbb",
-            "bBBBBBB#BBBBBBBp",
-            "bB##aaa#aaaa##Bp",
-            "bB..qAAA#AAq..Bp",
-            "bBp.#aaa#aa#.pBp",
-            "bB..qaa#.aaq..Bp",
-            "bB.pqqq#.qqq#pBp",
-            "bB..####..###.Bp",
-            "bBp.#qq#..#q#pBp",
-            "bB..qAA#.#AAq.Bp",
-            "bBp.qa#aa#aaqpBp",
-            "bB..qa#aaaaaq.#p",
-            "bB##qqq#qqqq###p",
-            "bBBBBBBB#BBBBBBp",
-            "bpppppppp#pppppp",
+            "bbbbbbbbbbbbbbbb",
+            "bBBBBBBBBB#BBBBp",
+            "bB##aaaaaa#a##Bp",
+            "bB..qAAAAA#q..Bp",
+            "bBpp#aaaa#a#ppBp",
+            "bB..qaaaa#aq..Bp",
+            "bBppqqqq#qqqppBp",
+            "bB..#qqq#qq#..Bp",
+            "bBp.#qq#qqq#.pBp",
+            "bB..qAA#AAAq..Bp",
+            "bBppqa#aaaaqppBp",
+            "bB..qa#aaaaq..Bp",
+            "bB##q#qqqqqq##Bp",
+            "bBBBB#BBBBBBBBBp",
+            "bpppp#pppppppppp",
             "pppppppppppppppp"],
         side=[
             "bbbbbbbbbbbb#bbb",
@@ -448,6 +449,14 @@ def part_textures():
             c = 0xFFE38A if y in (0, 8) or x == 0 else 0x8A5A12 if y in (7, 15) or x == 15 else 0xF2B43A if n < 0.6 else 0xD9A42E
             g.putpixel((x, y), hexc(c))
     save(g, 'top_vault_gold')
+    # Guarded Vault corner posts: dark shulker shell with a purple edge and dark bands, so the vault reads dark at range.
+    gp = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = noise(x, y, 53)
+            c = 0x1E1028 if y % 5 == 0 else 0x8E5E9E if x in (6, 9) else 0x3E2E4C if n < 0.6 else 0x45344F
+            gp.putpixel((x, y), hexc(c))
+    save(gp, 'guarded_vault_post')
     # Eyrie horn: bone at the tip (top rows) shading to dragon crimson and obsidian at the root.
     h = Image.new('RGBA', (16, 16))
     ramp = [0xF2E8CE, 0xD8C8A8, 0xB8A27E, 0x9E2058, 0x7E1446, 0x3E0820, 0x100C1C, 0x06030B]
@@ -547,8 +556,9 @@ def crown():
                                                                     'up': face('#gold', (0, 0, 3, 3))}))
         out.append(box('finial_tip', (x + 1, 18, z + 1), (x + 2, 20, z + 2), {**{d: face('#gold', (0, 0, 1, 2)) for d in ('north', 'east', 'south', 'west')},
                                                                                 'up': face('#gold', (0, 0, 1, 1))}))
-    # A small gold spire at the middle of the top.
-    out.append(box('spire', (7, 16, 7), (9, 19, 9), {**{d: face('#gold', (0, 0, 2, 3)) for d in ('north', 'east', 'south', 'west')}, 'up': face('#gold', (0, 0, 2, 2))}))
+    # A tall gold spire at the middle of the top, stepped: it gives the Top Vault a pointed silhouette at range.
+    out.append(box('spire', (6.5, 16, 6.5), (9.5, 20, 9.5), {**{d: face('#gold', (0, 0, 3, 4)) for d in ('north', 'east', 'south', 'west')}, 'up': face('#gold', (0, 0, 3, 3))}))
+    out.append(box('spire_tip', (7.25, 20, 7.25), (8.75, 25, 8.75), {**{d: face('#gold', (0, 0, 1.5, 5)) for d in ('north', 'east', 'south', 'west')}, 'up': face('#gold', (0, 0, 1.5, 1.5))}))
     return out
 
 
@@ -618,7 +628,7 @@ def main():
     os.makedirs(TEX, exist_ok=True)
     part_textures()
     g = {v: textures(v) for v in FACES}
-    pillar = {'post': 'minecraft:block/purpur_pillar', 'post_top': 'minecraft:block/purpur_pillar_top', 'chain': 'minecraft:block/chain'}
+    pillar = {'post': 'endoverhaul:block/guarded_vault_post', 'post_top': 'endoverhaul:block/guarded_vault_post', 'chain': 'minecraft:block/chain'}
     gold = {'gold': 'endoverhaul:block/top_vault_gold', 'chain': 'minecraft:block/chain'}
     # Guarded and Top: sealed (resting, chained) and unsealed (lit).
     model('guarded_vault_sealed', 'guarded_vault', 'front_off', 'side_off', 'top', posts() + chains(), g['guarded_vault'], pillar)

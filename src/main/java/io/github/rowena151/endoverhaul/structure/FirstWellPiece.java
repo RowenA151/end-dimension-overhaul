@@ -33,7 +33,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * in a worn rim of end stone bricks with stones missing and a few left standing, a little cracked paving fraying into
  * the island, sculk where the First have stood, a handful of weathered fragments of something older (a broken wall,
  * a fallen purpur pillar, a leaning obsidian slab, a patch of old paving), and the well's starter cairns, the first
- * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}). Where the site has no ground,
+ * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a small worked chorus patch, a
+ * few markers and worn footpaths out to everything. Where the site has no ground,
  * a small ragged islet of End Stone is raised for it. No houses, no lamps, no furniture.
  */
 public class FirstWellPiece extends BuildPiece {
@@ -89,6 +90,21 @@ public class FirstWellPiece extends BuildPiece {
         }
         List<int[]> cairns = List.copyOf(taken);
         fragments(taken);
+        // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; a worked crop patch, small
+        // markers and worn footpaths out to everything make it a place the First come back to.
+        List<int[]> ends = new ArrayList<>(taken);
+        int[] patch = EndOverhaulConfig.wellCropPatch() ? cropPatch(taken) : null;
+        if (patch != null) ends.add(patch);
+        ends.addAll(markers(taken));
+        if (EndOverhaulConfig.wellPaths()) {
+            for (int i = 0; i < ends.size(); i++) path(0, 0, ends.get(i)[0], ends.get(i)[1], i);
+            // and a trail round from each thing to its neighbour, where they are near enough to walk between
+            ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
+            for (int i = 0; i < ends.size() && ends.size() > 2; i++) {
+                int[] a = ends.get(i), b = ends.get((i + 1) % ends.size());
+                if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) path(a[0], a[1], b[0], b[1], 40 + i);
+            }
+        }
         sculk(cairns);
     }
 
@@ -248,6 +264,118 @@ public class FirstWellPiece extends BuildPiece {
                             set(x + px, t + 1, z + pz, Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
                     }
             }
+        }
+    }
+
+    // ---- lived-in ground ----
+
+    /** A free spot for something {@code half} blocks round, between {@code dMin} and {@code dMax} from the Heart, clear of {@code taken}; null if none. */
+    private int[] freeSpot(List<int[]> taken, int salt, double dMin, double dMax, int half) {
+        for (int t = 0; t < 12; t++) {
+            double a = rand(salt + t * 3) * Math.PI * 2, d = dMin + rand(salt + t * 3 + 1) * (dMax - dMin);
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
+            boolean clear = Math.abs(x) > 2 + half || Math.abs(z) > 2 + half;
+            for (int[] o : taken) if (Math.abs(o[0] - x) <= half + 2 && Math.abs(o[1] - z) <= half + 2) clear = false;
+            if (clear) return new int[] {x, z};
+        }
+        return null;
+    }
+
+    /**
+     * A small chorus crop patch the First have worked: three furrowed rows of End Stone, each set with cut chorus stubs
+     * (one block, a few with a withered flower), worn ground between the rows. Dead flowers and stubs never grow, so the
+     * patch stays the size it was made; the First's own crops ({@link Cairns#tend}) go on the well's plots.
+     */
+    private int[] cropPatch(List<int[]> taken) {
+        int[] c = freeSpot(taken, 800, 6.5, 9.5, 2);
+        if (c == null) return null;
+        taken.add(c);
+        boolean alongZ = rand(830) < 0.5;
+        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState(), stone = Blocks.END_STONE.defaultBlockState();
+        for (int u = -2; u <= 2; u++)
+            for (int v = -1; v <= 1; v++) {
+                int x = c[0] + (alongZ ? v * 2 : u), z = c[1] + (alongZ ? u : v * 2);
+                int fx = c[0] + (alongZ ? v * 2 + 1 : u), fz = c[1] + (alongZ ? u : v * 2 + 1);
+                if (v < 1) { // the furrow beside this row
+                    int ft = surface(fx, fz);
+                    if (ft > -100 && level().getBlockState(at(fx, ft, fz)).is(ModGround.END_GROUND)) {
+                        set(fx, ft, fz, worn);
+                        clearAbove(fx, ft, fz, 2);
+                    }
+                }
+                int top = surface(x, z);
+                if (top < -100 || Math.abs(u) == 2 && rand(840 + u * 7 + v) < 0.5) continue; // the rows' ends fray
+                set(x, top, z, stone);
+                clearAbove(x, top, z, 3);
+                double r = rand(850 + u * 11 + v * 3);
+                if (r < 0.25) continue; // a gap where one was pulled
+                set(x, top + 1, z, Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.PipeBlock.DOWN, true)
+                        .setValue(net.minecraft.world.level.block.PipeBlock.UP, r > 0.7));
+                if (r > 0.7) set(x, top + 2, z, Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE,
+                        net.minecraft.world.level.block.ChorusFlowerBlock.DEAD_AGE));
+            }
+        return c;
+    }
+
+    /**
+     * Up to {@code firstWells.groundMarkers} small markers out between 4 and 10 blocks: a low pile (End Stone bricks under a
+     * purpur slab), a bone-capped stone, and an End Rod waymark on a stub of brick wall. Returns where they stand.
+     */
+    private List<int[]> markers(List<int[]> taken) {
+        List<int[]> out = new ArrayList<>();
+        int n = EndOverhaulConfig.wellGroundMarkers();
+        for (int i = 0; i < n; i++) {
+            int[] m = freeSpot(taken, 900 + i * 50, 4.5, 10.5, 0);
+            if (m == null) continue;
+            taken.add(m);
+            out.add(m);
+            int top = surface(m[0], m[1]);
+            if (top < -100) continue;
+            clearAbove(m[0], top, m[1], 4);
+            switch (i % 3) {
+                case 0 -> {
+                    set(m[0], top + 1, m[1], Blocks.END_STONE_BRICKS.defaultBlockState());
+                    set(m[0], top + 2, m[1], Blocks.PURPUR_SLAB.defaultBlockState());
+                }
+                case 1 -> {
+                    set(m[0], top + 1, m[1], (rand(960 + i) < 0.5 ? Blocks.OBSIDIAN : Blocks.END_STONE).defaultBlockState());
+                    set(m[0], top + 2, m[1], Blocks.BONE_BLOCK.defaultBlockState());
+                }
+                default -> {
+                    set(m[0], top + 1, m[1], Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+                    set(m[0], top + 2, m[1], Blocks.END_ROD.defaultBlockState());
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A worn footpath from (x0, z0) toward (tx, tz) (from the Heart: it starts at the rim): the natural ground along the
+     * way trodden to Worn End Stone or set with old paving stones (End Stone bricks, a few of void slate), a step or two
+     * skipped here and there, stopping a block short of what it leads to. Only open natural ground is paved, so it
+     * passes round cairns, crops and the apron.
+     */
+    private void path(int x0, int z0, int tx, int tz, int salt) {
+        double len = Math.hypot(tx - x0, tz - z0);
+        if (len < 3) return;
+        double ux = (tx - x0) / len, uz = (tz - z0) / len;
+        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
+        int lx = Integer.MIN_VALUE, lz = Integer.MIN_VALUE;
+        for (double d = x0 == 0 && z0 == 0 ? 3.0 : 1.2; d <= len - 1.2; d += 0.5) {
+            // a gentle wobble so the path doesn't run ruler-straight
+            double w = Math.sin(d * 0.9 + salt) * 0.6;
+            int x = (int) Math.round(x0 + ux * d - uz * w), z = (int) Math.round(z0 + uz * d + ux * w);
+            if (x == lx && z == lz || Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
+            lx = x;
+            lz = z;
+            if (rand(1000 + salt * 97 + x * 13 + z * 7) < 0.18) continue;
+            int top = surface(x, z);
+            if (top < -100 || !level().getBlockState(at(x, top, z)).is(ModGround.END_GROUND) || !level().getBlockState(at(x, top + 1, z)).isAir()) continue;
+            // trodden End Stone and the old paving stones the First set in it, some of void slate
+            double r = rand(1100 + salt * 89 + x * 7 + z * 13);
+            set(x, top, z, r < 0.3 ? worn : r < 0.6 ? Blocks.END_STONE_BRICKS.defaultBlockState()
+                    : r < 0.8 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
         }
     }
 

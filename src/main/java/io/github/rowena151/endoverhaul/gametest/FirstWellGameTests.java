@@ -81,6 +81,19 @@ public final class FirstWellGameTests {
         // No houses: nothing stands more than four blocks over the well's rim anywhere on the site.
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 6, 0)), h.absolutePos(new BlockPos(26, 13, 26))))
             if (!level.getBlockState(p).isAir()) h.fail("something built tall at " + p + ": " + level.getBlockState(p));
+        // Lived-in ground (2026-12-18): worn footpaths out past the apron, a worked chorus patch and the small markers.
+        int worn = 0, stubs = 0, markers = 0;
+        for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(26, 5, 26)))) {
+            var st = level.getBlockState(p);
+            boolean paving = st.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) || st.is(Blocks.END_STONE_BRICKS)
+                    || st.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get());
+            if (paving && level.getBlockState(p.above()).isAir() && Math.hypot(p.getX() - heart.getX(), p.getZ() - heart.getZ()) > 5.5) worn++;
+            if (st.is(Blocks.CHORUS_PLANT)) stubs++;
+            if (st.is(Blocks.END_ROD) || st.is(Blocks.PURPUR_SLAB) || st.is(Blocks.BONE_BLOCK) && !level.getBlockState(p.below()).is(Blocks.PURPUR_PILLAR)) markers++;
+        }
+        if (EndOverhaulConfig.wellPaths()) h.assertTrue(worn >= 4, "the well has " + worn + " worn path blocks past its apron");
+        if (EndOverhaulConfig.wellCropPatch()) h.assertTrue(stubs >= 3, "the well's crop patch has " + stubs + " chorus stubs");
+        if (EndOverhaulConfig.wellGroundMarkers() > 0) h.assertTrue(markers >= 1, "the well has no small markers");
         // The Heart learns its starters as its own cairns.
         Cairns.get(level).seed(level, heart);
         h.assertTrue(Cairns.get(level).stacks(heart).size() == starters.size(), "the Heart took on " + Cairns.get(level).stacks(heart).size() + " of "
