@@ -72,8 +72,13 @@ public final class ClientTour {
         }
         if (--timer > 0) return;
         Stop s = STOPS.get(index);
+        // Read now: the callback runs on the IO pool after the next stop has begun (and after mc.stop() on the last).
+        float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        int renderDist = mc.options.getEffectiveRenderDistance() * 16;
+        var camera = mc.gameRenderer.getMainCamera().getPosition();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
-                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {})", c.getString(), lastFog, mc.options.getEffectiveRenderDistance() * 16));
+                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {})", c.getString(), fog,
+                        renderDist, camera, yaw, pitch));
         if (++index >= STOPS.size()) {
             EndOverhaul.LOGGER.info("TOUR DONE");
             mc.stop();
@@ -954,6 +959,7 @@ public final class ClientTour {
         if (only != null && (only.startsWith("st-extra") || only.startsWith("st-heart")))
             StructTourExtras.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("seen")) SeenTour.stops(server, ax, az, c, e, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
         if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
