@@ -595,14 +595,13 @@ public final class BreathSky {
         jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
         // By the same distance the boxes sort by (a cell's height off the camera counts a quarter), so the early stop
-        // below is exact.
+        // below keeps exactly the boxes a full build would (Hearts off the deck sit at another height).
         jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz() + (j.base() - cam.y) * (j.base() - cam.y) * 0.25));
-        // The cap keeps only the nearest boxes, and cells come nearest first: once a little more than the cap is built,
-        // every box still to come would be cut. Stop there (anything over the cap keeps the far edge's fade; the eighth
-        // is slack). Over a
-        // whole deck in a Dragon Storm that is some 20 thousand boxes a build instead of nearly 400 thousand, which
-        // stalled the frame several times a second at the fight (Rowen, 2026-12-18).
-        int budget = EndOverhaulConfig.deckMaxPuffs() + EndOverhaulConfig.deckMaxPuffs() / 8;
+        // Only the nearest deckMaxBoxes chips are drawn, and the jobs run nearest first, so once a little more than that
+        // many are made the rest would only be sorted and thrown away. At a domain's centre (the dragon's perch) every
+        // cell in reach converges and the full set ran to ~385k chips a build, a stall of tens of ms several times a
+        // second: the fight felt like low frames while the frame counter stayed high.
+        int budget = (int) Math.min(INDEX - 1024, (double) EndOverhaulConfig.deckMaxPuffs() * EndOverhaulConfig.deckBuildHeadroom());
         for (Job job : jobs) {
             if (n >= INDEX - 1024 || n >= budget) break; // a cell adds at most a few hundred chips
             double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();
