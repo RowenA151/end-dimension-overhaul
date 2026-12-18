@@ -1087,7 +1087,7 @@
   "fieldguide.entity.endoverhaul.tear_frog.description": "A frog of the void-tear pools, sitting on their rims in twos and threes. Its tongue takes small Tear Cubes and leaves a Void Froglight in its colour; it eats Endermites too. Chorus Fruit breeds it.",
   "fieldguide.entity.endoverhaul.tear_cube.description": "A hopping cube of void tears on the pools of the Wastes and the Kelp Forest. It bites like a slime and splits when killed; two of a size that touch merge into one bigger. Tear Frogs eat the small ones.",
   "fieldguide.entity.endoverhaul.threshold_keeper.description": "End stone and chains animated by a single Eye, guarding a hall the stronghold builders cut into an island far out in the Wastes. Its chain sweeps leave the Eye exposed. It fights in three phases and drops the Trial Key.",
-  "fieldguide.entity.endoverhaul.cluster_dragon.description": "One dragon to each cluster, perched over its Eyrie. Grazers, Wyrms and coral live on the order it keeps. Alive it sheds Dragon Scales; slain, it leaves its Heart, and its domain clears.",
+  "fieldguide.entity.endoverhaul.cluster_dragon.description": "One to each cluster, perched over its Eyrie; smaller wild ones nest out past it. Grazers, Wyrms and coral live on the order each keeps. The Eyrie's sheds Scales and leaves its Heart. A slain wild one drops Scales, and in seven days a new one takes its nest.",
   "block.endoverhaul.end_stone_stairs": "End Stone Stairs",
   "tooltip.endoverhaul.end_stone_stairs": "Stairs of End Stone",
   "info.endoverhaul.end_stone_stairs": "Stairs of End Stone: crafted from six, or cut one for one in a stonecutter.",
@@ -1214,5 +1214,10 @@
   "block.endoverhaul.steeped_end_stone": "Steeped End Stone",
   "message.endoverhaul.hoard_crystal.no_xp": "You have no level to pour into the stone",
   "message.endoverhaul.hoard_crystal.steeped": "The stone holds %s of %s XP",
-  "message.endoverhaul.hoard_crystal.set": "The stone sets into a Hoard Crystal"
+  "message.endoverhaul.hoard_crystal.set": "The stone sets into a Hoard Crystal",
+  "jade.endoverhaul.steeped.xp": "Steeped: %s / %s XP",
+  "jade.endoverhaul.steeped.pour": "Crouch-use with an empty hand to pour in a level",
+  "jade.endoverhaul.hoard.xp": "Mined: %s to %s XP (Silk Touch keeps it)",
+  "config.jade.plugin_endoverhaul.steeped_end_stone": "Steeped End Stone",
+  "config.jade.plugin_endoverhaul.hoard_crystal": "Hoard Crystal"
 }

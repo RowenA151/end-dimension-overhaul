@@ -6,6 +6,9 @@
     "endoverhaul:cobbled_void_slate",
     "endoverhaul:cobbled_void_slate_stairs",
     "endoverhaul:cobbled_void_slate_slab",
-    "endoverhaul:cobbled_void_slate_wall"
+    "endoverhaul:cobbled_void_slate_wall",
+    "endoverhaul:end_cobblestone",
+    "endoverhaul:end_cobblestone_stairs",
+    "endoverhaul:end_cobblestone_slab"
   ]
 }
