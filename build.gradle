@@ -28,7 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // GeckoLib (animated models for the Keeper and the creatures).
-    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } } // JEI
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } } // JEI (and its config library)
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
     maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
