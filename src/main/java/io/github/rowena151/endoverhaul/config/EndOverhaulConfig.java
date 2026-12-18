@@ -280,7 +280,7 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
@@ -956,6 +956,8 @@ public final class EndOverhaulConfig {
         SC_CURL_DAMAGE = b.comment("Scutter: share of damage it takes while rolled up.").defineInRange("scutterCurlDamage", 0.4, 0.0, 1.0);
         SC_SCARE = b.comment("Scutter: blocks within which a player who is not sneaking, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
         SC_FORAGE = b.comment("Scutter: about once in this many ticks a resting Scutter stops to nose the dust.").defineInRange("scutterForageInterval", 160, 1, 72000);
+        SC_LOVE_CHANCE = b.comment("Scutter: in love, about once in this many ticks it does its little courting dance (animation only).").defineInRange("scutterLoveDanceInterval", 60, 1, 72000);
+        SC_LOVE_COOLDOWN = b.comment("Scutter: fewest ticks between two courting dances (the dance lasts 40, so less would cut it short).").defineInRange("scutterLoveDanceCooldown", 60, 40, 72000);
         MOTH_INTERVAL = b.comment("Chorus Moth: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("mothSpawnInterval", 300, 0, 72000);
         MOTH_CHANCE = b.comment("Chorus Moth: chance each try spawns a flutter, at full life.").defineInRange("mothSpawnChance", 0.35, 0.0, 1.0);
         MOTH_WILD = b.comment("Chorus Moth: share of its spawn chance where there is no life.").defineInRange("mothWildShare", 0.2, 0.0, 1.0);
@@ -2249,6 +2251,8 @@ public final class EndOverhaulConfig {
     public static double scutterCurlDamage() { return safeD(SC_CURL_DAMAGE, 0.4); }
     public static int scutterScareRange() { return safe(SC_SCARE, 6); }
     public static int scutterForageInterval() { return safe(SC_FORAGE, 160); }
+    public static int scutterLoveDanceInterval() { return safe(SC_LOVE_CHANCE, 60); }
+    public static int scutterLoveDanceCooldown() { return safe(SC_LOVE_COOLDOWN, 60); }
     public static int mothSpawnInterval() { return safe(MOTH_INTERVAL, 300); }
     public static double mothSpawnChance() { return safeD(MOTH_CHANCE, 0.35); }
     public static double mothWildShare() { return safeD(MOTH_WILD, 0.2); }

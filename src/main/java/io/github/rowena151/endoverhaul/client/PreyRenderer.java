@@ -46,4 +46,10 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
         super.preRender(pose, e, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
         if (!isReRender && e.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
     }
+
+    /** The Scutter and the Shardmole act out their own deaths (a flip onto the back, a roll onto the side). */
+    @Override
+    protected float getDeathMaxRotation(T e) {
+        return e instanceof Scutter || e instanceof Shardmole ? 0 : super.getDeathMaxRotation(e);
+    }
 }
