@@ -31,14 +31,16 @@ class Material:
     base: RGBA; var: per-pixel noise (0-255 scale); blot: soft blotches; edge: darken the 1-texel rim of each face
     (0..1); top/bottom: lighten up faces, darken down faces; specks: list of (rgba, chance); stripes: (rgba, every,
     axis 'u'|'v'); grad: (rgba, toward 'top'|'bottom', strength) on side faces; glow: rgba written to the glowmask for
-    the whole face (eyes, joints); fn: f(face, x, y, w, h, rng) -> rgba or None to override per pixel.
+    the whole face (eyes, joints); fn: f(face, x, y, w, h, rng) -> rgba or None to override per pixel; glow_fn:
+    g(face, x, y, w, h) -> rgba or None, a per-pixel glowmask (carved seams that glow in a stone face).
     """
 
     def __init__(self, base, var=10, blot=0, edge=0.25, top=1.08, bottom=0.8, specks=(), stripes=None, grad=None,
-                 glow=None, fn=None, seed=0):
+                 glow=None, fn=None, seed=0, glow_fn=None):
         self.base = base if len(base) == 4 else (*base, 255)
         self.var, self.blot, self.edge, self.top, self.bottom = var, blot, edge, top, bottom
         self.specks, self.stripes, self.grad, self.glow, self.fn, self.seed = specks, stripes, grad, glow, fn, seed
+        self.glow_fn = glow_fn
 
 
 class Cube:
@@ -178,6 +180,11 @@ class Model:
                             if m.glow:
                                 gp[x0 + xx, y0 + yy] = m.glow
                                 any_glow = True
+                            elif m.glow_fn:
+                                g = m.glow_fn(face, xx, yy, w, h)
+                                if g:
+                                    gp[x0 + xx, y0 + yy] = g
+                                    any_glow = True
         return img, (glow if any_glow else None)
 
     # ---------- animations ----------

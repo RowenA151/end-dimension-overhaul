@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class ChainboundCrawler extends SeamCrawler implements io.github.rowena151.endoverhaul.entity.KeeperAlly {
     private int lashCooldown = 40;
+    static final String MODEL = "chainbound_crawler";
 
     public ChainboundCrawler(EntityType<? extends ChainboundCrawler> type, Level level) {
         super(type, level);
@@ -92,7 +93,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     /** The lash: a yank toward it and a moment of Slowness; the chain shows as a line of portal motes. */
     public void lash(LivingEntity t) {
         lashCooldown = EndOverhaulConfig.chainboundLashCooldown();
-        playAction("attack");
+        playAction("lash");
         Vec3 dir = position().subtract(t.position());
         double h = Math.max(1.0E-4, dir.horizontalDistance());
         double pull = EndOverhaulConfig.chainboundLashPull();
@@ -109,8 +110,11 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         }
     }
 
+    /** It rears and swings its chain up over its back ({@code lashWindup} ticks), then lashes if the target is still there. */
     static final class LashGoal extends Goal {
         private final ChainboundCrawler crawler;
+        private LivingEntity aim;
+        private int windup;
 
         LashGoal(ChainboundCrawler crawler) {
             this.crawler = crawler;
@@ -124,15 +128,54 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
         @Override
         public boolean canContinueToUse() {
-            return false;
+            return windup >= 0 && aim != null && aim.isAlive();
         }
 
         @Override
         public void start() {
-            LivingEntity t = crawler.getTarget();
-            crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
-            crawler.lash(t);
+            aim = crawler.getTarget();
+            windup = EndOverhaulConfig.chainboundLashWindup();
+            if (windup > 0) crawler.playAction("lash_windup");
         }
+
+        @Override
+        public void stop() {
+            aim = null;
+            windup = -1;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            crawler.getLookControl().setLookAt(aim, 30.0F, 30.0F);
+            if (--windup >= 0) return;
+            double d = crawler.distanceTo(aim);
+            // still in reach (a little past it: it is already swinging) and in sight: the lash lands
+            if (d <= EndOverhaulConfig.chainboundLashMax() + 1.0 && crawler.hasLineOfSight(aim)) crawler.lash(aim);
+            else crawler.setLashCooldown(EndOverhaulConfig.chainboundLashCooldown() / 2);
+        }
+    }
+
+    // ---- model: its own clips over the Seam Crawler's (scripts/models/chainbound_crawler.py)
+
+    @Override
+    protected String model() {
+        return MODEL;
+    }
+
+    /** The Seam Crawler's actions, its wind-up, and the lash: the whip over its head, then the haul back on the chain. */
+    @Override
+    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+        var c = super.actions();
+        c.triggerableAnim("lash_windup", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "lash_windup"));
+        c.triggerableAnim("lash", software.bernie.geckolib.animation.RawAnimation.begin()
+                .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "lash"))
+                .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "yank")));
+        return c;
     }
 
     @Override

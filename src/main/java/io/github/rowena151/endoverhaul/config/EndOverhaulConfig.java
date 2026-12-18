@@ -210,7 +210,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
     private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
-    private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW;
+    private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW, CB_LASH_WINDUP;
     private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
     private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
     private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
@@ -491,6 +491,7 @@ public final class EndOverhaulConfig {
         CB_LASH_PULL = b.comment("Chainbound Crawler: how hard the lash yanks its target toward it.").defineInRange("lashPull", 0.8, 0.0, 4.0);
         CB_LASH_COOLDOWN = b.comment("Chainbound Crawler: ticks between lashes.").defineInRange("lashCooldown", 100, 1, 6000);
         CB_LASH_SLOW = b.comment("Chainbound Crawler: ticks of Slowness the lash leaves.").defineInRange("lashSlowTicks", 40, 0, 1200);
+        CB_LASH_WINDUP = b.comment("Chainbound Crawler: ticks it rears and swings its chain before the lash lands (0: at once).").defineInRange("lashWindup", 8, 0, 100);
         CB_ASSIST = b.comment("The Keeper's companions within this many blocks of it answer it: Chainbound Crawlers and Shellwards turn on whoever hurts it, its rising wakes its Shellwards and its death breaks them.")
                 .defineInRange("companionRange", 24.0, 0.0, 128.0);
         SW_HEALTH = b.comment("Shellward: health (a Shellless Shulker housed in the Keeper's stone).").defineInRange("shellwardHealth", 24.0, 1.0, 1024.0);
@@ -2115,6 +2116,7 @@ public final class EndOverhaulConfig {
     public static double chainboundLashPull() { return safeD(CB_LASH_PULL, 0.8); }
     public static int chainboundLashCooldown() { return safe(CB_LASH_COOLDOWN, 100); }
     public static int chainboundLashSlow() { return safe(CB_LASH_SLOW, 40); }
+    public static int chainboundLashWindup() { return safe(CB_LASH_WINDUP, 8); }
     public static double companionRange() { return safeD(CB_ASSIST, 24.0); }
     public static double shellwardSpeed() { return safeD(SW_SPEED, 0.2); }
     public static int shellwardRestTicks() { return safe(SW_REST, 200); }
