@@ -129,6 +129,8 @@ public class RelayGameTests {
         h.assertTrue(level.getBlockState(h.absolutePos(found)).getDestroySpeed(level, h.absolutePos(found)) < 0, "a found Relay became breakable");
         var crafted = level.getBlockState(abs);
         h.assertTrue(crafted.getDestroySpeed(level, abs) > 0, "a crafted Relay cannot be mined");
+        h.assertTrue(new ItemStack(Items.DIAMOND_PICKAXE).isCorrectToolForDrops(crafted) && !new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(crafted),
+                "a crafted Relay does not need a diamond pickaxe");
         var drops = net.minecraft.world.level.block.Block.getDrops(crafted, level, abs, null, a, new ItemStack(Items.DIAMOND_PICKAXE));
         h.assertTrue(drops.size() == 1 && drops.get(0).is(ModRelay.CRAFTED_ENDER_RELAY_ITEM.get()), "a crafted Relay did not drop itself: " + drops);
         h.succeed();
