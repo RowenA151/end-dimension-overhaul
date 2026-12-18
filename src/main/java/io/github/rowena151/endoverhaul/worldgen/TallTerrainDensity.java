@@ -44,6 +44,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
     /** A worker thread's last chunk of columns. */
     private static final class ChunkCache {
         ClusterLattice lattice;
+        int generation;
         int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE;
         final float[] f = new float[25], radius = new float[25];
         final boolean[] fValid = new boolean[25];
@@ -75,6 +76,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             InvertedShelf.Settings is = InvertedShelfConfig.shape();
             if (lattice != l || iv == null || iv.settings() != is) iv = InvertedShelf.of(l.seed(), is);
             lattice = l;
+            generation = TallTerrainDensity.generation;
             this.cx = cx;
             this.cz = cz;
             java.util.Arrays.fill(fValid, false);
@@ -85,6 +87,11 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
     }
 
     private static final ThreadLocal<ChunkCache> CACHE = ThreadLocal.withInitial(ChunkCache::new);
+    /**
+     * Bumped by {@link #clearCaches}: worker threads outlive a world, and the lattice is shared by seed, so the next
+     * world with the same seed (but perhaps no Inverted Shelf in its biome source) must not reuse a thread's last chunk.
+     */
+    private static volatile int generation;
 
     @Override
     public double compute(FunctionContext ctx) {
@@ -96,7 +103,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return -1;
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
-        if (c.lattice != l || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
+        if (c.lattice != l || c.generation != generation || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
         int i = ((x & 15) << 4) | (z & 15);
         if (!c.valid[i]) fill(c, l, ts, rs, x, z, i);
         if (c.features == null) features(c, l, ts);
@@ -455,8 +462,9 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         });
     }
 
-    /** Forgets the cached chunk corners and feature cells (on server stop: the next world may differ in seed-independent ways, as its biome source). */
-    public static void clearCaches() {
+    /** Forgets the cached chunk corners, feature cells and every thread's last chunk (on server start and stop: the next world may differ in seed-independent ways, as its biome source). */
+    public static synchronized void clearCaches() {
+        generation++;
         CORNERS.clear();
         CELLS.clear();
     }

@@ -103,6 +103,10 @@ public final class EndOverhaul {
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasPatchBiomes());
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(end != null
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasInvertedShelf());
+            // Again at start, with this world's flags set: a C2ME worker still finishing the last world's chunk after its
+            // stop could have cached a cell under the reset flags.
+            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
+            io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             EndLattice.clearActiveSeed();
