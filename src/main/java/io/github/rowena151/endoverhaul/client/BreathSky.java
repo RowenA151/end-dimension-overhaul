@@ -89,6 +89,7 @@ public final class BreathSky {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             builtX = Double.NaN;
+            DeckMesh.release();
             HeartSync.clientHearts = HeartSync.Hearts.EMPTY; // the next world starts with none
         });
     }
@@ -131,6 +132,59 @@ public final class BreathSky {
 
     private static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        if (!EndOverhaulConfig.deckTimingLog()) {
+            draw(e);
+            return;
+        }
+        long t0 = System.nanoTime();
+        int builds = buildCount;
+        draw(e);
+        Timing.frame(System.nanoTime() - t0, buildCount != builds, puffCount);
+    }
+
+    /** Rebuilds so far (the timing log counts them). */
+    private static int buildCount;
+    /** Nanoseconds the last rebuild took, its boxes included (the timing log reports them). */
+    private static long buildNanos;
+    /** Nanoseconds the last frame spent building its boxes on the CPU (none with the cached mesh, which only draws). */
+    private static long boxNanos;
+    /** Nanoseconds the last rebuild spent writing and uploading the cached mesh. */
+    private static long uploadNanos;
+
+    /** Debug ({@code deckTimingLog}): what drawing the storm costs per frame, logged every five seconds. */
+    private static final class Timing {
+        static int frames, builds;
+        static long total, worst, build, lastAt, gaps, since, boxes, uploads;
+
+        static void frame(long nanos, boolean built, int count) {
+            long now = System.nanoTime();
+            if (lastAt != 0) gaps += now - lastAt;
+            lastAt = now;
+            if (since == 0) since = now;
+            frames++;
+            total += nanos;
+            boxes += boxNanos;
+            worst = Math.max(worst, nanos);
+            if (built) {
+                builds++;
+                build += buildNanos;
+                uploads += uploadNanos;
+            }
+            if (now - since < 5_000_000_000L) return;
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info(
+                    "Storm deck timing ({}): {} frames, {} boxes, draw {} ms a frame on average (worst {} ms; building the boxes {} ms), {} rebuilds averaging {} ms (uploading the mesh {} ms), a frame every {} ms",
+                    EndOverhaulConfig.deckCachedMesh() && DeckMesh.available() ? "cached mesh" : "built each frame", frames, count,
+                    String.format(java.util.Locale.ROOT, "%.3f", total / 1e6 / frames), String.format(java.util.Locale.ROOT, "%.2f", worst / 1e6),
+                    String.format(java.util.Locale.ROOT, "%.3f", boxes / 1e6 / frames),
+                    builds, String.format(java.util.Locale.ROOT, "%.2f", builds == 0 ? 0.0 : build / 1e6 / builds),
+                    String.format(java.util.Locale.ROOT, "%.2f", builds == 0 ? 0.0 : uploads / 1e6 / builds),
+                    String.format(java.util.Locale.ROOT, "%.1f", gaps / 1e6 / Math.max(1, frames - 1)));
+            frames = builds = 0;
+            total = worst = build = gaps = since = boxes = uploads = 0;
+        }
+    }
+
+    private static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         boolean deck = shown(mc);
@@ -148,14 +202,30 @@ public final class BreathSky {
         if (deck && hearts.isEmpty() && Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
         boolean fast = mc.options.getCloudsType() == CloudStatus.FAST;
+        boolean cached = EndOverhaulConfig.deckCachedMesh() && DeckMesh.available();
         long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view)
-                + hearts.hashCode() * 0x9E3779B1L + (deck ? 3 : 0);
+                + hearts.hashCode() * 0x9E3779B1L + (deck ? 3 : 0) + (cached ? 0x51 : 0);
         // Crossing the deck's sheet level flips each cell's layer order: rebuild then too.
         boolean above = cam.y > BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude) + BreathDeck.SHEET_Y;
         if (Double.isNaN(builtX) || key != builtKey || time - builtTime >= EndOverhaulConfig.deckRebuildTicks() || time < builtTime
                 || cam.distanceToSqr(builtX, builtY, builtZ) > MOVE_REBUILD * MOVE_REBUILD || above != builtAbove) {
+            long b0 = System.nanoTime();
             build(mc, cam, time, cx, cz, radius, view, fast, p, deck, hearts);
             builtKey = key;
+            if (cached) {
+                // How far a box may move against the camera before the next rebuild: the camera's move that forces one,
+                // and the drift over the ticks between rebuilds (twice over, for the drift's change across the camera's move).
+                double[] d = deck ? BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p) : new double[] {0, 0};
+                float margin = (float) (MOVE_REBUILD + 1.0 + 2.0 * Math.hypot(d[0], d[1]) * (EndOverhaulConfig.deckRebuildTicks() + 1));
+                long u0 = System.nanoTime();
+                DeckMesh.upload(puffs, F, puffCount, margin, churn(), BreathSky::faceColour);
+                uploadNanos = System.nanoTime() - u0;
+            } else {
+                DeckMesh.clear();
+                uploadNanos = 0;
+            }
+            buildCount++;
+            buildNanos = System.nanoTime() - b0;
         }
         if (puffCount == 0) return;
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
@@ -165,7 +235,7 @@ public final class BreathSky {
         float ox = (float) (builtX - cam.x + drift[0] * dt), oy = (float) (builtY - cam.y), oz = (float) (builtZ - cam.z + drift[1] * dt);
         // A storm churns: its puffs heave and swell; calm air hardly moves. Two phases at fixed rates, each wrapped to a
         // whole turn in double first, so they stay smooth however old the world is.
-        float churn = (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
+        float churn = churn();
         float heavePhase = (float) ((time * 0.04) % (Math.PI * 2)), swellPhase = (float) ((time * 0.052) % (Math.PI * 2));
         // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
         // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
@@ -196,19 +266,29 @@ public final class BreathSky {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PUFF);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         // A far wall mass is fixed in the world (no drift) and was pulled in toward the camera: it moves with the camera
         // only by its pull, so it keeps its true bearing between builds instead of swimming like something near.
         float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
-        for (int i = 0; i < puffCount; i++) {
-            int o = i * F;
-            float pull = puffs[o + 14];
-            if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
-            else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
+        boolean drawn = cached && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase);
+        boxNanos = 0;
+        if (!drawn) {
+            // Without the cached mesh: the same boxes built again this frame.
+            long g0 = System.nanoTime();
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int i = 0; i < puffCount; i++) {
+                int o = i * F;
+                float pull = puffs[o + 14];
+                if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
+                else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
+            }
+            var mesh = b.build();
+            boxNanos = System.nanoTime() - g0;
+            if (mesh != null) {
+                BufferUploader.drawWithShader(mesh);
+                drawn = true;
+            }
         }
-        var mesh = b.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
-        else {
+        if (!drawn) {
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
             GlStateManager._viewport(0, 0, w, h);
             RenderSystem.enableCull();
@@ -248,6 +328,18 @@ public final class BreathSky {
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+    }
+
+    /** How much the last build's puffs heave and swell: a storm churns, calm air hardly moves. */
+    private static float churn() {
+        return (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
+    }
+
+    /** Box {@code o}'s colour on face {@code face} of {@link DeckMesh} (top, bottom, x, x, z, z), lit as {@link #cube} lights it. */
+    private static void faceColour(float[] puffs, int o, int face, float[] out) {
+        float light = face == 0 ? FACE_TOP : face == 1 ? FACE_BOTTOM : face < 4 ? FACE_X : FACE_Z;
+        float glow = puffs[o + 8];
+        for (int c = 0; c < 3; c++) out[c] = Math.min(1.0F, (puffs[o + 4 + c] + (GLOW[c] - puffs[o + 4 + c]) * glow) * light);
     }
 
     /** The sheet colour when it is seen from above (its green boxes show only then), else null. */

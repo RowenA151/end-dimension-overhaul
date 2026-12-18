@@ -190,4 +190,54 @@ public final class WildDragonGameTests {
             if (d != null && !d.isRemoved()) d.discard();
         }
     }
+
+    /**
+     * A wild dragon's hit boxes are its model's size: its own box and every part (head, neck, body, tail, wings) are
+     * vanilla's times {@code wildDragons.renderScale}, and in flight the parts sit at vanilla's offsets times it, so
+     * melee and arrows hit what is drawn. The portal dragon keeps vanilla's.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aWildDragonsHitBoxesAreScaledToItsModel(GameTestHelper h) {
+        float s = (float) EndOverhaulConfig.wildDragonScale();
+        ClusterDragon wild = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new net.minecraft.core.BlockPos(2, 40, 2));
+        ClusterDragon eyrie = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new net.minecraft.core.BlockPos(2, 70, 2));
+        for (ClusterDragon d : new ClusterDragon[] {wild, eyrie}) {
+            d.setPersistenceRequired();
+            d.setFightOrigin(h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        }
+        wild.setWild(1);
+        h.assertTrue(Math.abs(wild.renderScale() - s) < 1e-4F && eyrie.renderScale() == 1.0F, "the scales are " + wild.renderScale() + " and " + eyrie.renderScale());
+        h.assertTrue(Math.abs(wild.getBbWidth() - 16.0F * s) < 1e-3F && Math.abs(wild.getBbHeight() - 8.0F * s) < 1e-3F,
+                "the wild dragon's own box is " + wild.getBbWidth() + " x " + wild.getBbHeight());
+        h.assertTrue(eyrie.getBbWidth() == 16.0F && eyrie.getBbHeight() == 8.0F, "the portal dragon's box changed");
+        h.runAfterDelay(3, () -> {
+            var wp = wild.getSubEntities();
+            var ep = eyrie.getSubEntities();
+            for (int i = 0; i < wp.length; i++) {
+                h.assertTrue(Math.abs(wp[i].getBbWidth() - ep[i].getBbWidth() * s) < 1e-3F && Math.abs(wp[i].getBbHeight() - ep[i].getBbHeight() * s) < 1e-3F,
+                        "the wild " + wp[i].name + " is " + wp[i].getBbWidth() + " x " + wp[i].getBbHeight() + ", not " + s + " of " + ep[i].getBbWidth() + " x " + ep[i].getBbHeight());
+            }
+            // Vanilla's wings sit 4.5 blocks out to either side and 2 up, whatever the heading.
+            for (var w : new net.minecraft.world.entity.boss.EnderDragonPart[] {wp[6], wp[7]}) {
+                double out = Math.hypot(w.getX() - wild.getX(), w.getZ() - wild.getZ()), up = w.getY() - wild.getY();
+                h.assertTrue(Math.abs(out - 4.5 * s) < 0.05 && Math.abs(up - 2.0 * s) < 0.05, "a wild wing sits " + out + " out and " + up + " up");
+            }
+            double eout = Math.hypot(ep[6].getX() - eyrie.getX(), ep[6].getZ() - eyrie.getZ());
+            h.assertTrue(Math.abs(eout - 4.5) < 0.05, "the portal dragon's wing sits " + eout + " out");
+            // Nothing of the wild dragon reaches past its scaled span: no part box pokes out further than vanilla's times the scale.
+            double reach = 0;
+            for (var part : wp) reach = Math.max(reach, part.getBoundingBox().getCenter().subtract(wild.position()).horizontalDistance());
+            h.assertTrue(reach <= 9.0 * s + 0.1, "a wild part sits " + reach + " blocks out");
+            // A hit on a part reaches the dragon.
+            float hp = wild.getHealth();
+            var p = h.makeMockServerPlayerInLevel();
+            wp[2].hurt(h.getLevel().damageSources().playerAttack(p), 4.0F);
+            p.discard();
+            h.assertTrue(wild.getHealth() < hp, "a hit on its scaled body did not hurt it");
+            wild.discard();
+            eyrie.discard();
+            h.succeed();
+        });
+    }
 }
