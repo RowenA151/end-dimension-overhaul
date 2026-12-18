@@ -97,16 +97,6 @@ public final class GroundMath {
     }
 
     /**
-     * Whether ground {@code dist} blocks from a perch lies in a scorched ring: rings every {@code period} blocks, each
-     * {@code share} of the period wide, out to {@code radius}; {@code dither} in [0, 1) roughens a ring's edges by a block.
-     */
-    public static boolean scorched(double dist, int radius, int period, double share, double dither) {
-        if (dist > radius || period <= 0 || share <= 0) return false;
-        double d = dist + (dither - 0.5) * 1.6;
-        double phase = (d / period) - Math.floor(d / period);
-        return phase < share;
-    }
-    /**
      * Whether block (x, y, z) is in a Hoard Crystal vein. Space is cut into cubes of {@code cell} blocks; a cube holds
      * a vein with chance {@code chance}. A vein is a small blob of radius 1 to {@code maxRadius} round a point kept
      * that far inside its cube (so it never crosses into the next one, and any thread working on any chunk gets the

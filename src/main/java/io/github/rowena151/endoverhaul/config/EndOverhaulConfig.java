@@ -29,7 +29,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
-    private static final ModConfigSpec.DoubleValue DECK_WALL_OPACITY, DECK_WALL_LOOM, DECK_WALL_FLASH, DECK_WALL_HAZE;
+    private static final ModConfigSpec.DoubleValue DECK_WALL_OPACITY, DECK_WALL_LOOM, DECK_WALL_RISE, DECK_WALL_FLASH, DECK_WALL_HAZE;
     private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
@@ -195,9 +195,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
     private static final ModConfigSpec.IntValue HOARD_CELL, HOARD_LIGHT, HOARD_XP_MIN, HOARD_XP_MAX, HOARD_FORTUNE_XP, HOARD_STEEP_XP;
     private static final ModConfigSpec.DoubleValue HOARD_CHANCE, HOARD_RADIUS, HOARD_FILL;
-    private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_PATCH_SCALE, LOAM_DEPTH, SCORCH_RADIUS, SCORCH_PERIOD,
+    private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_PATCH_SCALE, LOAM_DEPTH,
             MOSS_MEAL_RADIUS, MOSS_MEAL_TRIES, MOSS_CORAL_RANGE;
-    private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_COVER, SCORCH_SHARE, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
+    private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_COVER, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
             MOSS_CARPET, MOSS_SPROUT;
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
@@ -755,9 +755,10 @@ public final class EndOverhaulConfig {
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
         DECK_WALL_REACH = b.comment("The far wall is drawn out to this far, blocks (client).").defineInRange("deckWallReach", 3000, 256, 16384);
         DECK_WALL_SPACING = b.comment("Blocks between the far wall's nearest cloud masses (each band farther out doubles it; client).").defineInRange("deckWallSpacing", 28, 16, 512);
-        DECK_WALL_HEIGHT = b.comment("How high the storm heaps over the deck at a domain's heart in a full storm, seen from afar, blocks (client).").defineInRange("deckWallHeight", 180, 0, 512);
+        DECK_WALL_HEIGHT = b.comment("How high the storm heaps over the deck at a domain's heart in a full storm, seen from afar, blocks (client).").defineInRange("deckWallHeight", 260, 0, 512);
         DECK_WALL_HEAP_IN = b.comment("Blocks in from the rim over which the far storm heaps to its full height (client).").defineInRange("deckWallHeapIn", 450, 1, 8192);
         DECK_WALL_LOOM = b.comment("How much bigger the far wall looms than its true size: 0 true size, 1 every mass as big on screen as at the deck's edge (client).").defineInRange("deckWallLoom", 0.35, 0.0, 1.0);
+        DECK_WALL_RISE = b.comment("How much taller than its true height the far wall stands where it is pulled in from past the drawing distance: 0 true height, 1 as tall on screen as at the deck's edge (client).").defineInRange("deckWallRise", 0.4, 0.0, 1.0);
         DECK_WALL_FLASH = b.comment("Chance every two seconds that a patch of the far wall lights from inside, in the strongest storm (0: never; client).").defineInRange("deckWallFlashChance", 0.12, 0.0, 1.0);
         DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.45, 0.0, 1.0);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
@@ -1636,9 +1637,6 @@ public final class EndOverhaulConfig {
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
         SOIL_PATCH_SCALE = b.comment("Rough size in blocks of the Grove's soil patches (the patch field's grid; patches are smaller than this).").defineInRange("groveSoilPatchScale", 14, 2, 512);
         LOAM_DEPTH = b.comment("Blocks of Chorus Loam under a Grove's top layer of loam or Pebbled Loam (world gen).").defineInRange("loamDepth", 2, 0, 16);
-        SCORCH_RADIUS = b.comment("Blocks from the dragon's perch within which the ground lies in rings of Scorched End Stone (world gen).").defineInRange("scorchedRadius", 30, 0, 128);
-        SCORCH_PERIOD = b.comment("Blocks from one scorched ring to the next.").defineInRange("scorchedRingPeriod", 7, 2, 64);
-        SCORCH_SHARE = b.comment("Share of each ring period that is scorched (0..1; edges are dithered).").defineInRange("scorchedRingShare", 0.5, 0.0, 1.0);
         FIREBALL_SCORCH = b.comment("Radius in blocks within which a dragon fireball that lands turns End Stone to Scorched End Stone (0 turns it off).").defineInRange("fireballScorchRadius", 2.5, 0.0, 8.0);
         MOSS_MEAL_RADIUS = b.comment("Blocks sideways bone meal on Breath Moss can spread it.").defineInRange("mossBonemealRadius", 3, 1, 8);
         MOSS_MEAL_TRIES = b.comment("Blocks bone meal on Breath Moss tries to turn to moss (doubled by Domain Coral nearby).").defineInRange("mossBonemealTries", 10, 1, 64);
@@ -1786,6 +1784,11 @@ public final class EndOverhaulConfig {
         BREATH_ZONE_MAX = b.comment("The breath zone's radius never passes this many blocks.").defineInRange("breathZoneMaxRadius", 96, 0, 256);
         BREATH_ZONE_EDGE = b.comment("Blocks of loose, ragged fringe at the breath zone's edge, where life thins in and the scorched ground thins out.").defineInRange("breathZoneEdge", 12, 0, 64);
         BREATH_ZONE_SPAWNS = b.comment("Whether natural spawns (vanilla and the mod's own spawners) are refused in the breath zone.").define("breathZoneNoSpawns", true);
+        BURN_CORE = b.comment("Share of the breath zone's radius round the perch that is a solid core of Scorched End Stone (world gen).").defineInRange("burnCore", 0.40, 0.0, 1.0);
+        BURN_FANS = b.comment("Burn fans the dragon's breath throws out round each perch, streaked away from it (world gen).").defineInRange("burnFans", 11, 0, 32);
+        BURN_REACH = b.comment("How far the longest burn fans run, as a share of the breath zone's radius (world gen).").defineInRange("burnReach", 1.15, 0.0, 2.0);
+        BURN_STREAKS = b.comment("Streaks round a full circle that fray the burn fans into rays (world gen).").defineInRange("burnStreaks", 40, 4, 256);
+        BURN_RIM = b.comment("Share of the breath zone's radius, in from its edge, that is bleached pale (Worn End Stone; world gen).").defineInRange("burnRim", 0.28, 0.0, 1.0);
         BREATH_ZONE_HAZE = b.comment("Faint breath haze motes shown to a player in the breath zone each second (0 = none).").defineInRange("breathZoneHaze", 6, 0, 64);
         PILLAR_GAP = b.comment("Degrees of the pillar ring left open toward the Eyrie centre, where the Spire and its bridge look at the perch.").defineInRange("pillarGapDegrees", 80.0, 0.0, 180.0);
         NEST_SHARDS = b.comment("Fallen pillar shards lying round the nest.").defineInRange("pillarShards", 4, 0, 16);
@@ -2139,6 +2142,7 @@ public final class EndOverhaulConfig {
     public static double deckTowerShare() { return safeD(DECK_TOWERS, 0.4); }
     public static double deckWallOpacity() { return safeD(DECK_WALL_OPACITY, 0.9); }
     public static double deckWallLoom() { return safeD(DECK_WALL_LOOM, 0.35); }
+    public static double deckWallRise() { return safeD(DECK_WALL_RISE, 0.4); }
     public static double deckWallFlashChance() { return safeD(DECK_WALL_FLASH, 0.12); }
     public static double deckWallHaze() { return safeD(DECK_WALL_HAZE, 0.45); }
     public static io.github.rowena151.endoverhaul.domain.StormWall.Params deckWallParams() {
@@ -3187,9 +3191,6 @@ public final class EndOverhaulConfig {
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
     public static int groveSoilPatchScale() { return safe(SOIL_PATCH_SCALE, 14); }
     public static int loamDepth() { return safe(LOAM_DEPTH, 2); }
-    public static int scorchedRadius() { return safe(SCORCH_RADIUS, 30); }
-    public static int scorchedRingPeriod() { return safe(SCORCH_PERIOD, 7); }
-    public static double scorchedRingShare() { return safeD(SCORCH_SHARE, 0.5); }
     public static double fireballScorchRadius() { return safeD(FIREBALL_SCORCH, 2.5); }
     public static int mossBonemealRadius() { return safe(MOSS_MEAL_RADIUS, 3); }
     public static int mossBonemealTries() { return safe(MOSS_MEAL_TRIES, 10); }
@@ -3356,6 +3357,13 @@ public final class EndOverhaulConfig {
     public static int nestClearRadius() { return safe(NEST_RADIUS, 26); }
     private static final ModConfigSpec.IntValue BREATH_ZONE_MIN, BREATH_ZONE_AVG, BREATH_ZONE_MAX, BREATH_ZONE_EDGE, BREATH_ZONE_HAZE;
     private static final ModConfigSpec.BooleanValue BREATH_ZONE_SPAWNS;
+    private static final ModConfigSpec.DoubleValue BURN_CORE, BURN_REACH, BURN_RIM;
+    private static final ModConfigSpec.IntValue BURN_FANS, BURN_STREAKS;
+    public static io.github.rowena151.endoverhaul.dragon.BurnPattern.Params burnParams() {
+        var d = io.github.rowena151.endoverhaul.dragon.BurnPattern.Params.DEFAULT;
+        return new io.github.rowena151.endoverhaul.dragon.BurnPattern.Params(safeD(BURN_CORE, d.core()), safe(BURN_FANS, d.fans()), safeD(BURN_REACH, d.reach()),
+                safe(BURN_STREAKS, d.streaks()), safeD(BURN_RIM, d.rim()));
+    }
     public static int breathZoneMinRadius() { return safe(BREATH_ZONE_MIN, 48); }
     public static int breathZoneMaxRadius() { return Math.max(breathZoneMinRadius(), safe(BREATH_ZONE_MAX, 96)); }
     public static int breathZoneAverageRadius() { return Math.max(breathZoneMinRadius(), Math.min(breathZoneMaxRadius(), safe(BREATH_ZONE_AVG, 64))); }

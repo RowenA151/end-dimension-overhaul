@@ -26,7 +26,7 @@ public final class StormWall {
      * @param heapIn  blocks in from the rim over which the heap rises to its full height
      */
     public record Params(double inner, double reach, double spacing, double height, double heapIn) {
-        public static final Params DEFAULT = new Params(700, 3000, 28, 180, 450);
+        public static final Params DEFAULT = new Params(700, 3000, 28, 260, 450);
     }
 
     /**
@@ -75,7 +75,8 @@ public final class StormWall {
                     double w = band * rim;
                     if (w < 0.02) continue;
                     // The bank heaps up toward the domain's heart: low at the rim, its full height a heapIn in.
-                    double heap = p.height() * st * (0.25 + 0.75 * smooth((radius - r) / Math.max(1, p.heapIn())));
+                    // (Weak spots 2026-12-18: from 600 blocks out the old bank, a quarter of its height at the rim, read as a low ridge.)
+                    double heap = p.height() * st * (0.5 + 0.5 * smooth((radius - r) / Math.max(1, p.heapIn())));
                     // A mass is wide and flat (a sprite as wide as its share of the grid, no taller than the deck), so a far
                     // band of big masses still lies on the deck rather than standing up as balls.
                     double footW = s * (0.62 + 0.3 * BreathDeck.unit(id, 4)), footH = Math.min(footW, (12 + 0.2 * heap) * (0.8 + 0.4 * BreathDeck.unit(id, 5)));
@@ -84,18 +85,20 @@ public final class StormWall {
                     out.add(new Mass(x, footH * 0.1, z, Math.sqrt(footW * footH), footW / footH, 0.0, w, false, group, id));
                     // Heaps on the bank (up to three, most in a full storm, few in calm air), some of them tall towers:
                     // a broken, lumpy skyline rather than one smooth smear.
-                    int heaps = (BreathDeck.unit(id, 6) < 0.3 + 0.6 * st ? 1 : 0) + (BreathDeck.unit(id, 14) < 0.6 * st ? 1 : 0) + (BreathDeck.unit(id, 15) < 0.3 * st ? 1 : 0);
+                    int heaps = (BreathDeck.unit(id, 6) < 0.3 + 0.6 * st ? 1 : 0) + (BreathDeck.unit(id, 14) < 0.6 * st ? 1 : 0) + (BreathDeck.unit(id, 15) < 0.2 * st ? 1 : 0);
                     for (int q = 0; q < heaps; q++) {
                         int u = 20 + q * 8;
-                        double tall = heap * (0.35 + 0.65 * BreathDeck.unit(id, u)) * (BreathDeck.unit(id, u + 1) < 0.25 * st ? 1.6 : 1.0);
-                        double hw = s * (0.32 + 0.25 * BreathDeck.unit(id, u + 2)), hh = Math.min(hw * 0.95, 8 + tall * 0.4);
+                        double hu = BreathDeck.unit(id, u);
+                        // Mostly low heads, a few towers: a broken skyline, never a level palisade.
+                        double tall = heap * (0.2 + 0.8 * hu * hu) * (BreathDeck.unit(id, u + 1) < 0.3 * st ? 2.0 : 1.0);
+                        double hw = s * (0.32 + 0.25 * BreathDeck.unit(id, u + 2)), hh = Math.min(hw * 1.1, 10 + tall * 0.5);
                         double ox = (BreathDeck.unit(id, u + 3) - 0.5) * s * 0.7, oz = (BreathDeck.unit(id, u + 4) - 0.5) * s * 0.7;
                         double y = footH * 0.2 + tall * 0.7, foot = footH * 0.6;
                         // A tall head stands on a stem down into the bank, never a puff floating over it.
                         if (y - hh > foot + 4) {
                             double sh = (y - hh - foot) * 0.5 + hh * 0.5;
-                            // Broader than the head (a heaped tower, wider at its foot), never a thin column.
-                            double sw = Math.max(hw * 1.1, sh * 1.4);
+                            // As broad as the head (a heaped tower standing up out of the bank), never a thin column.
+                            double sw = Math.max(hw * 0.95, sh * 0.8);
                             out.add(new Mass(x + ox, foot + sh * 0.9, z + oz, Math.sqrt(sw * sh), sw / sh,
                                     clamp(0.1 + 0.6 * (foot + sh) / Math.max(1, p.height() * 1.3)), w, true, group, BreathDeck.mix(id, q + 16)));
                         }
