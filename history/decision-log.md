@@ -144,7 +144,7 @@ Decided by Claude on Rowen's instruction (reason after each)
 - "Moves" count placements after the first. Cracks show at one third, two thirds and the full limit (6 by default); the seventh placement drops a Broken Rift Gate.
 - ~~The XP Altar spends levels and eight sculk blocks around it per repair~~ (superseded 2026-12-15: it spends sculk only, see "Seeped Sculk"), turning them to deepslate, so an altar runs dry unless the player feeds it sculk.
 - The Eyrie's lattice halves stand on purpur plinths in a ring 9 blocks out from the centre, one per satellite, each facing its satellite.
-- XP Altars generate on the Overworld surface for now; moving them to the deep dark waits for the M4 loot pass.
+- ~~XP Altars generate on the Overworld surface for now; moving them to the deep dark waits for the M4 loot pass.~~ (superseded 2026-12-18: they no longer generate, see below)
 
 ## Build decisions, 2026-12-14 (Rowen's playtest and review sweep 1)
 
@@ -1740,3 +1740,12 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
   Wayfinding (the Wayfinder's walk, End Rods on Wayfinder stones) points at the nearest well (`firstWells.wayfinderRange`).
 - Tests: `FirstWellSitesTest`, `FirstWellGameTests`, `EndRodGameTests` (wells), smoke checks for the well site and the
   dead gate. Tour: `scripts/tour.sh st-well`.
+
+## 2026-12-18: XP Altars no longer generate in the Overworld (Rowen: "XP alters should NOT spawn in the overworld")
+- The `endoverhaul:xp_altar` structure's biomes are now `#endoverhaul:has_structure/xp_altar`, an empty tag, so it has
+  no placement anywhere and `/endoverhaul locate` stops offering it. The altar is crafted (Architectural Fragments round a
+  Sculk Catalyst on Polished Void Slate); the Mender repairs gates too. A datapack that fills the tag brings it back.
+- The structure, piece, clearing mixin and `st-xp` tour code stay (registered ids, so old worlds keep their altars and
+  load cleanly; the tour finds none on new worlds). Not chosen without asking: generating them in the End instead.
+- Tests: the smoke check now requires no XP Altar within 150 chunks of the Overworld origin; LocateGameTests asserts
+  the Overworld does not offer `endoverhaul:xp_altar`.

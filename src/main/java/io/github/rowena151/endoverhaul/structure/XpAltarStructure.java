@@ -10,7 +10,9 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
- * The XP Altar: a rare ruined shrine on the Overworld surface, ringed with the sculk it burns to repair Rift Gates.
+ * The XP Altar: a ruined shrine ringed with the sculk it burns to repair Rift Gates. It no longer generates on its
+ * own (Rowen, 2026-12-18: not in the Overworld): its biome tag {@code #endoverhaul:has_structure/xp_altar} is empty,
+ * so the altar is crafted. A datapack that adds biomes to that tag brings the shrine back there.
  * The site's floor sits at the median ground height under it, so on a slope it cuts into the high side and stands
  * on footings, piers and arches on the low side. The ground is sampled across the whole site, and a site over a
  * ravine or cliff edge moves a few steps aside or is skipped, as are sites in water.

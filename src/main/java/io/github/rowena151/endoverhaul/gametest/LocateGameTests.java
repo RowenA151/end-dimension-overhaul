@@ -34,7 +34,7 @@ public final class LocateGameTests {
             h.assertTrue(has(end, id), "the End does not offer " + id);
         for (String id : new String[] {"endoverhaul:xp_altar", "endoverhaul:threshold_stronghold", "minecraft:stronghold", "minecraft:village_plains", "minecraft:fortress"})
             h.assertFalse(has(end, id), "the End offers " + id);
-        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:keeper_dungeon", "minecraft:end_city", "minecraft:fortress"})
+        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:keeper_dungeon", "minecraft:end_city", "minecraft:fortress", "endoverhaul:xp_altar"})
             h.assertFalse(has(overworld, id), "the Overworld offers " + id);
         h.succeed();
     }
