@@ -39,7 +39,7 @@ public class SoundAndSculkGameTests {
 
     /** Subtitle-free by convention, as vanilla: music, loops (a bed, not an event) and block falls. */
     private static boolean unsubtitled(String path) {
-        return path.startsWith("music.") || path.endsWith(".loop") || path.startsWith("block.") && path.endsWith(".fall");
+        return path.startsWith("music.") || path.startsWith("music_disc.") || path.endsWith(".loop") || path.startsWith("block.") && path.endsWith(".fall");
     }
 
     @GameTest(template = "empty")

@@ -864,6 +864,14 @@
       }
     ]
   },
+  "music_disc.lattice": {
+    "sounds": [
+      {
+        "name": "endoverhaul:records/lattice",
+        "stream": true
+      }
+    ]
+  },
   "music.end.silence": {
     "sounds": []
   },

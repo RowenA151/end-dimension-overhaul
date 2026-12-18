@@ -65,6 +65,26 @@ public final class DomainLife {
         return Math.max(0, 1 - t);
     }
 
+    /**
+     * A slain domain's strength with an egg's seeding in it: whichever is more of the fading life left by the kill
+     * ({@code fade}) and the life the egg has brought back ({@code seed}), 0..1.
+     */
+    public static double seeded(double fade, double seed) {
+        return Math.max(0, Math.min(1, Math.max(fade, seed)));
+    }
+
+    /**
+     * A Dragon Egg's seeding after {@code ticks} more ticks on a Heart: it climbs from what the domain has now (the
+     * kept {@code seed}, or the fade left by the kill if that is more, so life never dips when seeding starts) by
+     * {@code ticks / seedTicks}, up to 1 (a living domain's level).
+     */
+    public static double seedAdvance(double seed, double current, long ticks, long seedTicks) {
+        double from = Math.max(0, Math.min(1, Math.max(seed, current)));
+        if (ticks <= 0) return from;
+        if (seedTicks <= 0) return 1;
+        return Math.min(1, from + ticks / (double) seedTicks);
+    }
+
     /** One domain as the life sum needs it: centre, radius (any one unit) and its dragon's strength now (1 alive, fading after a kill). */
     public record Source(double x, double z, double radius, double strength) {}
 

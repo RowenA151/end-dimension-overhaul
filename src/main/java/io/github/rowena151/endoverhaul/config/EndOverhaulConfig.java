@@ -38,7 +38,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SAT_MIN;
     private static final ModConfigSpec.IntValue SAT_PEAK, SAT_PEAK_WIDTH, WILD_MAX, WILD_RADIUS;
     private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
-    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN;
+    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN, LIFE_SEED_DAYS;
+    private static final ModConfigSpec.IntValue LIFE_SEED_INTERVAL;
     private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
     private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
     private static final ModConfigSpec.IntValue SAT_MAX;
@@ -344,6 +345,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("breathMin", 0.1, 0.0, 1.0);
         LIFE_MUSIC_MIN = b.comment("The domain's music plays where life round the player is at least this (client).")
                 .defineInRange("musicMin", 0.25, 0.0, 1.0);
+        LIFE_SEED_DAYS = b.comment("In-game days a Dragon Egg on a placed Dragon Heart takes to bring a slain domain's life from nothing back to full (no dragon, no fight).")
+                .defineInRange("seedDays", 5.0, 0.05, 100.0);
+        LIFE_SEED_INTERVAL = b.comment("Ticks between the server's checks of eggs seeding slain domains (progress is counted per tick between them).")
+                .defineInRange("seedIntervalTicks", 20, 1, 1200);
         b.pop();
 
         b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
@@ -1991,6 +1996,9 @@ public final class EndOverhaulConfig {
     public static double lifeSpawnMin() { return safeD(LIFE_SPAWN_MIN, 0.1); }
     public static double lifeBreathMin() { return safeD(LIFE_BREATH_MIN, 0.1); }
     public static double lifeMusicMin() { return safeD(LIFE_MUSIC_MIN, 0.25); }
+    /** Ticks a Dragon Egg on a Heart takes to seed a slain domain's life from 0 back to 1. */
+    public static long lifeSeedTicks() { return Math.max(1, Math.round(safeD(LIFE_SEED_DAYS, 5.0) * 24000L)); }
+    public static int lifeSeedInterval() { return safe(LIFE_SEED_INTERVAL, 20); }
     public static double wildDragonHealth() { return safeD(WILD_HEALTH, 120.0); }
     public static double wildDragonScale() { return safeD(WILD_SCALE, 0.6); }
     public static int wildScalesMin() { return safe(WILD_SCALES_MIN, 1); }

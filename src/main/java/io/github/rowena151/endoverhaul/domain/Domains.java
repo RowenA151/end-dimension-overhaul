@@ -99,12 +99,13 @@ public final class Domains {
 
     /**
      * How much of its dragon's life a domain gives now: 1 while the dragon lives (or the domain was never recorded),
-     * fading to 0 over {@code life.fadeDays} after a kill, 0 once abandoned.
+     * fading to 0 over {@code life.fadeDays} after a kill, 0 once abandoned; but never less than the life a Dragon Egg
+     * on a Heart has seeded back into it ({@link DomainSeeding}).
      */
     public static double strength(DomainRegistry.Entry entry, long now) {
         if (entry == null || entry.state() == DomainState.ACTIVE) return 1;
-        if (entry.state() == DomainState.ABANDONED) return 0;
-        return DomainLife.fade(now - entry.stateSince(), EndOverhaulConfig.lifeFadeTicks());
+        if (entry.state() == DomainState.ABANDONED) return DomainLife.seeded(0, entry.seed());
+        return DomainLife.seeded(DomainLife.fade(now - entry.stateSince(), EndOverhaulConfig.lifeFadeTicks()), entry.seed());
     }
 
     /**
