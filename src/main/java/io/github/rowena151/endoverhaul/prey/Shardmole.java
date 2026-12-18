@@ -192,19 +192,75 @@ public class Shardmole extends PathfinderMob implements GeoEntity, EndPrey {
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "shardmole";
-    private static final RawAnimation IDLE = Anims.loop(MODEL, "idle");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk");
-    private static final RawAnimation BURROW = Anims.hold(MODEL, "burrow");
+    private static final RawAnimation RUN = Anims.loop(MODEL, "run");
+    /** Digging in: dig_in once, then the burrowed loop (only the crystals above the ground, twitching now and then). */
+    private static final RawAnimation DIG = RawAnimation.begin().thenPlay(Anims.name(MODEL, "dig_in")).thenLoop(Anims.name(MODEL, "burrowed"));
+    private static final RawAnimation BURROWED_LOOP = Anims.loop(MODEL, "burrowed");
+    private static final RawAnimation DIG_OUT = Anims.hold(MODEL, "dig_out");
+    private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_sniff", "idle_scratch", "idle_shake", "idle_eat");
+    /** The clips' own speeds at controller speed 1 (scripts/models/shardmole_anims.py prints them). */
+    private static final double WALK_BPS = 0.42, RUN_BPS = 1.44;
+    /** Ticks dig_out lasts (1.2 s). */
+    private static final int DIG_OUT_TICKS = 24;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    /** Client side: the burrow state the animations last saw, whether it was already dug in when it came into view, until when it climbs out, whether it runs. */
+    private boolean wasBurrowed, skipDig, running;
+    private int emergeUntil;
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Climbing out is the burrow pose blending back home over the controller's 10-tick transition.
-        controllers.add(Anims.gaitController(this, "base", 10, state -> {
-            RawAnimation pose = burrowed() && !isDeadOrDying() ? BURROW : state.isMoving() ? WALK : IDLE;
-            state.setControllerSpeed(pose == WALK ? Anims.gait(this, 1.6, 0.5F, 2.0F) : 1.0F);
-            return state.setAndContinue(pose);
+        controllers.add(Anims.gaitController(this, "base", 5, state -> {
+            String tour = Anims.tourPose(this);
+            if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
+            // Its feet plant: play the gait at the pace the body covers.
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            RawAnimation a = basePose(ground);
+            state.setControllerSpeed(a == WALK ? Anims.gaitFor(ground, WALK_BPS, 0.4F, 2.0F)
+                    : a == RUN ? Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F) : 1F);
+            return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.actions(this, MODEL, "hurt"));
+    }
+
+    /** The base clip now, or null for one of its idles (client side; speed in blocks/s). */
+    private RawAnimation basePose(double speed) {
+        if (burrowed()) {
+            if (!wasBurrowed) {
+                wasBurrowed = true;
+                skipDig = tickCount < 5; // already dug in when it came into view
+            }
+            return skipDig || isDeadOrDying() ? BURROWED_LOOP : DIG; // killed dug in, it stays in the ground
+        }
+        if (isDeadOrDying()) return DEATH;
+        if (wasBurrowed) {
+            wasBurrowed = false;
+            emergeUntil = tickCount + DIG_OUT_TICKS;
+        }
+        if (tickCount < emergeUntil) return DIG_OUT;
+        if (speed <= 0.05) {
+            running = false;
+            return null;
+        }
+        running = speed > (running ? 0.9 : 1.1);
+        return running ? RUN : WALK;
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(Anims.ACTION, "hurt");
+    }
+
+    /** Its death animation (1.3 s, after a 5-tick blend) plays out before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 31 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override
