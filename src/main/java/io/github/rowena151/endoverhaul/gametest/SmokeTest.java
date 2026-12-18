@@ -680,25 +680,13 @@ public final class SmokeTest {
             require(found, "no Rift Gate chest in the portal room " + box);
         }));
 
-        add.accept(new Check("an XP Altar generates near spawn with sculk to burn", () -> {
+        add.accept(new Check("no XP Altar generates in the Overworld (crafted only, Rowen 2026-12-18)", () -> {
+            require(io.github.rowena151.endoverhaul.command.LocateStructures.structuresIn(ow).stream()
+                    .noneMatch(h -> h.key().location().getPath().equals("xp_altar")), "the Overworld offers an XP Altar");
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            var altar = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    io.github.rowena151.endoverhaul.EndOverhaul.id("xp_altar")));
+            var altar = reg.getHolderOrThrow(io.github.rowena151.endoverhaul.structure.XpAltarStructure.KEY);
             var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(altar), BlockPos.ZERO, 150, false);
-            require(found != null, "no XP Altar within 150 chunks");
-            BlockPos c = found.getFirst();
-            ow.getChunk(c.getX() >> 4, c.getZ() >> 4, ChunkStatus.FULL, true);
-            BlockPos block = null;
-            for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight() && block == null; y++)
-                // Anywhere in the start's chunk: a site moves a few steps from the chunk's middle off broken ground.
-                for (int dx = -2; dx <= 17 && block == null; dx++)
-                    for (int dz = -2; dz <= 17 && block == null; dz++) {
-                        BlockPos p = new BlockPos(c.getX() + dx, y, c.getZ() + dz);
-                        if (ow.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get())) block = p;
-                    }
-            require(block != null, "structure at " + c + " has no altar block");
-            int fuel = io.github.rowena151.endoverhaul.block.XpAltarBlock.fuelAround(ow, block).size();
-            require(fuel >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.altarSculkCost(), "only " + fuel + " sculk around the altar at " + block);
+            require(found == null, "an XP Altar generated at " + (found == null ? null : found.getFirst()));
         }));
 
         add.accept(new Check("a Lith lane is found between two islands in the Wastes, and its Lith rides it", () -> {

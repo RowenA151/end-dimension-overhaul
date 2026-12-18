@@ -23,7 +23,7 @@ What M2 adds: **Rift Gates**, a player-built pair of blocks. Place both halves, 
 you step out at the other, with any mob on your lead. The first gate comes from a satellite's vault,
 the main stronghold's portal room, or a costly recipe (Nether Star, Lodestones, Shulker Shells, Crying Obsidian). Mining
 a half gives its **Tether**; every move after the first wears it (cracks at the sixth, a **Broken Rift Gate** at the
-seventh) and an **XP Altar**, found in the Overworld ringed with sculk, repairs it for levels and sculk. Sneak-use recalls
+seventh) and an **XP Altar**, crafted (it no longer generates in the world), repairs it with nearby sculk. Sneak-use recalls
 your other half to you. A **Tuning Fork** with a material in the off hand tunes a pair (diamond: Overworld, ancient debris:
 the Nether, ender eye: the End). Every satellite arrival room holds a chained half pre-paired with one on the Eyrie's ring;
 a Trial Key lights both.
