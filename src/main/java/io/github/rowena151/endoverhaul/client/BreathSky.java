@@ -594,7 +594,9 @@ public final class BreathSky {
         deckJobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
         jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
-        jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        // By the same distance the boxes sort by (a cell's height off the camera counts a quarter), so the early stop
+        // below keeps exactly the boxes a full build would (Hearts off the deck sit at another height).
+        jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz() + (j.base() - cam.y) * (j.base() - cam.y) * 0.25));
         // Only the nearest deckMaxBoxes chips are drawn, and the jobs run nearest first, so once a little more than that
         // many are made the rest would only be sorted and thrown away. At a domain's centre (the dragon's perch) every
         // cell in reach converges and the full set ran to ~385k chips a build, a stall of tens of ms several times a

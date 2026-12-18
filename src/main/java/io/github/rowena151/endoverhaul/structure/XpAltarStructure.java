@@ -100,7 +100,9 @@ public class XpAltarStructure extends Structure {
      */
     public static boolean inClearing(net.minecraft.world.level.WorldGenLevel level, BlockPos pos) {
         var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(KEY);
-        if (structure == null) return false;
+        // No biome takes the shrine (its tag is empty unless a datapack fills it): nothing to clear round, so a tree
+        // asks no chunks at all.
+        if (structure == null || structure.biomes().size() == 0) return false;
         // A site's box reaches every chunk its floor touches; the clearing goes a few blocks past it, so the chunks
         // round the tree's are asked too (all inside the region a feature may read).
         int tx = pos.getX() >> 4, tz = pos.getZ() >> 4;
