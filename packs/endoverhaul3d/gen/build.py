@@ -12,11 +12,12 @@ alone. Each item gets a hand-built model from a module in gen/items/ when one ex
 otherwise the sprite is extruded into rounded pixels (voxel.py). Pack textures drawn by those modules go to
 assets/endoverhaul/textures/item/3d/. The output is deterministic, so pack/ is committed and diffs stay readable.
 """
-import argparse, importlib, io, json, os, pkgutil, shutil, sys, zipfile
+import argparse, importlib, io, json, os, pkgutil, shutil, sys, tempfile, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mc, voxel, render  # noqa: E402
+from items import eggs  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MOD_ASSETS = os.path.join(REPO, 'src/main/resources/assets')
@@ -77,7 +78,7 @@ class Ctx:
 def texture_path(ref, pack_textures=None):
     ns, path = split(ref)
     if pack_textures is not None and ref in pack_textures:
-        p = os.path.join('/tmp', 'endoverhaul3d-preview', path.replace('/', '_') + '.png')
+        p = os.path.join(tempfile.gettempdir(), 'endoverhaul3d-preview', path.replace('/', '_') + '.png')
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, 'wb') as f:
             f.write(pack_textures[ref][0])
@@ -145,6 +146,9 @@ def load_modules():
 
 def default_model(ctx):
     """No hand-built model: extrude the sprite (spawn eggs go to items/eggs.py, so this is the sprite case)."""
+    extra = sorted(set(ctx.original.get('textures', {})) - {'layer0', 'particle'})
+    if extra:  # voxel extrudes layer0 only: a second layer would silently vanish
+        raise SystemExit(f'{ctx.name}: textures {extra} are not extruded, give it a model in gen/items/')
     disp = mc.DISPLAY_ITEM
     p = ctx.original.get('parent', '')
     if 'handheld_rod' in p:
@@ -165,7 +169,8 @@ def generate():
     files, built, errors = {}, {}, []
     for item in sorted(want):
         ctx = Ctx(item, want[item], pack_tex)
-        src, fn = table.get(item, ('voxel', default_model))
+        fallback = ('eggs', eggs.egg) if want[item].get('parent') in EGG_PARENTS else ('voxel', default_model)
+        src, fn = table.get(item, fallback)
         result = fn(ctx)
         # A module may return several models (e.g. compass frames): {model name: model}.
         many = result if 'elements' not in result and 'parent' not in result else {item: result}
@@ -220,6 +225,19 @@ def icon(built, pack_tex):
     return buf.getvalue()
 
 
+def same_file(path, data):
+    """PNGs compare by pixels: the encoded bytes depend on the Pillow/zlib build, which differs between machines."""
+    if not os.path.exists(path):
+        return False
+    with open(path, 'rb') as f:
+        old = f.read()
+    if old == data or not path.endswith('.png'):
+        return old == data
+    from PIL import Image
+    a, b = Image.open(io.BytesIO(old)), Image.open(io.BytesIO(data))
+    return a.mode == b.mode and a.size == b.size and a.tobytes() == b.tobytes()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--zip')
@@ -233,7 +251,7 @@ def main():
         stale = []
         for rel, data in files.items():
             p = os.path.join(PACK, rel)
-            if rel != 'pack.png' and (not os.path.exists(p) or open(p, 'rb').read() != data):
+            if rel != 'pack.png' and not same_file(p, data):
                 stale.append(rel)
         for root, _, fs in os.walk(PACK):
             for f in fs:
