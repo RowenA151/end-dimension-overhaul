@@ -49,11 +49,18 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
 
     private BigSpireDensity() {}
 
+    /** Forgets the cached cells (on server stop, and for the concurrency test). The per-thread memo checks its key, so it needs no clearing. */
+    public static void clearCaches() {
+        CELLS.clear();
+    }
+
     @Override
     public double compute(FunctionContext ctx) {
         int y = ctx.blockY();
-        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndLattice.hasActive() || !EndOverhaulConfig.bigSpires()) return -1;
-        SpireShape s = spireFor(EndLattice.active(), ctx.blockX(), ctx.blockZ());
+        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndOverhaulConfig.bigSpires()) return -1;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return -1;
+        SpireShape s = spireFor(l, ctx.blockX(), ctx.blockZ());
         return s == null ? -1 : s.density(ctx.blockX(), y, ctx.blockZ());
     }
 

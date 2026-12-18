@@ -151,9 +151,8 @@ public class ThresholdStrongholdPiece extends RuinBuild {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         encase(9, 0, 15, 13, 5, 21);
         encase(3, 0, 21, 19, 7, 31);
         encase(6, 0, 31, 16, 5, 37);

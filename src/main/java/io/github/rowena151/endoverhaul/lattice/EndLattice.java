@@ -34,25 +34,35 @@ public final class EndLattice {
         return forSeed(server.getWorldData().worldGenOptions().seed());
     }
 
-    /** Seed of the running server, for world-gen code that is not handed one (density functions). */
-    private static volatile long activeSeed;
-    private static volatile boolean hasActiveSeed;
+    /**
+     * The running server's lattice, for world-gen code that is not handed a seed (density functions, the biome
+     * source). One volatile reference, so a worker thread reads "running or not" and "which lattice" in one go: under
+     * C2ME, chunk tasks can still be running on its workers while the server stops, and a separate flag and seed could
+     * be read half before and half after {@link #clearActiveSeed}.
+     */
+    private static volatile ClusterLattice active;
 
     public static void setActiveSeed(long seed) {
-        activeSeed = seed;
-        hasActiveSeed = true;
+        active = forSeed(seed);
     }
 
     public static void clearActiveSeed() {
-        hasActiveSeed = false;
+        active = null;
     }
 
+    /** The running server's lattice; throws when no server is running. Prefer {@link #activeOrNull} on world-gen threads. */
     public static ClusterLattice active() {
-        if (!hasActiveSeed) throw new IllegalStateException("No server running; the lattice seed is unknown");
-        return forSeed(activeSeed);
+        ClusterLattice l = active;
+        if (l == null) throw new IllegalStateException("No server running; the lattice seed is unknown");
+        return l;
+    }
+
+    /** The running server's lattice, or null when none is running: one read, safe on any thread. */
+    public static ClusterLattice activeOrNull() {
+        return active;
     }
 
     public static boolean hasActive() {
-        return hasActiveSeed;
+        return active != null;
     }
 }

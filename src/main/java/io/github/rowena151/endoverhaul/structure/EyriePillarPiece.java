@@ -67,9 +67,8 @@ public class EyriePillarPiece extends BuildPiece {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         shaft();
         set(0, height, 0, Blocks.BEDROCK.defaultBlockState());
         set(0, height + 1, 0, Blocks.FIRE.defaultBlockState());

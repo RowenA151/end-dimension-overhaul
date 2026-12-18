@@ -82,9 +82,8 @@ public class ArrivalRoomPiece extends BuildPiece {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         // With the Eyrie Spire the Eyrie has no room: its portal stands in the Spire's forecourt, and only the ring of
         // chained halves is left here.
         if (eyrie && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) {

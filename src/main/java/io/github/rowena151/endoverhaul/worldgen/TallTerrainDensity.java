@@ -88,12 +88,12 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
 
     @Override
     public double compute(FunctionContext ctx) {
-        if (!EndLattice.hasActive()) return -1;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return -1;
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         Ribbons.Settings rs = TerrainShapeConfig.ribbons();
         if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return -1;
-        ClusterLattice l = EndLattice.active();
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
         if (c.lattice != l || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
@@ -455,9 +455,10 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         });
     }
 
-    /** Forgets the cached chunk corners (on server stop: the next world may differ in seed-independent ways, as its biome source). */
+    /** Forgets the cached chunk corners and feature cells (on server stop: the next world may differ in seed-independent ways, as its biome source). */
     public static void clearCaches() {
         CORNERS.clear();
+        CELLS.clear();
     }
 
     private static double smooth(double t) {

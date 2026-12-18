@@ -54,9 +54,8 @@ public class EnderRelayPiece extends BuildPiece {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         Direction facing = Direction.from2DDataValue((int) (rand(0) * 4));
         int form = (int) (rand(5) * 3);
         // The platform: foundations to the ground, then the floor's rings, and air over it.

@@ -88,8 +88,9 @@ public final class EndCaveDensity {
 
         @Override
         public double compute(FunctionContext ctx) {
-            if (!EndLattice.hasActive() || !knobs().enabled) return -100;
-            return mask(EndLattice.active(), ctx.blockX(), ctx.blockZ());
+            ClusterLattice l = EndLattice.activeOrNull();
+            if (l == null || !knobs().enabled) return -100;
+            return mask(l, ctx.blockX(), ctx.blockZ());
         }
 
         @Override
@@ -203,7 +204,13 @@ public final class EndCaveDensity {
 
     /** Corners this far outside the cave band skip their noise: no cave can reach them. */
     private static boolean outsideBand(Knobs k, int y) {
-        return !k.enabled || y < k.minY - 2 * CELL || y > k.maxY + 2 * CELL || !EndLattice.hasActive();
+        return !k.enabled || y < k.minY - 2 * CELL || y > k.maxY + 2 * CELL;
+    }
+
+    /** The running world's cave noises, or null when no server is running (one read of the active lattice). */
+    private static SimplexNoise[] activeNoise() {
+        ClusterLattice l = EndLattice.activeOrNull();
+        return l == null ? null : noise(l.seed());
     }
 
     /** A noise-only density function at cell corners (no inputs): the fissure, chamber or gate noise. */
@@ -229,8 +236,8 @@ public final class EndCaveDensity {
         public double compute(FunctionContext ctx) {
             Knobs k = knobs();
             int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-            if (outsideBand(k, y) || k.fissureWidth <= 0) return 1;
-            SimplexNoise[] n = noise(EndLattice.active().seed());
+            SimplexNoise[] n;
+            if (outsideBand(k, y) || k.fissureWidth <= 0 || (n = activeNoise()) == null) return 1;
             double fs = k.fissureScale;
             // vertical sheets: noise stretched in y
             double warp = n[3].getValue(x / 16.0, y / 16.0 + 50, z / 16.0) * 0.08;
@@ -259,9 +266,10 @@ public final class EndCaveDensity {
         public double compute(FunctionContext ctx) {
             Knobs k = knobs();
             int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-            if (outsideBand(k, y)) return 4;
+            SimplexNoise[] n;
+            if (outsideBand(k, y) || (n = activeNoise()) == null) return 4;
             double cs = k.chamberScale;
-            double c = noise(EndLattice.active().seed())[2].getValue(x / cs, y / (cs * 0.7), z / cs);
+            double c = n[2].getValue(x / cs, y / (cs * 0.7), z / cs);
             return Mth.clamp((k.chamberThreshold - CHAMBER_LERP_LOSS - c) / Math.max(0.05, 1 - k.chamberThreshold) * 2, -4, 4);
         }
 
@@ -280,9 +288,10 @@ public final class EndCaveDensity {
         @Override
         public double compute(FunctionContext ctx) {
             Knobs k = knobs();
-            if (!k.enabled || !EndLattice.hasActive()) return -1;
+            SimplexNoise[] n;
+            if (!k.enabled || (n = activeNoise()) == null) return -1;
             double fs = k.fissureScale;
-            return noise(EndLattice.active().seed())[1].getValue(ctx.blockX() / (fs * 2.5), ctx.blockZ() / (fs * 2.5));
+            return n[1].getValue(ctx.blockX() / (fs * 2.5), ctx.blockZ() / (fs * 2.5));
         }
 
         @Override
@@ -306,9 +315,10 @@ public final class EndCaveDensity {
         @Override
         public double compute(FunctionContext ctx) {
             double room = this.room.compute(ctx);
-            if (room <= 0 || !EndLattice.hasActive()) return 1;
+            SimplexNoise[] n;
+            if (room <= 0 || (n = activeNoise()) == null) return 1;
             Knobs k = knobs();
-            SimplexNoise rough = noise(EndLattice.active().seed())[3];
+            SimplexNoise rough = n[3];
             return shape(k, rough, ctx.blockX(), ctx.blockY(), ctx.blockZ(), room, fissure.compute(ctx), chamber.compute(ctx), gate.compute(ctx));
         }
 

@@ -70,8 +70,9 @@ public class ClusterBiomeSource extends BiomeSource {
 
     @Override
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
-        if (!EndLattice.hasActive()) return wastes;
-        EndZones.Zone zone = EndBiomes.quartZone(EndLattice.active(), qx, qz);
+        var lattice = EndLattice.activeOrNull();
+        if (lattice == null) return wastes;
+        EndZones.Zone zone = EndBiomes.quartZone(lattice, qx, qz);
         return switch (zone) {
             case GROVE -> grove;
             case MARGIN -> margin;

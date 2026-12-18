@@ -213,6 +213,10 @@ dependencies {
         localRuntime "maven.modrinth:asphodel-api:1.4.4+1.21.1-neoforge"
         localRuntime "maven.modrinth:yacl:3.8.2+1.21.1-neoforge"
     }
+    // -PwithC2me: C2ME (Concurrent Chunk Management Engine, NeoForge port, mod id c2me) in the dev runs, to check our
+    // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
+    // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.
+    if (project.hasProperty('withC2me')) localRuntime "maven.modrinth:c2me-neoforge:VACgDPOc"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

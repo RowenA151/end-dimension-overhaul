@@ -66,9 +66,9 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        if (!EndOverhaulConfig.roughTerrain() || !EndLattice.hasActive()) return false;
+        ClusterLattice lattice = EndLattice.activeOrNull();
+        if (!EndOverhaulConfig.roughTerrain() || lattice == null) return false;
         WorldGenLevel level = ctx.level();
-        ClusterLattice lattice = EndLattice.active();
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         int x0 = cx << 4, z0 = cz << 4;
         EndZones.Zone zone = zone(lattice, x0 + 8, z0 + 8);

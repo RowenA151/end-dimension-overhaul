@@ -105,9 +105,8 @@ public class EyrieSpirePiece extends BuildPiece {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         BlockState air = Blocks.AIR.defaultBlockState();
         // Clear the ground the court and the tower stand in (a slope or chorus would cut into them).
         for (int x = -9; x <= 9; x++)
