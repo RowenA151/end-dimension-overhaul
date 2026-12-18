@@ -21,7 +21,7 @@ window.MOBSTATES = {
 'chainbound-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
   ['Moving', 'Steady: stalks, walks, turns, climbs walls (no bursts, not light-shy)', ['stalk','walk','turn_left','walk','turn_right','climb']],
-  ['Hunting', 'Holds still on a target, leaps, bites, spins on a wall', ['freeze','leap','attack','spin']],
+  ['Hunting', 'Leaps, bites, spins on a wall (freeze is inherited, rarely seen)', ['leap','attack','spin','freeze']],
   ['Chain lash', 'Rears and swings the chain up, lashes, hauls the target in', ['lash_windup','lash','yank']],
   ['Hurt and death', '', ['hurt','death']]],
 'chorus-crawler': [
