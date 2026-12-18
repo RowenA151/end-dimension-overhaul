@@ -243,7 +243,7 @@ abstract class RuinBuild extends BuildPiece {
                 int heap = (int) Math.round((r - d) + roll(x, 3, z, 35) * 0.8);
                 for (int h = 1; h <= heap; h++) set(x, floor + h, z, debris(x, floor + h, z));
                 if (heap >= 0 && roll(x, 4, z, 36) < 0.5) set(x, floor + heap + 1, z, roll(x, 5, z, 37) < 0.5
-                        ? slab(Blocks.END_STONE_BRICK_SLAB, false) : loose());
+                        ? rubbleSlab() : loose());
             }
         // The hole climbs past the sealed skin: wall its sides too, so no water, lava or sand comes in through them.
         for (var e : hole.entrySet()) {
@@ -259,6 +259,11 @@ abstract class RuinBuild extends BuildPiece {
                 }
             }
         }
+    }
+
+    /** A broken slab lying on a cave-in's heap, in the build's own stone. */
+    protected BlockState rubbleSlab() {
+        return slab(Blocks.END_STONE_BRICK_SLAB, false);
     }
 
     /** Loose stuff that came down with a ceiling: gravel in the Overworld. */

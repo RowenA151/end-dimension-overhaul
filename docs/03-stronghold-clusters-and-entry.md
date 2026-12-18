@@ -7,7 +7,7 @@ Vanilla ring-based stronghold generation is replaced by a custom structure place
 | Structure | Count per cluster | What it is | Where its portal goes |
 | --- | --- | --- | --- |
 | Main stronghold | 1 | Full vanilla-style stronghold, with a loose player-owned portal pair in the portal room | Directly onto the Eyrie, inside the dragon's domain. High risk, for players who know what they are doing |
-| Satellite structure | 3–11 (most often 5–7) | A small classic stone-brick stronghold (the Threshold Stronghold): stair, corridor, survey library, storeroom with the Cluster Chart, portal room with a 2×2 frame; a pillager survey camp at its door | A quiet arrival room on the matching satellite island |
+| Satellite structure | 3–11 (most often 5–7) | A small classic stone-brick stronghold (the Threshold Stronghold): stair, corridor, survey library, storeroom with the Cluster Chart, portal room with a 2×2 frame, and four offshoots (guardroom, cistern, map room, cells); a pillager survey camp at its door and pillagers holding the rooms. One in four (`stronghold.deepChance`) is the deep kind they never found: `stronghold.deepDepth` below the surface, stair caved in, unlit, decayed and infested, no camp, no pillagers | A quiet arrival room on the matching satellite island |
 
 ## Inside a satellite
 

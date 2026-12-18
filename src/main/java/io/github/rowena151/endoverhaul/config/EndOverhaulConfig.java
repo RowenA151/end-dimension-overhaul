@@ -210,7 +210,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_WELL_CLEARANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS,
-            STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP;
+            STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP, STRONGHOLD_INSIDE_PILLAGERS, STRONGHOLD_INSIDE_RADIUS, STRONGHOLD_DEEP_DEPTH;
+    private static final ModConfigSpec.DoubleValue STRONGHOLD_DEEP_CHANCE;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
     private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_LASH_SLACK, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
@@ -544,6 +545,12 @@ public final class EndOverhaulConfig {
                 "where it would stand. It never moves more than 7 chunks from the satellite point's chunk.").defineInRange("campSearch", 96, 0, 112);
         STRONGHOLD_CAMP_STEP = b.comment("Grid step of that search, blocks.").defineInRange("campSearchStep", 8, 2, 32);
         STRONGHOLD_SILVERFISH = b.comment("Whether the portal room has a silverfish spawner, as old strongholds do.").define("silverfishSpawner", true);
+        STRONGHOLD_INSIDE_PILLAGERS = b.comment("Pillagers spawned inside each stronghold's rooms (persistent), besides the camp's.").defineInRange("insidePillagers", 4, 0, 8);
+        STRONGHOLD_INSIDE_RADIUS = b.comment("How far the pillagers inside stray from the stronghold's middle.").defineInRange("insideRadius", 32, 4, 128);
+        STRONGHOLD_DEEP_CHANCE = b.comment("Chance a stronghold is the deep kind the pillagers never found: sealed far underground, unlit and decayed,",
+                "with no camp and no pillagers.").defineInRange("deepChance", 0.25, 0.0, 1.0);
+        STRONGHOLD_DEEP_DEPTH = b.comment("How far below the surface a deep stronghold's floor lies (blocks; never below the world's floor + 8).")
+                .defineInRange("deepDepth", 56, 24, 256);
         b.pop();
 
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
@@ -2202,6 +2209,10 @@ public final class EndOverhaulConfig {
     public static int strongholdCampSearch() { return safe(STRONGHOLD_CAMP_SEARCH, 96); }
     public static int strongholdCampStep() { return safe(STRONGHOLD_CAMP_STEP, 8); }
     public static boolean strongholdSilverfishSpawner() { return safeB(STRONGHOLD_SILVERFISH, true); }
+    public static int strongholdInsidePillagers() { return safe(STRONGHOLD_INSIDE_PILLAGERS, 4); }
+    public static int strongholdInsideRadius() { return safe(STRONGHOLD_INSIDE_RADIUS, 32); }
+    public static double strongholdDeepChance() { return safeD(STRONGHOLD_DEEP_CHANCE, 0.25); }
+    public static int strongholdDeepDepth() { return safe(STRONGHOLD_DEEP_DEPTH, 56); }
     public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
     public static double keeperPullMax() { return Math.max(keeperPullMin(), safeD(KEEPER_PULL_MAX, 16.0)); }
     public static int keeperPullCooldown() { return safe(KEEPER_PULL_COOLDOWN, 100); }
