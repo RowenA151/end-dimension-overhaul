@@ -34,6 +34,7 @@
     "endoverhaul:void_slate_brick_stairs",
     "endoverhaul:void_slate_brick_slab",
     "endoverhaul:void_slate_brick_wall",
-    "endoverhaul:void_slate_tiles"
+    "endoverhaul:void_slate_tiles",
+    "endoverhaul:crafted_ender_relay"
   ]
 }

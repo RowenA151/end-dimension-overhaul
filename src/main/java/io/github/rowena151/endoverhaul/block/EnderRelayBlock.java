@@ -43,7 +43,7 @@ public class EnderRelayBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.endoverhaul.ender_relay").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.endoverhaul." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
     }
 
     @Override

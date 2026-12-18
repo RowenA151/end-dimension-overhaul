@@ -150,7 +150,7 @@ public final class CityRuntimeDecay {
             if (held.contains(q)) protect.add(q);
             // Furniture the city's functions hang on (vaults, altars, cages, relays: some have no block entity).
             if (end.getBlockEntity(q) != null || s.is(io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get())
-                    || s.is(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get())) {
+                    || io.github.rowena151.endoverhaul.relay.EnderRelays.isRelay(s)) {
                 protect.add(q);
                 protect.add(q.below());
                 protect.add(q.above());

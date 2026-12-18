@@ -29,7 +29,7 @@ public class AuditUsesGameTests {
                 Map.entry("calibrated_sculk_sensor_from_shelf_crystal", Items.CALIBRATED_SCULK_SENSOR),
                 Map.entry("amethyst_spyglass_from_shelf_crystal", io.github.rowena151.endoverhaul.registry.ModItems.AMETHYST_SPYGLASS.get()),
                 Map.entry("duskcap_stew", io.github.rowena151.endoverhaul.registry.ModFoods.DUSKCAP_STEW.get()),
-                Map.entry("dragon_breath_from_breath_gel", Items.DRAGON_BREATH),
+                Map.entry("crafted_ender_relay", io.github.rowena151.endoverhaul.registry.ModRelay.CRAFTED_ENDER_RELAY_ITEM.get()),
                 Map.entry("purpur_block_from_crumbled_purpur", Items.PURPUR_BLOCK),
                 Map.entry("purpur_stairs_from_crumbled_purpur_stairs", Items.PURPUR_STAIRS),
                 Map.entry("purpur_slab_from_crumbled_purpur_slab", Items.PURPUR_SLAB),

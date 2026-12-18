@@ -108,6 +108,34 @@ public class RelayGameTests {
         h.succeed();
     }
 
+    /** A crafted Relay stores and gives back like a found one, mines back to itself, and found Relays stay unbreakable. */
+    @GameTest(template = "empty5")
+    public static void aCraftedRelayWorksAndMinesWhileFoundOnesStayUnbreakable(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2), found = new BlockPos(1, 1, 1);
+        h.setBlock(at, ModRelay.CRAFTED_ENDER_RELAY.get());
+        h.setBlock(found, ModRelay.ENDER_RELAY.get());
+        BlockPos abs = h.absolutePos(at);
+        var hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
+        var a = h.makeMockServerPlayerInLevel();
+        EnderRelays.personal(a).clear();
+        a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, 5));
+        a.setShiftKeyDown(true);
+        a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(EnderRelays.personal(a).total() == 5, "a crafted Relay did not store the stack");
+        a.setShiftKeyDown(false);
+        a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(a.getMainHandItem().is(Items.EMERALD) && a.getMainHandItem().getCount() == 5, "a crafted Relay did not give the stack back");
+        var level = h.getLevel();
+        h.assertTrue(level.getBlockState(h.absolutePos(found)).getDestroySpeed(level, h.absolutePos(found)) < 0, "a found Relay became breakable");
+        var crafted = level.getBlockState(abs);
+        h.assertTrue(crafted.getDestroySpeed(level, abs) > 0, "a crafted Relay cannot be mined");
+        h.assertTrue(new ItemStack(Items.DIAMOND_PICKAXE).isCorrectToolForDrops(crafted) && !new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(crafted),
+                "a crafted Relay does not need a diamond pickaxe");
+        var drops = net.minecraft.world.level.block.Block.getDrops(crafted, level, abs, null, a, new ItemStack(Items.DIAMOND_PICKAXE));
+        h.assertTrue(drops.size() == 1 && drops.get(0).is(ModRelay.CRAFTED_ENDER_RELAY_ITEM.get()), "a crafted Relay did not drop itself: " + drops);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void crouchPutsInAndAPlainClickTakesOutOfYourOwnRelay(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);

@@ -37,11 +37,20 @@ public final class ModRelay {
             ATTACHMENTS.register("relay_store", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.relay.RelayStore())
                     .serialize(io.github.rowena151.endoverhaul.relay.RelayStore.CODEC).copyOnDeath().build());
 
-    /** Generated, never crafted: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
+    /** A found (generated) Relay: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
                     .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
+    /**
+     * A player-made Relay: the same drop point (it joins whatever pool its spot uses), but a separate block so it can
+     * have a hardness and drop itself while generated Relays keep strength -1. Drills, quarries and explosions read
+     * the block's destroy speed, so one shared block could never be both mineable and safe from them.
+     */
+    public static final DeferredBlock<EnderRelayBlock> CRAFTED_ENDER_RELAY = BLOCKS.register("crafted_ender_relay",
+            () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops().strength(22.5F, 600.0F).sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> CRAFTED_ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(CRAFTED_ENDER_RELAY);
 
     /** A carried Relay on the personal pool (docs/10); crafted like a bundle (rabbit hide and string; the vanilla Bundle is feature-flagged in 1.21.1) around an Echo Shard and a First fragment. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.relay.EnderBundleItem> ENDER_BUNDLE = ITEMS.register("ender_bundle",
