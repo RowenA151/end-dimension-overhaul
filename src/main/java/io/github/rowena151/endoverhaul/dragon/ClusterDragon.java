@@ -1286,6 +1286,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (slayer != null) tag.putUUID("Slayer", slayer);
         fighters.save(tag);
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
+        if (lastHealSpill > Long.MIN_VALUE / 2) tag.putLong("LastHealSpill", lastHealSpill); // the rate limit holds over a reload
         long provoked = provokedUntil - level().getGameTime();
         if (provoked > 0) tag.putLong("ProvokedFor", provoked);
         if (windupLeft > 0 && windupTarget != null) {
@@ -1310,6 +1311,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
         fighters.load(tag);
+        if (tag.contains("LastHealSpill")) lastHealSpill = tag.getLong("LastHealSpill");
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);

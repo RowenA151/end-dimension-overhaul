@@ -381,6 +381,9 @@ public final class DragonGameTests {
         level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).forEach(net.minecraft.world.entity.Entity::discard);
         h.assertTrue(d.spillHealXp(level, c), "a heal spilled no XP");
         h.assertFalse(d.spillHealXp(level, c), "a second heal at once spilled XP: not rate-limited");
+        net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+        d.addAdditionalSaveData(saved);
+        h.assertTrue(saved.getLong("LastHealSpill") == level.getGameTime(), "the heal spill's rate limit is not saved with the dragon");
         var orbs = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round);
         h.assertTrue(!orbs.isEmpty(), "no XP orb round the pillar");
         int total = orbs.stream().mapToInt(net.minecraft.world.entity.ExperienceOrb::getValue).sum();
