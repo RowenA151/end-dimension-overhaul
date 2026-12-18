@@ -104,7 +104,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue EO_QUIET_SPAWN, EO_LIFE_EDGE;
     private static final ModConfigSpec.BooleanValue EO_CALM, EO_SPARE_FIRST;
     private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
-    private static final ModConfigSpec.DoubleValue SKY_HORIZON, SKY_SPYGLASS, SKY_LIGHT_SCALE, SKY_AMETHYST_RANGE;
+    private static final ModConfigSpec.DoubleValue SKY_EYE_RANGE, SKY_SPYGLASS_RANGE, SKY_AMETHYST_RANGE, SKY_RANGE_FADE, SKY_EYE_BRIGHTNESS, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue SKY_STAR_GROWTH_MAX;
     private static final ModConfigSpec.DoubleValue SKY_STAR_MERGE, SKY_CONSTELLATION, SKY_STAR_GROWTH, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
@@ -279,7 +279,6 @@ public final class EndOverhaulConfig {
             MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
-    private static final ModConfigSpec.DoubleValue VE_SIGHT_DEGREES, VE_SIGHT_CONE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -813,12 +812,19 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The network in the Overworld night sky.").push("sky");
-        SKY_MAX_NODES = b.comment("Most lights the server sends.").defineInRange("maxNodes", 2000, 0, 65536);
+        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not; the nearest clusters' come first).").defineInRange("maxNodes", 4096, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
         SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
                 .defineInRange("latticeHalfway", 48000, 100, 10000000);
-        SKY_HORIZON = b.comment("A light further than this many times its halfway distance has sunk below the horizon and is not drawn (8: lights stay at least 7 degrees up).")
-                .defineInRange("horizon", 8.0, 1.0, 1000.0);
+        SKY_EYE_RANGE = b.comment("End blocks from where you stand in End space (Overworld x8) out to which the naked eye sees lights; past it a light is below the horizon. Lattice Gates reach as much further as their halfway distance is. Kept short so the horizon stays sparse now that every gate shows (32000: about one cluster out, at least 14 degrees up).")
+                .defineInRange("eyeRange", 32000.0, 1000.0, 10000000.0);
+        SKY_SPYGLASS_RANGE = b.comment("The same while a spyglass is held or raised (40000: at least 11 degrees up).").defineInRange("spyglassRange", 40000.0, 1000.0, 10000000.0);
+        SKY_AMETHYST_RANGE = b.comment("The same while an Amethyst Spyglass is held (56000: at least 8 degrees up). The server sends every gate of the clusters within this of a player.")
+                .defineInRange("amethystSpyglassRange", 56000.0, 1000.0, 10000000.0);
+        SKY_RANGE_FADE = b.comment("Lights fade out over this share of the range nearest its end, so the sky thins toward the horizon instead of ending on a ring (0: a hard edge).")
+                .defineInRange("rangeFade", 0.3, 0.0, 1.0);
+        SKY_EYE_BRIGHTNESS = b.comment("How bright the lights (and their lines) are to the naked eye, against looking through a spyglass (1): faint, but there on a clear night.")
+                .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
         SKY_CONSTELLATION = b.comment("Stars within this many End blocks of each other are joined by faint lines into one constellation (the shortest tree over them; 0: no lines).")
@@ -827,7 +833,6 @@ public final class EndOverhaulConfig {
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_AMETHYST_RANGE = b.comment("While an Amethyst Spyglass is held, lights out to this many times the horizon distance are drawn too, low on the horizon (no light ever moves).").defineInRange("amethystRange", 2.0, 1.0, 16.0);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
         SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off, or visitRadius 0: anyone may name any light.").define("renameNeedsVisit", true);
@@ -894,9 +899,7 @@ public final class EndOverhaulConfig {
         VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
         VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
         VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
-        VE_SIGHT_TICKS = b.comment("Starsight: ticks a look (or a Starsight spyglass) must hold on a sky light to read its name and distance.").defineInRange("starsightTicks", 10, 1, 200);
-        VE_SIGHT_DEGREES = b.comment("Starsight: how close (degrees) a naked-eye look must hold on a light to read it.").defineInRange("starsightDegrees", 3.0, 0.1, 20.0);
-        VE_SIGHT_CONE = b.comment("Starsight: half-angle (degrees) round the look within which lights are named under their figures, naked eye.").defineInRange("starsightConeDegrees", 12.0, 1.0, 60.0);
+        VE_SIGHT_TICKS = b.comment("Starsight (spyglasses only): ticks a Starsight spyglass must hold on a sky light to read its distance (and take a Name Tag's name); the lights in its view are named at once.").defineInRange("starsightTicks", 10, 1, 200);
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
@@ -2244,8 +2247,6 @@ public final class EndOverhaulConfig {
     public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
     public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
     public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
-    public static double starsightDegrees() { return safeD(VE_SIGHT_DEGREES, 3.0); }
-    public static double starsightConeDegrees() { return safeD(VE_SIGHT_CONE, 12.0); }
 
     public static OverchargeMode overchargeMode() {
         try {
@@ -2417,10 +2418,14 @@ public final class EndOverhaulConfig {
     public static int breathStormSpread() { return safe(STORM_SPREAD, 32); }
     public static int killMembranes() { return safe(KILL_MEMBRANES, 2); }
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
-    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 2000); }
+    public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
     public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
     public static int skyLatticeHalfway() { return safe(SKY_LATTICE_HALFWAY, 48000); }
-    public static double skyHorizon() { return safeD(SKY_HORIZON, 8.0); }
+    public static double skyEyeRange() { return safeD(SKY_EYE_RANGE, 32000.0); }
+    public static double skySpyglassRange() { return safeD(SKY_SPYGLASS_RANGE, 40000.0); }
+    public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 56000.0); }
+    public static double skyRangeFade() { return safeD(SKY_RANGE_FADE, 0.3); }
+    public static double skyNakedEyeBrightness() { return safeD(SKY_EYE_BRIGHTNESS, 0.22); }
     public static double eoQuietSpawnShare() { return safeD(EO_QUIET_SPAWN, 0.25); }
     public static double eoDomainEdgeLife() { return safeD(EO_LIFE_EDGE, 0.4); }
     public static boolean eoCalmInLivingDomains() { return safeB(EO_CALM, true); }
@@ -2433,7 +2438,6 @@ public final class EndOverhaulConfig {
     public static int skySpyglassTicks() { return safe(SKY_SPYGLASS_TICKS, 20); }
     public static double skyVisitRadius() { return safeD(SKY_VISIT_RADIUS, 32.0); }
     public static boolean skyRenameNeedsVisit() { return safeB(SKY_RENAME_VISIT, true); }
-    public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 2.0); }
     public static int skyAmethystSpyglassTicks() { return safe(SKY_AMETHYST_TICKS, 10); }
     public static double skyLightScale() { return safeD(SKY_LIGHT_SCALE, 1.0); }
     public static double skyStarNear() { return safeD(SKY_FIGURE_NEAR, 0.35); }

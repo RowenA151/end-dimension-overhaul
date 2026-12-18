@@ -237,6 +237,11 @@ public final class SkyMath {
                 c[3] *= 0.75F;
             }
             case ORPHAN -> mix(c, 1.0F, 0.25F, 0.25F, 0.6F);
+            case DORMANT -> {
+                // Not lit yet: a dim, greyed point of its own kind's colour, so the figure shows but reads as asleep.
+                mix(c, 0.7F, 0.7F, 0.75F, 0.45F);
+                c[3] *= 0.45F;
+            }
             default -> {}
         }
         return c;
@@ -246,6 +251,29 @@ public final class SkyMath {
         c[0] += (r - c[0]) * w;
         c[1] += (g - c[1]) * w;
         c[2] += (b - c[2]) * w;
+    }
+
+    /**
+     * How far a light may be and still be drawn, as a share of its kind's halfway distance (the units of
+     * {@link Light#reach} and of the {@code horizon} of {@link #lights}): {@code range} End blocks for a gate, and as
+     * much further for a Lattice Gate as its halfway distance is (they stand tens of thousands of blocks apart).
+     */
+    public static double horizon(double range, double halfway) {
+        return Math.max(0, range) / Math.max(1.0E-9, halfway);
+    }
+
+    /**
+     * How much of a light shows near the edge of what is drawn ({@code horizon}, in halfway units): fully within
+     * {@code 1 - fade} of it, easing to nothing at it, nothing past it. So the far stars thin out towards the horizon
+     * instead of ending on a hard ring, and a spyglass that sees further brings them up gently.
+     */
+    public static float rangeFade(double reach, double horizon, double fade) {
+        if (reach >= horizon) return 0;
+        double f = Math.max(0, Math.min(1, fade));
+        if (f <= 0) return 1;
+        double t = (horizon - reach) / (horizon * f);
+        if (t >= 1) return 1;
+        return (float) (t * t * (3 - 2 * t));
     }
 
     /** How bright the lights are: vanilla's star brightness (0 to 0.5 at night) brought to 0 to 1, less any rain. */

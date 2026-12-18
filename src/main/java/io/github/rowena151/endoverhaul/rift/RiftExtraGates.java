@@ -27,7 +27,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -278,7 +277,8 @@ public final class RiftExtraGates {
 
     /**
      * Every extra gate as a star: each registered pair's halves where they stand (or, untouched, where generation put
-     * them), and the planned halves of the clusters round every player and the spawn cluster. A target gate's far half
+     * them), and the planned halves of the clusters within the sky's reach of every player and the spawn cluster
+     * ({@link SkySync#clustersInView}). A target gate's far half
      * shows once it has been set.
      */
     public static List<SkyGraph.Placed> stars(MinecraftServer server) {
@@ -301,16 +301,8 @@ public final class RiftExtraGates {
                 }
             }
         }
-        Set<Long> clusters = new HashSet<>();
-        List<Cluster> near = new ArrayList<>();
-        List<double[]> around = new ArrayList<>();
-        around.add(new double[] {l.cluster(0, 0).centerX(), l.cluster(0, 0).centerZ()});
-        for (ServerPlayer pl : server.getPlayerList().getPlayers()) {
-            if (pl.level().dimension() == Level.END) around.add(new double[] {pl.getX() / e, pl.getZ() / e});
-            else if (pl.level().dimension() == Level.OVERWORLD) around.add(new double[] {pl.getX(), pl.getZ()});
-        }
-        for (double[] a : around)
-            for (Cluster c : l.clustersAround(a[0], a[1], 1)) if (clusters.add(c.cell().key())) near.add(c);
+        // The clusters the sky shows round every player (and the spawn cluster), as for the lattice's own links.
+        List<Cluster> near = SkySync.clustersInView(server);
         long seed = l.seed();
         for (Cluster c : near)
             for (Satellite s : c.satellites())

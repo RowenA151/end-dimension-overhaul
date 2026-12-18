@@ -431,7 +431,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 
 {ch:'portals', title:'The sky', html:`
 <h2>Your network is visible from home</h2>
-<p>As the server unlocks links, lights appear in the Overworld night sky: a live map of the whole network, the same for everyone, seen from where you stand. Direction in the sky is compass direction in the End; elevation is distance, with the zenith at your own position × 8.</p>
+<p>Every Rift Gate is a light in the Overworld night sky from the start, explored or not: a live map of the whole network, the same for everyone, seen from where you stand. Links not lit yet show dim and grey until they are. Direction in the sky is compass direction in the End; elevation is distance, with the zenith at your own position × 8. By eye the lights are faint and reach about one cluster out (32,000 End blocks); a spyglass shows them clearly and further (40,000), the Amethyst Spyglass further still (56,000), and they fade out toward that edge so the horizon stays sparse.</p>
 <figure class="sky"><svg viewBox="0 0 320 300" role="img" aria-label="Night sky dome with portal lights placed by direction and distance">
 <defs><radialGradient id="skg"><stop offset="0" stop-color="#1d1638"/><stop offset="1" stop-color="#080612"/></radialGradient></defs>
 <circle cx="160" cy="150" r="136" fill="url(#skg)"/>
@@ -446,7 +446,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
 <circle cx="110" cy="236" r="3" fill="#8a8696"/><text x="118" y="250" fill="#e8e2ff" font-size="11">inside a domain</text>
-</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. Through any spyglass a light is named; the Amethyst Spyglass only adds stars past the naked-eye horizon and never moves one.</figcaption></figure>
+</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. A spyglass shows the lights clearly but nameless; only one enchanted with Starsight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
 <p class="small">The server sends each player the raw graph about once a minute and on every unlock, move or break; the client draws it after the stars. The End sky shows nothing: inside, you navigate by the Chart.</p>`},
 
 {ch:'portals', title:'Extra Rift Gates', html:`
@@ -465,14 +465,14 @@ ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; t
 <h2>Every light has a name ${st('Built')}</h2>
 <p>Each light in the sky has a name drawn from its seed, the same for everyone in the world: <i>Thulir’yx</i>, <i>Vaelthar the Pale</i>, <i>Veil of Lorael</i>. A gate keeps its name wherever it is moved.</p>
 <ul>
-<li><b>Unknown light:</b> until you have looked at it through a spyglass, a light is just that.</li>
-<li><b>Read:</b> once scanned it shows its name.</li>
+<li><b>Nameless:</b> by eye, or through a plain spyglass, a light has no name.</li>
+<li><b>Read:</b> through a spyglass enchanted with Starsight (plain or Amethyst) the lights in view show their names; hold on one for its distance.</li>
 <li><b>Visited:</b> once you have stood within 32 blocks of the place, the name says what it is: “Vaelthar: an Eyrie link, set in the Overworld”.</li>
-<li><b>Naming:</b> hold a spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
+<li><b>Naming:</b> hold a Starsight spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
 <li>Constellations now glide as you walk, and inside the Lattice the gate you lock onto shows its sky name.</li>
 </ul>
 ${shots([['v1-stars','Rift Gate stars over the Overworld at night, joined into a constellation'],['v1-heart-clouds','A placed Dragon Heart breathing a cloud over the Overworld']])}
-<p class="small">Starsight, a rare Void enchantment, reads names by eye (see End gear).</p>`},
+<p class="small">Starsight, a rare Void enchantment, goes on spyglasses only (see End gear).</p>`},
 {ch:'first', title:'The First', html:`
 <h2>The End’s original people never left</h2>
 <p>The First are tall, elongated beings whose limbs arrive before their bodies, who flicker out of phase between movements, and who are old enough that the player doesn’t register as a threat. They predate the dragons. Their biology is dimensional, they are the only thing in the End that grows sculk, and their residue explains sculk, Echo Shards and the Ancient Cities.</p>
@@ -938,7 +938,7 @@ ${tb(['Option','Why not'],[
 <h2>Rare Void books ${st('Built')}</h2>
 <p>Three more End enchantments, loot only: never from a table, a villager or a random roll. With Homing and Pinning they make the Void enchantments. A Void book in one hand and the item in the other, used on any Void Altar, spent or not, binds it for 3 levels with no anvil penalty; anvils take them too.</p>
 <div class="blk">${I('book-voidstep')}<div><h4>Voidstep I</h4><p>Boots. Fall 8 blocks below the world’s floor and you blink back to the last solid ground you stood on, within 64 blocks. With no such ground it lifts you up with Slow Falling. Three minutes to recharge; 20 durability a save. The void tears still carry you to the Overworld: Voidstep answers the open void.</p></div></div>
-<div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Helmets and spyglasses. Overworld sky lights near your look are named under their figures, even unscanned ones; hold the look and their distance shows. A glance never counts as a scan.</p></div></div>
+<div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Spyglasses only, the plain one and the Amethyst Spyglass: the sky glass. Through it the Overworld’s sky lights in view are named; hold on one and its distance shows, and a named Name Tag in the other hand names it. No other glass, and never the naked eye, reads a name.</p></div></div>
 <div class="blk">${I('book-voidbane')}<div><h4>Voidbane I–III</h4><p>Swords and axes. Smite for the End: +2.5 a level against Endermen, Endermites, shulkers, Aberrants, the Peeled, Seam Crawlers, Shellless, Tear Cubes, Wyrms and Ingestors. Never dragons. Exclusive with Sharpness, Smite and Bane.</p></div></div>
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
@@ -1269,7 +1269,7 @@ ${tb(['Mod','What it gets'],[
 ['<b>Jade</b>','Rift Gate pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill, Overcharge uses, a Wyrm’s mood, a Void Altar spent or not, a vault’s key, a cage’s Brewer, a saddle, and a line for every new block and creature'],
 ['<b>JEI</b>, <b>REI</b>, <b>EMI</b>','Information pages for every item, block and mob; Void Enchantments and Potion Clumps per kind; the Relay panel kept clear of their overlays'],
 ['<b>Creative tab</b>','Every End Overhaul item and block'],
-['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom, and the plain spyglass names them too'],
+['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom, and a Starsight spyglass raised by it names them too'],
 ['<b>Aileron</b>','The Dragonwing Elytra counts as an elytra: its flight physics, Cloudskipper and Smokestack, campfire launches'],
 ['<b>Curios</b> and <b>Accessories</b>','Charm slots for the Draconic Compass and Amethyst Spyglass; with Elytra Slot, the Dragonwing Elytra flies from the back slot and still burns in domains'],
 ['<b>Farmer’s Delight</b>','Cutting board recipes for the chorus wood, Chorus Bales and Domain Coral; Stabilised Chorus Fruit counts as fruit'],
