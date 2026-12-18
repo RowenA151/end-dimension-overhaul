@@ -1206,5 +1206,12 @@
   "jade.endoverhaul.shellward.open": "Open: its Eye is exposed",
   "jade.endoverhaul.shellward.dormant": "Stands guard; wakes with the Keeper",
   "fieldguide.entity.endoverhaul.shellward.description": "A Shellless Shulker the Keeper's builders housed in banded End Stone. It guards the Keeper's hall, shrugs off blows while shut, and opens to charge a Glare that only lands if you are still in sight. Hit it while it's open.",
-  "config.jade.plugin_endoverhaul.keeper_companions": "Chainbound Crawler, Shellward"
+  "config.jade.plugin_endoverhaul.keeper_companions": "Chainbound Crawler, Shellward",
+  "block.endoverhaul.hoard_crystal": "Hoard Crystal",
+  "tooltip.endoverhaul.hoard_crystal": "Experience set into crystal: mined, it breaks into XP; Silk Touch keeps it",
+  "info.endoverhaul.hoard_crystal": "The dragons have trailed experience over the islands for ages, and some of it sank into the rock. Deep in an island's core, in the Void Slate, it set into small veins of Hoard Crystal. Mine one with an iron pickaxe or better and it drops nothing but experience, 8 to 16 points a block and 3 more for each level of Fortune. Silk Touch keeps the block itself, glints and all. You can make one too: crouch-use End Stone with an empty hand to pour a level into it, and keep pouring. Once about ten levels' worth (160 points) is in, it sets into a Hoard Crystal. Breaking the stone part way gives back what you poured.",
+  "block.endoverhaul.steeped_end_stone": "Steeped End Stone",
+  "message.endoverhaul.hoard_crystal.no_xp": "You have no level to pour into the stone",
+  "message.endoverhaul.hoard_crystal.steeped": "The stone holds %s of %s XP",
+  "message.endoverhaul.hoard_crystal.set": "The stone sets into a Hoard Crystal"
 }

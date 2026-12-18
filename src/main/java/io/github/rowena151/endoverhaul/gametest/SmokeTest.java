@@ -144,7 +144,7 @@ public final class SmokeTest {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
             double[] at = {0.3, 0.85, 1.15};
-            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3];
+            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3], hoard = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
             String[] outsideAt = {""};
             int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
@@ -175,6 +175,8 @@ public final class SmokeTest {
                             }
                             for (int y = top - 4; y > top - 40 && y > end.getMinBuildHeight(); y--)
                                 if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) { slate[ring]++; break; }
+                            for (int y = top - 4; y > end.getMinBuildHeight(); y--)
+                                if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard[ring]++;
                         }
                 }
             EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
@@ -189,6 +191,10 @@ public final class SmokeTest {
             if (deepGrove[0] > 1500) require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie (" + deepGrove[0] + " land columns deep in a Grove pocket)");
             require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
+            EndOverhaul.LOGGER.info("SMOKE ground: hoard crystal blocks {} {} {}", hoard[0], hoard[1], hoard[2]);
+            // Veins are rare and only in deep rock; a lot of slate with not one crystal means the vein pass is off.
+            if (slate[0] + slate[1] + slate[2] > 3000 && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalChance() > 0)
+                require(hoard[0] + hoard[1] + hoard[2] > 0, "no Hoard Crystal in " + (slate[0] + slate[1] + slate[2]) + " slate columns");
         }));
         add.accept(new Check("a walk across a Grove pocket stays mostly End Stone, with soil patches (Crusted, Pebbled, Loam) growing in", () -> {
             // Rays out from the spawn Eyrie: on each, the first deep Grove pocket over thick land (lattice maths), then a

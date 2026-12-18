@@ -20,7 +20,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * Void Slate, the End's deepslate: every End Stone block with more than {@code ground.slateDepth} (give or take
  * {@code slateJitter}) blocks of rock over it, counted down from the last open air, becomes Void Slate. So island cores
  * and undersides are slate, while tops, cave floors and thin islands stay End Stone. The big spires keep their End
- * Stone (their rock is left alone). Runs last (top-layer step), after every feature that looks for End Stone.
+ * Stone (their rock is left alone). The few blocks of a Hoard Crystal vein ({@link GroundMath#hoardVein}) that fall
+ * in the slate become Hoard Crystal instead. Runs last (top-layer step), after every feature that looks for End Stone.
  * Reads and writes only its own chunk, with the seed and the lattice's pure maths: thread safe.
  */
 public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
@@ -38,6 +39,11 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         long seed = level.getSeed();
         ClusterLattice lattice = EndOverhaulConfig.bigSpires() ? EndLattice.forSeed(seed) : null;
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
+        // Hoard Crystal veins (Rowen 2026-12-18): only where the rock is deep enough to be slate, so only in island cores.
+        BlockState hoard = io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+        double hoardChance = EndOverhaulConfig.hoardCrystalChance();
+        int hoardCell = EndOverhaulConfig.hoardCrystalCell();
+        double hoardRadius = EndOverhaulConfig.hoardCrystalVeinRadius(), hoardFill = EndOverhaulConfig.hoardCrystalVeinFill();
         int depth = EndOverhaulConfig.slateDepth(), jitter = EndOverhaulConfig.slateJitter(), min = level.getMinBuildHeight();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int placed = 0;
@@ -93,7 +99,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (y >= liftFloor) continue;
                     if (y < hangTop) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
-                    chunk.setBlockState(m, slate, false);
+                    chunk.setBlockState(m, GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill) ? hoard : slate, false);
                     placed++;
                 }
             }

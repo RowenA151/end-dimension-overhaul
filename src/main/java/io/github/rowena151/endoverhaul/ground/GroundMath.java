@@ -106,4 +106,27 @@ public final class GroundMath {
         double phase = (d / period) - Math.floor(d / period);
         return phase < share;
     }
+    /**
+     * Whether block (x, y, z) is in a Hoard Crystal vein. Space is cut into cubes of {@code cell} blocks; a cube holds
+     * a vein with chance {@code chance}. A vein is a small blob of radius 1 to {@code maxRadius} round a point kept
+     * that far inside its cube (so it never crosses into the next one, and any thread working on any chunk gets the
+     * same answer), each block in it filled with chance {@code fill}; its centre always is.
+     */
+    public static boolean hoardVein(long seed, int x, int y, int z, int cell, double chance, double maxRadius, double fill) {
+        if (chance <= 0) return false;
+        double rMax = Math.max(1.0, maxRadius);
+        int margin = (int) Math.ceil(rMax);
+        int span = cell - 2 * margin;
+        if (span < 1) return false;
+        int cx = Math.floorDiv(x, cell), cy = Math.floorDiv(y, cell), cz = Math.floorDiv(z, cell);
+        long s = seed ^ 0x4F1BBCDCBFA53E0AL;
+        if (unit(s, cx, cy, cz) >= chance) return false;
+        int ox = cx * cell + margin + (int) (unit(s, cx, cy + 1_000_003, cz) * span);
+        int oy = cy * cell + margin + (int) (unit(s, cx, cy + 2_000_003, cz) * span);
+        int oz = cz * cell + margin + (int) (unit(s, cx, cy + 3_000_003, cz) * span);
+        double r = 1.0 + (rMax - 1.0) * unit(s, cx, cy + 4_000_003, cz);
+        int dx = x - ox, dy = y - oy, dz = z - oz;
+        if (dx * dx + dy * dy + dz * dz > r * r) return false;
+        return (dx | dy | dz) == 0 || unit(s, x, y, z) < fill;
+    }
 }
