@@ -61,7 +61,7 @@ ${tb(['PR','What it added'],[
 ['238','Rift Gate stars and constellations, the Tuning Fork’s reading, Enderman Overhaul compat'],
 ['239','The life value, 3 to 11 satellites, wild dragons with full domains of their own'],
 ['240, 242–244','The breath zone round every nest; the Eyrie Spire rework; a natural nest hollow and scattered pillars; no Overworld furniture in the End'],
-['241','The Keeper’s dungeon in the End; the Threshold Stronghold and its pillager camp'],
+['241, 254','The Keeper’s dungeon in the End and its companions; the Threshold Stronghold and its pillager camp'],
 ['245','The First live round a well that is their portal; Lattice Gates become ruins'],
 ['246','Biomes by noise and rules, alive or quiet by the life value'],
 ['247','Extra Rift Gates and Dragon Heart clouds'],
@@ -85,7 +85,7 @@ ${tb(['Area','What is in','Status'],[
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
 ['<b>The living End</b>','Nine biomes by noise and rules, the Inverted Shelf’s hanging spires, taller terrain, End caves, Grove soils in patches and Void Slate, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
-['<b>Creatures</b>','Twenty-three creature models, the Scutter, Chorus Moth and Shardmole new in 1.0.0; all but the Wyrm-shadow and the three prey have idle variations and active states',st('Built')],
+['<b>Creatures</b>','Twenty-five creature models: the Scutter, Chorus Moth and Shardmole, and the Keeper’s Shellward and Chainbound Crawler, new in 1.0.0 and remade on Dec 18; all but the Wyrm-shadow have idle variations and active states',st('Built')],
 ['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF, Enderman Overhaul',st('Built')]])}
 <h3>Not built</h3>
 ${tb(['What','Status'],[
@@ -195,12 +195,32 @@ ${shots([['v1-strong-camp','The pillagers’ survey camp: tents, campfire, banne
 <h2>The Keeper moved into the End ${st('Built')}</h2>
 <p>The <b>Threshold Keeper</b> is a construct the stronghold builders left to guard their survey: end stone and chains animated by one Eye of Ender. Since 1.0.0 it guards the <b>Keeper’s dungeons</b>, far out in the Wastes, well past any domain’s edge and clear of the First’s wells, cut into an island thick enough to hold them.</p>
 <ul>
-<li>A shaft drops from a broken parapet on the island’s top to a corridor with a spawner alcove (a Seam Crawler spawner by default; config can turn it off or pick another of the mod’s mobs).</li>
-<li>The Keeper’s hall: four banded columns for cover from its Glare, murals, chains and soul lanterns. Slow heavy melee, a telegraphed chain sweep, a chain pull at range, and a vulnerable window after the sweep. It drops the Trial Key.</li>
+<li>A shaft drops from a broken parapet on the island’s top to a corridor with a spawner alcove (a Chainbound Crawler spawner by default; config can turn it off or pick another of the mod’s mobs).</li>
+<li>The Keeper’s hall: four banded columns for cover from its Glare, murals, chains and soul lanterns, and Shellwards shut at their posts. Slow heavy melee, a telegraphed chain sweep, a chain pull at range, and a vulnerable window after the sweep. It drops the Trial Key.</li>
 <li>The reward room: the Keeper’s vault takes the key and gives each player once a Rift Gate, the chart of the nearest cluster and, for the first opener, an unbound Trial Key that unlocks whichever chained gate you choose. Four of the builders’ urns hold the rest.</li>
 </ul>
 <p>You find one by chance, or hop there: a satellite’s farthest extra Rift Gate sometimes leads straight to the nearest Keeper’s dungeon. The boss bar shows only once you attack it.</p>
 ${shots([['v1-keeper-island','The island above a dungeon'],['v1-keeper-mouth','The broken parapet over the shaft'],['v1-keeper-hall','The Keeper’s hall'],['v1-keeper-fight','The Keeper rises']])}`},
+{ch:'strongholds', title:'The Keeper’s companions', html:`
+<h2>The Keeper is not alone ${st('Built')}</h2>
+<p>The builders left the Keeper help (Dec 17, PR 254). Both companions are its allies: its sweeps and slams pass over them and they never turn on each other. Hurt the Keeper and every companion within 24 blocks that isn’t already fighting turns on you; the Keeper’s rising wakes its Shellwards, and its death breaks them all.</p>
+<h3>Chainbound Crawler</h3>
+<p>A Seam Crawler the builders yoked into service: End Stone plates riveted over its back, a chain collar behind its head, a long chain trailing behind, and one green Eye among its violet slits. The dungeon’s spawner makes them. Unlike a Seam Crawler it is past fearing light, so it follows you into the lit hall, and it moves steadily, with no bursts and freezes. Its plates give it armour; it still leaps, bites and climbs walls.</p>
+<p><b>The chain lash.</b> At 3 to 8 blocks, with you in sight, it rears and swings the chain up over its back for a moment, then whips it forward: a yank toward it and two seconds of Slowness, a small copy of the Keeper’s chain pull. Get out of reach or behind a column during the wind-up and the swing misses. At most once every five seconds.</p>
+<p class="small">Drops String, sometimes a Chain. Every number is in the <code>keeper.companions</code> config section.</p>`},
+{...mobPage('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon · its spawner', 'Remade on Dec 18 (PR 259) over the Seam Crawler’s rig, with clips of its own: a heavier, lower <i>walk</i> with the plates knocking and the chain dragging, the <i>lash windup</i>, the <i>lash</i> itself, link after link over its head, and the <i>yank</i> back on the chain. The Seam Crawler’s <i>stalk</i>, <i>climb</i>, <i>leap</i>, <i>attack</i>, <i>spin</i> and idles carry over.'), ch:'strongholds'},
+{ch:'strongholds', title:'The Shellward', html:`
+<h3>Shellward</h3>
+<p>A Shellless Shulker the builders housed in a box of the Keeper’s banded End Stone, its violet seams glowing like the Keeper’s own, bound with chain and set on four stubby stone legs. Two stand at posts round the Keeper’s hall by default, up to three (the post by the fallen corner stays buried).</p>
+<ul>
+<li><b>Dormant.</b> It stands shut on its feet, its seams pulsing slowly, until a player comes within 6 blocks, hits it, or the Keeper rises. Shut, it takes a fifth of any damage.</li>
+<li><b>The small Glare.</b> Farther than 2.5 blocks and within 16, it braces, lifts its lid, and its green Eye charges a line of light toward you for 1.5 seconds. It only lands if you are still in sight when it fires: the hall’s columns are the answer, as with the Keeper’s own Glare. It stays open 1.5 seconds after, taking full damage.</li>
+<li><b>Up close</b> it shoves with its shell, a heavy knockback.</li>
+<li><b>Going home.</b> With no one to fight for ten seconds it walks back to its post and shuts.</li>
+<li><b>Broken</b>, the Shellless inside crawls out half the time, still in the fight.</li>
+</ul>
+<p class="small">Drops End Stone Bricks and Chain, sometimes a Cracked Shulker Shell.</p>`},
+{...mobPage('shellward', 'Shellward', 'The Keeper’s dungeon · its hall', 'Remade on Dec 18 (PR 259) to the Keeper’s level: a lid hinged at the back with broken binding chains, the Shellless inside with its own jaw and tendrils, and legs whose feet stay planted whatever the box does. Two sets of clips play at once. The box <i>settle</i>s into <i>dormant</i> at its post, <i>wake</i>s, stands guard (<i>peek</i>, <i>shift</i>, <i>rattle</i>), <i>walk</i>s home or trots in (<i>run</i>) and <i>brace</i>s; over it the lid <i>open</i>s for the <i>charge</i> and <i>fire</i>s, and <i>close</i>s with a slam. It <i>bash</i>es up close and flinches shut or open (<i>hurt shut</i>, <i>hurt open</i>); in <i>death</i> its legs give way, a corner cracks off and the lid is thrown.'), ch:'strongholds'},
 
 {ch:'travel', title:'Getting around', html:`
 <h2>The End is a shortcut only through its networks</h2>
@@ -576,7 +596,7 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 <p>A <b>Void Enchantment</b> is a physical item for one enchantment at one level. Right-click it on a held item and that enchantment goes one above max. Allowed where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing), never binary ones (Mending, Silk Touch, Infinity, Channeling). Each city has a one-time altar on the same path: fixed in a Domain City, random in a Decaying one. Rarer still are the Void books (Voidstep, Starsight, Voidbane), bound at any altar; see End gear.</p>
 <p>Smithing: End trims ship. Dragon Scales make the <b>Anchored</b> upgrade (an item can’t be lost to the void). End power comes from Overcharge at the spent altars (see End gear), not a new gear tier.</p>
 <h3>Ender Relay and Ender Bundle</h3>
-<p>The ${I('ender-relay','Ender Relay')} generates in the Wastes. Crouch + right-click deposits the held stack; right-click takes back the latest. Inside an active domain every Relay shares one pool; outside, it is personal. The Ender Bundle draws on the personal pool. The Relay keeps its own store of items with counts, read from a panel beside the ender chest grid (next page).</p>`},
+<p>The ${I('ender-relay','Ender Relay')} generates in the Wastes, and found Relays can’t be broken. Since Dec 18 (PR 262) you can also craft your own, the <b>Ender Relay (crafted)</b>: seven Obsidian round an Eye of Ender under a First architectural fragment. A diamond pickaxe mines it back, a separate block so drills and quarries never take a found one, and it joins whatever pool its spot uses. Crouch + right-click deposits the held stack; right-click takes back the latest. Inside an active domain every Relay shares one pool; outside, it is personal. The Ender Bundle draws on the personal pool. The Relay keeps its own store of items with counts, read from a panel beside the ender chest grid (next page).</p>`},
 {ch:'cities', title:'The Relay and the ender chest', html:`
 <h2>The Relay gets its own store</h2>
 <p>The one deliberate exception to “no screens in the End” (Rowen, Dec 15). Relays in the world are the way in: crouch and use to deposit. The panel is where you take things back.</p>
@@ -743,7 +763,7 @@ ${blk('chorus-litter','Litter palette','Built','Each kind’s litter packs into 
 ${shots([['v1-chorus-trees','1.0.0: Pith candelabras and stalks under the storm deck'],['pith-trees','The trees before 1.0.0, for comparison'],['pith-joint-driftvine','Pith Joints with chorus on top and Driftvine below'],['unstable-chorus','Unstable trees and chorus'],['litter-palettes','The three litter palettes']])}`},
 {ch:'ecosystem', title:'Breath Gel and materials', html:`
 <h3>New materials, all from creatures ${st('Built')}</h3>
-${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into now, in place of the Breath Bulb. Grazers give no Dragon’s Breath any more. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
+${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into now, in place of the Breath Bulb. Grazers give no Dragon’s Breath any more, and the gel never crafts into it (PR 262 took the audit’s recipe back out): bottled breath comes only from the dragon and the domain breath clouds. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
 ${blk('potion-ascent','Potion of Floating','Built','Awkward Potion + Breath Gel: 45% less gravity a level and no fall damage, 3 minutes (8 with redstone, Floating II with glowstone). It ends Levitation.')}
 ${blk('gel-block','Breath Gel Block','Built','Nine gel. A soft pink jelly that glows, cancels all fall damage and bounces you back up at about 60% of your landing speed; sneak to land without a bounce.')}
 ${blk('grazer-flank','Grazer Flank','Built','Raw or cooked like mutton, one or two from a Grazer. The End now has meat.')}
@@ -772,9 +792,9 @@ ${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furna
 <p class="small">JEI, REI and EMI list the End Furnace as a smelting and fuel workstation.</p>`},
 {ch:'ecosystem', title:'Prey the First hunt', html:`
 <h2>Three small prey ${st('Built')}</h2>
-<p>New in 1.0.0, one per biome, and what the First hunt. Each spawns more where life is fuller (full out to 70% of a living domain’s radius, then halving every 5%), and keeps its own wild share where nothing lives. Their models are in the Creature models chapter.</p>
+<p>New in 1.0.0, one per biome, and what the First hunt. Each spawns more where life is fuller (full out to 70% of a living domain’s radius, then halving every 5%), and keeps its own wild share where nothing lives. Their models, remade on Dec 18 with 12 to 15 clips each, are in the Creature models chapter.</p>
 <h4>Scutter ${st('Built')}</h4>
-<p>End Wastes. A plated End Stone isopod that wanders in small groups and stops to nose the dust. It runs from players who aren’t sneaking, and from the First. Hurt, it rolls into a ball for four seconds and takes 40% damage. Breeds on Chorus Fruit, and can drop one.</p>
+<p>End Wastes. A plated End Stone isopod that wanders in small groups and stops to nose the dust. It runs from players who aren’t sneaking, and from the First. Hurt, it rolls into a ball for four seconds and takes 40% damage. Breeds on Chorus Fruit, and can drop one; one a player has fed stays.</p>
 <h4>Chorus Moth ${st('Built')}</h4>
 <p>Chorus Grove. It rests on chorus flowers, or on End Rods, drawn to their light. Each rest on a flower has a one-in-four chance to grow it a step. The First can only catch it at rest.</p>
 <h4>Shardmole ${st('Built')}</h4>
@@ -1038,7 +1058,7 @@ ${shots([['wyrm-curled','A Wyrm curled at rest: one round coil, tail wrapped out
 
 {ch:'bestiary', title:'Overworld and placed features', html:`
 <h3>The Keeper’s dungeon</h3>
-${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The dungeon boss, deep in an End island since 1.0.0 (it used to guard the Overworld’s Threshold Ruins): end stone and chains, one Eye for a head. Its boss bar shows only once you attack it. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten.','Trial Key, 2 to 6 Chains, 4 to 10 End Stone.')}
+${ent('keeper','Threshold Keeper','Construct · Hostile','Built','The dungeon boss, deep in an End island since 1.0.0 (it used to guard the Overworld’s Threshold Ruins): end stone and chains, one Eye for a head. Its boss bar shows only once you attack it. Three phases: at 60% it sheds its chains for a double sweep and the Chain Slam, at 25% it bares its Eye. Predictable and beatable in diamond gear; a thrown Eye staggers it. Leave its hall and it walks home and heals. Sinks into the floor when beaten. Its Shellwards and Chainbound Crawlers fight beside it (see Stronghold clusters and entry).','Trial Key, 2 to 6 Chains, 4 to 10 End Stone.')}
 <h3>Placed features</h3>
 ${ent('post','Chain Post','Placed feature','Built','An iron anchor with four living chains round a beating heart crystal. They lean toward you when you come near and reach for anyone fall-flying, dragging them down below the clouds. Breakable; the dragon flies out and puts it back.','1 to 3 Chains.')}
 ${ent('tear','Dimensional Tear','Placed feature','Built','A vertical slash with something faint behind it. Walking through skips your coordinates briefly. One within ~2,000 blocks means a well.','None.')}
@@ -1092,9 +1112,9 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 <li><b>Sphere 2 · Corruption:</b> End Brewer, Tear Frog, Tear Cube, Chorus Crawler, Seam Crawler, the Lith, Void Drifter, the Peeled, the Vaulter.</li>
 <li><b>Prey (1.0.0):</b> the Scutter, the Chorus Moth, the Shardmole.</li>
 <li><b>Sphere 3 · Dragon Domain:</b> Ingestor, Breath Grazer, Puffwisp, Wyrm, Wyrm-shadow, Shellless Shulker, the Eyrie Dragon.</li>
-<li><b>The Keeper’s dungeon:</b> the Threshold Keeper.</li>
+<li><b>The Keeper’s dungeon:</b> the Threshold Keeper. Its Shellward and Chainbound Crawler are with the Keeper’s dungeon, in Stronghold clusters and entry.</li>
 </ul>
-<p class="small">Twenty-three models, all in the mod; all but the Wyrm-shadow and the three prey have idle variations and active states. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
+<p class="small">Twenty-five models, all in the mod; all but the Wyrm-shadow have idle variations and active states. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
 {ch:'models', title:'Fresh animations', html:`
 <h2>Every creature brought to life (Dec 16–17)</h2>
 <p>A second pass took all twenty models to the standard of the best animation resource packs, as the mod’s own work. Every clip is now made by a script per creature (<code>scripts/models/&lt;creature&gt;_anims.py</code>), and a <b>life layer</b> runs on top of every clip in game: heads turn to look at you, chests breathe faster when the creature exerts itself, eyes blink, tails, tendrils and filaments lag and overshoot after turns, fliers bank into curves, and ears and antennae flick now and then. Walks and swims play at the speed the creature actually moves, so feet stay planted. The book shows the clips only; the life layer is code.</p>
@@ -1170,9 +1190,9 @@ mobPage('lith', 'Lith', 'Sphere 2 · The Wastes', 'A living slab of pitted end s
 mobPage('void-drifter', 'Void Drifter', 'Sphere 2 · Corruption', 'A glass-bodied fish: a dark core and pink star flecks show through the shell, with rippling side membranes and a ring of eyes under the jaw. The large one can be <i>ridden</i>, and it <i>boost</i>s when steered. New: it <i>roll</i>s, <i>yawn</i>s and ripples its <i>filaments</i> as it drifts, <i>swim</i>s when hurrying and holds a <i>leap</i> pose in the air.', 'https://claude.ai/artifact/MZKuWqYt2EFK884Mi9nYuk'),
 mobPage('vaulter', 'Vaulter', 'Sphere 2 · Chorus Grove', 'New on Dec 16: the chorus inchworm mount. It <i>walk</i>s as an inchworm, gathers into a <i>charge</i> arch, <i>leap</i>s straight, <i>glide</i>s and <i>land</i>s, <i>eat</i>s, <i>refuse</i>s food under a stare and <i>sit</i>s when told to stay. In game its spine nubs light with the charge.'),
 mobPage('peeled', 'The Peeled', 'Sphere 2 · Corruption', 'An Enderman unwinding toward First. It <i>stretch</i>es and glimpses sideways, follows a lead, and steps into a Void Well to supercharge it (<i>step in</i>). New: it <i>look</i>s, <i>pick</i>s at itself and <i>twitch</i>es.', 'https://claude.ai/artifact/2ZfWdQUwKhbJJpXApTVj4o'),
-mobPage('scutter', 'Scutter', 'Prey · End Wastes (1.0.0)', 'A plated End Stone isopod, the First’s commonest prey. It <i>walk</i>s in small groups, stops to <i>forage</i> in the dust, and when hurt rolls into a ball (<i>curl</i>) for four seconds.'),
-mobPage('chorus-moth', 'Chorus Moth', 'Prey · Chorus Grove (1.0.0)', 'A violet moth that flies (<i>fly</i>) between chorus flowers and End Rods and settles to <i>rest</i>, wings opening and closing. A rest on a flower can grow it a step.'),
-mobPage('shardmole', 'Shardmole', 'Prey · Crystal Shelf (1.0.0)', 'A mole with a back of shelf crystal. It <i>walk</i>s the Shelf and, when a player or a First comes close, digs in (<i>burrow</i>) until only its crystals show.'),
+mobPage('scutter', 'Scutter', 'Prey · End Wastes (1.0.0)', 'A plated End Stone isopod, the First’s commonest prey. Remade on Dec 18 (PR 258): seven overlapping back plates, six jointed legs that plant, long two-jointed feelers. It <i>walk</i>s in small groups and <i>run</i>s from players, stops to <i>forage</i> in the dust, <i>eat</i>s from your hand and dances in <i>love</i>. Hurt, it rolls into a ball (<i>curl in</i>, <i>curled</i>), tumbles if knocked about (<i>curled roll</i>) and <i>uncurl</i>s four seconds later. Idles: <i>groom</i>, <i>ripple</i>, <i>sniff</i>.'),
+mobPage('chorus-moth', 'Chorus Moth', 'Prey · Chorus Grove (1.0.0)', 'A pale, fuzzy moth with feathered antennae and dusky violet forewings, each with a chorus-flower eye spot. Remade on Dec 18 (PR 260). In the air it <i>hover</i>s, <i>drift</i>s on beats and glides, and flaps hard (<i>fly</i>) when fast or climbing. It <i>land</i>s on a chorus flower or an End Rod to <i>rest</i>, and there <i>fan</i>s, <i>groom</i>s, <i>sniff</i>s, <i>shiver</i>s and <i>sip</i>s; pollinating, it shakes off a <i>dust puff</i>, and a player close by <i>startle</i>s it. It takes off again (<i>take off</i>), and its <i>death</i> spirals it down. A rest on a flower can grow it a step.'),
+mobPage('shardmole', 'Shardmole', 'Prey · Crystal Shelf (1.0.0)', 'A low dark-violet digger with pale spade claws, a pink star of a snout and Shelf crystals grown through its back. Remade on Dec 18 (PR 258). It <i>walk</i>s and <i>run</i>s the Shelf, and at rest <i>sniff</i>s, <i>scratch</i>es, <i>shake</i>s and <i>eat</i>s. When a player or a First comes close it digs in (<i>dig in</i>) until only its crystals show (<i>burrowed</i>), then climbs back out (<i>dig out</i>).'),
 mobPage('breath-grazer', 'Breath Grazer', 'Sphere 3 · Dragon Domain', 'Slow and open-mouthed, filtering the dragon’s breath. Twenty-one animations, from <i>feed</i> and <i>rest drift</i> to the <i>pop</i> when an orb is struck. New: <i>hover bob</i>, <i>cruise</i>, the <i>swoop</i> down to <i>graze</i> and <i>rise</i> again, <i>orb flinch</i> and <i>breed</i>. Violet; the next page is rose-gold.', 'https://claude.ai/artifact/QCoJtLW8s2SZqQ9rMfYn6e'),
 mobPage('breath-grazer@rose_gold', 'Breath Grazer, rose-gold', 'Sphere 3 · Dragon Domain · colour', 'One in twenty Grazers, one in four near the Roost. Lavender is the third colour, most common at the First Margin.'),
 mobPage('puffwisp', 'Puffwisp', 'Sphere 3 · Wastes, Shelf, Grove edge', 'New on Dec 16: a gas sac with a glowing heart and five tendrils. It <i>drift</i>s leaning with its tendrils streaming, pulls taut when <i>tethered</i>, <i>pulse</i>s to lift small animals, and <i>pop</i>s when it dies. Idles: <i>idle pulse</i> and <i>idle curl</i>.'),
