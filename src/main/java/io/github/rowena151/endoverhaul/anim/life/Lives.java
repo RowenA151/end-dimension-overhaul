@@ -11,7 +11,7 @@ public final class Lives {
     private static final Map<String, LifeProfile> BY_MODEL = new LinkedHashMap<>();
 
     static {
-        for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), EndBrewerLife.profile(),
+        for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), WildDragonLife.profile(), EndBrewerLife.profile(),
                 HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), ScutterLife.profile(), ChorusMothLife.profile(), ShardmoleLife.profile(), SeamCrawlerLife.profile(), ChainboundCrawlerLife.profile(),
                 ShelllessLife.profile(), ShellwardLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
                 VaulterLife.profile(), VoidDrifterLife.profile(), VoidMoteLife.profile(), WyrmLife.profile(), WyrmShadowLife.profile()})

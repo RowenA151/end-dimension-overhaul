@@ -20,6 +20,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
@@ -29,28 +30,67 @@ import java.util.List;
  */
 public class ClusterDragon extends EnderDragon implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String ACTION = "action";
-    private static final software.bernie.geckolib.animation.RawAnimation SOAR = loop("soar"), FLY = loop("fly"), HOVER = loop("hover"),
-            FLY_LOOSE = loop("fly_loose"), FLY_LAZY = loop("fly_lazy"), PERCH = loop("perch_idle"), HEAL = loop("crystal_heal"),
+
+    /**
+     * The clips for one model: the Eyrie Dragon's (cluster_dragon), or a wild dragon's (wild_dragon, its own model with
+     * the same clip names and three perch idles of its own). Which one plays follows {@link #isWild()}.
+     */
+    private static final class Clips {
+        final String model;
+        final RawAnimation soar, fly, hover, flyLoose, flyLazy, heal, charge, rest, wake, land, breath, roar, death, bankLeft, bankRight, resummon;
+        /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
+        final RawAnimation[] strafes = new RawAnimation[3], takeoffs = new RawAnimation[3];
+        /** Sitting up on its perch: its idle and the variations it takes turns with (T13a). */
+        final io.github.rowena151.endoverhaul.anim.Anims.Idles perch;
+
+        Clips(String model, String... ownIdles) {
+            this.model = model;
+            soar = loop("soar");
+            fly = loop("fly");
+            hover = loop("hover");
+            flyLoose = loop("fly_loose");
+            flyLazy = loop("fly_lazy");
+            heal = loop("crystal_heal");
             // the wind-up telegraphs the charge before the dragon commits to it
-            CHARGE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge")),
-            REST = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled")),
-            WAKE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle")),
-
-            LAND = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle")),
-
-            BREATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle")),
-            ROAR = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle")),
-            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death")),
-            BANK_LEFT = loop("bank_left"), BANK_RIGHT = loop("bank_right");
-    /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
-    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
-    private static final software.bernie.geckolib.animation.RawAnimation[] STRAFES = new software.bernie.geckolib.animation.RawAnimation[3],
-            TAKEOFFS = new software.bernie.geckolib.animation.RawAnimation[3];
-    static {
-        for (int i = 0; i < 3; i++) {
-            STRAFES[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
-            TAKEOFFS[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
+            charge = RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge"));
+            rest = RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled"));
+            wake = RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle"));
+            land = RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle"));
+            breath = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle"));
+            roar = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle"));
+            death = RawAnimation.begin().thenPlayAndHold(name("death"));
+            bankLeft = loop("bank_left");
+            bankRight = loop("bank_right");
+            resummon = RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
+            for (int i = 0; i < 3; i++) {
+                strafes[i] = RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
+                takeoffs[i] = RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
+            }
+            String[] idles = new String[4 + ownIdles.length];
+            System.arraycopy(new String[] {"perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep"}, 0, idles, 0, 4);
+            System.arraycopy(ownIdles, 0, idles, 4, ownIdles.length);
+            perch = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "perch_idle", idles);
         }
+
+        String name(String anim) {
+            return io.github.rowena151.endoverhaul.anim.Anims.name(model, anim);
+        }
+
+        RawAnimation loop(String anim) {
+            return RawAnimation.begin().thenLoop(name(anim));
+        }
+    }
+
+    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
+    private static final Clips EYRIE_CLIPS = new Clips("cluster_dragon"),
+            WILD_CLIPS = new Clips("wild_dragon", "perch_sniff", "perch_scratch", "perch_shake");
+    /** The one-shots the server can trigger (a wild dragon's are keyed with {@link #WILD_ACTION} in front). */
+    private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant"};
+    private static final String WILD_ACTION = "wild_";
+
+    /** The clips this dragon plays: its own model's. */
+    private Clips clips() {
+        return isWild() ? WILD_CLIPS : EYRIE_CLIPS;
     }
 
     /** Game time the dragon was reborn on the Heart, or -1 (synced once): it rises from the Heart before it flies. */
@@ -82,45 +122,32 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private static final int WAKE_TICKS = 68;
     /** Server: ticks left of waking up before it attacks. */
     private int waking;
-    private static final software.bernie.geckolib.animation.RawAnimation RESUMMON =
-            software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
-
-    private static String name(String anim) {
-        return io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", anim);
-    }
-
-    /** Sitting up on its perch: its idle, deep breaths, a look round, a wing stretch, a sweep of the tail (T13a). */
-    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles PERCH_IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles("cluster_dragon",
-            "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep");
-
-    private static software.bernie.geckolib.animation.RawAnimation loop(String anim) {
-        return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(anim));
-    }
 
     /** The base animation for a fight phase (synced to clients by vanilla). */
     private software.bernie.geckolib.animation.RawAnimation forPhase() {
-        if (isDeadOrDying()) return DEATH;
+        Clips c = clips();
+        if (isDeadOrDying()) return c.death;
         String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
-        if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(tour));
-        if (rebornTicks() < REBORN_TICKS) return RESUMMON;
-        if (entityData.get(WINDUP)) return CHARGE;
+        if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(c.name(tour));
+        if (rebornTicks() < REBORN_TICKS) return c.resummon;
+        if (entityData.get(WINDUP)) return c.charge;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
         int pose = bankPose();
-        if (pose != 0) return pose < 0 ? BANK_LEFT : BANK_RIGHT;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return SOAR; // its circle over the Eyrie: a slow soar that rolls by itself
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFES[wingbeat()];
+        if (pose != 0) return pose < 0 ? c.bankLeft : c.bankRight;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return c.soar; // its circle over the Eyrie: a slow soar that rolls by itself
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return c.strafes[wingbeat()];
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
-                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return HOVER;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return LAND;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFFS[wingbeat()];
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? REST : wakeTicks > 0 ? WAKE : PERCH_IDLES.pick(this);
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return BREATH;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return ROAR;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return CHARGE;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return DEATH;
+                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return c.hover;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return c.land;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return c.takeoffs[wingbeat()];
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? c.rest : wakeTicks > 0 ? c.wake : c.perch.pick(this);
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return c.breath;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return c.roar;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return c.charge;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return c.death;
         int pick = wingbeat();
-        return pick == 0 ? FLY : pick == 1 ? FLY_LOOSE : FLY_LAZY;
+        return pick == 0 ? c.fly : pick == 1 ? c.flyLoose : c.flyLazy;
     }
 
     /**
@@ -142,11 +169,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
         // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
+                state -> healing() ? state.setAndContinue(clips().heal) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"hurt", "shed_scale", "spit", "perch_roar", "replant"})
-            action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
+        for (String a : ACTIONS) {
+            action.triggerableAnim(a, RawAnimation.begin().thenPlay(EYRIE_CLIPS.name(a)));
+            action.triggerableAnim(WILD_ACTION + a, RawAnimation.begin().thenPlay(WILD_CLIPS.name(a)));
+        }
         controllers.add(action);
     }
 
@@ -178,7 +207,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     /** Plays a one-shot (hurt, shed_scale, spit, perch_roar, replant) on every watching client. */
     public void playAction(String anim) {
-        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, anim);
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, isWild() ? WILD_ACTION + anim : anim);
     }
 
     @Override

@@ -53,36 +53,40 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         float rollScale = dragon.rollScale(partialTick);
         pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight * rollScale));
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
-        // A wild dragon (V1-A) is the same dragon drawn smaller; its drop into the hitbox shrinks with it.
+        // A wild dragon (V1-A) has its own model on the same rig, drawn smaller; its drop into the hitbox shrinks with it.
         float s = dragon.renderScale();
         if (s != 1.0F) pose.scale(s, s, s);
         pose.translate(0.0F, -dragon.renderDrop(partialTick), 0.0F);
     }
 
+    /** The Eyrie Dragon's model, or a wild dragon's own (wild_dragon: same rig, its own look and clips). */
     public static class Model extends GeoModel<ClusterDragon> {
         private static final ResourceLocation GEO = EndOverhaul.id("geo/cluster_dragon.geo.json"),
                 TEXTURE = EndOverhaul.id("textures/entity/cluster_dragon.png"),
-                ANIMATIONS = EndOverhaul.id("animations/cluster_dragon.animation.json");
+                ANIMATIONS = EndOverhaul.id("animations/cluster_dragon.animation.json"),
+                WILD_GEO = EndOverhaul.id("geo/wild_dragon.geo.json"),
+                WILD_TEXTURE = EndOverhaul.id("textures/entity/wild_dragon.png"),
+                WILD_ANIMATIONS = EndOverhaul.id("animations/wild_dragon.animation.json");
 
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
-            return GEO;
+            return dragon.isWild() ? WILD_GEO : GEO;
         }
 
         @Override
         public ResourceLocation getTextureResource(ClusterDragon dragon) {
-            return TEXTURE;
+            return dragon.isWild() ? WILD_TEXTURE : TEXTURE;
         }
 
         @Override
         public ResourceLocation getAnimationResource(ClusterDragon dragon) {
-            return ANIMATIONS;
+            return dragon.isWild() ? WILD_ANIMATIONS : ANIMATIONS;
         }
 
         @Override
         public void setCustomAnimations(ClusterDragon e, long instanceId, software.bernie.geckolib.animation.AnimationState<ClusterDragon> state) {
             super.setCustomAnimations(e, instanceId, state);
-            LifeLayer.apply(this, e, instanceId, state, "cluster_dragon");
+            LifeLayer.apply(this, e, instanceId, state, e.isWild() ? "wild_dragon" : "cluster_dragon");
         }
     }
 }
