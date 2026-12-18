@@ -97,12 +97,12 @@ public class FirstWellPiece extends BuildPiece {
         if (patch != null) ends.add(patch);
         ends.addAll(markers(taken));
         if (EndOverhaulConfig.wellPaths()) {
-            for (int i = 0; i < ends.size(); i++) path(0, 0, ends.get(i)[0], ends.get(i)[1], i);
+            for (int i = 0; i < ends.size(); i++) path(0, 0, ends.get(i)[0], ends.get(i)[1], i, patch);
             // and a trail round from each thing to its neighbour, where they are near enough to walk between
             ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
             for (int i = 0; i < ends.size() && ends.size() > 2; i++) {
                 int[] a = ends.get(i), b = ends.get((i + 1) % ends.size());
-                if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) path(a[0], a[1], b[0], b[1], 40 + i);
+                if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) path(a[0], a[1], b[0], b[1], 40 + i, patch);
             }
         }
         sculk(cairns);
@@ -354,9 +354,10 @@ public class FirstWellPiece extends BuildPiece {
      * A worn footpath from (x0, z0) toward (tx, tz) (from the Heart: it starts at the rim): the natural ground along the
      * way trodden to Worn End Stone or set with old paving stones (End Stone bricks, a few of void slate), a step or two
      * skipped here and there, stopping a block short of what it leads to. Only open natural ground is paved, so it
-     * passes round cairns, crops and the apron.
+     * passes round cairns, crops and the apron; it never enters the crop patch's 5x5 (its pulled-stub gaps stay bare
+     * End Stone instead of turning to paving).
      */
-    private void path(int x0, int z0, int tx, int tz, int salt) {
+    private void path(int x0, int z0, int tx, int tz, int salt, int[] patch) {
         double len = Math.hypot(tx - x0, tz - z0);
         if (len < 3) return;
         double ux = (tx - x0) / len, uz = (tz - z0) / len;
@@ -367,6 +368,7 @@ public class FirstWellPiece extends BuildPiece {
             double w = Math.sin(d * 0.9 + salt) * 0.6;
             int x = (int) Math.round(x0 + ux * d - uz * w), z = (int) Math.round(z0 + uz * d + ux * w);
             if (x == lx && z == lz || Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
+            if (patch != null && Math.abs(x - patch[0]) <= 2 && Math.abs(z - patch[1]) <= 2) continue;
             lx = x;
             lz = z;
             if (rand(1000 + salt * 97 + x * 13 + z * 7) < 0.18) continue;
