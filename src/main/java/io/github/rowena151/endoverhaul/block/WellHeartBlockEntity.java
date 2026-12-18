@@ -256,6 +256,12 @@ public class WellHeartBlockEntity extends BlockEntity {
     @javax.annotation.Nullable
     public TheFirst stepOut(ServerLevel level) {
         if (pendingFirst <= 0) return null;
+        // Just loaded (a save, or the player back from away): the block can tick before the village's First are in,
+        // and an empty-looking village would drop the First still to come. Wait for them as the census does.
+        if (first(level).isEmpty() && !surroundingsLoaded(level)) {
+            stepOutAt = level.getGameTime() + 20;
+            return null;
+        }
         pendingFirst--;
         setChanged();
         if (hidden(level.getGameTime()) || first(level).isEmpty() || headcount(level) >= EndOverhaulConfig.peeledVillageCap()) {
@@ -353,13 +359,18 @@ public class WellHeartBlockEntity extends BlockEntity {
      * only after a shriek has emptied it or when it is new.
      */
     public void census(ServerLevel sl) {
+        if (surroundingsLoaded(sl)) count(sl);
+    }
+
+    /** Whether every entity the village could have about its well is loaded. */
+    private boolean surroundingsLoaded(ServerLevel sl) {
         int r = EndOverhaulConfig.firstWellRadius() * 3;
         net.minecraft.world.level.ChunkPos c = new net.minecraft.world.level.ChunkPos(worldPosition);
         int cr = (r >> 4) + 1;
         for (int dx = -cr; dx <= cr; dx++)
             for (int dz = -cr; dz <= cr; dz++)
-                if (!sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(c.x + dx, c.z + dz))) return;
-        count(sl);
+                if (!sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(c.x + dx, c.z + dz))) return false;
+        return true;
     }
 
     /** {@link #census} without waiting for the surroundings to load (tests, and the census itself once they have). */

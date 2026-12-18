@@ -37,6 +37,12 @@ public final class Pinstone {
     /** The nearest Pinstone block with its field on within the field radius of (x, y, z), or null. */
     @Nullable
     public static BlockPos nearest(Level level, double x, double y, double z) {
+        return find(level, x, y, z, false);
+    }
+
+    /** As {@link #nearest}; with {@code any} true it stops at the first block in range, not the nearest. */
+    @Nullable
+    private static BlockPos find(Level level, double x, double y, double z, boolean any) {
         int r = EndOverhaulConfig.pinstoneRadius();
         if (r <= 0) return null;
         double rr = (double) r * r;
@@ -66,6 +72,7 @@ public final class Pinstone {
                                 if (d <= rr && d < bestD) {
                                     bestD = d;
                                     best = new BlockPos(bx, by, bz);
+                                    if (any) return best;
                                 }
                             }
                 }
@@ -75,7 +82,7 @@ public final class Pinstone {
 
     /** Whether (x, y, z) lies in a Pinstone field. */
     public static boolean pinned(Level level, double x, double y, double z) {
-        return nearest(level, x, y, z) != null;
+        return find(level, x, y, z, true) != null;
     }
 
     public static boolean pinned(Level level, Vec3 at) {
@@ -84,8 +91,40 @@ public final class Pinstone {
 
     /** Whether {@code e} stands in a Pinstone field (measured at the middle of its body). */
     public static boolean pinned(Entity e) {
-        return pinned(e.level(), e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
+        double x = e.getX(), y = e.getY() + e.getBbHeight() * 0.5, z = e.getZ();
+        Level level = e.level();
+        // An Enderman hit by an arrow tries its teleport up to 64 times in one tick, each a teleport event: the last
+        // hit is kept and, while the same entity is still at the same spot, checked again with one block read (the
+        // block it found must still be an active Pinstone; its distance is unchanged). Server thread only; a miss is
+        // never kept, so a block placed or switched on is seen at once.
+        boolean cache = level instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread();
+        if (cache && lastHit != null && lastLevel.get() == level && lastEntity == e.getId() && lastX == x && lastY == y && lastZ == z && lastR == EndOverhaulConfig.pinstoneRadius()
+                && activeAt(level, lastHit))
+            return true;
+        BlockPos hit = find(level, x, y, z, true);
+        if (cache) {
+            lastLevel = new java.lang.ref.WeakReference<>(hit == null ? null : level);
+            lastHit = hit;
+            lastEntity = e.getId();
+            lastX = x;
+            lastY = y;
+            lastZ = z;
+            lastR = EndOverhaulConfig.pinstoneRadius();
+        }
+        return hit != null;
     }
+
+    /** Whether the block at {@code pos} is an active Pinstone, without loading its chunk. */
+    private static boolean activeAt(Level level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk != null && PinstoneBlock.active(chunk.getBlockState(pos));
+    }
+
+    /** The last {@link #pinned(Entity)} hit (server thread only). */
+    private static java.lang.ref.WeakReference<Level> lastLevel = new java.lang.ref.WeakReference<>(null);
+    @Nullable private static BlockPos lastHit;
+    private static int lastEntity, lastR;
+    private static double lastX, lastY, lastZ;
 
     private static void teleport(EntityTeleportEvent e) {
         if (e.isCanceled() || e instanceof EntityTeleportEvent.TeleportCommand || e instanceof EntityTeleportEvent.SpreadPlayersCommand) return;
