@@ -13,3 +13,6 @@ block model. Load it above the mod's resources; it changes nothing else.
 - `gen/mc.py` has the model helpers (boxes, faces, display presets, validation), `gen/render.py` the preview renderer.
 - Two items reuse vanilla textures (phantom membrane); the build reads them from Mojang's 1.21.1 client jar, downloaded
   once to `~/.cache/endoverhaul3d/`. Nothing vanilla is committed or shipped.
+- In game: copy `pack/` to `run-tour/resourcepacks/endoverhaul3d`, add `resourcePacks:["vanilla","mod_resources","file/endoverhaul3d"]`
+  to `run-tour/options.txt`, then `scripts/tour.sh pack3d`: every mod item in the inventory, a dozen held in first
+  person, and vanilla items held the same way to compare sizes (`client/Pack3dTour`).
