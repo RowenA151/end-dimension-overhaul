@@ -106,4 +106,25 @@ public final class GroundMath {
         double phase = (d / period) - Math.floor(d / period);
         return phase < share;
     }
+    /**
+     * Whether block (x, y, z) is in a Hoard Crystal vein. Space is cut into cubes of {@code cell} blocks; a cube holds
+     * a vein with chance {@code chance}. A vein is a small blob round a point kept {@code 2} blocks inside its cube (so
+     * it never crosses into the next one, and any thread working on any chunk gets the same answer), radius 1 to 1.5,
+     * each block in it filled with chance 0.6: from one to a dozen or so blocks, most often four to eight.
+     */
+    public static boolean hoardVein(long seed, int x, int y, int z, int cell, double chance) {
+        if (chance <= 0 || cell < 5) return false;
+        int cx = Math.floorDiv(x, cell), cy = Math.floorDiv(y, cell), cz = Math.floorDiv(z, cell);
+        long s = seed ^ 0x4F1BBCDCBFA53E0AL;
+        if (unit(s, cx, cy, cz) >= chance) return false;
+        int span = cell - 4;
+        int ox = cx * cell + 2 + (int) (unit(s, cx, cy + 1_000_003, cz) * span);
+        int oy = cy * cell + 2 + (int) (unit(s, cx, cy + 2_000_003, cz) * span);
+        int oz = cz * cell + 2 + (int) (unit(s, cx, cy + 3_000_003, cz) * span);
+        double r = 1.0 + 0.5 * unit(s, cx, cy + 4_000_003, cz);
+        int dx = x - ox, dy = y - oy, dz = z - oz;
+        if (dx * dx + dy * dy + dz * dz > r * r) return false;
+        // the centre always holds, so a vein is never empty
+        return (dx | dy | dz) == 0 || unit(s, x, y, z) < 0.6;
+    }
 }

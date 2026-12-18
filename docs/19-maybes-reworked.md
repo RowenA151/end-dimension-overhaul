@@ -10,7 +10,7 @@ Everything on this page is design only. Rowen (2026-12-15): "Don't start on idea
 | First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
 | A young First from a Peeled | Changed | A Peeled led into a Void Well comes out a full First |
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
-| An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is |
+| An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |

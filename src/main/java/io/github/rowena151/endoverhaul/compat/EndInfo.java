@@ -145,6 +145,7 @@ public final class EndInfo {
             "crusted_end_stone",
             "breath_moss_carpet",
             "void_slate",
+            "hoard_crystal",
             "cobbled_void_slate",
             "polished_void_slate",
             "void_slate_bricks",

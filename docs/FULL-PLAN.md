@@ -553,6 +553,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Mined under domain islands; nothing teleports within 6 blocks of it; no ore, no ingot | Designed, not scheduled |
+| Hoard Crystal | Block | Small veins in island cores (Void Slate); mined it drops only XP (8-16, +3 per Fortune level), Silk Touch keeps it; made by pouring about ten levels into End Stone (crouch-use, empty hand) | Built (2026-12-18) |
 
 The three rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15 (the Vaulter, the fourth, was built on 2026-12-16). Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
 
@@ -866,7 +867,7 @@ Everything on this page is design only. Rowen (2026-12-15): "Don't start on idea
 | First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
 | A young First from a Peeled | Changed | A Peeled led into a Void Well comes out a full First |
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
-| An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is |
+| An End ore | No ore, no gear tier | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |

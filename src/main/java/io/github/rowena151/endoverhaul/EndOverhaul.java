@@ -75,6 +75,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);

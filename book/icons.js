@@ -558,6 +558,7 @@ const D = {
  'diamond':['shard',{A:'#6fe3e0',B:'#2fa3a8',h:'#e6ffff'}],
  'echo-shard':['shard',{A:'#1f6d73',B:'#0d3c44',h:'#77f0e6'}],
  'amethyst':['shard',{A:'#b48ee8',B:'#7a52b8',h:'#f2e6ff'}],
+ 'hoard-crystal':['shard',{A:'#92cc3a',B:'#4f8a22',h:'#ecffb0'}],
  'dragon-scale':['scale',{S:'#3d2650',D:'#22132f',h:'#9a6cc0'}],
  'wing':['wing',{M:'#4a3557',m:'#8a6aa0'}],
  'draconic-compass':['compass',{O:'#5a3d6e',d:'#2a1d36',R:'#d14fc8',W:'#e8e2c8'}],

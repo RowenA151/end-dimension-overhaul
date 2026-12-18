@@ -74,6 +74,8 @@
     "endoverhaul:chiseled_end_stone_bricks",
     "endoverhaul:mossy_end_stone_bricks",
     "endoverhaul:end_furnace",
-    "endoverhaul:crafted_ender_relay"
+    "endoverhaul:crafted_ender_relay",
+    "endoverhaul:hoard_crystal",
+    "endoverhaul:steeped_end_stone"
   ]
 }
