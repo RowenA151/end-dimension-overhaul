@@ -119,9 +119,55 @@ def fight():
             place(buf,strings(midi(r+36),6*e*2,a=0.6,r=0.8,bright=8,vib=0.007)*0.3,b*6*e)
     return reverb(buf,2.2,0.25)
 
+def bell(f, dur=7.0, vel=1.0):
+    # A glassy, inharmonic chime (amethyst struck in the void): a few partials, long ring, slow shimmer.
+    n=int(dur*SR); t=np.arange(n)/SR
+    s=np.zeros(n)
+    for ratio,amp,dec in ((1.0,1.0,0.5),(2.01,0.45,0.9),(2.76,0.3,1.3),(4.07,0.15,2.0),(5.43,0.07,2.8)):
+        s+=amp*np.sin(2*np.pi*f*ratio*t+rng.uniform(0,6))*np.exp(-t*dec)
+    s*=np.minimum(1,t/0.006)*(1+0.08*np.sin(2*np.pi*0.7*t))
+    rel=int(0.4*SR); s[-rel:]*=np.linspace(1,0,rel)
+    pan=rng.uniform(0.35,0.65)
+    return np.stack([s*(1-pan),s*pan],1)*vel*1.6
+
+def lattice():
+    # Music disc "Lattice" (~150 s): a cold pad drifting between E minor colours, glass chimes falling through it like
+    # stars along the lattice's links, a low pulse of breath under all. Same voices as the domain theme, sparser.
+    chords=[[40,47,52,55],[36,48,52,55],[38,45,50,57],[35,47,50,54],[40,47,52,59],[33,45,48,52],[36,43,48,55],[35,42,47,54],
+            [40,47,52,55],[36,48,55,60],[38,50,53,57],[40,47,52,56]]
+    D=12.0; total=D*len(chords)+8
+    buf=np.zeros((int(total*SR),2))
+    for i,c in enumerate(chords):
+        for j,nn in enumerate(c):
+            place(buf,strings(midi(nn),D+4,a=3.5,r=4.0,bright=5 if j==0 else 7,vib=0.003)*(0.8 if j==0 else 0.42),i*D)
+    scale=[64,66,67,71,72,74,76,79,83,84]
+    at=6.0; prev=4
+    while at<total-14:
+        prev=int(np.clip(prev+int(rng.integers(-3,4)),0,len(scale)-1))
+        place(buf,bell(midi(scale[prev]),8,0.25+0.15*rng.random()),at)
+        if rng.random()<0.35:  # a falling pair, like a link lighting
+            place(buf,bell(midi(scale[max(prev-2,0)]),8,0.2),at+0.6)
+        at+=float(rng.choice([1.8,2.7,3.6,5.0,6.5],p=[0.15,0.3,0.3,0.15,0.1]))
+    # the cello answers twice, in the middle and near the end
+    for at,nn,du in ((50,59,6),(57,57,5),(63,55,8),(110,59,5),(116,62,4),(121,64,10)):
+        place(buf,strings(midi(nn),du+2,a=1.4,r=2.2,bright=9,vib=0.006)*0.4,at)
+    t=np.arange(len(buf))/SR
+    breath=0.22*np.sin(2*np.pi*midi(28)*t)*(0.6+0.4*np.sin(2*np.pi*t/9.0))*env(len(buf),8,10)
+    buf+=breath[:,None]
+    return reverb(buf,5.0,0.5)
+
+# Music discs play from a jukebox, positioned in the world: they must be mono.
+MONO={'lattice'}
+
+def write_mono(name, x):
+    x=norm(x.mean(1,keepdims=True)*np.ones((1,2)))[:,0]
+    f=int(3*SR); x[-f:]*=np.linspace(1,0,f)
+    pcm=(x*32767).astype(np.int16).tobytes()
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','2',name],input=pcm,check=True)
+
 out=sys.argv[1]
 which=sys.argv[2:]
 for w in which:
-    x={'domain':domain,'wastes':wastes,'fight':fight}[w]()
-    write(f'{out}/{w}.ogg',x)
+    x={'domain':domain,'wastes':wastes,'fight':fight,'lattice':lattice}[w]()
+    (write_mono if w in MONO else write)(f'{out}/{w}.ogg',x)
     print(w, len(x)/SR)

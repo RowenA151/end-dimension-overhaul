@@ -49,6 +49,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
 - Music: the domain theme (low strings), the Wastes piano and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and the First's margin are silent (the music timer keeps running there, so leaving doesn't start a track at once), and a domain or Wastes track plays out when you leave its zone; `sound.endMusic` off gives vanilla's End music. Replace the three files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.
+- Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized like the zone tracks (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
 
 ## Built (2026-12-16, T19)
 
