@@ -187,6 +187,10 @@ final class VisualPassTour {
         sink.add("vp-vaults-open-3b", List.of(tp(bx + 20.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
         sink.add("vp-vaults-eject-3", List.of(tp(bx + 11.5, by + 0.6, vz - 2.5, 0, 20)), 30, null);
         sink.add("vp-vaults-angle", List.of(tp(bx + 32.5, by + 2.0, vz - 3.5, -50, 22)), 30, null);
+        // 2026-12-18: the Guarded and Top Vaults where they stand, on purpur (a Domain City), from 25 blocks and from 12.
+        sink.add("vp-vaults-purpur-25", List.of(END + "fill " + (bx - 4) + " " + (by - 1) + " " + (vz - 32) + " " + (bx + 56) + " " + (by - 1) + " " + (vz + 6)
+                + " minecraft:purpur_block", tp(bx + 26.5, by + 6, vz - 24.5, 0, 12)), 40, null);
+        sink.add("vp-vaults-purpur-12", List.of(tp(bx + 32.5, by + 3, vz - 12.5, 0, 12)), 30, null);
         sink.add("vp-vaults-end", List.of("tick unfreeze"), 5, null);
 
         // --- Chain Posts (2026-12-17 redesign): three on an End Stone deck, seen still from 3 and 12 blocks, then stirred by

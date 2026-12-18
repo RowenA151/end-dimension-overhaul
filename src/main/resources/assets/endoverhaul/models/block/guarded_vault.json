@@ -9,8 +9,8 @@
     "bottom": "endoverhaul:block/guarded_vault_bottom",
     "front_glow": "endoverhaul:block/guarded_vault_front_on_glow",
     "side_glow": "endoverhaul:block/guarded_vault_side_on_glow",
-    "post": "minecraft:block/purpur_pillar",
-    "post_top": "minecraft:block/purpur_pillar_top",
+    "post": "endoverhaul:block/guarded_vault_post",
+    "post_top": "endoverhaul:block/guarded_vault_post",
     "chain": "minecraft:block/chain"
   },
   "elements": [

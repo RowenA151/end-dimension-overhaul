@@ -4,7 +4,7 @@ _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated
 
 ## The No-GUI rule
 
-Nothing that generates in the End opens a screen, and nothing the mod adds opens one anywhere. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space.
+Nothing that generates in the End opens a screen, and nothing the mod adds opens one anywhere. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space. Each vault has its own look (`scripts/vault-visuals.py`); 2026-12-18 the Guarded Vault went to a dark shulker-shell body with dark posts and a magenta seam, and the Top Vault gained a tall gold spire, so the two never read alike at 25 blocks in a purpur city; the Cracked Vault's front keeps one crack and two lost louvres instead of a web of cracks.
 
 ## Two city states
 

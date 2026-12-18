@@ -7,8 +7,8 @@
     "side": "endoverhaul:block/guarded_vault_side_off",
     "top": "endoverhaul:block/guarded_vault_top",
     "bottom": "endoverhaul:block/guarded_vault_bottom",
-    "post": "minecraft:block/purpur_pillar",
-    "post_top": "minecraft:block/purpur_pillar_top",
+    "post": "endoverhaul:block/guarded_vault_post",
+    "post_top": "endoverhaul:block/guarded_vault_post",
     "chain": "minecraft:block/chain"
   },
   "elements": [
