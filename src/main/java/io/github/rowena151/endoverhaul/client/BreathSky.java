@@ -595,8 +595,13 @@ public final class BreathSky {
         jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
         jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        // Only the nearest deckMaxBoxes chips are drawn, and the jobs run nearest first, so once a little more than that
+        // many are made the rest would only be sorted and thrown away. At a domain's centre (the dragon's perch) every
+        // cell in reach converges and the full set ran to ~385k chips a build, a stall of tens of ms several times a
+        // second: the fight felt like low frames while the frame counter stayed high.
+        int budget = (int) Math.min(INDEX - 1024, (double) EndOverhaulConfig.deckMaxPuffs() * EndOverhaulConfig.deckBuildHeadroom());
         for (Job job : jobs) {
-            if (n >= INDEX - 1024) break; // a cell adds at most a few hundred chips
+            if (n >= INDEX - 1024 || n >= budget) break; // a cell adds at most a few hundred chips
             double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();
             float flash = job.flash();
             long cellSeed = job.seed();

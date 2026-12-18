@@ -23,6 +23,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
     private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
+    private static final ModConfigSpec.DoubleValue DECK_BUILD_HEADROOM;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
     private static final ModConfigSpec.BooleanValue DECK;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
@@ -718,6 +719,7 @@ public final class EndOverhaulConfig {
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
         DECK_MAX_PUFFS = b.comment("Most cloud boxes drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxBoxes", 20000, 100, 100000);
+        DECK_BUILD_HEADROOM = b.comment("A rebuild of the storm makes at most this many times deckMaxBoxes boxes, nearest cells first, before it keeps the nearest (more only costs time; client).").defineInRange("deckBuildHeadroom", 1.25, 1.0, 64.0);
         DECK_CHIP_SIZE = b.comment("Width of one cloud box, blocks: the storm is built of many soft-edged, see-through boxes heaped together, as blocky clouds are (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
         DECK_CHIP_OPACITY = b.comment("Opacity of one cloud box within the cloud layer (below 1, boxes show through each other; client).").defineInRange("deckChipOpacity", 0.95, 0.05, 1.0);
         DECK_CHIP_HEIGHT = b.comment("Height of one cloud box as a share of its width (the storm is built of soft, see-through boxes lined up with the world; client).").defineInRange("deckChipHeight", 0.5, 0.1, 2.0);
@@ -2088,6 +2090,7 @@ public final class EndOverhaulConfig {
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
     public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 20000); }
+    public static double deckBuildHeadroom() { return safeD(DECK_BUILD_HEADROOM, 1.25); }
     public static double deckChipSize() { return safeD(DECK_CHIP_SIZE, 12.0); }
     public static double deckChipOpacity() { return safeD(DECK_CHIP_OPACITY, 0.95); }
     public static double deckChipHeight() { return safeD(DECK_CHIP_HEIGHT, 0.5); }
