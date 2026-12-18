@@ -65,7 +65,7 @@ public final class SkyRenderer {
      * far enough (a hundredth of the halfway distance, in End blocks) for a star to shift visibly. The gates were merged
      * into stars in world space once per graph ({@link SkySync.Graph#stars}), so here each star stands alone.
      */
-    private static List<SkyMath.Light> lights(double camX, double camZ) {
+    static List<SkyMath.Light> lights(double camX, double camZ) { // package: the dev tour aims at one
         SkySync.Graph g = SkySync.clientGraph;
         // Through a spyglass further, through an Amethyst Spyglass further still and one kind.
         Lens lens = lens();
@@ -120,7 +120,7 @@ public final class SkyRenderer {
      * The lights where they are seen from the camera this frame. The merged list is only rebuilt now and then (as the
      * viewer moves); each light's direction follows the camera every frame, so the sky glides instead of stepping.
      */
-    private static List<SkyMath.Light> seen(List<SkyMath.Light> lights, double camX, double camZ) {
+    static List<SkyMath.Light> seen(List<SkyMath.Light> lights, double camX, double camZ) {
         double s = SkySync.clientGraph.viewerScale(), ex = camX * s, ez = camZ * s;
         List<SkyMath.Light> out = new java.util.ArrayList<>(lights.size());
         for (SkyMath.Light l : lights) out.add(l.seenFrom(ex, ez));
