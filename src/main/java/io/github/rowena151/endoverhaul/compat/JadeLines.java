@@ -402,4 +402,51 @@ final class JadeLines {
             return EndOverhaul.id("void_altar");
         }
     }
+
+    /** Steeped End Stone (Hoard Crystal, T-hoard): how much XP it holds of what it needs to set. */
+    enum SteepedInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity be) data.putInt("Points", be.points());
+            data.putInt("Need", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalSteepXp());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Points")) return;
+            grey(t, "steeped.xp", d.getInt("Points"), d.getInt("Need"));
+            grey(t, "steeped.pour");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("steeped_end_stone");
+        }
+    }
+
+    /** A Hoard Crystal: what mining it gives (the server's config). */
+    enum HoardInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putInt("Min", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMin());
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMax());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Max")) return;
+            grey(t, "hoard.xp", d.getInt("Min"), d.getInt("Max"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("hoard_crystal");
+        }
+    }
 }

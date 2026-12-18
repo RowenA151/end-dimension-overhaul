@@ -28,7 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // GeckoLib (animated models for the Keeper and the creatures).
-    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } } // JEI
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } } // JEI (and its config library)
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
     maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
@@ -217,6 +217,12 @@ dependencies {
     // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
     // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.
     if (project.hasProperty('withC2me')) localRuntime "maven.modrinth:c2me-neoforge:VACgDPOc"
+    // Entity Texture Features (optional, client): the bundled mob-variant pack (resourcepacks/etf_variants) and one
+    // bridge (compat/EtfGlowLayer) that draws ETF's emissive _e layers on our GeckoLib mobs, which ETF only does for
+    // vanilla models. -PwithEtf puts it in the dev runs (runClient/runTourClient to see the variants). Pinned by
+    // Modrinth version id (7.2.10 for NeoForge 1.21-1.21.1).
+    compileOnly "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    if (project.hasProperty('withEtf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 

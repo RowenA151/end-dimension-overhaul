@@ -67,6 +67,8 @@ public final class SpelunkeryGameTests {
         h.assertTrue(BuiltInRegistries.BLOCK.get(EndOverhaul.id("brewer_cage")).defaultBlockState().is(chisel), "brewer_cage is chiselable");
         h.assertTrue(BuiltInRegistries.BLOCK.get(EndOverhaul.id("dragon_heart")).defaultBlockState().is(blast), "dragon_heart is blast-minable");
         h.assertTrue(ModGround.VOID_SLATE.get().defaultBlockState().is(blockTag("base_stone_end")), "void_slate is not base_stone_end");
+        h.assertTrue(io.github.rowena151.endoverhaul.registry.ModHoard.STEEPED_END_STONE.get().defaultBlockState().is(blockTag("base_stone_end")),
+                "steeped_end_stone is not base_stone_end");
         h.assertTrue(ModTearPond.TEAR_CUBE.get().is(TagKey.create(Registries.ENTITY_TYPE,
                 ResourceLocation.fromNamespaceAndPath("spelunkery", "hurt_by_salt"))), "tear_cube is not hurt_by_salt");
         h.succeed();
@@ -84,7 +86,7 @@ public final class SpelunkeryGameTests {
         h.succeed();
     }
 
-    /** With Spelunkery, Void Slate used on a grindstone comes back polished; End Stone comes back worn. */
+    /** With Spelunkery, Void Slate used on a grindstone comes back polished, End Stone worn, End Cobblestone smoothed to End Stone. */
     @GameTest(template = "empty5", batch = "compat")
     public static void grindstonePolishesTheEndsStones(GameTestHelper h) {
         if (!loaded()) {
@@ -97,7 +99,8 @@ public final class SpelunkeryGameTests {
         var p = player(h);
         for (var pair : new ItemStack[][] {
                 {new ItemStack(ModGround.VOID_SLATE.get()), new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("polished_void_slate")))},
-                {new ItemStack(Items.END_STONE), new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("worn_end_stone")))}}) {
+                {new ItemStack(Items.END_STONE), new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("worn_end_stone")))},
+                {new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("end_cobblestone"))), new ItemStack(Items.END_STONE)}}) {
             p.setItemInHand(InteractionHand.MAIN_HAND, pair[0].copy());
             p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));

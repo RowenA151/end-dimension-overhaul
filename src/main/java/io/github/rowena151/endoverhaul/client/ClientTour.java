@@ -365,6 +365,13 @@ public final class ClientTour {
                 ow1 + "tp @s " + (ox + 9.5) + " " + (my + 4) + " " + (mz0 - 9.5) + " 0 15"), 100));
         STOPS.add(new Stop("menagerie-later", List.of(), 120));
         STOPS.add(new Stop("menagerie-close", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (my + 2.5) + " " + (mz0 - 4.5) + " 0 10"), 60));
+        // ETF (run the client with -PwithEtf): six of each creature side by side, so its random variants (pale, deep,
+        // mottled) show, at noon and again at midnight, where the glow layers (glowmasks, ETF _e) show.
+        int etfZ = oz - 150;
+        String[][] etf = {{"scutter", "1.2"}, {"shardmole", "1.4"}, {"chorus_moth", "1.2"}, {"chainbound_crawler", "1.6"}, {"shellward", "1.8"},
+                {"seam_crawler", "1.6"}, {"chorus_crawler", "1.0"}, {"peeled", "1.4"}, {"the_first", "1.4"}, {"hollow", "1.4"},
+                {"void_drifter", "2.6"}, {"puffwisp", "2.4"}, {"wyrm", "3.5"}, {"tear_cube", "1.4"}};
+        for (int i = 0; i < etf.length; i++) etfRow("etf-" + etf[i][0], ow1, etf[i][0], ox, gy + 20, etfZ - i * 12, Double.parseDouble(etf[i][1]));
         // T12: three Vaulters on a deck: at rest, half charged (four nubs lit, half an arch) and fully charged (arched, all lit).
         int vtY = gy + 20, vtZ = oz - 30;
         String sumV = ow1 + "summon endoverhaul:vaulter ";
@@ -1382,5 +1389,21 @@ public final class ClientTour {
         STOPS.add(new Stop(stop + "-near", List.of(ow1 + "tp @s " + (x0 + 0.5 + gap) + " " + (y + 1.5) + " " + (z + 0.5 - camDist) + " 0 18"), 30));
         STOPS.add(new Stop(stop + "-top", List.of(ow1 + "tp @s " + mid + " " + (y + 1 + camDist * clips.length / 2.5) + " " + (z + 0.5) + " 0 90"), 30));
         STOPS.add(new Stop(stop + "-top-near", List.of(ow1 + "tp @s " + (x0 + 0.5 + gap) + " " + (y + 1 + camDist) + " " + (z + 0.5) + " 0 90"), 30));
+    }
+
+    /** Six NoAI copies of one creature in a row on a stone deck, shot at noon and at midnight (ETF variants and glow). */
+    private static void etfRow(String stop, String ow1, String type, int x0, int y, int z, double gap) {
+        int n = 6;
+        List<String> cmds = new ArrayList<>(List.of("time set noon", "gamemode spectator @s", "effect clear @s",
+                ow1 + "kill @e[type=endoverhaul:" + type + "]",
+                ow1 + "fill " + (x0 - 2) + " " + y + " " + (z - 3) + " " + (x0 + (int) Math.ceil(gap * n) + 2) + " " + y + " " + (z + 3) + " minecraft:end_stone"));
+        for (int i = 0; i < n; i++)
+            cmds.add(ow1 + "summon endoverhaul:" + type + " " + (x0 + 0.5 + gap * i) + " " + (y + 1) + " " + (z + 0.5)
+                    + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[" + (150 + i * 12) + "f,0f]}");
+        double mid = x0 + 0.5 + gap * (n - 1) / 2.0;
+        cmds.add(ow1 + "tp @s " + mid + " " + (y + 1.5 + gap) + " " + (z + 0.5 - gap * 3.4) + " 0 20");
+        STOPS.add(new Stop(stop + "-go", cmds, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        STOPS.add(new Stop(stop, List.of(), 40));
+        STOPS.add(new Stop(stop + "-night", List.of("time set midnight"), 40));
     }
 }

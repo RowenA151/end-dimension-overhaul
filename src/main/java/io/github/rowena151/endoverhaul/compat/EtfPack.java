@@ -11,9 +11,9 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /**
  * Entity Texture Features (optional, client): a bundled resource pack, on by default when ETF is installed, gives the
- * End's mobs two colour variants each (some preferring a biome) and a glow layer on their brightest pixels. Made by
+ * End's mobs three variants each (pale, deep, mottled; some leaning on a biome) and glow that follows the variant. Made by
  * scripts/etf-pack.py from the mob textures; without ETF it isn't offered at all. EMF needs nothing: these mobs don't
- * use vanilla models for it to replace.
+ * use vanilla models for it to replace. Our GeckoLib mobs' _e glow layers are drawn by {@link EtfGlowLayer}.
  */
 public final class EtfPack {
     private EtfPack() {}
