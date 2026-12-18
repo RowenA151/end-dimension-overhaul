@@ -4,6 +4,7 @@
     "endoverhaul:rift_gate",
     "endoverhaul:xp_altar",
     "endoverhaul:end_respawn_anchor",
-    "endoverhaul:lift_pad"
+    "endoverhaul:lift_pad",
+    "endoverhaul:crafted_ender_relay"
   ]
 }

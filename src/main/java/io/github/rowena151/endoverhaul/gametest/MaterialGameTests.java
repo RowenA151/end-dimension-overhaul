@@ -79,8 +79,9 @@ public final class MaterialGameTests {
         for (var type : new RecipeType<?>[] {RecipeType.SMOKING, RecipeType.CAMPFIRE_COOKING})
             h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor((RecipeType) type, new SingleRecipeInput(new ItemStack(ModMaterials.GRAZER_FLANK.get())), h.getLevel()).isPresent(),
                     "flank does not cook by " + type);
-        h.assertTrue(craft(h, 2, 1, List.of(new ItemStack(ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE))).is(Items.DRAGON_BREATH),
-                "gel does not bottle into Dragon's Breath");
+        // T9: Dragon's Breath comes only from the dragon (bottled from its breath clouds), never from Grazer gel.
+        h.assertFalse(craft(h, 2, 1, List.of(new ItemStack(ModMaterials.BREATH_GEL.get()), new ItemStack(Items.GLASS_BOTTLE))).is(Items.DRAGON_BREATH),
+                "gel bottles into Dragon's Breath");
         h.succeed();
     }
 

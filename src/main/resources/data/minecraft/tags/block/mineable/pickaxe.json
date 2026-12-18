@@ -73,6 +73,7 @@
     "endoverhaul:cracked_end_stone_bricks",
     "endoverhaul:chiseled_end_stone_bricks",
     "endoverhaul:mossy_end_stone_bricks",
-    "endoverhaul:end_furnace"
+    "endoverhaul:end_furnace",
+    "endoverhaul:crafted_ender_relay"
   ]
 }

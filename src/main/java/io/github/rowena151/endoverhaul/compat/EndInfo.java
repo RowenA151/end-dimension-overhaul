@@ -44,6 +44,7 @@ public final class EndInfo {
             "eyrie_vault",
             "ruin_vault",
             "ender_relay",
+            "crafted_ender_relay",
             "ender_bundle",
             "end_respawn_anchor",
             "void_tears_bucket",

@@ -50,13 +50,21 @@ public final class EnderRelays {
         return new Target(alive && EndOverhaulConfig.relayCommunal() ? Scope.COMMUNAL : Scope.FALLEN, c.cell());
     }
 
+    /** Generated or crafted, both are Relays (the {@code endoverhaul:ender_relays} tag). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> RELAYS =
+            net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("endoverhaul", "ender_relays"));
+
+    public static boolean isRelay(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(RELAYS);
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EnderRelays::onUse);
     }
 
     private static void onUse(PlayerInteractEvent.RightClickBlock e) {
         Player p = e.getEntity();
-        if (p.isSpectator() || p instanceof net.neoforged.neoforge.common.util.FakePlayer || !e.getLevel().getBlockState(e.getPos()).is(ModRelay.ENDER_RELAY.get())) return;
+        if (p.isSpectator() || p instanceof net.neoforged.neoforge.common.util.FakePlayer || !isRelay(e.getLevel().getBlockState(e.getPos()))) return;
         // A crouched click with an Ender Bundle is the bundle's own deposit, never the bundle going into the Relay.
         if (p.isSecondaryUseActive() && p.getMainHandItem().is(ModRelay.ENDER_BUNDLE.get())) return;
         e.setCanceled(true);
