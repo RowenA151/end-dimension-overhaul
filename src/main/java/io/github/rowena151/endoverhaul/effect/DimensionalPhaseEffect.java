@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.effect;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.travel.PositionalTravel;
 import java.util.Optional;
-import java.util.function.DoubleSupplier;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
@@ -22,21 +21,17 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Potion of Dimensional Phase: shifts the drinker one dimension up (×8) or, sneaking, down (÷8). No portal.
- * Each charge is its own effect (standard, half, double, triple) so the tooltip names the charge instead of showing a
- * potency numeral; the multiplier comes from config. Shifting up from the top of the hierarchy or down from the
- * bottom fizzles; the potion is spent either way.
+ * Potion of Dimensional Phase: shifts the drinker one dimension up (×8) or, sneaking, down (÷8). No portal. Shifting
+ * up from the top of the hierarchy or down from the bottom fizzles; the potion is spent either way.
+ * <p>
+ * Aimed (Rowen, 2026-12-18; replaces the half, double and triple charges): drunk in the Overworld, not sneaking, by a
+ * player with a star locked through a Starsight spyglass ({@link io.github.rowena151.endoverhaul.sky.StarLock}), it
+ * lands them in the End at that star's place (the nearest island surface within {@code endLandingSearchRadius}, else
+ * a small platform) and spends the lock. From the End or the Nether, or with no star locked, it shifts as always.
  */
 public class DimensionalPhaseEffect extends InstantenousMobEffect {
-    private final DoubleSupplier charge;
-
-    public DimensionalPhaseEffect(DoubleSupplier charge) {
+    public DimensionalPhaseEffect() {
         super(MobEffectCategory.NEUTRAL, 0x3A1466);
-        this.charge = charge;
-    }
-
-    public double charge() {
-        return charge.getAsDouble();
     }
 
     @Override
@@ -45,7 +40,11 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         // Your own potion moves you, and only you: drunk, or thrown or left lingering by you and caught by you. It can
         // never send another player or a mob across dimensions (the same rule as Ascent).
         if (indirect != target) return;
-        shift(from, target, target.isShiftKeyDown() ? -1 : 1, charge());
+        if (target instanceof net.minecraft.server.level.ServerPlayer p && from.dimension() == Level.OVERWORLD && !p.isShiftKeyDown()) {
+            var lock = io.github.rowena151.endoverhaul.sky.StarLock.of(p);
+            if (lock.isPresent() && toStar(from, p, lock.get())) return;
+        }
+        shift(from, target, target.isShiftKeyDown() ? -1 : 1, 1.0);
     }
 
     @Override
@@ -87,6 +86,32 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
             if (moved != null && moved.level() instanceof ServerLevel l) {
                 l.sendParticles(ParticleTypes.REVERSE_PORTAL, moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
                 l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.9F);
+            }
+        }));
+        return true;
+    }
+
+    /** {@code p} to the End at its locked star's place; false if there is no End. Spends the lock. */
+    public static boolean toStar(ServerLevel from, net.minecraft.server.level.ServerPlayer p, io.github.rowena151.endoverhaul.sky.StarLock lock) {
+        MinecraftServer server = from.getServer();
+        ServerLevel end = server.getLevel(Level.END);
+        if (end == null) return false;
+        double border = end.getWorldBorder().getSize() / 2 - 16;
+        int x = (int) Math.floor(Math.max(-border, Math.min(border, lock.x()))), z = (int) Math.floor(Math.max(-border, Math.min(border, lock.z())));
+        io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
+        net.minecraft.core.BlockPos land = PositionalTravel.endLanding(end, x, z);
+        // Facing the star's gate from where they stand.
+        float yaw = (float) Math.toDegrees(Math.atan2(-(x + 0.5 - (land.getX() + 0.5)), z + 0.5 - (land.getZ() + 0.5)));
+        var transition = new net.minecraft.world.level.portal.DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO,
+                land.getX() == x && land.getZ() == z ? p.getYRot() : yaw, p.getXRot(), net.minecraft.world.level.portal.DimensionTransition.PLACE_PORTAL_TICKET);
+        from.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        from.playSound(null, p.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        io.github.rowena151.endoverhaul.mite.Endermites.residue(from, p.blockPosition(), EndOverhaulConfig.mitePotionChance());
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            Entity moved = p.changeDimension(transition);
+            if (moved != null && moved.level() instanceof ServerLevel l) {
+                l.sendParticles(ParticleTypes.REVERSE_PORTAL, moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+                l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
             }
         }));
         return true;

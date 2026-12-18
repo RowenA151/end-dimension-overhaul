@@ -67,6 +67,7 @@
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
     "SpyglassImprovementsHotkeyMixin",
+    "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",

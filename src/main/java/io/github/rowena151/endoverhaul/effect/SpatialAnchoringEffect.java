@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SpatialAnchoringEffect extends DimensionalPhaseEffect {
     public SpatialAnchoringEffect() {
-        super(() -> 1.0);
+        super();
     }
 
     @Override

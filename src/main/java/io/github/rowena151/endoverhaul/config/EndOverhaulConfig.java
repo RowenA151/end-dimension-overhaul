@@ -229,7 +229,8 @@ public final class EndOverhaulConfig {
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
-    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD, TRINKET_GIFT_COOLDOWN;
+    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD, TRINKET_GIFT_COOLDOWN, SKY_LOCK_MINUTES;
+    private static final ModConfigSpec.DoubleValue SEALED_DRINK_IGNORE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> TRINKET_GIFTS;
     private static final List<String> DEFAULT_TRINKET_GIFTS = List.of("minecraft:diamond=3", "minecraft:emerald*4=5", "minecraft:ender_pearl*4=5",
             "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4", "endoverhaul:sealed_first_liquid=3",
@@ -447,7 +448,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("endPlatformY", 49, -40, 250);
         NETHER_SCAN_TOP = b.comment("Arriving in the Nether, scan down from this height for open floor.")
                 .defineInRange("netherScanTop", 120, 8, 250);
-        HALF_CHARGE = b.comment("Potion of Dimensional Phase: distance multiplier of the half charge (Sugar).")
+        HALF_CHARGE = b.comment("Potion of Ascent: duration multiplier of the half charge (Sugar).")
                 .defineInRange("halfCharge", 0.5, 0.01, 1.0);
         DOUBLE_CHARGE = b.comment("...of the double charge (Glowstone).").defineInRange("doubleCharge", 2.0, 1.0, 64.0);
         TRIPLE_CHARGE = b.comment("...of the triple charge (Amethyst Shard).").defineInRange("tripleCharge", 3.0, 1.0, 64.0);
@@ -848,6 +849,8 @@ public final class EndOverhaulConfig {
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
+        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a Starsight spyglass stays locked as your travel target (a Potion of Dimensional Phase drunk in the Overworld, or a Sealed First Liquid drunk in the End, takes you there). Locking another replaces it.")
+                .defineInRange("lockMinutes", 10, 1, 1440);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
         SKY_RENAME_VISIT = b.comment("Whether only a player who has visited a light's place (been within visitRadius of it) may name it with a Name Tag; operators always may. Off, or visitRadius 0: anyone may name any light.").define("renameNeedsVisit", true);
@@ -1118,8 +1121,10 @@ public final class EndOverhaulConfig {
         ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
                 .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
-        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (used on an End Respawn Anchor it charges it fully instead).")
+        SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (sneak-use; used on an End Respawn Anchor it charges it fully instead).")
                 .defineInRange("sealedLiquidYield", 4, 1, 16);
+        SEALED_DRINK_IGNORE = b.comment("A Sealed First Liquid drunk in the End with no star locked carries you through the Lattice to the nearest First well at least this many blocks away (so not the one you stand at).")
+                .defineInRange("sealedDrinkIgnoreWithin", 128.0, 0.0, 100000.0);
         TRINKET_GIFTS = b.comment("What one of the First gives back for a First Trinket handed to it, id*count=weight (count optional, default 1).")
                 .defineListAllowEmpty("trinketGifts", DEFAULT_TRINKET_GIFTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
         TRINKET_GIFT_COOLDOWN = b.comment("Ticks one of the First waits after taking a First Trinket before it takes another.")
@@ -2587,6 +2592,8 @@ public final class EndOverhaulConfig {
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
     public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
+    public static double sealedDrinkIgnoreWithin() { return safeD(SEALED_DRINK_IGNORE, 128.0); }
+    public static int skyLockMinutes() { return safe(SKY_LOCK_MINUTES, 10); }
     public static int trinketGiftCooldownTicks() { return safe(TRINKET_GIFT_COOLDOWN, 6000); }
 
     /** What the First give for a First Trinket ({@code first.trinketGifts}), parsed. */

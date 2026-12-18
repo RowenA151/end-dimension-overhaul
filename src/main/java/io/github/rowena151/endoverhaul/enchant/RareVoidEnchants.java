@@ -149,10 +149,16 @@ public final class RareVoidEnchants {
     }
 
     /**
-     * Whether {@code p} reads the sky with Starsight: looking through a spyglass (plain or Amethyst) that carries it.
+     * Whether {@code p} reads the sky with Starsight: looking through a spyglass (plain or Amethyst) that carries it,
+     * raised in a hand or, zoomed with Spyglass Improvements' hotkey, worn in a Curios slot ({@code sky.Spyglasses}).
      * Starsight goes on spyglasses only; by eye, or through a glass without it, the lights have no names.
      */
     public static boolean starsight(Player p) {
-        return p.isScoping() && EndEnchants.level(p.level(), STARSIGHT, p.getUseItem()) > 0;
+        return starsight(p, false);
+    }
+
+    /** As {@link #starsight(Player)}; {@code hotkey}: the client says it zooms with Spyglass Improvements' hotkey. */
+    public static boolean starsight(Player p, boolean hotkey) {
+        return io.github.rowena151.endoverhaul.sky.Spyglasses.starsight(p, io.github.rowena151.endoverhaul.sky.Spyglasses.zoomed(p, hotkey));
     }
 }

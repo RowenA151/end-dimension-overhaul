@@ -138,11 +138,11 @@ public final class SkySync {
     }
 
     public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("3").optional()
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("4").optional()
                 .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload)
                 .playToClient(SkyLore.Known.TYPE, SkyLore.Known.STREAM_CODEC, (payload, ctx) -> clientKnown = payload)
                 .playToServer(SkyLore.Scan.TYPE, SkyLore.Scan.STREAM_CODEC, (payload, ctx) -> {
-                    if (ctx.player() instanceof ServerPlayer p) SkyLore.scanned(p, payload.id());
+                    if (ctx.player() instanceof ServerPlayer p) SkyLore.scanned(p, payload.id(), payload.hotkey());
                 }));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (e.getServer().getTickCount() % 20 == 0) tick(e.getServer());
@@ -156,6 +156,7 @@ public final class SkySync {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             lastSent = null;
             showing = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            byId = java.util.Map.of();
             warnedCap = false;
         });
     }
@@ -168,6 +169,15 @@ public final class SkySync {
 
     static boolean showing(long id) {
         return showing.contains(id);
+    }
+
+    /** The lights last sent, by id (where a locked star is). */
+    private static java.util.Map<Long, SkyGraph.Node> byId = java.util.Map.of();
+
+    /** The light {@code id} as last sent, or null. */
+    @javax.annotation.Nullable
+    public static SkyGraph.Node node(long id) {
+        return byId.get(id);
     }
 
     /** The graph as it stands. */
@@ -284,8 +294,13 @@ public final class SkySync {
         if (now.equals(lastSent)) return false;
         lastSent = now;
         it.unimi.dsi.fastutil.longs.LongSet ids = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        for (SkyGraph.Node n : now) ids.add(n.id());
+        java.util.Map<Long, SkyGraph.Node> map = new java.util.HashMap<>();
+        for (SkyGraph.Node n : now) {
+            ids.add(n.id());
+            map.putIfAbsent(n.id(), n);
+        }
         showing = ids;
+        byId = map;
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
             EndOverhaul.LOGGER.warn("The sky shows only the first {} sky lights (Rift Gate halves near the players and lit Lattice Gates, sky.maxNodes); the rest stay dark", now.size());

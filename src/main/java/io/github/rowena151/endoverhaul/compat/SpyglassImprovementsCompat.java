@@ -52,6 +52,21 @@ public final class SpyglassImprovementsCompat {
     private static int swappedFrom = -1;
     private static boolean broken;
 
+    private static final boolean LOADED = ModList.get().isLoaded(MODID);
+
+    /** Whether Spyglass Improvements is loaded (its hotkey zooms from a worn spyglass). */
+    public static boolean loaded() {
+        return LOADED;
+    }
+
+    /**
+     * Whether {@code p} wears a spyglass Spyglass Improvements' Curios check misses (it looks only for vanilla's): an
+     * Amethyst Spyglass in a charm or belt slot. Its hotkey then zooms from it too ({@code SpyglassImprovementsCuriosMixin}).
+     */
+    public static boolean wearsOtherGlass(@Nullable Player p) {
+        return p != null && io.github.rowena151.endoverhaul.compat.Trinkets.worn(p, s -> s.getItem() instanceof AmethystSpyglassItem).size() > 0;
+    }
+
     public static void register() {
         if (!ModList.get().isLoaded(MODID)) return;
         try {

@@ -150,7 +150,12 @@ public final class SkyRenderer {
         }
         for (var hand : net.minecraft.world.InteractionHand.values())
             if (p.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.SpyglassItem) return GLASS;
-        return p.isScoping() ? GLASS : PLAIN;
+        // Nothing in hand: Spyglass Improvements' hotkey zooms from a glass worn in a Curios slot (which counts as held,
+        // so the lights stay put when Z goes down), or in creative from nothing at all.
+        var glass = p.isScoping() ? io.github.rowena151.endoverhaul.sky.Spyglasses.zoomed(p) : io.github.rowena151.endoverhaul.sky.Spyglasses.wornForRange(p);
+        if (glass.getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem)
+            return new Lens(true, true, io.github.rowena151.endoverhaul.item.AmethystSpyglassItem.filter(glass));
+        return !glass.isEmpty() || p.isScoping() ? GLASS : PLAIN;
     }
 
     /** How far the lights reach through {@code lens}, in halfway units ({@link SkyMath#horizon}). */
@@ -368,8 +373,13 @@ public final class SkyRenderer {
             long id = spied.id();
             if (!SkySync.clientKnown.scanned().contains(id)) SkySync.clientKnown = SkySync.clientKnown.withScanned(id);
             var conn = mc.getConnection();
-            if (conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE))
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id));
+            // The server locks the star as a travel target and answers "Aimed at" with its name and distance. With
+            // Spyglass Improvements' hotkey no item is raised, so the scan says so (the server then reads a worn glass).
+            if (conn != null && conn.hasChannel(io.github.rowena151.endoverhaul.sky.SkyLore.Scan.TYPE)) {
+                boolean hotkey = mc.player.isScoping() && !mc.player.isUsingItem();
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new io.github.rowena151.endoverhaul.sky.SkyLore.Scan(id, hotkey));
+                return;
+            }
             // Its name and its distance, in End blocks from where the viewer stands in the End's frame.
             double sc = SkySync.clientGraph.viewerScale();
             long dist = Math.round(Math.hypot(spied.x() - cam.x * sc, spied.z() - cam.z * sc));
