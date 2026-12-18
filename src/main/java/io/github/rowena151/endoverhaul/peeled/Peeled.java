@@ -146,7 +146,15 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
      * one on a lead pays stares no mind.
      */
     private void stareBack(ServerLevel sl) {
-        if (getTarget() != null || isLeashed()) {
+        var target = getTarget();
+        // A target set here has no target goal to drop it: let go of a starer who died, left, or got away.
+        if (target != null && (!target.isAlive() || target.isRemoved() || target.level() != sl || !canAttack(target)
+                || distanceToSqr(target) > getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE)
+                        * getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE))) {
+            setTarget(null);
+            target = null;
+        }
+        if (target != null || isLeashed()) {
             lookingBackAt = null;
             return;
         }

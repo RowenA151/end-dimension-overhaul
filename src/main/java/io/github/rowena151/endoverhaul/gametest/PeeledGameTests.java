@@ -81,11 +81,20 @@ public class PeeledGameTests {
                 h.assertTrue(p.getTarget() == null, "it attacked without looking back first");
             }
         });
-        h.succeedWhen(() -> {
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() + EndOverhaulConfig.peeledLookBackTicks() + 19, () -> {
             h.assertTrue(noticed[0] >= 0, "a held stare was never noticed");
             h.assertTrue(p.getTarget() == pl, "the Peeled looked back but did not attack");
             h.assertTrue(h.getLevel().getGameTime() - noticed[0] >= EndOverhaulConfig.peeledLookBackTicks() - 1, "it attacked before the look back ended");
-            p.discard();
+        });
+        // ...and lets go of a target it can no longer attack (here: gone creative), so it can be leashed again.
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() + EndOverhaulConfig.peeledLookBackTicks() + 20, () -> {
+            h.assertTrue(p.getTarget() == pl, "the Peeled never attacked the starer");
+            pl.setGameMode(GameType.CREATIVE);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(p.getTarget() == null && p.canBeLeashed(), "the Peeled kept hunting a player it can't attack");
+                p.discard();
+                h.succeed();
+            });
         });
     }
 

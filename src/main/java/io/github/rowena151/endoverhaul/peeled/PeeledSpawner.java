@@ -73,7 +73,7 @@ public final class PeeledSpawner {
     /** A natural Overworld Enderman spawn is, now and then, a Peeled that has wandered out of the End instead. */
     public static void onFinalizeSpawn(FinalizeSpawnEvent e) {
         if (e.getEntity().getType() != EntityType.ENDERMAN || e.getSpawnType() != MobSpawnType.NATURAL || e.isSpawnCancelled()) return;
-        ServerLevel level = e.getLevel().getLevel();
+        if (!(e.getLevel() instanceof ServerLevel level)) return; // never from a world-gen region off the main thread
         if (level.dimension() != Level.OVERWORLD || level.random.nextDouble() >= EndOverhaulConfig.peeledOverworldChance()) return;
         if (replace(level, e.getX(), e.getY(), e.getZ(), e.getEntity().getYRot()) != null) e.setSpawnCancelled(true);
     }
