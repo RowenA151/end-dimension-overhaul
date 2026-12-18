@@ -164,7 +164,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
         BlockState s = sl.getBlockState(flower);
         if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
         growFlower(sl, flower, random);
-        puffIn = PUFF_DELAY;
+        puffIn = EndOverhaulConfig.mothPuffDelay();
         return true;
     }
 
@@ -268,11 +268,10 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
 
     // ---- the visible side of a rest (server: triggers synced by GeckoLib) ----
 
-    /** Ticks after it lands that a pollinating rest's dust puff plays: once the landing clip has folded its wings. */
-    private static final int PUFF_DELAY = 16;
-    /** How near (blocks) a player startles a resting moth into flashing its eye spots, and how often it may. */
-    private static final double STARTLE_RANGE = 2.5;
-    private static final int STARTLE_COOLDOWN = 160;
+    /**
+     * Ticks until a pollinating rest's dust puff plays ({@code mothPuffDelay}, at least the landing clip's 17, so its
+     * wings are folded by then), and until it may be startled again ({@code mothStartleCooldown}).
+     */
     private int puffIn, startleCooldown;
 
     @Override
@@ -285,11 +284,11 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
                         getX(), getY() + 0.3, getZ(), 14, 0.3, 0.15, 0.3, 0.02);
             }
             if (startleCooldown > 0) startleCooldown--;
-            else if (resting() && puffIn == 0 && isAlive()) {
-                var p = sl.getNearestPlayer(this, STARTLE_RANGE);
+            else if (resting() && puffIn == 0 && isAlive() && EndOverhaulConfig.mothStartleRange() > 0) {
+                var p = sl.getNearestPlayer(this, EndOverhaulConfig.mothStartleRange());
                 if (p != null && !p.isSpectator()) {
                     triggerAnim(Anims.ACTION, "startle");
-                    startleCooldown = STARTLE_COOLDOWN;
+                    startleCooldown = EndOverhaulConfig.mothStartleCooldown();
                 }
             }
         }
@@ -346,13 +345,15 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
     private static final RawAnimation TAKE_OFF = RawAnimation.begin().thenPlay(Anims.name(MODEL, "take_off")).thenLoop(Anims.name(MODEL, "fly"));
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "rest"));
     private static final Anims.Idles RESTS = Anims.idles(MODEL, "rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip");
+    private static final RawAnimation REST = RESTS.clips().get(0);
     /** Ticks the take_off (0.6 s) and land (0.85 s) clips are kept as the base pose after the rest starts or ends. */
     private static final int TAKE_OFF_TICKS = 12, LAND_TICKS = 17;
     /** The fly clip's beat matches this speed (blocks/s) at controller speed 1. */
     private static final double FLY_BPS = 3.0;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     // client side only: what the base controller plays
-    private boolean wasResting;
+    /** Whether it is still in the rest loop LAND runs on into (so that is kept, not swapped for REST, which would restart it). */
+    private boolean wasResting, landed;
     private int takeOffTicks, landTicks;
     private double airSpeed, climb;
     private RawAnimation flight = DRIFT;
@@ -363,7 +364,10 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
         if (!level().isClientSide) return;
         boolean r = resting();
         if (r != wasResting && tickCount > 1) {
-            if (r) landTicks = LAND_TICKS;
+            if (r) {
+                landTicks = LAND_TICKS;
+                landed = true;
+            }
             else takeOffTicks = TAKE_OFF_TICKS;
         }
         wasResting = r;
@@ -391,7 +395,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
      * climbing, else drifting (beats and glides), with some hysteresis. */
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
-        if (resting()) return landTicks > 0 ? LAND : RESTS.pick(this);
+        if (resting()) {
+            if (landTicks > 0) return LAND;
+            RawAnimation rest = RESTS.pick(this);
+            if (landed && rest == REST) return LAND; // LAND has gone on into the rest loop already
+            landed = false;
+            return rest;
+        }
         if (takeOffTicks > 0) return TAKE_OFF;
         if (airSpeed < (flight == HOVER ? 0.7 : 0.4)) flight = HOVER;
         else if (airSpeed > (flight == FLY ? 3.0 : 3.6) || climb > (flight == FLY ? 0.6 : 0.9)) flight = FLY;
