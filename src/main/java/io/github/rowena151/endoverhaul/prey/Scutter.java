@@ -57,6 +57,8 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> CURLED = SynchedEntityData.defineId(Scutter.class, EntityDataSerializers.BOOLEAN);
     /** Ticks left rolled up (server). */
     private int curl;
+    /** Ticks until it may court again (server), so the 2 s love clip is never cut short and restarted. */
+    private int loveCooldown;
 
     public Scutter(EntityType<? extends Scutter> type, Level level) {
         super(type, level);
@@ -123,7 +125,13 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         super.aiStep();
         if (!level().isClientSide && curl > 0 && --curl == 0) entityData.set(CURLED, false);
         // In love, it courts now and then (a little dance: animation only).
-        if (!level().isClientSide && isInLove() && !curled() && random.nextInt(60) == 0) triggerAnim(Anims.ACTION, "love");
+        if (!level().isClientSide) {
+            if (loveCooldown > 0) loveCooldown--;
+            else if (isInLove() && !curled() && random.nextInt(EndOverhaulConfig.scutterLoveDanceInterval()) == 0) {
+                triggerAnim(Anims.ACTION, "love");
+                loveCooldown = EndOverhaulConfig.scutterLoveDanceCooldown();
+            }
+        }
     }
 
     @Override
@@ -272,8 +280,9 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     /** Ticks curl_in and uncurl last (0.5 s and 0.8 s). */
     private static final int CURL_IN_TICKS = 10, UNCURL_TICKS = 16;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-    /** Client side: the roll state the animations last saw, when it rolled up, until when it is unrolling, and whether it runs. */
-    private boolean wasCurled, running;
+    /** Client side: the roll state the animations last saw, when it rolled up, until when it is unrolling, whether it runs, and
+     *  whether the curled loop plays on its own (after a tumble, or rolled up when first seen) rather than after curl_in. */
+    private boolean wasCurled, running, tumbled;
     private int curledAt, uncurlUntil;
 
     @Override
@@ -297,10 +306,16 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         if (curled()) {
             if (!wasCurled) {
                 wasCurled = true;
+                tumbled = tickCount < 5; // seen already rolled up: straight to the loop, no curl_in
                 curledAt = tickCount < 5 ? -CURL_IN_TICKS : tickCount; // already rolled up when it came into view
             }
             if (tickCount - curledAt < CURL_IN_TICKS) return CURL;
-            return speed > 0.4 ? CURLED_ROLL : CURLED_LOOP; // knocked about, the ball tumbles
+            if (speed > 0.4) { // knocked about, the ball tumbles
+                tumbled = true;
+                return CURLED_ROLL;
+            }
+            // CURL already runs on into the curled loop: swapping to CURLED_LOOP would restart it, so only after a tumble.
+            return tumbled ? CURLED_LOOP : CURL;
         }
         if (wasCurled) {
             wasCurled = false;
