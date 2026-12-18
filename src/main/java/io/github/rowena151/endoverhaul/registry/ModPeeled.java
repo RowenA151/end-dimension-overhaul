@@ -38,5 +38,6 @@ public final class ModPeeled {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(PEELED.get(), Peeled.createAttributes().build()));
         NeoForge.EVENT_BUS.addListener(PeeledSpawner::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(PeeledSpawner::onFinalizeSpawn);
     }
 }

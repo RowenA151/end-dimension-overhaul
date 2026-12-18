@@ -26,8 +26,9 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The Peeled (bestiary sphere 2): an Enderman far from every anchor, unwinding toward the First it once was. It wanders
- * alone, ignores eye contact, takes no blocks, and fights like an Enderman only when struck. Unlike an Enderman it can be
- * leashed; led to a First village's Void Well it steps in, and the well is supercharged.
+ * alone and takes no blocks. A glance does nothing, but hold its eyes a few seconds and it slowly looks back, then comes
+ * for you; struck, it fights like an Enderman. Unlike an Enderman it can be leashed; led to a First village's Void Well
+ * it steps in, and the well is supercharged.
  */
 public class Peeled extends EnderMan implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "peeled";
@@ -49,6 +50,10 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     private int lastGlimpse = -20;
+    /** The player whose stare it is returning, and the game time it attacks; null when it isn't looking back. */
+    @Nullable
+    private java.util.UUID lookingBackAt;
+    private long lookBackEnds;
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
@@ -111,6 +116,7 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
     protected void registerGoals() {
         // An Enderman's goals without the stare, the block taking and the Endermite hunting.
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new LookBackGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8, 0.0F));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -126,9 +132,89 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level() instanceof ServerLevel sl && isAlive() && isLeashed() && tickCount % 10 == 0) {
-            BottledVoidMoteItem.nearestWell(sl, blockPosition(), EndOverhaulConfig.peeledWellRange()).ifPresent(w -> stepIn(sl, w));
+        if (level() instanceof ServerLevel sl && isAlive()) {
+            if (isLeashed() && tickCount % 10 == 0)
+                BottledVoidMoteItem.nearestWell(sl, blockPosition(), EndOverhaulConfig.peeledWellRange()).ifPresent(w -> stepIn(sl, w));
+            if (isAlive()) stareBack(sl);
         }
+    }
+
+    /**
+     * Eye contact: a player who holds its eyes for peeled.stareTicks (tracked by EndermanCalm, like an Enderman's stare)
+     * is noticed. It stops, turns its head and looks back for peeled.lookBackTicks, then attacks. Looking away during
+     * the look back doesn't save you. A carved pumpkin or a dragon head hides the gaze;
+     * one on a lead pays stares no mind.
+     */
+    private void stareBack(ServerLevel sl) {
+        if (getTarget() != null || isLeashed()) {
+            lookingBackAt = null;
+            return;
+        }
+        long now = sl.getGameTime();
+        if (lookingBackAt == null) {
+            if (tickCount % 2 != 0) return;
+            double r = EndOverhaulConfig.stareRange();
+            for (Player p : sl.players()) {
+                if (p.distanceToSqr(this) > r * r || !p.canBeSeenAsEnemy() || hidesGaze(p)) continue;
+                if (io.github.rowena151.endoverhaul.domain.EndermanCalm.stareTicks(p, this, now) >= EndOverhaulConfig.peeledStareTicks()) {
+                    lookingBackAt = p.getUUID();
+                    lookBackEnds = now + EndOverhaulConfig.peeledLookBackTicks();
+                    sl.playSound(null, getX(), getEyeY(), getZ(), ModSounds.PEELED_AMBIENT.get(), getSoundSource(), 1.0F, 0.5F);
+                    break;
+                }
+            }
+            if (lookingBackAt == null) return;
+        }
+        Player p = sl.getPlayerByUUID(lookingBackAt);
+        if (p == null || !p.isAlive() || !p.canBeSeenAsEnemy() || p.level() != sl || hidesGaze(p)
+                || p.distanceToSqr(this) > EndOverhaulConfig.stareRange() * (double) EndOverhaulConfig.stareRange()) {
+            lookingBackAt = null;
+            return;
+        }
+        // LookBackGoal holds it frozen, its head turned on you, until then.
+        if (now >= lookBackEnds) {
+            lookingBackAt = null;
+            setTarget(p);
+        }
+    }
+
+    /** While it looks back at a starer: it stands still and its head stays on them. */
+    private final class LookBackGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        LookBackGoal() {
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return lookingBackAt != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (lookingBackAt != null && level().getPlayerByUUID(lookingBackAt) instanceof Player p)
+                getLookControl().setLookAt(p, 360F, 360F);
+        }
+    }
+
+    /** Whether this player's gaze is hidden from it: a carved pumpkin (or modded mask), or a dragon head. */
+    private boolean hidesGaze(Player p) {
+        return p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEnderMask(p, this)
+                || io.github.rowena151.endoverhaul.domain.EndermanCalm.wearsDragonHead(p);
+    }
+
+    /** Whether it is looking back at a player who held its eyes (about to attack). Public for tests. */
+    public boolean isLookingBack() {
+        return lookingBackAt != null;
     }
 
     /** At a village well: the First gather, it steps in, and the well is supercharged. Returns the Heart, or null. */

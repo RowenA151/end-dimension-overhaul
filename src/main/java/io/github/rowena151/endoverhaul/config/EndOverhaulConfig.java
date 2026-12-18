@@ -220,10 +220,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
-    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
-    private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW;
+    private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW, PEELED_STARE, PEELED_LOOK_BACK;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
@@ -1262,7 +1262,11 @@ public final class EndOverhaulConfig {
         b.comment("The Peeled (bestiary sphere 2): Endermen unwinding toward the First, far out in the Wastes").push("peeled");
         PEELED_INTERVAL = b.comment("Ticks between Peeled spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
         PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.08, 0.0, 1.0);
-        PEELED_AWAY = b.comment("Peeled appear only this many blocks or more from any Void Well, and outside every domain.").defineInRange("wellDistance", 128, 0, 512);
+        PEELED_DOMAIN_CHANCE = b.comment("Chance per roll that a Peeled appears when the spot picked is inside a dragon domain: rarer than the Wastes (0 keeps them out).").defineInRange("domainSpawnChance", 0.02, 0.0, 1.0);
+        PEELED_OVERWORLD = b.comment("Chance that a natural Overworld Enderman spawn is a Peeled instead (0 turns it off).").defineInRange("overworldChance", 0.02, 0.0, 1.0);
+        PEELED_STARE = b.comment("Ticks a player must hold a Peeled's eyes before it notices and looks back.").defineInRange("stareTicks", 60, 1, 1200);
+        PEELED_LOOK_BACK = b.comment("Ticks a Peeled holds the look back, frozen, before it attacks.").defineInRange("lookBackTicks", 30, 0, 400);
+        PEELED_AWAY = b.comment("Peeled appear only this many blocks or more from any Void Well (in the Wastes and, rarely, in domains).").defineInRange("wellDistance", 128, 0, 512);
         PEELED_ALONE = b.comment("No Peeled appears within this many blocks of another.").defineInRange("aloneRadius", 96, 0, 512);
         PEELED_WELL_RANGE = b.comment("Blocks from a village's Void Well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
@@ -2511,6 +2515,10 @@ public final class EndOverhaulConfig {
     public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
     public static double peeledChance() { return safeD(PEELED_CHANCE, 0.08); }
+    public static double peeledDomainChance() { return safeD(PEELED_DOMAIN_CHANCE, 0.02); }
+    public static double peeledOverworldChance() { return safeD(PEELED_OVERWORLD, 0.02); }
+    public static int peeledStareTicks() { return safe(PEELED_STARE, 60); }
+    public static int peeledLookBackTicks() { return safe(PEELED_LOOK_BACK, 30); }
     public static int peeledWellDistance() { return safe(PEELED_AWAY, 128); }
     public static int peeledAloneRadius() { return safe(PEELED_ALONE, 96); }
     public static int peeledWellRange() { return safe(PEELED_WELL_RANGE, 3); }
