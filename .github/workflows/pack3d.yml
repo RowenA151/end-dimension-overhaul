@@ -23,4 +23,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pillow numpy
+      # Two items reuse vanilla textures: build.py fetches Mojang's 1.21.1 client jar once into this cache.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/endoverhaul3d
+          key: endoverhaul3d-vanilla-1.21.1
       - run: python3 packs/endoverhaul3d/gen/build.py --check
