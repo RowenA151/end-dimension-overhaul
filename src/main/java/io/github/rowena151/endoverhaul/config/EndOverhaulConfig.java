@@ -97,7 +97,8 @@ public final class EndOverhaulConfig {
             RESUMMON_CRYSTALS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> DESTABILISE_FATES;
     private static final ModConfigSpec.DoubleValue DESTABILISED_SLOW;
-    private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST;
+    private static final ModConfigSpec.IntValue SENSE_CELLS, PULSE_NEAR, PULSE_FAR, PULSE_FASTEST, PULSE_SLOWEST, EYRIE_SYNC_TICKS;
+    private static final ModConfigSpec.BooleanValue COMPASS_FINDS_EYRIE, CLOCK_IN_END;
     private static final ModConfigSpec.BooleanValue FIRST_KILL_EGG;
     private static final ModConfigSpec.DoubleValue SKY_VISIT_RADIUS;
     private static final ModConfigSpec.BooleanValue SKY_RENAME_VISIT;
@@ -227,7 +228,11 @@ public final class EndOverhaulConfig {
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
-    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD;
+    private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD, TRINKET_GIFT_COOLDOWN;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> TRINKET_GIFTS;
+    private static final List<String> DEFAULT_TRINKET_GIFTS = List.of("minecraft:diamond=3", "minecraft:emerald*4=5", "minecraft:ender_pearl*4=5",
+            "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4", "endoverhaul:sealed_first_liquid=3",
+            "endoverhaul:architectural_fragment=4");
     private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
     private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
@@ -794,6 +799,11 @@ public final class EndOverhaulConfig {
         PULSE_FAR = b.comment("Beyond this many blocks the egg pulses at its slowest (about half a cell, so it quickens over a whole journey).").defineInRange("pulseFar", 16000, 64, 262144);
         PULSE_FASTEST = b.comment("Ticks between pulses at its fastest.").defineInRange("pulseFastest", 8, 2, 200);
         PULSE_SLOWEST = b.comment("Ticks between pulses at its slowest.").defineInRange("pulseSlowest", 80, 2, 1200);
+        COMPASS_FINDS_EYRIE = b.comment("In the End a plain (not lodestone-bound) vanilla Compass points to the nearest Eyrie whose dragon lives, instead of spinning.")
+                .define("compassFindsEyrie", true);
+        EYRIE_SYNC_TICKS = b.comment("Ticks between the server's checks of the nearest living Eyrie for each player in the End (sent only when it changes).")
+                .defineInRange("eyrieSyncTicks", 40, 5, 1200);
+        CLOCK_IN_END = b.comment("In the End a vanilla Clock shows the Overworld's time of day, instead of spinning.").define("clockInEnd", true);
         b.pop();
 
         b.comment("Endermen everywhere: eye contact is a threshold, and a dragon head hides you.").push("endermen");
@@ -1102,6 +1112,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
         SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (used on an End Respawn Anchor it charges it fully instead).")
                 .defineInRange("sealedLiquidYield", 4, 1, 16);
+        TRINKET_GIFTS = b.comment("What one of the First gives back for a First Trinket handed to it, id*count=weight (count optional, default 1).")
+                .defineListAllowEmpty("trinketGifts", DEFAULT_TRINKET_GIFTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
+        TRINKET_GIFT_COOLDOWN = b.comment("Ticks one of the First waits after taking a First Trinket before it takes another.")
+                .defineInRange("trinketGiftCooldownTicks", 6000, 0, 10000000);
         b.pop();
         b.comment("The First's wells (1.0.0): each well of First Liquid is their portal; they live around it, raise cairns and totems,",
                 "tend small crops, hold rites and hunt. Distances in blocks unless said.").push("firstWells");
@@ -2561,6 +2575,18 @@ public final class EndOverhaulConfig {
     public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
     public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
     public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
+    public static int trinketGiftCooldownTicks() { return safe(TRINKET_GIFT_COOLDOWN, 6000); }
+
+    /** What the First give for a First Trinket ({@code first.trinketGifts}), parsed. */
+    public static List<io.github.rowena151.endoverhaul.first.TrinketGifts.Gift> trinketGifts() {
+        List<? extends String> raw;
+        try {
+            raw = TRINKET_GIFTS.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_TRINKET_GIFTS;
+        }
+        return io.github.rowena151.endoverhaul.first.TrinketGifts.parse(raw);
+    }
     public static int firstWellRadius() { return safe(FIRST_WELL_RADIUS, 16); }
     public static int firstSpawnSweep() { return safe(FIRST_SPAWN_SWEEP, 8); }
     public static int firstReachTicks() { return safe(FIRST_REACH, 20); }
@@ -2677,6 +2703,9 @@ public final class EndOverhaulConfig {
     public static int ascentLandingTicks() { return safe(ASCENT_LANDING, 1200); }
     public static boolean firstKillEgg() { return safeB(FIRST_KILL_EGG, true); }
     public static int senseCells() { return safe(SENSE_CELLS, 2); }
+    public static boolean compassFindsEyrie() { return safeB(COMPASS_FINDS_EYRIE, true); }
+    public static int eyrieSyncTicks() { return safe(EYRIE_SYNC_TICKS, 40); }
+    public static boolean clockInEnd() { return safeB(CLOCK_IN_END, true); }
     public static int pulseNear() { return safe(PULSE_NEAR, 64); }
     public static int pulseFar() { return Math.max(pulseNear() + 1, safe(PULSE_FAR, 16000)); }
     public static int pulseFastest() { return safe(PULSE_FASTEST, 8); }

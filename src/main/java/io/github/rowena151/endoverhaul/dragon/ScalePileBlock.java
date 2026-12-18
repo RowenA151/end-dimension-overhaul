@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A Scale Pile (T13): the dragon's shed scales lying in a thin heap on the nest's Worn End Stone, one to three layers.
- * Decoration: only Silk Touch takes it, and it gives no Dragon Scales (those come from the dragon).
+ * Broken it drops one Dragon Scale (any layer count); Silk Touch takes the pile (loot table blocks/scale_pile).
  */
 public class ScalePileBlock extends TooltipBlock {
     public static final MapCodec<ScalePileBlock> CODEC = simpleCodec(ScalePileBlock::new);

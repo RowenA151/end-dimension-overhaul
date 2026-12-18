@@ -524,9 +524,24 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         escortHome = null;
     }
 
-    /** A Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
+    /** Game time before which it takes no First Trinket (it gave a gift for one lately). */
+    private long trinketReadyAt;
+
+    public long trinketReadyAt() {
+        return trinketReadyAt;
+    }
+
+    public void setTrinketReadyAt(long at) {
+        trinketReadyAt = at;
+    }
+
+    /** Any of the First takes a First Trinket for a gift; a Mender takes a Broken Rift Gate and a bottle of First Liquid and gives back the gate mended. */
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        {
+            var r = io.github.rowena151.endoverhaul.first.TrinketOffer.offer(this, player, hand);
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
         if (role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER) {
             var r = io.github.rowena151.endoverhaul.first.Mender.mend(this, player, hand);
             if (r != net.minecraft.world.InteractionResult.PASS) return r;
@@ -591,6 +606,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         tag.putInt("Mourning", mourning);
         tag.putString("Role", role().id());
         if (carried > 0) tag.putInt("Carried", carried);
+        if (trinketReadyAt > 0) tag.putLong("TrinketReadyAt", trinketReadyAt);
         if (mourned != null) tag.putUUID("Mourned", mourned);
         // A colonist keeps no well but settles where it came in.
         if (well == null && hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
@@ -608,6 +624,7 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         super.readAdditionalSaveData(tag);
         if (tag.contains("Role")) setRole(io.github.rowena151.endoverhaul.first.FirstRole.byName(tag.getString("Role")));
         carry(tag.getInt("Carried"));
+        trinketReadyAt = tag.getLong("TrinketReadyAt");
         if (tag.contains("Well")) setWell(BlockPos.of(tag.getLong("Well")));
         mourning = tag.getInt("Mourning");
         entityData.set(MOURNING, mourning > 0);
