@@ -17,7 +17,7 @@ class HoardVeinTest {
         for (int x = 0; x < 160; x++)
             for (int y = 0; y < 160; y++)
                 for (int z = 0; z < 160; z++)
-                    if (GroundMath.hoardVein(seed, x, y, z, CELL, chance)) {
+                    if (GroundMath.hoardVein(seed, x, y, z, CELL, chance, 1.5, 0.6)) {
                         long key = ((long) (x / CELL) * 1000 + y / CELL) * 1000 + z / CELL;
                         sizes.merge(key, 1, Integer::sum);
                     }
@@ -43,7 +43,7 @@ class HoardVeinTest {
     void sameSeedSameVeinsAndNoneWhenOff() {
         assertEquals(veins(7, 0.2), veins(7, 0.2));
         assertTrue(veins(7, 0).isEmpty());
-        assertFalse(GroundMath.hoardVein(7, 5, 5, 5, 4, 1.0), "cells too small to hold a vein");
+        assertFalse(GroundMath.hoardVein(7, 5, 5, 5, 4, 1.0, 1.5, 0.6), "cells too small to hold a vein");
     }
 
     @Test
@@ -52,7 +52,7 @@ class HoardVeinTest {
         for (int x = -64; x < 0; x++)
             for (int y = -64; y < 0; y++)
                 for (int z = -64; z < 0; z++)
-                    if (GroundMath.hoardVein(3, x, y, z, CELL, 1.0)) found++;
+                    if (GroundMath.hoardVein(3, x, y, z, CELL, 1.0, 1.5, 0.6)) found++;
         // every one of the 64 cells holds a vein when chance is 1
         assertTrue(found >= 64, "found " + found);
     }

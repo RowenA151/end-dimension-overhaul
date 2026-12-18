@@ -189,8 +189,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
-    private static final ModConfigSpec.IntValue HOARD_CELL, HOARD_XP_MIN, HOARD_XP_MAX, HOARD_FORTUNE_XP, HOARD_STEEP_XP;
-    private static final ModConfigSpec.DoubleValue HOARD_CHANCE;
+    private static final ModConfigSpec.IntValue HOARD_CELL, HOARD_LIGHT, HOARD_XP_MIN, HOARD_XP_MAX, HOARD_FORTUNE_XP, HOARD_STEEP_XP;
+    private static final ModConfigSpec.DoubleValue HOARD_CHANCE, HOARD_RADIUS, HOARD_FILL;
     private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_PATCH_SCALE, LOAM_DEPTH, SCORCH_RADIUS, SCORCH_PERIOD,
             MOSS_MEAL_RADIUS, MOSS_MEAL_TRIES, MOSS_CORAL_RANGE;
     private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_COVER, SCORCH_SHARE, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
@@ -1593,6 +1593,9 @@ public final class EndOverhaulConfig {
         SLATE_JITTER = b.comment("How many blocks the slate line wanders up and down from column to column.").defineInRange("slateJitter", 3, 0, 32);
         HOARD_CHANCE = b.comment("Hoard Crystal: chance that a cube of hoardCrystalCell blocks holds a small vein; only the vein's blocks that would be Void Slate (deep in island cores) become crystal (world gen; 0 turns it off).").defineInRange("hoardCrystalChance", 0.2, 0.0, 1.0);
         HOARD_CELL = b.comment("Hoard Crystal: size in blocks of the cubes veins are spread over (world gen; bigger is rarer).").defineInRange("hoardCrystalCell", 16, 5, 256);
+        HOARD_RADIUS = b.comment("Hoard Crystal: largest radius of a vein in blocks (each is 1 to this; world gen).").defineInRange("hoardCrystalVeinRadius", 1.5, 1.0, 4.0);
+        HOARD_FILL = b.comment("Hoard Crystal: share of a vein's blocks that are crystal (its centre always is; world gen).").defineInRange("hoardCrystalVeinFill", 0.6, 0.0, 1.0);
+        HOARD_LIGHT = b.comment("Hoard Crystal: its light level.").defineInRange("hoardCrystalLight", 3, 0, 15);
         HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 8, 0, 1000);
         HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 16, 0, 1000);
         HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe.").defineInRange("hoardCrystalFortuneXp", 3, 0, 1000);
@@ -3125,6 +3128,9 @@ public final class EndOverhaulConfig {
     public static int slateJitter() { return safe(SLATE_JITTER, 3); }
     public static double hoardCrystalChance() { return safeD(HOARD_CHANCE, 0.2); }
     public static int hoardCrystalCell() { return safe(HOARD_CELL, 16); }
+    public static double hoardCrystalVeinRadius() { return safeD(HOARD_RADIUS, 1.5); }
+    public static double hoardCrystalVeinFill() { return safeD(HOARD_FILL, 0.6); }
+    public static int hoardCrystalLight() { return safe(HOARD_LIGHT, 3); }
     public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 8); }
     public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 16); }
     public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 3); }

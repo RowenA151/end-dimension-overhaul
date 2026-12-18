@@ -43,6 +43,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         BlockState hoard = io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         double hoardChance = EndOverhaulConfig.hoardCrystalChance();
         int hoardCell = EndOverhaulConfig.hoardCrystalCell();
+        double hoardRadius = EndOverhaulConfig.hoardCrystalVeinRadius(), hoardFill = EndOverhaulConfig.hoardCrystalVeinFill();
         int depth = EndOverhaulConfig.slateDepth(), jitter = EndOverhaulConfig.slateJitter(), min = level.getMinBuildHeight();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int placed = 0;
@@ -98,7 +99,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (y >= liftFloor) continue;
                     if (y < hangTop) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
-                    chunk.setBlockState(m, GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance) ? hoard : slate, false);
+                    chunk.setBlockState(m, GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill) ? hoard : slate, false);
                     placed++;
                 }
             }

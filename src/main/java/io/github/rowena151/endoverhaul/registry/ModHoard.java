@@ -33,7 +33,7 @@ public final class ModHoard {
 
     public static final DeferredBlock<HoardCrystalBlock> HOARD_CRYSTAL = BLOCKS.register("hoard_crystal",
             () -> new HoardCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.END_STONE).mapColor(MapColor.COLOR_LIGHT_GREEN)
-                    .strength(4.5F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).lightLevel(s -> 3)));
+                    .strength(4.5F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalLight())));
     public static final DeferredItem<BlockItem> HOARD_CRYSTAL_ITEM = ITEMS.register("hoard_crystal",
             () -> new TooltipBlockItem(HOARD_CRYSTAL.get(), new Item.Properties()));
 

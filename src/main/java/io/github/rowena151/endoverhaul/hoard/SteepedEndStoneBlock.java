@@ -53,7 +53,7 @@ public class SteepedEndStoneBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return InteractionResult.PASS;
         if (!player.isSecondaryUseActive()) {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) HoardSteeping.report(player, be.points());
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -65,7 +65,8 @@ public class SteepedEndStoneBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be
+        // moving: a mod carrying the block (Create, Carry On) keeps its points with it
+        if (!moving && !state.is(newState.getBlock()) && level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be
                 && be.points() > 0)
             ExperienceOrb.award(sl, Vec3.atCenterOf(pos), be.points());
         super.onRemove(state, level, pos, newState, moving);

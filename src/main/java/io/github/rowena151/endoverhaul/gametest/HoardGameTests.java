@@ -65,7 +65,8 @@ public class HoardGameTests {
         h.assertFalse(HoardSteeping.pour(level, abs, player), "poured with no levels");
         h.assertBlockPresent(Blocks.END_STONE, at);
         player.giveExperienceLevels(30);
-        int before = totalXp(player);
+        player.giveExperiencePoints(5); // part of a bar too: nothing of it may be lost
+        int before = HoardSteeping.totalPoints(player);
         h.assertTrue(HoardSteeping.pour(level, abs, player), "first pour");
         h.assertBlockPresent(ModHoard.STEEPED_END_STONE.get(), at);
         h.assertTrue(player.experienceLevel == 29, "took one level: " + player.experienceLevel);
@@ -77,7 +78,7 @@ public class HoardGameTests {
             pours++;
         }
         h.assertBlockPresent(ModHoard.HOARD_CRYSTAL.get(), at);
-        int spent = before - totalXp(player);
+        int spent = before - HoardSteeping.totalPoints(player);
         int need = EndOverhaulConfig.hoardCrystalSteepXp();
         // the cost and no more: the last level's overflow came back (give or take rounding of the XP bar)
         h.assertTrue(Math.abs(spent - need) <= 1, "spent " + spent + " for " + need);
@@ -100,12 +101,16 @@ public class HoardGameTests {
         h.succeed();
     }
 
-    /** A player's XP as points (vanilla's totalExperience is only a running tally). */
-    private static int totalXp(net.minecraft.world.entity.player.Player p) {
-        int lvl = p.experienceLevel, sum;
-        if (lvl <= 16) sum = lvl * lvl + 6 * lvl;
-        else if (lvl <= 31) sum = (int) (2.5 * lvl * lvl - 40.5 * lvl + 360);
-        else sum = (int) (4.5 * lvl * lvl - 162.5 * lvl + 2220);
-        return sum + Math.round(p.experienceProgress * p.getXpNeededForNextLevel());
+    @GameTest(template = "empty5", batch = "hoard")
+    public static void aCreativePourSetsTheStoneAndStoresNothing(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = new BlockPos(2, 1, 2), abs = h.absolutePos(at);
+        h.setBlock(at, Blocks.END_STONE);
+        var player = h.makeMockPlayer(GameType.CREATIVE);
+        player.getAbilities().instabuild = true;
+        h.assertTrue(HoardSteeping.pour(level, abs, player), "creative pour");
+        h.assertBlockPresent(ModHoard.HOARD_CRYSTAL.get(), at);
+        h.assertTrue(level.getEntitiesOfClass(ExperienceOrb.class, new AABB(abs).inflate(3)).isEmpty(), "creative pour made orbs");
+        h.succeed();
     }
 }
