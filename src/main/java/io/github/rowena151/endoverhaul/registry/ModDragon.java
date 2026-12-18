@@ -63,5 +63,6 @@ public final class ModDragon {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(CLUSTER_DRAGON.get(), EnderDragon.createAttributes().build()));
         ClusterFights.register();
         io.github.rowena151.endoverhaul.dragon.DragonSense.register();
+        io.github.rowena151.endoverhaul.dragon.EyrieSense.register(bus);
     }
 }

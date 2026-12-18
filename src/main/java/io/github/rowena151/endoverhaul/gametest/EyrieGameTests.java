@@ -117,6 +117,26 @@ public final class EyrieGameTests {
         h.succeed();
     }
 
+    /** A Scale Pile broken without Silk Touch gives exactly one Dragon Scale (any layer count); Silk Touch takes the pile. */
+    @GameTest(template = "empty5")
+    public static void aScalePileGivesOneDragonScaleUnlessSilkTouched(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = new BlockPos(2, 1, 2);
+        for (int layers = 1; layers <= 3; layers++) {
+            h.setBlock(at, ModDragon.SCALE_PILE.get().defaultBlockState().setValue(ScalePileBlock.LAYERS, layers));
+            var drops = net.minecraft.world.level.block.Block.getDrops(h.getBlockState(at), level, h.absolutePos(at), null, null,
+                    new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())
+                    && drops.get(0).getCount() == 1, "a " + layers + "-layer pile dropped " + drops);
+        }
+        ItemStack silk = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        silk.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        var drops = net.minecraft.world.level.block.Block.getDrops(h.getBlockState(at), level, h.absolutePos(at), null, null, silk);
+        h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDragon.SCALE_PILE_ITEM.get()), "Silk Touch on a pile dropped " + drops);
+        h.succeed();
+    }
+
     /**
      * The dragon at rest: calm, it stays curled on its perch with a player nearby (only an attack stirs it), gets up
      * quietly when its sit is over, and a player stepping onto its perch provokes it awake.

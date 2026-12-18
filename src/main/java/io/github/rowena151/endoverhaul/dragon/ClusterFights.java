@@ -474,7 +474,7 @@ public final class ClusterFights {
         if (d != null && d.tickCount == 0) d.markReborn(); // only a dragon that rises now, not a stray already flying
         if (d == null) {
             // Nowhere for a dragon to rise: nothing is spent and the domain stays as it was.
-            domains.setState(c.cell(), before.state(), before.stateSince());
+            domains.restore(c.cell().key(), before);
             return false;
         }
         for (EndCrystal x : placed) x.discard();

@@ -36,10 +36,12 @@ public final class VoidAndPotionGameTests {
                 .get(DataComponents.POTION_CONTENTS).is(ModPotions.SHIFTING), "awkward + chorus fruit is not Shifting");
         h.assertTrue(brewing.mix(new ItemStack(ModItems.VOID_TEARS_BOTTLE.get()), potion(ModPotions.SHIFTING))
                 .get(DataComponents.POTION_CONTENTS).is(ModPotions.DIMENSIONAL_PHASE), "shifting + void tears is not Phase");
-        h.assertTrue(brewing.mix(new ItemStack(Items.SUGAR), potion(ModPotions.DIMENSIONAL_PHASE))
-                .get(DataComponents.POTION_CONTENTS).is(ModPotions.DIMENSIONAL_PHASE_HALF), "sugar is not half charge");
-        h.assertTrue(brewing.mix(new ItemStack(Items.AMETHYST_SHARD), potion(ModPotions.DIMENSIONAL_PHASE))
-                .get(DataComponents.POTION_CONTENTS).is(ModPotions.DIMENSIONAL_PHASE_TRIPLE), "amethyst is not triple charge");
+        // Aimed travel replaced the charges (2026-12-18): Sugar, Glowstone and Amethyst no longer brew into Phase.
+        for (var item : new net.minecraft.world.item.Item[] {Items.SUGAR, Items.GLOWSTONE_DUST, Items.AMETHYST_SHARD})
+            h.assertFalse(brewing.hasMix(potion(ModPotions.DIMENSIONAL_PHASE), new ItemStack(item)), item + " still brews into a Phase charge");
+        // An old world's charged Phase loads as the one Phase.
+        var reg = net.minecraft.core.registries.BuiltInRegistries.POTION;
+        h.assertTrue(reg.get(EndOverhaul.id("dimensional_phase_double")) == ModPotions.DIMENSIONAL_PHASE.get(), "an old double charge id does not load as Phase");
         h.assertTrue(brewing.mix(new ItemStack(Items.GUNPOWDER), potion(ModPotions.DIMENSIONAL_PHASE)).is(Items.SPLASH_POTION),
                 "gunpowder no longer makes a splash potion");
         h.succeed();

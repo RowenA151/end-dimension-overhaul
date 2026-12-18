@@ -16,8 +16,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Potion of Dimensional Phase and its charges. Gunpowder and dragon's breath still make splash and lingering
- * versions; charge uses vanilla's unused modifiers: Sugar half, Glowstone double, Amethyst Shard triple.
+ * Potion of Dimensional Phase (one charge: aimed travel replaced the half, double and triple charges, Rowen
+ * 2026-12-18; their old ids are aliased to it). Gunpowder and dragon's breath still make splash and lingering
+ * versions. Ascent keeps its charges (Sugar half, Glowstone double, Amethyst Shard triple), which stretch its duration.
  */
 public final class ModPotions {
     private ModPotions() {}
@@ -25,10 +26,7 @@ public final class ModPotions {
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, EndOverhaul.MODID);
     public static final DeferredRegister<Potion> POTIONS = DeferredRegister.create(Registries.POTION, EndOverhaul.MODID);
 
-    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE = EFFECTS.register("dimensional_phase", () -> new DimensionalPhaseEffect(() -> 1.0));
-    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_HALF = EFFECTS.register("dimensional_phase_half", () -> new DimensionalPhaseEffect(EndOverhaulConfig::halfCharge));
-    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_DOUBLE = EFFECTS.register("dimensional_phase_double", () -> new DimensionalPhaseEffect(EndOverhaulConfig::doubleCharge));
-    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE_TRIPLE = EFFECTS.register("dimensional_phase_triple", () -> new DimensionalPhaseEffect(EndOverhaulConfig::tripleCharge));
+    public static final DeferredHolder<MobEffect, DimensionalPhaseEffect> PHASE = EFFECTS.register("dimensional_phase", DimensionalPhaseEffect::new);
 
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.DestabilisedEffect> DESTABILISED = EFFECTS.register("destabilised",
             () -> (io.github.rowena151.endoverhaul.effect.DestabilisedEffect) new io.github.rowena151.endoverhaul.effect.DestabilisedEffect()
@@ -71,9 +69,6 @@ public final class ModPotions {
     public static final DeferredHolder<Potion, Potion> SPATIAL_ANCHORING = POTIONS.register("spatial_anchoring",
             () -> new Potion("spatial_anchoring", new MobEffectInstance(ANCHORING, 1, 0)));
     public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE = phase("dimensional_phase", PHASE);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_HALF = phase("dimensional_phase_half", PHASE_HALF);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_DOUBLE = phase("dimensional_phase_double", PHASE_DOUBLE);
-    public static final DeferredHolder<Potion, Potion> DIMENSIONAL_PHASE_TRIPLE = phase("dimensional_phase_triple", PHASE_TRIPLE);
 
     // Charge modifiers stretch Ascent's duration, not its height (docs/09).
     public static final DeferredHolder<Potion, Potion> POTION_OF_ASCENT = ascent("ascent", () -> 1.0);
@@ -95,14 +90,23 @@ public final class ModPotions {
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
         POTIONS.register(bus);
+        // The removed charges: an old world's half, double and triple Phase potions load as the one Phase.
+        for (String gone : new String[] {"dimensional_phase_half", "dimensional_phase_double", "dimensional_phase_triple"}) {
+            EFFECTS.addAlias(EndOverhaul.id(gone), EndOverhaul.id("dimensional_phase"));
+            POTIONS.addAlias(EndOverhaul.id(gone), EndOverhaul.id("dimensional_phase"));
+        }
         io.github.rowena151.endoverhaul.effect.Ascent.register();
+        // One line on a Phase potion (any form): it can be aimed.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
+            var c = e.getItemStack().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+            if (c != null && c.is(DIMENSIONAL_PHASE))
+                e.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.dimensional_phase")
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+        });
         NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent e) -> {
             var b = e.getBuilder();
             b.addMix(Potions.AWKWARD, Items.CHORUS_FRUIT, SHIFTING);
             b.addMix(SHIFTING, ModItems.VOID_TEARS_BOTTLE.get(), DIMENSIONAL_PHASE);
-            b.addMix(DIMENSIONAL_PHASE, Items.SUGAR, DIMENSIONAL_PHASE_HALF);
-            b.addMix(DIMENSIONAL_PHASE, Items.GLOWSTONE_DUST, DIMENSIONAL_PHASE_DOUBLE);
-            b.addMix(DIMENSIONAL_PHASE, Items.AMETHYST_SHARD, DIMENSIONAL_PHASE_TRIPLE);
             b.addMix(Potions.AWKWARD, ModItems.STABILISED_CHORUS_FRUIT.get(), SHIFTING_ANCHORED);
             b.addMix(SHIFTING_ANCHORED, ModItems.VOID_TEARS_BOTTLE.get(), PHASE_ANCHORED);
             b.addMix(PHASE_ANCHORED, Items.DRAGON_BREATH, PHASE_CHARGED);

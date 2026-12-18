@@ -147,13 +147,16 @@ class SkyTest {
     @Test
     void graphShowsLitHalvesInEndSpaceWithKindsAndTints() {
         RiftNetwork n = new RiftNetwork(6);
-        // A chained lattice link shows nothing; lit, its satellite half is small white and its Eyrie half purple.
+        // A chained lattice link shows dim and steady (every constellation shows); lit, its satellite half is small white
+        // and its Eyrie half purple.
         UUID lattice = new UUID(0, 1);
         n.ensureLattice(lattice, "0,0,1");
         n.notePlaced(lattice, 0, new Place(DimensionScale.END, 1000, 60, 0));
         n.notePlaced(lattice, 1, new Place(DimensionScale.END, 0, 60, 0));
         SkyGraph.Domains none = (x, z) -> false;
-        assertTrue(SkyGraph.build(n, DimensionScale.vanilla(), none, 100).isEmpty());
+        var chained = SkyGraph.build(n, DimensionScale.vanilla(), none, 100);
+        assertEquals(2, chained.size(), "a chained link's halves do not show");
+        assertTrue(chained.stream().allMatch(x -> x.tint() == SkyGraph.Tint.DORMANT && !x.flicker()), "a chained link is not dim and steady");
         n.unchain(lattice);
         var g = SkyGraph.build(n, DimensionScale.vanilla(), (x, z) -> Math.abs(x) < 10, 100);
         assertEquals(2, g.size());

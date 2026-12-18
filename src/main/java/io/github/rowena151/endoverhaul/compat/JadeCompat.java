@@ -45,6 +45,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockDataProvider(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
         r.registerBlockDataProvider(JadeLines.HiveInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.class);
         r.registerBlockDataProvider(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
+        r.registerBlockDataProvider(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
     }
 
     @Override
@@ -77,6 +78,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.CageInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.class);
         r.registerEntityComponent(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
         r.registerBlockComponent(JadeLines.AltarInfo.INSTANCE, io.github.rowena151.endoverhaul.block.VoidAltarBlock.class);
+        r.registerBlockComponent(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {

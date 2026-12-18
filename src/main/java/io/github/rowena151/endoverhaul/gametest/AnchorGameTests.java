@@ -114,7 +114,7 @@ public class AnchorGameTests {
         h.succeed();
     }
 
-    /** Sealed First Liquid (audit 2026-12-17): on an anchor, a full charge; anywhere else, unsealed into First Liquid. */
+    /** Sealed First Liquid (audit 2026-12-17): on an anchor, a full charge; sneak-used anywhere else, unsealed into First Liquid. */
     @GameTest(template = "empty5")
     public static void sealedFirstLiquidChargesAnAnchorFullyOrUnseals(GameTestHelper h) {
         h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.MOTES, 2));
@@ -129,7 +129,8 @@ public class AnchorGameTests {
         // A full anchor takes no more: the use sets the spawn instead, and nothing is spent.
         h.useBlock(ANCHOR, p);
         h.assertTrue(p.getMainHandItem().getCount() == 2, "a full anchor took a sealed liquid");
-        // Used in the air it unseals into First Liquid.
+        // Sneak-used in the air it unseals into First Liquid (a plain use drinks it, in the End only).
+        p.setShiftKeyDown(true);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         int yield = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedLiquidYield();
         h.assertTrue(p.getInventory().countItem(ModFirst.SEALED_FIRST_LIQUID.get()) == 1, "unsealing did not use one sealed liquid");

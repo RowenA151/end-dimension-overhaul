@@ -12,13 +12,19 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Per-world state of every dragon domain (a cluster's own, keyed by its cell, or a wild dragon's, by its hashed key) that has been touched. Positions come from the lattice; only state that
- * changes (alive or slain, and since when: the kill time a slain domain's life fades from) is stored. A domain no one has touched is implicitly ACTIVE.
+ * changes (alive or slain, and since when: the kill time a slain domain's life fades from; and how much life a Dragon Egg on a
+ * Heart has seeded back into a slain one) is stored. A domain no one has touched is implicitly ACTIVE.
  * Stored on the Overworld so it survives the End being reset or unloaded.
  */
 public final class DomainRegistry extends SavedData {
     public static final String NAME = "endoverhaul_domains";
 
-    public record Entry(DomainState state, long firstSeen, long stateSince) {}
+    /** {@code seed}: the life (0..1) a Dragon Egg on a Heart has brought back since the kill; 0 while the dragon lives. */
+    public record Entry(DomainState state, long firstSeen, long stateSince, double seed) {
+        public Entry(DomainState state, long firstSeen, long stateSince) {
+            this(state, firstSeen, stateSince, 0);
+        }
+    }
 
     private final Map<Long, Entry> entries = new HashMap<>();
 
@@ -99,12 +105,34 @@ public final class DomainRegistry extends SavedData {
 
     /**
      * Sets the domain's state, recording since when (for SLAIN, the kill time its life fades from). Setting the state
-     * it is already in changes nothing.
+     * it is already in changes nothing. A change of state clears any seeding: a resummoned dragon gives full life
+     * itself, and a later kill starts the fade (and any seeding) afresh.
      */
     public void setState(long key, DomainState state, long gameTime) {
         Entry old = touch(key, gameTime);
         if (old.state() != state) {
             entries.put(key, new Entry(state, old.firstSeen(), gameTime));
+            setDirty();
+            publish();
+        }
+    }
+
+    /**
+     * Puts a domain's entry back exactly as it was (a resummon that found nowhere for its dragon to rise undoes itself
+     * this way, so an egg's seeding is not lost with it).
+     */
+    public void restore(long key, Entry entry) {
+        entries.put(key, entry);
+        setDirty();
+        publish();
+    }
+
+    /** The life (0..1) a Dragon Egg has seeded back into a slain domain; kept when the egg or Heart is taken away. */
+    public void setSeed(long key, double seed, long gameTime) {
+        Entry old = touch(key, gameTime);
+        double s = Math.max(0, Math.min(1, seed));
+        if (s != old.seed()) {
+            entries.put(key, new Entry(old.state(), old.firstSeen(), old.stateSince(), s));
             setDirty();
             publish();
         }
@@ -123,6 +151,7 @@ public final class DomainRegistry extends SavedData {
             t.putString("state", e.getValue().state().id());
             t.putLong("firstSeen", e.getValue().firstSeen());
             t.putLong("stateSince", e.getValue().stateSince());
+            if (e.getValue().seed() > 0) t.putDouble("seed", e.getValue().seed());
             list.add(t);
         }
         tag.put("domains", list);
@@ -135,7 +164,7 @@ public final class DomainRegistry extends SavedData {
             CompoundTag t = (CompoundTag) raw;
             DomainState s = DomainState.byId(t.getString("state"));
             if (s == null) s = DomainState.ACTIVE;
-            r.entries.put(t.getLong("cell"), new Entry(s, t.getLong("firstSeen"), t.getLong("stateSince")));
+            r.entries.put(t.getLong("cell"), new Entry(s, t.getLong("firstSeen"), t.getLong("stateSince"), t.getDouble("seed")));
         }
         r.publish();
         return r;

@@ -57,6 +57,7 @@
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
     "EndFurnaceCookTimeMixin",
+    "ElytraRepairMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {
@@ -66,6 +67,7 @@
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
     "SpyglassImprovementsHotkeyMixin",
+    "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",

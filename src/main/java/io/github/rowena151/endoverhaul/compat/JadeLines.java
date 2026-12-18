@@ -160,6 +160,34 @@ final class JadeLines {
         }
     }
 
+    /** A Dragon Heart in a slain domain: how much life a Dragon Egg on it has seeded back (docs/04). */
+    enum HeartInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) || sl.dimension() != net.minecraft.world.level.Level.END) return;
+            var pos = a.getPosition();
+            var d = io.github.rowena151.endoverhaul.domain.Domains.at(sl, pos.getX() + 0.5, pos.getZ() + 0.5);
+            if (d == null || io.github.rowena151.endoverhaul.domain.Domains.living(sl, d)) return;
+            data.putInt("Seed", (int) Math.floor(100 * io.github.rowena151.endoverhaul.domain.DomainSeeding.progress(sl, pos.getX() + 0.5, pos.getZ() + 0.5)));
+            data.putBoolean("Seeding", io.github.rowena151.endoverhaul.domain.DomainSeeding.seeding(sl, pos) != null);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Seed")) return;
+            if (d.getBoolean("Seeding")) grey(t, "dragon_heart.seeding", d.getInt("Seed"));
+            else if (d.getInt("Seed") > 0) grey(t, "dragon_heart.seeded", d.getInt("Seed"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("dragon_heart");
+        }
+    }
+
     enum FrogInfo implements IEntityComponentProvider {
         INSTANCE;
 

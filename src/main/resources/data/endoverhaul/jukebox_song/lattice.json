@@ -1,0 +1,8 @@
+{
+  "sound_event": "endoverhaul:music_disc.lattice",
+  "description": {
+    "translate": "jukebox_song.endoverhaul.lattice"
+  },
+  "length_in_seconds": 157.0,
+  "comparator_output": 12
+}

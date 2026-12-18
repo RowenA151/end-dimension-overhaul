@@ -374,7 +374,7 @@ ${shots([['v1-spire-front','The Spire from the forecourt'],['v1-spire-crown','Th
 <p>The nest is natural, not built: a rough hill of End Stone with tilted Void Slate and crusted strata, its outline, knolls, gullies and bare outcrops all from noise. On top is a hollow three deep with a scorched, crusted floor, drifts of Scale Piles and a few crying-obsidian drips, and in its floor one block of bedrock, flush: the dragon lies there, and you set the Heart on it to resummon. A broken lip of raw rock runs round the hollow with three to six leaning slate fangs, some snapped. On the north side a breach opens onto a scree spur toward the Spire. Half-buried rib cages, fallen pillar shards and ragged scorch bands lie on the flanks.</p>
 <p><b>The pillars</b> are scattered, not ringed: each at its own distance from 38 out to 190 blocks (up to five times as far as before), nearer likelier, with the gap toward the Spire kept. Each stands on solid land and keeps clear of the nest, the Spire and the landing; one that fits nowhere is left out. The dragon heals from crystals that far.</p>
 <p><b>The breath zone.</b> Round every nest the dragon’s breath is too thick for life: a clearing 48 to 96 blocks in radius (about 64 on average), lobed and off centre, its edge a ragged 12-block fringe where life thins back in. Nothing grows there and nothing spawns naturally; the ground is a patchwork of Scorched and Worn End Stone, with a faint haze of ash and breath motes. Past it the island is an <b>Enhanced Grove</b>: twice the trees, blooms and coral, more Grazers.</p>
-${blk('scale-pile','Scale Pile','Built','One to three layers of shed scales on the nest floor. Decoration only: Silk Touch takes it, and it never gives Dragon Scales.')}`},
+${blk('scale-pile','Scale Pile','Built','One to three layers of shed scales on the nest floor. Broken, it gives one Dragon Scale; Silk Touch takes the pile.')}`},
 {ch:'dragon', title:'The nest in game', html:`
 ${shots([['v1-nest-socket','The hollow and its bedrock socket'],['v1-nest-side','The nest hill from its flank'],['v1-nest-above','The nest from above, pillars scattered round it'],['v1-breath-zone','The breath zone from above: a lobed, scoured clearing'],['v1-breath-zone-inside','Inside the breath zone: scoured ground, no life']])}
 <p class="small">The flank and from-above shots (v1-nest-side, v1-nest-above) still show the pre-rework Spire beside the nest. The breath-zone shots were taken before the pillar rework, so they still show the old even ring.</p>`},
@@ -431,7 +431,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 
 {ch:'portals', title:'The sky', html:`
 <h2>Your network is visible from home</h2>
-<p>As the server unlocks links, lights appear in the Overworld night sky: a live map of the whole network, the same for everyone, seen from where you stand. Direction in the sky is compass direction in the End; elevation is distance, with the zenith at your own position × 8.</p>
+<p>Every Rift Gate is a light in the Overworld night sky from the start, explored or not: a live map of the whole network, the same for everyone, seen from where you stand. Links not lit yet show dim and grey until they are. Direction in the sky is compass direction in the End; elevation is distance, with the zenith at your own position × 8. By eye the lights are faint and reach about one cluster out (32,000 End blocks); a spyglass shows them clearly and further (40,000), the Amethyst Spyglass further still (56,000), and they fade out toward that edge so the horizon stays sparse.</p>
 <figure class="sky"><svg viewBox="0 0 320 300" role="img" aria-label="Night sky dome with portal lights placed by direction and distance">
 <defs><radialGradient id="skg"><stop offset="0" stop-color="#1d1638"/><stop offset="1" stop-color="#080612"/></radialGradient></defs>
 <circle cx="160" cy="150" r="136" fill="url(#skg)"/>
@@ -446,7 +446,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
 <circle cx="110" cy="236" r="3" fill="#8a8696"/><text x="118" y="250" fill="#e8e2ff" font-size="11">inside a domain</text>
-</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. Through any spyglass a light is named; the Amethyst Spyglass only adds stars past the naked-eye horizon and never moves one.</figcaption></figure>
+</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. A spyglass shows the lights clearly but nameless; only one enchanted with Starsight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
 <p class="small">The server sends each player the raw graph about once a minute and on every unlock, move or break; the client draws it after the stars. The End sky shows nothing: inside, you navigate by the Chart.</p>`},
 
 {ch:'portals', title:'Extra Rift Gates', html:`
@@ -465,14 +465,15 @@ ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; t
 <h2>Every light has a name ${st('Built')}</h2>
 <p>Each light in the sky has a name drawn from its seed, the same for everyone in the world: <i>Thulir’yx</i>, <i>Vaelthar the Pale</i>, <i>Veil of Lorael</i>. A gate keeps its name wherever it is moved.</p>
 <ul>
-<li><b>Unknown light:</b> until you have looked at it through a spyglass, a light is just that.</li>
-<li><b>Read:</b> once scanned it shows its name.</li>
+<li><b>Nameless:</b> by eye, or through a plain spyglass, a light has no name.</li>
+<li><b>Read:</b> through a spyglass enchanted with Starsight (plain or Amethyst) the lights in view show their names; hold on one for its distance.</li>
 <li><b>Visited:</b> once you have stood within 32 blocks of the place, the name says what it is: “Vaelthar: an Eyrie link, set in the Overworld”.</li>
-<li><b>Naming:</b> hold a spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
+<li><b>Aiming:</b> holding on a light until it reads also locks it as your travel target for ten minutes: a Potion of Dimensional Phase from the Overworld lands you there, and a Sealed First Liquid drunk in the End carries you there through the Lattice.</li>
+<li><b>Naming:</b> hold a Starsight spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
 <li>Constellations now glide as you walk, and inside the Lattice the gate you lock onto shows its sky name.</li>
 </ul>
 ${shots([['v1-stars','Rift Gate stars over the Overworld at night, joined into a constellation'],['v1-heart-clouds','A placed Dragon Heart breathing a cloud over the Overworld']])}
-<p class="small">Starsight, a rare Void enchantment, reads names by eye (see End gear).</p>`},
+<p class="small">Starsight, a rare Void enchantment, goes on spyglasses only (see End gear).</p>`},
 {ch:'first', title:'The First', html:`
 <h2>The End’s original people never left</h2>
 <p>The First are tall, elongated beings whose limbs arrive before their bodies, who flicker out of phase between movements, and who are old enough that the player doesn’t register as a threat. They predate the dragons. Their biology is dimensional, they are the only thing in the End that grows sculk, and their residue explains sculk, Echo Shards and the Ancient Cities.</p>
@@ -489,7 +490,7 @@ ${fig('village','A First well in the Wastes: the well and its Heart, the First s
 <ul>
 <li><b>Cairns and totems.</b> They gather a nearby block (End Stone, obsidian, purpur, bone, a withered chorus flower) and set it on a cairn, up to 4 high, or a totem, up to 6. At most 7 stacks a well and 4 blocks a day, only on the well’s own ground and only into air. A player’s build is never touched, and the mobGriefing rule and land claims are obeyed.</li>
 <li><b>Cultivation.</b> They plant a few chorus flowers near the well, replant a lost one and harvest one grown tall, leaving its fruit on the ground.</li>
-<li><b>Rites.</b> Every half day the Elder, or the Wellkeeper if there is none, holds a rite at a grown totem. The others gather round, it glows, and something comes: a Void Mote, bleached coral, a fan, sometimes a <b>First Trinket</b>.</li>
+<li><b>Rites.</b> Every half day the Elder, or the Wellkeeper if there is none, holds a rite at a grown totem. The others gather round, it glows, and something comes: a Void Mote, bleached coral, a fan, sometimes a <b>First Trinket</b>. Carried, it makes the well kinder; handed to any of the First, it is traded for a gift (a Diamond, Emeralds, Pearls, a Golden Apple and the like).</li>
 <li><b>Hunting.</b> They hunt the small prey (Scutters, Chorus Moths, Shardmoles) and wild Breath Grazers and Void Drifters within reach, never a baby or one a player has named, leashed, tamed or fed, and now and then eat a Void Mote that drifts close.</li>
 </ul>
 <p>Roles show in what each one does: the Gatherer builds most and carries its block in its hand, the Mender tends the crops, the Mourner raises a grave cairn, the Elder leads the rites, and the Wayfinder walks to the edge of the well’s ground and stands looking out toward the next well.</p>`},
@@ -511,6 +512,7 @@ ${tb(['Offering','Usually','Sometimes'],[
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
 <p class="small">${st('Later')} Closed in 1.0.0: the gates are ruins, and this is how the Lattice plays when it returns.</p>
+<p>${st('Built')} One way in remains (Dec 18): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a Starsight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
 <h2>Cross 200,000 blocks by looking where you want to go</h2>
 <p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip to a neighbouring gate takes about 13 seconds and even the longest well under half a minute. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
 <h3>200,000 Overworld blocks</h3>
@@ -539,7 +541,7 @@ ${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space spee
 ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['potion-shifting','Potion of Shifting','+ Chorus Fruit'],['potion-phase','Dimensional Phase','+ Void Tears']])}`},
 
 {ch:'potions', title:'Potions', html:`
-<p>Not sneaking shifts up a dimension at ×8; sneaking shifts down at ÷8. Up from the End or down from the Nether fizzles. Charge uses vanilla’s spare modifiers: Sugar for half (×4), Glowstone for double (×16), Amethyst for triple (×24). Players who understand the scaling fine-tune where they land.</p>
+<p>Not sneaking shifts up a dimension at ×8; sneaking shifts down at ÷8. Up from the End or down from the Nether fizzles. ${st('Built')} No charge modifiers any more (Dec 18): you <b>aim</b> instead. Hold a Starsight spyglass on a star in the Overworld sky until it reads, and it is locked as your target (“Aimed at Vaelthar, 41,200 blocks away”) for ten minutes, or until you aim at another. Drink Phase in the Overworld with a star aimed and you land in the End at that star, on the nearest island within 64 blocks or a small platform. Unaimed, sneaking, or from the End or the Nether, it shifts as always.</p>
 <h3>Potion of Spatial Anchoring</h3>
 <p>Shifts one dimension and keeps absolute X and Z. The recipe is the First’s ecology with no text: a domain, a dragon, the void, and the First.</p>
 ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['stabilised-chorus','Shifting (Anchored)','+ Stabilised Chorus Fruit'],['void-tears','Phase (Anchored)','+ Void Tears'],['breath','Phase (Charged)','+ Dragon’s Breath'],['potion-anchoring','Spatial Anchoring','+ First Liquid']])}
@@ -549,7 +551,7 @@ ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['potion-ascent','Po
 <p class="small">Two more, for Drift fields: the Potion of Drifting and the Potion of Weight (see Gravity in The living End).</p>`},
 
 {ch:'potions', title:'Charge and landing', html:`
-${fig('charge','Where a Potion of Dimensional Phase lands you, drinking at Overworld 1,000. Pick a charge modifier.', [[4,'Sugar ×4'],[8,'Standard ×8'],[16,'Glowstone ×16'],[24,'Amethyst ×24']].map(([k,t])=>`<button type="button" data-act="ch" data-k="${k}">${t}</button>`).join(''), 'tall')}`},
+${fig('charge','Where a Potion of Dimensional Phase lands you, drinking at Overworld 1,000: unaimed at ×8, or aimed at a star through a Starsight spyglass, wherever that star is.', [[8,'Unaimed ×8'],[24,'Aimed at a star']].map(([k,t])=>`<button type="button" data-act="ch" data-k="${k}">${t}</button>`).join(''), 'tall')}`},
 {ch:'cities', title:'End Cities, loot, storage', html:`
 <h2>Nothing that generates in the End opens a screen</h2>
 <p>No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults; the brewing stand becomes the End Brewer; the ender chest becomes the Ender Relay. Players may place whatever they like.</p>
@@ -938,7 +940,7 @@ ${tb(['Option','Why not'],[
 <h2>Rare Void books ${st('Built')}</h2>
 <p>Three more End enchantments, loot only: never from a table, a villager or a random roll. With Homing and Pinning they make the Void enchantments. A Void book in one hand and the item in the other, used on any Void Altar, spent or not, binds it for 3 levels with no anvil penalty; anvils take them too.</p>
 <div class="blk">${I('book-voidstep')}<div><h4>Voidstep I</h4><p>Boots. Fall 8 blocks below the world’s floor and you blink back to the last solid ground you stood on, within 64 blocks. With no such ground it lifts you up with Slow Falling. Three minutes to recharge; 20 durability a save. The void tears still carry you to the Overworld: Voidstep answers the open void.</p></div></div>
-<div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Helmets and spyglasses. Overworld sky lights near your look are named under their figures, even unscanned ones; hold the look and their distance shows. A glance never counts as a scan.</p></div></div>
+<div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Spyglasses only, the plain one and the Amethyst Spyglass: the sky glass. Through it the Overworld’s sky lights in view are named; hold on one and its distance shows, and a named Name Tag in the other hand names it. No other glass, and never the naked eye, reads a name.</p></div></div>
 <div class="blk">${I('book-voidbane')}<div><h4>Voidbane I–III</h4><p>Swords and axes. Smite for the End: +2.5 a level against Endermen, Endermites, shulkers, Aberrants, the Peeled, Seam Crawlers, Shellless, Tear Cubes, Wyrms and Ingestors. Never dragons. Exclusive with Sharpness, Smite and Bane.</p></div></div>
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
@@ -1269,7 +1271,7 @@ ${tb(['Mod','What it gets'],[
 ['<b>Jade</b>','Rift Gate pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill, Overcharge uses, a Wyrm’s mood, a Void Altar spent or not, a vault’s key, a cage’s Brewer, a saddle, and a line for every new block and creature'],
 ['<b>JEI</b>, <b>REI</b>, <b>EMI</b>','Information pages for every item, block and mob; Void Enchantments and Potion Clumps per kind; the Relay panel kept clear of their overlays'],
 ['<b>Creative tab</b>','Every End Overhaul item and block'],
-['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom, and the plain spyglass names them too'],
+['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom. A spyglass worn in a Curios slot (plain or Amethyst) zooms with its key (Z) and does everything a raised one does: clear lights, the Amethyst range, Starsight’s names and aiming'],
 ['<b>Aileron</b>','The Dragonwing Elytra counts as an elytra: its flight physics, Cloudskipper and Smokestack, campfire launches'],
 ['<b>Curios</b> and <b>Accessories</b>','Charm slots for the Draconic Compass and Amethyst Spyglass; with Elytra Slot, the Dragonwing Elytra flies from the back slot and still burns in domains'],
 ['<b>Farmer’s Delight</b>','Cutting board recipes for the chorus wood, Chorus Bales and Domain Coral; Stabilised Chorus Fruit counts as fruit'],

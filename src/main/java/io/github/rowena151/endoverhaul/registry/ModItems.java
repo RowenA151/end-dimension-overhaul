@@ -42,6 +42,11 @@ public final class ModItems {
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> DRAGON_HEART = ITEMS.register("dragon_heart",
             () -> new net.minecraft.world.item.BlockItem(ModDomain.DRAGON_HEART.get(), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    /** The End's music disc (Keeper dungeon and Eyrie vaults): plays the jukebox song endoverhaul:lattice. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.item.JukeboxSong> LATTICE_SONG = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.JUKEBOX_SONG, io.github.rowena151.endoverhaul.EndOverhaul.id("lattice"));
+    public static final DeferredItem<TooltipItem> MUSIC_DISC_LATTICE = ITEMS.register("music_disc_lattice",
+            () -> new TooltipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(LATTICE_SONG)));
     public static final DeferredItem<TooltipItem> WING_MEMBRANE = ITEMS.register("wing_membrane",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem> DRAGONWING_ELYTRA = ITEMS.register("dragonwing_elytra",

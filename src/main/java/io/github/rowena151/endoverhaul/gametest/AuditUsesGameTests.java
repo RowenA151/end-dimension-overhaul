@@ -21,7 +21,7 @@ public class AuditUsesGameTests {
     @GameTest(template = "empty5")
     public static void theNewRecipesExistAndMakeWhatTheySay(GameTestHelper h) {
         Map<String, net.minecraft.world.item.Item> want = Map.ofEntries(
-                Map.entry("ender_pearl_from_severed_tether", Items.ENDER_PEARL),
+                Map.entry("tether_lead_from_severed_tether", io.github.rowena151.endoverhaul.registry.ModMounts.TETHER_LEAD.get()),
                 Map.entry("xp_altar", io.github.rowena151.endoverhaul.registry.ModRift.XP_ALTAR.get().asItem()),
                 Map.entry("drift_crystal", io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL_ITEM.get()),
                 Map.entry("spyglass_from_shelf_crystal", Items.SPYGLASS),

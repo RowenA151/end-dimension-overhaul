@@ -83,6 +83,20 @@ public final class DragonwingGameTests {
         h.succeed();
     }
 
+    /** A vanilla Elytra mends with Wing Membrane and Wyrm Scale too (tag endoverhaul:elytra_repair); the Dragonwing keeps its own rule. */
+    @GameTest(template = "empty5", batch = "dragonwing")
+    public static void aVanillaElytraMendsWithWingMembraneAndWyrmScale(GameTestHelper h) {
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        var item = Items.ELYTRA;
+        h.assertTrue(item.isValidRepairItem(elytra, new ItemStack(Items.PHANTOM_MEMBRANE)), "phantom membrane no longer mends an elytra");
+        h.assertTrue(item.isValidRepairItem(elytra, new ItemStack(ModItems.WING_MEMBRANE.get())), "wing membrane does not mend an elytra");
+        h.assertTrue(item.isValidRepairItem(elytra, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get())), "wyrm scale does not mend an elytra");
+        h.assertFalse(item.isValidRepairItem(elytra, new ItemStack(Items.LEATHER)), "leather mends an elytra");
+        ItemStack wings = new ItemStack(ModItems.DRAGONWING_ELYTRA.get());
+        h.assertFalse(wings.getItem().isValidRepairItem(wings, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get())), "wyrm scale mends the Dragonwing");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "dragonwing")
     public static void onlyAWorkingDragonwingCountsAsTheDragonsOwnWing(GameTestHelper h) {
         @SuppressWarnings("removal")

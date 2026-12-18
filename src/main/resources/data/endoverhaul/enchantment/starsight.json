@@ -15,7 +15,6 @@
   },
   "anvil_cost": 8,
   "slots": [
-    "head",
     "mainhand",
     "offhand"
   ]

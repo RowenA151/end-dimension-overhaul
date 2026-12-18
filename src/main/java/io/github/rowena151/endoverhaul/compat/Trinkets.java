@@ -30,6 +30,16 @@ public final class Trinkets {
 
     private static final boolean ELYTRA_SLOT = ModList.get().isLoaded("elytraslot");
 
+    private static final boolean HAS_CURIOS = ModList.get().isLoaded(CURIOS);
+
+    /**
+     * Every stack {@code e} wears in a Curios slot that {@code test} accepts (empty without Curios). Spyglass
+     * Improvements zooms from a spyglass worn there (its hotkey, Z), so the sky asks this for the glass looked through.
+     */
+    public static java.util.List<ItemStack> worn(LivingEntity e, java.util.function.Predicate<ItemStack> test) {
+        return HAS_CURIOS ? CuriosBridge.worn(e, test) : java.util.List.of();
+    }
+
     /** The Dragonwing Elytra {@code e} wears in a Curios back slot (only Elytra Slot flies one from there), or empty. */
     public static ItemStack backDragonwing(LivingEntity e) {
         return ELYTRA_SLOT ? CuriosBridge.backDragonwing(e) : ItemStack.EMPTY;

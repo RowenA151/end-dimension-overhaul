@@ -28,6 +28,7 @@ public final class EndInfo {
             "tuning_fork",
             "dragon_scale",
             "wing_membrane",
+            "music_disc_lattice",
             "dragon_heart",
             "draconic_compass",
             "drifting_ender_eye",

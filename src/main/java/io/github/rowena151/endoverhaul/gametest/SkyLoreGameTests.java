@@ -57,15 +57,24 @@ public class SkyLoreGameTests {
         h.succeed();
     }
 
-    /** T22c: the server takes a scan only from a player looking through a spyglass (or with Starsight). */
+    /** T22c: the server takes a scan only from a player looking through a spyglass that carries Starsight. */
     @GameTest(template = "empty")
-    public static void theServerTakesAScanOnlyFromAPlayerLookingThroughASpyglass(GameTestHelper h) {
+    public static void theServerTakesAScanOnlyFromAPlayerLookingThroughAStarsightSpyglass(GameTestHelper h) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SPYGLASS));
         h.assertFalse(SkyLore.canScan(p), "a player holding (not raising) a spyglass may scan");
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isScoping() && SkyLore.canScan(p), "a player looking through a spyglass may not scan");
+        h.assertTrue(p.isScoping(), "the spyglass was not raised");
+        h.assertFalse(SkyLore.canScan(p), "a plain spyglass reads names (only Starsight does)");
+        p.releaseUsingItem();
+        ItemStack glass = new ItemStack(Items.SPYGLASS);
+        glass.enchant(h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.STARSIGHT), 1);
+        p.setItemInHand(InteractionHand.MAIN_HAND, glass);
+        h.assertFalse(SkyLore.canScan(p), "a Starsight spyglass only held may scan");
+        p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(p.isScoping() && SkyLore.canScan(p), "a player looking through a Starsight spyglass may not scan");
         p.releaseUsingItem();
         h.assertFalse(SkyLore.canScan(p), "a player who lowered the spyglass may still scan");
         h.getLevel().getServer().getPlayerList().remove(p);
@@ -85,6 +94,40 @@ public class SkyLoreGameTests {
         SkyLore lore = SkyLore.get(h.getLevel().getServer());
         h.assertTrue(lore.hasVisited(p.getUUID(), near), "a light five blocks away was not visited");
         h.assertFalse(lore.hasVisited(p.getUUID(), far), "a light far away was visited");
+        h.succeed();
+    }
+
+    /**
+     * Rowen, 2026-12-17: every constellation shows by default, explored or not. Every lattice link of the spawn
+     * cluster is a light (dim while the registry has not lit it), worked out from the seed with no chunk generated;
+     * the clusters shown are bounded to those round the players, so a cluster far from everyone shows nothing.
+     */
+    @GameTest(template = "empty")
+    public static void everyLinkOfTheClustersRoundThePlayersShowsLitOrNot(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+        var net = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+        java.util.Map<Long, SkyGraph.Node> shown = new java.util.HashMap<>();
+        for (SkyGraph.Placed p : io.github.rowena151.endoverhaul.sky.SkySync.placed(server)) shown.put(p.node().id(), p.node());
+        var spawn = l.cluster(0, 0);
+        h.assertTrue(!spawn.satellites().isEmpty(), "the spawn cluster has no satellites");
+        for (var s : spawn.satellites()) {
+            java.util.UUID pair = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(l.seed(), s);
+            for (int side = 0; side < 2; side++) {
+                SkyGraph.Node n = shown.get(SkyGraph.halfId(pair, side));
+                h.assertTrue(n != null, "satellite " + s.index() + "'s link (side " + side + ") is not in the sky");
+                if (net.pair(pair).isEmpty() || net.pair(pair).get().chained())
+                    h.assertTrue(n.tint() == SkyGraph.Tint.DORMANT, "an unlit link does not show dormant: " + n.tint());
+            }
+        }
+        var far = l.cluster(400, -400);
+        for (var s : far.satellites())
+            h.assertFalse(shown.containsKey(SkyGraph.halfId(io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(l.seed(), s), 0)),
+                    "a cluster far from every player shows in the sky");
+        int viewers = server.getPlayerList().getPlayerCount() + 1;
+        var view = io.github.rowena151.endoverhaul.sky.SkySync.clustersInView(server);
+        h.assertTrue(view.stream().anyMatch(c -> c.cell().equals(spawn.cell())), "the spawn cluster is not in view");
+        h.assertTrue(view.size() <= viewers * 49, "the sky shows " + view.size() + " clusters for " + viewers + " viewers");
         h.succeed();
     }
 }

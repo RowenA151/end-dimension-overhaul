@@ -1,14 +1,20 @@
 package io.github.rowena151.endoverhaul.sky;
 
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.rift.RiftLattice;
 import io.github.rowena151.endoverhaul.rift.RiftNetwork;
 import io.github.rowena151.endoverhaul.scale.DimensionScale;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The network as the sky shows it (docs/06, The sky): one light per placed half of every lit pair, at its position in
- * End space (Overworld × 8, Nether × 64). Chained lattice halves are not lit yet and show nothing. Pure Java, so it
- * unit tests; the server sends the result to every player and the client draws it.
+ * The network as the sky shows it (docs/06, The sky): one light per placed half of every pair, at its position in
+ * End space (Overworld × 8, Nether × 64). Every constellation shows from the start: a lattice link not lit yet (chained,
+ * or never touched and so not in the registry) still shows, dim ({@link Tint#DORMANT}), worked out from the seeded
+ * lattice ({@link #dormant}). Pure Java, so it unit tests; the server sends the result to every player and the client
+ * draws it.
  */
 public final class SkyGraph {
     private SkyGraph() {}
@@ -25,9 +31,12 @@ public final class SkyGraph {
         LATTICE
     }
 
-    /** The state tint, strongest first: orphaned beats Overworld beats inside an active domain. */
+    /**
+     * The state tint, weakest first: orphaned beats Overworld beats inside an active domain beats none beats dormant (a
+     * link not lit yet, drawn dim: a star holding a lit gate looks lit).
+     */
     public enum Tint {
-        NONE, DOMAIN, OVERWORLD, ORPHAN
+        DORMANT, NONE, DOMAIN, OVERWORLD, ORPHAN
     }
 
     /**
@@ -108,15 +117,16 @@ public final class SkyGraph {
         List<Placed> lattice = new ArrayList<>(), own = new ArrayList<>();
         for (RiftNetwork.Pair p : network.pairs()) {
             // A satellite's extra gates are a star source of their own (RiftExtraGates), planned halves included.
-            if (p.chained() || p.extra() != null) continue;
+            if (p.extra() != null) continue;
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = where(p, side, spots);
                 if (at == null || at == UNKNOWN) continue;
                 double[] end = scale.scale(at.dimension(), DimensionScale.END, at.x() + 0.5, at.z() + 0.5).orElse(null);
                 if (end == null) continue;
                 RiftNetwork.Half other = p.half(1 - side);
-                boolean loose = where(p, 1 - side, spots) == null;
-                Tint tint = loose && other.everPlaced() ? Tint.ORPHAN
+                // A chained link is not lit yet: it shows dim and steady, its state still to come.
+                boolean loose = !p.chained() && where(p, 1 - side, spots) == null;
+                Tint tint = p.chained() ? Tint.DORMANT : loose && other.everPlaced() ? Tint.ORPHAN
                         : DimensionScale.OVERWORLD.equals(at.dimension()) ? Tint.OVERWORLD
                         : DimensionScale.END.equals(at.dimension()) && domains.active(end[0], end[1]) ? Tint.DOMAIN : Tint.NONE;
                 Kind kind = SIFT_DIMENSION.equals(p.tuning()) ? Kind.SIFT : p.lattice() != null && side == 1 ? Kind.EYRIE : Kind.SATELLITE;
@@ -131,6 +141,30 @@ public final class SkyGraph {
         return out;
     }
 
+    /**
+     * The lattice links of {@code clusters} the registry does not hold yet ({@code known} says which pair ids it
+     * does), each half a dim light where world generation puts it: the satellite's half and its Eyrie half. Worked out
+     * from the seeded lattice alone (no chunk, no level), so the whole of every constellation near a player shows
+     * before anyone has been there; the same ids as the registry's pairs, so a light keeps its name once it is lit.
+     */
+    public static List<Placed> dormant(ClusterLattice l, Iterable<Cluster> clusters, java.util.function.Predicate<java.util.UUID> known) {
+        int e = l.settings().endScale();
+        List<Placed> out = new ArrayList<>();
+        for (Cluster c : clusters)
+            for (Satellite s : c.satellites()) {
+                java.util.UUID id = RiftLattice.pairId(l.seed(), s);
+                if (known.test(id)) continue;
+                int[] sat = RiftLattice.satelliteHalf(s, e), eyrie = RiftLattice.eyrieHalf(c, s, e);
+                out.add(endLight(sat, Kind.SATELLITE, halfId(id, 0)));
+                out.add(endLight(eyrie, Kind.EYRIE, halfId(id, 1)));
+            }
+        return out;
+    }
+
+    private static Placed endLight(int[] xz, Kind kind, long id) {
+        return new Placed(new Node(xz[0] + 0.5, xz[1] + 0.5, kind, Tint.DORMANT, false, id), DimensionScale.END, xz[0] + 0.5, xz[1] + 0.5);
+    }
+
     /** A lattice half whose generated spot cannot be worked out: neither shown nor counted as loose. */
     private static final RiftNetwork.Place UNKNOWN = new RiftNetwork.Place("?", 0, 0, 0);
 
@@ -139,6 +173,33 @@ public final class SkyGraph {
         if (h.placed() != null || p.lattice() == null || h.moved()) return h.placed();
         double[] xz = spots.at(p.lattice(), side);
         return xz == null ? UNKNOWN : new RiftNetwork.Place(DimensionScale.END, (int) Math.floor(xz[0]), 0, (int) Math.floor(xz[1]));
+    }
+
+    /**
+     * {@code fixed} (the lights the registry holds, kept as given) and then the dim {@code candidates} ordered by their
+     * End-space distance to the nearest of {@code viewers} (ties by id, so the order is the same every second), filled up
+     * to {@code max}. A candidate within {@code keepWithin} End blocks of a viewer is added even past {@code max} (the
+     * sky a plain spyglass reads always shows), but never past {@code hardMax} (what the packet carries). Pure.
+     */
+    public static List<Placed> fill(List<Placed> fixed, List<Placed> candidates, List<double[]> viewers, int max, double keepWithin, int hardMax) {
+        int n = candidates.size();
+        double[] dist = new double[n];
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            Node c = candidates.get(i).node();
+            double best = Double.POSITIVE_INFINITY;
+            for (double[] v : viewers) best = Math.min(best, Math.hypot(c.x() - v[0], c.z() - v[1]));
+            dist[i] = best;
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, (a, b) -> dist[a] != dist[b] ? Double.compare(dist[a], dist[b])
+                : Long.compare(candidates.get(a).node().id(), candidates.get(b).node().id()));
+        List<Placed> out = new ArrayList<>(fixed);
+        for (int i : order) {
+            if (out.size() >= hardMax || out.size() >= max && dist[i] > keepWithin) break;
+            out.add(candidates.get(i));
+        }
+        return out;
     }
 
     /** Whether the cap dropped lights (for a one-time warning). */
