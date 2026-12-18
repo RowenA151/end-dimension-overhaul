@@ -191,6 +191,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         builder.define(RESTING, false);
         builder.define(WINDUP, false);
         builder.define(WILD, false);
+        builder.define(SCALE, 1.0F);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SCALE.equals(key)) resize();
     }
 
     /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
@@ -264,6 +271,12 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** Synced so the client draws a wild dragon smaller. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WILD =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /**
+     * Its size as a share of the portal dragon's, set by the server ({@code wildDragons.renderScale} for a wild dragon)
+     * and synced, so its model, its own box and its part hit boxes on every side follow the one number.
+     */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> SCALE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
 
     /** 0 for the cluster's portal dragon, else its wild nest's number. */
     public int wild() {
@@ -281,6 +294,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void setWild(int wild) {
         this.wild = wild;
         entityData.set(WILD, wild != 0);
+        entityData.set(SCALE, wild != 0 ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F);
         if (wild != 0) {
             var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             if (hp != null) hp.setBaseValue(EndOverhaulConfig.wildDragonHealth());
@@ -293,9 +307,27 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return io.github.rowena151.endoverhaul.lattice.Domain.key(cell, wild);
     }
 
-    /** Client: how big the model is drawn (1 for the portal dragon). */
+    /**
+     * How big it is as a share of the portal dragon (1 for the portal dragon, {@code wildDragons.renderScale} for a
+     * wild one): the model is drawn at it and its box and part hit boxes are sized and placed by it (see
+     * {@code mixin.DragonPartScaleMixin}).
+     */
     public float renderScale() {
-        return isWild() ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F;
+        return entityData.get(SCALE);
+    }
+
+    /** Its own box and every part's to the current scale (the parts are placed by it on their next tick). */
+    private void resize() {
+        refreshDimensions();
+        for (var part : getSubEntities()) part.refreshDimensions();
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        // Read before the synced data exists while the constructor sizes it: full size then.
+        var full = super.getDefaultDimensions(pose);
+        float s = entityData == null ? 1.0F : renderScale();
+        return s == 1.0F ? full : full.scale(s);
     }
 
     /**
@@ -1234,6 +1266,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (tag.getInt("Wild") != 0) {
             wild = tag.getInt("Wild");
             entityData.set(WILD, true); // its health attribute is saved by vanilla
+            entityData.set(SCALE, (float) EndOverhaulConfig.wildDragonScale());
         }
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));

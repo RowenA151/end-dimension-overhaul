@@ -630,7 +630,7 @@ public final class SmokeTest {
                         continue;
                     }
                     BlockPos b = riftHalf(end, x.farX(), x.farZ(), id);
-                    if (b == null) bad.add(x.ref() + " " + x.kind() + " half at " + x.farX() + "," + x.farZ());
+                    if (b == null) bad.add(x.ref() + " " + x.kind() + " half at " + x.farX() + "," + x.farZ() + " (" + column(end, x.farX(), x.farZ()) + ")");
                     else {
                         boolean crypt = end.getBlockState(b.below(2)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
                         if (crypt) crypts++;
@@ -1179,7 +1179,7 @@ public final class SmokeTest {
                 for (int cz = -5; cz <= 5; cz++) end.getChunk((near.getX() >> 4) + cx, (near.getZ() >> 4) + cz);
             io.github.rowena151.endoverhaul.entity.TheFirst came = null;
             for (int i = 0; i < 40 && came == null; i++) came = io.github.rowena151.endoverhaul.first.Colonies.tryArrive(end, near, ready, false);
-            require(came != null, "no colonist arrived around " + near);
+            require(came != null, "no colonist arrived around " + near + " (" + colonySpots(end, near, r) + ")");
             require(came.getPersistentData().getBoolean(io.github.rowena151.endoverhaul.first.Colonies.COLONIST), "the colonist is not marked");
             require(io.github.rowena151.endoverhaul.domain.Destabilisation.deadDomain(end, came.getX(), came.getZ()) != null, "the colonist arrived outside the dead domain at " + came.position());
             for (int i = 0; i < 40; i++)
@@ -3083,6 +3083,46 @@ public final class SmokeTest {
         for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
             if (ow.getBlockState(new BlockPos(x - 1, y, z)).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) return y;
         return -1;
+    }
+
+    /**
+     * Why colonists may find no spot round {@code near}: the columns within {@code r} counted by the first rule of
+     * {@code Colonies.tryArrive} each fails (so a failed check says which), and the ones that pass every rule.
+     */
+    private static String colonySpots(ServerLevel end, BlockPos near, int r) {
+        int unloaded = 0, live = 0, heart = 0, voids = 0, ground = 0, ok = 0;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                int x = near.getX() + dx, z = near.getZ() + dz;
+                if (!end.hasChunk(x >> 4, z >> 4)) { unloaded++; continue; }
+                int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockPos at = new BlockPos(x, y, z);
+                if (io.github.rowena151.endoverhaul.domain.Destabilisation.deadDomain(end, x, z) == null) live++;
+                else if (io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(end, net.minecraft.world.phys.Vec3.atBottomCenterOf(at))) heart++;
+                else if (y <= end.getMinBuildHeight() + 1) voids++;
+                else if (!(end.getBlockState(at.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) || end.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.SCULK))) ground++;
+                else ok++;
+            }
+        var entry = io.github.rowena151.endoverhaul.domain.Destabilisation.deadDomain(end, near.getX(), near.getZ());
+        return "columns: " + unloaded + " unloaded, " + live + " not dead, " + heart + " in a Heart's zone, " + voids + " void, " + ground + " not End ground, " + ok
+                + " open; colonists here " + end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.TheFirst.class, new net.minecraft.world.phys.AABB(near).inflate(r, 400, r),
+                        f -> f.getPersistentData().getBoolean(io.github.rowena151.endoverhaul.first.Colonies.COLONIST)).size()
+                + ", dead domain " + (entry == null ? "none" : entry.state() + " since " + entry.stateSince());
+    }
+
+    /** What stands in the End column at (x, z): runs of the same block, bottom to top, air left out (for a failed check). */
+    private static String column(ServerLevel end, int x, int z) {
+        StringBuilder col = new StringBuilder();
+        String last = null;
+        int from = 0;
+        for (int y = end.getMinBuildHeight(); y <= end.getMaxBuildHeight(); y++) {
+            String n = y == end.getMaxBuildHeight() ? "" : end.getBlockState(new BlockPos(x, y, z)).getBlock().getDescriptionId().replace("block.", "");
+            if (n.equals(last)) continue;
+            if (last != null && !last.endsWith("air")) col.append(from).append("..").append(y - 1).append(' ').append(last).append("; ");
+            last = n;
+            from = y;
+        }
+        return col.length() == 0 ? "empty column" : col.toString();
     }
 
     /** The Rift Gate half of {@code pair} in the End column at (x, z), or null. */

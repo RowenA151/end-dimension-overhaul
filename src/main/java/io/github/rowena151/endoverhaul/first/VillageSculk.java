@@ -127,18 +127,33 @@ public final class VillageSculk {
         if (keeper == null || !keeper.isAlive() || keeper.mourning()) return null;
         CALLED.put(heart, now);
         Vec3 c = Vec3.atBottomCenterOf(pos);
-        if (keeper.distanceToSqr(c) > 9) {
-            boolean came = false;
-            for (int i = 0; i < 16 && !came; i++) {
-                double a = level.random.nextDouble() * Math.PI * 2, d = 2 + level.random.nextDouble();
-                came = keeper.phaseTo(c.x + Math.cos(a) * d, pos.getY() + level.random.nextInt(3) - 1, c.z + Math.sin(a) * d);
-            }
-            if (!came) return null;
-        }
+        if (keeper.distanceToSqr(c) > 9 && !comeTo(level, keeper, pos)) return null;
         keeper.watch(EndOverhaulConfig.shriekCallWatchTicks(), cause);
         keeper.playSound(ModSounds.THE_FIRST_ANSWER.get(), 1.0F, 1.0F);
         keeper.speak();
         return keeper;
+    }
+
+    /**
+     * Phases {@code keeper} to stand two or three blocks from {@code pos}: a few random spots round it first, then every
+     * spot on that ring in turn (at its level, a step up, two up), so a shrieker by a wall, a drop or a corner of the
+     * court is still answered while any spot is free. (Random spots alone, a third of them started inside the ground,
+     * missed all sixteen tries now and then beside a wall.) False if there is no spot to stand on.
+     */
+    static boolean comeTo(ServerLevel level, TheFirst keeper, BlockPos pos) {
+        Vec3 c = Vec3.atBottomCenterOf(pos);
+        for (int i = 0; i < 16; i++) {
+            double a = level.random.nextDouble() * Math.PI * 2, d = 2 + level.random.nextDouble();
+            // From its own level or a block up it settles onto the ground below (randomTeleport looks down).
+            if (keeper.phaseTo(c.x + Math.cos(a) * d, pos.getY() + level.random.nextInt(2), c.z + Math.sin(a) * d)) return true;
+        }
+        for (int dy = 0; dy <= 2; dy++)
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dz = -3; dz <= 3; dz++) {
+                    int r2 = dx * dx + dz * dz;
+                    if (r2 >= 4 && r2 <= 9 && keeper.phaseTo(c.x + dx, pos.getY() + dy, c.z + dz)) return true;
+                }
+        return false;
     }
 
     /** The nearest block entity of {@code type} within {@code r} (a cube) of {@code pos}, among loaded chunks; or null. */
