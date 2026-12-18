@@ -224,9 +224,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         boolean mirror = rand(500) < 0.5; // which side the big tent is on
         tent(mirror ? 17 : 0, -12, 5, 5, DyeColor.WHITE);
         tent(mirror ? 1 : 17, -10, 5, 4, DyeColor.LIGHT_GRAY);

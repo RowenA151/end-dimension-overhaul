@@ -46,14 +46,27 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     private static final ConcurrentHashMap<Key, Optional<SpireShape>> CELLS = new ConcurrentHashMap<>();
     /** The last cell this thread asked about: terrain fills column by column, so nearly every lookup hits it. */
     private static final ThreadLocal<Object[]> LAST = new ThreadLocal<>();
+    /**
+     * Bumped by {@link #clearCaches}: a worker thread outlives the world (the integrated server's next world may share
+     * the seed but not the biome source's patch flags a spire's cell reads), so its memo is good only for one generation.
+     */
+    private static volatile int generation;
 
     private BigSpireDensity() {}
+
+    /** Forgets the cached cells and every thread's memo (on server start and stop, and for the concurrency test). */
+    public static synchronized void clearCaches() {
+        generation++;
+        CELLS.clear();
+    }
 
     @Override
     public double compute(FunctionContext ctx) {
         int y = ctx.blockY();
-        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndLattice.hasActive() || !EndOverhaulConfig.bigSpires()) return -1;
-        SpireShape s = spireFor(EndLattice.active(), ctx.blockX(), ctx.blockZ());
+        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndOverhaulConfig.bigSpires()) return -1;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return -1;
+        SpireShape s = spireFor(l, ctx.blockX(), ctx.blockZ());
         return s == null ? -1 : s.density(ctx.blockX(), y, ctx.blockZ());
     }
 
@@ -61,12 +74,14 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     public static SpireShape spireFor(ClusterLattice lattice, int x, int z) {
         int cell = EndOverhaulConfig.bigSpireCell();
         int ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell);
+        int gen = generation;
         Object[] last = LAST.get();
-        if (last != null && last[0] instanceof Key k && k.ci() == ci && k.cj() == cj && k.seed() == lattice.seed()) return (SpireShape) last[1];
+        if (last != null && last[0] instanceof Key k && k.ci() == ci && k.cj() == cj && k.seed() == lattice.seed() && (int) last[2] == gen)
+            return (SpireShape) last[1];
         Key key = new Key(lattice.seed(), ci, cj);
         if (CELLS.size() > 16384) CELLS.clear();
         SpireShape s = CELLS.computeIfAbsent(key, k -> Optional.ofNullable(find(lattice, k.ci(), k.cj(), cell))).orElse(null);
-        LAST.set(new Object[] {key, s});
+        LAST.set(new Object[] {key, s, gen});
         return s;
     }
 

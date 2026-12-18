@@ -208,6 +208,16 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="NONE"
     side="BOTH"
 
+# Optional: C2ME (Concurrent Chunk Management Engine). Our world gen is thread safe and reads no level while it runs,
+# so C2ME's parallel chunk generation needs no setting changed (smoke-tested with C2ME loaded: docs/15-build-order.md).
+# Both sides: a singleplayer world's integrated server generates chunks on the client.
+[[dependencies.${mod_id}]]
+    modId="c2me"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

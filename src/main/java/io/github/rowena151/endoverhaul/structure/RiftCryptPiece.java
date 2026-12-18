@@ -130,9 +130,8 @@ public class RiftCryptPiece extends RuinBuild {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         encase(-5, 0, -5, 5, CEILING, 5);
         encase(-12, 0, -4, -6, 5, 4);
         encase(6, 0, -4, 12, 5, 4);

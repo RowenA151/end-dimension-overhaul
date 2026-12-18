@@ -41,8 +41,9 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
 
     @Override
     public double compute(FunctionContext ctx) {
-        if (!EndLattice.hasActive()) return VOID;
-        return (height(EndLattice.active(), ctx.blockX(), ctx.blockZ()) - 8.0) / 128.0;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return VOID;
+        return (height(l, ctx.blockX(), ctx.blockZ()) - 8.0) / 128.0;
     }
 
     /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. */

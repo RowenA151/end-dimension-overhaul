@@ -68,8 +68,8 @@ public final class DriftFields {
     /** Whether a Drift Crystal at {@code pos} makes a field: in the End, outside every domain. */
     public static boolean activeAt(Level level, BlockPos pos) {
         if (level.dimension() != Level.END) return testServer(level);
-        if (!EndLattice.hasActive()) return true;
-        var l = EndLattice.active();
+        var l = EndLattice.activeOrNull();
+        if (l == null) return true;
         double s = l.settings().endScale();
         return EndZones.pastEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s) > 0;
     }
@@ -80,8 +80,8 @@ public final class DriftFields {
      */
     static boolean nearShelf(Level level, BlockPos pos) {
         if (level.dimension() != Level.END) return testServer(level);
-        if (!EndLattice.hasActive()) return false;
-        var l = EndLattice.active();
+        var l = EndLattice.activeOrNull();
+        if (l == null) return false;
         double s = l.settings().endScale(), slack = (EndOverhaulConfig.shelfRadius() + 32) / s;
         double past = EndZones.pastAnyEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s);
         // Shelf patches start (with the deep Wastes' wandering edge) past crystalShelf and scatter through the deep Wastes.

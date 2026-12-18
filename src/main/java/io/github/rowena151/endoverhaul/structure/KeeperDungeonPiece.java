@@ -149,9 +149,8 @@ public class KeeperDungeonPiece extends RuinBuild {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         encase(9, 0, 0, 13, Math.max(top - 1, 5), 4);
         encase(9, 0, 4, 13, 5, 14);
         encase(13, 0, 7, 16, 4, 11);

@@ -59,3 +59,11 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | M6 | Ecology and biomes |  |  |
 | 36 | Biome layer (distance rule, Wastes, Chorus Grove, First Margin, Void Kelp Forest); core creatures (Drifter first, then Grazers, Wyrms, Endermites); Domain Coral; Stabilised Chorus | 1, 8, 18 | Biome follows distance; every core loop renewable without a kill |
 | 37 | Deferred creatures, one gravity biome, Brewer, Bundle; original sound and music pass; compatibility pass; balance config | all | Eyes-closed zone test passes; balance numbers confirmed in playtest |
+
+## C2ME
+
+C2ME (Concurrent Chunk Management Engine, the NeoForge port, mod id `c2me`) is a hard requirement of the pack, and an optional dependency in our mods.toml (both sides). World gen must stay thread safe and must not touch `ServerLevel` during noise or feature generation (CLAUDE.md):
+
+- Density functions, the biome source and features read only the seed's lattice (`EndLattice`, one volatile reference for the running world, read once per call), STARTUP config and immutable snapshots such as `DomainRegistry.viewOf`. Shared caches are `ConcurrentHashMap`s whose fill never writes the same map; per-chunk memos are per thread and keyed by chunk and by a generation that clearing the caches bumps (at server start and stop: worker threads outlive a world, and the next one may share its seed but not its biome source). RNG is per call from seeds.
+- Structure pieces built in code (`BuildPiece`) hold their level and clip in thread-locals only while a piece builds, and clear them after, so a worker thread never keeps a `WorldGenRegion` alive.
+- Checks: `ConcurrentGenTest` (JUnit) asks the terrain density functions and biome zones from 12 threads on cold caches and compares them bit for bit with one thread. `./gradlew runSmokeTest -PwithC2me` runs the smoke test with C2ME 0.4.0-alpha.0.124 loaded at its default config (every module on, safe world random access enforced); it passed 83/83 on seeds 20261214 and 77 with no world-gen exceptions. C2ME writes its config to `run-smoke/config/c2me.toml` on the first run. Its `natives_math` module needs Java 25 and switches itself off on Java 21, harmlessly.
