@@ -1,0 +1,26 @@
+name: endoverhaul3d pack
+
+# The optional 3D item resource pack: fails if packs/endoverhaul3d/pack/ is stale (a mod item model or a generator
+# changed without rerunning build.py) or a model is invalid. Pure Python, a few seconds.
+on:
+  push:
+    paths:
+      - 'packs/endoverhaul3d/**'
+      - 'src/main/resources/assets/endoverhaul/models/item/**'
+      - 'src/main/resources/assets/endoverhaul/textures/**'
+      - '.github/workflows/pack3d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - run: python3 packs/endoverhaul3d/gen/build.py --check
