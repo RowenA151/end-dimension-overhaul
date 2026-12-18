@@ -141,7 +141,8 @@ def held(base, s):
     """base with the in-hand views scaled to s (big chunky objects fill the screen at the object default)."""
     d = dict(base)
     for k in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand', 'thirdperson_lefthand'):
-        d[k] = dict(d[k], scale=[s * (1 if 'first' in k else 0.85)] * 3)
+        if k in d:
+            d[k] = dict(d[k], scale=[s * (1 if 'first' in k else 0.85)] * 3)
     return d
 
 

@@ -10,20 +10,21 @@ import json, math
 
 FACES = ('north', 'south', 'east', 'west', 'up', 'down')
 
+# No *_lefthand entry means the game mirrors the right hand's (as vanilla item/generated does); an explicit one is
+# applied with y/z rotation and x translation negated, so it is only for presets copied from vanilla that have one.
 # Held like a vanilla flat item (copied from item/generated and item/handheld), plus a 3D tilt in the inventory.
 DISPLAY_ITEM = {
     'gui': {'rotation': [22, -32, 0], 'translation': [0, 0, 0], 'scale': [0.92, 0.92, 0.92]},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
     'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
     'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
-    'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
     'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
-    'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
     'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
 }
 DISPLAY_TOOL = dict(DISPLAY_ITEM, **{
     'thirdperson_righthand': {'rotation': [0, -90, 55], 'translation': [0, 4.0, 0.5], 'scale': [0.85, 0.85, 0.85]},
     'thirdperson_lefthand': {'rotation': [0, 90, -55], 'translation': [0, 4.0, 0.5], 'scale': [0.85, 0.85, 0.85]},
+    'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
 })
 DISPLAY_ROD = dict(DISPLAY_TOOL, **{
     'thirdperson_righthand': {'rotation': [0, 90, 55], 'translation': [0, 1.6, 0.8], 'scale': [0.85, 0.85, 0.85]},
@@ -35,9 +36,7 @@ DISPLAY_ROD = dict(DISPLAY_TOOL, **{
 DISPLAY_OBJECT = dict(DISPLAY_ITEM, **{
     'gui': {'rotation': [25, -40, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]},
     'thirdperson_righthand': {'rotation': [0, -40, 0], 'translation': [0, 2.5, 1], 'scale': [0.6, 0.6, 0.6]},
-    'thirdperson_lefthand': {'rotation': [0, 40, 0], 'translation': [0, 2.5, 1], 'scale': [0.6, 0.6, 0.6]},
     'firstperson_righthand': {'rotation': [0, -40, 0], 'translation': [1.13, 3.2, 1.13], 'scale': [0.7, 0.7, 0.7]},
-    'firstperson_lefthand': {'rotation': [0, 40, 0], 'translation': [1.13, 3.2, 1.13], 'scale': [0.7, 0.7, 0.7]},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.6, 0.6, 0.6]},
     'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
 })

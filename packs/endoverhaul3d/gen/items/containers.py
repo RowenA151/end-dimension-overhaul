@@ -179,8 +179,7 @@ def display(base, **slots):
 # GUI views: objects that stand up (bottles, buckets) and things seen from above (bowls, piles).
 D_BOTTLE = display(mc.DISPLAY_OBJECT, gui={'rotation': [20, -40, 0], 'translation': [0, -0.2, 0],
                                            'scale': [1.12, 1.12, 1.12]},
-                   firstperson_righthand={'rotation': [0, -40, 0], 'translation': [1.13, 2.0, 1.13]},
-                   firstperson_lefthand={'rotation': [0, 40, 0], 'translation': [1.13, 2.0, 1.13]})
+                   firstperson_righthand={'rotation': [0, -40, 0], 'translation': [1.13, 2.0, 1.13]})
 D_BOWL = display(mc.DISPLAY_OBJECT, gui={'rotation': [30, -40, 0], 'translation': [0, 1.5, 0],
                                          'scale': [1.0, 1.0, 1.0]})
 
