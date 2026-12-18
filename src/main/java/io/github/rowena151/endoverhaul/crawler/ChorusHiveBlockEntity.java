@@ -59,6 +59,8 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     private final List<Stay> stored = new ArrayList<>();
     private int stableDeposits;
     private long boostUntil;
+    /** Whether a Pinstone field covers the hive (checked once a second, not saved). */
+    private boolean pinned;
     private long lastRegrow;
     /** A crafted hive's own plant (its lowest block): the only chorus its Crawlers weave into Stabilised Chorus. */
     @Nullable private BlockPos tendedRoot;
@@ -332,6 +334,9 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, ChorusHiveBlockEntity hive) {
         if (!(level instanceof ServerLevel sl)) return;
         long now = sl.getGameTime();
+        // In a Pinstone field (docs/19) a hive works at half speed (pinstone.hiveSlowdown): it skips the other ticks.
+        if ((now + pos.asLong()) % 20 == 0) hive.pinned = io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(sl, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        if (hive.pinned && now % EndOverhaulConfig.pinstoneHiveSlowdown() != 0) return;
         boolean natural = hive.natural();
         // A nest's Crawlers come out only while someone is near to see them.
         boolean watched = !natural || sl.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,

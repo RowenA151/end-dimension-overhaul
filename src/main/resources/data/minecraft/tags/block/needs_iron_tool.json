@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:hoard_crystal"
+    "endoverhaul:hoard_crystal",
+    "endoverhaul:pinstone"
   ]
 }

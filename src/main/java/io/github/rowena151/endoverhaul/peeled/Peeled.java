@@ -225,7 +225,10 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
         return lookingBackAt != null;
     }
 
-    /** At a village well: the First gather, it steps in, and the well is supercharged. Returns the Heart, or null. */
+    /**
+     * At a village well: the First gather, it steps in, and the well is supercharged; a moment later a First steps out
+     * and joins the village (below its {@code peeled.villageCap}). Returns the Heart, or null.
+     */
     @Nullable
     public WellHeartBlockEntity stepIn(ServerLevel level, BlockPos well) {
         WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, well);
@@ -233,6 +236,8 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
         // First must be there to gather: not a village gone quiet (hidden) or emptied.
         if (heart == null || heart.hidden(level.getGameTime()) || heart.first(level).isEmpty()) return null;
         heart.supercharge(level);
+        // ...and a moment later, unless the village is at its ceiling, a full First steps out and joins it (docs/19).
+        heart.peeledSteppedIn(level);
         for (TheFirst f : level.getEntitiesOfClass(TheFirst.class, new AABB(well).inflate(EndOverhaulConfig.firstOfferRadius() * 2), TheFirst::isAlive))
             f.getLookControl().setLookAt(getX(), getEyeY(), getZ());
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);

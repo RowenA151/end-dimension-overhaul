@@ -92,10 +92,15 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** Gives {@code f} the role its village needs next (the Wellkeeper first, unless the well is quiet). */
     private void assignRole(ServerLevel level, TheFirst f) {
+        assignRole(level, f, true);
+    }
+
+    /** As {@link #assignRole(ServerLevel, TheFirst)}; with {@code elderAllowed} false it never rolls for Elder. */
+    private void assignRole(ServerLevel level, TheFirst f, boolean elderAllowed) {
         java.util.List<io.github.rowena151.endoverhaul.first.FirstRole> held = new java.util.ArrayList<>();
         for (TheFirst m : first(level)) if (m != f) held.add(m.role());
         if (keeper != null || quiet(level.getGameTime())) held.add(io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER); // the role is taken, or mourned
-        var role = io.github.rowena151.endoverhaul.first.FirstRole.next(held, population, EndOverhaulConfig.elderMinPopulation(), EndOverhaulConfig.elderChance(),
+        var role = io.github.rowena151.endoverhaul.first.FirstRole.next(held, population, EndOverhaulConfig.elderMinPopulation(), elderAllowed ? EndOverhaulConfig.elderChance() : 0.0,
                 level.random.nextDouble(), level.random.nextDouble());
         f.setRole(role);
         if (role == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER) keeper = f.getUUID();
@@ -209,7 +214,102 @@ public class WellHeartBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WellHeartBlockEntity be) {
-        if (level instanceof ServerLevel sl && level.getGameTime() % 20 == 0) be.update(sl);
+        if (!(level instanceof ServerLevel sl)) return;
+        if (be.pendingFirst > 0 && level.getGameTime() >= be.stepOutAt) be.stepOut(sl);
+        if (level.getGameTime() % 20 == 0) be.update(sl);
+    }
+
+    /** First still to step out of the well, one for each Peeled that stepped in (docs/19), and when the next one does. */
+    private int pendingFirst;
+    private long stepOutAt;
+
+    /** How many First this village has or has coming: its number, its living members, and any still to step out. */
+    public int headcount(ServerLevel level) {
+        return Math.max(Math.max(population, 0), first(level).size()) + pendingFirst;
+    }
+
+    public int pendingFirst() {
+        return pendingFirst;
+    }
+
+    /**
+     * A Peeled stepped into the well (docs/19, "A Peeled led into a Void Well becomes a First"): unless the village is
+     * at its ceiling ({@code peeled.villageCap}), a full First steps out {@code peeled.stepOutTicks} later. True if
+     * one is coming.
+     */
+    public boolean peeledSteppedIn(ServerLevel level) {
+        settle(level);
+        if (headcount(level) >= EndOverhaulConfig.peeledVillageCap()) return false;
+        if (pendingFirst == 0) stepOutAt = level.getGameTime() + EndOverhaulConfig.peeledStepOutTicks();
+        pendingFirst++;
+        setChanged();
+        if (EndOverhaulConfig.peeledStepOutTicks() == 0) stepOut(level);
+        return true;
+    }
+
+    /**
+     * The First the Peeled became steps out: it rises out of a well block with the First's arrival (as a census
+     * First does), else stands beside the well, and joins the village the way a restored Hollow does: counted, kept,
+     * and given the role the village needs next, never Elder. Nothing comes out of a village that has since reached
+     * its ceiling, or emptied. Null if none came out (no room yet: it tries again in a second).
+     */
+    @javax.annotation.Nullable
+    public TheFirst stepOut(ServerLevel level) {
+        if (pendingFirst <= 0) return null;
+        pendingFirst--;
+        setChanged();
+        if (hidden(level.getGameTime()) || first(level).isEmpty() || headcount(level) >= EndOverhaulConfig.peeledVillageCap()) {
+            pendingFirst = 0; // the ceiling, or no village left to join: no one comes
+            return null;
+        }
+        TheFirst f = arrive(level);
+        if (f == null) {
+            pendingFirst++;
+            stepOutAt = level.getGameTime() + 20;
+            return null;
+        }
+        if (pendingFirst > 0) stepOutAt = level.getGameTime() + EndOverhaulConfig.peeledStepOutTicks();
+        return f;
+    }
+
+    /** One First out of the well for good: over a free well block if there is one, else on open ground beside it. */
+    @javax.annotation.Nullable
+    private TheFirst arrive(ServerLevel level) {
+        int k = level.random.nextInt(8);
+        for (int i = 0; i < 8; i++) {
+            int[] d = RING[(k + i) % 8];
+            BlockPos at = worldPosition.offset(d[0], 0, d[1]);
+            if (!level.getBlockState(at).is(ModFirst.VOID_WELL.get())) continue;
+            TheFirst f = ModFirst.THE_FIRST.get().create(level);
+            if (f == null) return null;
+            f.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+            if (level.noCollision(f)) return welcome(level, f);
+        }
+        int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
+        for (int d = 2; d <= r; d++)
+            for (int dx = -d; dx <= d; dx++)
+                for (int dz = -d; dz <= d; dz++) {
+                    if (Math.abs(dx) != d && Math.abs(dz) != d) continue;
+                    int x = worldPosition.getX() + dx, z = worldPosition.getZ() + dz;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (Math.abs(y - worldPosition.getY()) > 6) continue;
+                    TheFirst f = ModFirst.THE_FIRST.get().create(level);
+                    if (f == null) return null;
+                    f.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
+                    if (level.noCollision(f)) return welcome(level, f);
+                }
+        return null;
+    }
+
+    private TheFirst welcome(ServerLevel level, TheFirst f) {
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+        assignRole(level, f, false); // the role its village needs next, but never Elder: no farming generous offerings
+        join(level, f); // as a restored Hollow does: one more of them, counted and kept
+        f.setPersistenceRequired();
+        level.addFreshEntity(f);
+        portal(level, f.position());
+        f.playAction("phase_in");
+        return f;
     }
 
     /** Once a second: refill, forget drainings, bring back those who left, drift toward a drainer. */
@@ -512,6 +612,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("MoteReleasedAt", moteReleasedAt);
         tag.putLong("SuperchargedUntil", superchargedUntil);
         tag.putInt("Overflow", overflow);
+        tag.putInt("PendingFirst", pendingFirst);
+        tag.putLong("StepOutAt", stepOutAt);
         tag.putLong("HiddenUntil", hiddenUntil);
         net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
         for (java.util.UUID id : members) ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
@@ -537,6 +639,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
         superchargedUntil = tag.contains("SuperchargedUntil") ? tag.getLong("SuperchargedUntil") : -1;
         overflow = tag.getInt("Overflow");
+        pendingFirst = tag.getInt("PendingFirst");
+        stepOutAt = tag.getLong("StepOutAt");
         hiddenUntil = tag.getLong("HiddenUntil");
         members.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("Members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) members.add(net.minecraft.nbt.NbtUtils.loadUUID(t));

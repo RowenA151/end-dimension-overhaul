@@ -235,6 +235,8 @@ public class ChorusCrawler extends Animal implements software.bernie.geckolib.an
 
     /** Phases straight to {@code to} (or the nearest free spot by it), as far as one hop reaches. True if it hopped. */
     public boolean hopTo(ServerLevel level, Vec3 to) {
+        // In or into a Pinstone field (docs/19) it cannot phase: it walks instead.
+        if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level, to)) return false;
         Vec3 d = to.subtract(position());
         double range = hopRange();
         Vec3 aim = d.length() <= range ? to : position().add(d.normalize().scale(range));

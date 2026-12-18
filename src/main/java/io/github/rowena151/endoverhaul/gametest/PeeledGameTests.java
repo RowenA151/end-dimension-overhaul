@@ -247,4 +247,91 @@ public class PeeledGameTests {
         p.discard();
         h.succeed();
     }
+
+    // ---- docs/19: a Peeled led into a Void Well becomes a First ----
+
+    /** A village well with its First counted (the census spreads them up to 8 out, past the structure's chunks). */
+    private static WellHeartBlockEntity village(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        heart.settle(h.getLevel());
+        TestChunks.force(h, 16);
+        heart.count(h.getLevel());
+        h.assertTrue(!heart.first(h.getLevel()).isEmpty(), "the test well has no First");
+        return heart;
+    }
+
+    private static void clear(GameTestHelper h, WellHeartBlockEntity heart) {
+        heart.first(h.getLevel()).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 400)
+    public static void aPeeledInAVillageWellComesOutAFirstThatJoinsIt(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        java.util.Set<java.util.UUID> before = new java.util.HashSet<>(heart.members());
+        int pop = heart.population();
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == heart && p.isRemoved(), "the Peeled did not step in");
+        h.assertTrue(heart.supercharged(level.getGameTime()), "the well did not supercharge");
+        h.assertTrue(heart.pendingFirst() == 1, "no First is coming: " + heart.pendingFirst());
+        h.assertTrue(heart.first(level).size() == before.size(), "a First came out at once, not a moment later");
+        h.succeedWhen(() -> {
+            var fresh = heart.first(level).stream().filter(f -> !before.contains(f.getUUID())).toList();
+            h.assertTrue(fresh.size() == 1, "no First stepped out of the well (" + fresh.size() + ")");
+            var f = fresh.get(0);
+            h.assertTrue(h.absolutePos(HEART).equals(f.well()), "the First does not keep to the well");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.NONE, "the new First has no role");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.ELDER, "the new First is an Elder");
+            h.assertTrue(heart.population() == pop + 1, "the village did not grow by one: " + pop + " -> " + heart.population());
+            h.assertTrue(!f.removeWhenFarAway(1.0E6) && f.isPersistenceRequired(), "the new First can despawn");
+            clear(h, heart);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 400)
+    public static void peeledFirstNeverBecomeElderAndStopAtTheVillageCap(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        int cap = EndOverhaulConfig.peeledVillageCap();
+        h.assertTrue(heart.headcount(level) < cap, "the village starts at its ceiling");
+        // Up to the ceiling, one Peeled at a time (stepped out at once here); the village is big enough for an Elder by the end.
+        int guard = 0;
+        while (heart.headcount(level) < cap && guard++ < 32) {
+            h.assertTrue(heart.peeledSteppedIn(level), "a village under its ceiling took no First");
+            var f = heart.stepOut(level);
+            h.assertTrue(f != null, "no First stepped out under the ceiling");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.ELDER, "a First from a Peeled became the Elder");
+        }
+        h.assertTrue(heart.first(level).size() == cap && heart.population() == cap, "the village is not at its ceiling of " + cap
+                + ": " + heart.first(level).size() + " First, population " + heart.population());
+        // At the ceiling: the Peeled still steps in and the well still supercharges, but nothing comes out.
+        h.assertTrue(heart.drain(level) && !heart.full(), "could not empty the well first");
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == heart && p.isRemoved(), "a Peeled did not step into a full village's well");
+        h.assertTrue(heart.supercharged(level.getGameTime()) && heart.full(), "a full village's well did not supercharge");
+        h.assertTrue(heart.pendingFirst() == 0, "a First is coming past the ceiling");
+        h.runAfterDelay(EndOverhaulConfig.peeledStepOutTicks() + 40, () -> {
+            h.assertTrue(heart.first(level).size() == cap && heart.population() == cap, "a First came out past the ceiling: " + heart.first(level).size());
+            clear(h, heart);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 200)
+    public static void anEmptiedVillageTakesNoPeeledAndStaysEmpty(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        clear(h, heart);
+        heart.count(level); // they are gone for good: the village is empty
+        h.assertTrue(heart.first(level).isEmpty() && heart.population() == 0, "the village is not empty: " + heart.population());
+        h.assertTrue(heart.drain(level) && !heart.full(), "could not empty the well first");
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == null && !p.isRemoved(), "a Peeled stepped into an empty village's well");
+        h.runAfterDelay(EndOverhaulConfig.peeledStepOutTicks() + 40, () -> {
+            h.assertTrue(heart.first(level).isEmpty() && heart.population() == 0 && heart.pendingFirst() == 0, "an empty village gained a First");
+            h.assertFalse(heart.supercharged(level.getGameTime()), "an empty village's well supercharged");
+            p.discard();
+            h.succeed();
+        });
+    }
 }

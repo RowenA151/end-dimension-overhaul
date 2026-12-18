@@ -76,6 +76,7 @@
     "endoverhaul:end_furnace",
     "endoverhaul:crafted_ender_relay",
     "endoverhaul:hoard_crystal",
-    "endoverhaul:steeped_end_stone"
+    "endoverhaul:steeped_end_stone",
+    "endoverhaul:pinstone"
   ]
 }

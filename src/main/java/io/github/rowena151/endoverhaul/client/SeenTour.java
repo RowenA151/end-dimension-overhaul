@@ -24,6 +24,9 @@ import net.minecraft.world.phys.AABB;
  * Crystal in an island core, the Steeped stages, and pouring XP by hand. {@code seen-peeled}: holding a Peeled's eyes.
  * {@code seen-sky}: the End's night sky by eye and through each glass. {@code seen-inst}: compass and clock in the End.
  * {@code seen-si}: Spyglass Improvements' Z zoom from a glass worn in Curios (with -PwithSpyglass -PwithCurios).
+ * {@code seen-maybe-pinstone}: a generated Pinstone vein in the caves near the arrival, and a staged one in a cave wall
+ * with an Enderman held beside it. {@code seen-maybe-first}: a Peeled stepping into a village's Void Well and the First
+ * that steps out (docs/19).
  */
 final class SeenTour {
     private SeenTour() {}
@@ -45,6 +48,8 @@ final class SeenTour {
         if (want(only, "seen-sky")) sky(server, sink, ax, az, spawn, e);
         if (want(only, "seen-inst")) instruments(sink, bx + 200, by, bz + 60);
         if (want(only, "seen-si")) spyglassImprovements(server, sink, ax / e, az / e);
+        if (want(only, "seen-maybe-pinstone")) pinstone(server, sink, ax, az, bx + 280, by, bz);
+        if (want(only, "seen-maybe-first")) firstFromPeeled(server, sink, bx + 280, by, bz + 60);
         sink.add("seen-end", List.of("gamemode spectator @s"), 2, () -> gui(true));
     }
 
@@ -352,6 +357,101 @@ final class SeenTour {
             fov(70);
             gui(true);
         });
+    }
+
+    // ---------------------------------------------------------------- maybes (docs/19)
+
+    private static BlockPos pinFound;
+
+    private static void pinstone(MinecraftServer server, VisualPassTour.Sink sink, int ax, int az, int x, int y, int z) {
+        var pin = BuiltInRegistries.BLOCK.get(EndOverhaul.id("pinstone"));
+        // Where it formed: the nearest Pinstone to the arrival, a pocket opened beside it so the camera can stand there.
+        sink.add("seen-maybe-pinstone-find", List.of("gamemode spectator @s", "effect clear @s"), 40, () -> server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            pinFound = null;
+            int found = 0;
+            for (int r = 0; r <= 10 && pinFound == null; r++)
+                for (int cx = -r; cx <= r; cx++)
+                    for (int cz = -r; cz <= r; cz++) {
+                        if (Math.max(Math.abs(cx), Math.abs(cz)) != r) continue;
+                        var ch = end.getChunk((ax >> 4) + cx, (az >> 4) + cz, ChunkStatus.FULL, true);
+                        for (int lx = 0; lx < 16; lx++)
+                            for (int lz = 0; lz < 16; lz++)
+                                for (int yy = end.getMinBuildHeight(); yy < 120; yy++) {
+                                    BlockPos p = new BlockPos(ch.getPos().getMinBlockX() + lx, yy, ch.getPos().getMinBlockZ() + lz);
+                                    if (ch.getBlockState(p).is(pin)) {
+                                        found++;
+                                        if (pinFound == null) pinFound = p;
+                                    }
+                                }
+                    }
+            EndOverhaul.LOGGER.info("TOUR seen-maybe-pinstone: nearest Pinstone {} ({} in its ring)", pinFound, found);
+            if (pinFound == null) return;
+            for (int dx = -4; dx <= -1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos p = pinFound.offset(dx, dy, dz);
+                        if (!end.getBlockState(p).is(pin)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                    }
+        }));
+        sink.add("seen-maybe-pinstone-vein", List.of(NV), 160, () -> server.execute(() -> {
+            if (pinFound == null) return;
+            tourist(server).teleportTo(server.getLevel(Level.END), pinFound.getX() - 3.5, pinFound.getY() - 1.0, pinFound.getZ() + 0.5, -90F, 10F);
+        }));
+        // Staged: a cave wall of End Stone and Void Slate with a vein of Pinstone in it, an Enderman held beside it.
+        arrive(sink, "seen-maybe-pinstone-arrive", x, y + 3, z - 8);
+        List<String> cmds = new ArrayList<>(List.of("effect clear @s", NV,
+                END + "kill @e[type=minecraft:enderman,tag=seenpin]",
+                END + "fill " + (x - 5) + " " + (y - 1) + " " + (z - 6) + " " + (x + 5) + " " + (y - 1) + " " + (z + 3) + " minecraft:end_stone",
+                END + "fill " + (x - 5) + " " + y + " " + (z + 2) + " " + (x + 5) + " " + (y + 5) + " " + (z + 3) + " minecraft:end_stone",
+                END + "fill " + (x - 5) + " " + (y + 3) + " " + (z + 2) + " " + (x + 5) + " " + (y + 5) + " " + (z + 3) + " endoverhaul:void_slate"));
+        int[][] vein = {{-1, 1}, {0, 1}, {0, 2}, {1, 2}, {1, 3}, {2, 3}, {0, 0}};
+        for (int[] v : vein) cmds.add(END + "setblock " + (x + v[0]) + " " + (y + v[1]) + " " + (z + 2) + " endoverhaul:pinstone");
+        cmds.add(END + "summon minecraft:enderman " + (x - 2.5) + " " + y + " " + (z + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"seenpin\"],Rotation:[200f,0f]}");
+        cmds.add(END + "tp @s " + (x + 0.5) + " " + ((y + 2.2) - EYE) + " " + (z - 5.5) + " facing " + (x + 0.5) + " " + (y + 2) + " " + (z + 2));
+        sink.add("seen-maybe-pinstone-wall", cmds, 80, () -> gui(false));
+        sink.add("seen-maybe-pinstone-close", List.of(END + "tp @s " + (x + 2.5) + " " + ((y + 2.2) - EYE) + " " + (z - 1.0) + " facing " + (x + 0.5) + " " + (y + 2) + " " + (z + 2)), 40, null);
+        sink.add("seen-maybe-pinstone-end", List.of(END + "kill @e[type=minecraft:enderman,tag=seenpin]", "effect clear @s"), 5, () -> gui(true));
+    }
+
+    private static void firstFromPeeled(MinecraftServer server, VisualPassTour.Sink sink, int x, int y, int z) {
+        BlockPos heart = new BlockPos(x, y, z);
+        arrive(sink, "seen-maybe-first-arrive", x, y + 3, z - 8);
+        List<String> cmds = new ArrayList<>(List.of("gamemode spectator @s", "effect clear @s",
+                END + "kill @e[type=endoverhaul:peeled,tag=seenwell]",
+                END + "fill " + (x - 9) + " " + y + " " + (z - 9) + " " + (x + 9) + " " + y + " " + (z + 9) + " minecraft:end_stone",
+                END + "fill " + (x - 9) + " " + (y + 1) + " " + (z - 9) + " " + (x + 9) + " " + (y + 6) + " " + (z + 9) + " minecraft:air",
+                END + "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " endoverhaul:void_well",
+                END + "setblock " + x + " " + y + " " + z + " endoverhaul:well_heart"));
+        sink.add("seen-maybe-first-build", cmds, 40, () -> gui(false));
+        // The village counted now (as its census would): its First rise out of the well and stand round it.
+        sink.add("seen-maybe-first-village", List.of(
+                END + "summon endoverhaul:peeled " + (x + 0.5) + " " + (y + 1) + " " + (z - 3.5) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"seenwell\"],Rotation:[0f,0f]}",
+                END + "tp @s " + (x + 6.5) + " " + ((y + 3.5) - EYE) + " " + (z - 6.5) + " facing " + (x + 0.5) + " " + (y + 1.5) + " " + (z + 0.5)), 80, () -> server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            if (end.getBlockEntity(heart) instanceof io.github.rowena151.endoverhaul.block.WellHeartBlockEntity be) {
+                be.settle(end);
+                be.count(end);
+                EndOverhaul.LOGGER.info("TOUR seen-maybe-first: village of {}", be.first(end).size());
+            }
+        }));
+        // The Peeled steps in; a moment later (peeled.stepOutTicks) a First steps out. Frames through the arrival.
+        sink.add("seen-maybe-first-stepin", List.of(), 6, () -> server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            for (var p : end.getEntitiesOfClass(io.github.rowena151.endoverhaul.peeled.Peeled.class, new AABB(heart).inflate(8), m -> m.getTags().contains("seenwell"))) {
+                var be = p.stepIn(end, heart);
+                EndOverhaul.LOGGER.info("TOUR seen-maybe-first: stepped in {}, coming {}", be != null, be == null ? 0 : be.pendingFirst());
+            }
+        }));
+        int step = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.peeledStepOutTicks();
+        sink.add("seen-maybe-first-out-0", List.of(), Math.max(1, step - 4), null);
+        for (int f = 1; f <= 4; f++) sink.add("seen-maybe-first-out-" + f, List.of(), 5, null);
+        sink.add("seen-maybe-first-after", List.of(), 40, () -> server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            if (end.getBlockEntity(heart) instanceof io.github.rowena151.endoverhaul.block.WellHeartBlockEntity be)
+                for (var f : be.first(end)) EndOverhaul.LOGGER.info("TOUR seen-maybe-first: member {} role {}", f.getUUID(), f.role());
+        }));
+        sink.add("seen-maybe-first-end", List.of(), 5, () -> gui(true));
     }
 
     // ---------------------------------------------------------------- sky

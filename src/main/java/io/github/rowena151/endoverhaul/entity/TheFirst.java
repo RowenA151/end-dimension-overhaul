@@ -345,9 +345,16 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // Pinstone (docs/19): stability is what unmade them. Caught in a field it stops flickering and leaves by the
+        // shortest way; it keeps out of one.
+        if (tickCount % EndOverhaulConfig.pinstoneFirstCheckTicks() == 0 && level() instanceof ServerLevel psl) {
+            BlockPos pin = io.github.rowena151.endoverhaul.pinstone.Pinstone.nearest(psl, getX(), getY() + getBbHeight() * 0.5, getZ());
+            inPinField = pin != null;
+            if (pin != null) leavePinField(pin);
+        }
         if (pilgrim() && level() instanceof ServerLevel psl && pilgrimTick(psl)) return;
         // At rest it now and then slips briefly out of phase.
-        if (!mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
+        if (!inPinField && !mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
@@ -418,9 +425,25 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         return false;
     }
 
-    /** A hop out of phase to (x, y, z) if there is ground; true if it went. */
+    /** Whether it stood in a Pinstone field at its last check. */
+    private boolean inPinField;
+
+    public boolean inPinField() {
+        return inPinField;
+    }
+
+    /** Walks straight away from the Pinstone block at {@code pin} to just past its field. */
+    private void leavePinField(BlockPos pin) {
+        Vec3 away = position().subtract(Vec3.atCenterOf(pin)).multiply(1, 0, 1);
+        if (away.lengthSqr() < 1.0E-4) away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
+        Vec3 to = Vec3.atCenterOf(pin).add(away.normalize().scale(EndOverhaulConfig.pinstoneRadius() + 2.5));
+        getNavigation().moveTo(to.x, getY(), to.z, EndOverhaulConfig.firstFollowSpeed());
+    }
+
+    /** A hop out of phase to (x, y, z) if there is ground; true if it went. Never into or out of a Pinstone field. */
     public boolean phaseTo(double x, double y, double z) {
         double fx = getX(), fy = getY(), fz = getZ();
+        if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level(), x, y + 1, z)) return false;
         if (!randomTeleport(x, y, z, true)) return false;
         playAction("phase_in");
         level().playSound(null, fx, fy, fz, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.6F, 1.0F);
