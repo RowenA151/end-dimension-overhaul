@@ -280,10 +280,10 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
-            MOTH_WILD, MOTH_POLLINATE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
+            MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY, VE_SIGHT_TICKS;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
@@ -970,6 +970,9 @@ public final class EndOverhaulConfig {
         MOTH_PERCH_MIN = b.comment("Chorus Moth: fewest ticks it rests on a flower.").defineInRange("mothPerchMin", 100, 1, 12000);
         MOTH_PERCH_MAX = b.comment("Chorus Moth: most ticks it rests on a flower.").defineInRange("mothPerchMax", 300, 1, 12000);
         MOTH_POLLINATE = b.comment("Chorus Moth: chance each rest on a chorus flower makes the flower grow a step (as a random tick would).").defineInRange("mothPollinateChance", 0.25, 0.0, 1.0);
+        MOTH_STARTLE_RANGE = b.comment("Chorus Moth: blocks within which a player startles a resting moth into flashing its eye spots (0: never).").defineInRange("mothStartleRange", 2.5, 0.0, 16.0);
+        MOTH_STARTLE_COOLDOWN = b.comment("Chorus Moth: fewest ticks between two startles (the startle lasts 24).").defineInRange("mothStartleCooldown", 160, 24, 12000);
+        MOTH_PUFF_DELAY = b.comment("Chorus Moth: ticks after it lands on a flower it pollinates that its dust puff plays (at least 17, the landing clip, so its wings are folded).").defineInRange("mothPuffDelay", 20, 17, 200);
         MOLE_INTERVAL = b.comment("Shardmole: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("shardmoleSpawnInterval", 600, 0, 72000);
         MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
         MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
@@ -2268,6 +2271,9 @@ public final class EndOverhaulConfig {
     public static int mothPerchMin() { return safe(MOTH_PERCH_MIN, 100); }
     public static int mothPerchMax() { return safe(MOTH_PERCH_MAX, 300); }
     public static double mothPollinateChance() { return safeD(MOTH_POLLINATE, 0.25); }
+    public static double mothStartleRange() { return safeD(MOTH_STARTLE_RANGE, 2.5); }
+    public static int mothStartleCooldown() { return safe(MOTH_STARTLE_COOLDOWN, 160); }
+    public static int mothPuffDelay() { return safe(MOTH_PUFF_DELAY, 20); }
     public static int shardmoleSpawnInterval() { return safe(MOLE_INTERVAL, 600); }
     public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }
     public static double shardmoleWildShare() { return safeD(MOLE_WILD, 0.4); }

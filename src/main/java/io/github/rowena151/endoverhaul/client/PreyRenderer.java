@@ -47,9 +47,9 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
         if (!isReRender && e.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
     }
 
-    /** The Scutter and the Shardmole act out their own deaths (a flip onto the back, a roll onto the side). */
+    /** The Scutter, the Shardmole and the Chorus Moth act out their own deaths (a flip onto the back, a roll onto the side, a tumble). */
     @Override
     protected float getDeathMaxRotation(T e) {
-        return e instanceof Scutter || e instanceof Shardmole ? 0 : super.getDeathMaxRotation(e);
+        return e instanceof Scutter || e instanceof Shardmole || e instanceof ChorusMoth ? 0 : super.getDeathMaxRotation(e);
     }
 }
