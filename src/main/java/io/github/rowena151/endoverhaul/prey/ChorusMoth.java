@@ -44,6 +44,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * settles on chorus flowers to rest (or on an End Rod's tip, drawn to its light), and a rest on a chorus flower may
  * make the flower grow a step. The First catch it while it rests. Two hits kill it; it leaves a little XP and now and
  * then a pinch of Moth Dust ({@link MothDustItem}).
+ *
+ * <p>Clips (scripts/models/chorus_moth_anims.py): fly, drift and hover in the air by its speed, take_off and land
+ * around a rest, rest with five idle variations, and one-shots on the action controller: startle (a player comes
+ * close while it rests), dust_puff (a rest grew the flower), hurt; death as it spirals down.
  */
 public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
@@ -91,6 +95,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
     @Override
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && !isInWater() && !isInLava()) {
+            if (isDeadOrDying()) setDeltaMovement(getDeltaMovement().add(0, -0.03, 0)); // a dead moth spirals down
             moveRelative(getSpeed(), input);
             move(MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.85F));
@@ -132,7 +137,10 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && !level().isClientSide) setResting(false);
+        if (hit && !level().isClientSide) {
+            setResting(false);
+            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+        }
         return hit;
     }
 
@@ -156,6 +164,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
         BlockState s = sl.getBlockState(flower);
         if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
         growFlower(sl, flower, random);
+        puffIn = PUFF_DELAY;
         return true;
     }
 
@@ -257,6 +266,35 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
         }
     }
 
+    // ---- the visible side of a rest (server: triggers synced by GeckoLib) ----
+
+    /** Ticks after it lands that a pollinating rest's dust puff plays: once the landing clip has folded its wings. */
+    private static final int PUFF_DELAY = 16;
+    /** How near (blocks) a player startles a resting moth into flashing its eye spots, and how often it may. */
+    private static final double STARTLE_RANGE = 2.5;
+    private static final int STARTLE_COOLDOWN = 160;
+    private int puffIn, startleCooldown;
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level() instanceof ServerLevel sl) {
+            if (puffIn > 0 && --puffIn == 0 && isAlive()) {
+                triggerAnim(Anims.ACTION, "dust_puff");
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.86F, 0.78F, 0.96F), 0.7F),
+                        getX(), getY() + 0.3, getZ(), 14, 0.3, 0.15, 0.3, 0.02);
+            }
+            if (startleCooldown > 0) startleCooldown--;
+            else if (resting() && puffIn == 0 && isAlive()) {
+                var p = sl.getNearestPlayer(this, STARTLE_RANGE);
+                if (p != null && !p.isSpectator()) {
+                    triggerAnim(Anims.ACTION, "startle");
+                    startleCooldown = STARTLE_COOLDOWN;
+                }
+            }
+        }
+    }
+
     // ---- spawning and keeping ----
 
     @Override
@@ -303,14 +341,71 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "chorus_moth";
-    private static final RawAnimation FLY = Anims.loop(MODEL, "fly");
-    private static final RawAnimation REST = Anims.loop(MODEL, "rest");
+    private static final RawAnimation FLY = Anims.loop(MODEL, "fly"), DRIFT = Anims.loop(MODEL, "drift"), HOVER = Anims.loop(MODEL, "hover"),
+            DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation TAKE_OFF = RawAnimation.begin().thenPlay(Anims.name(MODEL, "take_off")).thenLoop(Anims.name(MODEL, "fly"));
+    private static final RawAnimation LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "rest"));
+    private static final Anims.Idles RESTS = Anims.idles(MODEL, "rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip");
+    /** Ticks the take_off (0.6 s) and land (0.85 s) clips are kept as the base pose after the rest starts or ends. */
+    private static final int TAKE_OFF_TICKS = 12, LAND_TICKS = 17;
+    /** The fly clip's beat matches this speed (blocks/s) at controller speed 1. */
+    private static final double FLY_BPS = 3.0;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    // client side only: what the base controller plays
+    private boolean wasResting;
+    private int takeOffTicks, landTicks;
+    private double airSpeed, climb;
+    private RawAnimation flight = DRIFT;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        boolean r = resting();
+        if (r != wasResting && tickCount > 1) {
+            if (r) landTicks = LAND_TICKS;
+            else takeOffTicks = TAKE_OFF_TICKS;
+        }
+        wasResting = r;
+        if (takeOffTicks > 0) takeOffTicks--;
+        if (landTicks > 0) landTicks--;
+        // speeds smoothed over a few ticks, so a jittery path does not flick between clips
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        airSpeed += (Math.sqrt(dx * dx + dy * dy + dz * dz) * 20 - airSpeed) * 0.25;
+        climb += (dy * 20 - climb) * 0.25;
+    }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5,
-                state -> state.setAndContinue(resting() && !isDeadOrDying() ? REST : FLY)));
+        controllers.add(Anims.gaitController(this, "base", 5, state -> {
+            String pose = Anims.tourPose(this);
+            if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
+            RawAnimation a = basePose();
+            state.setControllerSpeed(a == FLY ? Anims.gaitFor(airSpeed, FLY_BPS, 0.85F, 1.5F) : 1);
+            return state.setAndContinue(a);
+        }));
+        controllers.add(Anims.actions(this, MODEL, "startle", "dust_puff", "hurt"));
+    }
+
+    /** Dead, resting (landing first), taking off, or in the air: hovering when nearly still, flapping hard when fast or
+     * climbing, else drifting (beats and glides), with some hysteresis. */
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (resting()) return landTicks > 0 ? LAND : RESTS.pick(this);
+        if (takeOffTicks > 0) return TAKE_OFF;
+        if (airSpeed < (flight == HOVER ? 0.7 : 0.4)) flight = HOVER;
+        else if (airSpeed > (flight == FLY ? 3.0 : 3.6) || climb > (flight == FLY ? 0.6 : 0.9)) flight = FLY;
+        else if (flight != FLY || (airSpeed < 2.6 && climb < 0.4)) flight = DRIFT;
+        return flight;
+    }
+
+    /** Its death clip (1.8 s, after a 5-tick blend) plays out as it spirals down before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 42 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override
