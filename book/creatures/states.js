@@ -145,6 +145,14 @@ window.MOBSTATES = {
   ['Following', '', ['follow']],
   ['Startled', '', ['startle','fade']],
   ['Bottled', 'Caught, then let go', ['bottled','released']]],
+'wild-dragon': [
+  ['Soaring', 'Circling its nest, head down, scanning the islands below', ['soar','fly_lazy','glide','fly']],
+  ['Flying', 'Quicker, deeper wingbeats than the Eyrie Dragon; banks hard', ['fly','bank_left','fly','bank_right','fly_loose','glide']],
+  ['Attacking', 'Frills flare in the wind-up, lie flat for the charge', ['hover','charge_windup','charge','strafe','spit','hover']],
+  ['On its nest', 'Never still: snapping looks, a sniff of the nest, a scratch, a shake', ['land','perch_idle','perch_sniff','perch_look','perch_scratch','perch_breathe','perch_shake','breath','perch_wing_stretch','perch_tail_sweep','roar','perch_roar','takeoff']],
+  ['Resting', 'Curls up on its nest, frills folded', ['lie_down','rest_curled','wake_up']],
+  ['Posts and scales', 'Puts its Chain Posts back, sheds scales', ['replant','shed_scale']],
+  ['Hurt and death', '', ['hurt','death']]],
 'wyrm': [
   ['Hovering', 'Main hover and its variations', ['hover','look_around','hover','stretch','hover','preen','tail_flick','scratch','shake']],
   ['Moving', 'Drifts, swims, bursts ahead, swoops', ['drift','swim','burst','swoop']],

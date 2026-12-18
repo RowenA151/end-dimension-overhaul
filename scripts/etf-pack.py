@@ -28,7 +28,7 @@ MOBS = {
     'tear_cube': ('endoverhaul:crystal_shelf', 'endoverhaul:void_kelp_forest'),
 }
 # Bosses and one-offs keep a single look but still glow.
-EMISSIVE_ONLY = ['threshold_keeper', 'cluster_dragon']
+EMISSIVE_ONLY = ['threshold_keeper', 'cluster_dragon', 'wild_dragon']
 
 
 def shift(im, dh, ds, dv):
