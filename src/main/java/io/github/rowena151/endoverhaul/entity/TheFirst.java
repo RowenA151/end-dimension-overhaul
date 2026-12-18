@@ -597,7 +597,8 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
     @Override
     public boolean removeWhenFarAway(double distance) {
         // A visitor is not kept: left far behind, it is gone.
-        return pilgrim() && distance > 96.0 * 96.0;
+        double far = EndOverhaulConfig.visitDespawnDistance();
+        return pilgrim() && distance > far * far;
     }
 
     /** A visitor's steps wake no sculk sensor or Warden. */

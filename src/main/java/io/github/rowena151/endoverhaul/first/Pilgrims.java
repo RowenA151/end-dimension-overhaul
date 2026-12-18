@@ -166,7 +166,10 @@ public final class Pilgrims {
 
     /** Whether Threshold portal blocks fill the opening at (x, z) (its 2x2 round the point), in a loaded chunk. */
     static boolean lit(ServerLevel level, int x, int z) {
-        if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk((x - 1) >> 4, (z - 1) >> 4)) return false;
+        // All four columns' chunks (the 2x2 can straddle up to four): a read in an unloaded one would load it.
+        for (int cx = (x - 1) >> 4; cx <= x >> 4; cx++)
+            for (int cz = (z - 1) >> 4; cz <= z >> 4; cz++)
+                if (!level.hasChunk(cx, cz)) return false;
         var portal = ModBlocks.THRESHOLD_PORTAL.get();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int ox = -1; ox <= 0; ox++)
@@ -184,6 +187,8 @@ public final class Pilgrims {
     @Nullable
     public static TheFirst spawnAt(ServerLevel level, int x, int z, BlockPos to, long dayTime) {
         if (!EndOverhaulConfig.visitsOn() || level.dimension() != Level.OVERWORLD || !night(dayTime)) return null;
+        // A heightmap read on a chunk not loaded would load (or generate) it: only columns already ticking.
+        if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return null;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return spawnOn(level, new BlockPos(x, y, z), to, dayTime);
     }

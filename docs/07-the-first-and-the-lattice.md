@@ -41,7 +41,7 @@ Some of the First fled the dragons to the Deep Dark and built the Ancient Cities
 
 It is the plain First (no role, no well, no village counts it) with a faint sculk tint. It walks at `walkSpeed` of a First's pace toward the nearest sculk within `sculkRange`, else toward the place it came to (the city's middle, the stronghold's stair, the Relay), and stops within `arriveDistance`. Now and then (`gazeEvery`) it stands looking up at the sky for `gazeTicks`: it is homesick. A player close by draws its look instead. It is neutral, its steps dampen vibrations (no sculk sensor or Warden hears it), it leaves no sculk trail, and mobs never take it as a target. It takes a First Trinket for a gift like any First, but only once.
 
-After `stayTicks` (one Minecraft day), or at sunrise if it stands under the open sky, it fades: a slow dissolve over `fadeTicks` that leaves one Echo Shard and a small patch of sculk where it stood (`sculkPatchRadius`, `sculkPatchShare`; not with mobGriefing off). That is what a First leaves when it finally fades. Hurt by anything, it blinks away and leaves nothing. Left far behind, it is not kept.
+After `stayTicks` (one Minecraft day), or at sunrise if it stands under the open sky, it fades: a slow dissolve over `fadeTicks` that leaves one Echo Shard and a small patch of sculk where it stood (`sculkPatchRadius`, `sculkPatchShare`; not with mobGriefing off). That is what a First leaves when it finally fades. Hurt by anything, it blinks away and leaves nothing. Left far behind (more than `despawnDistance`, 96 blocks, from every player) it may despawn, unless name-tagged.
 
 ## Lattice Gates (dead ruins since 1.0.0)
 

@@ -233,7 +233,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue VISITS_ON;
     private static final ModConfigSpec.DoubleValue VISITS_CHANCE, VISITS_WALK_SPEED, VISITS_PATCH_SHARE;
     private static final ModConfigSpec.IntValue VISITS_ROLL, VISITS_CITY_RANGE, VISITS_PORTAL_RANGE, VISITS_RELAY_RANGE, VISITS_ALONE, VISITS_STAY,
-            VISITS_FADE, VISITS_GAZE_EVERY, VISITS_GAZE_TICKS, VISITS_PATCH_RADIUS, VISITS_MIN_DIST, VISITS_MAX_DIST, VISITS_SCULK_RANGE, VISITS_ARRIVE;
+            VISITS_FADE, VISITS_GAZE_EVERY, VISITS_GAZE_TICKS, VISITS_PATCH_RADIUS, VISITS_MIN_DIST, VISITS_MAX_DIST, VISITS_SCULK_RANGE, VISITS_ARRIVE, VISITS_DESPAWN;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW, PEELED_STARE, PEELED_LOOK_BACK;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
@@ -1338,6 +1338,7 @@ public final class EndOverhaulConfig {
         VISITS_GAZE_TICKS = b.comment("Ticks a visitor stands looking at the sky.").defineInRange("gazeTicks", 100, 10, 2400);
         VISITS_PATCH_RADIUS = b.comment("Radius of the sculk patch a faded visitor leaves (0: just the block it stood on).").defineInRange("sculkPatchRadius", 2, 0, 6);
         VISITS_PATCH_SHARE = b.comment("Share of the ground in that radius (beyond the middle) that turns to sculk.").defineInRange("sculkPatchShare", 0.5, 0.0, 1.0);
+        VISITS_DESPAWN = b.comment("Blocks from the nearest player beyond which a visitor (not name-tagged) may despawn; the vanilla 128-block cut still applies.").defineInRange("despawnDistance", 96, 16, 512);
         b.pop();
         b.comment("The Dragonwing Elytra (docs/05): an elytra lined with two Wing Membranes that Chain Posts don't hold").push("dragonwing");
         DRAGONWING_DURABILITY = b.comment("Its durability (an elytra's is 432).").defineInRange("durability", 864, 1, 100000);
@@ -2642,6 +2643,7 @@ public final class EndOverhaulConfig {
     public static int visitGazeTicks() { return safe(VISITS_GAZE_TICKS, 100); }
     public static int visitPatchRadius() { return safe(VISITS_PATCH_RADIUS, 2); }
     public static double visitPatchShare() { return safeD(VISITS_PATCH_SHARE, 0.5); }
+    public static int visitDespawnDistance() { return safe(VISITS_DESPAWN, 96); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }
