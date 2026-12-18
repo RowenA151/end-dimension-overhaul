@@ -296,10 +296,13 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
 
     // ---- model (GeckoLib) ----
 
-    /** The model, clips and life layer (a Chainbound Crawler wears its own geo and skin over the same bones and clips). */
+    /** The model, clips and life layer (a Chainbound Crawler has its own: the same bones and clips, and some of its own). */
     static final String MODEL = "seam_crawler";
-    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_groom", "idle_taste", "idle_twitch");
+
+    /** The GeckoLib model (geo, clips and life layer) it plays. */
+    protected String model() {
+        return MODEL;
+    }
     /** The clips' own speeds at controller speed 1 (scripts/models/seam_crawler_anims.py prints them). */
     private static final double WALK_BPS = 3.37, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -309,12 +312,15 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+        final String model = model();
+        final io.github.rowena151.endoverhaul.anim.Anims.Idles idles =
+                io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", "idle_groom", "idle_taste", "idle_twitch");
         // Short jerky bursts and dead-still freezes: almost no blend into or out of a gait.
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 1, state -> {
             state.setControllerSpeed(1);
             String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
             if (a == null) a = basePose(state.isMoving());
-            if (a == null) return state.setAndContinue(IDLES.pick(this));
+            if (a == null) return state.setAndContinue(idles.pick(this));
             // Gaits play at the speed its planted feet need (a hatchling is drawn smaller, so its feet cover less).
             double size = Math.max(0.1, getScale());
             double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / size;
@@ -326,9 +332,14 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
                 case "turn_left", "turn_right" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.abs(turnRate), TURN_DPS, 0.6F, 2.5F));
                 default -> { }
             }
-            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "attack", "spin", "hurt"));
+        controllers.add(actions());
+    }
+
+    /** Its one-shot actions (triggered by {@link #playAction}), over the base clip. */
+    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+        return io.github.rowena151.endoverhaul.anim.Anims.actions(this, model(), "leap", "attack", "spin", "hurt");
     }
 
     /** The base clip now, or null for an idle (client side, from the base controller every frame). Hunting, it

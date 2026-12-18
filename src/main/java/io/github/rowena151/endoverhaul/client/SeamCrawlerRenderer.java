@@ -9,12 +9,12 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 /**
  * A Seam Crawler's final model (GeckoLib): a flat body the colour of end stone in shadow on six long legs jointed
  * twice, too thin for its size; no eyes, a row of faint violet slits along its front (glowing). A hatchling's size
- * comes from its scale attribute. A Chainbound Crawler wears its own geo and skin (scripts/models/chainbound_crawler.py:
- * plate, collar, trailing chain, one green Eye) over the same bones, so it plays the Seam Crawler's clips.
+ * comes from its scale attribute. A Chainbound Crawler is its own model (scripts/models/chainbound_crawler.py: plates,
+ * collar, a long trailing chain, one green Eye) over the same bones: the Seam Crawler's clips and its own lash clips.
  */
 public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> {
-    private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String geo) {
-        super(ctx, new NamedGeoModel<>("seam_crawler", geo, geo, false));
+    private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {
+        super(ctx, new NamedGeoModel<>(model));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         shadowRadius = 0.7F;
     }
