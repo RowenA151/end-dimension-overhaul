@@ -10,6 +10,9 @@ dragging), lash_windup (it rears and swings the chain up over its back), lash (t
 link after link) and yank (it hauls back on the chain, then lets it fall back to trail).
 Writes geo/chainbound_crawler.geo.json, animations/chainbound_crawler.animation.json and
 textures/entity/chainbound_crawler(.png, _glowmask.png). Run from the repo root: python3 scripts/models/chainbound_crawler.py
+
+Order: crawlers.py, then seam_crawler_anims.py, then this. Rerun this script every time seam_crawler_anims.py (or
+crawlers.py) changes, or chainbound_crawler.animation.json keeps a stale copy of the Seam Crawler's clips.
 """
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))

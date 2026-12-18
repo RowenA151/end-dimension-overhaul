@@ -84,10 +84,15 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
     /** May it lash {@code t} now? In range, in sight, and its chain is ready. */
     public boolean canLash(LivingEntity t) {
+        return canLash(t, 0.0);
+    }
+
+    /** As {@link #canLash(LivingEntity)}, with {@code slack} blocks of extra reach past {@code lashMaxRange}. */
+    boolean canLash(LivingEntity t, double slack) {
         if (t == null || !t.isAlive() || lashCooldown > 0) return false;
         if (t instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         double d = distanceTo(t);
-        return d >= EndOverhaulConfig.chainboundLashMin() && d <= EndOverhaulConfig.chainboundLashMax() && hasLineOfSight(t);
+        return d >= EndOverhaulConfig.chainboundLashMin() && d <= EndOverhaulConfig.chainboundLashMax() + slack && hasLineOfSight(t);
     }
 
     /** The lash: a yank toward it and a moment of Slowness; the chain shows as a line of portal motes. */
@@ -110,7 +115,11 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         }
     }
 
-    /** It rears and swings its chain up over its back ({@code lashWindup} ticks), then lashes if the target is still there. */
+    /**
+     * It rears and swings its chain up over its back ({@code lashWindup} ticks), then lashes if it may still lash the same
+     * target (range with {@code lashReachSlack}, sight, not creative or spectator); otherwise the swing misses and it waits
+     * {@code lashMissCooldown}. A change of target during the wind-up drops the swing.
+     */
     static final class LashGoal extends Goal {
         private final ChainboundCrawler crawler;
         private LivingEntity aim;
@@ -128,7 +137,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
         @Override
         public boolean canContinueToUse() {
-            return windup >= 0 && aim != null && aim.isAlive();
+            return windup >= 0 && aim != null && aim.isAlive() && crawler.getTarget() == aim;
         }
 
         @Override
@@ -153,10 +162,9 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         public void tick() {
             crawler.getLookControl().setLookAt(aim, 30.0F, 30.0F);
             if (--windup >= 0) return;
-            double d = crawler.distanceTo(aim);
-            // still in reach (a little past it: it is already swinging) and in sight: the lash lands
-            if (d <= EndOverhaulConfig.chainboundLashMax() + 1.0 && crawler.hasLineOfSight(aim)) crawler.lash(aim);
-            else crawler.setLashCooldown(EndOverhaulConfig.chainboundLashCooldown() / 2);
+            // the same target, still lashable (a little past max reach: it is already swinging): the lash lands
+            if (crawler.getTarget() == aim && crawler.canLash(aim, EndOverhaulConfig.chainboundLashReachSlack())) crawler.lash(aim);
+            else crawler.setLashCooldown(EndOverhaulConfig.chainboundLashMissCooldown());
         }
     }
 

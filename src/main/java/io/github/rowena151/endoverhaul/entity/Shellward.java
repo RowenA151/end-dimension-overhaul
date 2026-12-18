@@ -425,8 +425,8 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
      * (home at 0.9 of its speed, about 1.4 blocks a second) and a trot (closing in at 1.1, about 2.1).
      */
     private static final double WALK_BPS = 1.25, RUN_BPS = 2.23;
-    /** Clip lengths in ticks (settle, wake, open, close). */
-    private static final int SETTLE_TICKS = 36, WAKE_TICKS = 46, OPEN_TICKS = 18, CLOSE_TICKS = 14;
+    /** Clip lengths in ticks (settle, wake, close). */
+    private static final int SETTLE_TICKS = 36, WAKE_TICKS = 46, CLOSE_TICKS = 14;
     private static final software.bernie.geckolib.animation.RawAnimation DEATH = Anims.hold(MODEL, "death"),
             DORMANT = Anims.loop(MODEL, "dormant"), SETTLE = Anims.hold(MODEL, "settle"),
             WAKE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "wake")).thenLoop(Anims.name(MODEL, "idle")),
@@ -437,9 +437,12 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
             CHARGE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "charge")).thenLoop(Anims.name(MODEL, "charge_hold"));
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
-    /** Client side: when it last woke or shut down, opened or closed, began charging (tickCount), and its gait. */
+    /**
+     * Client side: when it last woke or shut down, opened or closed, began charging (tickCount), its gait, and whether
+     * its last opening was a plain one (held open), not the lid going up for a Glare, which the charge clip shows.
+     */
     private int awakeAt = -10000, openAt = -10000, chargeAt = -10000;
-    private boolean seenAwake, seenOpen, seenCharging, running;
+    private boolean seenAwake, seenOpen, seenCharging, running, plainOpen;
 
     @Override
     public void tick() {
@@ -464,6 +467,8 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         if (open != seenOpen) {
             seenOpen = open;
             openAt = tickCount;
+            // DATA_OPEN can arrive a tick after DATA_CHARGING: opening while charging is the Glare's, not a fresh open
+            plainOpen = open && !charging;
         }
         if (charging != seenCharging) {
             seenCharging = charging;
@@ -528,7 +533,9 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
             if (Anims.tourPose(this) != null) return software.bernie.geckolib.animation.PlayState.STOP;
             if (isCharging()) return state.setAndContinue(CHARGE);
-            if (isOpen()) return state.setAndContinue(tickCount - openAt < OPEN_TICKS * 2 && openAt > chargeAt ? OPEN : OPEN_IDLE);
+            // A plain opening plays open and runs on into open_idle in the one clip (swapping to OPEN_IDLE would restart
+            // the loop); open after a Glare, or open when it came into view, it just holds open.
+            if (isOpen()) return state.setAndContinue(plainOpen && openAt > chargeAt ? OPEN : OPEN_IDLE);
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
@@ -544,10 +551,13 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
     }
 
-    /** Its death (the legs giving way, the box cracking, the lid thrown off, the Shellless slumping out) plays out before it goes. */
+    /**
+     * Its death (the legs giving way, the box cracking, the lid thrown off, the Shellless slumping out) plays out before it
+     * goes: the 1.9 s clip after a 4-tick blend is 42 ticks, and it lies still for two more.
+     */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 40 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 44 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
