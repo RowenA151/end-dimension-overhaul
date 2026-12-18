@@ -74,6 +74,10 @@ final class StructTourKeeper {
             sink.add(name + "-storeroom", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 20"), 60, null);
             sink.add(name + "-portal", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 38.5) + " facing " + (ox + 12) + " " + (oy + 1) + " " + (oz + 44)), 60, null);
             sink.add(name + "-portal2", List.of(OW + "tp @s " + (ox + 16.5) + " " + (oy + 6) + " " + (oz + 47.5) + " facing " + (ox + 10) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
+            sink.add(name + "-guardroom", List.of(OW + "tp @s " + (ox + 1.5) + " " + (oy + 4) + " " + (oz + 18.5) + " facing " + (ox - 6) + " " + (oy + 1) + " " + (oz + 13)), 60, null);
+            sink.add(name + "-cistern", List.of(OW + "tp @s " + (ox - 2.5) + " " + (oy + 4) + " " + (oz + 29.5) + " facing " + (ox - 8) + " " + oy + " " + (oz + 25)), 60, null);
+            sink.add(name + "-maproom", List.of(OW + "tp @s " + (ox + 24.5) + " " + (oy + 3) + " " + (oz + 22.5) + " facing " + (ox + 31) + " " + (oy + 1) + " " + (oz + 29)), 60, null);
+            sink.add(name + "-cells", List.of(OW + "tp @s " + (ox + 22.5) + " " + (oy + 3) + " " + (oz + 32.5) + " facing " + (ox + 30) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
             sink.add(name + "-portal-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
             sink.add(name + "-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
             if (n >= 2) break;

@@ -334,19 +334,44 @@ public final class SmokeTest {
                 for (BlockPos q : BlockPos.betweenClosed(altar.offset(-2, 0, -2), altar.offset(2, 0, 2))) found |= spentWholeAltar(ow, q);
                 require(found, "no spent full-strength Void Altar in the stronghold's storeroom near " + altar);
             }
-            // The stair (or its shaft) must open to the surface, not end under the ground.
+            var strongholdStart = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(server.registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure.KEY));
+            require(strongholdStart != null && strongholdStart.isValid(), "no Threshold Stronghold start at the satellite point");
+            var mainPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece)
+                    .map(p -> (io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece) p).findFirst();
+            require(mainPiece.isPresent(), "the stronghold has no main piece");
+            boolean deep = mainPiece.get().deep();
+            var keepBox = mainPiece.get().getBoundingBox();
+            for (int cx = keepBox.minX() >> 4; cx <= keepBox.maxX() >> 4; cx++)
+                for (int cz = keepBox.minZ() >> 4; cz <= keepBox.maxZ() >> 4; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
+            // Every offshoot's passage is open.
+            for (BlockPos q : io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.PASSAGES) {
+                BlockPos w = new BlockPos(ox, oy, oz).offset(q);
+                require(ow.getBlockState(w).getCollisionShape(ow, w).isEmpty(), "stronghold passage blocked at " + w + ": " + ow.getBlockState(w));
+            }
+            var inside = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, net.minecraft.world.phys.AABB.of(keepBox));
+            // The stair (or its shaft) must open to the surface, not end under the ground; a deep one is sealed.
             int ex = s.x() - 1, ez = oz;
             ow.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
             int open = oy + io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.DEPTH + 1;
             while (ow.getBlockState(new BlockPos(ex, open, ez)).isAir() && open < ow.getMaxBuildHeight()) open++;
             int ground = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez);
+            if (deep) {
+                require(open < ground - 8, "deep stronghold at " + ex + "," + ez + " opens near the surface: air to y " + open + ", ground at " + ground);
+                require(strongholdStart.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece),
+                        "a deep stronghold has a camp");
+                require(inside.isEmpty(), inside.size() + " pillagers in a deep stronghold");
+                EndOverhaul.LOGGER.info("SMOKE deep stronghold at {} {} {} (ground {})", ox, oy, oz, ground);
+                return;
+            }
             require(open >= ground, "stronghold entrance at " + ex + "," + ez + " is buried: air stops at y " + open + " ("
                     + ow.getBlockState(new BlockPos(ex, open, ez)) + "), ground at " + ground);
+            int wantInside = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdInsidePillagers());
+            require(inside.stream().filter(p -> p.getY() < oy + io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.DEPTH).count() >= wantInside,
+                    "too few pillagers inside the stronghold at " + ox + "," + oy + "," + oz + ": " + inside.size());
+            require(inside.stream().allMatch(p -> p.isPersistenceRequired()), "a pillager inside the stronghold would despawn");
             // The pillagers' camp: persistent pillagers round the stair's mouth (or on the nearest dry ground when water
             // lies there), on dry ground, no Keeper anywhere in the Overworld one.
-            var strongholdStart = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(server.registryAccess()
-                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure.KEY));
-            require(strongholdStart != null && strongholdStart.isValid(), "no Threshold Stronghold start at the satellite point");
             var campPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece)
                     .map(p -> (io.github.rowena151.endoverhaul.structure.StrongholdCampPiece) p).findFirst();
             require(campPiece.isPresent(), "the stronghold has no camp piece");

@@ -36,16 +36,28 @@ public class ThresholdStrongholdStructure extends Structure {
         // of the two and give the stair a shaft up to the higher entrance ground.
         int entrance = ctx.chunkGenerator().getFirstOccupiedHeight(s.x(), s.z() - ThresholdStrongholdPiece.FRAME_Z,
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 8, Math.min(surface, entrance) - ThresholdStrongholdPiece.DEPTH);
-        int shaft = Math.max(0, entrance - (floor + ThresholdStrongholdPiece.DEPTH + 1));
+        // Some are the deep kind the pillagers never found: far below, sealed, no camp.
+        boolean deep = deepRoll(ctx.seed(), s.x(), s.z()) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdDeepChance();
+        int below = deep ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdDeepDepth() : ThresholdStrongholdPiece.DEPTH;
+        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 8, Math.min(surface, entrance) - below);
+        int shaft = deep ? 0 : Math.max(0, entrance - (floor + ThresholdStrongholdPiece.DEPTH + 1));
         BlockPos origin = new BlockPos(s.x() - ThresholdStrongholdPiece.FRAME_X, floor, s.z() - ThresholdStrongholdPiece.FRAME_Z);
         int ground = Math.max(entrance, floor + ThresholdStrongholdPiece.DEPTH + 1);
         long seed = ctx.seed();
-        StrongholdCampPiece.Site camp = StrongholdCampPiece.site(origin, ground, ctx);
+        StrongholdCampPiece.Site camp = deep ? null : StrongholdCampPiece.site(origin, ground, ctx);
         return Optional.of(new GenerationStub(new BlockPos(s.x(), floor, s.z()), b -> {
-            b.addPiece(new ThresholdStrongholdPiece(origin, seed, shaft));
-            b.addPiece(new StrongholdCampPiece(camp, seed));
+            b.addPiece(new ThresholdStrongholdPiece(origin, seed, shaft, deep));
+            if (camp != null) b.addPiece(new StrongholdCampPiece(camp, seed));
         }));
+    }
+
+    /** A stable roll in [0, 1) for the stronghold at satellite point (x, z) of world {@code seed}. */
+    static double deepRoll(long seed, int x, int z) {
+        long h = seed ^ x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ 0x5DEECE66DL;
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+        h ^= h >>> 31;
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     @Override
