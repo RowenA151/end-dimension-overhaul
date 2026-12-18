@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.dragon.BreathZone;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModLith;
@@ -17,8 +16,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * The breath zone's ground (T13; every nest's, the Eyrie's and each wild dragon's), once per chunk at the end of decoration: where the dragon's breath hangs too thick to
- * live, the open ground is scoured to a patchwork of Scorched and Worn End Stone that thins out across the zone's loose
- * fringe, and any moss, sprout or litter a neighbour spilled over it withers. Only the natural ground (End Stone, the
+ * live, the open ground is burnt (weak spots 2026-12-18, {@link io.github.rowena151.endoverhaul.dragon.BurnPattern}): a dark
+ * core of Scorched End Stone, burn fans streaked out from the perch fading through Crusted End Stone, and a bleached rim of
+ * Worn End Stone that thins out across the zone's loose fringe, and any moss, sprout or litter a neighbour spilled over it withers. Only the natural ground (End Stone, the
  * Grove soils, Breath Moss, Tendril Mat) is touched, and never in a chunk another structure reaches into; the Roost
  * keeps its own ground within {@code eyrie.nestClearRadius} and the Spire its footprint. In the fringe a column is
  * scoured only where the same per-block draw that keeps flora out says it is lifeless, so the edge stays ragged.
@@ -51,7 +51,7 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
         int nest = EndOverhaulConfig.nestClearRadius();
         BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
-        long key = seed ^ 0x5DEECE66DL * 31;
+        BlockState crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int changed = 0;
         for (int i = 0; i < 256; i++) {
@@ -73,10 +73,13 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
             BlockState above = level.getBlockState(m.set(x, y + 1, z));
             // A stray chorus keeps its root and a Breathbloom its moss (it is a point of interest).
             if (above.is(Blocks.CHORUS_PLANT) || above.is(Blocks.CHORUS_FLOWER) || above.getBlock() instanceof io.github.rowena151.endoverhaul.bloom.BreathbloomBlock) continue;
-            // Patches on a ~5-block noise, salted per block so their edges crumble; fewer and fewer out through the fringe.
-            double v = BreathZone.noise(key, x / 5.0, z / 5.0) * 0.75 + BreathZone.noise(key + 1, x * 0.9, z * 0.9) * 0.25;
-            BlockState to = v < 0.5 * t ? scorched : v < 0.88 * t ? worn : s.is(ModBloom.BREATH_MOSS.get()) || s.is(ModWorldgen.TENDRIL_MAT.get())
-                    ? Blocks.END_STONE.defaultBlockState() : null;
+            // The burn (BurnPattern): a dark core, fans streaked out from the perch, a crusted middle, a bleached rim.
+            BlockState to = switch (EyrieGen.burn(seed, nests, x, z)) {
+                case SCORCHED -> scorched;
+                case CRUSTED -> crusted;
+                case BLEACHED -> worn;
+                case NONE -> s.is(ModBloom.BREATH_MOSS.get()) || s.is(ModWorldgen.TENDRIL_MAT.get()) ? Blocks.END_STONE.defaultBlockState() : null;
+            };
             if (to == null || s.is(to.getBlock())) continue;
             level.setBlock(m.set(x, y, z), to, 2);
             changed++;

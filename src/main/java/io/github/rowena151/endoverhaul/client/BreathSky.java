@@ -411,7 +411,7 @@ public final class BreathSky {
         float show = presence * clear * wallOpacity * opacity;
         if (show < 0.01F) return n;
         float shell = Math.min(limit, mc.gameRenderer.getDepthFar() * 0.8F);
-        float loom = (float) EndOverhaulConfig.deckWallLoom(), haze = (float) EndOverhaulConfig.deckWallHaze();
+        float loom = (float) EndOverhaulConfig.deckWallLoom(), haze = (float) EndOverhaulConfig.deckWallHaze(), rise = (float) EndOverhaulConfig.deckWallRise();
         float[] fog = RenderSystem.getShaderFogColor();
         double flashChance = EndOverhaulConfig.deckWallFlashChance();
         double start = limit * 0.55;
@@ -428,16 +428,19 @@ public final class BreathSky {
             float glow = (float) StormWall.flash(m.group(), time, strength, flashChance) * (1.0F - 0.4F * h);
             float[] pr = proto;
             pr[0] = (float) vx * k;
-            pr[1] = (float) vy * k;
+            // Pulled in from far off, a mass also stands taller than its true height by deckWallRise (its height over the
+            // deck and its own body), so the bank still towers from 600 blocks and more instead of lying low.
+            float lift = (float) Math.pow(k, -rise);
+            pr[1] = (float) ((base - cam.y) * k + m.y() * k * lift);
             pr[2] = (float) vz * k;
-            pr[3] = (float) m.r() * scale;
+            pr[3] = (float) m.r() * scale * Mth.sqrt(lift);
             for (int q = 0; q < 3; q++) {
                 float c = bottom[q] + (top[q] - bottom[q]) * h * WALL_LIGHT;
                 pr[4 + q] = c + (fog[q] - c) * mist;
             }
             pr[7] = a;
             pr[8] = glow;
-            pr[11] = (float) m.stretch();
+            pr[11] = (float) m.stretch() / lift;
             pr[12] = m.heap() ? UPPER : LOWER;
             pr[14] = k;
             pr[13] = (float) (BreathDeck.unit(m.seed(), 13) * Math.PI * 2);
@@ -487,6 +490,10 @@ public final class BreathSky {
         if (keep < all) hs = Math.min(r * 1.1, hs * Math.sqrt((double) all / keep));
         double rh = Math.max(0, r * Math.sqrt(st) * 0.8 - hs * 0.4), rv = r / Math.sqrt(st) * 0.45;
         float a = proto[7] * (float) (keep == 1 ? Math.max(chipOpacity, 0.85) : chipOpacity);
+        // Weak spots 2026-12-18: a far wall mass drawn as one chip was a flat box as wide as the whole mass, so the far
+        // storm lay low. Now it keeps the mass's proportions: a wide one stays one box, a tall one (a tower) is a stack
+        // of two or three billows narrowing upward, so the bank towers in lumps and never as a palisade of columns.
+        if (keep == 1 && proto[14] > 0) return wallChips(n, seed, r, st, a, keyHi);
         for (int j = 0; j < keep; j++) {
             if (n >= INDEX - 2) return n;
             long cs = BreathDeck.mix(seed, j);
@@ -572,6 +579,32 @@ public final class BreathSky {
     private static final long INDEX = (1L << 20) - 1;
 
     /** The scratch offset for entry {@code n}, growing the arrays when full (and never past what the index bits hold). */
+    /** A far wall mass as chips with its own proportions (see {@link #chips}). */
+    private static int wallChips(int n, long seed, double r, double st, float a, long keyHi) {
+        double halfW = r * Math.sqrt(st) * 0.62, height = r / Math.sqrt(st) * 1.24;
+        int stack = st >= 0.85 ? 1 : Mth.clamp((int) Math.round(1.1 / st), 2, 3);
+        double bottom = proto[1] - height * 0.5, step = height / stack;
+        for (int i = 0; i < stack && n < INDEX - 2; i++) {
+            long cs = BreathDeck.mix(seed, i + 40);
+            int o = room(n);
+            System.arraycopy(proto, 0, scratch, o, F);
+            double t = stack == 1 ? 0 : i / (double) (stack - 1);
+            double w = halfW * (1.1 - 0.4 * t) * (0.85 + 0.3 * BreathDeck.unit(cs, 1));
+            scratch[o] += (float) ((BreathDeck.unit(cs, 2) - 0.5) * halfW * 0.5 * t);
+            scratch[o + 2] += (float) ((BreathDeck.unit(cs, 3) - 0.5) * halfW * 0.5 * t);
+            scratch[o + 1] = (float) (bottom + (i + 0.5) * step);
+            scratch[o + 3] = (float) w;
+            scratch[o + 10] = (float) Math.min(w * 1.2, step * 0.5 * (stack == 1 ? 1.0 : 1.3));
+            tint(o, proto, (float) ((1 + 0.12 * t) * (0.92 + 0.16 * BreathDeck.unit(cs, 5))), 0.0F);
+            scratch[o + 7] = a;
+            scratch[o + 9] = (int) (BreathDeck.unit(cs, 6) * 4) & 3;
+            scratch[o + 13] = proto[13] + i * 1.3F;
+            order[n] = keyHi | n;
+            n++;
+        }
+        return n;
+    }
+
     private static int room(int n) {
         if ((n + 1) * F > scratch.length) {
             scratch = Arrays.copyOf(scratch, scratch.length * 2);

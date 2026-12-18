@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.BreathZone;
+import io.github.rowena151.endoverhaul.dragon.BurnPattern;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.dragon.EyrieLayout;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
@@ -52,6 +53,38 @@ public final class EyrieGen {
         if (max <= 0) return 0;
         return BreathZone.depth(seed, nests(seed, x, z), x, z, EndOverhaulConfig.breathZoneMinRadius(),
                 EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
+    }
+
+    /**
+     * The breath's mark on End column (x, z) (weak spots 2026-12-18): the burn of the nest among {@code nests} whose
+     * zone it lies deepest in, with lone stray blocks smoothed away (see {@link BurnPattern}). Pure maths: thread safe.
+     */
+    public static BurnPattern.Mark burn(long seed, List<int[]> nests, int x, int z) {
+        int max = EndOverhaulConfig.breathZoneMaxRadius();
+        if (max <= 0 || nests.isEmpty()) return BurnPattern.Mark.NONE;
+        int min = EndOverhaulConfig.breathZoneMinRadius(), avg = EndOverhaulConfig.breathZoneAverageRadius(), edge = EndOverhaulConfig.breathZoneEdge();
+        BurnPattern.Params p = EndOverhaulConfig.burnParams();
+        return BurnPattern.smoothed((bx, bz) -> {
+            double best = 0;
+            int[] at = null;
+            BreathZone.Shape shape = null;
+            double reach = max + edge;
+            for (int[] n : nests) {
+                double dx = bx + 0.5 - n[0], dz = bz + 0.5 - n[1];
+                if (dx * dx + dz * dz > reach * reach) continue;
+                BreathZone.Shape s = BreathZone.shape(seed, n[0], n[1]);
+                double t = BreathZone.depth(s, bx + 0.5, bz + 0.5, n[0], n[1], min, avg, max, edge);
+                if (t > best) {
+                    best = t;
+                    at = n;
+                    shape = s;
+                }
+            }
+            if (at == null) return BurnPattern.Mark.NONE;
+            double dx = bx + 0.5 - at[0], dz = bz + 0.5 - at[1];
+            double u = Math.sqrt(dx * dx + dz * dz) / Math.max(1, BreathZone.radius(shape, Math.atan2(dz, dx), min, avg, max));
+            return BurnPattern.mark(shape.key() ^ 0xB0A7L, dx, dz, u, best, p);
+        }, x, z);
     }
 
     /**

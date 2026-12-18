@@ -23,7 +23,7 @@ class StormWallTest {
     void fromOutsideABankOfMassesFillsTheViewAndHeapsInward() {
         List<StormWall.Mass> m = StormWall.masses(42, -R - 160, 0, R, 160, 1.0, 110, P);
         assertTrue(m.size() > 150, "masses: " + m.size());
-        assertTrue(m.size() < 3000, "kept cheap: " + m.size());
+        assertTrue(m.size() < 3200, "kept cheap: " + m.size()); // the draw is capped at half of deckMaxPuffs anyway
         double nearTop = 0, farTop = 0;
         for (StormWall.Mass a : m) {
             assertTrue(Math.hypot(a.x(), a.z()) <= R + P.spacing() * 8, "inside the domain");

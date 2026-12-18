@@ -26,7 +26,7 @@ final class StructTourSpire {
     private static final int Y = 70, GAP = 80;
 
     static void stops(MinecraftServer server, VisualPassTour.Sink sink) {
-        int far = StructTourEyrieEnv.far();
+        int far = far();
         sink.add("st-spire-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
                 "effect give @s minecraft:night_vision infinite 0 true"), 40, () -> {
                     for (int v = 0; v < SpireBlueprint.VARIANTS; v++) build(server, far + v * GAP, v);
@@ -54,7 +54,7 @@ final class StructTourSpire {
         }
     }
 
-    private static void shot(VisualPassTour.Sink sink, MinecraftServer server, String name, int x0, double ex, double ey, double ez, double tx, double ty,
+    static void shot(VisualPassTour.Sink sink, MinecraftServer server, String name, int x0, double ex, double ey, double ez, double tx, double ty,
             double tz, int wait) {
         sink.add(name, List.of(), wait, () -> {
             ServerLevel end = server.getLevel(Level.END);
@@ -66,7 +66,7 @@ final class StructTourSpire {
     }
 
     /** Clears the ground round (x0, Y, 0), lays an End Stone pad and builds variant v of the Spire and its portal on it. */
-    private static void build(MinecraftServer server, int x0, int v) {
+    static void build(MinecraftServer server, int x0, int v) {
         ServerLevel end = server.getLevel(Level.END);
         for (int cx = (x0 - 40) >> 4; cx <= (x0 + 40) >> 4; cx++)
             for (int cz = -40 >> 4; cz <= 40 >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
@@ -91,14 +91,12 @@ final class StructTourSpire {
     }
 
     /** Where the pads go. */
-    private static final class StructTourEyrieEnv {
-        static int far() {
-            try {
-                String s = System.getenv("ENDOVERHAUL_ST_FAR");
-                return s == null || s.isBlank() ? 24000 : Integer.parseInt(s.trim());
-            } catch (NumberFormatException e) {
-                return 24000;
-            }
+    static int far() {
+        try {
+            String s = System.getenv("ENDOVERHAUL_ST_FAR");
+            return s == null || s.isBlank() ? 24000 : Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 24000;
         }
     }
 }

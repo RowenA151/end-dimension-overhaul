@@ -400,6 +400,138 @@ final class SpireForm {
         }
     }
 
+    // --- the back (toward the perch): as worked as the front (weak spots 2026-12-18: "the back is plain")
+
+    /**
+     * The perch-side facade: two stepped buttresses under the gallery flanking the bridge, slits cut through the lower
+     * wall either side, the upper tower banded in Void Slate across its back with a row of slits over the mural, a
+     * broken balcony on corbels hanging off it (its fallen pieces on the gallery below), and a corbelled bartizan with a
+     * slate cone breaking the upper tower's outline. Never on the bridge's lane or toward the pod.
+     */
+    static void back(SpireCanvas b) {
+        // Buttresses: stepping in as they rise, each step capped with a stair, merging into the gallery's corbels.
+        double[] bAngles = new double[][] {{58, 122}, {55, 125}, {62, 118}}[b.variant];
+        for (double a : bAngles)
+            for (int y = 1; y <= 8; y++) {
+                double out = y <= 3 ? 3.2 : y <= 5 ? 2.2 : 1.2;
+                double r0 = (y <= 3 ? baseR(y) : lowerR(y)) - 0.6;
+                for (double r = r0; r <= lowerR(y) + out; r += 0.5)
+                    for (double side : new double[] {-5, 5}) {
+                        int[] p = ray(a + side * 6.0 / Math.max(5, r), r, 0, 0);
+                        if (Math.hypot(p[0], p[1]) <= CAVITY + 0.6) continue;
+                        b.put(b.rib(p[0], y, p[1]).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) ? slateBricks() : b.rib(p[0], y, p[1]), p[0], y, p[1]);
+                    }
+                // the step's cap where the buttress draws in above
+                if (y == 3 || y == 5) {
+                    double capR = lowerR(y) + (y == 3 ? 2.7 : 1.7);
+                    for (double side : new double[] {-5, 5}) {
+                        int[] p = ray(a + side * 6.0 / Math.max(5, capR), capR, 0, 0);
+                        b.put(slateBrickStairs(inward(p[0], p[1]), false), p[0], y + 1, p[1]);
+                    }
+                }
+            }
+        // Slits through the lower wall between the buttresses and the gallery's ends, a sill and a hood each.
+        for (double a : new double[] {35, 145})
+            for (int y = 4; y <= 6; y++) {
+                boolean inner = true;
+                for (double d = CAVITY + 0.3; d <= lowerR(y) + 0.6; d += 0.5) {
+                    int[] p = ray(a, d, 0, 0);
+                    if (!b.has(p[0], y, p[1])) continue;
+                    if (inner) {
+                        b.put(pane(), p[0], y, p[1]);
+                        inner = false;
+                    } else b.del(p[0], y, p[1]);
+                }
+                if (y == 4 || y == 6) {
+                    int[] o = ray(a, lowerR(y) + 0.9, 0, 0);
+                    b.put(slateBrickStairs(inward(o[0], o[1]), y == 6), o[0], y == 4 ? 3 : 7, o[1]);
+                }
+            }
+        // Bands of Void Slate across the upper tower's back, and a cornice under the lower one.
+        for (int y : new int[] {U0 + 2, U0 + 7})
+            for (int x = -5; x <= 5; x++)
+                for (int z = 0; z <= 5; z++) {
+                    double d = Math.hypot(x, z), deg = Math.toDegrees(Math.atan2(z, x));
+                    if (deg < 12 || deg > 168 || d <= CAVITY_UP || d > upperR(y)) continue;
+                    BlockState m = b.get(OX + x, y, OZ + z);
+                    if (m != null && (m.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || m.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())))
+                        b.put(y == U0 + 2 ? slateBricks() : polishedSlate(), OX + x, y, OZ + z);
+                    if (d > upperR(y) - 1) {
+                        int[] c = ray(deg, upperR(y) + 1.0, OX, OZ);
+                        if (!b.has(c[0], y - 1, c[1])) b.put(slateBrickStairs(inward(c[0] - OX, c[1] - OZ), true), c[0], y - 1, c[1]);
+                    }
+                }
+        // A row of slits over the mural.
+        for (double a : new double[] {62, 90, 118})
+            for (int y = U0 + 7 + 1; y <= U0 + 8; y++) {
+                boolean inner = true;
+                for (double d = CAVITY_UP + 0.3; d <= upperR(y) + 0.6; d += 0.5) {
+                    int[] p = ray(a, d, OX, OZ);
+                    if (!b.has(p[0], y, p[1])) continue;
+                    if (inner) {
+                        b.put(pane(), p[0], y, p[1]);
+                        inner = false;
+                    } else b.del(p[0], y, p[1]);
+                }
+            }
+        // The broken balcony: a slab deck three deep on two steps of corbels off the back, railed, its east end fallen
+        // away (a stub left), Driftvine hanging from under it and its fallen pieces on the gallery and the rock below.
+        int by = U0 + 3, bz0 = OZ + (int) Math.round(upperR(by));
+        for (int x = -3; x <= 3; x++)
+            for (int dz = 1; dz <= 3; dz++) {
+                int z = bz0 + dz;
+                if (x >= 2 || (x == 1 && dz >= 2) || (x == 0 && dz == 3)) continue; // the broken end
+                b.put(slateBrickSlab(true), OX + x, by - 1, z);
+                if (dz == 1) b.put(polishedSlateStairs(Direction.NORTH, true), OX + x, by - 2, z);
+                if (dz == 2 && (x + 3) % 3 == 0) b.put(slateBrickStairs(Direction.NORTH, true), OX + x, by - 2, z);
+                if (dz == 3 || (x == -3 && dz > 1)) b.put(slateWall(), OX + x, by, z);
+                else if (b.at(x, by, z, 61) < .45) b.put(moss(), OX + x, by, z);
+            }
+        b.put(polishedSlateStairs(Direction.NORTH, true), OX - 3, by - 3, bz0 + 1); // the corbels' foot
+        b.put(polishedSlateStairs(Direction.NORTH, true), OX, by - 3, bz0 + 1);
+        b.put(crumbledSlab(false), OX + 2, by - 1, bz0 + 1); // a stub of the fallen end
+        b.put(rod(Direction.UP), OX - 3, by + 1, bz0 + 3);
+        BlockState vine = io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE_PLANT.get().defaultBlockState();
+        BlockState vineTip = io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE.get().defaultBlockState();
+        for (int[] v : new int[][] {{-2, 3, 4}, {-1, 2, 6}, {-1, 3, 3}}) {
+            int vx = OX + v[0], vz = bz0 + v[1];
+            for (int d = 1; d < v[2]; d++) b.put(vine, vx, by - 1 - d, vz);
+            b.put(vineTip, vx, by - 1 - v[2], vz);
+        }
+        // its fallen pieces lie on the gallery and the rock below
+        b.put(cobbledSlate(), 3, 11, 6);
+        b.put(slateBrickSlab(false), 4, 11, 5);
+        b.put(crumbledSlab(false), 5, 4, 7);
+        // Rubble at the back's foot: a fallen chunk of wall and broken slabs on the rock, a toppled purpur pillar.
+        for (double a : new double[] {75, 100, 140}) {
+            int[] p = ray(a, baseR(1) + 1.6, 0, 0);
+            int y = 0;
+            while (y < 6 && b.has(p[0], y + 1, p[1])) y++;
+            if (y >= 6 || !b.has(p[0], y, p[1])) continue;
+            b.put(b.at(p[0], y, p[1], 62) < .5 ? cobbledSlate() : crumbled(), p[0], y + 1, p[1]);
+            int[] q = ray(a + 7, baseR(1) + 2.4, 0, 0);
+            if (!b.has(q[0], y + 1, q[1])) b.put(slateBrickSlab(false), q[0], y + 1, q[1]);
+        }
+        // A bartizan off the upper tower's back quarter: corbelled out, a slate cone and a rod over the roof line.
+        double ta = new double[] {45, 135, 45}[b.variant];
+        int[] t = ray(ta, upperR(U1 - 3) + 1.4, OX, OZ);
+        for (int y = U1 - 6; y <= U1 + 5; y++) {
+            double tr = y < U1 - 4 ? 0.6 + (y - (U1 - 6)) * 0.5 : y <= U1 + 1 ? 1.6 : 1.6 - (y - (U1 + 1)) * 0.42;
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++) {
+                    double d = Math.hypot(x, z);
+                    if (d > tr + 0.2) continue;
+                    BlockState m;
+                    if (y < U1 - 4) m = d > tr - 0.8 ? slateBrickStairs(inward(x, z), true) : b.rib(t[0] + x, y, t[1] + z);
+                    else if (y <= U1 + 1) m = y == U1 - 1 && d > 1 && (x == 0 || z == 0) ? pane() : y == U1 + 1 ? polishedSlate() : b.stone(t[0] + x, y + 6, t[1] + z);
+                    else m = d > tr - 0.6 && tr > 0.5 ? slateBrickStairs(inward(x, z), false) : slateBricks();
+                    b.put(m, t[0] + x, y, t[1] + z);
+                }
+        }
+        b.put(polishedSlateWall(), t[0], U1 + 6, t[1]);
+        b.put(rod(Direction.UP), t[0], U1 + 7, t[1]);
+    }
+
     /** The lower tower's top, for the overgrowth and the chorus bursting from the break. */
     static int lowerTopAt(SpireCanvas b, int x, int z) {
         for (int y = 17; y >= 0; y--)

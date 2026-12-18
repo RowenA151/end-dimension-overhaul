@@ -80,6 +80,7 @@ public final class SpireBlueprint {
         shardsInTheBreak(b);
         pod(b);
         bridges(b);
+        SpireForm.back(b);
         SpireDressing.chorus(b);
         SpireDressing.stairs(b);
         // Lift Pads, both on the upper tower's axis so the column is straight.

@@ -57,16 +57,4 @@ class GroundMathTest {
         }
         assertEquals(10, GroundMath.slateDepth(9, 1, 1, 10, 0));
     }
-
-    @Test
-    void scorchedRingsComeAndGoAndStopAtTheRadius() {
-        int on = 0, off = 0;
-        for (double d = 0; d < 30; d += 0.5) {
-            if (GroundMath.scorched(d, 30, 7, 0.5, 0.5)) on++;
-            else off++;
-        }
-        assertTrue(on > 10 && off > 10, on + " scorched, " + off + " not");
-        assertTrue(!GroundMath.scorched(31, 30, 7, 1.0, 0.5));
-        assertTrue(!GroundMath.scorched(5, 30, 7, 0.0, 0.5));
-    }
 }
