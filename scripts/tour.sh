@@ -4,6 +4,9 @@
 # Usage: scripts/tour.sh [stop-prefix ...]   e.g. scripts/tour.sh dome rough biome   (no prefix: every stop)
 # Screenshots land in run-tour/screenshots/. Keep an existing tour world with TOUR_KEEP_WORLD=1.
 # TOUR_GRADLE_ARGS=-PwithIris runs the client with Iris and Sodium (a shader pack: run-tour/shaderpacks + config/iris.properties).
+# A prefix may be a comma list (one client launch for all its stops, in tour order), e.g. scripts/tour.sh pk,storm,sight;
+# the pk stops line up our glowing mobs, Hoard Crystal and particles for checks under a real pack (docs/14, Iris row).
+# -PtourHeap=3g raises the client's capped heap (2200m) for a heavy pack.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "${TOUR_KEEP_WORLD:-0}" != 1 ] || [ ! -d run-tour/saves/tour ]; then
