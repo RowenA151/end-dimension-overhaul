@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Elder Wyrm (docs/19): its model, texture and every clip. A distinct, bigger build of the Wyrm (scripts/models/
-wyrm.py): longer (a neck in two parts and eight body segments), with more frills (a crest fan on the head, cheek
+wyrm.py): longer (a neck in two parts and sixteen short body segments), with more frills (a crest fan on the head, cheek
 frills, a beard and two pairs of long whiskers, fin frills along its flanks, a dorsal crest down the back), swept
 antler-horns, paler iridescent scales, and a bony saddle plate behind its neck where a rider sits.
 
@@ -8,7 +8,14 @@ Usage: python3 scripts/models/elder_wyrm.py   (rewrites geo/, animations/ and te
 
 Units: model pixels, y up from the feet, the head toward -z. Animation conventions as wyrm.py: +X pitches a bone
 nose-down (a bone pointing back lifts its tip), +Y turns it to the creature's right, +Z lifts its right side; a right
-frill folds back on +Y. Every joint of the body chain has a knuckle bone (a stub of the cross-section on the joint)
+frill folds back on +Y.
+
+The body reads as one smooth serpent rather than a row of boxes: sixteen 4px segments that take a smooth taper profile
+(neighbours differ by under a pixel), each a bevelled cross-section of three cubes, reaching OVER px forward into the one
+in front so the outside of a bend never opens; one belly scute per segment shingled under the one in front; a dorsal
+ridge and crest frill that overlap across the joints; the scale sheen placed along the whole body. Clips are written per
+Wyrm-length (8px) joint and scaled by K, so each joint turns half as far (at most ~7 degrees in flight).
+Every joint of the body chain has a knuckle bone (a stub of the cross-section on the joint)
 that every clip turns back by half its segment's bend, so a hard bend (the coil) reads as one smooth body.
 
 The rider's seat: SADDLE (blocks) must match ElderWyrm.SADDLE_Y / SADDLE_Z.
@@ -23,16 +30,35 @@ from animlib import TAU, bump, env, fresh, sn, write  # noqa: E402
 from mobgen import Material, Model, clamp, mix  # noqa: E402
 
 M = "elder_wyrm"
-NSEG = 8
-SEG = 8.0                     # px per body segment
+NSEG = 16
+SEG = 4.0                     # px per body segment: short, so each joint bends only a little
 Z0 = -12.0                    # body_1's front joint (the neck joins here)
 CY = 8.5                      # body centreline height at rest
-WID = [10.0, 10.6, 10.2, 9.4, 8.2, 6.8, 5.2, 3.8]
-HEI = [8.0, 8.6, 8.2, 7.6, 6.6, 5.6, 4.6, 3.4]
+OVER = 1.6                    # px each segment reaches forward into the one before (a sleeve that hides the joint)
+# The body's cross-section along its length (u 0 at the neck, 1 at the tail fan): shoulders a little fuller than the
+# neck, then one steady taper. Each segment takes the profile at its middle, so neighbours differ by under a pixel.
+_PROFILE = [(0.0, 9.8, 7.8), (0.12, 10.6, 8.5), (0.25, 10.4, 8.3), (0.45, 9.2, 7.4), (0.65, 7.6, 6.2), (0.85, 5.6, 4.8),
+            (1.0, 3.6, 3.2)]
+
+
+def profile(u):
+    for (u0, w0, h0), (u1, w1, h1) in zip(_PROFILE, _PROFILE[1:]):
+        if u <= u1:
+            k = (u - u0) / (u1 - u0)
+            k = k * k * (3 - 2 * k)
+            return w0 + (w1 - w0) * k, h0 + (h1 - h0) * k
+    return _PROFILE[-1][1:]
+
+
+WID = [round(profile((i + 0.5) / NSEG)[0], 2) for i in range(NSEG)]
+HEI = [round(profile((i + 0.5) / NSEG)[1], 2) for i in range(NSEG)]
 BODY = ["body_%d" % i for i in range(1, NSEG + 1)] + ["tail_tip"]
 NECK = ["neck_1", "neck_2"]
 CHAIN = BODY[1:] + NECK      # bones whose joint has a knuckle
-SADDLE = (CY + HEI[0] / 2 + 1.8) / 16.0, -(Z0 + SEG / 2) / 16.0
+SADDLE_TOP = CY + 4.0
+NECK_W, NECK_H = (8.8, 7.0), (7.6, 6.2)   # neck_1, neck_2: from the shoulders (9.8 x 7.8) down to the skull (7.6 x 6)
+FIN_SEGS = (2, 6, 10)       # segments with flank fins         # the saddle plate's underside (it rides the shoulders, body_1 and body_2)
+SADDLE = (SADDLE_TOP + 1.8) / 16.0, -(Z0 + 4.0) / 16.0
 
 
 # ------------------------------------------------------------------ texture
@@ -44,15 +70,22 @@ def iri(x, y, k=1.0):
     return mix(base, tint, min(1.0, abs(s) * 0.55 * k))
 
 
-def scale_fn(dark=0.0, k=1.0):
-    """Overlapping scales: a staggered 3x2 pattern, each scale lit at its top and shadowed along its lower rim."""
+def scale_fn(dark=0.0, k=1.0, along=None):
+    """Overlapping scales: a staggered 3x2 pattern, each scale lit at its top and shadowed along its lower rim.
+    along (px from the neck) places a body segment's faces on one sheen that runs down the whole body, so the colour
+    drifts smoothly from segment to segment instead of starting over on each."""
     def f(face, x, y, w, h, rng):
         if face == "down":
             return belly_px(x, y, rng)
         row = y // 2
         col = (x + (row % 2) * 1.5) / 3.0
         fx, fy = col - math.floor(col), y % 2
-        c = iri(x + w * 0.3, y + h * 0.2, k)
+        if along is None:
+            c = iri(x + w * 0.3, y + h * 0.2, k)
+        elif face in ("east", "west"):
+            c = iri(along + x * 0.25, y * 0.6, k)
+        else:
+            c = iri(x * 0.6, along + y * 0.25, k)
         if fy == 1 and 0.3 < fx < 0.7:
             c = mix(c, (150, 138, 176), 0.22)          # the rim under each scale
         elif fy == 0 and fx < 0.34:
@@ -108,6 +141,32 @@ def saddle_fn(face, x, y, w, h, rng):
 SCALES = Material((226, 220, 240), fn=scale_fn())
 SCALES_DIM = Material((226, 220, 240), fn=scale_fn(dark=0.12, k=1.3))
 BELLY = Material((236, 228, 212), fn=lambda f, x, y, w, h, r: belly_px(x, y, r))
+
+
+def plate_fn(face, x, y, w, h, rng):
+    """A belly scute: cream, a touch lighter down its middle, with a darker seam where it meets the next one."""
+    c = (236, 228, 212)
+    if face == "down":
+        c = mix(c, (248, 242, 228), max(0.0, 0.5 - abs(x - (w - 1) / 2) / max(1, w)))
+        if y == 0 or y == h - 1:
+            c = mix(c, (186, 172, 166), 0.55)
+    elif face in ("east", "west") and (x == 0 or x == w - 1):
+        c = mix(c, (186, 172, 166), 0.4)
+    n = rng.uniform(-4, 4)
+    return (c[0] + n, c[1] + n, c[2] + n, 255)
+
+
+def ridge_fn(face, x, y, w, h, rng):
+    """The spine's ridge: a pearl-violet bony strip, lit along its top."""
+    c = (178, 162, 210) if face != "up" else (204, 192, 232)
+    if (x + y) % 4 == 0:
+        c = mix(c, (150, 132, 186), 0.3)
+    n = rng.uniform(-4, 4)
+    return (c[0] + n, c[1] + n, c[2] + n, 255)
+
+
+PLATE = Material((236, 228, 212), fn=plate_fn)
+RIDGE = Material((178, 162, 210), fn=ridge_fn)
 FRILL = Material((170, 200, 220), fn=frill_fn)
 HORN = Material((230, 222, 200), fn=horn_fn)
 SADDLE_M = Material((112, 92, 146), fn=saddle_fn)
@@ -120,6 +179,21 @@ CLAW = Material((70, 60, 90), var=4)
 
 
 # ------------------------------------------------------------------ geometry
+def bevel(w, h):
+    return round(0.22 * min(w, h), 2)
+
+
+def section(bone, z0, z1, w, h, cy, mat=None, inset=0.0):
+    """A length of body from z0 to z1: one rounded cross-section of three cubes (wide and flat, tall and narrow, and one
+    between), so the outline is a bevelled octagon rather than a box. Their ends are staggered a hair apart so no two
+    end faces share a plane. inset shrinks it on every side (a knuckle sits just inside the segments it joins)."""
+    mat = mat or Material((226, 220, 240), fn=scale_fn(along=z0 - Z0))
+    r = bevel(w, h)
+    w, h = w - 2 * inset, h - 2 * inset
+    for k, (cw, ch) in enumerate(((w, h - 2 * r), (w - 2 * r, h), (w - r, h - r))):
+        bone.cube((-cw / 2, cy - ch / 2, z0 + 0.03 * k), (cw, ch, z1 - z0 - 0.06 * k), mat)
+
+
 def build():
     m = Model(M, density=1.0, bounds=(8, 4, 1.5))
     root = m.bone("root")
@@ -127,56 +201,64 @@ def build():
     for i in range(NSEG):
         z = Z0 + SEG * i
         w, h = WID[i], HEI[i]
+        top, bot = CY + h / 2, CY - h / 2
         b = m.bone(BODY[i], prev, (0, CY, z))
-        o = 1.2 if i else 0.0                      # each segment reaches a little into the one before
-        b.cube((-w / 2, CY - h / 2 + 0.6, z - o), (w, h - 1.2, SEG + o + 0.2), SCALES)
-        b.cube((-w / 2 + 1.2, CY - h / 2, z - o + 0.1), (w - 2.4, h, SEG + o), SCALES)
-        b.cube((-w / 2 + 1.8, CY - h / 2 - 0.5, z + 0.5), (w - 3.6, 0.6, SEG - 1.0), BELLY)
+        # each segment reaches OVER px forward into the one before, so a bend never opens a gap at the joint
+        o = OVER if i else 0.0
+        section(b, z - o, z + SEG + 0.15, w, h, CY)
+        r = bevel(w, h)
+        # its belly plate: one scute per segment, shingled a little under the plate in front
+        b.cube((-(w - 2 * r) / 2 + 0.2, bot - 0.45, z - 0.9 if i else z), (w - 2 * r - 0.4, 0.6, SEG + (0.95 if i else 0.05)), PLATE)
+        # the dorsal ridge: a raised strip down the spine, overlapping the next segment's so it reads as one line
+        b.cube((-0.7, top - 0.4, z - 1.0 if i else z), (1.4, 0.9, SEG + (1.1 if i else 0.1)), RIDGE)
         if i:
             k = m.bone(BODY[i] + "_knuckle", b, (0, CY, z))
-            kl = min(w, 4.4)
-            k.cube((-w / 2 + 0.05, CY - h / 2 + 0.65, z - kl / 2), (w - 0.1, h - 1.3, kl), SCALES)
-            k.cube((-w / 2 + 1.25, CY - h / 2 + 0.05, z - kl / 2), (w - 2.5, h - 0.1, kl), SCALES)
-        if i >= 1:
-            # the dorsal crest: a fin plate with a spine, tallest over the shoulders and hips
-            s = m.bone("back_scale_%d" % i, b, (0, CY + h / 2, z + 1.0), rotation=(10, 0, 0))
-            ch = max(1.2, 3.4 - 0.32 * i)
-            s.cube((-0.3, CY + h / 2 - 0.2, z + 0.6), (0.6, ch, SEG - 1.4), FRILL)
-            s.cube((-0.45, CY + h / 2 - 0.2, z + 0.4), (0.9, ch + 0.8, 1.0), HORN)
-        if i in (1, 3, 5):
+            kl = min(3.4, SEG - 0.4)
+            section(k, z - kl / 2, z + kl / 2, min(w, WID[i - 1]), min(h, HEI[i - 1]), CY, inset=0.06)
+        if 2 <= i <= NSEG - 2:
+            # the dorsal crest: a fin plate on every segment, tallest over the shoulders, low toward the tail;
+            s = m.bone("back_scale_%d" % i, b, (0, top, z + 0.4), rotation=(10, 0, 0))
+            ch = max(1.0, 3.4 - 0.17 * i)
+            # each plate reaches into the next one's, so the crest reads as one frill down the back, a bony spine on
+            # every other plate
+            s.cube((-0.3, top - 0.2, z - 0.3), (0.6, ch, SEG + 0.6), FRILL)
+            if i % 2 == 0:
+                s.cube((-0.45, top - 0.2, z + 0.2), (0.9, ch + 0.6, 0.8), HORN)
+        if i in FIN_SEGS:
             # the flank fins: long thin frills that ripple when it swims
             for side, sx in (("left", 1), ("right", -1)):
                 f = m.bone("fin_%s_%d" % (side, i), b, (sx * w / 2, CY + 0.5, z + 1.0), rotation=(0, 0, sx * 30))
-                fl = 4.6 - 0.5 * i / 2
-                f.cube((sx * w / 2 if sx > 0 else -w / 2 - fl, CY + 0.3, z + 1.6), (fl, 0.3, SEG - 2.4), FRILL)
+                fl = 4.6 - 0.25 * i / 2
+                f.cube((sx * w / 2 if sx > 0 else -w / 2 - fl, CY + 0.3, z + 1.6), (fl, 0.3, 5.6), FRILL)
                 f.cube((sx * w / 2 if sx > 0 else -w / 2 - fl * 0.7, CY + 0.3, z + 4.8), (fl * 0.7, 0.3, 3.2), FRILL)
         prev = b
     # the tail fan
     zt = Z0 + SEG * NSEG
     t = m.bone("tail_tip", prev, (0, CY, zt))
-    t.cube((-1.4, CY - 1.0, zt - 1.2), (2.8, 2.0, 7.2), SCALES)
+    section(t, zt - OVER, zt + 6.0, 3.0, 2.6, CY)
     t.box((0, CY + 0.2, zt + 9.0), (0.4, 0.4, 10.0), FRILL)
     t.cube((-4.6, CY - 0.1, zt + 2.0), (4.0, 0.3, 10.0), FRILL, rotation=(0, 16, 0), pivot=(-0.6, CY, zt + 2))
     t.cube((0.6, CY - 0.1, zt + 2.0), (4.0, 0.3, 10.0), FRILL, rotation=(0, -16, 0), pivot=(0.6, CY, zt + 2))
     t.cube((-0.2, CY + 0.9, zt + 0.5), (0.4, 2.2, 8.0), FRILL)
     k = m.bone("tail_tip_knuckle", t, (0, CY, zt))
-    k.cube((-1.6, CY - 1.4, zt - 1.6), (3.2, 2.8, 3.2), SCALES)
+    section(k, zt - 1.4, zt + 1.4, 3.0, 2.6, CY, inset=0.06)
 
-    # the saddle plate on the shoulders (body_1), with a raised pommel frill in front and flaps down the sides
+    # the saddle plate on the shoulders (body_1 and body_2), with a raised pommel frill in front and flaps down the sides
     b1 = "body_1"
-    sz = Z0 + SEG / 2
-    top = CY + HEI[0] / 2
+    sz = Z0 + 4.0
+    top = SADDLE_TOP
     s = m.bone("saddle", b1, (0, top, sz))
     s.cube((-4.0, top - 0.2, sz - 3.6), (8.0, 1.4, 7.2), SADDLE_M)
     s.cube((-3.0, top + 1.0, sz - 3.9), (6.0, 1.6, 1.0), SADDLE_M)        # pommel
     s.cube((-2.6, top + 1.0, sz + 3.0), (5.2, 1.0, 1.0), SADDLE_M)        # cantle
-    s.cube((-5.4, top - 3.4, sz - 2.6), (1.3, 3.6, 5.2), SADDLE_M)        # side flaps
-    s.cube((4.1, top - 3.4, sz - 2.6), (1.3, 3.6, 5.2), SADDLE_M)
+    s.cube((-5.6, top - 3.4, sz - 2.6), (1.3, 3.6, 5.2), SADDLE_M)        # side flaps
+    s.cube((4.3, top - 3.4, sz - 2.6), (1.3, 3.6, 5.2), SADDLE_M)
     s.cube((-1.6, top + 2.4, sz - 4.0), (3.2, 2.4, 0.5), FRILL, rotation=(-15, 0, 0))  # the frill the rider holds
 
-    # legs: fore on body_2, hind on body_6, small and clawed (it paddles in the air, rows itself along the ground)
-    for leg, seg, scale in (("foreleg", 1, 1.0), ("hindleg", 5, 0.9)):
-        zc = Z0 + SEG * seg + 3.0
+    # legs: fore under the shoulders, hind under the hips, small and clawed (it paddles in the air, rows itself along
+    # the ground)
+    for leg, zc, scale in (("foreleg", Z0 + 11.0, 1.0), ("hindleg", Z0 + 43.0, 0.9)):
+        seg = int((zc - Z0) // SEG)
         for side, sx in (("left", 1), ("right", -1)):
             x = sx * (WID[seg] / 2 - 0.6)
             up = m.bone("%s_%s" % (leg, side), BODY[seg], (x, CY - 1.0, zc))
@@ -186,33 +268,35 @@ def build():
             for c in (-0.6, 0.0, 0.6):
                 ft.box((x + sx * 0.6 + c, CY - 8.2, zc - 1.6), (0.4, 0.5, 1.2), CLAW)
 
-    # the neck, in two parts, rising a little toward the head
+    # the neck, in two parts, rising a little toward the head; the same rounded section, tapering from the shoulders
+    # to the skull, each part sleeved into the one behind it
     n1 = m.bone("neck_1", b1, (0, CY, Z0))
-    n1.cube((-4.0, CY - 3.4, Z0 - 7.0), (8.0, 6.8, 7.4), SCALES)
-    n1.cube((-3.0, CY - 3.9, Z0 - 6.8), (6.0, 7.8, 7.0), SCALES)
+    section(n1, Z0 - 7.0, Z0 + OVER, NECK_W[0], NECK_H[0], CY)
+    n1.cube((-0.7, CY + NECK_H[0] / 2 - 0.4, Z0 - 7.2), (1.4, 0.9, 7.4), RIDGE)
+    n1.cube((-(NECK_W[0] - 2 * bevel(NECK_W[0], NECK_H[0])) / 2 + 0.2, CY - NECK_H[0] / 2 - 0.45, Z0 - 7.0),
+            (NECK_W[0] - 2 * bevel(NECK_W[0], NECK_H[0]) - 0.4, 0.6, 7.2), PLATE)
     k = m.bone("neck_1_knuckle", n1, (0, CY, Z0))
-    k.cube((-3.95, CY - 3.35, Z0 - 2.0), (7.9, 6.7, 4.0), SCALES)
-    k.cube((-2.95, CY - 3.85, Z0 - 2.0), (5.9, 7.7, 4.0), SCALES)
-    s = m.bone("back_scale_0", n1, (0, CY + 3.9, Z0 - 6.0), rotation=(14, 0, 0))
-    s.cube((-0.3, CY + 3.7, Z0 - 6.4), (0.6, 3.0, 6.0), FRILL)
-    s.cube((-0.45, CY + 3.7, Z0 - 6.6), (0.9, 3.6, 1.0), HORN)
+    section(k, Z0 - 1.7, Z0 + 1.7, NECK_W[0], NECK_H[0], CY, inset=0.06)
+    s = m.bone("neck_crest_1", n1, (0, CY + NECK_H[0] / 2, Z0 - 6.0), rotation=(14, 0, 0))
+    s.cube((-0.3, CY + NECK_H[0] / 2 - 0.2, Z0 - 6.4), (0.6, 3.0, 6.0), FRILL)
+    s.cube((-0.45, CY + NECK_H[0] / 2 - 0.2, Z0 - 6.6), (0.9, 3.6, 1.0), HORN)
     n2 = m.bone("neck_2", n1, (0, CY + 0.4, Z0 - 7.0))
     zn = Z0 - 7.0
-    n2.cube((-3.4, CY - 2.6, zn - 6.6), (6.8, 6.0, 7.0), SCALES)
-    n2.cube((-2.6, CY - 3.1, zn - 6.4), (5.2, 6.8, 6.6), SCALES)
-    k = m.bone("neck_2_knuckle", n2, (0, CY + 0.4, zn))
-    k.cube((-3.35, CY - 2.55, zn - 1.8), (6.7, 5.9, 3.6), SCALES)
-    k.cube((-2.55, CY - 3.05, zn - 1.8), (5.1, 6.7, 3.6), SCALES)
-    s = m.bone("back_scale_9", n2, (0, CY + 3.4, zn - 5.6), rotation=(18, 0, 0))
-    s.cube((-0.3, CY + 3.2, zn - 6.0), (0.6, 2.6, 5.6), FRILL)
+    c2 = CY + 0.4
+    section(n2, zn - 6.6, zn + OVER, NECK_W[1], NECK_H[1], c2)
+    n2.cube((-0.7, c2 + NECK_H[1] / 2 - 0.4, zn - 6.6), (1.4, 0.9, 7.0), RIDGE)
+    k = m.bone("neck_2_knuckle", n2, (0, c2, zn))
+    section(k, zn - 1.7, zn + 1.7, NECK_W[1], NECK_H[1], c2, inset=0.06)
+    s = m.bone("neck_crest_2", n2, (0, c2 + NECK_H[1] / 2, zn - 5.6), rotation=(18, 0, 0))
+    s.cube((-0.3, c2 + NECK_H[1] / 2 - 0.2, zn - 6.0), (0.6, 2.6, 5.6), FRILL)
     th = m.bone("throat", n2, (0, CY - 3.0, zn - 3.0))
-    th.cube((-2.2, CY - 4.0, zn - 6.0), (4.4, 1.4, 5.6), BELLY)
+    th.cube((-2.2, c2 - NECK_H[1] / 2 - 0.5, zn - 6.2), (4.4, 1.4, 6.0), BELLY)
 
     # the head: long skull and snout, heavy brows, glowing eyes, swept antler-horns, crest fan, frills, whiskers, beard
     zh = zn - 6.6
     hy = CY + 0.8
     h = m.bone("head", n2, (0, hy, zh))
-    h.cube((-3.8, hy - 2.6, zh - 7.4), (7.6, 6.0, 7.6), SCALES)
+    h.cube((-3.8, hy - 2.6, zh - 7.4), (7.6, 6.0, 8.6), SCALES)                   # skull, its back nested in the neck
     h.cube((-2.8, hy - 1.8, zh - 13.4), (5.6, 3.8, 6.2), SCALES)                 # snout
     h.cube((-1.9, hy + 1.6, zh - 12.8), (3.8, 0.8, 5.2), SCALES_DIM)            # ridge of the snout
     h.cube((-4.1, hy + 1.6, zh - 7.6), (2.6, 1.3, 4.0), SCALES_DIM)             # brows
@@ -276,8 +360,13 @@ def knuckled(b):
 
 LEGS = [("foreleg_left", "foreleg_foot_left", 0.0), ("foreleg_right", "foreleg_foot_right", 0.5),
         ("hindleg_right", "hindleg_foot_right", 0.25), ("hindleg_left", "hindleg_foot_left", 0.75)]
-FINS = [("fin_%s_%d" % (s, i), sx, i) for i in (1, 3, 5) for s, sx in (("left", 1), ("right", -1))]
-CRESTS = ["back_scale_%d" % i for i in (0, 9) + tuple(range(1, NSEG))]
+FINS = [("fin_%s_%d" % (s, i), sx, i) for i in FIN_SEGS for s, sx in (("left", 1), ("right", -1))]
+# the dorsal crest plates and where each sits along the body, in segments (the neck's ahead of body_1)
+CRESTS = [("neck_crest_1", -1.0), ("neck_crest_2", -2.0)] + [("back_scale_%d" % i, i) for i in range(2, NSEG - 1)]
+# The body has twice as many joints as the Wyrm's, each half as long: a wave written per old segment (amplitude per
+# joint, phase lag per joint) is halved per joint, so the body takes the same curve spread over twice the joints and
+# no joint turns more than about 7 degrees in flight.
+K = 8.0 / NSEG
 WHISKERS = [("whisker_left", 1), ("whisker_right", -1), ("whisker_left_2", 1), ("whisker_right_2", -1)]
 
 
@@ -289,8 +378,8 @@ def flight(L, amp, beats=1, lag=0.55, grow=0.1, vert=0.2, neck_lift=0.0, head_pi
     w = lambda t, ph=0.0: math.sin(TAU * beats * t / L - ph)
     b = {"root": {"position": lambda t: [0, bob * w(t, 1.5), 0], "rotation": lambda t: [root_pitch, 0, 0]}}
     for i, bone in enumerate(BODY):
-        a = amp * (1 + grow * i) * (0.5 if i == 0 else 1.0)
-        b[bone] = {"rotation": lambda t, i=i, a=a: [vert * a * w(t, lag * i + 1.6), a * w(t, lag * i), 0]}
+        a = amp * K * (1 + grow * K * i) * (0.5 if i == 0 else 1.0)
+        b[bone] = {"rotation": lambda t, i=i, a=a: [vert * a * w(t, lag * K * i + 1.6), a * w(t, lag * K * i), 0]}
     b["neck_1"] = {"rotation": lambda t: [-neck_lift * 0.5 + 0.25 * vert * amp * w(t, 1.0), -0.45 * amp * w(t, -0.4), 0]}
     b["neck_2"] = {"rotation": lambda t: [-neck_lift * 0.5 + 0.2 * vert * amp * w(t, 0.7), -0.3 * amp * w(t, -0.6), 0]}
     b["head"] = {"rotation": lambda t: [head_pitch + neck_lift * 0.8 + 0.12 * amp * w(t, 0.6), -0.2 * amp * w(t, -0.2), 0]}
@@ -298,10 +387,9 @@ def flight(L, amp, beats=1, lag=0.55, grow=0.1, vert=0.2, neck_lift=0.0, head_pi
     b["throat"] = {"scale": lambda t: [1, 1 + throat * (0.5 + 0.5 * math.sin(TAU * t / L - 0.8)), 1]}
     b["beard"] = {"rotation": lambda t: [8 + 0.6 * whisk * w(t, 1.8), 0, 0.4 * whisk * w(t, 2.2)]}
     for name, sx, i in FINS:
-        b[name] = {"rotation": lambda t, sx=sx, i=i: [fin * 0.3 * w(t, lag * i + 2.2), 0, sx * fin * w(t, lag * i + 1.0)]}
-    for k, s in enumerate(CRESTS):
-        idx = {"back_scale_0": -1, "back_scale_9": -0.5}.get(s, int(s.split("_")[-1]) if s.split("_")[-1].isdigit() else 0)
-        b[s] = {"rotation": lambda t, idx=idx: [-crest * max(0.0, w(t, lag * max(0, idx) + 0.9)), 0, 0]}
+        b[name] = {"rotation": lambda t, sx=sx, i=i: [fin * 0.3 * w(t, lag * K * i + 2.2), 0, sx * fin * w(t, lag * K * i + 1.0)]}
+    for s, idx in CRESTS:
+        b[s] = {"rotation": lambda t, idx=idx: [-crest * max(0.0, w(t, lag * K * max(0.0, idx) + 0.9)), 0, 0]}
     b["head_crest"] = {"rotation": lambda t: [-frill_back * 0.5 + 3 * w(t, 1.1), 0, 0]}
     b["cheek_frill_right"] = {"rotation": lambda t: [0, frill_back + 5 * w(t, 1.2), 0]}
     b["cheek_frill_left"] = {"rotation": lambda t: [0, -frill_back - 5 * w(t, 1.5), 0]}
@@ -334,7 +422,7 @@ def ridden():
     head forward, alert; the legs tucked."""
     L = 5.0
     b = flight(L, 3.6, paddle=4, tuck=0.95, fin=10, jaw=0.8, bob=0.35, whisk=7, crest=4, neck_lift=14, head_pitch=4)
-    for bone in ("body_1", "body_2"):
+    for bone in BODY[:4]:
         f = b[bone]["rotation"]
         b[bone] = {"rotation": lambda t, f=f: [v * 0.25 for v in f(t)]}
     return clip(L, lifted(b, 3))
@@ -377,8 +465,8 @@ def slither():
     w = lambda t, ph=0.0: math.sin(TAU * t / L - ph)
     b = {"root": {"position": lambda t: [0, GROUND + 0.3 * abs(w(t)), 0]}}
     for i, bone in enumerate(BODY):
-        a = 14.0 * (0.4 if i == 0 else 1.0)
-        b[bone] = {"rotation": lambda t, i=i, a=a: [0, a * w(t, 0.75 * i), 0]}
+        a = 14.0 * K * (0.4 if i == 0 else 1.0)
+        b[bone] = {"rotation": lambda t, i=i, a=a: [0, a * w(t, 0.75 * K * i), 0]}
     b["neck_1"] = {"rotation": lambda t: [4, -8 * w(t, -0.5), 0]}
     b["neck_2"] = {"rotation": lambda t: [4, -5 * w(t, -0.8), 0]}
     b["head"] = {"rotation": lambda t: [-4, -4 * w(t, -1.0), 0]}
@@ -394,16 +482,31 @@ def slither():
 
 # The coil, joint by joint (body_1 .. body_8, tail_tip): the body laid round in a ring on the ground, the thin tail
 # wrapping on round the outside, the neck rising out of the coil and the head resting on top of it.
-COIL_YAW = [0, 42, 44, 44, 44, 42, 38, 34, 30]
-COIL_PITCH = [0, 0, 0, 0, 0, -4, -6, -6, -4]
+# Written per Wyrm-length joint (8px apart) and spread over the elder's 4px joints, each taking half the turn.
+_COIL_YAW8 = [0, 42, 44, 44, 44, 42, 38, 34, 30]
+_COIL_PITCH8 = [0, 0, 0, 0, 0, -4, -6, -6, -4]
+
+
+def _per_joint(vals):
+    out = []
+    for j in range(NSEG + 1):
+        x = j * K
+        i0 = min(int(x), len(vals) - 2)
+        v = vals[i0] + (vals[i0 + 1] - vals[i0]) * (x - i0)
+        out.append(0.0 if j == 0 else v * K)
+    return out
+
+
+COIL_YAW = _per_joint(_COIL_YAW8)
+COIL_PITCH = _per_joint(_COIL_PITCH8)
 COIL_ROOT = (-9.0, GROUND - 0.4, 12.0)
 
 
 def coil_pose(L):
     b = {"root": {"position": lambda t: list(COIL_ROOT), "rotation": lambda t: [0, 0, 0]}}
     for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [COIL_PITCH[i] + 0.8 * sn(L, t, i * 0.3), COIL_YAW[i] + 0.7 * sn(L, t, i * 0.3), 0]}
-    b["tail_tip"]["rotation"] = lambda t: [COIL_PITCH[8], COIL_YAW[8] + 4 * sn(L * 2, t) + 5 * bump(3.1, 0.15)(t), 0]
+        b[bone] = {"rotation": lambda t, i=i: [COIL_PITCH[i] + 0.4 * sn(L, t, i * 0.15), COIL_YAW[i] + 0.35 * sn(L, t, i * 0.15), 0]}
+    b["tail_tip"]["rotation"] = lambda t: [COIL_PITCH[NSEG], COIL_YAW[NSEG] + 4 * sn(L * 2, t) + 5 * bump(3.1, 0.15)(t), 0]
     b["neck_1"] = {"rotation": lambda t: [-24, -38, 0]}
     b["neck_2"] = {"rotation": lambda t: [-8, -34, 0]}
     b["head"] = {"rotation": lambda t: [30 + 1.5 * sn(L, t), -10, -8]}
@@ -415,7 +518,7 @@ def coil_pose(L):
         b[foot] = {"rotation": lambda t: [0, 0, 0]}
     for name, sx, i in FINS:
         b[name] = {"rotation": lambda t, sx=sx: [0, 0, -sx * 22]}
-    for s in CRESTS:
+    for s, _ in CRESTS:
         b[s] = {"rotation": lambda t: [-6, 0, 0], "scale": lambda t: [0.85, 1, 0.85]}
     b["head_crest"] = {"rotation": lambda t: [12, 0, 0]}
     b["cheek_frill_right"] = {"rotation": lambda t: [0, 20, 0]}
@@ -458,7 +561,7 @@ def land():
     def weight(bone):
         if bone in BODY:
             k = BODY.index(bone) + 1
-            return lambda t, k=k: ease((t - 0.7 - 0.07 * k) / 0.8)
+            return lambda t, k=k: ease((t - 0.7 - 0.07 * K * k) / 0.8)
         if bone == "root":
             return lambda t: ease((t - 0.1) / 0.8)
         if bone in ("head", "neck_1", "neck_2"):
@@ -484,7 +587,7 @@ def death():
     sh = lambda t: math.exp(-t * 2.5) * math.sin(TAU * t * 5)
     b = {"root": {"position": lambda t: [0, GROUND - 0.6 - 3 * sag(t) * 0 + 3 * (1 - sag(t)), 0], "rotation": lambda t: [0, 0, 70 * ease((t - 0.8) / 1.4)]}}
     for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [0, 10 * sh(t - 0.04 * i) + 8 * sag(t) * math.sin(i * 0.9), 0]}
+        b[bone] = {"rotation": lambda t, i=i: [0, K * (10 * sh(t - 0.04 * K * i) + 8 * sag(t) * math.sin(i * K * 0.9)), 0]}
     b["neck_1"] = {"rotation": lambda t: [18 * sag(t), 10 * sh(t), 0]}
     b["neck_2"] = {"rotation": lambda t: [14 * sag(t), 0, 0]}
     b["head"] = {"rotation": lambda t: [18 * sag(t), 0, 14 * sh(t)]}
@@ -538,11 +641,11 @@ def tame():
          "head_crest": {"rotation": lambda t: [-22 * e(t), 0, 0]},
          "cheek_frill_right": {"rotation": lambda t: [0, -30 * e(t), -12 * e(t)]},
          "cheek_frill_left": {"rotation": lambda t: [0, 30 * e(t), 12 * e(t)]}}
-    for i, bone in enumerate(BODY[2:]):
-        b[bone] = {"rotation": lambda t, i=i: [6 * e(t) * w(t, i * 0.7), 10 * e(t) * w(t, i * 0.7 + 1), 0]}
+    for i, bone in enumerate(BODY[4:]):
+        b[bone] = {"rotation": lambda t, i=i: [K * 6 * e(t) * w(t, K * i * 0.7), K * 10 * e(t) * w(t, K * i * 0.7 + 1), 0]}
     for name, sx, i in FINS:
         b[name] = {"rotation": lambda t, sx=sx: [0, 0, sx * 28 * e(t)]}
-    for s in CRESTS:
+    for s, _ in CRESTS:
         b[s] = {"rotation": lambda t: [-20 * e(t), 0, 0]}
     return clip(L, b, loop=False)
 
@@ -557,7 +660,7 @@ def hurt():
          "cheek_frill_right": {"rotation": lambda t: [0, 24 * e(t), 0]},
          "cheek_frill_left": {"rotation": lambda t: [0, -24 * e(t), 0]}}
     for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [0, 8 * bump(0.18 + 0.03 * i, 0.15)(t), 0]}
+        b[bone] = {"rotation": lambda t, i=i: [0, K * 8 * bump(0.18 + 0.03 * K * i, 0.15)(t), 0]}
     return clip(L, b, loop=False)
 
 
@@ -585,9 +688,9 @@ def shake():
          "cheek_frill_left": {"rotation": lambda t: [0, 20 * abs(sh(t, 0.05)), 0]},
          "beard": {"rotation": lambda t: [0, 0, 30 * sh(t, 0.08)]}}
     for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [0, 7 * (1 + 0.1 * i) * sh(t, 0.1 + 0.06 * i), 4 * sh(t, 0.12 + 0.06 * i)]}
+        b[bone] = {"rotation": lambda t, i=i: [0, K * 7 * (1 + 0.1 * K * i) * sh(t, 0.1 + 0.06 * K * i), K * 4 * sh(t, 0.12 + 0.06 * K * i)]}
     for name, sx, i in FINS:
-        b[name] = {"rotation": lambda t, sx=sx, i=i: [0, 0, sx * 25 * abs(sh(t, 0.1 + 0.06 * i))]}
+        b[name] = {"rotation": lambda t, sx=sx, i=i: [0, 0, sx * 25 * abs(sh(t, 0.1 + 0.06 * K * i))]}
     return clip(L, b, loop=False)
 
 
