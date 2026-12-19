@@ -28,9 +28,17 @@ public class DimensionalTearFeature extends Feature<NoneFeatureConfiguration> {
         return placeAt(ctx.level(), o.getX() + r.nextInt(16), o.getZ() + r.nextInt(16), r.nextBoolean());
     }
 
-    /** A tear standing a block over column x, z; false if there's no surface or no room. Public for the smoke test. */
+    /** A tear standing a block over column x, z; false if there's no surface or no room. */
     public static boolean placeAt(WorldGenLevel level, int x, int z, boolean alongX) {
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        return placeAt(level, x, z, alongX, Heightmap.Types.WORLD_SURFACE_WG);
+    }
+
+    /**
+     * As {@link #placeAt(WorldGenLevel, int, int, boolean)}, reading the given surface heightmap: WORLD_SURFACE_WG
+     * during generation, WORLD_SURFACE on a finished level (a full chunk keeps no WG heightmaps). For the smoke test.
+     */
+    public static boolean placeAt(WorldGenLevel level, int x, int z, boolean alongX, Heightmap.Types surface) {
+        int top = level.getHeight(surface, x, z);
         if (top <= level.getMinBuildHeight() + 1) return false; // the open void: nothing for it to stand over
         BlockPos base = new BlockPos(x, top + 1, z);
         // On solid ground or over the void-tear pools, never on a chorus top or a roof.
