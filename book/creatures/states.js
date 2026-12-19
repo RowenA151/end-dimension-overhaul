@@ -62,6 +62,12 @@ window.MOBSTATES = {
   ['Drifting', 'Breathes and drifts, with variations', ['breathe','drift','drift_roll','drift','drift_stir','drift_tendrils']],
   ['Docking', 'Docks to an island, then lets go', ['dock','undock']],
   ['Wounded', '', ['hurt','limp','crumble']]],
+'onlooker': [
+  ['Idle', 'Main idle and its variations', ['idle','idle_scan','idle','idle_dilate','idle','idle_roll','idle_sink']],
+  ['Drifting', '', ['drift']],
+  ['With its player', 'Watches you, warns of a hostile, takes your levels in or gives them back', ['watch','warn','watch','pay','draw']],
+  ['Hit', 'Spills, then blinks away', ['hurt','blink']],
+  ['Death', '', ['death']]],
 'peeled': [
   ['Idle', 'Main idle and its variations', ['idle','idle_pick','idle','idle_twitch','idle','idle_look','idle_scratch','idle_stumble','idle_remember']],
   ['Moving', 'Walks, runs, or is led', ['walk','run','led']],
