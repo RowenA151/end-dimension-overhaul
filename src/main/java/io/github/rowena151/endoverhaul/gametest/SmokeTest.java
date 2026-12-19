@@ -1593,6 +1593,20 @@ public final class SmokeTest {
                             require(st.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the top vault at " + q + " generated open");
                             require(end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.TopVaultBlockEntity, "the top vault at " + q + " has no block entity");
                             require(io.github.rowena151.endoverhaul.block.TopVaultBlockEntity.topGuards(end, q.immutable()) != 0, "the top vault at " + q + " has no guard (it would open at once)");
+                            // Its Custodian (docs/19): placed with it, bound to it, standing on its floors, every plate on.
+                            if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.custodianEnabled()) {
+                                var tv = (io.github.rowena151.endoverhaul.block.TopVaultBlockEntity) end.getBlockEntity(q);
+                                var keepers = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.custodian.Custodian.class, new net.minecraft.world.phys.AABB(q).inflate(4));
+                                require(keepers.size() == 1, "the top vault at " + q + " has " + keepers.size() + " Custodians by it, not one");
+                                var keeper = keepers.get(0);
+                                require(keeper.getUUID().equals(tv.custodian()), "the top vault at " + q + " is not bound to the Custodian by it");
+                                require(q.equals(keeper.home()) && keeper.shed() == 0 && keeper.isPersistenceRequired(),
+                                        "the top vault's Custodian at " + keeper.blockPosition() + " has the wrong home, or plates off, or may despawn");
+                                require(tv.guardCount(end) == 1, "the top vault at " + q + " does not wait on its Custodian");
+                                require(io.github.rowena151.endoverhaul.city.EndCities.domainKey(end.getSeed(), q.getX() + 0.5, q.getZ() + 0.5) != io.github.rowena151.endoverhaul.city.EndCities.NO_DOMAIN,
+                                        "the top vault at " + q + " stands in no domain its Custodian could come loose with");
+                                EndOverhaul.LOGGER.info("SMOKE custodian at {} keeps the top vault at {}", keeper.blockPosition(), q);
+                            }
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
                         else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)) {
                             // A room's spent altar (Overcharge's point of interest, T16): beside a vault, whole in a Domain City.

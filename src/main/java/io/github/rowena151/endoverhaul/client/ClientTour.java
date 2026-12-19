@@ -383,6 +383,30 @@ public final class ClientTour {
                 sumV + (ox + 12.5) + " " + (vtY + 1) + " " + (vtZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[90f,0f],Charge:30}",
                 ow1 + "tp @s " + (ox + 7.5) + " " + (vtY + 4) + " " + (vtZ - 9.5) + " 0 18"), 100));
         STOPS.add(new Stop("vaulter-close", List.of(ow1 + "tp @s " + (ox + 5.0) + " " + (vtY + 2.5) + " " + (vtZ - 3.5) + " -30 15"), 40));
+        // The Custodian (docs/19) in a purpur room: a First beside it for the silhouette, then Custodians held watched
+        // (locked), winding up, open after a blink, and half come loose (six plates shed). Named anim:<clip> to hold a pose.
+        int cuY = gy + 20, cuZ = oz - 60;
+        String cuSum = ow1 + "summon endoverhaul:";
+        String cuStill = " {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]%s}";
+        STOPS.add(new Stop("custodian-go", List.of("gamemode spectator @s", ow1 + "tp @s " + (ox + 8.5) + " " + (cuY + 4) + " " + (cuZ - 10.5) + " 0 12"), 100,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        STOPS.add(new Stop("custodian", List.of("time set noon", "kill @e[type=endoverhaul:custodian]", "kill @e[type=endoverhaul:the_first]",
+                ow1 + "fill " + (ox - 2) + " " + cuY + " " + (cuZ - 4) + " " + (ox + 19) + " " + cuY + " " + (cuZ + 4) + " minecraft:purpur_block",
+                ow1 + "fill " + (ox - 2) + " " + (cuY + 1) + " " + (cuZ + 3) + " " + (ox + 19) + " " + (cuY + 6) + " " + (cuZ + 3) + " minecraft:purpur_pillar",
+                ow1 + "fill " + (ox + 1) + " " + (cuY + 2) + " " + (cuZ + 3) + " " + (ox + 2) + " " + (cuY + 4) + " " + (cuZ + 3) + " minecraft:magenta_stained_glass",
+                ow1 + "fill " + (ox + 15) + " " + (cuY + 2) + " " + (cuZ + 3) + " " + (ox + 16) + " " + (cuY + 4) + " " + (cuZ + 3) + " minecraft:magenta_stained_glass",
+                ow1 + "setblock " + (ox + 8) + " " + (cuY + 1) + " " + (cuZ + 2) + " endoverhaul:top_vault[facing=north]",
+                cuSum + "the_first " + (ox + 0.5) + " " + (cuY + 1) + " " + (cuZ + 0.5) + String.format(cuStill, ""),
+                cuSum + "custodian " + (ox + 4.5) + " " + (cuY + 1) + " " + (cuZ + 0.5) + String.format(cuStill, ",CustomName:'\"anim:idle_watched\"'"),
+                cuSum + "custodian " + (ox + 9.5) + " " + (cuY + 1) + " " + (cuZ + 0.5) + String.format(cuStill, ",CustomName:'\"anim:windup\"'"),
+                cuSum + "custodian " + (ox + 13.5) + " " + (cuY + 1) + " " + (cuZ + 0.5) + String.format(cuStill, ",CustomName:'\"anim:open\"'"),
+                cuSum + "custodian " + (ox + 17.5) + " " + (cuY + 1) + " " + (cuZ + 0.5) + String.format(cuStill, ",CustomName:'\"anim:idle_watched\"',Shed:6"),
+                ow1 + "tp @s " + (ox + 8.5) + " " + (cuY + 4) + " " + (cuZ - 10.5) + " 0 12"), 100));
+        STOPS.add(new Stop("custodian-watched", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (cuY + 2.8) + " " + (cuZ - 4.5) + " 0 5"), 40));
+        STOPS.add(new Stop("custodian-open", List.of(ow1 + "tp @s " + (ox + 13.5) + " " + (cuY + 2.8) + " " + (cuZ - 4.5) + " 0 5"), 40));
+        STOPS.add(new Stop("custodian-side", List.of(ow1 + "tp @s " + (ox + 7.0) + " " + (cuY + 2.6) + " " + (cuZ - 2.0) + " -60 5"), 40));
+        STOPS.add(new Stop("custodian-back", List.of(ow1 + "tp @s " + (ox + 6.5) + " " + (cuY + 3.0) + " " + (cuZ + 2.4) + " 150 15"), 40,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
         STOPS.add(new Stop("vaulter-night", List.of("time set midnight", ow1 + "tp @s " + (ox + 11.0) + " " + (vtY + 3.0) + " " + (vtZ - 4.0) + " 10 20"), 40));
         // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
         int fz = oz - 48; // clear of the Vaulter deck (T12)

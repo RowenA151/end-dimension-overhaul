@@ -73,6 +73,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), VoidMoteRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get(), HollowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), PeeledRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);

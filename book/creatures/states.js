@@ -38,6 +38,11 @@ window.MOBSTATES = {
   ['Resting', 'Lies down between fights', ['lie_down','rest_curled','wake_up']],
   ['Crystals', 'Heals from and replants its crystals, sheds scales', ['crystal_heal','replant','shed_scale']],
   ['Hurt, death, rebirth', '', ['hurt','death','resummon']]],
+'custodian': [
+  ['Idle', 'Its slow round: the main idle, tending purpur, stopping at a window', ['idle','idle_tend','idle','idle_window']],
+  ['Watched', 'Rigid and shut while you look at it; walks slowly', ['idle_watched','walk']],
+  ['Unwatched', 'Plates glow, it blinks, arrives limbs first, stands open, swings', ['windup','blink_out','arrive','open','attack']],
+  ['Hurt and death', 'Topples like a statue', ['hurt','death']]],
 'end-brewer': [
   ['Idle', 'Main idle and its variations', ['idle','idle_look','idle','idle_stir','idle','idle_bubble','idle_shake','idle_settle']],
   ['Walking', '', ['walk','flee']],

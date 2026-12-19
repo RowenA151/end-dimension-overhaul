@@ -126,6 +126,35 @@ _Vanilla, behaviour changed · Hostile · **Core**_ — Dimensional scavengers, 
 **Design notes**
 - Core: it closes the pearl economy and needs no new assets.
 
+## The Custodian
+_Creature (a First set rigid) · Hostile, not a boss · **Built** (2026-12-19)_ — A First the city finished corrupting, still keeping the top vault of its Domain End City.
+
+**Look.** The First's long frame gone rigid: purpur plates grown over it like coral on a wreck, pale mortar sealing the joints, one forearm thickened into a purpur slab, the head tipped to one side and fixed. Violet light shows between the plates when they open.
+
+**Habitat.** One in the tallest tower of each living Domain End City, placed with the top vault and saved with the city. Decaying cities have none. Never made, only found.
+
+**Field notes.** Walks its upper floors on a slow round, tends fallen purpur, stops at the windows. Ignores players in the streets and lower floors; turns on one who comes onto its floors or opens anything in its tower, and never leaves the tower. Shulkers do not hurt it; Endermen keep off its floor.
+
+**Behaviours**
+- Watched (a crosshair on it within 32 blocks): slow, plates shut, takes 30% damage.
+- Unwatched: its plates glow, it blinks beside you limbs first, stands open for 1.5 s taking full damage, then swings.
+- Pinned, or in a Pinstone field: never blinks, never opens.
+- Heals while whoever is hurting it is off its floors or out of its reach.
+- When its domain dies its plates fall over the city's ten days of decay, and it walks out as a Peeled.
+
+| Input | Response |
+| --- | --- |
+| Watched | Slow walk, armoured |
+| Looked away from | Blinks to you and stands open |
+| Killed | The top vault opens once for each player; it stays dead |
+| Lured away | Nothing: the vault reads its death, not its absence |
+| Domain dies | Comes loose and becomes a Peeled |
+
+**Drops.** XP only.
+
+**Design notes**
+- Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md). Every number is in the `custodian` config section.
+
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
 

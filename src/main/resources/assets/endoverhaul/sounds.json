@@ -2357,5 +2357,85 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.entity.shellward.bash"
+  },
+  "entity.custodian.ambient": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity.the_first.ambient",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.ambient"
+  },
+  "entity.custodian.crack": {
+    "sounds": [
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.crack"
+  },
+  "entity.custodian.blink": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.blink"
+  },
+  "entity.custodian.open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.open_shutter",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.open"
+  },
+  "entity.custodian.attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.attack",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.attack"
+  },
+  "entity.custodian.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.hurt_closed",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.hurt"
+  },
+  "entity.custodian.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.death"
+  },
+  "entity.custodian.loosen": {
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate_tiles.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.custodian.loosen"
   }
 }

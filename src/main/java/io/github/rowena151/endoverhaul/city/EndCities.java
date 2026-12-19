@@ -124,6 +124,22 @@ public final class EndCities {
         return CityState.choose(true, cleared, since, EndOverhaulConfig.cityDecayDays() * 24000L);
     }
 
+    /** {@link #domainKey}'s answer for a city out in the Wastes, which no dragon's death decays. */
+    public static final long NO_DOMAIN = Long.MIN_VALUE;
+
+    /**
+     * The registry key of the domain whose dragon's death decays a city at End (x, z), as {@link #stateAt} decides it
+     * (the nearest cluster, within its radius times {@code cities.domainEdge}); {@link #NO_DOMAIN} in the Wastes.
+     * Pure lattice maths.
+     */
+    public static long domainKey(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        double lx = x / e, lz = z / e;
+        Cluster c = l.nearestCluster(lx, lz);
+        return c.distance(lx, lz) <= c.domainRadius() * EndOverhaulConfig.cityDomainEdge() ? c.cell().key() : NO_DOMAIN;
+    }
+
     public static CityState stateAt(WorldGenLevel level, BlockPos pos) {
         return stateAt(level.getSeed(), pos.getX(), pos.getZ(), level.getLevelData().getGameTime());
     }
@@ -212,6 +228,8 @@ public final class EndCities {
             var vault = top ? io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get() : io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get();
             level.setBlock(chest, vault.defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
+            // The top vault's keeper: a First the city set rigid (docs/19).
+            if (top && EndOverhaulConfig.custodianEnabled()) io.github.rowena151.endoverhaul.custodian.Custodian.placeAtVault(level, chest, facing, box);
         } else {
             level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);

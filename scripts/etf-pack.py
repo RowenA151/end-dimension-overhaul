@@ -47,6 +47,7 @@ MOBS = {
     'void_mote': ([E + 'crystal_shelf'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'hollow': None,
     'peeled': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
+    'custodian': None,
     'shellless_shulker': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'tear_cube': ([E + 'end_wastes'], [E + 'void_kelp_forest']),
     'scutter': None,

@@ -73,10 +73,8 @@ public class GuardedVaultBlock extends CrackedVaultBlock {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer)
                 && level.getBlockEntity(pos) instanceof GuardedVaultBlockEntity v) {
             if (v.check(sl)) {
-                int n = v.guardCount(sl);
                 sl.playSound(null, pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1.0F, 0.7F);
-                sp.displayClientMessage(n > 1 ? Component.translatable("message.endoverhaul.guarded_vault.sealed", n)
-                        : Component.translatable("message.endoverhaul.guarded_vault.sealed_one"), true);
+                sp.displayClientMessage(v.sealedMessage(sl), true);
             } else v.open(sl, sp, state.getValue(FACING));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

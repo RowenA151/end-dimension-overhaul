@@ -77,6 +77,14 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_SCREAM = reg("entity.peeled.scream");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_HURT = reg("entity.peeled.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_DEATH = reg("entity.peeled.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_AMBIENT = reg("entity.custodian.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_CRACK = reg("entity.custodian.crack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_BLINK = reg("entity.custodian.blink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_OPEN = reg("entity.custodian.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_ATTACK = reg("entity.custodian.attack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_HURT = reg("entity.custodian.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_DEATH = reg("entity.custodian.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_LOOSEN = reg("entity.custodian.loosen");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_AMBIENT = reg("entity.aberrant.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_SCREAM = reg("entity.aberrant.scream");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_HURT = reg("entity.aberrant.hurt");

@@ -127,6 +127,7 @@ public final class EndInfo {
             "domain_coral_block",
             "fragment_rubble",
             "peeled_spawn_egg",
+            "custodian_spawn_egg",
             "rift_tether",
             "sealed_first_liquid",
             "severed_tether",

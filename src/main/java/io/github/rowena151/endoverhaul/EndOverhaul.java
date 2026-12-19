@@ -54,6 +54,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModMotes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHollow.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCustodian.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);

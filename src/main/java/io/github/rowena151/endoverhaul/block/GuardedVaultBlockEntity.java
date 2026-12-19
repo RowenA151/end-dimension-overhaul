@@ -35,6 +35,13 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
         return guards(level, worldPosition);
     }
 
+    /** What a player who tries it while it is chained is told. */
+    public net.minecraft.network.chat.Component sealedMessage(ServerLevel level) {
+        int n = guardCount(level);
+        return n > 1 ? net.minecraft.network.chat.Component.translatable("message.endoverhaul.guarded_vault.sealed", n)
+                : net.minecraft.network.chat.Component.translatable("message.endoverhaul.guarded_vault.sealed_one");
+    }
+
     /** The area a vault's guards keep to. */
     public static AABB guardArea(BlockPos pos) {
         double r = EndOverhaulConfig.vaultGuardRadius();
