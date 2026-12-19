@@ -42,8 +42,6 @@ public final class ModWorldgen {
             PLACEMENTS.register("first_well", () -> () -> io.github.rowena151.endoverhaul.worldgen.FirstWellPlacement.CODEC);
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement>> RIFT_OUTPOST_PLACEMENT =
             PLACEMENTS.register("rift_outpost", () -> () -> io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement.CODEC);
-    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement>> LATTICE_GATE_PLACEMENT =
-            PLACEMENTS.register("lattice_gate", () -> () -> io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement.CODEC);
 
     public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, EndOverhaul.MODID);

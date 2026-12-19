@@ -62,7 +62,7 @@ public final class RiftExtras {
         boolean at(int x, int z);
     }
 
-    /** Whether End block (x, z) is clear of other world structures a far half must not land on (Lattice Gates). */
+    /** Whether End block (x, z) is clear of other world structures a far half must not land on (First wells). */
     @FunctionalInterface
     public interface Clear {
         boolean at(int x, int z);

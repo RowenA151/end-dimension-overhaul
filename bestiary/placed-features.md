@@ -30,7 +30,7 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 ## Dimensional Tear
 _Placed feature · Inert · **Committed**_ — A vertical slash in reality that points toward the First.
 
-**Habitat.** Near void-tear pools and Lattice Gate portals. One within ~2,000 End blocks reliably means a First village.
+**Habitat.** Near void-tear pools. One within ~2,000 End blocks reliably means a First well.
 
 **Field notes.** Faintly shows something on the other side. Does not move or react. Walking through shifts the player's coordinates slightly before correcting. The First are drawn to them.
 
@@ -41,9 +41,7 @@ _Placed feature · Inert · **Committed**_ — A vertical slash in reality that 
 
 | Input | Response |
 | --- | --- |
-| Portal frame built around a Tear | Becomes a fixed portal to a Dead Lattice pocket (consumes one half of a pair) |
-
-_Built:_ the frame is Crying Obsidian (block tag `endoverhaul:tear_frame`) tight around the tear, corners included; the half of a pair is paid with a fresh Rift Gate used on the tear (a Tether or Broken gate belongs to a live pair and is refused).
+| Portal frame built around a Tear | Nothing: tear pockets were cut on 2026-12-19 (the Dead Lattice opens from Ancient City First frames) |
 
 **Drops.** None.
 

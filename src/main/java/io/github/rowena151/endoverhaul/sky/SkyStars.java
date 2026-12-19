@@ -34,11 +34,6 @@ public final class SkyStars {
         return new Sky(stars, constellations(stars, linkBlocks));
     }
 
-    /** Whether two lights are drawn on the same scale (Lattice Gates have their own halfway distance): only those merge or join. */
-    private static boolean lattice(SkyGraph.Node n) {
-        return n.kind() == SkyGraph.Kind.LATTICE;
-    }
-
     /** {@link #merge} with no earlier leads. */
     public static List<SkyGraph.Node> merge(List<SkyGraph.Node> gates, double radius) {
         return merge(gates, radius, java.util.Set.of());
@@ -124,7 +119,6 @@ public final class SkyStars {
                 if (cell == null) continue;
                 for (int i : cell) {
                     SkyGraph.Node l = leads.get(i);
-                    if (lattice(l) != lattice(n)) continue;
                     double ddx = l.x() - n.x(), ddz = l.z() - n.z(), d = ddx * ddx + ddz * ddz;
                     if (d <= r2 && (d < bestD || d == bestD && i < best)) {
                         best = i;
@@ -136,31 +130,26 @@ public final class SkyStars {
     }
 
     /**
-     * The constellations: for each star, the star it is joined to (-1: none). The shortest tree over the stars of each
-     * scale (Rift Gates, Lattice Gates), with every join longer than {@code linkBlocks} cut, so each figure is a group of
+     * The constellations: for each star, the star it is joined to (-1: none). The shortest tree over the stars, with
+     * every join longer than {@code linkBlocks} cut, so each figure is a group of
      * stars that stand near each other in the world (in practice a cluster's satellites round its Eyrie). Lines of a
-     * shortest tree never cross. Quadratic in the stars of a scale (2,000 stars: a few million steps, once per graph).
+     * shortest tree never cross. Quadratic in the stars (2,000 stars: a few million steps, once per graph).
      */
     public static int[] constellations(List<SkyGraph.Node> stars, double linkBlocks) {
         int n = stars.size();
         int[] out = new int[n];
         java.util.Arrays.fill(out, -1);
         if (linkBlocks <= 0) return out;
-        for (boolean scale : new boolean[] {false, true}) {
-            List<Integer> idx = new ArrayList<>();
-            for (int i = 0; i < n; i++) if (lattice(stars.get(i)) == scale) idx.add(i);
-            int m = idx.size();
-            if (m < 2) continue;
-            double[] x = new double[m], y = new double[m], z = new double[m];
-            for (int i = 0; i < m; i++) {
-                x[i] = stars.get(idx.get(i)).x();
-                y[i] = stars.get(idx.get(i)).z();
-            }
-            int[] link = ConstellationShape.tree(x, y, z);
-            for (int i = 0; i < m; i++) {
-                int j = link[i];
-                if (j >= 0 && Math.hypot(x[i] - x[j], y[i] - y[j]) <= linkBlocks) out[idx.get(i)] = idx.get(j);
-            }
+        if (n < 2) return out;
+        double[] x = new double[n], y = new double[n], z = new double[n];
+        for (int i = 0; i < n; i++) {
+            x[i] = stars.get(i).x();
+            y[i] = stars.get(i).z();
+        }
+        int[] link = ConstellationShape.tree(x, y, z);
+        for (int i = 0; i < n; i++) {
+            int j = link[i];
+            if (j >= 0 && Math.hypot(x[i] - x[j], y[i] - y[j]) <= linkBlocks) out[i] = j;
         }
         return out;
     }

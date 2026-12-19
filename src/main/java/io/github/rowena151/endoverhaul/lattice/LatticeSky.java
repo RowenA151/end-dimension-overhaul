@@ -22,7 +22,7 @@ public final class LatticeSky {
     public record Constellation(int gateX, int gateZ, Dir centre, double radiusDegrees, List<Star> stars, boolean entry, boolean aimed) {}
 
     /**
-     * The sky's numbers (config {@code latticeGates.sky*}): elevation band (degrees either side of the horizon), the
+     * The sky's numbers (config {@code latticeTravel.sky*}): elevation band (degrees either side of the horizon), the
      * size a constellation would have at apparent distance {@code size} (blocks), the secret scale that divides true
      * distance, radius clamps (degrees), star counts, the marker's height and size above the origin with its clamps,
      * and how many field stars.

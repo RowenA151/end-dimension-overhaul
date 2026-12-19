@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
 /**
  * The amethyst-enhanced spyglass (docs/06): held, it reads the sky's lights further out and sharper (distant links lift
  * off the horizon, merged lights separate) and shows only the kind it is set to. Sneak and use to change
- * the kind (all, satellite links, Eyrie links, Lattice Gates, Sift links); no GUI.
+ * the kind (all, satellite links, Eyrie links, Sift links); no GUI.
  */
 public class AmethystSpyglassItem extends SpyglassItem {
     public AmethystSpyglassItem(Properties props) {

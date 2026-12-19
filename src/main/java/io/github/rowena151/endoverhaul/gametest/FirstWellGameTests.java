@@ -13,7 +13,6 @@ import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
 import io.github.rowena151.endoverhaul.structure.FirstWellPiece;
-import io.github.rowena151.endoverhaul.structure.LatticeGatePiece;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The First's wells (V1-G): the well site, building a cairn, a rite, a dead Lattice Gate, and wayfinding to wells. */
+/** The First's wells (V1-G): the well site, building a cairn, a rite, the arrival court, and wayfinding to wells. */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public final class FirstWellGameTests {
@@ -184,27 +183,53 @@ public final class FirstWellGameTests {
         h.succeed();
     }
 
+    /**
+     * The arrival court (the cut Lattice Gates' stones): every form, every turn, builds a court with a Wayfinder stone
+     * and a builders' urn, and nothing in it is a doorway (no portal block of any kind, no standing frame).
+     */
     @GameTest(template = "empty27", timeoutTicks = 100)
-    public static void aLatticeGateIsADeadRuinThatTakesNoOne(GameTestHelper h) {
+    public static void anArrivalCourtHasAWayfinderStoneAndNoDoorway(GameTestHelper h) {
         var level = h.getLevel();
-        BlockPos portal = h.absolutePos(new BlockPos(13, 10, 13));
-        var piece = new LatticeGatePiece(portal, level.getSeed(), true);
-        h.assertTrue(piece.ruinOnly() && piece.form() == 2, "a new gate is not a ruin");
-        piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(),
-                new ChunkPos(portal), portal);
-        for (BlockPos p : BlockPos.betweenClosed(portal.offset(-3, -1, -3), portal.offset(4, 5, 3)))
-            if (level.getBlockState(p).is(ModLattice.LATTICE_PORTAL.get())) h.fail("the dead gate has a portal block at " + p);
-        // A portal block set by hand is inert too: no one is carried anywhere.
-        BlockPos hand = h.absolutePos(new BlockPos(2, 1, 2));
-        level.setBlock(hand, ModLattice.LATTICE_PORTAL.get().defaultBlockState(), 2);
-        @SuppressWarnings("removal")
-        var p = h.makeMockServerPlayerInLevel();
-        p.moveTo(hand.getX() + 0.5, hand.getY(), hand.getZ() + 0.5);
-        var block = (io.github.rowena151.endoverhaul.block.LatticePortalBlock) ModLattice.LATTICE_PORTAL.get();
-        h.assertTrue(block.getPortalDestination(level, p, hand) == null, "the dead portal leads somewhere");
-        level.getBlockState(hand).entityInside(level, hand, p);
-        h.assertFalse(p.isOnPortalCooldown() || p.portalProcess != null && p.portalProcess.isInsidePortalThisTick(), "standing in the dead portal started a crossing");
+        BlockPos o = h.absolutePos(new BlockPos(13, 16, 13));
+        java.util.Set<Integer> forms = new java.util.HashSet<>();
+        for (int turn = 0; turn < 4; turn++) {
+            // Seeds walked until every form has been built at least once over the four turns.
+            long seed = level.getSeed() + turn * 7919L;
+            var piece = new io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece(o, seed, turn);
+            for (int k = 0; k < 64 && forms.contains(formOf(piece)) && forms.size() < 3; k++)
+                piece = new io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece(o, seed + k + 1, turn);
+            forms.add(formOf(piece));
+            var box = piece.getBoundingBox();
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                    var clip = new net.minecraft.world.level.levelgen.structure.BoundingBox(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight(), (cz << 4) + 15);
+                    piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), clip, new ChunkPos(cx, cz), o);
+                }
+            int rods = 0, pots = 0;
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                var st = level.getBlockState(p);
+                if (st.is(net.minecraft.tags.BlockTags.PORTALS) || st.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()))
+                    h.fail("turn " + turn + ": a portal block in the court at " + p);
+                if (st.is(net.minecraft.world.level.block.Blocks.END_ROD) && io.github.rowena151.endoverhaul.lift.EndRodUses.onWayfinderStone(level, p)) rods++;
+                if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
+                // A standing frame would be crying obsidian or obsidian three high on the avenue's middle line.
+            }
+            h.assertTrue(rods == 1, "turn " + turn + ": " + rods + " Wayfinder stones in the court, not one");
+            h.assertTrue(pots == 1, "turn " + turn + ": " + pots + " urns in the court, not one");
+            h.assertTrue(level.getBlockState(o.below()).isSolid(), "turn " + turn + ": no floor at the court's middle");
+            for (int y = 0; y <= 3; y++)
+                for (int a = -1; a <= 2; a++) {
+                    BlockPos p = o.offset(turn == 0 ? a : turn == 2 ? -a : 0, y, turn == 1 ? a : turn == 3 ? -a : 0);
+                    if (!level.getBlockState(p).isAir()) h.fail("turn " + turn + ": the way through is blocked at " + p + " by " + level.getBlockState(p));
+                }
+        }
+        h.assertTrue(forms.size() == 3, "only forms " + forms + " were built");
         h.succeed();
+    }
+
+    private static int formOf(io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece p) {
+        return p.formForTest();
     }
 
     @GameTest(template = "empty5", timeoutTicks = 100)

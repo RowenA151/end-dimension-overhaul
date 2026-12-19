@@ -172,7 +172,6 @@ public final class EndOverhaulClient {
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
-            ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());
             EndInstrumentsClient.register();

@@ -16,8 +16,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * Dev-only stops for the First's wells (V1-G): the nearest wells to a few points of the Wastes, seen fresh as
- * generated, then again after their First have built for "days" (every stack grown, crops planted), and a dead
- * Lattice Gate. Run with {@code scripts/tour.sh st-well}.
+ * generated, then again after their First have built for "days" (every stack grown, crops planted). Run with {@code scripts/tour.sh st-well}.
  */
 final class StructTourWell {
     @FunctionalInterface
@@ -33,7 +32,6 @@ final class StructTourWell {
         int[][] from = {{3000, 0}, {0, 3200}, {-2600, -2600}};
         sink.add("st-well-setup", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
                 "gamerule doDaylightCycle false", "effect give @s minecraft:night_vision infinite 0 true"), 20, () -> gui(false));
-        sink.add("st-well-gate", List.of(), 260, () -> gate(server));
         for (int i = 0; i < from.length; i++) {
             int k = i, fx = from[i][0], fz = from[i][1];
             String n = "st-well-" + (i + 1);
@@ -60,16 +58,6 @@ final class StructTourWell {
         for (Cairns.Stack s : c.stacks(h)) for (int i = 0; i < 16 && !s.grown(); i++) if (!c.place(end, h, s, null)) break;
         for (int i = 0; i < 5; i++) c.tend(end, h, null, rnd);
         EndOverhaul.LOGGER.info("TOUR st-well: well {} has {} stacks", h, c.stacks(h).size());
-    }
-
-    private static void gate(MinecraftServer server) {
-        ServerLevel end = server.getLevel(Level.END);
-        var g = EndLattice.gates(end.getSeed()).near(0, 0, 200000).get(0);
-        int y = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY();
-        end.getChunk(g.x() >> 4, g.z() >> 4, ChunkStatus.FULL, true);
-        double x = g.x() + 12, z = g.z() + 10, ey = y + 7;
-        float yaw = (float) (Math.toDegrees(Math.atan2(g.z() - z, g.x() - x)) - 90), pitch = 22;
-        server.getPlayerList().getPlayers().get(0).teleportTo(end, x, ey, z, yaw, pitch);
     }
 
     /** Puts the player at the well's Heart plus (ex, ey, ez), looking at it plus (tx, ty, tz). */

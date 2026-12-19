@@ -1727,86 +1727,41 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("Lattice Gates stand in the Wastes as dead ruins (no portal); with latticeGates.travel on, a traveller crosses far through the Lattice loading no End chunks and arrives at the gate looked at", () -> {
-            var lattice = server.getLevel(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE);
-            require(lattice != null, "no Lattice dimension");
-            var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
-            var near = gates.near(0, 0, 200000);
-            require(!near.isEmpty(), "no Lattice Gate within 200,000 of the origin");
-            var home = near.get(0);
-            require(gates.clearanceAt(home.x(), home.z()) >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeClearance(), "a gate stands near a domain");
-            int floorY = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY();
-            BlockPos portal = new BlockPos(home.x(), floorY, home.z());
-            end.getChunk(portal.getX() >> 4, portal.getZ() >> 4);
-            int portals = 0;
-            for (BlockPos q : BlockPos.betweenClosed(portal.offset(-2, -1, -2), portal.offset(3, 4, 3)))
-                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get())) portals++;
-            // Dead since 1.0.0: a ruin with no portal, and a portal block set there by hand takes no one anywhere.
-            require(portals == 0, "the dead gate at " + portal + " has " + portals + " portal blocks");
-            int frame = 0;
-            for (BlockPos q : BlockPos.betweenClosed(portal.offset(-1, -1, -1), portal.offset(2, 3, 1)))
-                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) frame++;
-            require(frame >= 4, "the dead gate at " + portal + " has no ruined frame (" + frame + " blocks)");
-            double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
-            BlockPos stand = BlockPos.containing(ex[0], floorY, ex[1]);
-            end.getChunk(stand.getX() >> 4, stand.getZ() >> 4);
-            require(end.getBlockState(stand.below()).isSolid() && end.getBlockState(stand).isAir() && end.getBlockState(stand.above()).isAir(),
-                    "a traveller arriving at " + stand + " would not stand");
-            EndOverhaul.LOGGER.info("SMOKE Lattice Gate at {} {} ({} blocks clear of every domain)", home.x(), home.z(), (int) gates.clearanceAt(home.x(), home.z()));
-            if (!io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeTravel()) return;
-            // Travel: in through the portal, look at a far gate, arrive there.
-            var target = gates.near(home.x(), home.z(), 260000).stream().filter(g -> g.distance(home.x(), home.z()) > 120000).findFirst().orElse(null);
-            require(target != null, "no second gate between 120,000 and 260,000 blocks away");
-            // A connected player (an embedded channel, as game tests make one): dimension changes need a connection.
-            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "lattice_traveller"), false);
-            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
-            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-            new io.netty.channel.embedded.EmbeddedChannel(conn);
-            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
-            fp.teleportTo(end, portal.getX() + 0.5, portal.getY(), portal.getZ() + 0.5, 0, 0);
-            var into = io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(end, fp, portal);
-            require(into != null, "the portal would not take the traveller");
-            fp.changeDimension(into);
-            try {
-                require(fp.level() == lattice && fp.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP).active(), "the traveller is not in the Lattice on a trip");
-                int loaded = end.getChunkSource().getLoadedChunksCount();
-                int ticks = 0;
-                while (fp.level() == lattice && ticks < 20 * 60 * 8) {
-                    var trip = fp.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
-                    // Aim at the target once it is in sight; until then at the visible gate most nearly on the way, as a player would.
-                    var seen = io.github.rowena151.endoverhaul.travel.LatticeTravel.visible(lattice, trip.nav());
-                    double tx = target.x() - trip.x(), tz = target.z() - trip.z(), tl = Math.hypot(tx, tz);
-                    var aim = seen.contains(target) ? target : seen.stream().filter(g -> g.distance(trip.x(), trip.z()) > 200)
-                            .max(java.util.Comparator.comparingDouble(g -> ((g.x() - trip.x()) * tx + (g.z() - trip.z()) * tz) / (tl * g.distance(trip.x(), trip.z()))))
-                            .orElse(target);
-                    float yaw = (float) Math.toDegrees(Math.atan2(-(aim.x() + 0.5 - trip.x()), aim.z() + 0.5 - trip.z()));
-                    fp.setYRot(yaw);
-                    fp.setYHeadRot(yaw);
-                    // Look up or down at the constellation itself: gates are picked by where they are drawn in the sky.
-                    var drawn = io.github.rowena151.endoverhaul.lattice.LatticeSky.constellations(trip.x(), trip.z(), java.util.List.of(new int[] {aim.x(), aim.z()}),
-                            trip.entryX(), trip.entryZ(), 0, 0, false, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky()).get(0);
-                    fp.setXRot((float) -Math.toDegrees(Math.asin(drawn.centre().y())));
-                    require(end.getChunkSource().getLoadedChunksCount() <= loaded, "the crossing loaded End chunks");
-                    io.github.rowena151.endoverhaul.travel.LatticeTravel.tick(fp);
-                    ticks++;
+        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone and an urn, and no portal of any kind", () -> {
+            var reg = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var room = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "arrival_room")));
+            require(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.arrivalCourt(), "arrivalCourt.enabled is off in the smoke world");
+            int courts = 0;
+            List<String> bad = new ArrayList<>();
+            for (Satellite s : spawn.satellites()) {
+                int x = s.x() * e, z = s.z() * e;
+                var start = end.getChunk(x >> 4, z >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(room.value());
+                if (start == null) continue;
+                var court = start.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece)
+                        .map(p -> (io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece) p).findFirst().orElse(null);
+                if (court == null) continue;
+                courts++;
+                var box = court.getBoundingBox();
+                for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                    for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                int portals = 0, rods = 0, pots = 0, ground = 0;
+                for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    var st = end.getBlockState(q);
+                    if (st.is(net.minecraft.tags.BlockTags.PORTALS) || st.is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())
+                            || st.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())) portals++;
+                    if (st.is(net.minecraft.world.level.block.Blocks.END_ROD) && end.getBlockState(q.below()).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
+                            && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) rods++;
+                    if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
                 }
-                require(fp.level() == end, "still in the Lattice after " + ticks + " ticks");
-                double[] at = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(target);
-                require(Math.abs(fp.getX() - at[0]) < 1 && Math.abs(fp.getZ() - at[1]) < 1, "arrived at " + fp.position() + ", not at the gate looked at " + target);
-                require(!fp.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP).active(), "the trip did not end on arrival");
-                EndOverhaul.LOGGER.info("SMOKE crossed {} End blocks of Lattice in {} ticks ({} s)", (int) target.distance(home.x(), home.z()), ticks, ticks / 20);
-                // In again and straight back out: crouching a few seconds leaves by the gate you came in at.
-                fp.teleportTo(end, portal.getX() + 0.5, portal.getY(), portal.getZ() + 0.5, 0, 0);
-                fp.changeDimension(io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(end, fp, portal));
-                require(fp.level() == lattice, "could not re-enter the Lattice");
-                fp.setShiftKeyDown(true);
-                for (int t = 0; t < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeLeaveTicks() + 2 && fp.level() == lattice; t++)
-                    io.github.rowena151.endoverhaul.travel.LatticeTravel.tick(fp);
-                fp.setShiftKeyDown(false);
-                require(fp.level() == end && Math.abs(fp.getX() - ex[0]) < 1 && Math.abs(fp.getZ() - ex[1]) < 1, "crouching did not lead back out by the entry gate: " + fp.position());
-            } finally {
-                server.getPlayerList().remove(fp);
+                BlockPos o = court.originForTest();
+                for (int dy = 1; dy <= 14; dy++) if (end.getBlockState(o.below(dy)).isSolid()) ground++;
+                if (portals != 0 || rods != 1 || pots != 1 || ground < 8)
+                    bad.add("court " + s.index() + " at " + o.toShortString() + ": " + portals + " portal blocks, " + rods + " Wayfinder stones, " + pots + " urns, " + ground + " solid under");
+                EndOverhaul.LOGGER.info("SMOKE arrival court {} at {} (form {})", s.index(), o.toShortString(), court.formForTest());
             }
+            require(courts >= 1, "no spawn-cluster arrival room has an arrival court");
+            require(bad.isEmpty(), "bad courts: " + bad);
         }));
         add.accept(new Check("/endoverhaul locate finds the nearest First villages in order, no farther than vanilla's nearest, and its teleport lands on End ground", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
@@ -2061,7 +2016,7 @@ public final class SmokeTest {
                 }
             EndOverhaul.LOGGER.info("SMOKE big spire at {} {} (radius {}, height {}), top of the column at its middle {}", spire.x(), spire.z(), (int) spire.radius(), (int) spire.height(), top);
         }));
-        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framed it opens a pocket room", () -> {
+        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framing it in Crying Obsidian opens nothing", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
             var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));
             for (String b : new String[] {"end_wastes", "void_kelp_forest"}) {
@@ -2089,47 +2044,18 @@ public final class SmokeTest {
                 if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()))
                     tear.add(new BlockPos(placed.getX(), y, placed.getZ()));
             require(tear.size() == 3, "the tear at " + placed + " is " + tear.size() + " blocks tall, not 3");
-            // Framed in Crying Obsidian and given a Rift Gate, it opens into a pocket room with a door back beside it.
+            // Tear pockets were cut with the Lattice Gates: a tear framed in Crying Obsidian stays a tear.
             BlockPos low = tear.get(0);
-            var side = io.github.rowena151.endoverhaul.tear.TearFraming.column(end, low).isEmpty() ? null
-                    : (end.getBlockState(low).getValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS) == net.minecraft.core.Direction.Axis.X
-                            ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.SOUTH);
-            require(side != null, "the tear at " + low + " is not one column");
+            var side = end.getBlockState(low).getValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS) == net.minecraft.core.Direction.Axis.X
+                    ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.SOUTH;
             java.util.List<BlockPos> frame = new java.util.ArrayList<>();
             for (BlockPos t : tear) {
                 frame.add(t.relative(side));
                 frame.add(t.relative(side.getOpposite()));
             }
-            for (int d = -1; d <= 1; d++) {
-                frame.add(low.below().relative(side, d));
-                frame.add(tear.get(2).above().relative(side, d));
-            }
-            require(!io.github.rowena151.endoverhaul.tear.TearFraming.open(end, low), "an unframed tear opened");
             for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
-            require(io.github.rowena151.endoverhaul.tear.TearFraming.open(end, tear.get(1)), "the framed tear did not open");
             for (BlockPos t : tear)
-                require(end.getBlockState(t).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()), "the opened tear at " + t + " is " + end.getBlockState(t));
-            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tear_framer"), false);
-            var fp = new net.minecraft.server.level.ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
-            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-            new io.netty.channel.embedded.EmbeddedChannel(conn);
-            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
-            try {
-                fp.teleportTo(end, low.getX() + 0.5, low.getY(), low.getZ() + 0.5, 0, 0);
-                var in = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enterCity(end, fp, tear.get(2));
-                require(in != null, "the opened tear leads nowhere");
-                fp.changeDimension(in);
-                require(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(fp.level()), "the framer is in " + fp.level().dimension().location());
-                var dl = (net.minecraft.server.level.ServerLevel) fp.level();
-                int sp = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.pockets(server).spacing();
-                BlockPos c = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.centre(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.indexAt(fp.blockPosition(), sp), sp);
-                BlockPos door = c.offset(0, 1, -(io.github.rowena151.endoverhaul.deadlattice.DeadLattice.LENGTH + 1));
-                var out = io.github.rowena151.endoverhaul.deadlattice.DeadLattice.leave(dl, fp, door);
-                require(out.newLevel() == end && out.pos().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(low)) < 3,
-                        "the room's door leads to " + out.pos() + " in " + out.newLevel().dimension().location() + ", not back by the tear at " + low);
-            } finally {
-                server.getPlayerList().remove(fp);
-            }
+                require(end.getBlockState(t).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()), "the framed tear at " + t + " became " + end.getBlockState(t));
             for (BlockPos t : tear) end.setBlock(t, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
@@ -2904,48 +2830,6 @@ public final class SmokeTest {
             require(crust > 0, "no island top is crusted with Shelf Crystal");
             EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places", withShelf, islandChunks, crust, looked);
         }));
-        add.accept(new Check("No End City starts within the clearance of a Lattice Gate; with the clearance off, one could", () -> {
-            var gates = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed());
-            var near = gates.near(0, 0, 200000);
-            require(!near.isEmpty(), "no Lattice Gate within 200,000 of the origin");
-            int clear = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityGateClearance();
-            require(clear > 0, "cities.gateClearance is off");
-            var gen = end.getChunkSource().getGenerator();
-            var city = (net.minecraft.world.level.levelgen.structure.structures.EndCityStructure) server.registryAccess()
-                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
-            var placements = end.getChunkSource().getGeneratorState().getPlacementsForStructure(
-                    server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY));
-            int blocked = 0, inRange = 0, gridded = 0;
-            // Most land by a gate is open Wastes: walk out gate by gate until one has land a city could start on.
-            for (var gate : near.subList(0, Math.min(12, near.size()))) {
-                if (blocked > 0) break;
-                require(io.github.rowena151.endoverhaul.city.EndCities.nearGate(end.getSeed(), gate.x() + clear / 2, gate.z()), "a spot beside the gate at " + gate + " doesn't count as near it");
-                int r = Math.max(1, clear / 16 - 1);
-                for (int dx = -r; dx <= r; dx++)
-                    for (int dz = -r; dz <= r; dz++) {
-                        var cp = new net.minecraft.world.level.ChunkPos((gate.x() >> 4) + dx, (gate.z() >> 4) + dz);
-                        if (cp.getMiddleBlockPosition(0).distSqr(new BlockPos(gate.x(), 0, gate.z())) > (double) clear * clear) continue;
-                        java.util.function.Supplier<net.minecraft.world.level.levelgen.structure.Structure.GenerationContext> ctx = () ->
-                                new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(server.registryAccess(), gen, gen.getBiomeSource(),
-                                        end.getChunkSource().randomState(), server.getStructureManager(), end.getSeed(), cp, end, b -> true);
-                        inRange++;
-                        require(city.findGenerationPoint(ctx.get()).isEmpty(), "an End City could start at " + cp + ", within " + clear + " of the gate at " + gate);
-                        io.github.rowena151.endoverhaul.city.EndCities.GATE_CLEARANCE_OVERRIDE.set(0);
-                        try {
-                            if (city.findGenerationPoint(ctx.get()).isPresent()) {
-                                blocked++;
-                                final var at = cp;
-                                if (placements.stream().anyMatch(pl -> pl.isStructureChunk(end.getChunkSource().getGeneratorState(), at.x, at.z))) gridded++;
-                            }
-                        } finally {
-                            io.github.rowena151.endoverhaul.city.EndCities.GATE_CLEARANCE_OVERRIDE.remove();
-                        }
-                    }
-            }
-            require(inRange > 0, "no chunk tested");
-            if (blocked == 0) EndOverhaul.LOGGER.warn("SMOKE no chunk by the nearest twelve gates has land a city could start on; only the empty side was tested");
-            EndOverhaul.LOGGER.info("SMOKE {} of {} chunks by gates have land for a city start; {} of those are on the city placement grid", blocked, inRange, gridded);
-        }));
         add.accept(new Check("Shulkers lose their aim outside a living domain: some bullets lose their lock in the Wastes, none in a domain or when named", () -> {
             var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
             int ge = gl.settings().endScale();
@@ -2991,28 +2875,15 @@ public final class SmokeTest {
                 made.forEach(net.minecraft.world.entity.Entity::discard);
             }
         }));
-        add.accept(new Check("A Drifting Ender Eye drifts toward the nearest First well (a standing Lattice Gate with gate travel on) and never shatters; a sealed gate is passed over", () -> {
-            boolean travel = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeTravel();
-            io.github.rowena151.endoverhaul.lattice.Locators.Target first, second;
-            int qx = 0, qz = 0; // where the eye is thrown from
-            if (travel) {
-                var near = io.github.rowena151.endoverhaul.lattice.EndLattice.gates(end.getSeed()).near(0, 0, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.driftRange());
-                require(near.size() >= 2, "fewer than two gates within drift range of the origin");
-                first = io.github.rowena151.endoverhaul.lattice.Locators.Target.of(near.get(0));
-                second = io.github.rowena151.endoverhaul.lattice.Locators.Target.of(near.get(1));
-            } else {
-                var some = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, 200000)
-                        .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).findFirst();
-                require(some.isPresent(), "no First well near the origin");
-                qx = some.get().x() + 200;
-                qz = some.get().z();
-                int fx = qx, fz = qz;
-                var near = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(qx, qz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellWayfinderRange())
-                        .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).toList();
-                require(!near.isEmpty(), "no First well within reach of " + fx + ", " + fz);
-                first = io.github.rowena151.endoverhaul.lattice.Locators.Target.of(near.get(0));
-                second = null;
-            }
+        add.accept(new Check("A Drifting Ender Eye drifts toward the nearest First well and never shatters", () -> {
+            var some = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, 200000)
+                    .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).findFirst();
+            require(some.isPresent(), "no First well near the origin");
+            int qx = some.get().x() + 200, qz = some.get().z(); // where the eye is thrown from
+            var near = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(qx, qz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellWayfinderRange())
+                    .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).toList();
+            require(!near.isEmpty(), "no First well within reach of " + qx + ", " + qz);
+            var first = near.get(0);
             var aimed = io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, qx, qz);
             require(first.equals(aimed), "the eye seeks " + aimed + ", not the nearest " + first);
             var eye = io.github.rowena151.endoverhaul.item.DriftingEyeItem.launch(end, qx + 0.5, 120, qz + 0.5,
@@ -3039,15 +2910,6 @@ public final class SmokeTest {
             boolean overVoid = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, voidAt.getX(), voidAt.getZ()) <= end.getMinBuildHeight();
             require(!overVoid || held.isNoGravity(), "an eye set down over the void would fall out of the world");
             held.discard();
-            if (travel) {
-                var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server);
-                seals.seal(first.x(), first.z());
-                try {
-                    require(second.equals(io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, 0, 0)), "a sealed gate still draws the eye");
-                } finally {
-                    seals.unseal(first.x(), first.z());
-                }
-            }
             var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT)
                     .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(end)
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
@@ -3378,7 +3240,7 @@ public final class SmokeTest {
     /**
      * Every End structure the furniture rule covers: no Overworld furniture or wood in any of them (Rowen, round 3).
      */
-    private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room", "endoverhaul:lattice_gate",
+    private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room",
             "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));

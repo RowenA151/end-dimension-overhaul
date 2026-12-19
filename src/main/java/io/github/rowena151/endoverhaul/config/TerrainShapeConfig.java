@@ -63,8 +63,8 @@ public final class TerrainShapeConfig {
         BUMP_SCALE = b.comment("Size of the bumps on a lifted island's top, blocks.").defineInRange("topBumpScale", t.topBumpScale(), 2, 256);
         JAG_SCALE = b.comment("Size of a keel's big jags (how deep it hangs, place to place), blocks.").defineInRange("keelJagScale", t.keelJagScale(), 2, 1024);
         JAG_FINE = b.comment("Size of a keel's fine jags, blocks.").defineInRange("keelJagFine", t.keelJagFine(), 1, 256);
-        STRUCT_CLEAR = b.comment("Blocks round any spot where a city, relay, Keeper dungeon (its planned footprint) or rift outpost could stand, or a",
-                "Lattice Gate, kept at today's profile (and that the Ribbons taper away from).").defineInRange("structureClearance", ft.structureClearance(), 0, 512);
+        STRUCT_CLEAR = b.comment("Blocks round any spot where a city, relay, Keeper dungeon (its planned footprint) or rift outpost could stand,",
+                "kept at today's profile (and that the Ribbons taper away from).").defineInRange("structureClearance", ft.structureClearance(), 0, 512);
         WELL_CLEAR = b.comment("Blocks round a First well's grounds kept at today's profile (and clear of Ribbons).").defineInRange("wellClearance", ft.wellClearance(), 0, 512);
         WELL_RAMP = b.comment("Blocks over which the lift grows in past a well's clearance.").defineInRange("wellRamp", ft.wellRamp(), 1, 512);
         SPIRE_CLEAR = b.comment("Blocks past a Big Spire's rock kept at today's profile: lifted land never buries a spire.").defineInRange("spireClearance", ft.spireClearance(), 0, 512);

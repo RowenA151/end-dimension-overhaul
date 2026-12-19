@@ -42,12 +42,7 @@ public final class EndRodGameTests {
         BlockPos at = h.absolutePos(ROD);
         h.assertTrue(EndRodUses.onWayfinderStone(h.getLevel(), at), "crying obsidian on obsidian is not a Wayfinder stone");
         long seed = h.getLevel().getSeed();
-        if (EndOverhaulConfig.latticeTravel()) { // with gate travel on it points to gates (SmokeTest covers the End)
-            h.succeed();
-            return;
-        }
         var target = EndRodUses.orient(h.getLevel(), at);
-        h.assertTrue(target == null || target.kind() == io.github.rowena151.endoverhaul.lattice.Locators.Kind.WELL, "with gate travel off the rod points to " + target);
         // Worked out apart from the code under test: the nearest well past the ignore distance, by the larger axis.
         FirstWellSites.Site want = null;
         for (FirstWellSites.Site o : EndLattice.wells(seed).near(at.getX(), at.getZ(), EndOverhaulConfig.wellWayfinderRange()))

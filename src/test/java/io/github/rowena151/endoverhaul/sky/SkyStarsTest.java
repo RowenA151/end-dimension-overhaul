@@ -40,12 +40,6 @@ class SkyStarsTest {
         assertEquals(2, s.count());
     }
 
-    @Test
-    void latticeGatesAndRiftGatesNeverMerge() {
-        var stars = SkyStars.merge(List.of(gate(0, 0), new SkyGraph.Node(10, 0, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false)), 256);
-        assertEquals(2, stars.size());
-    }
-
     /** A gate added to a star never moves it: the star is its lead gate's place; the graph and the viewer change nothing. */
     @Test
     void addingAGateNeverMovesAStar() {
@@ -133,8 +127,8 @@ class SkyStarsTest {
         List<SkyGraph.Node> gates = new ArrayList<>();
         for (int i = 0; i < 500; i++) gates.add(gate((r.nextDouble() - 0.5) * 300_000, (r.nextDouble() - 0.5) * 300_000));
         var stars = SkyStars.merge(gates, 256);
-        var eye = SkyMath.lights(stars, 100, -200, 8000, 48000, 8.0, 0);
-        var glass = SkyMath.lights(stars, 100, -200, 8000, 48000, 8.0, 0, 16.0, 0);
+        var eye = SkyMath.lights(stars, 100, -200, 8000, 8.0, 0);
+        var glass = SkyMath.lights(stars, 100, -200, 8000, 8.0, 0, 16.0, 0);
         assertTrue(glass.size() > eye.size());
         java.util.Map<Long, SkyMath.Dir> seen = new java.util.HashMap<>();
         for (var l : glass) seen.put(l.id(), l.dir());
