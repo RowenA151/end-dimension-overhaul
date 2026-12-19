@@ -841,7 +841,7 @@ Sources: [Xbox Wire](https://news.xbox.com/en-us/2026/09/26/minecraft-new-dimens
 ## Resolved questions
 
 
-Nothing in the design is open. Two ideas (First-sight and the violet grade) are parked as needing more design, in [The maybes, reworked](19-maybes-reworked.md). Each former question and its answer:
+Nothing in the design is open. The last open items (young dragons, First-sight and the violet grade, the rare enchants, the End Crystal, Ribbon edges, domain biomes, dragon variants) were settled on 2026-12-18/19 in [Open questions settled, Dec 18](#open-questions-settled-dec-18). Each former question and its answer:
 
 | Question | Decision |
 | --- | --- |
@@ -886,7 +886,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
 | Crystal tempering | Cut | Removed from the plan. See below |
-| First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
+| First-sight and the violet grade | Designed (2026-12-19) | A spyglass enchant the First gift you: violet view and lines from gates to their pairs ([Open questions settled, Dec 18](#open-questions-settled-dec-18)). The notes below are the earlier state |
 | A young First from a Peeled | Changed, built (2026-12-18) | A Peeled led into a Void Well comes out a full First |
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
@@ -1173,7 +1173,7 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 - **What it is:** a spyglass enchantment. While you look through an enchanted spyglass you have the First-sight effect.
 - **The view:** the violet grade (sky deep violet, End Stone dark olive, chorus and crystal cold teal), the look parked in [The maybes, reworked](#the-maybes-reworked).
 - **Gate lines:** from every gate in view (Rift Gates, extra Rift Gates, Overworld satellite portals), a line is drawn outward toward its linked pair. When the pair is in another dimension, the line goes straight up into the sky.
-- **Where it comes from:** only as a gift from the First. You offer a First Trinket at a well and a First enchants your spyglass. There is no potion and no First Liquid cost.
+- **Where it comes from:** only as a gift from the First. You hand a First Trinket to one of the First (as with its other trinket gifts) and it enchants your spyglass. There is no potion and no First Liquid cost.
 - **Dropped:** the earlier ideas of paths, doors and rooms in First ruins that only exist while you can see them, and the Bearer.
 
 ### The rare void enchants
@@ -1186,7 +1186,7 @@ A player-placed End Crystal within 4 blocks of a placed Drift Crystal powers its
 
 ### The Ribbons
 
-The 2026-12-18 taper left the strips blocky on long curves. Rowen picked both fixes:
+The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky where they run diagonally across the block grid. Rowen picked both fixes:
 
 - Strips about 50% wider, with a flatter crown.
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.

@@ -40,7 +40,7 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 - **What it is:** a spyglass enchantment. While you look through an enchanted spyglass you have the First-sight effect.
 - **The view:** the violet grade (sky deep violet, End Stone dark olive, chorus and crystal cold teal), the look parked in [The maybes, reworked](19-maybes-reworked.md).
 - **Gate lines:** from every gate in view (Rift Gates, extra Rift Gates, Overworld satellite portals), a line is drawn outward toward its linked pair. When the pair is in another dimension, the line goes straight up into the sky.
-- **Where it comes from:** only as a gift from the First. You offer a First Trinket at a well and a First enchants your spyglass. There is no potion and no First Liquid cost.
+- **Where it comes from:** only as a gift from the First. You hand a First Trinket to one of the First (as with its other trinket gifts) and it enchants your spyglass. There is no potion and no First Liquid cost.
 - **Dropped:** the earlier ideas of paths, doors and rooms in First ruins that only exist while you can see them, and the Bearer.
 
 ## The rare void enchants
@@ -53,7 +53,7 @@ A player-placed End Crystal within 4 blocks of a placed Drift Crystal powers its
 
 ## The Ribbons
 
-The 2026-12-18 taper left the strips blocky on long curves. Rowen picked both fixes:
+The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky where they run diagonally across the block grid. Rowen picked both fixes:
 
 - Strips about 50% wider, with a flatter crown.
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.
