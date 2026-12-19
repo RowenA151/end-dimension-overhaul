@@ -72,7 +72,7 @@ The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky
 - Strips about 50% wider, with a flatter crown.
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.
 
-**Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out, never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
+**Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out (lumps of rubble with tapered undersides, not boxes), never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
 
 ## Domain biomes: the Breath Fen
 
