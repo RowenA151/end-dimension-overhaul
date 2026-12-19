@@ -234,6 +234,29 @@ final class JadeLines {
         }
     }
 
+    /** The Onlooker (docs/19): how its shared ledger is used, and the stray XP this one eye holds (from the server). */
+    enum OnlookerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker o) data.putInt("Stray", o.stray());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker)) return;
+            grey(t, "onlooker.rule");
+            CompoundTag d = a.getServerData();
+            if (d.getInt("Stray") > 0) grey(t, "onlooker.stray", d.getInt("Stray"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("onlooker");
+        }
+    }
+
     /** The prey (2026-12-17): what each one is doing that matters (rolled up, resting on a flower, dug in). */
     enum PreyInfo implements IEntityComponentProvider {
         INSTANCE;
