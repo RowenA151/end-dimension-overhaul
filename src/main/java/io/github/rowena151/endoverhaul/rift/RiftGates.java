@@ -271,11 +271,13 @@ public final class RiftGates {
     /**
      * Where an extra gate's half leads, for its Jade line and right-click: "keeper" (a Keeper's waystone), "keeper_back"
      * (its far half, at the Keeper's hall), "shrine" or "crypt" (a waystone's), "back" (a shrine's or crypt's half); null
-     * for any half that is not one of a satellite's extra gates.
+     * for any half that is not one of a satellite's extra gates, or whose pair a player has moved (it no longer leads
+     * where world gen set it).
      */
     public static String leads(MinecraftServer server, Ref ref) {
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
-        return p == null ? null : leads(server, p.extra(), ref.side());
+        if (p == null || p.half(0).moved() || p.half(1).moved()) return null;
+        return leads(server, p.extra(), ref.side());
     }
 
     /** As {@link #leads(MinecraftServer, Ref)}, from an extra gate's ref and a side (a half's block entity has both). */

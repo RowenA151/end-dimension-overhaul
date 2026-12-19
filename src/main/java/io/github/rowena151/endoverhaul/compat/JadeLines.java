@@ -77,9 +77,11 @@ final class JadeLines {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
-            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.extra() == null) return;
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.extra() == null || be.pair() == null) return;
             if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), be.extra(), be.side());
+            // From the pair, so a pair whose other half a player has moved says nothing it no longer is.
+            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
+                    new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
             if (leads != null) data.putString("Leads", leads);
         }
 
