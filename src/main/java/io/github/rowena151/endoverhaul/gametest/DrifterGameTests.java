@@ -140,6 +140,57 @@ public class DrifterGameTests {
         h.succeed();
     }
 
+    /** A leap never slows it: the speed it left the tears at is kept the whole way up, on top of the launch's fading push. */
+    @GameTest(template = "empty5")
+    public static void aLeapKeepsTheSpeedARiddenDrifterTookOffAt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || z == 0 || x == 4 || z == 4;
+                h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.GLASS);
+                h.setBlock(new BlockPos(x, 1, z), wall ? net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() : ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+            }
+        VoidDrifter d = drifter(h, true, 1.5);
+        d.setNoAi(true);
+        d.noPhysics = true;
+        ServerPlayer p = survivor(h);
+        p.moveTo(d.position().add(0, 1, 0));
+        p.startRiding(d, true);
+        d.setSpeed(0.2F); // what tickRidden sets from getRiddenSpeed on the rider's side: a top speed of 0.5 blocks a tick
+        double cruise = 0.43;
+        d.setDeltaMovement(0, 0, cruise);
+        d.onPlayerJump(100);
+        d.steer(Vec3.ZERO);
+        double launched = d.getDeltaMovement().z;
+        h.assertTrue(launched > cruise + 0.5, "the launch did not add to its speed: " + launched);
+        double last = launched;
+        for (int i = 0; i < 60; i++) {
+            d.steer(Vec3.ZERO);
+            double z = d.getDeltaMovement().z;
+            h.assertTrue(z >= cruise - 1.0E-6, "tick " + i + " of the leap: down to " + z + " from the " + cruise + " it took off at");
+            h.assertTrue(z <= last + 1.0E-6, "tick " + i + ": the launch's push grew");
+            last = z;
+        }
+        // Chained leaps cannot bank speed: whatever it is going at, a leap keeps no more than its own top speed.
+        p.stopRiding();
+        d.discard();
+        VoidDrifter fast = drifter(h, true, 1.5);
+        fast.setNoAi(true);
+        fast.noPhysics = true;
+        ServerPlayer q = survivor(h);
+        q.moveTo(fast.position().add(0, 1, 0));
+        q.startRiding(fast, true);
+        fast.setSpeed(0.2F);
+        fast.setDeltaMovement(0, 0, 3.0);
+        fast.onPlayerJump(100);
+        fast.steer(Vec3.ZERO);
+        // Off the tray and falling (no physics): after 400 ticks the launch's push has faded to almost nothing; what is left is the carry.
+        for (int i = 0; i < 400; i++) fast.steer(Vec3.ZERO);
+        h.assertTrue(fast.getDeltaMovement().z <= 0.51, "a leap taken at 3 blocks a tick kept " + fast.getDeltaMovement().z + ", over its top speed of 0.5");
+        q.stopRiding();
+        fast.discard();
+        h.succeed();
+    }
+
     /** It floats like a boat: pushed under, it comes straight back up, and the tears do not spare a rider it took under. */
     @GameTest(template = "empty5")
     public static void aRiddenDrifterNeverStaysUnderTheTearsAndASubmergedRiderIsNotSpared(GameTestHelper h) {
