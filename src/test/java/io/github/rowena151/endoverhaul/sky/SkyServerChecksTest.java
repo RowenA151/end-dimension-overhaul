@@ -8,18 +8,16 @@ import org.junit.jupiter.api.Test;
 
 /** What the server checks of the sky on its own: a scan's reach and darkness, a lock's border, the sky's cap. */
 class SkyServerChecksTest {
-    private static final double HALFWAY = 8000, LATTICE_HALFWAY = 48000, SPYGLASS = 40000;
+    private static final double HALFWAY = 8000, SPYGLASS = 40000;
 
     @Test
     void aStarIsInReachExactlyWhenTheClientStillDrawsIt() {
         double h = SkyMath.horizon(SPYGLASS, HALFWAY);
         for (double d : new double[] {0, 1000, SPYGLASS * 0.99, SPYGLASS, SPYGLASS * 1.01}) {
-            boolean in = SkyMath.inRange(100 + d, 50, SkyGraph.Kind.SATELLITE, 100, 50, HALFWAY, LATTICE_HALFWAY, SPYGLASS);
+            boolean in = SkyMath.inRange(100 + d, 50, SkyGraph.Kind.SATELLITE, 100, 50, HALFWAY, SPYGLASS);
             assertEquals(SkyMath.rangeFade(d / HALFWAY, h, 0.3) > 0, in, "at " + d);
         }
-        // A Lattice Gate reaches as much further as its own halfway distance is.
-        assertTrue(SkyMath.inRange(SPYGLASS * 5, 0, SkyGraph.Kind.LATTICE, 0, 0, HALFWAY, LATTICE_HALFWAY, SPYGLASS));
-        assertFalse(SkyMath.inRange(SPYGLASS * 5, 0, SkyGraph.Kind.EYRIE, 0, 0, HALFWAY, LATTICE_HALFWAY, SPYGLASS));
+        assertFalse(SkyMath.inRange(SPYGLASS * 5, 0, SkyGraph.Kind.EYRIE, 0, 0, HALFWAY, SPYGLASS));
     }
 
     @Test

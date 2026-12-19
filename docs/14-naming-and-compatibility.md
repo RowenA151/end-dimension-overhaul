@@ -14,7 +14,7 @@ Every name is final. Keep "The First" for the race and name their things after w
 | Satellite structures | Threshold Strongholds (pillager camp) | The Threshold Keeper moved to the End's dungeons |
 | Cluster map | Cluster Chart | |
 | First transit dimension | The Lattice | |
-| First transit structure | Lattice Gate | Was First Hub |
+| First transit structure | Lattice Gate (cut 2026-12-19; its stones are the arrival court) | Was First Hub |
 | Isolated dead pocket | The Dead Lattice | Was Dead First Space |
 | First pool | Void Well | |
 | Grounding object | Chain Post | |
@@ -54,7 +54,6 @@ One config switch picks a preset; every value in it can still be set by hand.
 
 | Setting | Private (default) | Public |
 | --- | --- | --- |
-| Lattice Gates destructible | Yes | No |
 | Recall while another player holds the Tether | Allowed | Refused |
 | Dragon Heart removable from the perch pedestal | Yes | Only by the player who killed that dragon |
 | Ender Relay communal pool inside domains | On | Off |

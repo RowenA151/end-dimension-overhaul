@@ -63,7 +63,7 @@ public class KeeperDungeonStructure extends Structure {
 
     /**
      * Whether a dungeon could start in the chunk at (cx, cz), from the seed alone (no chunk generated): far enough
-     * from every domain and Lattice Gate, and an island under the footprint of at least one site the start would try, clear of every First well.
+     * from every domain, and an island under the footprint of at least one site the start would try, clear of every First well.
      * False means it surely does not start there; true still needs the start itself (noise columns) to agree.
      * Thread safe.
      */

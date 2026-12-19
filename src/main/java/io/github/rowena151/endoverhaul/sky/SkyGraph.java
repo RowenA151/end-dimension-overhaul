@@ -26,9 +26,7 @@ public final class SkyGraph {
         /** Pink: a pair tuned to the Sift (once the Sift exists). */
         SIFT,
         /** Medium purple: the Eyrie's end of a lattice link. */
-        EYRIE,
-        /** Large amber: a Lattice Gate (once they exist). */
-        LATTICE
+        EYRIE
     }
 
     /**
@@ -41,8 +39,7 @@ public final class SkyGraph {
 
     /**
      * One light. {@code count} is how many gates it stands for (1 for a single gate; {@link SkyStars#merge} adds up gates
-     * standing close together). {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side), a
-     * Lattice Gate has its place. Names (SkyNames, SkyLore) and visits hang on it.
+     * standing close together). {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side). Names (SkyNames, SkyLore) and visits hang on it.
      */
     public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count) {
         /** One gate (count 1). */
@@ -63,21 +60,6 @@ public final class SkyGraph {
     public static long placeId(double x, double z, Kind kind) {
         long h = Double.doubleToLongBits(Math.floor(x)) * 0x9E3779B97F4A7C15L + Double.doubleToLongBits(Math.floor(z));
         return SkyNames.mix(h + kind.ordinal());
-    }
-
-    /** The id of the Lattice Gate at End block (x, z): the same light the other skies show for it once it is lit. */
-    public static long latticeGateId(int x, int z) {
-        return placeId(x + 0.5, z + 0.5, Kind.LATTICE);
-    }
-
-    /**
-     * What the Lattice Gate at End block (x, z) is called (T22c): the name a player gave it, else its seeded name, as
-     * a spyglass reads it in the Overworld and the End.
-     */
-    public static String latticeGateName(int x, int z, long nameSeed, java.util.Map<Long, String> given) {
-        long id = latticeGateId(x, z);
-        String own = given.get(id);
-        return own != null ? own : SkyNames.generate(nameSeed, id);
     }
 
     /** The id of side {@code side} of the pair with UUID {@code pair}. */

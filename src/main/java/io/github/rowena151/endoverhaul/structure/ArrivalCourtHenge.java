@@ -1,8 +1,8 @@
 package io.github.rowena151.endoverhaul.structure;
 
-import static io.github.rowena151.endoverhaul.structure.LatticeGateForms.b;
-import static io.github.rowena151.endoverhaul.structure.LatticeGateForms.rod;
-import static io.github.rowena151.endoverhaul.structure.LatticeGateForms.slab;
+import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.b;
+import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.rod;
+import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.slab;
 
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import net.minecraft.core.Direction;
@@ -11,15 +11,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Lattice Gate's henge form, in the gate's frame ({@link LatticeGateForms}): a sarsen ring of paired uprights
- * carrying a lintel ring round the court, some of it broken, toppled or fallen into the ditch; a gateway of taller stones
- * where the avenue crosses the ring; inside, a horseshoe of three trilithons (the great one behind the frame) round an
- * altar stone; a ditch and a low bank just inside the island's rim. With a village on the island only the far half
- * stands (a &lt;= 0: the village has its own stones) and the horseshoe opens toward the village; alone, the horseshoe
- * opens either way. Everything is laid out from the piece's seed alone, so each chunk builds its share of the same plan.
+ * The arrival court's henge form (the old Lattice Gate henge), in the court's frame ({@link ArrivalCourtForms}): a
+ * sarsen ring of paired uprights carrying a lintel ring round the court, some of it broken, toppled or fallen into the
+ * ditch; a gateway of taller stones where the avenue crosses the ring; inside, a horseshoe of three trilithons (the
+ * great one beside the old frame, which lies flat in the paving now) round an altar stone; a ditch and a low bank just
+ * inside the ledge's rim. The horseshoe opens either way. Everything is laid out from the piece's seed alone, so each chunk builds its share of the same plan.
  */
-final class LatticeGateHenge {
-    private LatticeGateHenge() {}
+final class ArrivalCourtHenge {
+    private ArrivalCourtHenge() {}
 
     /** The sarsen ring's centre line and half width, from the court's middle. */
     private static final double RING = 7.2, BAND = 0.55;
@@ -30,12 +29,12 @@ final class LatticeGateHenge {
     private static final int G = 13;
 
     private static final class Plan {
-        final LatticeGatePiece p;
+        final ArrivalCourtPiece p;
         final boolean[][] taken = new boolean[2 * G + 1][2 * G + 1];
-        /** The horseshoe's side: true puts it on a &gt;= 1, mirrored through the portal's middle. */
+        /** The horseshoe's side: true puts it on a &gt;= 1, mirrored through the avenue's middle. */
         final boolean mirror;
 
-        Plan(LatticeGatePiece p, boolean mirror) {
+        Plan(ArrivalCourtPiece p, boolean mirror) {
             this.p = p;
             this.mirror = mirror;
         }
@@ -66,13 +65,12 @@ final class LatticeGateHenge {
         }
 
         BlockState stair(Block block, int da, int dc, boolean top) {
-            return LatticeGateForms.stair(p, block, da, dc, top);
+            return ArrivalCourtForms.stair(p, block, da, dc, top);
         }
     }
 
-    static void build(LatticeGatePiece p) {
-        boolean village = p.village();
-        Plan plan = new Plan(p, !village && p.rand(8000) < 0.5);
+    static void build(ArrivalCourtPiece p) {
+        Plan plan = new Plan(p, p.rand(8000) < 0.5);
         framePosts(plan);
         horseshoe(plan);
         ring(plan);
@@ -83,14 +81,15 @@ final class LatticeGateHenge {
 
     // ---- the frame's own posts ----
 
-    /** Low obsidian posts against the frame's sides, crying obsidian under an End Rod, stepped feet across the plane. */
+    /** Low obsidian posts against the fallen frame's sides, an End Rod on each, stepped feet across the plane. */
     private static void framePosts(Plan q) {
         for (int side = -1; side <= 1; side += 2) {
             int a = side < 0 ? -2 : 3;
             q.put(a, 0, 0, b(ModGround.VOID_SLATE_BRICKS.get()));
-            q.put(a, 1, 0, b(Blocks.OBSIDIAN));
+            // Crying obsidian low in the post, never under the light: the court's only Wayfinder stone is its cairn.
+            q.put(a, 1, 0, b(Blocks.CRYING_OBSIDIAN));
             q.put(a, 2, 0, b(Blocks.OBSIDIAN));
-            q.put(a, 3, 0, b(Blocks.CRYING_OBSIDIAN));
+            q.put(a, 3, 0, b(Blocks.OBSIDIAN));
             q.put(a, 4, 0, rod(Direction.UP));
             for (int dc = -1; dc <= 1; dc += 2) q.put(a, 0, dc, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), 0, -dc, false));
         }
@@ -104,7 +103,7 @@ final class LatticeGateHenge {
      * An altar stone lies flat inside. Any of them may have lost its lintel or an upright.
      */
     private static void horseshoe(Plan q) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         Block polished = ModGround.POLISHED_VOID_SLATE.get();
         // The great trilithon at a -4 / -5, uprights at c ±1.
         boolean greatBroken = p.rand(8010) < 0.3;
@@ -168,7 +167,7 @@ final class LatticeGateHenge {
     }
 
     /** A block of a stone: obsidian veined with crying obsidian, or (the void slate stones) polished slate patched with bricks. */
-    private static BlockState sarsen(LatticeGatePiece p, boolean obsidian, int a, int y, int c) {
+    private static BlockState sarsen(ArrivalCourtPiece p, boolean obsidian, int a, int y, int c) {
         double n = p.rand(a * 131 + c * 17 + y * 7 + 8100);
         if (obsidian) return n < 0.1 + y * 0.03 ? b(Blocks.CRYING_OBSIDIAN) : b(Blocks.OBSIDIAN);
         return n < 0.62 ? b(ModGround.POLISHED_VOID_SLATE.get()) : n < 0.88 ? b(ModGround.VOID_SLATE_BRICKS.get()) : b(ModGround.VOID_SLATE_TILES.get());
@@ -182,7 +181,7 @@ final class LatticeGateHenge {
      * capped; a fallen one leaves a stump and lies outward across the ditch; a tall one with no lintel shows its tenon.
      */
     private static void ring(Plan q) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         int n = 12 + (int) (p.rand(8200) * 3);
         double turn = p.rand(8201) * Math.PI * 2;
         int[] state = new int[n];
@@ -198,7 +197,6 @@ final class LatticeGateHenge {
                 double r = Math.hypot(a - 0.5, c);
                 if (Math.abs(r - RING) > BAND) continue;
                 if (a >= -2 && a <= 3) continue; // the avenue's gap, both ways
-                if (p.village() && a > 0) continue;
                 if (!p.onIsland(a, c) || q.taken(a, c)) continue;
                 double ang = Math.atan2(c, a - 0.5) + turn;
                 double t = Math.floorMod((long) Math.floor(ang / (2 * Math.PI) * n * 1000), (long) n * 1000) / 1000.0;
@@ -219,7 +217,7 @@ final class LatticeGateHenge {
 
     /** One cell of ring stone {@code u} at (a, c), outward along a by {@code oa} and along c by {@code oc}. */
     private static void upright(Plan q, int a, int c, int u, int state, boolean obsidian, int oa, int oc) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         q.put(a, -1, c, b(ModGround.VOID_SLATE_BRICKS.get())); // the socket
         switch (state) {
             case FULL -> {
@@ -256,7 +254,7 @@ final class LatticeGateHenge {
         }
     }
 
-    private static BlockState lintel(LatticeGatePiece p, int a, int c) {
+    private static BlockState lintel(ArrivalCourtPiece p, int a, int c) {
         double n = p.rand(a * 29 + c * 71 + 8500);
         return n < 0.75 ? b(ModGround.POLISHED_VOID_SLATE.get()) : n < 0.93 ? b(ModGround.VOID_SLATE_BRICKS.get()) : b(ModGround.COBBLED_VOID_SLATE.get());
     }
@@ -276,25 +274,22 @@ final class LatticeGateHenge {
 
     /**
      * Taller stones either side of the avenue where it crosses the ring, five high under a lintel across the way when
-     * both stand (no village); with a village only the far one, its tenon showing. An End Rod post either side of the
+     * both stand. An End Rod post either side of the
      * avenue beyond, where the island reaches.
      */
     private static void avenueStones(Plan q) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         for (int end = -1; end <= 1; end += 2) {
             int c = end * 7;
-            boolean both = !p.village();
             for (int a : new int[] {-2, 3}) {
-                if (a > 0 && !both) continue;
                 if (!p.onIsland(a, c)) continue;
                 q.put(a, -1, c, b(ModGround.VOID_SLATE_BRICKS.get()));
                 for (int y = 0; y <= 4; y++) q.put(a, y, c, sarsen(p, true, a, y, c));
                 int oa = a < 0 ? -1 : 1;
                 q.put(a + oa, 0, c, q.stair(ModGround.VOID_SLATE_BRICK_STAIRS.get(), -oa, 0, false));
                 q.put(a + oa, 1, c, slab(ModGround.VOID_SLATE_BRICK_SLAB.get(), false));
-                if (!both) q.put(a, 5, c, b(ModGround.POLISHED_VOID_SLATE_WALL.get()));
             }
-            if (both && p.onIsland(-2, c) && p.onIsland(3, c)) {
+            if (p.onIsland(-2, c) && p.onIsland(3, c)) {
                 for (int a = -2; a <= 3; a++) q.put(a, 5, c, a == 0 || a == 1 ? b(Blocks.CRYING_OBSIDIAN) : b(ModGround.POLISHED_VOID_SLATE.get()));
                 for (int a = -3; a <= 4; a += 7) q.put(a, 5, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), a < 0 ? 1 : -1, 0, true));
                 q.put(0, 6, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
@@ -305,7 +300,6 @@ final class LatticeGateHenge {
             // Low lamp posts out along the avenue.
             for (int a : new int[] {-2, 3}) {
                 int lc = end * 9;
-                if (a > 0 && !both) continue;
                 if (!p.onIsland(a, lc) || !p.onIsland(a, lc + end) || q.taken(a, lc)) continue;
                 q.put(a, 0, lc, b(ModGround.POLISHED_VOID_SLATE_WALL.get()));
                 q.put(a, 1, lc, rod(Direction.UP));
@@ -320,13 +314,12 @@ final class LatticeGateHenge {
      * slabs; both broken by the avenue's causeway and wherever the rim comes too close.
      */
     private static void ditch(Plan q) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         for (int a = -10; a <= 11; a++)
             for (int c = -10; c <= 10; c++) {
                 double r = Math.hypot(a - 0.5, c);
                 if (r < 7.95 || r > 9.4) continue;
                 if (a >= -2 && a <= 3) continue; // the causeway
-                if (p.village() && a > 0) continue;
                 if (!p.onIsland(a, c) || q.taken(a, c)) continue;
                 int oa = outA(a, c), oc = outC(a, c);
                 double n = p.rand(a * 37 + c * 53 + 8600);
@@ -344,14 +337,14 @@ final class LatticeGateHenge {
 
     // ---- fallen lintels ----
 
-    /** Whether a fallen stone may not lie at (a, c): on the avenue (its whole length) or, with a village, on its half. */
-    private static boolean offLimits(LatticeGatePiece p, int a, int c) {
-        return a >= -2 && a <= 3 || p.village() && a > 0;
+    /** Whether a fallen stone may not lie at (a, c): on the avenue (its whole length). */
+    private static boolean offLimits(ArrivalCourtPiece p, int a, int c) {
+        return a >= -2 && a <= 3;
     }
 
     /** A few lintels lying inside the ring where the court has room: a block and a broken step. */
     private static void fallenLintels(Plan q) {
-        LatticeGatePiece p = q.p;
+        ArrivalCourtPiece p = q.p;
         int count = 1 + (int) (p.rand(8700) * 2);
         for (int i = 0; i < count; i++) {
             double ang = p.rand(8710 + i) * Math.PI * 2;
@@ -363,7 +356,7 @@ final class LatticeGateHenge {
             if (offLimits(p, a, c) || offLimits(p, a2, c2) || offLimits(p, a - ta, c - tc)) continue;
             if (!q.clear(a, c) || !q.clear(a2, c2) || !p.onIsland(a, c) || !p.onIsland(a2, c2)) continue;
             q.put(a, 0, c, b(ModGround.POLISHED_VOID_SLATE.get()));
-            q.put(a2, 0, c2, LatticeGateForms.stair(p, ModGround.POLISHED_VOID_SLATE_STAIRS.get(), -ta, -tc, false));
+            q.put(a2, 0, c2, ArrivalCourtForms.stair(p, ModGround.POLISHED_VOID_SLATE_STAIRS.get(), -ta, -tc, false));
             q.p.put(a - ta, 0, c - tc, slab(ModGround.COBBLED_VOID_SLATE_SLAB.get(), false));
         }
     }

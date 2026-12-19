@@ -118,7 +118,7 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 | The Onlooker | Cannot blink away when hit |
 | Ender Pearls | Thrown out of the field: the pearl lands, the thrower stays. Thrown in from outside: the same. A pearl thrown through a Rift Gate frame is using the door and still works |
 | Chorus Fruit, Stabilised Chorus Fruit | Plain food. No teleport |
-| Rift Gates, Lattice Gates, End frames, void tears | Unaffected. Portals are doors, not teleports |
+| Rift Gates, End frames, void tears | Unaffected. Portals are doors, not teleports |
 | Potions of Dimensional Phase and Spatial Anchoring | Unaffected. A shift between dimensions is a door too |
 | Tethers | Recall still works: a Rift Gate's own rule always wins |
 

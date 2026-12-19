@@ -9,17 +9,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SkyNamesTest {
-    /** T22c: the Lattice's sky labels a gate by the same name the other skies give its light, or the one it was given. */
-    @Test
-    void aLatticeGateIsCalledWhatItsLightIsCalled() {
-        long seed = SkyNames.nameSeed(20261214L);
-        SkyGraph.Node lit = new SkyGraph.Node(1234 + 0.5, -567 + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false);
-        assertEquals(lit.id(), SkyGraph.latticeGateId(1234, -567));
-        assertEquals(SkyNames.generate(seed, lit.id()), SkyGraph.latticeGateName(1234, -567, seed, java.util.Map.of()));
-        assertEquals("Rowen's Gate", SkyGraph.latticeGateName(1234, -567, seed, java.util.Map.of(lit.id(), "Rowen's Gate")));
-        assertNotEquals(SkyGraph.latticeGateName(1234, -567, seed, java.util.Map.of()), SkyGraph.latticeGateName(1234, -566, seed, java.util.Map.of()));
-    }
-
     @Test
     void aLightKeepsItsNameInItsWorld() {
         long seed = SkyNames.nameSeed(20261214L);
@@ -69,14 +58,14 @@ class SkyNamesTest {
         UUID pair = UUID.randomUUID();
         assertEquals(SkyGraph.halfId(pair, 0), SkyGraph.halfId(pair, 0));
         assertNotEquals(SkyGraph.halfId(pair, 0), SkyGraph.halfId(pair, 1));
-        assertNotEquals(SkyGraph.placeId(100, 200, SkyGraph.Kind.LATTICE), SkyGraph.placeId(100, 201, SkyGraph.Kind.LATTICE));
+        assertNotEquals(SkyGraph.placeId(100, 200, SkyGraph.Kind.SATELLITE), SkyGraph.placeId(100, 201, SkyGraph.Kind.SATELLITE));
     }
 
     /** The sky is drawn from the camera every frame: a light seen from a little further on has moved a little, smoothly. */
     @Test
     void aLightSeenFromWhereTheCameraIsMovesSmoothly() {
         var lights = SkyMath.lights(List.of(new SkyGraph.Node(30_000, 4_000, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false, 99L)),
-                0, 0, 8000, 48000, 8.0, Math.toRadians(2));
+                0, 0, 8000, 8.0, Math.toRadians(2));
         SkyMath.Light l = lights.get(0);
         assertEquals(99L, l.id());
         SkyMath.Light same = l.seenFrom(0, 0);

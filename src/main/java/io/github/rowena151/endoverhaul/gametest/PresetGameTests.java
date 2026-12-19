@@ -16,27 +16,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class PresetGameTests {
     /** One test flips the preset for both cases, so no other test sees PUBLIC. */
     @GameTest(template = "empty5", batch = "presets")
-    public static void aPublicServerKeepsLatticeGateFramesWhole(GameTestHelper h) {
-        BlockPos frame = new BlockPos(1, 1, 2), portal = new BlockPos(2, 1, 2);
-        h.setBlock(frame, Blocks.CRYING_OBSIDIAN);
-        h.setBlock(portal, ModLattice.LATTICE_PORTAL.get());
+    public static void thePublicPresetTurnsThePrivateSettingsOff(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         var was = EndOverhaulConfig.serverPreset();
         try {
             EndOverhaulConfig.presetForTests(EndOverhaulConfig.Preset.PUBLIC);
-            h.assertFalse(EndOverhaulConfig.relayCommunal() || EndOverhaulConfig.riftRecallFromOthers() || EndOverhaulConfig.latticeGatesDestructible(),
+            h.assertFalse(EndOverhaulConfig.relayCommunal() || EndOverhaulConfig.riftRecallFromOthers(),
                     "the public preset left a private setting on");
             h.assertTrue(EndOverhaulConfig.heartKillerOnly(), "the public preset lets anyone take a Heart");
-            p.gameMode.destroyBlock(h.absolutePos(frame));
-            h.assertBlockPresent(Blocks.CRYING_OBSIDIAN, frame);
-            h.assertBlockPresent(ModLattice.LATTICE_PORTAL.get(), portal);
             EndOverhaulConfig.presetForTests(EndOverhaulConfig.Preset.PRIVATE);
-            h.assertTrue(EndOverhaulConfig.relayCommunal() && EndOverhaulConfig.latticeGatesDestructible() && !EndOverhaulConfig.heartKillerOnly(),
+            h.assertTrue(EndOverhaulConfig.relayCommunal() && EndOverhaulConfig.riftRecallFromOthers() && !EndOverhaulConfig.heartKillerOnly(),
                     "the private preset is not the default behaviour");
-            p.gameMode.destroyBlock(h.absolutePos(frame));
-            h.assertBlockNotPresent(Blocks.CRYING_OBSIDIAN, frame);
-            h.assertBlockNotPresent(ModLattice.LATTICE_PORTAL.get(), portal);
         } finally {
             EndOverhaulConfig.presetForTests(was);
             h.getLevel().getServer().getPlayerList().remove(p);

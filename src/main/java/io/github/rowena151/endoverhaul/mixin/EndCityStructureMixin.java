@@ -14,15 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Decides a city's state once, as its pieces are laid out (structure starts, a world-gen thread), and keeps cities
- * from starting beside a Lattice Gate, on an Eyrie or among its satellites.
+ * from starting on an Eyrie or among its satellites.
  */
 @Mixin(EndCityStructure.class)
 public abstract class EndCityStructureMixin {
     @Inject(method = "findGenerationPoint", at = @At("HEAD"), cancellable = true)
-    private void endoverhaul$clearOfGates(Structure.GenerationContext context, CallbackInfoReturnable<java.util.Optional<Structure.GenerationStub>> cir) {
+    private void endoverhaul$offTheEyries(Structure.GenerationContext context, CallbackInfoReturnable<java.util.Optional<Structure.GenerationStub>> cir) {
         if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return;
         int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
-        if (EndCities.nearGate(context.seed(), x, z) || !EndCities.allowedAt(context.seed(), x, z))
+        if (!EndCities.allowedAt(context.seed(), x, z))
             cir.setReturnValue(java.util.Optional.empty());
     }
 

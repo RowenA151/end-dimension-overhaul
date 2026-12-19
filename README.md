@@ -35,7 +35,7 @@ Admin commands (op): `/endoverhaul where`, `/endoverhaul lattice dump [radius]`,
 
 The End becomes eight times the Overworld's scale, organised into regional clusters: a dragon's island (the **Eyrie**) ringed by satellite islands inside the dragon's **domain**, with vast **Wastes** between clusters. Each cluster mirrors a star-shaped group of Overworld strongholds at one eighth the spacing.
 
-Two travel networks sit on top. The **portal network** is player-built: paired physical portals you find, carry, place, break and repair. The **Lattice** is ancient: a transit dimension reached through rare Lattice Gates, where a player crosses hundreds of thousands of blocks in minutes.
+Two travel networks sit on top. The **portal network** is player-built: paired physical portals you find, carry, place, break and repair. The **Lattice** is ancient: a transit dimension a Sealed First Liquid opens, where a player crosses hundreds of thousands of blocks in seconds.
 
 The dragon is not the point. Leaving it alive pays out services (XP, scales, breath, intact cities). Killing it pays out objects (heart, head, wings, hoard) and lights every link on its island, at the cost of watching its domain die around you.
 
@@ -65,7 +65,7 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 04 | [Dragon domains](docs/04-dragon-domains.md) | Domain registry, cloud boundary, Chain Posts and grounding, breath, the Roost, Endermen |
 | 05 | [The dragon](docs/05-the-dragon.md) | Custom per-cluster dragon and fight, live-or-kill rewards, the Destabilised effect, resummoning with the Heart |
 | 06 | [Portal network](docs/06-portal-network.md) | Homing Tether, pearl travel, tuning, degradation, supply, permanence, the sky map |
-| 07 | [The First and the Lattice](docs/07-the-first-and-the-lattice.md) | Villages, Void Wells, offerings, Lattice Gates, the Lattice, Dead Lattice |
+| 07 | [The First and the Lattice](docs/07-the-first-and-the-lattice.md) | Wells, offerings, the arrival court, the Lattice, Dead Lattice |
 | 08 | [Void, death and respawn](docs/08-void-death-respawn.md) | Void tears ocean, death rules, the End Respawn Anchor |
 | 09 | [Potions](docs/09-potions.md) | Dimensional Phase, Spatial Anchoring, Ascent; charge modifiers |
 | 10 | [End Cities, loot and storage](docs/10-end-cities-loot-storage.md) | No-GUI rule, Domain vs Decaying cities, Void Enchantments, Ender Relay and Bundle |

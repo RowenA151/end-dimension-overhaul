@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class FirstWellSitesTest {
     private static FirstWellSites wells(long seed) {
         ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
-        return new FirstWellSites(l, new LatticeGates(l, 48000, 10000, 3000, 29_000_000), 256, 6, 0.55, 256, 96, 29_000_000);
+        return new FirstWellSites(l, 256, 6, 0.55, 256, 29_000_000);
     }
 
     @Test

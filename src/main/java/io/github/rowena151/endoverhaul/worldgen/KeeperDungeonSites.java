@@ -35,13 +35,12 @@ public final class KeeperDungeonSites {
 
     /**
      * The sites a start in chunk (cx, cz) would try, in its order, that have island under every footprint sample and
-     * keep clear of the wells; empty where no dungeon can start there (too near a domain or a Lattice Gate).
+     * keep clear of the wells; empty where no dungeon can start there (too near a domain).
      */
     public static List<Site> candidates(ClusterLattice l, int cx, int cz) {
         int x0 = cx << 4, z0 = cz << 4;
         List<Site> out = new ArrayList<>();
         if (!farFromDomains(l, x0 + 11, z0 + 20)) return out;
-        if (!EndLattice.gates(l.seed()).near(x0, z0, 192).isEmpty()) return out;
         for (int r = 0; r <= SEARCH; r++)
             for (int dx = -r; dx <= r; dx++)
                 sites:

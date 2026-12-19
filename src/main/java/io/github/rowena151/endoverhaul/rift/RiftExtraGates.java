@@ -76,11 +76,10 @@ public final class RiftExtraGates {
         };
     }
 
-    /** Off the Lattice Gates' sites (by {@code riftExtras.gateClearance}) and the First's wells (by {@code riftExtras.wellClearance}). */
+    /** Off the First's wells (by {@code riftExtras.wellClearance}). */
     public static RiftExtras.Clear clear(ClusterLattice l) {
-        int r = EndOverhaulConfig.riftExtraGateClearance(), w = EndOverhaulConfig.riftExtraWellClearance();
-        return (x, z) -> EndLattice.gates(l.seed()).near(x, z, r).isEmpty()
-                && (w <= 0 || io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(x, z, w).isEmpty());
+        int w = EndOverhaulConfig.riftExtraWellClearance();
+        return (x, z) -> w <= 0 || io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(x, z, w).isEmpty();
     }
 
     /** Satellite {@code s}'s extra gates (empty when they are turned off). */

@@ -14,20 +14,12 @@ public final class EndLattice {
         return BY_SEED.computeIfAbsent(seed, s -> new ClusterLattice(s, EndOverhaulConfig.lattice()));
     }
 
-    private static final ConcurrentHashMap<Long, LatticeGates> GATES = new ConcurrentHashMap<>();
-
-    /** The Lattice Gates for a world seed (thread safe; world gen and travel share it). */
-    public static LatticeGates gates(long seed) {
-        return GATES.computeIfAbsent(seed, s -> new LatticeGates(forSeed(s), EndOverhaulConfig.latticeRegion(),
-                EndOverhaulConfig.latticeClearance(), EndOverhaulConfig.latticeJitter(), 29_000_000));
-    }
-
     private static final ConcurrentHashMap<Long, FirstWellSites> WELLS = new ConcurrentHashMap<>();
 
     /** The First's wells for a world seed (thread safe; world gen, biome rules and the Wayfinder share it). */
     public static FirstWellSites wells(long seed) {
-        return WELLS.computeIfAbsent(seed, s -> new FirstWellSites(forSeed(s), gates(s), EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
-                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), EndOverhaulConfig.wellGateClearance(), 29_000_000));
+        return WELLS.computeIfAbsent(seed, s -> new FirstWellSites(forSeed(s), EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
+                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), 29_000_000));
     }
 
     public static ClusterLattice get(MinecraftServer server) {
