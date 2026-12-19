@@ -14,13 +14,13 @@ Some items on the open list were already settled before the Q&A:
 
 | Question | Decision |
 | --- | --- |
-| Young dragons | Wildlife at old living nests, each making a small domain of its own |
+| Young dragons | Wildlife at old living nests, each making a small domain of its own. **Built** |
 | First-sight | A spyglass enchantment the First gift you. It gives a violet view and draws a line from every gate toward its linked pair. There is no potion. **Built** |
 | The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight. **Built** |
 | End Crystal | A placed End Crystal powers a placed Drift Crystal for free. **Built** |
 | The Ribbons' stepped edges | Wider, flatter strips with crumbled edges |
-| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life |
-| Dragon variants | Shaped by the dragon's age, not by biomes |
+| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life. **Built** (2026-12-19) |
+| Dragon variants | Shaped by the dragon's age, not by biomes. **Built** |
 
 ## Young dragons
 
@@ -73,6 +73,8 @@ The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.
 
 ## Domain biomes: the Breath Fen
+
+**Status: Built (2026-12-19).** See [Biomes](11-biomes.md#the-breath-fen-2026-12-19).
 
 Rowen (2026-12-19): add one more biome, but not one that only shows up in domains. "Just make the variant with no life be extra extra extra dead." Rowen's view is that biomes are a crutch and everything should be as dynamic as it can be. A biome exists everywhere, and a dragon nearby should bring any of them back to life to some extent.
 

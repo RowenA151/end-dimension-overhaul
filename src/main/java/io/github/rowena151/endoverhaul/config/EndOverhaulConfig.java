@@ -2113,6 +2113,7 @@ public final class EndOverhaulConfig {
         b.pop();
         InvertedShelfConfig.define(b); // 1.0.0: invertedShelf
         OnlookerConfig.define(b); // docs/19: onlooker
+        FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         STARTUP_SPEC = b.build();
     }

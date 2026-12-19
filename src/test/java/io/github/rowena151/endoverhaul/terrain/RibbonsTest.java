@@ -163,7 +163,8 @@ class RibbonsTest {
         java.util.Random rnd = new java.util.Random(11);
         for (int i = 0; i < 40_000; i++) {
             int x = rnd.nextInt(200_000) - 100_000, z = rnd.nextInt(200_000) - 100_000;
-            with[EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, r).ordinal()]++;
+            with[EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, r, EndZones.Inverted.DEFAULT,
+                    EndZones.Fen.DEFAULT).ordinal()]++; // the Breath Fen (docs/20) too
             without[EndZones.zone(l, x, z, EndZones.Rules.DEFAULT, EndZones.Sites.NONE, EndZones.Patches.DEFAULT).ordinal()]++;
         }
         String shares = java.util.Arrays.toString(with);

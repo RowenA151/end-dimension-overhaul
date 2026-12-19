@@ -491,6 +491,7 @@ Biomes are fixed at world gen by seeded noise and a few rules (V1-D, 2026-12-17;
 | Obsidian Wastes | Uncommon noise patches over the End Wastes from a domain's outer rim (`obsidian.innerLimit` 0.65 of its radius) out (V1-I) | End Stone still most of the ground; obsidian patches, outcrops, ridges, leaning shards, rarely a spike's stump; crying obsidian weeps where dragons live | Built (V1-I) |
 | Duskcap Forest | Rare noise patches anywhere in the End Wastes, domains included (V1-I) | Giant Duskcaps on pale stems, small stalks, mycelium patches, ground mist; caps glow and spores drift where dragons live, dim and still where none do | Built (V1-I) |
 | Inverted Shelf | Noise patches from `invertedShelf.innerLimit` (0.5) of a domain's radius out: common in a living domain's rim (`coverDomain`, 2026-12-18) so the alive look is seen, rare at the edge, commoner toward the deep Wastes (1.0.0) | Big islands keep a plain End Stone top but hang a range under them: flat downward terraces, stepped spires narrowing to needles, shelves jutting out as ledges; Driftvine and End Rod lanterns hang thick and motes fall upward where dragons live, bare stone and rising dust where none do. Visual inversion only (no gravity flip) | Built (1.0.0) |
+| Breath Fen | Noise patches anywhere in the End past the Grove, the Margin, the Ribbons and the Inverted Shelf (`breathFen.cover` 0.05 out in the Wastes, `coverDomain` 0.07 inside a domain), never the Eyrie's clearing (2026-12-19) | Low hollows in big islands with Breath Moss floors and tear pools; End Stone stays most of the ground. Alive: the lushest place in the End, Breathblooms, Grazers nesting, a thick pale haze. Dead: the moss greys (Ashen Moss) and crumbles to bare stone, pools dry and crack (Fen Silt), grey ash falls in place of haze, nothing spawns, no sound | Built (2026-12-19) |
 
 Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, alive dimension, and the End's outer Wastes should be emptier, not cuter. Gravity is done with bounded field volumes saved with the generated island group, never a biome-wide rule: an entity inside the volume gets reduced or reversed gravity, outside it nothing changes. Gravity biomes stay out of domains. Within a domain the world behaves predictably; the esoteric biomes are rewards for the open void, they are the most engine-hostile item in the design, and none of them block a playable build. Some deep-Wastes biomes hold Lattice Gate portals embedded in terrain.
 
@@ -908,6 +909,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | The Onlooker | Fleshed out, built (2026-12-19) | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged, built (2026-12-18) | As the ecosystem writeup proposed: a rare ridable Wyrm for slow vertical flight in living domains. See below |
 | The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
+| The Breath Fen | Built (2026-12-19) | docs/20: one biome anywhere, alive or extremely dead by the live life ([Biomes](11-biomes.md)) |
 
 ### Cut: crystal tempering
 
@@ -1203,13 +1205,13 @@ Some items on the open list were already settled before the Q&A:
 
 | Question | Decision |
 | --- | --- |
-| Young dragons | Wildlife at old living nests, each making a small domain of its own |
+| Young dragons | Wildlife at old living nests, each making a small domain of its own. **Built** |
 | First-sight | A spyglass enchantment the First gift you. It gives a violet view and draws a line from every gate toward its linked pair. There is no potion. **Built** |
 | The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight. **Built** |
 | End Crystal | A placed End Crystal powers a placed Drift Crystal for free. **Built** |
 | The Ribbons' stepped edges | Wider, flatter strips with crumbled edges |
 | Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life |
-| Dragon variants | Shaped by the dragon's age, not by biomes |
+| Dragon variants | Shaped by the dragon's age, not by biomes. **Built** |
 
 ### Young dragons
 
