@@ -1344,13 +1344,13 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Custodian (docs/19): a First its Domain End City set rigid. One in each Domain City's tallest tower; slow and armoured while watched, it blinks and opens when not").push("custodian");
         CUSTODIAN_ON = b.comment("Whether a Domain End City's top vault is kept by a Custodian (world gen; off, the top vault waits on its shulkers as before).").define("enabled", true);
-        CUSTODIAN_HEALTH = b.comment("Its health. Not a boss: no bar, no phases.").defineInRange("health", 80.0, 1.0, 2048.0);
+        CUSTODIAN_HEALTH = b.comment("Its health. Not a boss: no bar, no phases.").defineInRange("health", 80.0, 1.0, 1024.0);
         CUSTODIAN_SPEED = b.comment("Its walking speed (movement speed attribute) when nobody is watching it.").defineInRange("speed", 0.28, 0.0, 2.0);
         CUSTODIAN_WATCHED_SPEED = b.comment("Its speed while watched, as a share of its walking speed: the slow walk.").defineInRange("watchedSpeed", 0.35, 0.0, 1.0);
         CUSTODIAN_WATCH_RANGE = b.comment("Blocks within which a player's crosshair on it (with a clear line) counts as watching it.").defineInRange("watchRange", 32, 1, 128);
         CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
-        CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back.").defineInRange("knockback", 1.4, 0.0, 10.0);
+        CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
         CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
         CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
         CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);

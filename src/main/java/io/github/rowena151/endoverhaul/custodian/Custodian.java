@@ -351,18 +351,6 @@ public class Custodian extends Monster implements GeoEntity {
         doHurtTarget(t);
     }
 
-    @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity l) {
-            Vec3 away = l.position().subtract(position()).multiply(1, 0, 1).normalize();
-            double k = EndOverhaulConfig.custodianKnockback();
-            l.push(away.x * k * 0.5, 0.25 * Math.min(1, k), away.z * k * 0.5);
-            l.hurtMarked = true;
-        }
-        return hit;
-    }
-
     /**
      * The blink: to open ground beside {@code t} (never into or out of a Pinstone field, never off its floors), limbs
      * first. Returns whether it went. Public for tests.
@@ -378,6 +366,7 @@ public class Custodian extends Monster implements GeoEntity {
             for (int dy = 0; dy >= -2; dy = dy == 0 ? 1 : dy == 1 ? -1 : -3) {
                 double x = t.getX() + Math.cos(a) * r, z = t.getZ() + Math.sin(a) * r;
                 BlockPos at = BlockPos.containing(x, t.getY() + dy, z);
+                if (!sl.hasChunkAt(at)) continue; // never load a chunk to look for a landing
                 if (!sl.getBlockState(at.below()).isFaceSturdy(sl, at.below(), Direction.UP)) continue;
                 Vec3 to = new Vec3(x, at.getY(), z);
                 if (!onFloors(to, EndOverhaulConfig.custodianLeashMargin())) continue;
@@ -491,7 +480,8 @@ public class Custodian extends Monster implements GeoEntity {
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (level() instanceof ServerLevel sl) CustodianRecord.get(sl.getServer()).slay(getUUID());
+        // Only a real death: a LivingDeathEvent listener may cancel it, and then the vault stays chained.
+        if (dead && level() instanceof ServerLevel sl) CustodianRecord.get(sl.getServer()).slay(getUUID());
     }
 
     @Override
