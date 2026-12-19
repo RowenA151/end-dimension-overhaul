@@ -364,16 +364,57 @@ class RibbonsTest {
      */
     @Test
     void noFloatingDustSpecks() {
+        assertTrue(specks(null) > 5, "too few loose pieces");
+    }
+
+    /**
+     * Where the clearance ramps fast (round a structure, blended from chunk corners as world gen does), the
+     * connectivity chain reads each column it passes through at that column's own clearance, so it never keeps rock
+     * that hangs on a column the clearance thinned away (2026-12-19 review: with the asking column's clearance, seeds
+     * 5 and 6 left specks of 2 and 4 blocks here).
+     */
+    @Test
+    void noFloatingDustWhereTheClearanceRamps() {
+        specks(at -> new Ribbons.Field() {
+            @Override
+            public double past(int x, int z) {
+                return MID;
+            }
+
+            @Override
+            public double clear(int x, int z) {
+                int x0 = x & ~15, z0 = z & ~15;
+                double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+                return (ramp(at, x0, z0) * (1 - fz) + ramp(at, x0, z0 + 16) * fz) * (1 - fx) + (ramp(at, x0 + 16, z0) * (1 - fz) + ramp(at, x0 + 16, z0 + 16) * fz) * fx;
+            }
+        });
+    }
+
+    /** A structure's clearance at a chunk corner: 0 within 8 blocks of a spot just off the strip, 1 from 32 out. */
+    private static double ramp(int[] at, int x, int z) {
+        double t = Math.max(0, Math.min(1, (Math.hypot(x - at[0] - 30, z - at[1] - 10) - 8) / 24));
+        return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * Flood-fills patches of strips block by block (with {@code fields} giving each patch's clearance, or none) and
+     * asserts every piece of rock cut off from the rest holds at least {@link Ribbons#MIN_CHUNK_BLOCKS} blocks; returns
+     * how many such pieces there were.
+     */
+    private static int specks(java.util.function.Function<int[], Ribbons.Field> fields) {
         int pieces = 0;
         for (long seed = 1; seed <= 8; seed++) {
             Ribbons r = Ribbons.of(seed, S);
             int[] at = stripSpot(r);
+            Ribbons.Field field = fields == null ? null : fields.apply(at);
             int n = 192, y0 = 20, h = 104;
             boolean[] solid = new boolean[n * n * h];
             Ribbons.Column c = new Ribbons.Column();
             for (int i = 0; i < n; i++)
                 for (int j = 0; j < n; j++) {
-                    r.column(at[0] - n / 2 + i, at[1] - n / 2 + j, MID, c);
+                    int x = at[0] - n / 2 + i, z = at[1] - n / 2 + j;
+                    if (field == null) r.column(x, z, MID, c);
+                    else r.column(x, z, MID, field.clear(x, z), field, c);
                     if (c.layers == 0) continue;
                     for (int y = 0; y < h; y++) solid[(i * n + j) * h + y] = rock(c, y0 + y);
                 }
@@ -409,6 +450,6 @@ class RibbonsTest {
                         + (at[1] - n / 2 + s0 / h % n) + " y " + (y0 + s0 % h) + " (seed " + seed + ")");
             }
         }
-        assertTrue(pieces > 5, "too few loose pieces: " + pieces);
+        return pieces;
     }
 }

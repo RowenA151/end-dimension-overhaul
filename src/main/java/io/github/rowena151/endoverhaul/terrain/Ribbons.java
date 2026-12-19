@@ -122,6 +122,15 @@ public final class Ribbons {
         public final double[] top = new double[MAX_INTERVALS], bottom = new double[MAX_INTERVALS], inside = new double[MAX_INTERVALS];
         /** Whether interval k is a loose chunk (not part of a strip). */
         public final boolean[] loose = new boolean[MAX_INTERVALS];
+        /**
+         * For a strip: blocks in from the broad line of its edge (its wander alone, without the fine crumble, notches
+         * or overhangs), that line's distance from the centre line, and the strip's crown top and keel bottom on its
+         * centre line here. All smooth along the strip and the same right across it (but the first), so what world gen
+         * decides by them (reaching down into an island) comes in whole cross-sections, never a lone column or a
+         * one-block fin along the keel's deepest line. Unset for a loose chunk.
+         */
+        public final double[] body = new double[MAX_INTERVALS], bodyHalf = new double[MAX_INTERVALS], midTop = new double[MAX_INTERVALS],
+                midBottom = new double[MAX_INTERVALS];
         public int layers;
         /** Least distance to a strip's smooth edge minus its width (negative inside a strip): what the biome reads. */
         public double nearest = Double.POSITIVE_INFINITY;
@@ -240,13 +249,33 @@ public final class Ribbons {
      * keeps the ground round a structure as it was, so the ribbons taper away before they reach it).
      */
     public void column(int x, int z, double past, double clear, Column out) {
+        column(x, z, past, clear, null, out);
+    }
+
+    /**
+     * Where each End column lies: its own distance past the nearest domain's edge and its own clearance, as world gen
+     * passes them to {@link #column}. A column's connectivity chain ({@link #held}) reads the columns it passes through
+     * with these, so it judges each one exactly as that column judges itself and the rock it keeps is always joined,
+     * however fast the clearance ramps (round a structure) or the region fades.
+     */
+    public interface Field {
+        double past(int x, int z);
+
+        double clear(int x, int z);
+    }
+
+    /**
+     * As {@link #column(int, int, double, double, Column)}, with {@code field} giving every other column's past and
+     * clearance (null: taken as this column's, which is right only where neither changes).
+     */
+    public void column(int x, int z, double past, double clear, Field field, Column out) {
         out.clear();
         double cl = Math.max(0, Math.min(1, clear));
         if (region(x, z, past) * cl <= 0) return;
         for (int i = 0; i < 2; i++) {
             double strength = strength(i, x, z, past, cl);
             if (strength <= 0) continue;
-            layer(i, x, z, past, cl, strength, out);
+            layer(i, x, z, past, cl, field, strength, out);
         }
     }
 
@@ -354,16 +383,18 @@ public final class Ribbons {
      * to the sound middle of its strip, and a notch can't cut a speck off the edge. The chain is followed with each
      * column's own maths, so the answer is the same whichever column asks.
      */
-    private boolean held(int i, int x, int z, double past, double clear, double reach, Probe p, Probe q) {
+    private boolean held(int i, int x, int z, double past, double clear, Field field, double reach, Probe p, Probe q) {
         if (p.d <= sound(p)) return true;
         int cx = x, cz = z;
         double inX = p.inX, inZ = p.inZ;
         for (int n = 0; n < 48; n++) {
             if (Math.abs(inX) >= Math.abs(inZ)) cx += inX >= 0 ? 1 : -1;
             else cz += inZ >= 0 ? 1 : -1;
-            // each column of the chain at its own strength (the same past and clearance: both change slowly), as it
-            // makes itself
-            if (!probe(i, cx, cz, strength(i, cx, cz, past, clear), reach, q)) return false;
+            // each column of the chain at its own strength, from its own past and clearance, as it makes itself (with
+            // this column's, a chain could keep a column that the clearance thins away when it asks itself, so the
+            // rock beyond it would float)
+            double qp = field == null ? past : field.past(cx, cz), qc = field == null ? clear : Math.max(0, Math.min(1, field.clear(cx, cz)));
+            if (!probe(i, cx, cz, strength(i, cx, cz, qp, qc), reach, q)) return false;
             if (q.d >= edge(i, cx, cz, q) || q.w < s.minHalfWidth()) return false;
             if (q.d <= sound(q)) return true;
             inX = q.inX;
@@ -390,7 +421,7 @@ public final class Ribbons {
                 + 2.5 * riseN[i].noise(x / 70.0 + 40, z / 70.0);
     }
 
-    private void layer(int i, int x, int z, double past, double clear, double strength, Column out) {
+    private void layer(int i, int x, int z, double past, double clear, Field field, double strength, Column out) {
         double reach = Math.max(s.biomeMargin(), s.crumbleReach());
         Probe p = out.here;
         if (!probe(i, x, z, strength, reach, p)) return;
@@ -399,7 +430,7 @@ public final class Ribbons {
         double we = edge(i, x, z, p);
         // a stretch narrower than minHalfWidth (where a strip breaks) ends bluntly instead of trailing off in a
         // dotted line of single blocks
-        if (d < we && w >= s.minHalfWidth() && held(i, x, z, past, clear, reach, p, out.cell)) {
+        if (d < we && w >= s.minHalfWidth() && held(i, x, z, past, clear, field, reach, p, out.cell)) {
             double cy = centreY(i, x, z);
             double t = d / we;
             // a lens with a flat crown: the walk stays nearly level to its shoulder and the keel thins to the centre
@@ -409,8 +440,9 @@ public final class Ribbons {
             double oh = overhang(i, x, z, p), o = Math.max(0, oh);
             // the cut-back follows the broad wander of the edge only (not its fine crumble or notches), so the rock
             // under a shelf ends in an even line instead of single columns hanging among the shelf's
-            double ws = Math.min(we, Math.max(sound(p), w + crumbleShare(p) * s.crumble() * 0.75
-                    * crumbleN[i].noise(x / (double) s.crumbleScale(), z / (double) s.crumbleScale())));
+            double broad = Math.max(sound(p), w + crumbleShare(p) * s.crumble() * 0.75
+                    * crumbleN[i].noise(x / (double) s.crumbleScale(), z / (double) s.crumbleScale()));
+            double ws = Math.min(we, broad);
             double wb = o > 0 ? Math.max(sound(p), ws - o * s.overhangReach()) : we;
             // the keel follows that broad line too (never past the body's edge): a tongue of rock the fine crumble
             // leaves out past it is a thin slab, not a fin hanging under the strip
@@ -438,7 +470,18 @@ public final class Ribbons {
                 bottom -= top - s.topCap(); // pressed under the cap it keeps its thickness
                 top = s.topCap();
             }
-            out.add(top, bottom, we - d, false);
+            double mt = cy + s.crown(), mb = cy - s.keel() * hang;
+            if (mt > s.topCap()) {
+                mb -= mt - s.topCap();
+                mt = s.topCap();
+            }
+            int k = out.add(top, bottom, we - d, false);
+            if (k >= 0) {
+                out.body[k] = broad - d;
+                out.bodyHalf[k] = broad;
+                out.midTop[k] = mt;
+                out.midBottom[k] = mb;
+            }
         }
         // loose chunks a few blocks off the edge: only past the edge, where the strip is at full strength
         if (strength < s.chunkStrength() || s.chunkChance() <= 0 || d < we + s.chunkGapMin() - 0.5) return;

@@ -60,6 +60,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         double featLo, featHi;
         TallTerrain tt;
         Ribbons rb;
+        final RibbonField field = new RibbonField();
         InvertedShelf iv;
 
         ChunkCache() {
@@ -76,6 +77,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             InvertedShelf.Settings is = InvertedShelfConfig.shape();
             if (lattice != l || iv == null || iv.settings() != is) iv = InvertedShelf.of(l.seed(), is);
             lattice = l;
+            field.set(l, ts);
             generation = TallTerrainDensity.generation;
             this.cx = cx;
             this.cz = cz;
@@ -149,7 +151,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             double e = l.settings().endScale();
             double past = l.pastAnyEdge(x / e, z / e);
             if (c.rb.region(x, z, past) > 0) {
-                c.rb.column(x, z, past, clear(c, l, ts, x, z), rc);
+                c.rb.column(x, z, past, clear(c, l, ts, x, z), c.field, rc);
                 if (rc.layers > 0) {
                     if (Double.isNaN(f)) f = islandHeight(c, l, x, z);
                     mergeIntoIsland(rc, ts, tc, f, rs.islandMerge());
@@ -295,15 +297,22 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
      * comes within {@code merge} blocks of the top (and whose crown is not under it) reaches down into the island
      * instead, so it joins the ground as a low ridge.
      */
+    /** Half width (blocks) of the middle of a narrow ribbon that reaches into an island it skims: three columns across. */
+    private static final double MERGE_CORE = 1.5;
+
     static void mergeIntoIsland(Ribbons.Column rc, TallTerrain.Settings ts, TallTerrain.Column tc, double f, double merge) {
         if (!(f > 0) || merge <= 0) return;
         double top = TallTerrain.vanillaTop(Math.min(80, f));
         if (ts.enabled() && tc.rise > 0 && f >= ts.cliffF()) top = Math.max(top, tc.tiered && f >= ts.tierF() ? tc.top2 : tc.top1);
         // (a loose chunk off a strip's edge stays as it is: it is a floating bit by design, and reaching down would make
-        // it a pillar; so do the strip's last two blocks in from its crumbled edge, or a column there stands on the
-        // island like a stilt)
+        // it a pillar; so do the strip's last two blocks in from the broad line of its edge, or a column of its crumble
+        // stands on the island like a stilt). Whether a strip reaches down is read off its centre line (its crown and
+        // keel there), the same right across it: read off each column's own underside it picked out a one-block fin
+        // along the keel's deepest line wherever that line only just dipped in reach. A narrow strip reaches down
+        // with its middle three columns at least, never a single one.
         for (int k = 0; k < rc.layers; k++)
-            if (!rc.loose[k] && rc.inside[k] >= 2 && rc.top[k] >= top - 2 && rc.bottom[k] < top + merge) rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
+            if (!rc.loose[k] && rc.body[k] >= Math.min(2, rc.bodyHalf[k] - MERGE_CORE) && rc.midTop[k] >= top - 2 && rc.midBottom[k] < top + merge)
+                rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
     }
 
     /**
@@ -322,9 +331,9 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         int x0 = x & ~15, z0 = z & ~15;
         double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
-        double cl = (corner(l, ts, x0, z0).clear() * (1 - fz) + corner(l, ts, x0, z0 + 16).clear() * fz) * (1 - fx)
-                + (corner(l, ts, x0 + 16, z0).clear() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).clear() * fz) * fx;
-        r.column(x, z, past, cl, out);
+        RibbonField field = new RibbonField();
+        field.set(l, ts);
+        r.column(x, z, past, field.clear(x, z), field, out);
         if (out.layers == 0) return;
         double[] rad = {0};
         double f = ClusterIslandsDensity.height(l, x, z, rad);
@@ -335,6 +344,35 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             TallTerrain.of(l.seed(), ts).column(x, z, f, rad[0], m, tc);
         }
         mergeIntoIsland(out, ts, tc, f, rs.islandMerge());
+    }
+
+    /**
+     * Every End column's past and clearance exactly as {@link #fill} works them out for it (the clearance blended from
+     * its chunk's four cached corners), for a ribbon column's connectivity chain to read its neighbours by. A worker
+     * thread keeps one in its chunk cache.
+     */
+    static final class RibbonField implements Ribbons.Field {
+        private ClusterLattice l;
+        private TallTerrain.Settings ts;
+
+        void set(ClusterLattice l, TallTerrain.Settings ts) {
+            this.l = l;
+            this.ts = ts;
+        }
+
+        @Override
+        public double past(int x, int z) {
+            double e = l.settings().endScale();
+            return l.pastAnyEdge(x / e, z / e);
+        }
+
+        @Override
+        public double clear(int x, int z) {
+            int x0 = x & ~15, z0 = z & ~15;
+            double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+            return (corner(l, ts, x0, z0).clear() * (1 - fz) + corner(l, ts, x0, z0 + 16).clear() * fz) * (1 - fx)
+                    + (corner(l, ts, x0 + 16, z0).clear() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).clear() * fz) * fx;
+        }
     }
 
     /** The island height at (x, z), blended from the four quart-grid corners round it (each sampled once a chunk). */
