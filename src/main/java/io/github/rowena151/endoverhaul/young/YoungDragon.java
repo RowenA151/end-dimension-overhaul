@@ -34,8 +34,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A young dragon (docs/20): wildlife at an old wild nest. It glides in circles over the island it settled on at the
- * rim of its parent's domain and now and then perches on it; it flees any player who comes near, never fights and drops
- * nothing. Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it scatters: it
+ * rim of its parent's domain and now and then perches on it; it flees any player who comes near and never fights. A
+ * player who creeps up crouching with a Grazer Flank in hand ({@link #FOOD}) does not startle it: fed, it stays calm and
+ * on its perch for {@code youngDragons.fedCalmTicks} and, at most once in {@code fedShedTicks}, sheds a Wing Membrane
+ * (the Dragonwing's renewable source that is not a kill). Killed it gives {@code youngDragons.xp} and its loot table (a
+ * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it scatters: it
  * flies off and is gone. Its small domain is the registry's ({@link io.github.rowena151.endoverhaul.domain.DomainRegistry.Young});
  * one from a spawn egg belongs to no domain and just lives where it was let go. Drawn with the wild dragon's model and
  * clips, small, with a juvenile's bigger head and shorter wings, in its own palest hide.
@@ -54,6 +57,13 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
     /** What it is doing (server). */
     public static final int GLIDE_MODE = 0, LAND_MODE = 1, PERCH_MODE = 2, FLEE_MODE = 3, LEAVE_MODE = 4;
 
+    /** What a young dragon eats from a player's hand (Grazer Flank). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FOOD =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("young_dragon_food"));
+
+    /** Server: game time until which it is calm (fed), and from which its next feed sheds a membrane. Saved. */
+    private long calmUntil, shedReadyAt;
+
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     /** Server: its domain's key (0: none, a spawn egg's), its island, what it is doing and for how long. */
@@ -69,7 +79,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(YoungDragonConfig.health());
         setHealth(getMaxHealth());
-        xpReward = 0;
+        xpReward = YoungDragonConfig.xp();
         setPersistenceRequired();
         // The type is the Eyrie dragon's 16 x 6.4 box; the entity starts with it and SCALE never changes on the server,
         // so without this a young dragon kept that whole box (it could not fit between islands or land on its own).
@@ -203,13 +213,65 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         }
     }
 
-    /** A player within {@code youngDragons.fleeDistance} sends it off the other way (off its perch, too). */
+    /**
+     * A player within {@code youngDragons.fleeDistance} sends it off the other way (off its perch, too), unless it is
+     * calm (fed) or the player creeps up crouching with its food in hand.
+     */
     private void lookForPlayers() {
         int r = YoungDragonConfig.fleeDistance();
-        if (r <= 0) return;
-        Player p = level().getNearestPlayer(this, r);
-        if (p == null || p.isSpectator()) return;
+        if (r <= 0 || isCalm()) return;
+        Player p = level().getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player pl && !pl.isSpectator() && !offering(pl));
+        if (p == null) return;
         fleeFrom(p);
+    }
+
+    /** A player crouching with its food in either hand: it lets them come. */
+    public static boolean offering(Player p) {
+        return p.isShiftKeyDown() && (p.getMainHandItem().is(FOOD) || p.getOffhandItem().is(FOOD));
+    }
+
+    /** Whether it was fed lately and flees no one. */
+    public boolean isCalm() {
+        return level().getGameTime() < calmUntil;
+    }
+
+    /** The game time its next feed sheds a membrane from. */
+    public long shedReadyAt() {
+        return shedReadyAt;
+    }
+
+    /**
+     * Fed its food by hand: it eats, stays calm (and on its perch) a while, and sheds a Wing Membrane if it has not
+     * lately. The stack is used up unless the player is in creative.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
+        if (!held.is(FOOD) || mode == LEAVE_MODE || !isAlive()) return super.mobInteract(player, hand);
+        if (level() instanceof ServerLevel server) feed(server, player, held);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Eats one of {@code food} from {@code by}; true if it shed a membrane. Public for tests. */
+    public boolean feed(ServerLevel server, Player by, net.minecraft.world.item.ItemStack food) {
+        food.consume(1, by);
+        long now = server.getGameTime();
+        calmUntil = now + YoungDragonConfig.fedCalmTicks();
+        fleeing = null;
+        if (home == null) home = blockPosition();
+        if (mode == FLEE_MODE) startGlide();
+        else if (mode == PERCH_MODE) modeLength = Math.max(modeLength, modeTicks + YoungDragonConfig.fedCalmTicks());
+        playSound(SoundEvents.GENERIC_EAT, 0.8F, 1.6F);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.4, 0.2, 0.4, 0.0);
+        if (now < shedReadyAt) return false;
+        shedReadyAt = now + YoungDragonConfig.fedShedTicks();
+        var item = new net.minecraft.world.entity.item.ItemEntity(server, getX(), getY() + getBbHeight() * 0.5, getZ(),
+                new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get()));
+        item.setDefaultPickUpDelay();
+        server.addFreshEntity(item);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.5, getZ(), 12, 0.4, 0.3, 0.4, 0.01);
+        playSound(SoundEvents.ENDER_DRAGON_FLAP, 0.6F, 1.8F);
+        return true;
     }
 
     /** Flees {@code p} for a few seconds. */
@@ -329,6 +391,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         // only a hurt that landed calls the parent (not every swing in its invulnerable ticks)
         if (hurt && !level().isClientSide && source.getEntity() instanceof Player p) {
             YoungDragons.onHurt((ServerLevel) level(), this, p);
+            calmUntil = 0; // a hurt undoes any trust a meal bought
             if (mode != LEAVE_MODE && isAlive()) fleeFrom(p);
             triggerAnim(Anims.ACTION, "hurt");
         }
@@ -339,16 +402,6 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel server) YoungDragons.onKilled(server, this);
-    }
-
-    @Override
-    protected boolean shouldDropLoot() {
-        return false;
-    }
-
-    @Override
-    public boolean shouldDropExperience() {
-        return false;
     }
 
     @Override
@@ -394,6 +447,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         if (domainKey != 0) tag.putLong("YoungDomain", domainKey);
         if (home != null) tag.putIntArray("Home", new int[] {home.getX(), home.getY(), home.getZ()});
         if (mode == LEAVE_MODE) tag.putBoolean("Leaving", true);
+        if (calmUntil != 0) tag.putLong("CalmUntil", calmUntil);
+        if (shedReadyAt != 0) tag.putLong("ShedReadyAt", shedReadyAt);
     }
 
     @Override
@@ -403,6 +458,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         int[] h = tag.getIntArray("Home");
         if (h.length == 3) home = new BlockPos(h[0], h[1], h[2]);
         if (tag.getBoolean("Leaving")) leave();
+        calmUntil = tag.getLong("CalmUntil");
+        shedReadyAt = tag.getLong("ShedReadyAt");
     }
 
     // ---- animation ----

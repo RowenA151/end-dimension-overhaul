@@ -159,8 +159,9 @@ public final class WyrmNests extends SavedData {
 
     // ---- laying ----
 
+    /** A wild grown Wyrm: hatchlings and tended Wyrms never nest (kept Wyrms laying would fill a base without end). */
     private static boolean adult(Wyrm w) {
-        return w.isAlive() && !w.isHatchling() && !w.isFalling();
+        return w.isAlive() && !w.isHatchling() && !w.isFalling() && !w.isTended();
     }
 
     /**

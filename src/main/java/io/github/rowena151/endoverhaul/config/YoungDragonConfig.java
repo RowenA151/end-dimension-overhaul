@@ -12,7 +12,7 @@ public final class YoungDragonConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
-            PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, POSTS, STEPS, AGE_CHECK;
+            PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
             Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE;
 
@@ -20,7 +20,8 @@ public final class YoungDragonConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("Young dragons (docs/20): wildlife at old living wild nests. Each settles on an island at the rim of its parent's domain,",
                 "on the side away from other dragons, and makes a small domain of its own (life, grounding, breath) by a wild domain's rules.",
-                "They glide and perch, flee players, never fight and drop nothing; hurting one sends its parent after you.").push("youngDragons");
+                "They glide and perch, flee players and never fight; fed a Grazer Flank one calms and now and then sheds a Wing Membrane.",
+                "Hurting one sends its parent after you.").push("youngDragons");
         ON = b.comment("Whether old wild nests have young dragons.").define("enabled", true);
         MIN_STEP = b.comment("Age step (dragonAge) a wild dragon must have reached before young settle round its nest.").defineInRange("minAgeStep", 3, 0, 64);
         MAX = b.comment("Most young dragons one nest has (each old nest has 1..max).").defineInRange("max", 2, 0, YOUNG_MAX);
@@ -56,6 +57,11 @@ public final class YoungDragonConfig {
                 .defineInRange("callDistance", 112, 32, 512);
         LEAVE = b.comment("Ticks a young dragon flies off, scattering, after its parent dies, before it is gone.").defineInRange("leaveTicks", 200, 20, 2400);
         POSTS = b.comment("Chain Posts a young dragon plants round its island when it first appears (its domain's grounding).").defineInRange("posts", 3, 0, 32);
+        FED_CALM = b.comment("Ticks a young dragon fed a Grazer Flank (#endoverhaul:young_dragon_food) stays calm: it flees no one and stays on its perch.",
+                "A player crouching with its food in hand never startles it.").defineInRange("fedCalmTicks", 2400, 0, 72000);
+        FED_SHED = b.comment("Fewest ticks between two Wing Membranes a young dragon sheds when fed (fed sooner, it eats and calms but sheds nothing).")
+                .defineInRange("fedShedTicks", 24000, 0, 7200000);
+        XP = b.comment("Experience a young dragon gives when a player kills it (its drops are its loot table).").defineInRange("xp", 10, 0, 10000);
         b.pop();
 
         b.comment("Dragon variants by age (docs/20): a dragon's look and strength follow how long its domain has lived (since the world began,",
@@ -130,6 +136,9 @@ public final class YoungDragonConfig {
     public static int callDistance() { return safe(CALL, 112); }
     public static int leaveTicks() { return safe(LEAVE, 200); }
     public static int posts() { return safe(POSTS, 3); }
+    public static int fedCalmTicks() { return safe(FED_CALM, 2400); }
+    public static int fedShedTicks() { return safe(FED_SHED, 24000); }
+    public static int xp() { return safe(XP, 10); }
 
     public static long ageStepTicks() { return Math.round(safeD(STEP_DAYS, 8.0) * 24000L); }
     public static int ageSteps() { return safe(STEPS, 3); }
