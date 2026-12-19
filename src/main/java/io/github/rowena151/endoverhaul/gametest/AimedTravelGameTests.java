@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Aimed travel (Rowen, 2026-12-18): a star read through a Starsight spyglass is locked as a travel target; Dimensional
+ * Aimed travel (Rowen, 2026-12-18): a star read through a First-sight spyglass is locked as a travel target; Dimensional
  * Phase from the Overworld lands at it, a Sealed First Liquid drunk in the End crosses the Lattice to it (or to the
  * nearest First well); unaimed, Phase shifts as it always did.
  */
@@ -50,10 +50,10 @@ public final class AimedTravelGameTests {
         return Math.hypot(p.getX() - x - 0.5, p.getZ() - z - 0.5);
     }
 
-    private static ItemStack starsightGlass(GameTestHelper h) {
+    private static ItemStack firstSightGlass(GameTestHelper h) {
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.STARSIGHT), 1);
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT), 1);
         return glass;
     }
 
@@ -62,7 +62,7 @@ public final class AimedTravelGameTests {
     public static void phaseWithALockedStarLandsAtItInTheEnd(GameTestHelper h) {
         h.assertTrue(h.getLevel().dimension() == Level.OVERWORLD, "the game-test level is not the Overworld");
         ServerPlayer p = player(h);
-        // The lock a Starsight scan makes: the light's place in End space, saved on the player.
+        // The lock a First-sight scan makes: the light's place in End space, saved on the player.
         SkyGraph.Node star = new SkyGraph.Node(700, -900, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 0x5EEDL);
         StarLock.aim(p, star);
         h.assertTrue(StarLock.of(p).map(l -> l.id() == star.id() && l.x() == 700 && l.z() == -900).orElse(false), "aiming did not lock the star");
@@ -157,17 +157,17 @@ public final class AimedTravelGameTests {
     /**
      * Spyglass Improvements' hotkey zooms with no item raised; the client says so with its scan. The server then reads
      * only a glass the player really has: none in survival (a worn one needs Curios, which the game tests lack; the
-     * choice among worn glasses is unit-tested in GlassPickTest), a Starsight glass from the inventory in creative.
+     * choice among worn glasses is unit-tested in GlassPickTest), a First-sight glass from the inventory in creative.
      */
     @GameTest(template = "empty")
-    public static void aHotkeyScanNeedsAStarsightGlassThePlayerHas(GameTestHelper h) {
+    public static void aHotkeyScanNeedsAFirstSightGlassThePlayerHas(GameTestHelper h) {
         ServerPlayer p = player(h);
         p.getInventory().clearContent();
-        p.getInventory().add(starsightGlass(h));
+        p.getInventory().add(firstSightGlass(h));
         h.assertFalse(SkyLore.canScan(p, true), "a survival player with no glass worn or raised scanned by the hotkey");
         h.assertFalse(SkyLore.canScan(p, false), "a glass in the inventory scanned without the hotkey");
         p.setGameMode(GameType.CREATIVE);
-        h.assertTrue(SkyLore.canScan(p, true), "a creative hotkey zoom did not read through the Starsight glass carried");
+        h.assertTrue(SkyLore.canScan(p, true), "a creative hotkey zoom did not read through the First-sight glass carried");
         p.getInventory().clearContent();
         p.getInventory().add(new ItemStack(Items.SPYGLASS));
         h.assertFalse(SkyLore.canScan(p, true), "a creative hotkey zoom through a plain glass read names");
@@ -184,7 +184,7 @@ public final class AimedTravelGameTests {
         ServerPlayer p = player(h);
         p.setGameMode(GameType.CREATIVE);
         p.getInventory().clearContent();
-        p.getInventory().add(starsightGlass(h));
+        p.getInventory().add(firstSightGlass(h));
         ServerLevel level = h.getLevel();
         p.teleportTo(level, p.getX(), level.getMaxBuildHeight() - 4, p.getZ(), 0, 0);
         double s = io.github.rowena151.endoverhaul.sky.SkySync.viewerScale(), ex = p.getX() * s, ez = p.getZ() * s;

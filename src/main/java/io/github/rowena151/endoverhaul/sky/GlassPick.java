@@ -7,21 +7,21 @@ import java.util.List;
  * from a spyglass worn in a Curios slot without raising it (and, in creative, with none at all). Pure, so it unit
  * tests: the caller describes each candidate glass, and this picks the one that counts, the same on client and server.
  * <p>
- * A glass carrying Starsight wins (it is the one that names lights), then an Amethyst Spyglass (it reaches further),
+ * A glass carrying First-sight wins (it is the one that names lights), then an Amethyst Spyglass (it reaches further),
  * then the first in slot order.
  */
 public final class GlassPick {
     private GlassPick() {}
 
-    /** One candidate glass: whether it is an Amethyst Spyglass, and whether it carries Starsight. */
-    public record Glass(boolean amethyst, boolean starsight) {}
+    /** One candidate glass: whether it is an Amethyst Spyglass, and whether it carries First-sight. */
+    public record Glass(boolean amethyst, boolean firstSight) {}
 
     /** The index of the glass that counts among {@code worn} (slot order), or -1 if there is none. */
     public static int pick(List<Glass> worn) {
         int best = -1, bestScore = -1;
         for (int i = 0; i < worn.size(); i++) {
             Glass g = worn.get(i);
-            int score = (g.starsight() ? 2 : 0) + (g.amethyst() ? 1 : 0);
+            int score = (g.firstSight() ? 2 : 0) + (g.amethyst() ? 1 : 0);
             if (score > bestScore) {
                 bestScore = score;
                 best = i;

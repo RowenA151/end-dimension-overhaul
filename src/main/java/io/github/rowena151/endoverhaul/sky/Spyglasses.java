@@ -62,14 +62,14 @@ public final class Spyglasses {
 
     private static ItemStack best(Player p, List<ItemStack> glasses) {
         List<GlassPick.Glass> g = new ArrayList<>(glasses.size());
-        for (ItemStack s : glasses) g.add(new GlassPick.Glass(s.getItem() instanceof AmethystSpyglassItem, starsight(p, s)));
+        for (ItemStack s : glasses) g.add(new GlassPick.Glass(s.getItem() instanceof AmethystSpyglassItem, firstSight(p, s)));
         int i = GlassPick.pick(g);
         return i < 0 ? ItemStack.EMPTY : glasses.get(i);
     }
 
-    /** Whether {@code glass} carries Starsight. */
-    public static boolean starsight(Player p, ItemStack glass) {
-        return !glass.isEmpty() && EndEnchants.level(p.level(), RareVoidEnchants.STARSIGHT, glass) > 0;
+    /** Whether {@code glass} carries First-sight. */
+    public static boolean firstSight(Player p, ItemStack glass) {
+        return !glass.isEmpty() && EndEnchants.level(p.level(), RareVoidEnchants.FIRST_SIGHT, glass) > 0;
     }
 
     /**

@@ -12,7 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * A star a player has aimed at (Rowen, 2026-12-18): read through a spyglass carrying Starsight for the scan time, a
+ * A star a player has aimed at (Rowen, 2026-12-18): read through a spyglass carrying First-sight for the scan time, a
  * star is locked as their travel target, saved on the player. A Potion of Dimensional Phase drunk in the Overworld
  * then lands them at the star's place in the End, and a Sealed First Liquid drunk in the End carries them there
  * through the Lattice; either spends the lock. Locking another star replaces it; it lapses after
@@ -75,7 +75,7 @@ public record StarLock(boolean active, long id, double x, double z, long until) 
     }
 
     /**
-     * A Starsight scan of the light {@code node} locks it, with "Aimed at" on the action bar (its name, and how far
+     * A First-sight scan of the light {@code node} locks it, with "Aimed at" on the action bar (its name, and how far
      * its place is from where the player stands in End space).
      */
     public static void aim(ServerPlayer p, SkyGraph.Node node) {

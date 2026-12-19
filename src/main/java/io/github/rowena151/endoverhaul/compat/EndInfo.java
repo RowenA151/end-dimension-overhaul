@@ -268,5 +268,5 @@ public final class EndInfo {
     }
 
     /** The Void enchantments with info pages (for tests). */
-    public static final List<String> ENCHANTMENTS = List.of("voidstep", "starsight", "voidbane", "homing", "pinning");
+    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning");
 }

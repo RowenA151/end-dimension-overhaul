@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** T18: the rare Void enchantments (Voidstep, Starsight, Voidbane) and binding Void books at a Void Altar. */
+/** T18: the rare Void enchantments (Voidstep, First-sight, Voidbane) and binding Void books at a Void Altar. */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class VoidEnchantGameTests {
@@ -103,13 +103,13 @@ public class VoidEnchantGameTests {
         p.setExperienceLevels(10);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
         h.assertTrue(sword.getEnchantmentLevel(ench(h, RareVoidEnchants.VOIDBANE)) == 0 && p.experienceLevel == 10, "Voidbane bound beside Sharpness");
-        // Starsight goes on spyglasses only: a helmet will not take it.
+        // First-sight goes on spyglasses only: a helmet will not take it.
         ItemStack helm = new ItemStack(Items.IRON_HELMET);
-        p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.STARSIGHT, 1));
+        p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.FIRST_SIGHT, 1));
         p.setItemInHand(InteractionHand.OFF_HAND, helm);
         p.setExperienceLevels(10);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
-        h.assertTrue(helm.getEnchantments().isEmpty() && VoidBinding.isVoidBook(p.getMainHandItem()), "Starsight bound onto a helmet");
+        h.assertTrue(helm.getEnchantments().isEmpty() && VoidBinding.isVoidBook(p.getMainHandItem()), "First-sight bound onto a helmet");
         // Without the levels, nothing.
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         p.setItemInHand(InteractionHand.OFF_HAND, glass);
@@ -120,19 +120,19 @@ public class VoidEnchantGameTests {
         }
         p.setExperienceLevels(10);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
-        h.assertTrue(glass.getEnchantmentLevel(ench(h, RareVoidEnchants.STARSIGHT)) == 1, "Starsight did not bind onto a spyglass");
+        h.assertTrue(glass.getEnchantmentLevel(ench(h, RareVoidEnchants.FIRST_SIGHT)) == 1, "First-sight did not bind onto a spyglass");
         // And onto the Amethyst Spyglass.
         ItemStack amethyst = new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.AMETHYST_SPYGLASS.get());
-        p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.STARSIGHT, 1));
+        p.setItemInHand(InteractionHand.MAIN_HAND, book(h, RareVoidEnchants.FIRST_SIGHT, 1));
         p.setItemInHand(InteractionHand.OFF_HAND, amethyst);
         VoidBinding.tryAtAltar(h.getLevel(), abs, p, InteractionHand.MAIN_HAND);
-        h.assertTrue(amethyst.getEnchantmentLevel(ench(h, RareVoidEnchants.STARSIGHT)) == 1, "Starsight did not bind onto an Amethyst Spyglass");
+        h.assertTrue(amethyst.getEnchantmentLevel(ench(h, RareVoidEnchants.FIRST_SIGHT)) == 1, "First-sight did not bind onto an Amethyst Spyglass");
         // It reads the sky only while the glass is raised.
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(InteractionHand.MAIN_HAND, glass);
-        h.assertFalse(RareVoidEnchants.starsight(p), "a Starsight spyglass reads the sky without being raised");
+        h.assertFalse(RareVoidEnchants.firstSight(p), "a First-sight spyglass reads the sky without being raised");
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isScoping() && RareVoidEnchants.starsight(p), "a raised Starsight spyglass does not read the sky");
+        h.assertTrue(p.isScoping() && RareVoidEnchants.firstSight(p), "a raised First-sight spyglass does not read the sky");
         p.releaseUsingItem();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
@@ -203,24 +203,37 @@ public class VoidEnchantGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "void_enchants")
-    public static void endVaultsDropRareVoidBooks(GameTestHelper h) {
-        var table = h.getLevel().getServer().reloadableRegistries().getLootTable(
-                ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/eyrie")));
-        int books = 0;
-        for (int i = 0; i < 200; i++) {
-            LootParams params = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(h.absolutePos(BlockPos.ZERO)))
-                    .create(LootContextParamSets.VAULT);
-            for (ItemStack s : table.getRandomItems(params)) {
-                if (!s.is(Items.ENCHANTED_BOOK)) continue;
-                ItemEnchantments en = s.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-                for (Holder<Enchantment> e : en.keySet()) {
-                    h.assertTrue(e.is(VoidBinding.RARE), "the Eyrie Vault dropped a book of " + e.getRegisteredName());
-                    books++;
+    /**
+     * End vaults drop the rare Void books, but never First-sight (docs/20: it only comes from the First); the old
+     * Starsight is gone from the registry, and the vaults' rare pool is Voidstep and Voidbane.
+     */
+    @GameTest(template = "empty5", batch = "void_enchants", timeoutTicks = 400)
+    public static void endVaultsDropRareVoidBooksButNeverFirstSight(GameTestHelper h) {
+        var enchants = h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        h.assertTrue(enchants.getHolder(ResourceKey.create(Registries.ENCHANTMENT, EndOverhaul.id("starsight"))).isEmpty(), "Starsight is still registered");
+        var loot = enchants.getTag(net.minecraft.tags.TagKey.create(Registries.ENCHANTMENT, EndOverhaul.id("void_rare_loot"))).orElseThrow();
+        h.assertTrue(loot.stream().noneMatch(e -> e.is(RareVoidEnchants.FIRST_SIGHT)), "First-sight is in the vaults' rare pool");
+        h.assertTrue(enchants.getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT).is(VoidBinding.RARE), "First-sight is not one of the rare three");
+        int eyrieBooks = 0;
+        for (String id : new String[] {"vault/eyrie", "vault/end_city", "vault/end_city_top", "vault/decaying_city", "vault/keeper_dungeon"}) {
+            var table = h.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id(id)));
+            for (int i = 0; i < 200; i++) {
+                LootParams params = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(h.absolutePos(BlockPos.ZERO)))
+                        .create(LootContextParamSets.VAULT);
+                for (ItemStack s : table.getRandomItems(params)) {
+                    if (!s.is(Items.ENCHANTED_BOOK)) continue;
+                    ItemEnchantments en = s.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+                    for (Holder<Enchantment> e : en.keySet()) {
+                        h.assertFalse(e.is(RareVoidEnchants.FIRST_SIGHT), id + " dropped a First-sight book");
+                        if (id.equals("vault/eyrie")) {
+                            h.assertTrue(e.is(VoidBinding.RARE), "the Eyrie Vault dropped a book of " + e.getRegisteredName());
+                            eyrieBooks++;
+                        }
+                    }
                 }
             }
         }
-        h.assertTrue(books > 20, "200 Eyrie Vault rolls gave only " + books + " rare Void books");
+        h.assertTrue(eyrieBooks > 20, "200 Eyrie Vault rolls gave only " + eyrieBooks + " rare Void books");
         h.succeed();
     }
 
@@ -233,9 +246,9 @@ public class VoidEnchantGameTests {
         p.getInventory().add(book(h, ResourceKey.create(Registries.ENCHANTMENT, io.github.rowena151.endoverhaul.EndOverhaul.id("homing")), 1));
         p.inventoryMenu.broadcastChanges();
         h.assertFalse(p.getAdvancements().getOrStartProgress(adv).isDone(), "a Homing book earned From the Void");
-        p.getInventory().add(book(h, RareVoidEnchants.STARSIGHT, 1));
+        p.getInventory().add(book(h, RareVoidEnchants.VOIDBANE, 1));
         p.inventoryMenu.broadcastChanges();
-        h.assertTrue(p.getAdvancements().getOrStartProgress(adv).isDone(), "a Starsight book did not earn From the Void");
+        h.assertTrue(p.getAdvancements().getOrStartProgress(adv).isDone(), "a Voidbane book did not earn From the Void");
         h.succeed();
     }
 }

@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Sealed First Liquid. Drunk (Rowen, 2026-12-18), it carries you through the Lattice the way the First travel: to the
- * star you locked through a Starsight spyglass ({@link StarLock}, spent), else to the nearest First well at least
+ * star you locked through a First-sight spyglass ({@link StarLock}, spent), else to the nearest First well at least
  * {@code first.sealedDrinkIgnoreWithin} away. The Lattice runs under the End only, so it is drunk only there; anywhere
  * else (or with nowhere to go) a hint shows and nothing is spent. Sneak-used, it unseals into
  * {@code first.sealedLiquidYield} bottles of First Liquid. Used on an End Respawn Anchor it charges the anchor fully

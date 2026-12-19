@@ -130,7 +130,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     }
 
     private static void report(net.minecraft.world.entity.player.Player player, BlockState state, DriftCrystalBlockEntity be) {
-        String key = state.hasProperty(POWERED) && state.getValue(POWERED) ? "still" : be.heartPowered() ? "heart" : "xp";
+        String key = state.hasProperty(POWERED) && state.getValue(POWERED) ? "still" : be.heartPowered() ? "heart" : be.endCrystalPowered() ? "end_crystal" : "xp";
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.drift_crystal." + key, be.storedXp()), true);
     }
 

@@ -458,11 +458,11 @@ final class SeenTour {
 
     /**
      * The End's night sky (the lattice's lights): from the spawn domain's Eyrie side and from the Wastes past its edge,
-     * by eye, then through a raised spyglass (no names), a Starsight spyglass and a Starsight Amethyst Spyglass (names).
+     * by eye, then through a raised spyglass (no names), a First-sight spyglass and a First-sight Amethyst Spyglass (names).
      */
     private static void sky(MinecraftServer server, VisualPassTour.Sink sink, int ax, int az, Cluster c, int e) {
         int ex = c.centerX() * e, ez = c.centerZ() * e, rad = c.domainRadius() * e;
-        String star = "[minecraft:enchantments={levels:{\"endoverhaul:starsight\":1}}]";
+        String star = "[minecraft:enchantments={levels:{\"endoverhaul:first_sight\":1}}]";
         int[][] spots = {{ex - rad / 2, ez - rad / 3, 140}, {ex + rad + 400, ez, 120}};
         String[] where = {"domain", "wastes"};
         for (int i = 0; i < 2; i++) {
@@ -479,13 +479,13 @@ final class SeenTour {
                 gui(true);
                 useKey(true);
             });
-            sink.add(p + "-scope-starsight", List.of("item replace entity @s weapon.mainhand with minecraft:spyglass" + star, at + "-90 -30"), 40, () -> useKey(true));
-            sink.add(p + "-scope-amethyst-starsight", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass" + star, at + "-90 -30"), 40,
+            sink.add(p + "-scope-firstsight", List.of("item replace entity @s weapon.mainhand with minecraft:spyglass" + star, at + "-90 -30"), 40, () -> useKey(true));
+            sink.add(p + "-scope-amethyst-firstsight", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass" + star, at + "-90 -30"), 40,
                     () -> useKey(true));
             sink.add(p + "-scope-done", List.of("clear @s"), 10, () -> useKey(false));
         }
         // The lattice's lights are the Overworld's night sky (docs/06; none in the End): over the spawn satellite at
-        // midnight, by eye (faint), through a plain spyglass (clear, no names), a Starsight one and a Starsight
+        // midnight, by eye (faint), through a plain spyglass (clear, no names), a First-sight one and a First-sight
         // Amethyst Spyglass (named).
         int ox = ax / e, oz = az / e;
         String ow = "execute in minecraft:overworld anchored eyes run ";
@@ -498,8 +498,8 @@ final class SeenTour {
         // Aim where the lattice's lights are thickest (worked out on the client from the lights it draws).
         sink.add("seen-sky-ow-eye-aim", List.of(), 30, () -> aimAtLights(server));
         sink.add("seen-sky-ow-eye-aim-later", List.of(), 20, null);
-        for (String[] g : new String[][] {{"plain", "minecraft:spyglass"}, {"starsight", "minecraft:spyglass" + star},
-                {"amethyst-starsight", "endoverhaul:amethyst_spyglass" + star}}) {
+        for (String[] g : new String[][] {{"plain", "minecraft:spyglass"}, {"firstsight", "minecraft:spyglass" + star},
+                {"amethyst-firstsight", "endoverhaul:amethyst_spyglass" + star}}) {
             sink.add("seen-sky-ow-scope-" + g[0], List.of("item replace entity @s weapon.mainhand with " + g[1]), 50, () -> {
                 gui(true);
                 useKey(true);
@@ -563,7 +563,7 @@ final class SeenTour {
     // ---------------------------------------------------------------- Spyglass Improvements + Curios
 
     /**
-     * With Spyglass Improvements and Curios (scripts: -PwithSpyglass -PwithCurios): a Starsight Amethyst Spyglass worn
+     * With Spyglass Improvements and Curios (scripts: -PwithSpyglass -PwithCurios): a First-sight Amethyst Spyglass worn
      * in the charm slot, nothing in hand, survival; Spyglass Improvements' hotkey zooms through it (our mixin on its
      * Curios check), and the sky names its lights.
      */
@@ -574,7 +574,7 @@ final class SeenTour {
             return;
         }
         // Over the spawn satellite at midnight (the lattice's lights are the Overworld's), on a barrier block.
-        String star = "[minecraft:enchantments={levels:{\"endoverhaul:starsight\":1}}]";
+        String star = "[minecraft:enchantments={levels:{\"endoverhaul:first_sight\":1}}]";
         String ow = "execute in minecraft:overworld run ";
         String at = ow + "tp @s " + (x + 0.5) + " 230 " + (z + 0.5);
         sink.add("seen-si-go", List.of("gamemode creative @s", "clear @s", "effect clear @s", "time set 18000", "weather clear",
@@ -584,7 +584,7 @@ final class SeenTour {
         sink.add("seen-si-zoom", List.of(), 60, () -> siKey(true));
         sink.add("seen-si-zoom-later", List.of(), 30, () -> siKey(true));
         sink.add("seen-si-release", List.of(), 30, () -> siKey(false));
-        // A plain worn spyglass (no Starsight): zooms, but names nothing.
+        // A plain worn spyglass (no First-sight): zooms, but names nothing.
         sink.add("seen-si-plain", List.of("curios replace charm 0 @s with minecraft:spyglass"), 50, () -> siKey(true));
         sink.add("seen-si-plain-release", List.of(), 20, () -> siKey(false));
         sink.add("seen-si-done", List.of("curios replace charm 0 @s with minecraft:air", "gamemode spectator @s", "time set noon"), 5, null);
