@@ -34,7 +34,7 @@ public final class FrogCrawlerGameTests {
     private FrogCrawlerGameTests() {}
 
     @GameTest(template = "empty5", batch = "frog_mite")
-    public static void aTearFrogEatsAnEndermiteAndLeavesOnlyExperience(GameTestHelper h) {
+    public static void aTearFrogEatsAnEndermiteAndLeavesExperienceAndAtMostAPearl(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         TearFrog frog = h.spawn(ModTearPond.TEAR_FROG.get(), new BlockPos(1, 1, 1));
         Endermite mite = h.spawn(EntityType.ENDERMITE, new BlockPos(3, 1, 3));
@@ -48,7 +48,10 @@ public final class FrogCrawlerGameTests {
         int xp = h.getLevel().getEntitiesOfClass(ExperienceOrb.class, box).stream().mapToInt(ExperienceOrb::getValue).sum();
         h.assertTrue(xp == EndOverhaulConfig.pondEndermiteXp(), "the Endermite left " + xp + " experience");
         h.runAfterDelay(2, () -> {
-            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box).isEmpty(), "the Endermite left an item");
+            // Ticket D: now and then a pearl (smallLife.tearFrogMitePearlChance), nothing else.
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box).stream().allMatch(i -> i.getItem().is(net.minecraft.world.item.Items.ENDER_PEARL)),
+                    "the Endermite left an item other than a pearl");
+            h.getLevel().getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
             h.getLevel().getEntitiesOfClass(ExperienceOrb.class, box).forEach(o -> o.discard());
             h.succeed();
         });

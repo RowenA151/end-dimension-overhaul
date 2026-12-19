@@ -182,8 +182,19 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         }
     }
 
+    /**
+     * Frog food (ticket D, docs/12): a small or baby Drifter no one keeps (not named, leashed, ridden, carrying or from a
+     * bucket). Called from {@link io.github.rowena151.endoverhaul.mixin.FrogCanEatMixin}.
+     */
+    public boolean frogFood() {
+        return io.github.rowena151.endoverhaul.config.SmallLifeConfig.frogsEatSmallDrifters() && isAlive() && (!isLarge() || isBaby())
+                && !hasCustomName() && !isLeashed() && !fromBucket() && !isPassenger() && !isVehicle();
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // A frog's tongue swallows a small one whole (a frog's bite is 10, a Drifter has 12).
+        if (source.getEntity() instanceof net.minecraft.world.entity.animal.frog.Frog && frogFood()) amount = Math.max(amount, getHealth() + 1.0F);
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
         return hit;
@@ -230,6 +241,14 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public org.joml.Vector3f mountTurning() {
         return entityData.get(DATA_TURNING);
+    }
+
+    /** Eaten by a frog, it leaves a Void Froglight in the frog's colour (pale for a vanilla frog), as a small Tear Cube does. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (source.getEntity() instanceof io.github.rowena151.endoverhaul.pond.TearFrog frog) spawnAtLocation(frog.colour().froglight());
+        else if (source.getEntity() instanceof net.minecraft.world.entity.animal.frog.Frog) spawnAtLocation(io.github.rowena151.endoverhaul.pond.TearFrog.Colour.PALE.froglight());
     }
 
     @Override

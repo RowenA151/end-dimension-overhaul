@@ -18,9 +18,8 @@ _Creature · Hostile · **Core**_ — The satellite miniboss. A stronghold const
 | Input | Response |
 | --- | --- |
 | Defeated | Trial Key for the dragon-motif vault |
-| Eye of Ender thrown at it | Brief stagger |
 
-**Drops.** Trial Key (guaranteed), Eye of Ender.
+**Drops.** Trial Key (guaranteed: the Eye in its head becomes the key), chains and End Stone. (An Eye of Ender drop and an Eye-thrown stagger were in the first design and never built; taken out of the doc 2026-12-19.)
 
 **Design notes**
 - Accepted 2026-12-14.

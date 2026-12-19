@@ -57,6 +57,7 @@ _Creature · Passive · **Core**_ — Tiny drifting lights that mark First terri
 | Bottled Mote shaken | Orients toward the nearest First Liquid source |
 | Bottled Mote as fuel | Low-efficiency End Respawn Anchor fuel |
 | Bottled Mote released near a Hollow | Brief stabilisation window |
+| A Void Froglight within 8 blocks | Drifts to it and lingers, fading at a quarter of the rate; in the End a couple gather by one (built 2026-12-19) |
 
 **Drops.** Nothing.
 

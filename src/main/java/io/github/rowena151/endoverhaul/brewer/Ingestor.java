@@ -211,6 +211,12 @@ public class Ingestor extends EndBrewer {
         if (id.contains("chorus")) return 0xB57AD0;
         if (id.contains("tears")) return 0x5A2E8C;
         if (id.contains("shelf")) return 0x9FE8E0;
+        if (id.contains("moth")) return 0xD9C7F0;
+        if (id.contains("wyrm")) return 0x3E8C8C;
+        if (id.contains("gel")) return 0xE89BF0;
+        if (id.contains("tendril")) return 0x7A4FA0;
+        if (id.contains("driftberr")) return 0x7FB8E8;
+        if (id.contains("husk")) return 0x8C7A5A;
         return 0x9A6BD0;
     }
 

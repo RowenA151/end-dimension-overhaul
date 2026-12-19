@@ -2148,6 +2148,7 @@ public final class EndOverhaulConfig {
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
+        SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         STARTUP_SPEC = b.build();
     }
 
