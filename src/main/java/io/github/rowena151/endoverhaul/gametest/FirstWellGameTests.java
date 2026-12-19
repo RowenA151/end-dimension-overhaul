@@ -82,17 +82,21 @@ public final class FirstWellGameTests {
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 6, 0)), h.absolutePos(new BlockPos(26, 13, 26))))
             if (!level.getBlockState(p).isAir()) h.fail("something built tall at " + p + ": " + level.getBlockState(p));
         // Lived-in ground (2026-12-18): worn footpaths out past the apron, a worked chorus patch and the small markers.
-        int worn = 0, stubs = 0, markers = 0;
+        int stubs = 0, markers = 0;
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(26, 5, 26)))) {
             var st = level.getBlockState(p);
-            boolean paving = st.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) || st.is(Blocks.END_STONE_BRICKS)
-                    || st.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get());
-            if (paving && level.getBlockState(p.above()).isAir() && Math.hypot(p.getX() - heart.getX(), p.getZ() - heart.getZ()) > 5.5) worn++;
             if (st.is(Blocks.CHORUS_PLANT)) stubs++;
             if (st.is(Blocks.END_ROD) || st.is(Blocks.PURPUR_SLAB) || st.is(Blocks.BONE_BLOCK) && !level.getBlockState(p.below()).is(Blocks.PURPUR_PILLAR)) markers++;
         }
-        if (EndOverhaulConfig.wellPaths()) h.assertTrue(worn >= 4, "the well has " + worn + " worn path blocks past its apron");
-        if (EndOverhaulConfig.wellCropPatch()) h.assertTrue(stubs >= 3, "the well's crop patch has " + stubs + " chorus stubs");
+        // The paths: every column they cross on open natural ground is trodden, and there are some. (How many lie past the
+        // apron depends on how far out the site's things stand: a close-set site can have none, so that is not asserted.)
+        int[] worn = pathBlocks(h, piece, heart);
+        if (EndOverhaulConfig.wellPaths()) {
+            h.assertTrue(worn[2] == 0, "the well's paths left " + worn[2] + " of their columns untrodden");
+            h.assertTrue(worn[0] >= 3, "the well has " + worn[0] + " worn path blocks (" + worn[1] + " past its apron)");
+        }
+        if (EndOverhaulConfig.wellCropPatch()) h.assertTrue(piece.layout().patch() != null && stubs >= 3, "the well's crop patch (at "
+                + (piece.layout().patch() == null ? "none" : piece.layout().patch()[0] + ", " + piece.layout().patch()[1]) + ") has " + stubs + " chorus stubs");
         if (EndOverhaulConfig.wellGroundMarkers() > 0) h.assertTrue(markers >= 1, "the well has no small markers");
         // The Heart learns its starters as its own cairns.
         Cairns.get(level).seed(level, heart);
@@ -100,6 +104,31 @@ public final class FirstWellGameTests {
                 + starters.size() + " starters");
         Cairns.get(level).forget(heart);
         h.succeed();
+    }
+
+    /**
+     * The footpaths, counted on the piece's own path columns ({@link FirstWellPiece#pathCells}) only, so the old-paving
+     * fragments and the crop patch's furrows never count: {paved anywhere, paved past the apron, left untrodden}, where
+     * "untrodden" is a path column whose ground (one under the Heart) is still plain open natural End Stone.
+     */
+    static int[] pathBlocks(GameTestHelper h, FirstWellPiece piece, BlockPos heart) {
+        var level = h.getLevel();
+        var seen = new java.util.HashSet<Long>();
+        int paved = 0, past = 0, untrodden = 0;
+        for (int[] c : piece.pathCells()) {
+            if (!seen.add(BlockPos.asLong(c[0], 0, c[1]))) continue;
+            BlockPos p = heart.offset(c[0], -1, c[1]);
+            var st = level.getBlockState(p);
+            if (!level.getBlockState(p.above()).isAir()) continue; // something stands there: a path passes round it
+            if (st.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) untrodden++;
+            else if (st.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) || st.is(Blocks.END_STONE_BRICKS)
+                    || st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get())
+                    || st.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get())) {
+                paved++;
+                if (Math.hypot(c[0], c[1]) > 5.5) past++;
+            }
+        }
+        return new int[] {paved, past, untrodden};
     }
 
     @GameTest(template = "empty27", timeoutTicks = 900)
