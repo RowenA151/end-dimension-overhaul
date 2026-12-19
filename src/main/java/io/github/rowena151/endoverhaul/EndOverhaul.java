@@ -46,6 +46,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModWyrms.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModVaulters.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModElderWyrms.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMounts.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCoral.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShelf.register(modBus);

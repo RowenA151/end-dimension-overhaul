@@ -2358,6 +2358,91 @@
     ],
     "subtitle": "subtitles.endoverhaul.entity.shellward.bash"
   },
+  "entity.elder_wyrm.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.62
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.ambient"
+  },
+  "entity.elder_wyrm.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.hurt",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.hurt"
+  },
+  "entity.elder_wyrm.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.death"
+  },
+  "entity.elder_wyrm.eat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.eat",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.eat"
+  },
+  "entity.elder_wyrm.refuse": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.shoot",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.55
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.refuse"
+  },
+  "entity.elder_wyrm.tame": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.ambient",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.0
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.tame"
+  },
+  "entity.elder_wyrm.boost": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.boost"
+  },
   "entity.onlooker.ambient": {
     "sounds": [
       {

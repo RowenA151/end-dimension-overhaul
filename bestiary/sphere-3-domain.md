@@ -51,6 +51,34 @@ _Creature · Conditional · **Core**_ — Lesser wingless draconics. Phantoms ar
 - Size needs visual confirmation so it reads as lesser-draconic, not as a fish.
 - Core: makes the Potion of Ascent self-sustaining for settlers.
 
+## Elder Wyrm
+_Creature · Passive · **Built (2026-12-18)**_ — An old Wyrm, long and pale, and the only one that will carry a rider.
+
+**Habitat.** High over the heart of old living domains: a domain must have stood alive `elderWyrm.oldDomainDays` (10) days, and the spot's life must reach `minLife` (0.7). Rare: one at a time near a player (`spawnCap` 1, `spawnChance` 0.15 a try every two minutes). Never in a slain domain, the Wastes or the Roost.
+
+**Look.** About six blocks from snout to tail fan: a two-part neck, eight body segments, swept antler-horns, a crest fan, cheek frills, a beard and two pairs of long whiskers, fin frills along its flanks and a dorsal crest; paler scales with a teal and rose sheen; a bony, nacre-violet saddle plate behind the neck where a rider sits. Its own model (scripts/models/elder_wyrm.py) with hover, ridden, glide, rise, descend, slither, coil, land and death clips, and eat, refuse, tame, hurt and idle actions.
+
+**Field notes.** It flies only where the breath holds it up, a living domain or a Heart's zone; anywhere else it settles to the ground (never drops) and slithers, and will not take off. Slow: built for heights (the breath cloud layer, chorus crowns, the Eyrie's pillars), not distance. A wild one lets you climb on and goes its own way, making for breath while it carries you: that ride is how it is tamed. Feed it Coral Dust from its back while you are in breath (a breath cloud, or the cloud layer overhead); after `tameFeeds` (3) it takes you as its rider. Out of the breath it turns its head away and the dust is kept.
+
+**Behaviours**
+- Drifts slowly 14-40 blocks over land, toward breath; never past the breath's edge or out over the void.
+- Ridden and steered with a Breathbloom on a Stick: forward flies where the rider looks, jump climbs straight up, let go it hovers. Used, the stick spurs a short burst.
+- Without the stick, or untamed, it goes its own way with the rider aboard.
+- Outside the breath it sinks at `landSpeed` and slithers; neither it nor its rider takes fall damage. Off its back in the air, a rider gets Slow Falling.
+- Sheds Wyrm Scales now and then, like any Wyrm. Crouch-use (owner, empty hand) has it settle and coil.
+
+| Input | Response |
+| --- | --- |
+| Empty hand | Climb on (wild or tamed) |
+| Coral Dust, fed from its back in breath | Taming (three); heals a tamed one |
+| Breathbloom on a Stick | Steers a tamed one; used, a burst of speed |
+
+**Drops.** Wyrm Scales (3-5 on a player kill) and bones.
+
+**Design notes**
+- The live-dragon path's mount, the counterpart of the Dragonwing Elytra (the kill path). It does nothing the Vaulter, Drifter or Lith do: straight up, inside a living domain.
+- Every number is in the `elderWyrm` config section.
+
 ## Wyrm-shadow Phantom
 _Vanilla variant (Phantom) · Hostile · **Committed**_ — The End's phantom: weaker, and untethered from sleep.
 

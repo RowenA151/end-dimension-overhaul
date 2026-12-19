@@ -1,0 +1,698 @@
+package io.github.rowena151.endoverhaul.elder;
+
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.entity.BreathGrazer;
+import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
+import io.github.rowena151.endoverhaul.mount.MountMath;
+import io.github.rowena151.endoverhaul.mount.Mounts;
+import io.github.rowena151.endoverhaul.registry.ModCoral;
+import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
+import io.github.rowena151.endoverhaul.registry.ModMaterials;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The Elder Wyrm (docs/19, the ecosystem writeup's proposal): a rare, larger Wyrm of old living domains, and the only
+ * one that can be ridden. It is the live-dragon counterpart of the Dragonwing Elytra: slow, it hovers and climbs, made
+ * for reaching heights (the breath cloud layer, chorus crowns, the Eyrie's pillars) rather than distance. It flies only
+ * where the breath holds it up, in a living domain or a Heart's zone; anywhere else it settles to the ground and
+ * slithers, and will not leave it. A wild one lets a player climb on; fed Coral Dust while it carries them through
+ * breath (a breath cloud, or the cloud layer overhead) it takes them as its rider. A tamed one is steered by a rider
+ * holding a Breathbloom on a Stick: forward goes where the rider looks, jump climbs straight up; let go, it hovers.
+ * Without the stick it goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
+ */
+public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity {
+    public static final String MODEL = "elder_wyrm";
+    private static final RawAnimation HOVER = Anims.loop(MODEL, "hover"), RIDDEN = Anims.loop(MODEL, "ridden"), GLIDE = Anims.loop(MODEL, "glide"),
+            RISE = Anims.loop(MODEL, "rise"), DESCEND = Anims.loop(MODEL, "descend"), SLITHER = Anims.loop(MODEL, "slither"),
+            COIL = Anims.loop(MODEL, "coil"), DEATH = Anims.hold(MODEL, "death"),
+            /** Touching down: the landing, then the coil. */
+            LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "coil"));
+    /** The idles a still Elder Wyrm plays now and then. */
+    public static final String[] IDLES = {"look_around", "shake"};
+
+    /** Whether the breath here holds it up (a living domain or a Heart's zone): set by the server, synced. */
+    private static final EntityDataAccessor<Boolean> DATA_AIRWORTHY = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.BOOLEAN);
+    /**
+     * The server's flight tuning, synced: a ridden Elder Wyrm is flown on its rider's client and config is not synced.
+     * A: (flySpeed, riseSpeed, flyEase); B: (landSpeed, turnDegrees, boostFactor).
+     */
+    private static final EntityDataAccessor<Vector3f> DATA_TUNE_A = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> DATA_TUNE_B = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.VECTOR3);
+    /** Ticks left of a Breathbloom on a Stick's burst (synced so its rider's client flies it). */
+    private static final EntityDataAccessor<Integer> DATA_BOOST = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.INT);
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    /** Coral Dust eaten in breath toward its taming. */
+    private int trust;
+    private int boostLeft, shedTicks = -1;
+    /** Client: grounded last tick, and when it touched down (for the landing clip). */
+    private boolean wasGrounded = true;
+    private int landedAt = Integer.MIN_VALUE / 2;
+    @Nullable private RawAnimation groundPose;
+    /** Server: the controls it moves by now (flying or walking), swapped when the breath under it comes or goes. */
+    @Nullable private PathNavigation flyNav, walkNav;
+    private final MoveControl flyControl, walkControl;
+    private boolean flyMode = true;
+
+    public ElderWyrm(EntityType<? extends ElderWyrm> type, Level level) {
+        super(type, level);
+        flyControl = new FlyingMoveControl(this, 10, true);
+        walkControl = new MoveControl(this);
+        moveControl = flyControl;
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(EndOverhaulConfig.elderWyrmHealth());
+            setHealth(getMaxHealth());
+        }
+        var walk = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (walk != null) walk.setBaseValue(EndOverhaulConfig.elderWyrmWalkSpeed());
+        if (!level.isClientSide) {
+            entityData.set(DATA_TUNE_A, new Vector3f((float) EndOverhaulConfig.elderWyrmFlySpeed(), (float) EndOverhaulConfig.elderWyrmRiseSpeed(),
+                    (float) EndOverhaulConfig.elderWyrmFlyEase()));
+            entityData.set(DATA_TUNE_B, new Vector3f((float) EndOverhaulConfig.elderWyrmLandSpeed(), (float) EndOverhaulConfig.elderWyrmTurnDegrees(),
+                    (float) EndOverhaulConfig.elderWyrmBoostFactor()));
+        }
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.12)
+                .add(Attributes.FLYING_SPEED, 0.12).add(Attributes.FOLLOW_RANGE, 32.0).add(Attributes.STEP_HEIGHT, 1.0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_AIRWORTHY, false);
+        b.define(DATA_TUNE_A, new Vector3f(0.2F, 0.3F, 0.12F));
+        b.define(DATA_TUNE_B, new Vector3f(0.25F, 8.0F, 1.6F));
+        b.define(DATA_BOOST, 0);
+    }
+
+    // ---- where it can fly ----
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return flyNav(level);
+    }
+
+    private PathNavigation flyNav(Level level) {
+        if (flyNav == null) {
+            FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
+            nav.setCanOpenDoors(false);
+            nav.setCanFloat(true);
+            nav.setCanPassDoors(false);
+            flyNav = nav;
+        }
+        return flyNav;
+    }
+
+    private PathNavigation walkNav() {
+        if (walkNav == null) walkNav = new GroundPathNavigation(this, level());
+        return walkNav;
+    }
+
+    /** Whether the breath holds it up where it is: a living domain or a Heart's zone (synced; the server's answer). */
+    public boolean airworthy() {
+        return entityData.get(DATA_AIRWORTHY);
+    }
+
+    /** Server: whether the breath holds it up at its position now. */
+    public static boolean breathHolds(ServerLevel level, Vec3 at) {
+        return BreathGrazer.nourishing(level, at);
+    }
+
+    /** Server: looks again at whether it may fly here (each half second, and at once for tests). */
+    public void refreshAirworthy() {
+        if (level() instanceof ServerLevel sl) {
+            boolean ok = breathHolds(sl, position());
+            if (ok != airworthy()) entityData.set(DATA_AIRWORTHY, ok);
+        }
+    }
+
+    /** In the air under its own power: where it may fly, and not told to rest. */
+    public boolean flying() {
+        return airworthy() && !isOrderedToSit() && !isDeadOrDying();
+    }
+
+    @Override
+    public boolean isFlying() {
+        return flying() && !onGround();
+    }
+
+    /** Gravity takes it wherever it may not fly (it settles, never drops: see {@link #settle}). */
+    @Override
+    public boolean isNoGravity() {
+        return flying() || super.isNoGravity();
+    }
+
+    private void useControls(boolean fly) {
+        if (fly == flyMode) return;
+        flyMode = fly;
+        navigation.stop();
+        moveControl = fly ? flyControl : walkControl;
+        navigation = fly ? flyNav(level()) : walkNav();
+        if (!fly) setZza(0);
+    }
+
+    // ---- riding ----
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        boolean client = level().isClientSide;
+        if (isTame() && isOwnedBy(player) && player.isSecondaryUseActive() && held.isEmpty()) {
+            // Its owner, crouching, tells it to settle and coil (or to rise again).
+            if (!client) {
+                setOrderedToSit(!isOrderedToSit());
+                navigation.stop();
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (isTame() && held.is(ModCoral.CORAL_DUST.get()) && getHealth() < getMaxHealth()) {
+            if (!client) eat(player, held, hand);
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (!isVehicle() && !player.isSecondaryUseActive() && !isBaby()) {
+            if (!client) {
+                setOrderedToSit(false);
+                setPersistenceRequired(); // ridden by someone: kept, like a named or leashed creature
+                player.startRiding(this);
+                if (!isTame() && held.is(ModCoral.CORAL_DUST.get()))
+                    player.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.hint"), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    /** Whoever rides a tamed one steers it, while they hold a Breathbloom on a Stick; else it goes its own way. */
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        if (isTame() && getFirstPassenger() instanceof Player p && holdsStick(p)) return p;
+        return super.getControllingPassenger();
+    }
+
+    public static boolean holdsStick(Player p) {
+        return p.isHolding(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get());
+    }
+
+    @Override
+    protected void tickRidden(Player player, Vec3 input) {
+        // It turns toward where its rider looks, slowly and easing out; flying, its nose follows their pitch a little.
+        Vector3f b = entityData.get(DATA_TUNE_B);
+        setYRot(MountMath.turn(getYRot(), player.getYRot(), b.y, (float) Math.max(0.05, EndOverhaulConfig.mountTurnEase())));
+        setXRot(MountMath.ease(getXRot(), flying() ? Mth.clamp(player.getXRot(), -40, 40) * 0.5F : 0.0F, 0.2F));
+        yRotO = yBodyRot = yHeadRot = getYRot();
+        if (boostLeft > 0) boostLeft--;
+        super.tickRidden(player, input);
+    }
+
+    @Override
+    protected Vec3 getRiddenInput(Player player, Vec3 input) {
+        float forward = player.zza <= 0 ? player.zza * 0.4F : player.zza;
+        return new Vec3(player.xxa * 0.5F, 0.0, forward);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player player) {
+        return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && flying() && getControllingPassenger() instanceof Player p) {
+            fly(input.z, input.x, p.getXRot(), ((LivingEntityJumpingAccessor) p).endoverhaul$jumping());
+            return;
+        }
+        super.travel(input);
+        if (!flying()) settle();
+    }
+
+    /**
+     * One tick of ridden flight, on the side that moves it (the rider's client; tests call it directly): forward
+     * ({@code forward} -1..1) goes where the rider looks, pitch and all, a sidestep at half speed, {@code rise} climbs
+     * straight up; it eases toward that speed and, let go, eases to a hover. Nothing here once it may not fly.
+     */
+    public void fly(double forward, double strafe, float pitchDeg, boolean rise) {
+        if (!flying()) {
+            super.travel(new Vec3(strafe, 0, forward));
+            settle();
+            return;
+        }
+        Vector3f a = entityData.get(DATA_TUNE_A);
+        double speed = a.x * (boostLeft > 0 ? entityData.get(DATA_TUNE_B).z : 1.0);
+        double yaw = getYRot() * Mth.DEG_TO_RAD, pitch = pitchDeg * Mth.DEG_TO_RAD;
+        double f = forward * speed, s = strafe * speed * 0.5;
+        double horiz = f * Math.cos(pitch);
+        double tx = s * Math.cos(yaw) - horiz * Math.sin(yaw), tz = horiz * Math.cos(yaw) + s * Math.sin(yaw);
+        double ty = Mth.clamp(-f * Math.sin(pitch) + (rise ? a.y : 0.0), -a.y, a.y);
+        Vec3 v = getDeltaMovement();
+        double ease = a.z;
+        Vec3 nv = new Vec3(v.x + (tx - v.x) * ease, v.y + (ty - v.y) * ease, v.z + (tz - v.z) * ease);
+        setDeltaMovement(nv);
+        move(MoverType.SELF, nv);
+        resetFallDistance();
+        calculateEntityAnimation(false);
+    }
+
+    /** Where it may not fly it sinks no faster than landSpeed, and never carries a fall. */
+    private void settle() {
+        Vec3 v = getDeltaMovement();
+        double land = entityData.get(DATA_TUNE_B).x;
+        if (v.y < -land) setDeltaMovement(v.x, -land, v.z);
+        resetFallDistance();
+    }
+
+    /** Spurred with a Breathbloom on a Stick: a short burst of speed. False if it is already bursting or cannot fly. */
+    public boolean boost() {
+        if (boostLeft > 0 || !flying() || EndOverhaulConfig.elderWyrmBoostTicks() <= 0) return false;
+        boostLeft = EndOverhaulConfig.elderWyrmBoostTicks();
+        entityData.set(DATA_BOOST, boostLeft);
+        playSound(ModSounds.ELDER_WYRM_BOOST.get(), 1.0F, 1.0F);
+        return true;
+    }
+
+    public int boostLeft() {
+        return boostLeft;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_BOOST.equals(key) && level().isClientSide) boostLeft = entityData.get(DATA_BOOST);
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
+        // On the saddle plate behind its neck (scripts/models/elder_wyrm.py prints SADDLE), turned with its body; lower
+        // when it is down on the ground (the same test basePose uses to pick a grounded clip).
+        boolean grounded = !flying() && onGround();
+        return new Vec3(0.0, grounded ? SADDLE_Y_GROUND : SADDLE_Y, SADDLE_Z).yRot(-yBodyRot * Mth.DEG_TO_RAD);
+    }
+
+    /**
+     * The saddle plate's top in blocks, in flight (its clips hang it 3 px up) and on the ground (sunk 3.6 px), and how
+     * far forward of its middle it lies (scripts/models/elder_wyrm.py prints the rest values).
+     */
+    static final double SADDLE_Y = 1.08, SADDLE_Y_GROUND = 0.67, SADDLE_Z = 0.5;
+
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
+        super.positionRider(passenger, callback);
+        if (passenger instanceof LivingEntity l) l.yBodyRot = yBodyRot;
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        // Off its back in the air: drifting down on its breath, long enough to reach the ground from its heights.
+        if (!level().isClientSide && passenger instanceof LivingEntity l) {
+            l.resetFallDistance();
+            if (!onGround() && EndOverhaulConfig.elderWyrmDismountSlowFall() > 0)
+                l.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, EndOverhaulConfig.elderWyrmDismountSlowFall(), 0, false, false, true));
+        }
+        boostLeft = 0;
+    }
+
+    @Override
+    public boolean canSprint() {
+        return false;
+    }
+
+    // ---- taming: Coral Dust, eaten in breath with its feeder on its back ----
+
+    /** Whether it (with its rider) is in breath now: within a breath cloud, or in the cloud layer over a living domain. */
+    public boolean inBreath(ServerLevel level) {
+        for (AreaEffectCloud c : Breath.nearby(level, blockPosition(), 8)) {
+            double dx = c.getX() - getX(), dz = c.getZ() - getZ(), dy = getY() - c.getY();
+            double r = c.getRadius() + getBbWidth() / 2;
+            if (dx * dx + dz * dz <= r * r && dy >= -2 && dy <= 4) return true;
+        }
+        double mid = getY() + getBbHeight() / 2;
+        return Domains.isActive(level, getX(), getZ()) && Math.abs(mid - Domains.cloudHeight(level)) <= EndOverhaulConfig.elderWyrmLayerBand();
+    }
+
+    /**
+     * {@code player}, riding it, offers it the Coral Dust in {@code hand}. Wild, it eats only in breath, and after
+     * {@code elderWyrm.tameFeeds} of them takes its feeder as its rider; tamed, it eats to heal. True if the offer was
+     * taken up (eaten or refused); false if this is not its rider or not Coral Dust.
+     */
+    public boolean feedFromBack(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (player.getVehicle() != this || !held.is(ModCoral.CORAL_DUST.get()) || !(level() instanceof ServerLevel sl)) return false;
+        if (isTame()) {
+            if (getHealth() >= getMaxHealth()) return false;
+            eat(player, held, hand);
+            return true;
+        }
+        if (!inBreath(sl)) {
+            playAction("refuse");
+            playSound(ModSounds.ELDER_WYRM_REFUSE.get(), 1.0F, 1.0F);
+            level().broadcastEntityEvent(this, (byte) 6); // smoke
+            player.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.no_breath"), true);
+            return true;
+        }
+        eat(player, held, hand);
+        trust++;
+        if (trust >= EndOverhaulConfig.elderWyrmTameFeeds() && !net.neoforged.neoforge.event.EventHooks.onAnimalTame(this, player)) {
+            tame(player);
+            setOrderedToSit(false);
+            setPersistenceRequired();
+            playAction("tame");
+            playSound(ModSounds.ELDER_WYRM_TAME.get(), 1.2F, 1.0F);
+            level().broadcastEntityEvent(this, (byte) 7); // hearts
+            player.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.tamed"), true);
+        } else {
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight(), getZ(), 6, 0.6, 0.3, 0.6, 0.02);
+        }
+        return true;
+    }
+
+    private void eat(Player player, ItemStack held, InteractionHand hand) {
+        if (!player.getAbilities().instabuild) held.shrink(1);
+        playAction("eat");
+        playSound(ModSounds.ELDER_WYRM_EAT.get(), 1.0F, 0.9F + random.nextFloat() * 0.2F);
+        if (isTame()) heal((float) EndOverhaulConfig.elderWyrmHealPerDust());
+        gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT, player);
+    }
+
+    /** Coral Dust eaten toward its taming (tests). */
+    public int trust() {
+        return trust;
+    }
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return false; // no breeding: Elder Wyrms are old Wyrms, not a brood
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        return null;
+    }
+
+    // ---- life ----
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(2, new DriftGoal());
+        goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 1.0) {
+            @Override
+            public boolean canUse() {
+                return !flyMode && !isTame() && !isVehicle() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !flyMode && super.canContinueToUse();
+            }
+        });
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
+    }
+
+    @Override
+    public void tick() {
+        // Before it moves: at once after a load (airworthy is not saved), each tick under a rider (whose client flies it
+        // by this synced answer, so it must not lag at a domain's edge), else each half second. Here, not in the AI step,
+        // so a NoAI one still knows.
+        if (!level().isClientSide && (tickCount < 2 || isVehicle() || tickCount % 10 == 0)) refreshAirworthy();
+        super.tick();
+        Mounts.keepRidersSoft(this);
+        resetFallDistance();
+        if (level().isClientSide) {
+            boolean grounded = !flying() && onGround();
+            if (grounded && !wasGrounded) landedAt = tickCount;
+            if (grounded != wasGrounded) groundPose = null;
+            wasGrounded = grounded;
+        } else if (boostLeft > 0 && getControllingPassenger() == null) {
+            boostLeft--;
+        }
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        useControls(flying());
+        if (!flyMode && isOrderedToSit()) navigation.stop();
+        if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
+        // A still one plays its idles now and then: looks about, shakes out its frills.
+        if (!isVehicle() && navigation.isDone() && getDeltaMovement().lengthSqr() < 0.004 && random.nextDouble() < EndOverhaulConfig.elderWyrmIdleChance())
+            playAction(IDLES[random.nextInt(IDLES.length)]);
+        // Nourished and awake, it sheds a scale now and then, like any Wyrm.
+        if (shedTicks < 0) shedTicks = nextShed();
+        if (tickCount % 20 == 0 && BreathGrazer.nourishing(sl, position()) && (shedTicks -= 20) <= 0) {
+            shed(sl);
+            shedTicks = nextShed();
+        }
+    }
+
+    private int nextShed() {
+        int lo = EndOverhaulConfig.elderWyrmShedMin(), hi = EndOverhaulConfig.elderWyrmShedMax();
+        return lo + random.nextInt(hi - lo + 1);
+    }
+
+    private void shed(ServerLevel level) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() - 0.3, getZ(), new ItemStack(ModMaterials.WYRM_SCALE.get()));
+        item.setDeltaMovement((random.nextDouble() - 0.5) * 0.1, -0.02, (random.nextDouble() - 0.5) * 0.1);
+        item.setDefaultPickUpDelay();
+        level.addFreshEntity(item);
+        level.playSound(null, blockPosition(), ModSounds.WYRM_SHED.get(), SoundSource.NEUTRAL, 0.7F, 0.8F);
+    }
+
+    /**
+     * Wild and flying, it drifts slowly at height over land, toward breath when there is some near; carrying someone,
+     * it makes for a breath cloud, or else climbs to the breath layer: the ride a wild one gives is the way to tame it.
+     * A tamed one with no one steering it stays where it was left.
+     */
+    private class DriftGoal extends Goal {
+        @Nullable private Vec3 target;
+
+        DriftGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!flyMode || isTame() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : 50) != 0) return false;
+            target = pick();
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return flyMode && !isTame() && !navigation.isDone();
+        }
+
+        @Override
+        public void start() {
+            if (target != null) navigation.moveTo(target.x, target.y, target.z, 1.0);
+        }
+
+        @Nullable
+        private Vec3 pick() {
+            if (!(level() instanceof ServerLevel sl)) return null;
+            boolean carrying = isVehicle();
+            if (carrying || random.nextInt(3) == 0) {
+                AreaEffectCloud c = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.elderWyrmSeekRange()).stream()
+                        .min(java.util.Comparator.comparingDouble(ElderWyrm.this::distanceToSqr)).orElse(null);
+                if (c != null) return new Vec3(c.getX() + random.nextInt(3) - 1, c.getY() + 0.5 + random.nextInt(2), c.getZ() + random.nextInt(3) - 1);
+                if (carrying && Domains.isActive(sl, getX(), getZ()))
+                    return new Vec3(getX() + random.nextInt(17) - 8, Domains.cloudHeight(sl) - getBbHeight() / 2, getZ() + random.nextInt(17) - 8);
+            }
+            for (int i = 0; i < 8; i++) {
+                double ang = random.nextDouble() * Math.PI * 2, d = 6 + random.nextDouble() * 16;
+                int x = Mth.floor(getX() + Math.cos(ang) * d), z = Mth.floor(getZ() + Math.sin(ang) * d);
+                if (!sl.hasChunk(x >> 4, z >> 4)) continue;
+                int ground = sl.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (ground <= Math.max(sl.getMinBuildHeight(), 0) + 1 && sl.dimension() == Level.END) continue; // never out over the void
+                if (!breathHolds(sl, new Vec3(x + 0.5, getY(), z + 0.5))) continue; // never past the breath's edge
+                int lo = EndOverhaulConfig.elderWyrmHeightMin(), hi = EndOverhaulConfig.elderWyrmHeightMax();
+                return new Vec3(x + 0.5, ground + lo + random.nextInt(hi - lo + 1), z + 0.5);
+            }
+            return null;
+        }
+    }
+
+    // ---- animation ----
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(Anims.gaitController(this, "base", 8, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(pose == GLIDE ? Anims.gait(this, 3.0, 0.6F, 1.6F) : pose == SLITHER ? Anims.gait(this, 1.6, 0.1F, 1.8F) : 1.0F);
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(Anims.actions(this, MODEL, "eat", "refuse", "tame", "hurt", "look_around", "shake"));
+    }
+
+    /**
+     * Dead; on the ground (outside the breath, or told to rest): slithering when it moves, else coiled (after a landing
+     * if it touched down just now); in the air: climbing, sinking, gliding, or hovering (its ridden pose with a rider).
+     */
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        String tour = Anims.tourPose(this);
+        if (tour != null) return Anims.loopOrHold(MODEL, tour);
+        double dx = getX() - xo, dz = getZ() - zo, dy = getY() - yo;
+        double speed = Math.sqrt(dx * dx + dz * dz);
+        if (!flying() && onGround()) {
+            if (speed > 0.015 || isVehicle()) {
+                groundPose = null;
+                return SLITHER;
+            }
+            if (groundPose == null) groundPose = tickCount - landedAt < 30 ? LAND : COIL;
+            return groundPose;
+        }
+        groundPose = null;
+        if (dy > 0.06) return RISE;
+        if (dy < -0.06) return DESCEND;
+        if (speed > 0.04) return GLIDE;
+        return isVehicle() ? RIDDEN : HOVER;
+    }
+
+    private void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    // ---- body ----
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive()) playAction("hurt");
+        return hit;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isTame() || isPersistenceRequired() || requiresCustomPersistence() || hasCustomName() || isLeashed());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Trust", trust);
+        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the real flag, or one
+        // saved in flight would float forever after a load, even outside the breath.
+        if (super.isNoGravity()) tag.putBoolean("NoGravity", true);
+        else tag.remove("NoGravity");
+        tag.putInt("ShedTicks", shedTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        trust = tag.getInt("Trust");
+        if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.ELDER_WYRM_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ELDER_WYRM_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.ELDER_WYRM_DEATH.get();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.6F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 480;
+    }
+
+    /** Ticks it lies dying: long enough for its death clip, not vanilla's one second. */
+    private static final int DEATH_TICKS = 60;
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+}

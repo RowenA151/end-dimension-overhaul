@@ -137,6 +137,14 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_EAT = reg("entity.vaulter.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_REFUSE = reg("entity.vaulter.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_CHARGE = reg("entity.vaulter.charge");
+    // The Elder Wyrm (docs/19): deeper, slower takes on the Wyrm's voice.
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_AMBIENT = reg("entity.elder_wyrm.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_HURT = reg("entity.elder_wyrm.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_DEATH = reg("entity.elder_wyrm.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_EAT = reg("entity.elder_wyrm.eat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_REFUSE = reg("entity.elder_wyrm.refuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_TAME = reg("entity.elder_wyrm.tame");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_BOOST = reg("entity.elder_wyrm.boost");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_PLACE = reg("rift.place");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_RECALL = reg("rift.recall");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_SEVER = reg("rift.sever");

@@ -70,6 +70,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.CrackedInfo.INSTANCE, net.minecraft.world.entity.monster.Shulker.class);
         r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
         r.registerEntityComponent(JadeLines.VaulterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Vaulter.class);
+        r.registerEntityComponent(JadeLines.ElderWyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.elder.ElderWyrm.class);
         r.registerEntityComponent(JadeLines.PuffwispInfo.INSTANCE, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class);
         r.registerEntityComponent(JadeLines.OnlookerInfo.INSTANCE, io.github.rowena151.endoverhaul.onlooker.Onlooker.class);
         r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Scutter.class);

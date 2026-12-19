@@ -160,6 +160,13 @@ window.MOBSTATES = {
   ['Angry', 'Hunts and bites', ['anger','hunt','bite']],
   ['Shedding', '', ['shed']],
   ['Hurt, fall, death', '', ['hurt','fall','death']]],
+'elder-wyrm': [
+  ['Hovering', 'Hovers, and its look-arounds and shakes', ['hover','look_around','hover','shake']],
+  ['Flying', 'Glides, climbs, sinks', ['glide','rise','descend']],
+  ['Ridden', 'Holds its shoulders still under a rider', ['ridden']],
+  ['On the ground', 'Lands, coils to rest, slithers', ['land','coil','slither']],
+  ['Feeding and taming', 'Eats Coral Dust, refuses it out of breath, tamed', ['eat','refuse','tame']],
+  ['Hurt and death', '', ['hurt','death']]],
 'wyrm-shadow': [
   ['Gliding', 'Main glide and its variations', ['glide','glide_ripple','glide','glide_roll','glide','glide_snap','glide_soar']],
   ['Circling', '', ['circle_left','circle_right','climb']],
