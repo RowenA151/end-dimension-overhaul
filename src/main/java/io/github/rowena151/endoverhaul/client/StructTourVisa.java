@@ -54,6 +54,11 @@ final class StructTourVisa {
         sink.add(p + "ground-far", List.of(ground(x + 95, z + 30, 1.8, x, y + 4, z)), 200, null);
         sink.add(p + "ground-mid", List.of(ground(x + 40, z + 12, 1.8, x, y + 3, z)), 140, null);
         sink.add(p + "ground-close", List.of(ground(x - 20, z + 14, 1.8, x, y + 2, z)), 100, null);
+        // Round it at eye height, mid distance (ticket "nest"): the outline must change with the bearing.
+        for (int b = 0; b < 5; b++) {
+            double t = b * Math.PI * 2 / 5 + 0.4;
+            sink.add(p + "ring-" + b, List.of(ground(x + Math.cos(t) * 52, z + Math.sin(t) * 52, 1.8, x, y + 4, z)), 100, null);
+        }
     }
 
     private static void scorch(VisualPassTour.Sink sink, ServerLevel end, Cluster c, int e, String p) {
@@ -76,6 +81,9 @@ final class StructTourVisa {
     private static void pad(VisualPassTour.Sink sink, MinecraftServer server, Cluster c) {
         int[] xs = {StructTourSpire.far() + 1400, StructTourSpire.far() + 1600};
         int y = 70, rise = EndOverhaulConfig.perchRise();
+        // Run alone (visa-pad...) the visa-go stop is filtered out: set the same scene here.
+        sink.add("visa-pad-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
+                "effect give @s minecraft:night_vision infinite 0 true"), 20, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         sink.add("visa-pad-build", List.of(), 60, () -> {
             ServerLevel end = server.getLevel(Level.END);
             for (int k = 0; k < xs.length; k++) {
@@ -110,6 +118,11 @@ final class StructTourVisa {
             sink.add(p + "mid", List.of(tp(x + 42.5, y + 3, -20.5, x, gy, 0)), 60, null);
             sink.add(p + "mid-south", List.of(tp(x + 5.5, y + 6, 48.5, x, gy, 0)), 60, null);
             sink.add(p + "close-above", List.of(tp(x + 10.5, gy + 14, 10.5, x, gy - 4, 0)), 60, null);
+            // Walking round it at eye height (ticket "nest": its outline must change with the bearing, never a cone).
+            for (int b = 0; b < 6; b++) {
+                double t = b * Math.PI / 3 + 0.3;
+                sink.add(p + "ring-" + b, List.of(tp(x + Math.cos(t) * 56 + 0.5, y + 1.6, Math.sin(t) * 56 + 0.5, x, y + rise * 0.55, 0)), 40, null);
+            }
         }
     }
 
