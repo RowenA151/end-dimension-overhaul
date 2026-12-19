@@ -107,6 +107,47 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         target = null;
     }
 
+    /** The Void Froglight it lingers by (ticket D): it drifts about the light and fades at {@code smallLife.froglightFadeShare} of the usual rate. */
+    @javax.annotation.Nullable
+    private BlockPos lure;
+
+    @javax.annotation.Nullable
+    public BlockPos lure() {
+        return lure;
+    }
+
+    /** Whether the block at {@code pos} is a Void Froglight. */
+    public static boolean froglightAt(Level level, BlockPos pos) {
+        return level.getBlockState(pos).getBlock() instanceof io.github.rowena151.endoverhaul.pond.VoidFroglightBlock;
+    }
+
+    /**
+     * Looks for a Void Froglight to linger by (within {@code smallLife.froglightLureRange}), or keeps its light while it
+     * stands. A perched or swarm mote, or one let out of a bottle, goes its own way. Public for tests.
+     */
+    public void checkLure() {
+        int range = io.github.rowena151.endoverhaul.config.SmallLifeConfig.froglightLureRange();
+        if (range <= 0 || perch != null || swarm || released || !(level() instanceof net.minecraft.server.level.ServerLevel sl)) {
+            lure = null;
+            return;
+        }
+        if (lure != null && froglightAt(level(), lure) && lure.closerThan(blockPosition(), range + 4)) return;
+        lure = null;
+        var light = BottledVoidMoteItem.nearest(sl, blockPosition(), range, h -> h.is(ModMotes.VOID_FROGLIGHT_POI));
+        if (light.isEmpty() || !froglightAt(level(), light.get())) return;
+        BlockPos l = light.get();
+        BlockPos spot = null;
+        for (BlockPos c : new BlockPos[] {l.above(2), l.above(), l.north(), l.south(), l.east(), l.west(), l.below()})
+            if (openAt(level(), c)) {
+                spot = c;
+                break;
+            }
+        if (spot == null) return; // walled in: nowhere to hang by it
+        lure = l;
+        home = spot;
+        target = null;
+    }
+
     /** Inside an island (End caves): under the top of its column with a roof close overhead; not on, over or under the island. */
     public static boolean inCave(Level level, BlockPos pos) {
         return io.github.rowena151.endoverhaul.crawler.SeamCrawlerSpawner.underRoof(level, pos, EndOverhaulConfig.crawlerSpawnDepth());
@@ -178,8 +219,13 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
                 startleCooldown = 100;
             }
         }
-        if ((tickCount + getId()) % EndOverhaulConfig.rodMotePerchCheckTicks() == 0) checkPerch();
-        if (perch == null || age <= RELEASE_ANIM_TICK) age++; // a perched mote is held by the rod's light and does not fade
+        if ((tickCount + getId()) % EndOverhaulConfig.rodMotePerchCheckTicks() == 0) {
+            checkPerch();
+            checkLure();
+        }
+        // a perched mote is held by the rod's light and does not fade; one by a Void Froglight fades slowly
+        if (age <= RELEASE_ANIM_TICK || perch == null && (lure == null
+                || random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.froglightFadeShare())) age++;
         if (age > EndOverhaulConfig.moteLifetime() && !isPersistenceRequired() && perch == null) {
             discard(); // faded
             return;
@@ -205,7 +251,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
             }
         }
         if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
-            double r = perch != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
+            double r = perch != null || lure != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
             // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.
             BlockPos at = BlockPos.containing(next);
@@ -287,6 +333,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         tag.putBoolean("Released", released);
         tag.putBoolean("Swarm", swarm);
         if (perch != null) tag.putLong("Perch", perch.asLong());
+        if (lure != null) tag.putLong("Lure", lure.asLong());
     }
 
     @Override
@@ -297,6 +344,7 @@ public class VoidMote extends AmbientCreature implements software.bernie.geckoli
         released = tag.getBoolean("Released");
         swarm = tag.getBoolean("Swarm");
         perch = tag.contains("Perch") ? BlockPos.of(tag.getLong("Perch")) : null;
+        lure = tag.contains("Lure") ? BlockPos.of(tag.getLong("Lure")) : null;
     }
 
     @Override
