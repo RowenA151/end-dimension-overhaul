@@ -29,17 +29,21 @@ import net.neoforged.neoforge.event.EventHooks;
  * A Wyrm Egg: laid by two Wyrms in the crown of a large chorus tree in an old domain ({@link WyrmNests}). It cracks in
  * three stages over {@code wyrmEggs.hatchTicks}, counted only while it lies in the End in a living domain or a Heart's
  * zone, then hatches one or two hatchling Wyrms that coil round the tree. Breaking it gives nothing; Silk Touch moves it
- * (its loot table), but a moved egg still hatches only there.
+ * (its loot table), but a moved egg still hatches only there. An egg a player sets down is {@link #TENDED}: its
+ * hatchlings are tended Wyrms ({@link Wyrm#isTended}), kept for good and homed on the egg's spot.
  */
 public class WyrmEggBlock extends Block {
     public static final MapCodec<WyrmEggBlock> CODEC = simpleCodec(WyrmEggBlock::new);
     public static final IntegerProperty HATCH = BlockStateProperties.HATCH;
+    /** Set down by a player (not laid by Wyrms): its hatchlings are tended. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty TENDED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("tended");
     public static final int MAX_HATCH = 2;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 2.0, 15.0, 16.0, 14.0);
 
     public WyrmEggBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(HATCH, 0));
+        registerDefaultState(stateDefinition.any().setValue(HATCH, 0).setValue(TENDED, false));
     }
 
     @Override
@@ -49,7 +53,13 @@ public class WyrmEggBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(HATCH);
+        b.add(HATCH, TENDED);
+    }
+
+    /** Set down by hand: tended. */
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(TENDED, true);
     }
 
     @Override
@@ -106,6 +116,7 @@ public class WyrmEggBlock extends Block {
      */
     public static List<Wyrm> hatch(ServerLevel level, BlockPos pos) {
         List<Wyrm> out = new ArrayList<>();
+        boolean tended = level.getBlockState(pos).getOptionalValue(TENDED).orElse(false);
         level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);
         level.levelEvent(2001, pos, Block.getId(level.getBlockState(pos)));
         level.removeBlock(pos, false);
@@ -116,6 +127,7 @@ public class WyrmEggBlock extends Block {
             Wyrm w = ModWyrms.WYRM.get().create(level);
             if (w == null) break;
             w.setHatchling(true, pos);
+            if (tended) w.setTended(pos);
             float yaw = level.random.nextFloat() * 360.0F;
             w.moveTo(c.x + (level.random.nextDouble() - 0.5), c.y, c.z + (level.random.nextDouble() - 0.5), yaw, 0.0F);
             if (!level.noCollision(w)) {

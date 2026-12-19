@@ -178,7 +178,7 @@ public final class YoungDragonGameTests {
      * after its death count as its drops (a wide box also holds what neighbouring tests left).
      */
     @GameTest(template = "empty27", batch = "young3", timeoutTicks = 300)
-    public static void aYoungDragonFleesNeverFightsAndDropsNothing(GameTestHelper h) {
+    public static void aYoungDragonFleesNeverFightsAndDropsAScaleAndXp(GameTestHelper h) {
         for (var other : h.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, h.getBounds().inflate(64)))
             other.discard();
         YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(16, 3, 13));
@@ -204,7 +204,63 @@ public final class YoungDragonGameTests {
                     h.assertTrue(d.isRemoved() || d.isDeadOrDying(), "it did not die");
                     var dropped = h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new AABB(d.blockPosition()).inflate(16),
                             e -> isDrop(e) && !before.contains(e.getUUID()));
-                    h.assertTrue(dropped.isEmpty(), "a young dragon dropped something: " + dropped);
+                    h.assertTrue(dropped.stream().anyMatch(e -> e instanceof net.minecraft.world.entity.item.ItemEntity i
+                            && i.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())), "a young dragon killed by a player dropped no Dragon Scale: " + dropped);
+                    h.assertTrue(YoungDragonConfig.xp() == 0 || dropped.stream().anyMatch(e -> e instanceof net.minecraft.world.entity.ExperienceOrb),
+                            "a young dragon killed by a player gave no experience");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A player crouching with a Grazer Flank does not startle a young dragon; fed, it eats (the flank used up), stays
+     * calm even for a player standing, sheds one Wing Membrane and no second one inside fedShedTicks (kept through a
+     * save); a hurt ends its calm and it flees. Same wide box and lone batch as the flight test.
+     */
+    @GameTest(template = "empty27", batch = "young7", timeoutTicks = 300)
+    public static void aYoungDragonFedAGrazerFlankCalmsAndShedsAWingMembrane(GameTestHelper h) {
+        for (var other : h.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, h.getBounds().inflate(64)))
+            other.discard();
+        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(16, 3, 13));
+        var p = h.makeMockServerPlayerInLevel();
+        p.getAbilities().instabuild = false; // food is used up
+        p.moveTo(d.getX() + 3, d.getY(), d.getZ());
+        p.setShiftKeyDown(true);
+        net.minecraft.world.item.ItemStack flank = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, flank);
+        h.assertTrue(YoungDragon.offering(p), "a crouching player holding a Grazer Flank is not offering it");
+        java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
+        h.startSequence()
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(d.mode() != YoungDragon.FLEE_MODE, "a young dragon fled a player creeping up with its food");
+                    for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(d.blockPosition()).inflate(16)))
+                        before.add(e.getUUID());
+                    h.assertTrue(d.feed(h.getLevel(), p, flank), "a first meal shed no Wing Membrane");
+                    h.assertTrue(flank.getCount() == 2, "the flank was not eaten");
+                    h.assertTrue(d.isCalm(), "a fed young dragon is not calm");
+                    p.setShiftKeyDown(false);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                })
+                .thenExecuteAfter(20, () -> {
+                    h.assertTrue(d.mode() != YoungDragon.FLEE_MODE, "a calm young dragon fled a standing player");
+                    var shed = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(d.blockPosition()).inflate(16),
+                            e -> !before.contains(e.getUUID()) && e.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.WING_MEMBRANE.get()));
+                    h.assertTrue(shed.size() == 1, "a fed young dragon shed " + shed.size() + " Wing Membranes");
+                    shed.forEach(net.minecraft.world.entity.Entity::discard);
+                    h.assertFalse(YoungDragonConfig.fedShedTicks() > 0 && d.feed(h.getLevel(), p, flank), "a second meal inside fedShedTicks shed again");
+                    h.assertTrue(flank.getCount() == 1, "the second flank was not eaten");
+                    net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                    d.saveWithoutId(tag);
+                    YoungDragon copy = ModYoungDragons.YOUNG_DRAGON.get().create(h.getLevel());
+                    copy.load(tag);
+                    h.assertTrue(copy.isCalm() && copy.shedReadyAt() == d.shedReadyAt(), "a fed young dragon forgot its meal through a save");
+                    d.hurt(h.getLevel().damageSources().playerAttack(p), 1.0F);
+                    h.assertFalse(d.isCalm(), "a hurt young dragon stayed calm");
+                })
+                .thenWaitUntil(() -> h.assertTrue(d.mode() == YoungDragon.FLEE_MODE, "a hurt young dragon did not flee"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
                 })
                 .thenSucceed();
     }

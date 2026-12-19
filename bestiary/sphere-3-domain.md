@@ -32,7 +32,7 @@ _Creature · Conditional · **Core**_ — Lesser wingless draconics. Phantoms ar
 
 **Habitat.** Mid-height inside active domains, drifting through breath clouds. Large-fish-sized.
 
-**Field notes.** Serpentine and wingless. Passive unless the player gets very close, then a defensive breath burst and a reposition; no damage intended. They periodically shed scales that drift to the ground, which is where renewable Phantom Membrane comes from. Lore: Phantoms are the Overworld's imperfect rendering of a Wyrm, bleeding through when exhaustion thins the boundary. That explains membrane in the Potion of Ascent, why cats unsettle phantoms, and why End phantoms need no insomnia.
+**Field notes.** Serpentine and wingless. Passive unless the player gets very close, then a defensive breath burst and a reposition; no damage intended. They periodically shed Wyrm Scales that drift to the ground; a scale crafts into Phantom Membrane, which is where renewable membrane comes from. Lore: Phantoms are the Overworld's imperfect rendering of a Wyrm, bleeding through when exhaustion thins the boundary. That explains membrane in the Potion of Ascent, why cats unsettle phantoms, and why End phantoms need no insomnia.
 
 **Behaviours**
 - Drift through breath; density reads domain age.
@@ -43,9 +43,10 @@ _Creature · Conditional · **Core**_ — Lesser wingless draconics. Phantoms ar
 | Input | Response |
 | --- | --- |
 | Player very close | Defensive burst, repositioning |
-| Scales on the ground | Phantom Membrane, renewable without combat |
+| Scales on the ground | Wyrm Scales (crafted into Phantom Membrane), renewable without combat |
+| Hatched from an egg a player set down (tended) | Kept for good, stays round the egg's spot, sheds there twice as often; sheds a scale at once for Breath Gel |
 
-**Drops.** Phantom Membrane on kill, which ends the renewable source.
+**Drops.** Wyrm Scales and a few bones on kill, which ends the renewable source.
 
 **Design notes**
 - Size needs visual confirmation so it reads as lesser-draconic, not as a fish.
