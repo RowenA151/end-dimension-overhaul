@@ -36,8 +36,8 @@ TW, TOP = 128, 128  # the First's texture fills the top 128 rows; the new cubes 
 PURPUR = (170, 124, 170)
 PURPUR_DARK = (118, 82, 124)
 PURPUR_LIGHT = (196, 156, 196)
-MORTAR = (232, 228, 196)
-MORTAR_DARK = (184, 174, 150)
+MORTAR = (204, 200, 156)
+MORTAR_DARK = (152, 146, 114)
 SHELL = (139, 96, 143)
 SHELL_DARK = (96, 62, 104)
 CORE = (196, 118, 255)
@@ -224,7 +224,26 @@ def build_new():
 
 
 # ---------------------------------------------------------------- the First's texture, set and recoloured
-def recolour(px):
+# The First's bone mask and bone pieces become the city's aged stone: a weathered purpur-grey, darker than the purpur
+# plates and far from the old cream, so the face reads as old stone set rigid (End Stone, purpur and obsidian tones).
+STONE = (128, 112, 134)
+STONE_DARK = (62, 52, 74)
+STONE_LIGHT = (156, 140, 160)
+STONE_PIT = (40, 32, 52)
+SEAM = (112, 70, 160)
+SEAM_GLOW = (170, 104, 236, 90)  # fainter than the cores and the old cyan lines
+# the mask's face (the First's texture at 49..53, 30..38): a crack carved down its middle and one across under the eyes
+MASK_SEAM = {(51, y) for y in range(31, 38)} | {(50, 34), (52, 34)}
+
+
+def _hash(x, y):
+    """A fixed per-texel value in 0..1 (the weathering), the same on every run."""
+    v = (x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995
+    v = (v ^ (v >> 13)) * 0x2545F491 & 0xFFFFFFFF
+    return ((v ^ (v >> 16)) & 0xFFFF) / 65535.0
+
+
+def recolour(px, x=0, y=0):
     r, g, b, a = px
     if a == 0:
         return px, None
@@ -234,9 +253,20 @@ def recolour(px):
         k = min(1.0, l * 1.3)
         c = mix((92, 52, 128), (176, 112, 220), k)
         return (clamp(c[0]), clamp(c[1]), clamp(c[2]), 255), (176, 112, 232, 150)
-    if l > 0.62 and s < 0.35:  # the bone mask and bone pieces: the city's mortar, cracked
-        c = mix(MORTAR_DARK, MORTAR, min(1.0, (l - 0.55) / 0.35))
-        return (clamp(c[0]), clamp(c[1]), clamp(c[2]), 255), None
+    if (l > 0.62 and s < 0.35) or (l > 0.35 and s < 0.4 and 20 <= hd <= 75):
+        # the bone mask and bone pieces (and their shaded sides): aged stone of the city, a weathered dark purpur-grey,
+        # the First's own shading kept, pitted and cracked, a faint violet seam carved down the mask's face
+        t = min(1.0, max(0.0, (l - 0.35) / 0.55))
+        c = mix(STONE_DARK, STONE, t)
+        k = _hash(x, y)
+        if k < 0.12:
+            c = mix(c, STONE_PIT, 0.55)  # pits and cracks
+        elif k > 0.9:
+            c = mix(c, STONE_LIGHT, 0.4)  # worn high spots
+        if (x, y) in MASK_SEAM:
+            return (SEAM[0], SEAM[1], SEAM[2], 255), SEAM_GLOW
+        n = (k - 0.5) * 10
+        return (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255), None
     if 250 <= hd <= 300 and s > 0.18 and l > 0.22:  # plum armour: gone over to purpur
         c = mix(PURPUR_DARK, PURPUR, min(1.0, (l - 0.2) / 0.3))
         return (clamp(c[0]), clamp(c[1]), clamp(c[2]), 255), None
@@ -285,7 +315,7 @@ def main():
     sp, tp, gp = src.load(), tex.load(), glow.load()
     for y in range(TOP):
         for x in range(TW):
-            c, gl = recolour(sp[x, y])
+            c, gl = recolour(sp[x, y], x, y)
             tp[x, y] = c
             if gl:
                 gp[x, y] = gl
