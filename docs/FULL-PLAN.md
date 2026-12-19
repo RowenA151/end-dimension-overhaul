@@ -116,9 +116,20 @@ The arrival room on a satellite island holds the return frame, the island's own 
 
 The arrival court (2026-12-19; docs/07): `arrivalCourt.distance` (30) End blocks out from a satellite's arrival room, on the first side whose ground is near the room's floor, stand the stones of the cut Lattice Gates: a ledge court in one of three forms, the old frame fallen flat into the paving, the First's standing stones, a Wayfinder stone whose rod already points at the nearest First well, and a builders' urn of Architectural Fragments. It reads as the place the First once arrived. Nothing in it is a portal.
 
-The ruins also teach, without words. Wall murals (painting-sized carved panels) show a pearl thrown through a frame, a frame struck with a fork beside a diamond, debris and an eye, and a chain dragging a winged figure down. Every mod item has a one-line tooltip saying what it does. Advancements name experiences ("Grounded", "The Air Clears"). Nothing explains the lore.
+The ruins also teach, without words. Wall murals (painting-sized carved panels) show a pearl thrown through a frame, a frame struck with a fork beside a diamond, debris and an eye, and a chain dragging a winged figure down. Every mod item has a one-line tooltip saying what it does. Advancements name experiences ("Grounded", "The Air Clears"; the whole tree is under Discovery below). Nothing explains the lore.
 
 No player is forced into the arena on first entry. Nobody arrives with elytra, so first arrival is grounded by circumstance; the Chain Posts matter on the return trip and in every cluster after the first.
+
+### Discovery: the advancement tree (2026-12-19)
+
+Gameplay audit ticket E: the mechanics a player would never find without the source code get a way in. The End has its own advancement tab, "The First's Home" (`endoverhaul:root`, earned on first entering the End, End Stone background), with 38 advancements under it; Surveyed (find a Threshold Stronghold) stays under vanilla's Eye Spy, since it happens in the Overworld. The titles name an experience, the descriptions say plainly what to do, and nothing in them explains the lore.
+
+- The First: Stones That Waited (stand in a satellite's arrival court) → Their Village (find a First village) → Something Given (a well takes an offering) → What They Give Back (First Liquid) → Through the Lattice (enter the Lattice with Sealed First Liquid); A Scale for the Well (offer a Dragon Scale); A Keepsake (a First Trinket) → First-sight (look through a First-sight spyglass); A Song for the Well (a goat horn a well hears); Seen to the End (watch a Hollow fade); A Life Kept (bring a steadied Hollow to a well, challenge); Returned (lead a Peeled to a living village's well); Laid to Rest (kill an Aberrant where the First see it). The Whole of Their Home (walk all ten End biomes, challenge) hangs from the arrival court.
+- Domains and dragons: Under a Living Dragon (enter a living domain) → Grounded, Above the Chains (the Potion of Ascent's effect), The Air Clears, Borrowed Breath (bottle settled breath), Lighter than Air, Elder Rider (tame an Elder Wyrm), Hush (feed a young dragon by hand), A Wyrm of Your Own (feed Breath Gel to a tended Wyrm), Too Young (kill a young dragon), The Domain Falls (slay a domain's dragon) → The Spire's Hoard, A Heart Set Down, The Dragon's Own Wing (a Dragonwing Elytra), No One's Dragon (slay a wild dragon, challenge).
+- The rest: The Keeper Falls → The Custodian Falls (challenge); Through the Rift (a Rift Gate crossing); Stored in the Dark (an Ender Relay deposit); Hoarded (steep a Hoard Crystal); Kept Count (draw XP back out of an Onlooker); A Patient Rider; From the Void.
+- Triggers: vanilla ones wherever they see the thing (location with a structure or biome, inventory_changed, player_killed_entity, tame_animal, using_item, effects_changed, placed_block, changed_dimension), and three of the mod's own, fired server-side by the code that makes the thing happen (`advancement/ModTriggers`, called through `ModAdvancements`; never for a fake player): `endoverhaul:end_moment` with a `moment` (`advancement/Moment`: an unknown moment fails to load), `endoverhaul:well_offering` with an optional item predicate on what the well took (a gift, a small gift or bleached coral; never what floats back), and `endoverhaul:hollow_fate` with `fate` `saved` or `witnessed`. No advancement uses `minecraft:impossible` any more. Goals give 30 XP, challenges 100.
+- Jade lines added the same day: a Hollow (how much of it is left, and that a freed mote would steady it; or steadied, lead it to a well), a Peeled (it can be leashed, and where to take it), a Wyrm Egg (its cracks, whether it is warm enough to go on, and whether it was set down by hand), a tended Wyrm, and a young dragon (calm after a meal, or skittish). Recipe viewers get a Hollow page on the Bottled Void Mote and a Cluster Chart page on a Filled Map named for it.
+- Tests: `AdvancementGameTests` (every advancement loads, its parent exists, it is in the End tab, its text is in the lang file, no criterion is impossible, every moment has an advancement; each custom trigger through a real hook: bottling breath, a well's offerings, a Hollow witnessed and saved, a young dragon fed; every info page has its text).
 
 ## Dragon domains
 
@@ -482,7 +493,7 @@ The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Ec
 
 - Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Stronghold storerooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.
 - The Eyrie Vault stands in the Eyrie Spire's vault pod (T13); the Spire also holds a cache, a Cracked Vault rolling `chests/eyrie_spire` (Round 3: no chests, barrels or other Overworld furniture in End structures; no Shulker Boxes either, T22c).
-- Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp).
+- Advancements for the new content (T22a): The Spire's Hoard (open the Eyrie Vault), From the Void (find a rare Void book), A Patient Rider (tame a Vaulter) and Lighter than Air (lead a Puffwisp). Since 2026-12-19 they sit in the End's own advancement tab with the rest of the tree (docs/03, Discovery).
 
 ## Biomes
 
@@ -568,7 +579,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The First | 1 | Source of First Liquid; the only sculk growers; the well is the exchange | Core |
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
 | The Hollow | 1 | A fading First; save it with Motes and a well, or witness it for an Echo Shard | Core |
-| End Brewer | 1 (domesticated) | A living brewing stand the First tend; leashable | Core |
+| End Brewer | 2 (city-grown) | A living brewing stand grown in the End Cities' brewing rooms (moved from Sphere 1 on 2026-12-15); leashable | Built |
 | Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus and stabilise it outside domains (no taming; trees stay worldgen-only) | Built |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat; drops Drifter Fillets | Core |
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it, and a full First steps out and joins that village (up to `peeled.villageCap`, 8; never as Elder; built 2026-12-18) | Core |
@@ -593,7 +604,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |
 | Hoard Crystal | Block | Small veins in island cores (Void Slate); mined it drops only XP (8-16, +3 per Fortune level), Silk Touch keeps it; made by pouring about ten levels into End Stone (crouch-use, empty hand). Its shards are drawn at full light (an emissive overlay in the block model; the block itself gives light 3, `hoardCrystalLight`) so they read as XP, not moss, in the End's dim light; Steeped End Stone's glints are drawn brighter at each of its three stages | Built (2026-12-18; glow from the client pass the same day) |
 
-The two rows marked "Designed, not scheduled" are Rowen's reworked maybes of 2026-12-15 (the Vaulter was built on 2026-12-16, Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18). Their full designs are in [The maybes, reworked](19-maybes-reworked.md); none is queued to build.
+Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](19-maybes-reworked.md).
 
 Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight; a large Drifter is ridden like a horse (sprint, and a charged breach that clears about a hundred blocks, up from the low sea onto the islands, and throws its rider ashore when it comes down over land), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows; an Echo Shard near a Warden causes a moment of hesitation with no mechanical exploit. The Void Shard is cut along with its prismarine conversion: Drifters drop nothing, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
@@ -957,7 +968,7 @@ The Peeled is an Enderman unwinding back toward what it used to be. The well fin
 
 ### The Vaulter (leaping mount)
 
-_Sphere 2 · Passive, tameable · Designed, not scheduled_
+_Sphere 2 · Passive, tameable · Built (2026-12-16)_
 
 Rowen cut the first Vaulter for its look: it was a gaunt deer, and a deer is an Overworld animal with the colours changed. The job was good. This version keeps the job and starts the body again from things only the End has.
 

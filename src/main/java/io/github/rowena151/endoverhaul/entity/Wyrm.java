@@ -524,6 +524,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         gelReadyAt = now + io.github.rowena151.endoverhaul.config.WyrmConfig.gelShedCooldownTicks();
         level.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 2, 0.3, 0.2, 0.3, 0.0);
         shed(level);
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(by, io.github.rowena151.endoverhaul.advancement.Moment.TENDED_WYRM_FED);
         return true;
     }
 

@@ -1360,5 +1360,14 @@
   "jade.endoverhaul.peeled.led": "On a lead: bring it to a living First village's well",
   "jade.endoverhaul.wyrm_egg.cracks": "Cracked %s of %s",
   "jade.endoverhaul.wyrm_egg.warm": "Warm: it is hatching here",
-  "jade.endoverhaul.wyrm_egg.cold": "Cold: it needs the End, in a living domain or a Heart's zone"
+  "jade.endoverhaul.wyrm_egg.cold": "Cold: it needs the End, in a living domain or a Heart's zone",
+  "config.jade.plugin_endoverhaul.young_dragon": "Young Dragon",
+  "jade.endoverhaul.young_dragon.calm": "Fed: calm, and lets you near",
+  "jade.endoverhaul.young_dragon.skittish": "Skittish: creep up crouching with a Grazer Flank",
+  "jade.endoverhaul.wyrm.tended": "Tended: hatched from an egg you set down; feed it Breath Gel",
+  "jade.endoverhaul.wyrm_egg.tended": "Set down by hand: its Wyrms will be tended",
+  "advancements.endoverhaul.hush.title": "Hush",
+  "advancements.endoverhaul.hush.description": "Creep up on a young dragon and feed it a Grazer Flank from your hand",
+  "advancements.endoverhaul.a_wyrm_of_your_own.title": "A Wyrm of Your Own",
+  "advancements.endoverhaul.a_wyrm_of_your_own.description": "Feed Breath Gel to a Wyrm hatched from an egg you set down"
 }

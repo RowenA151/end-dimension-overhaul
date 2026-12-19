@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:wyrm_egg"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_wyrm_of_your_own.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_wyrm_of_your_own.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_wyrm_of_your_own": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "tended_wyrm_fed"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

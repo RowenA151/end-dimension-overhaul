@@ -239,4 +239,20 @@ public final class AdvancementGameTests {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
+
+    /** end_moment through another hook: feeding a young dragon by hand earns Hush. */
+    @GameTest(template = "empty5", batch = "advancements")
+    public static void feedingAYoungDragonEarnsHush(GameTestHelper h) {
+        ServerPlayer p = player(h, new Vec3(0.5, 1, 0.5));
+        var d = h.spawn(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(3, 1, 3));
+        d.setNoAi(true);
+        d.setPersistenceRequired();
+        h.assertFalse(done(h, p, "hush"), "a new player has Hush");
+        d.feed(h.getLevel(), p, new ItemStack(ModMaterials.GRAZER_FLANK.get()));
+        h.assertTrue(done(h, p, "hush"), "feeding a young dragon did not earn Hush");
+        d.discard();
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(3, 1, 3))).inflate(6)).forEach(ItemEntity::discard);
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }

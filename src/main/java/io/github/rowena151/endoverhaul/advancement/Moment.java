@@ -38,7 +38,11 @@ public enum Moment implements StringRepresentable {
     /** Sounded a goat horn a well heard. */
     WELL_HORN("well_horn"),
     /** Drew XP back out of an Onlooker's ledger. */
-    ONLOOKER_LEDGER("onlooker_ledger");
+    ONLOOKER_LEDGER("onlooker_ledger"),
+    /** Fed a young dragon its food by hand. */
+    YOUNG_DRAGON_FED("young_dragon_fed"),
+    /** Fed Breath Gel to a tended Wyrm (one hatched from an egg a player set down) and it shed for it. */
+    TENDED_WYRM_FED("tended_wyrm_fed");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

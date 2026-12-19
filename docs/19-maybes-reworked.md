@@ -45,7 +45,7 @@ The Peeled is an Enderman unwinding back toward what it used to be. The well fin
 
 ## The Vaulter (leaping mount)
 
-_Sphere 2 · Passive, tameable · Designed, not scheduled_
+_Sphere 2 · Passive, tameable · Built (2026-12-16)_
 
 Rowen cut the first Vaulter for its look: it was a gaunt deer, and a deer is an Overworld animal with the colours changed. The job was good. This version keeps the job and starts the body again from things only the End has.
 

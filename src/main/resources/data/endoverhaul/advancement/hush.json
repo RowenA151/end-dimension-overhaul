@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:wing_membrane"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.hush.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.hush.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hush": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "young_dragon_fed"
+      }
+    }
+  }
+}
