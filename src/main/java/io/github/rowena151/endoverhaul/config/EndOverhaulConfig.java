@@ -1917,6 +1917,21 @@ public final class EndOverhaulConfig {
         M_TILT = b.comment("How far the nest hill's whole flank is raised on its sub-peak's side and lowered across from it.").defineInRange("massifTilt", md.tilt(), 0.0, 8.0);
         M_SHELF = b.comment("Share of the nest hill round (0..1) whose flank breaks into shelves of ledges and risers (eyrie.terraceStep apart).").defineInRange("massifShelfShare", md.shelfShare(), 0.0, 1.0);
         M_BREACH = b.comment("Half-width (radians) round the north breach and scree spur kept free of the sub-peak, shoulders, buttresses and cliff.").defineInRange("massifBreachHalfWidth", md.breachHalfWidth(), 0.2, 1.5);
+        var mr = md.relief();
+        M_WARP = b.comment("Blocks the nest hill's massif is pushed about by a slow noise, so its ridges and spurs wander (world gen; 0: dead straight).").defineInRange("massifWarp", mr.warp(), 0.0, 10.0);
+        M_WARP_S = b.comment("Grid (blocks) of the noise that pushes the nest hill's massif about.").defineInRange("massifWarpScale", mr.warpScale(), 4.0, 48.0);
+        M_CURVE = b.comment("Blocks each bearing of the nest hill's slope swells out or sinks in part way down (a rounded brow or a hollow; 0: straight slopes).").defineInRange("massifCurve", mr.curve(), 0.0, 8.0);
+        M_CURVE_D = b.comment("Blocks below the nest hill's top over which its slopes swell and hollow (its foot stays put).").defineInRange("massifCurveDepth", mr.curveDepth(), 4.0, 40.0);
+        M_UNDUL = b.comment("Blocks of rise and fall a mid-frequency noise lays over the nest hill's flanks, so no face is a plane (0: none).").defineInRange("massifUndulation", mr.undulation(), 0.0, 4.0);
+        M_UNDUL_S = b.comment("Grid (blocks) of that noise (an octave at twice it and one at a third of it).").defineInRange("massifUndulationScale", mr.undulationScale(), 3.0, 24.0);
+        M_KNOLLS = b.comment("Lower knolls standing out of the nest hill's flank across from its sub-peak.").defineInRange("massifKnolls", mr.knolls(), 0, 2);
+        M_KNOLL_DROP = b.comment("How far below the nest hill's top a knoll's crown lies (give or take a third).").defineInRange("massifKnollDrop", mr.knollDrop(), 0.0, 14.0);
+        M_KNOLL_D = b.comment("Blocks from the perch to a knoll (give or take a fifth).").defineInRange("massifKnollDistance", mr.knollDistance(), 14.0, 40.0);
+        M_LEDGE_WANDER = b.comment("Blocks a shelf's ledge on the nest hill wanders up and down along its length (0: level ledges).").defineInRange("massifLedgeWander", mr.ledgeWander(), 0.0, 6.0);
+        M_LEDGE_BREAK = b.comment("Share (0..1) of each shelf's ledge on the nest hill that has crumbled away, each ledge in its own places.").defineInRange("massifLedgeBreak", mr.ledgeBreak(), 0.0, 1.0);
+        M_BENCH = b.comment("Blocks of drop a bench part way down the nest hill's sub-peak, shoulders and knolls holds back (0: none).").defineInRange("massifBench", mr.bench(), 0.0, 10.0);
+        M_HORN = b.comment("How far below the sub-peak's top a second horn beside it stands (give or take two fifths; 0: none).").defineInRange("massifHorn", mr.horn(), 0.0, 12.0);
+        M_KNOB_REACH = b.comment("Blocks out from a knob's crown (sub-peak, shoulder, knoll) its own slope runs before it eases into a sloping bench and then drops on steeper (0: one slope all the way down).").defineInRange("massifKnobReach", mr.knobReach(), 0.0, 30.0);
         SPIRE = b.comment("Whether the Eyrie Spire (and its forecourt with the Eyrie portal) generates.").define("spire", true);
         SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
         SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
@@ -3600,8 +3615,9 @@ public final class EndOverhaulConfig {
     public static int nestCradleAlcoves() { return safe(NEST_CRADLES, 4); }
     public static int nestTerraceStep() { return safe(NEST_TERRACE, 3); }
     private static final ModConfigSpec.DoubleValue M_STRETCH, M_LOBES, M_GENTLE, M_FLANK, M_SKIRT_W, M_SKIRT_SKEW, M_CLIFF, M_CLIFF_W, M_PEAK_H, M_PEAK_D, M_PEAK_S, M_SHOULDER_DROP,
-            M_SHOULDER_D, M_BUTTRESS_H, M_BUTTRESS_W, M_GULLY_D, M_TILT, M_SHELF, M_BREACH;
-    private static final ModConfigSpec.IntValue M_SHOULDERS, M_BUTTRESSES, M_GULLIES;
+            M_SHOULDER_D, M_BUTTRESS_H, M_BUTTRESS_W, M_GULLY_D, M_TILT, M_SHELF, M_BREACH, M_WARP, M_WARP_S, M_CURVE, M_CURVE_D, M_UNDUL, M_UNDUL_S,
+            M_KNOLL_DROP, M_KNOLL_D, M_LEDGE_WANDER, M_LEDGE_BREAK, M_BENCH, M_HORN, M_KNOB_REACH;
+    private static final ModConfigSpec.IntValue M_SHOULDERS, M_BUTTRESSES, M_GULLIES, M_KNOLLS;
     /** The nest hill's massif (ticket "nest"): its numbers from config {@code eyrie.massif*}. */
     public static io.github.rowena151.endoverhaul.dragon.NestMassif.Params nestMassif() {
         var d = io.github.rowena151.endoverhaul.dragon.NestMassif.Params.DEFAULT;
@@ -3611,7 +3627,16 @@ public final class EndOverhaulConfig {
                 safeD(M_PEAK_D, d.peakDistance()), safeD(M_PEAK_S, d.peakSlope()), safe(M_SHOULDERS, d.shoulders()), safeD(M_SHOULDER_DROP, d.shoulderDrop()),
                 safeD(M_SHOULDER_D, d.shoulderDistance()), safe(M_BUTTRESSES, d.buttresses()), safeD(M_BUTTRESS_H, d.buttressHeight()),
                 safeD(M_BUTTRESS_W, d.buttressWidth()), safe(M_GULLIES, d.gullies()), safeD(M_GULLY_D, d.gullyDepth()), safeD(M_TILT, d.tilt()), safeD(M_SHELF, d.shelfShare()),
-                safeD(M_BREACH, d.breachHalfWidth()), nestTerraceStep());
+                safeD(M_BREACH, d.breachHalfWidth()), nestTerraceStep(), nestMassifRelief());
+    }
+
+    /** What breaks the nest hill's planes, ridges and shelves (ticket "nest2"): config {@code eyrie.massif*}. */
+    private static io.github.rowena151.endoverhaul.dragon.NestMassif.Relief nestMassifRelief() {
+        var r = io.github.rowena151.endoverhaul.dragon.NestMassif.Relief.DEFAULT;
+        return new io.github.rowena151.endoverhaul.dragon.NestMassif.Relief(safeD(M_WARP, r.warp()), safeD(M_WARP_S, r.warpScale()), safeD(M_CURVE, r.curve()),
+                safeD(M_CURVE_D, r.curveDepth()), safeD(M_UNDUL, r.undulation()), safeD(M_UNDUL_S, r.undulationScale()), safe(M_KNOLLS, r.knolls()),
+                safeD(M_KNOLL_DROP, r.knollDrop()), safeD(M_KNOLL_D, r.knollDistance()), safeD(M_LEDGE_WANDER, r.ledgeWander()), safeD(M_LEDGE_BREAK, r.ledgeBreak()),
+                safeD(M_BENCH, r.bench()), safeD(M_HORN, r.horn()), safeD(M_KNOB_REACH, r.knobReach()));
     }
     public static boolean spire() { return safeB(SPIRE, true); }
     public static int spireOffset() { return safe(SPIRE_OFFSET, 18); }
