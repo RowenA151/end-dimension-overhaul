@@ -362,9 +362,9 @@ def build():
             for c in (-0.6, 0.0, 0.6):
                 ft.box((x + sx * 0.6 + c, CY - 8.2, zc - 1.6), (0.4, 0.5, 1.2), CLAW)
 
-    # the neck, in two parts, rising a little toward the head: three short lengths of the same rounded section in each,
-    # tapering smoothly (neck_profile) from the shoulders' cross-section down to the skull's back, each length reaching a
-    # little back into the larger one behind it, so the neck narrows in steps of a fraction of a pixel
+    # the neck, in two parts, rising a little toward the head: each part one smooth taper (neck_frustum) following
+    # neck_profile from the shoulders' cross-section down to the skull's back, each reaching a little back into the one
+    # behind it, so the neck narrows without a ring or step
     zn = Z0 - 7.0
     zh = zn - 6.6
     hy = CY + 0.8
