@@ -222,7 +222,7 @@ public class JadeCompat implements IWailaPlugin {
     }
 
     /**
-     * A Shelf Crystal Bud: a line only when it is growing (inside a natural Drift field) or fully grown. Most buds on the
+     * A Shelf Crystal Bud: a line only when it is growing (inside a Drift field; a placed one says whether it can pay) or fully grown. Most buds on the
      * Shelf stand outside any field, so a "not growing" line showed on nearly every one; the item tooltip says where they grow.
      */
     enum BudInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
@@ -230,7 +230,10 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
-            data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.inNaturalField(sl, a.getPosition()));
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            boolean natural = DriftFields.inNaturalField(sl, a.getPosition());
+            data.putBoolean("Field", natural || DriftFields.budGrows(sl, a.getPosition()));
+            data.putBoolean("Home", !natural && DriftFields.inPlacedField(sl, a.getPosition()));
         }
 
         @Override
@@ -240,8 +243,10 @@ public class JadeCompat implements IWailaPlugin {
                 t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
                 return;
             }
-            if (!a.getServerData().getBoolean("Field")) return;
-            t.add(Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
+            CompoundTag d = a.getServerData();
+            // In a placed field: growing slowly while its crystal can pay, or waiting for XP.
+            if (d.getBoolean("Home")) t.add(Component.translatable(d.getBoolean("Field") ? "jade.endoverhaul.bud.growing_home" : "jade.endoverhaul.bud.unpaid").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("Field")) t.add(Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

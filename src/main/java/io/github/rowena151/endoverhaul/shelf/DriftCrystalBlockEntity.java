@@ -17,7 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * field is on; a redstone signal stills it and stops the drain. Whether it has XP is the block state's
  * {@link DriftCrystalBlock#FUELED}, which {@link DriftFields} reads (block states only, like the rest of its answer).
  * A player-placed End Crystal within {@code shelf.endCrystalRange} powers it for free while it stands (docs/20), as a
- * Heart does. Grown crystals carry one too but never tick.
+ * Heart does. It pays {@code shelfHome.budXp} from the store for each stage a Shelf Crystal Bud in its field grows, and a
+ * Hoard Crystal touching it feeds the store {@code shelfHome.batteryXp} every {@code shelfHome.batteryTicks}; that XP
+ * is used first and never spills. Grown crystals carry one too but never tick.
  */
 public class DriftCrystalBlockEntity extends BlockEntity {
     private int storedXp;
@@ -26,6 +28,9 @@ public class DriftCrystalBlockEntity extends BlockEntity {
     private boolean heart;
     /** Whether a player-placed End Crystal stands within {@code shelf.endCrystalRange} (as last checked): its field is free then. */
     private boolean endCrystal;
+    /** Of the stored XP, the points a Hoard Crystal fed in: used first, and never spilled when the crystal is broken. */
+    private int hoardXp;
+    private int batteryIn;
 
     public DriftCrystalBlockEntity(BlockPos pos, BlockState state) {
         super(ModShelf.DRIFT_CRYSTAL_BE.get(), pos, state);
@@ -56,8 +61,35 @@ public class DriftCrystalBlockEntity extends BlockEntity {
 
     public void setStoredXp(int xp) {
         storedXp = Math.max(0, xp);
+        hoardXp = Math.min(hoardXp, storedXp);
         setChanged();
         sync();
+    }
+
+    /** XP a Hoard Crystal fed in (part of {@link #storedXp()}); breaking the crystal spills only the rest. */
+    public int hoardXp() {
+        return hoardXp;
+    }
+
+    /** What breaking the crystal spills as orbs: the XP players fed it, not what a Hoard Crystal did. */
+    public int spillableXp() {
+        return Math.max(0, storedXp - hoardXp);
+    }
+
+    /** Takes up to {@code points} from the store (Hoard-fed XP first); returns how many were taken. */
+    public int spend(int points) {
+        int took = Math.max(0, Math.min(points, storedXp));
+        if (took == 0) return 0;
+        storedXp -= took;
+        hoardXp = Math.max(0, hoardXp - took);
+        setChanged();
+        sync();
+        return took;
+    }
+
+    /** Forces the next tick to draw from a touching Hoard Crystal (tests). */
+    public void recheckBattery() {
+        batteryIn = 0;
     }
 
     /** Forces the next tick to re-read the Heart (tests, a Heart set down or lifted). */
@@ -77,6 +109,17 @@ public class DriftCrystalBlockEntity extends BlockEntity {
             be.fieldTicks++;
             if (LiftMath.drains(be.fieldTicks, EndOverhaulConfig.driftDrainTicks())) {
                 be.storedXp--;
+                be.hoardXp = Math.max(0, be.hoardXp - 1);
+                be.setChanged();
+            }
+        }
+        // A touching Hoard Crystal tops the store up when it runs low (a slow battery).
+        if (--be.batteryIn <= 0) {
+            be.batteryIn = io.github.rowena151.endoverhaul.config.ShelfHomeConfig.batteryTicks();
+            int got = io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.feed(sl, pos, be.storedXp, EndOverhaulConfig.driftMaxStoredXp());
+            if (got > 0) {
+                be.storedXp += got;
+                be.hoardXp += got;
                 be.setChanged();
             }
         }
@@ -112,11 +155,13 @@ public class DriftCrystalBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("StoredXp", storedXp);
+        tag.putInt("HoardXp", hoardXp);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         storedXp = tag.getInt("StoredXp");
+        hoardXp = Math.min(storedXp, tag.getInt("HoardXp"));
     }
 }

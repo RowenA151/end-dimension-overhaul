@@ -40,6 +40,13 @@ public final class ModMotes {
     public static final ResourceKey<PoiType> VOID_WELL_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("void_well"));
     public static final DeferredHolder<PoiType, PoiType> VOID_WELL_POI_TYPE = POI_TYPES.register("void_well",
             () -> new PoiType(ImmutableSet.copyOf(ModFirst.VOID_WELL.get().getStateDefinition().getPossibleStates()), 0, 1));
+    /** Void Froglights (ticket D): Void Motes gather by them and linger in their light. */
+    public static final ResourceKey<PoiType> VOID_FROGLIGHT_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("void_froglight"));
+    public static final DeferredHolder<PoiType, PoiType> VOID_FROGLIGHT_POI_TYPE = POI_TYPES.register("void_froglight",
+            () -> new PoiType(ImmutableSet.<net.minecraft.world.level.block.state.BlockState>builder()
+                    .addAll(ModTearPond.VIOLET_FROGLIGHT.get().getStateDefinition().getPossibleStates())
+                    .addAll(ModTearPond.TEAL_FROGLIGHT.get().getStateDefinition().getPossibleStates())
+                    .addAll(ModTearPond.PALE_FROGLIGHT.get().getStateDefinition().getPossibleStates()).build(), 0, 1));
 
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);

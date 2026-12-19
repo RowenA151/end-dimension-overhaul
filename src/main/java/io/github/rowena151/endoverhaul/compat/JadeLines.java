@@ -477,7 +477,7 @@ final class JadeLines {
         }
     }
 
-    /** A Hoard Crystal: what mining it gives (the server's config). */
+    /** A Hoard Crystal: what mining it gives (the server's config) and how many battery charges it has left. */
     enum HoardInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
@@ -485,6 +485,8 @@ final class JadeLines {
         public void appendServerData(CompoundTag data, BlockAccessor a) {
             data.putInt("Min", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMin());
             data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMax());
+            data.putInt("Charges", io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.chargesLeft(a.getBlockState()));
+            data.putInt("Of", io.github.rowena151.endoverhaul.config.ShelfHomeConfig.batteryCharges());
         }
 
         @Override
@@ -492,6 +494,7 @@ final class JadeLines {
             CompoundTag d = a.getServerData();
             if (!d.contains("Max")) return;
             grey(t, "hoard.xp", d.getInt("Min"), d.getInt("Max"));
+            if (d.contains("Charges")) grey(t, "hoard.charges", d.getInt("Charges"), d.getInt("Of"));
         }
 
         @Override

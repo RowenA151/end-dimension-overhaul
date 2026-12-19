@@ -52,6 +52,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * The Scutter (2026-12-17): a small plated forager of the End Wastes, an isopod the colour of End Stone. It wanders in
  * little groups, stops now and then to nose the dust, and scuttles away from a player who is not sneaking and from the
  * First, who hunt it. Hurt, it rolls into a ball for a few seconds and takes less damage. It breeds on Chorus Fruit.
+ *
+ * <p>Fed (ticket D, 2026-12-19): a Scutter that eats Chorus Fruit from a player's hand is fed for {@code smallLife.scutterFedTicks}.
+ * It no longer shies from players, noses the ground often, and digs up {@code scutterDigsPerMeal} finds from End Stone ground
+ * (loot table {@code gameplay/scutter_forage}) or Breath Moss ({@code gameplay/scutter_forage_moss}), sniffer-style. A fed
+ * Scutter that has dug up its meal takes another fruit even while it can't breed. A wild one turns something up only rarely.
  */
 public class Scutter extends Animal implements GeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> CURLED = SynchedEntityData.defineId(Scutter.class, EntityDataSerializers.BOOLEAN);
@@ -59,6 +64,19 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     private int curl;
     /** Ticks until it may court again (server), so the 2 s love clip is never cut short and restarted. */
     private int loveCooldown;
+    /** Ticket D: ticks it stays fed, finds its meal still holds, ticks before its next find (server). */
+    private int fedTicks, digsLeft, digCooldown;
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FORAGE_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage"));
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FORAGE_MOSS_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage_moss"));
+    /** Ground it digs in: End Stone ground, and the moss it finds a different haul in. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> DIGS_IN =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_digs_in"));
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> MOSS =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_moss"));
 
     public Scutter(EntityType<? extends Scutter> type, Level level) {
         super(type, level);
@@ -83,7 +101,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         goalSelector.addGoal(1, new PanicGoal(this, 1.5));
         if (scare > 0) {
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, scare, 1.0, 1.4,
-                    e -> e instanceof Player p && !p.isDiscrete() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p)));
+                    e -> fedTicks <= 0 && e instanceof Player p && !p.isDiscrete() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p)));
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TheFirst.class, scare + 4, 1.0, 1.4));
         }
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
@@ -124,6 +142,10 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && curl > 0 && --curl == 0) entityData.set(CURLED, false);
+        if (!level().isClientSide) {
+            if (fedTicks > 0 && --fedTicks == 0) digsLeft = 0;
+            if (digCooldown > 0) digCooldown--;
+        }
         // In love, it courts now and then (a little dance: animation only).
         if (!level().isClientSide) {
             if (loveCooldown > 0) loveCooldown--;
@@ -149,7 +171,8 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
 
         @Override
         public boolean canUse() {
-            return !curled() && onGround() && !isBaby() && random.nextInt(EndOverhaulConfig.scutterForageInterval()) == 0
+            int every = hungryForFinds() ? io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedForageInterval() : EndOverhaulConfig.scutterForageInterval();
+            return !curled() && onGround() && !isBaby() && random.nextInt(every) == 0
                     && !level().getBlockState(blockPosition().below()).isAir();
         }
 
@@ -168,6 +191,10 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         @Override
         public void tick() {
             ticks--;
+            if (ticks == 0 && level() instanceof ServerLevel sl) {
+                boolean fed = hungryForFinds() && digCooldown <= 0;
+                if (fed || random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterWildDigChance()) dig(sl, fed);
+            }
             if (ticks % 8 == 4 && level() instanceof ServerLevel sl) {
                 BlockState below = level().getBlockState(blockPosition().below());
                 if (below.isAir()) return;
@@ -176,6 +203,66 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
                         getZ() + Math.cos(yaw) * 0.45, 3, 0.1, 0.02, 0.1, 0.05);
             }
         }
+    }
+
+    // ---- fed: finds ----
+
+    /** Fed, with finds left in its meal. */
+    public boolean hungryForFinds() {
+        return fedTicks > 0 && digsLeft > 0;
+    }
+
+    public int fedTicks() {
+        return fedTicks;
+    }
+
+    public int digsLeft() {
+        return digsLeft;
+    }
+
+    /** Fed now: a full meal of finds. Public for tests. */
+    public void feed() {
+        fedTicks = io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedTicks();
+        digsLeft = fedTicks > 0 ? io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterDigsPerMeal() : 0;
+        // digCooldown is kept: a new fruit must not skip the wait between finds (refeeding would otherwise double the rate)
+    }
+
+    /**
+     * Digs up one find from the ground under it, if that ground is one it digs in; {@code fed} spends one of its meal.
+     * Returns what it dropped (empty if the ground was wrong). Public for tests.
+     */
+    public java.util.List<ItemStack> dig(ServerLevel level, boolean fed) {
+        BlockPos under = blockPosition().below();
+        BlockState ground = level.getBlockState(under);
+        if (ground.isAir() || !ground.is(DIGS_IN)) {
+            // on a carpet or a thin layer it stands in the block above the ground
+            under = blockPosition();
+            ground = level.getBlockState(under);
+            if (!ground.is(DIGS_IN)) return java.util.List.of();
+        }
+        var table = level.getServer().reloadableRegistries().getLootTable(ground.is(MOSS) ? FORAGE_MOSS_LOOT : FORAGE_LOOT);
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.GIFT);
+        // The Fragment is a config chance, not a loot table weight (smallLife.scutterFragmentChance).
+        java.util.List<ItemStack> found = level.random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFragmentChance()
+                ? java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.ARCHITECTURAL_FRAGMENT.get()))
+                : table.getRandomItems(params);
+        double yaw = Math.toRadians(getYRot());
+        for (ItemStack st : found) {
+            var item = new net.minecraft.world.entity.item.ItemEntity(level, getX() - Math.sin(yaw) * 0.5, getY() + 0.3, getZ() + Math.cos(yaw) * 0.5, st);
+            item.setDeltaMovement(-Math.sin(yaw) * 0.12, 0.25, Math.cos(yaw) * 0.12);
+            item.setDefaultPickUpDelay();
+            level.addFreshEntity(item);
+        }
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), getX(), getY() + 0.1, getZ(), 12, 0.2, 0.05, 0.2, 0.1);
+        playSound(SoundEvents.SNIFFER_DIGGING_STOP, 0.6F, 1.6F);
+        if (fed) {
+            digsLeft = Math.max(0, digsLeft - 1);
+            digCooldown = io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterDigCooldown();
+        }
+        return found;
     }
 
     // ---- breeding ----
@@ -198,14 +285,25 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         return child;
     }
 
-    /** One a player has fed stays. */
+    /** One a player has fed stays, and is fed (ticket D); a fed one whose meal is dug up eats again even when it can't breed. */
     @Override
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
-        boolean food = isFood(player.getItemInHand(hand));
+        ItemStack held = player.getItemInHand(hand);
+        boolean food = isFood(held);
         var r = super.mobInteract(player, hand);
+        if (food && !r.consumesAction() && !isBaby() && !curled() && !hungryForFinds()
+                && io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedTicks() > 0) {
+            if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+            usePlayerItem(player, hand, held);
+            r = net.minecraft.world.InteractionResult.CONSUME;
+        }
         if (food && r.consumesAction() && !level().isClientSide) {
             setPersistenceRequired();
             triggerAnim(Anims.ACTION, "eat");
+            if (!isBaby()) {
+                feed();
+                if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4, getZ(), 5, 0.25, 0.15, 0.25, 0.0);
+            }
         }
         return r;
     }
@@ -227,12 +325,18 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Curl", curl);
+        tag.putInt("Fed", fedTicks);
+        tag.putInt("Digs", digsLeft);
+        tag.putInt("DigCooldown", digCooldown);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         curl = Math.max(0, tag.getInt("Curl"));
+        fedTicks = Math.max(0, tag.getInt("Fed"));
+        digsLeft = Math.max(0, tag.getInt("Digs"));
+        digCooldown = Math.max(0, tag.getInt("DigCooldown"));
         entityData.set(CURLED, curl > 0);
     }
 

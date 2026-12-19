@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
  * it hops at players, bites, and splits when killed. Two cubes of one size that touch merge into the next size up (to
  * {@code tearPond.mergeCap}), after a short wait. It stands on void tears, bounces higher in a Drift field, and the
  * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
- * frog, the pale one).
+ * frog, the pale one). A glass bottle catches a tiny one as a Bottle of Void Tears ({@code smallLife.tearCubeBottling}).
  */
 public class TearCube extends Slime implements software.bernie.geckolib.animatable.GeoEntity {
     private int mergeCooldown;
@@ -74,6 +74,17 @@ public class TearCube extends Slime implements software.bernie.geckolib.animatab
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.getItemInHand(hand).is(SPELUNKERY_SLIME_FOODS)) return InteractionResult.PASS;
+        // Ticket D: a glass bottle catches a tiny cube whole, as a Bottle of Void Tears (tears to carry out of the End).
+        var held = player.getItemInHand(hand);
+        if (held.is(net.minecraft.world.item.Items.GLASS_BOTTLE) && isTiny() && isAlive()
+                && io.github.rowena151.endoverhaul.config.SmallLifeConfig.tearCubeBottling()) {
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new net.minecraft.world.item.ItemStack(ModItems.VOID_TEARS_BOTTLE.get())));
+            playSound(net.minecraft.sounds.SoundEvents.BOTTLE_FILL, 1.0F, 0.7F);
+            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 0.2, getZ(), 12, 0.2, 0.2, 0.2, 0.1);
+            discard();
+            return InteractionResult.CONSUME;
+        }
         return super.mobInteract(player, hand);
     }
 

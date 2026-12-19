@@ -39,7 +39,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 **Behaviours**
 - Drift on void currents; natural lanes between islands.
 - Large variant carries a player (and anything leashed) through void tears without triggering Overworld transport.
-- Small variant is edible by frogs (Void Froglight).
+- Small (and baby) Drifters no one keeps are frog food: a frog's tongue swallows one whole and it leaves a Void Froglight in the frog's colour (built 2026-12-19, `FrogCanEatMixin`, `smallLife.frogsEatSmallDrifters`). Named, leashed, bucketed or ridden ones are safe.
 
 | Input | Response |
 | --- | --- |
@@ -48,7 +48,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 | Chorus Fruit on a Stick | Steers a ridden large Drifter (strider logic) |
 | Player mounts a large one | Void-tear transit with no Overworld transport |
 
-**Drops.** None. Frog eats a small Drifter: Void Froglight. (The Void Shard was cut on 2026-12-14.)
+**Drops.** Drifter Fillets. Frog eats a small Drifter: Void Froglight. (The Void Shard was cut on 2026-12-14.)
 
 **Design notes**
 - Build before any other creature; it is rung 1 of the accessibility ladder.

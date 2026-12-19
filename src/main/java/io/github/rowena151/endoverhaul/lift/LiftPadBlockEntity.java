@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A Lift Pad's column and store (general list, Gravity lift). Ticks on both sides: the server carries mobs, pays for
  * the ride from stored XP and hops riders between pads; each client carries only its own player, whose movement is its
- * own to predict (like a bubble column). Power is the block state's {@link LiftPadBlock#POWERED}, set by the server.
+ * own to predict (like a bubble column). A Hoard Crystal touching the pad feeds its store now and then (a slow battery). Power is the block state's {@link LiftPadBlock#POWERED}, set by the server.
  */
 public class LiftPadBlockEntity extends BlockEntity {
     private static final String COOLDOWN = "endoverhaul.liftHop";
@@ -36,6 +36,9 @@ public class LiftPadBlockEntity extends BlockEntity {
     private int scanIn;
     private int domainIn;
     private boolean riding;
+    /** Of the stored XP, the points a touching Hoard Crystal fed in: used first, never spilled when the pad is broken. */
+    private int hoardXp;
+    private int batteryIn;
 
     public LiftPadBlockEntity(BlockPos pos, BlockState state) {
         super(ModLift.LIFT_PAD_BE.get(), pos, state);
@@ -69,6 +72,33 @@ public class LiftPadBlockEntity extends BlockEntity {
 
     public void setStoredXp(int xp) {
         storedXp = Math.max(0, xp);
+        hoardXp = Math.min(hoardXp, storedXp);
+        setChanged();
+    }
+
+    /** XP a Hoard Crystal fed in (part of {@link #storedXp()}). */
+    public int hoardXp() {
+        return hoardXp;
+    }
+
+    /** What breaking the pad spills as orbs: the XP players fed it, not what a Hoard Crystal did. */
+    public int spillableXp() {
+        return Math.max(0, storedXp - hoardXp);
+    }
+
+    /** Forces the next tick to draw from a touching Hoard Crystal (tests). */
+    public void recheckBattery() {
+        batteryIn = 0;
+    }
+
+    /** A touching Hoard Crystal tops the store up when it runs low (checked every {@code shelfHome.batteryTicks}). */
+    private void drawBattery(ServerLevel level, BlockPos pos) {
+        if (--batteryIn > 0) return;
+        batteryIn = io.github.rowena151.endoverhaul.config.ShelfHomeConfig.batteryTicks();
+        int got = io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.feed(level, pos, storedXp, EndOverhaulConfig.liftMaxStoredXp());
+        if (got <= 0) return;
+        storedXp += got;
+        hoardXp += got;
         setChanged();
     }
 
@@ -118,6 +148,7 @@ public class LiftPadBlockEntity extends BlockEntity {
             be.rescan(level);
             be.scanIn = 10;
         }
+        if (!level.isClientSide) be.drawBattery((ServerLevel) level, pos);
         if (!level.isClientSide) be.updatePower((ServerLevel) level, pos, state);
         // The way down is the lower pad's column, so an unpowered upper pad still lets you drop through.
         if (!level.isClientSide) be.hopDown((ServerLevel) level, pos);
@@ -152,6 +183,7 @@ public class LiftPadBlockEntity extends BlockEntity {
             be.carried++;
             if (LiftMath.drains(be.carried, EndOverhaulConfig.liftDrainTicks()) && be.storedXp > 0) {
                 be.storedXp--;
+                be.hoardXp = Math.max(0, be.hoardXp - 1);
                 be.setChanged();
             }
         }
@@ -255,12 +287,14 @@ public class LiftPadBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("StoredXp", storedXp);
+        tag.putInt("HoardXp", hoardXp);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         storedXp = tag.getInt("StoredXp");
+        hoardXp = Math.min(storedXp, tag.getInt("HoardXp"));
         if (tag.contains("Height")) {
             height = tag.getInt("Height");
             topPad = tag.getBoolean("TopPad");

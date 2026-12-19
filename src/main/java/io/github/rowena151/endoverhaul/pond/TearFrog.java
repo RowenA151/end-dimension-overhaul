@@ -41,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
  * The Tear Frog (bestiary sphere 2): a frog that came through a portal long ago and took to the void-tear pools. It is
  * a vanilla frog in brain (hops, croaks, long jumps, tongue) but bulbous in body, with a throat sac and sacs on its
  * back. It eats small Tear Cubes (what one leaves is the cube's to drop, {@link TearCube}: a Void Froglight in the
- * frog's colour) and Endermites, which leave only experience ({@code tearPond.endermiteXp}).
+ * frog's colour) and Endermites, which leave experience ({@code tearPond.endermiteXp}) and now and then an Ender Pearl
+ * ({@code smallLife.tearFrogMitePearlChance}); small Void Drifters leave a froglight too.
  * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
  * a wild one fades when no one is near; a bred, named or leashed one stays.
  */
@@ -88,7 +89,7 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
         return frog instanceof TearFrog && target instanceof net.minecraft.world.entity.monster.Endermite && target.isAlive();
     }
 
-    /** The tongue's catch: it gulps (an animation); an Endermite it kills leaves only experience. */
+    /** The tongue's catch: it gulps (an animation); an Endermite it kills leaves experience and sometimes a pearl. */
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hit = super.doHurtTarget(target);
@@ -97,6 +98,9 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
             if (target instanceof net.minecraft.world.entity.monster.Endermite mite && !mite.isAlive() && level() instanceof ServerLevel sl) {
                 int xp = EndOverhaulConfig.pondEndermiteXp();
                 if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, mite.position(), xp);
+                // Ticket D: a frog by a gate keeps the mites down and gives back some of the travel they fed on.
+                if (random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.tearFrogMitePearlChance())
+                    spawnAtLocation(net.minecraft.world.item.Items.ENDER_PEARL);
             }
         }
         return hit;
