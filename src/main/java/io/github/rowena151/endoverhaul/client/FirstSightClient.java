@@ -73,6 +73,11 @@ public final class FirstSightClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             FirstSight.clientLines = new FirstSight.Lines("", java.util.List.of());
             shown = 0;
+            lastNanos = 0;
+            // The copy target is the frame's size and only needed in a world: free it on the way out.
+            RenderTarget c = copy;
+            copy = null;
+            if (c != null) RenderSystem.recordRenderCall(c::destroyBuffers);
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
             if (shown <= 0 || !DeckMesh.shaderPackInUse()) return;

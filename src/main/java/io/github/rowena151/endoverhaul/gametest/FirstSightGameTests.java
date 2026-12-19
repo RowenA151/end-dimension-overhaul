@@ -76,9 +76,18 @@ public class FirstSightGameTests {
         h.assertTrue(p.getInventory().countItem(gift.getItem()) == had + gift.getCount(), "a First-sight glass held out got no gift");
         h.assertTrue(p.getOffhandItem().getEnchantmentLevel(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
                 .getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT)) == 1, "the glass changed");
+        // The other way round: a spyglass in the main hand (asked first) and the trinket in the off hand.
+        TheFirst m = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 3));
+        m.setNoAi(true);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SPYGLASS));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModFirst.FIRST_TRINKET.get(), 2));
+        h.assertTrue(TrinketOffer.offer(m, p, InteractionHand.MAIN_HAND, 0) == InteractionResult.SUCCESS
+                && Spyglasses.firstSight(p, p.getMainHandItem()), "a spyglass in the main hand was not given First-sight");
+        h.assertTrue(p.getOffhandItem().getCount() == 1, "the off hand's trinket was not taken once");
         f.discard();
         g.discard();
         k.discard();
+        m.discard();
         h.succeed();
     }
 

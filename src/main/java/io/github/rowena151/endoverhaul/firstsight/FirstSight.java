@@ -99,6 +99,7 @@ public final class FirstSight {
             if (e.getServer().getTickCount() % EndOverhaulConfig.firstSightSyncTicks() == 0) tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> SENT.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> SENT.clear());
     }
 
     private static void tick(MinecraftServer server) {

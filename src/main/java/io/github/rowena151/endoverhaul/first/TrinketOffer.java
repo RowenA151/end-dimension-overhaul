@@ -38,7 +38,14 @@ public final class TrinketOffer {
     /** {@link #offer(TheFirst, Player, InteractionHand)} with the roll given (in [0, total weight)), for tests. */
     public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand, int roll) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.is(ModFirst.FIRST_TRINKET.get())) return InteractionResult.PASS;
+        if (!stack.is(ModFirst.FIRST_TRINKET.get())) {
+            // A spyglass in the main hand and the trinket in the off hand: the main hand is asked first, and a spyglass
+            // there would be raised instead, so the offer is the off hand's trinket (docs/20).
+            InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (!Spyglasses.isGlass(stack) || !player.getItemInHand(other).is(ModFirst.FIRST_TRINKET.get())) return InteractionResult.PASS;
+            hand = other;
+            stack = player.getItemInHand(hand);
+        }
         if (f.mourning()) return InteractionResult.FAIL;
         if (!(f.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         long now = sl.getGameTime();
