@@ -86,4 +86,27 @@ class RiftExtrasTest {
         RiftExtras.Settings all = new RiftExtras.Settings(new double[] {1, 1, 1, 1}, 320, 256, 0.8, 0.0, 15, 96, 10);
         assertEquals(4, RiftExtras.plan(l, s, all, LAND, CLEAR).size());
     }
+
+    @Test
+    void aboutAThirdOfSatellitesHaveAWayToAKeeper() {
+        // A lone gate may lead to a Keeper too, so the route shows up on about targetChance of satellites (not just those
+        // with two or more gates).
+        int sats = 0, routes = 0, lone = 0;
+        for (long seed : new long[] {1L, 20261214L, -9L}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            for (int i = -3; i <= 3; i++)
+                for (int j = -3; j <= 3; j++)
+                    for (Satellite s : l.cluster(i, j).satellites()) {
+                        List<RiftExtras.Extra> xs = RiftExtras.plan(l, s, S, LAND, CLEAR);
+                        sats++;
+                        if (xs.stream().anyMatch(x -> x.kind() == RiftExtras.Kind.TARGET)) {
+                            routes++;
+                            if (xs.size() == 1) lone++;
+                        }
+                    }
+        }
+        double share = routes / (double) sats;
+        assertEquals(S.targetChance(), share, 0.06, routes + " of " + sats + " satellites");
+        assertTrue(lone > 0, "a lone gate never leads to a Keeper");
+    }
 }

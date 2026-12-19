@@ -38,7 +38,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * its first room, so a hop through the gate lands you inside. Layout (x across, z south, y up from the floor):
  * <ul>
  * <li>the gate chamber (9x9 inside): the lit half over a slate dais with shelf crystals budding toward it, an obsidian
- * and crying-obsidian ring in the floor, soul lanterns, two murals either side of the way out;</li>
+ * and void slate ring in the floor under a void slate keystone (no crying obsidian near a gate: it read as "crying
+ * obsidian opens it"), soul lanterns, two murals either side of the way out;</li>
  * <li>a stair north from it up to the island's top, ending in a little arch;</li>
  * <li>the west gallery, where shulkers cling ({@code riftExtras.cryptShulkers});</li>
  * <li>the east reliquary: a dais of urns (decorated pots with a little loot) under a mural;</li>
@@ -149,15 +150,15 @@ public class RiftCryptPiece extends RuinBuild {
         fill(5, 1, -1, 6, 3, 1, AIR);
         fill(-1, 1, 5, 1, 3, 6, AIR);
         fill(-1, 1, -5, 1, 4, -5, AIR);
-        // Purpur jambs and a crying keystone over each side door, seen from the chamber.
+        // Purpur jambs and a chiselled keystone over each side door, seen from the chamber.
         for (int s = -1; s <= 1; s += 2) {
             set(5 * s, 3, -1, stair(Blocks.PURPUR_STAIRS, Direction.SOUTH, true));
             set(5 * s, 3, 1, stair(Blocks.PURPUR_STAIRS, Direction.NORTH, true));
-            set(5 * s, 4, 0, CRYING);
+            set(5 * s, 4, 0, io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
         }
         set(-1, 3, 5, stair(Blocks.PURPUR_STAIRS, Direction.EAST, true));
         set(1, 3, 5, stair(Blocks.PURPUR_STAIRS, Direction.WEST, true));
-        set(0, 4, 5, CRYING);
+        set(0, 4, 5, io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
     }
 
     private void chamber() {
@@ -167,7 +168,7 @@ public class RiftCryptPiece extends RuinBuild {
                 double d = Math.hypot(x, z);
                 BlockState s = d < 1.6 ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState()
                         : d < 2.6 ? ModGround.VOID_SLATE_TILES.get().defaultBlockState()
-                        : d < 3.6 ? ((x + z) % 2 == 0 ? OBSIDIAN : CRYING)
+                        : d < 3.6 ? ((x + z) % 2 == 0 ? OBSIDIAN : ModGround.VOID_SLATE_BRICKS.get().defaultBlockState())
                         : purpur(x, 0, z);
                 set(x, 0, z, s);
             }
@@ -184,7 +185,7 @@ public class RiftCryptPiece extends RuinBuild {
             set(c[0], CEILING - 1, c[1], CHAIN);
             set(c[0], CEILING - 2, c[1], SOUL_LANTERN);
         }
-        set(0, CEILING, 0, CRYING);
+        set(0, CEILING, 0, ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
         mural(-4, 4, -5, Direction.NORTH, (int) (rand(1) * 8), 2, 3);
         mural(3, 4, -5, Direction.NORTH, (int) (rand(2) * 8), 2, 3);
         sconce(-5 + 1, 2, 3, Direction.EAST);

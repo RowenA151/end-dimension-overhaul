@@ -67,6 +67,34 @@ final class JadeLines {
         }
     }
 
+    /**
+     * Where one of a satellite's extra Rift Gates leads (gates-say-what-they-are, 2026-12-19): the Keeper's waystone says
+     * it reaches a Threshold Keeper's hall, the others a shrine or crypt further out; a far half says it leads back. The
+     * server works it out from the half's ref (the plan is pure, cached); clients don't have the lattice.
+     */
+    enum RiftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.extra() == null) return;
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), be.extra(), be.side());
+            if (leads != null) data.putString("Leads", leads);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("rift_gate_leads");
+        }
+    }
+
     /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and drops as a Cracked Shulker Shell. */
     enum CrackedInfo implements IEntityComponentProvider {
         INSTANCE;

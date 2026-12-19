@@ -119,7 +119,8 @@ public class FloraGameTests {
                     h.assertTrue(st == null || st.isAir(), form + ": the gate's column holds " + st + " at " + dy);
                 }
                 var key = put.get(new BlockPos(0, roof, 0));
-                h.assertTrue(key != null && (grand ? key.is(Blocks.CRYING_OBSIDIAN) : key.isSolid()), form + ": no keystone over the gate: " + key);
+                h.assertTrue(key != null && key.isSolid() && !key.is(Blocks.CRYING_OBSIDIAN), form + ": no void slate keystone over the gate: " + key);
+                h.assertTrue(put.values().stream().noneMatch(st -> st.is(Blocks.CRYING_OBSIDIAN)), form + ": crying obsidian at a chained half's shrine");
                 for (var e : put.entrySet())
                     h.assertTrue(e.getValue().isAir() || io.github.rowena151.endoverhaul.structure.EyrieShrine.footprint(e.getKey().getX(), e.getKey().getZ(), out, grand)
                             && e.getKey().getY() >= 0 && e.getKey().getY() <= io.github.rowena151.endoverhaul.structure.EyrieShrine.CLEAR,
