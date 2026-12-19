@@ -1,0 +1,191 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
+import io.github.rowena151.endoverhaul.elder.ElderWyrm;
+import io.github.rowena151.endoverhaul.registry.ModCoral;
+import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Elder Wyrm (docs/19): it flies only in breath, is tamed only from its back in breath, and is steered only with the stick. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class ElderWyrmGameTests {
+    private ElderWyrmGameTests() {}
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
+    private static BlockPos heart(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(2, 0, 2));
+        HeartRegistry.get(h.getLevel().getServer()).add(h.getLevel().dimension().location().toString(), at);
+        return at;
+    }
+
+    private static void unheart(GameTestHelper h, BlockPos at) {
+        HeartRegistry.get(h.getLevel().getServer()).remove(h.getLevel().dimension().location().toString(), at);
+    }
+
+    private static ElderWyrm elder(GameTestHelper h, double y, boolean ai) {
+        ElderWyrm w = ModElderWyrms.ELDER_WYRM.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, y, 2.5));
+        w.moveTo(at.x, at.y, at.z, 0, 0);
+        w.setPersistenceRequired();
+        w.setNoAi(!ai);
+        h.getLevel().addFreshEntity(w);
+        return w;
+    }
+
+    private static ServerPlayer rider(GameTestHelper h, ElderWyrm w) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(w.position().add(0, 2, 0));
+        p.startRiding(w, true);
+        return p;
+    }
+
+    private static void done(GameTestHelper h, ServerPlayer p) {
+        p.stopRiding();
+        h.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    @GameTest(template = "empty5", batch = "elder_wyrm_ground", timeoutTicks = 200)
+    public static void anElderWyrmWontFlyOutsideALivingDomain(GameTestHelper h) {
+        floor(h);
+        // A wild one let go in the air outside any domain or Heart's zone settles to the ground, unhurt.
+        ElderWyrm w = elder(h, 3.0, true);
+        // A tamed, ridden one asked to climb outside the breath does not leave the ground.
+        ElderWyrm t = elder(h, 1.0, false);
+        t.refreshAirworthy();
+        h.assertFalse(t.airworthy() || t.flying() || t.isNoGravity(), "an Elder Wyrm outside any domain may fly");
+        double y0 = t.getY();
+        for (int i = 0; i < 10; i++) t.fly(0, 0, 0, true);
+        h.assertTrue(t.getY() <= y0 + 1.0E-3, "a climb outside the breath lifted it from " + y0 + " to " + t.getY());
+        h.succeedWhen(() -> {
+            h.assertFalse(w.airworthy(), "outside any domain it counts itself airworthy");
+            h.assertTrue(w.onGround(), "it has not come down: at " + w.getY());
+            h.assertTrue(w.getHealth() >= w.getMaxHealth(), "it was hurt coming down: " + w.getHealth());
+            w.discard();
+            t.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "elder_wyrm_breath", timeoutTicks = 60)
+    public static void inAHeartsZoneItFliesAndClimbs(GameTestHelper h) {
+        floor(h);
+        BlockPos heart = heart(h);
+        ElderWyrm w = elder(h, 1.0, false);
+        w.refreshAirworthy();
+        h.assertTrue(w.airworthy() && w.flying() && w.isNoGravity(), "an Elder Wyrm in a Heart's zone may not fly");
+        double y0 = w.getY();
+        for (int i = 0; i < 10; i++) w.fly(0, 0, 0, true);
+        h.assertTrue(w.getY() > y0 + 0.5, "a climb in the breath only reached " + w.getY() + " from " + y0);
+        // Let go, it hovers: it eases to a stop rather than falling.
+        for (int i = 0; i < 60; i++) w.fly(0, 0, 0, false);
+        double hover = w.getY();
+        for (int i = 0; i < 10; i++) w.fly(0, 0, 0, false);
+        h.assertTrue(Math.abs(w.getY() - hover) < 0.05, "let go, it drifted from " + hover + " to " + w.getY());
+        // The Heart taken away: it may not fly any more.
+        unheart(h, heart);
+        w.refreshAirworthy();
+        h.assertFalse(w.flying(), "with the Heart gone it still flies");
+        w.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "elder_wyrm_tame", timeoutTicks = 60)
+    public static void itIsTamedOnlyByCoralDustFedFromItsBackInBreath(GameTestHelper h) {
+        floor(h);
+        ElderWyrm w = elder(h, 1.0, false);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(h.absoluteVec(new Vec3(0.5, 1, 0.5)));
+        int feeds = EndOverhaulConfig.elderWyrmTameFeeds();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModCoral.CORAL_DUST.get(), feeds + 2));
+        // Not on its back: nothing.
+        p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(w.trust() == 0 && p.getMainHandItem().getCount() == feeds + 2, "it ate from a player not on its back");
+        // On its back but out of the breath: it turns its head away, and the dust is not spent.
+        p.moveTo(w.position().add(0, 2, 0));
+        h.assertTrue(p.startRiding(w, true), "the player could not climb on");
+        for (int i = 0; i < feeds; i++) p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertFalse(w.isTame(), "fed out of the breath, it was tamed");
+        h.assertTrue(w.trust() == 0 && p.getMainHandItem().getCount() == feeds + 2, "out of the breath it ate (trust " + w.trust() + ")");
+        // In a breath cloud: each Coral Dust is eaten, and the last one tames it to its feeder.
+        AreaEffectCloud cloud = new AreaEffectCloud(h.getLevel(), w.getX(), w.getY(), w.getZ());
+        cloud.setParticle(ParticleTypes.DRAGON_BREATH);
+        cloud.setRadius(2.5F);
+        cloud.setRadiusPerTick(0);
+        cloud.setDuration(600);
+        cloud.addTag(Breath.TAG);
+        h.getLevel().addFreshEntity(cloud);
+        h.assertTrue(w.inBreath(h.getLevel()), "an Elder Wyrm inside a breath cloud is not in breath");
+        for (int i = 0; i < feeds - 1; i++) p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertFalse(w.isTame(), "it was tamed after " + (feeds - 1) + " of " + feeds + " Coral Dust");
+        p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(w.isTame() && w.isOwnedBy(p), "the last Coral Dust in the breath did not tame it to its feeder");
+        h.assertTrue(p.getMainHandItem().getCount() == 2, "it ate " + (feeds + 2 - p.getMainHandItem().getCount()) + " Coral Dust, not " + feeds);
+        h.assertTrue(w.isPersistenceRequired(), "a tamed Elder Wyrm is still ethereal");
+        cloud.discard();
+        done(h, p);
+        w.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "elder_wyrm_steer", timeoutTicks = 60)
+    public static void onlyARiderHoldingABreathbloomOnAStickSteersATamedOne(GameTestHelper h) {
+        floor(h);
+        BlockPos heart = heart(h);
+        ElderWyrm w = elder(h, 1.0, false);
+        w.refreshAirworthy();
+        ServerPlayer p = rider(h, w);
+        w.tame(p);
+        h.assertTrue(w.getControllingPassenger() == null, "a rider with an empty hand steers it");
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
+        h.assertTrue(w.getControllingPassenger() == p, "a rider with the stick in their off hand does not steer it");
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
+        h.assertTrue(w.getControllingPassenger() == p, "a rider with the stick does not steer it");
+        // Used, the stick spurs it on and wears by one.
+        ItemStack stick = p.getMainHandItem();
+        ModElderWyrms.BREATHBLOOM_ON_A_STICK.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(EndOverhaulConfig.elderWyrmBoostTicks() <= 0 || (w.boostLeft() > 0 && stick.getDamageValue() == 1),
+                "the stick did not spur it (boost " + w.boostLeft() + ", wear " + stick.getDamageValue() + ")");
+        h.assertFalse(w.boost(), "it was spurred again mid-burst");
+        done(h, p);
+        // A wild one goes its own way, stick or no stick.
+        ElderWyrm wild = elder(h, 1.0, false);
+        ServerPlayer q = rider(h, wild);
+        q.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
+        h.assertTrue(q.getVehicle() == wild && wild.getControllingPassenger() == null, "a wild Elder Wyrm is steered by a stick");
+        done(h, q);
+        unheart(h, heart);
+        w.discard();
+        wild.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "elder_wyrm_steer")
+    public static void breathbloomOnAStickHasARecipe(GameTestHelper h) {
+        var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "breathbloom_on_a_stick"));
+        h.assertTrue(recipe.isPresent() && recipe.get().value().getResultItem(h.getLevel().registryAccess()).is(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()), "no recipe");
+        h.succeed();
+    }
+}

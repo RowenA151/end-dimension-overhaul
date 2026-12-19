@@ -34,6 +34,7 @@ MOBS = {
     'breath_grazer': ([E + 'crystal_shelf'], [E + 'chorus_grove']),
     'wyrm': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'wyrm_shadow': None,
+    'elder_wyrm': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'the_first': ([E + 'end_wastes'], [E + 'first_margin']),
     'the_first_wellkeeper': ([E + 'end_wastes'], [E + 'first_margin']),
     'the_first_mender': ([E + 'end_wastes'], [E + 'first_margin']),

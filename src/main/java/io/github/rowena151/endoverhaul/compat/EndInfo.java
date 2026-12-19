@@ -204,6 +204,8 @@ public final class EndInfo {
             "scale_pile",
             "vaulter_spawn_egg",
             "wyrm_shadow_spawn_egg",
+            "elder_wyrm_spawn_egg",
+            "breathbloom_on_a_stick",
             "husk_segment",
             "chorus_saddle",
             "tether_lead",
