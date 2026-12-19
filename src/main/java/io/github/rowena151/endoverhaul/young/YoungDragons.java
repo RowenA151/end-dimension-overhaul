@@ -61,7 +61,10 @@ public final class YoungDragons {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.END) tick(level);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> CALLS.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            CALLS.clear();
+            PENDING.clear();
+        });
         io.github.rowena151.endoverhaul.dragon.DragonBreathAge.register();
     }
 
@@ -73,7 +76,14 @@ public final class YoungDragons {
         tickYoung(end);
     }
 
-    /** Every old wild nest within its settle reach of a player settles its young, if it has not this life. */
+    /** Nests whose young are being placed off the tick thread now (their island search runs on a worker). */
+    private static final java.util.Set<Long> PENDING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Every old wild nest within its settle reach of a player settles its young, if it has not this life. The island
+     * search (terrain noise, no chunk loaded) runs on a background worker; the young are recorded back on the server
+     * thread, checked once more against every domain then.
+     */
     public static void settleNear(ServerLevel end) {
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
@@ -81,9 +91,9 @@ public final class YoungDragons {
         for (ServerPlayer p : end.players()) {
             if (p.isSpectator()) continue;
             for (Domain w : l.domainsAround(p.getX() / e, p.getZ() / e)) {
-                if (!w.isWild() || w.isYoung() || !seen.add(w.key())) continue;
+                if (!w.isWild() || w.isYoung() || !seen.add(w.key()) || PENDING.contains(w.key())) continue;
                 if (w.distance(p.getX() / e, p.getZ() / e) > w.radius() * YoungDragonConfig.settleReach()) continue;
-                settle(end, w);
+                settleAsync(end, w);
             }
         }
     }
@@ -97,9 +107,23 @@ public final class YoungDragons {
         return DragonAge.step(age, YoungDragonConfig.ageStepTicks(), YoungDragonConfig.ageSteps());
     }
 
+    /** The parent's life (its stateSince) if nest {@code w} is due to settle its young now, else null. */
+    @Nullable
+    private static Long due(ServerLevel end, Domain w) {
+        if (!w.isWild() || w.isYoung()) return null;
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        DomainRegistry.Entry entry = reg.touch(w, end.getGameTime());
+        if (entry.state() != DomainState.ACTIVE) return null;
+        Long brood = reg.brood(w.key());
+        if (brood != null && brood == entry.stateSince()) return null; // settled (or found no room) this life
+        if (ageStep(end, w) < YoungDragonConfig.minAgeStep()) return null;
+        return entry.stateSince();
+    }
+
     /**
      * Settles wild nest {@code w}'s young, once a life: only while its dragon lives and is old enough. Returns the young
-     * settled now (empty when it was not due, or no spot fit).
+     * settled now (empty when it was not due, or no spot fit). Searches on this thread (tests, the smoke test, admin);
+     * the server's own settling ({@link #settleNear}) searches off it.
      */
     public static List<DomainRegistry.Young> settle(ServerLevel end, Domain w) {
         return settle(end, w, null);
@@ -107,15 +131,73 @@ public final class YoungDragons {
 
     /** As {@link #settle(ServerLevel, Domain)}, with {@code ground} (End blocks) in place of the island test when given (tests). */
     public static List<DomainRegistry.Young> settle(ServerLevel end, Domain w, @Nullable YoungSites.Ground ground) {
-        if (!w.isWild() || w.isYoung()) return List.of();
-        DomainRegistry reg = DomainRegistry.get(end.getServer());
-        DomainRegistry.Entry entry = reg.touch(w, end.getGameTime());
-        if (entry.state() != DomainState.ACTIVE) return List.of();
-        Long brood = reg.brood(w.key());
-        if (brood != null && brood == entry.stateSince()) return List.of(); // settled (or found no room) this life
-        if (ageStep(end, w) < YoungDragonConfig.minAgeStep()) return List.of();
-        reg.setBrood(w.key(), entry.stateSince());
+        Long since = due(end, w);
+        if (since == null) return List.of();
+        DomainRegistry.get(end.getServer()).setBrood(w.key(), since);
         return place(end, w, ground);
+    }
+
+    /** As {@link #settle(ServerLevel, Domain)}, its island search on a background worker, its young recorded later on the server thread. */
+    private static void settleAsync(ServerLevel end, Domain w) {
+        Long since = due(end, w);
+        if (since == null || !PENDING.add(w.key())) return;
+        Plan plan = plan(end, w);
+        YoungSites.Ground noise = noiseIsland(end);
+        net.minecraft.server.MinecraftServer server = end.getServer();
+        java.util.concurrent.CompletableFuture
+                .supplyAsync(() -> pick(plan, noise), net.minecraft.Util.backgroundExecutor())
+                .whenCompleteAsync((sites, err) -> {
+                    PENDING.remove(w.key());
+                    ServerLevel now = server.getLevel(Level.END);
+                    if (now == null) return;
+                    if (err != null) {
+                        EndOverhaul.LOGGER.warn("The young of {} could not look for islands", w, err);
+                        return;
+                    }
+                    // the nest may have died or settled meanwhile: only the life the search was for settles
+                    DomainRegistry reg = DomainRegistry.get(server);
+                    if (!since.equals(due(now, w))) return;
+                    reg.setBrood(w.key(), since);
+                    commit(now, w, plan, sites);
+                }, server);
+    }
+
+    /** What placing nest {@code w}'s young needs, gathered on the server thread: the parent, every other domain near, the rules. */
+    private record Plan(YoungSites.Circle parent, List<YoungSites.Circle> others, int want, YoungSites.Rules rules, long seed, int endScale) {}
+
+    private static Plan plan(ServerLevel end, Domain w) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        int e = l.settings().endScale();
+        double radius = Math.max(1, Math.round(l.settings().wildRadius() * YoungDragonConfig.radiusShare()));
+        var rules = new YoungSites.Rules(radius, YoungDragonConfig.rimMin(), YoungDragonConfig.rimMax(), YoungDragonConfig.clearance(),
+                YoungDragonConfig.tries(), YoungDragonConfig.rimSamples());
+        // every domain a young one at the rim could reach: the lattice's round the nest and round the rim's far points
+        double reach = w.radius() * Math.max(rules.rimMin(), rules.rimMax()) + radius;
+        Map<Long, Domain> near = new HashMap<>();
+        double[][] at = {{0, 0}, {reach, 0}, {-reach, 0}, {0, reach}, {0, -reach}};
+        for (double[] o : at)
+            for (Domain d : Domains.around(l, w.centerX() + o[0], w.centerZ() + o[1])) if (d.key() != w.key()) near.putIfAbsent(d.key(), d);
+        for (Domain y : DomainRegistry.youngDomains()) if (y.key() != w.key()) near.putIfAbsent(y.key(), y);
+        List<YoungSites.Circle> others = new ArrayList<>();
+        for (Domain d : near.values()) others.add(new YoungSites.Circle(d.centerX(), d.centerZ(), d.radius()));
+        others.addAll(hearts(end, e));
+        long seed = end.getSeed() ^ w.key() * 0x9E3779B97F4A7C15L;
+        return new Plan(new YoungSites.Circle(w.centerX(), w.centerZ(), w.radius()), others, YoungSites.count(seed, YoungDragonConfig.max()), rules, seed, e);
+    }
+
+    /** The placed Dragon Hearts' mini-domains in the End, in lattice (Overworld) units. */
+    private static List<YoungSites.Circle> hearts(ServerLevel end, int e) {
+        List<YoungSites.Circle> out = new ArrayList<>();
+        double r = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartRadius() / (double) e;
+        for (BlockPos h : io.github.rowena151.endoverhaul.domain.HeartRegistry.get(end.getServer()).in(end.dimension().location().toString()))
+            out.add(new YoungSites.Circle(h.getX() / (double) e, h.getZ() / (double) e, r));
+        return out;
+    }
+
+    /** The sites for {@code plan}, {@code ground} taking End blocks. Pure but for {@code ground}: any thread. */
+    private static List<double[]> pick(Plan plan, YoungSites.Ground ground) {
+        int e = plan.endScale();
+        return YoungSites.pick(plan.parent(), plan.others(), plan.want(), plan.rules(), plan.seed(), (x, z) -> ground.at(x * e, z * e));
     }
 
     /**
@@ -123,22 +205,25 @@ public final class YoungDragons {
      * {@code ground} (End blocks) stands in for the island test when given.
      */
     public static List<DomainRegistry.Young> place(ServerLevel end, Domain w, @Nullable YoungSites.Ground ground) {
+        Plan plan = plan(end, w);
+        return commit(end, w, plan, pick(plan, ground != null ? ground : (x, z) -> island(end, x, z)));
+    }
+
+    /** Records the young at {@code sites}, each checked once more against every domain there now (server thread). */
+    private static List<DomainRegistry.Young> commit(ServerLevel end, Domain w, Plan plan, List<double[]> sites) {
         ClusterLattice l = EndLattice.get(end.getServer());
-        int e = l.settings().endScale();
+        int e = plan.endScale();
         DomainRegistry reg = DomainRegistry.get(end.getServer());
-        List<YoungSites.Circle> others = new ArrayList<>();
-        for (Domain o : l.domainsAround(w.centerX(), w.centerZ())) if (o.key() != w.key()) others.add(new YoungSites.Circle(o.centerX(), o.centerZ(), o.radius()));
-        for (Domain y : DomainRegistry.youngDomains()) others.add(new YoungSites.Circle(y.centerX(), y.centerZ(), y.radius()));
-        double radius = Math.max(1, Math.round(l.settings().wildRadius() * YoungDragonConfig.radiusShare()));
-        var rules = new YoungSites.Rules(radius, YoungDragonConfig.rimMin(), YoungDragonConfig.rimMax(), YoungDragonConfig.clearance(), YoungDragonConfig.tries());
-        long seed = end.getSeed() ^ w.key() * 0x9E3779B97F4A7C15L;
-        int want = YoungSites.count(seed, YoungDragonConfig.max());
-        List<double[]> sites = YoungSites.pick(new YoungSites.Circle(w.centerX(), w.centerZ(), w.radius()), others, want, rules, seed,
-                (x, z) -> ground != null ? ground.at(x * e, z * e) : island(end, x * e, z * e));
+        double radius = plan.rules().radius();
         java.util.Set<Integer> used = new java.util.HashSet<>();
         for (var y : reg.youngOf(w.key())) used.add(y.index());
+        List<YoungSites.Circle> hearts = hearts(end, e);
         List<DomainRegistry.Young> out = new ArrayList<>();
         for (double[] s : sites) {
+            // a domain that came since the search (another nest's young, a Heart) may stand there now
+            List<YoungSites.Circle> there = new ArrayList<>(hearts);
+            for (Domain d : Domains.around(l, s[0], s[1])) if (d.key() != w.key()) there.add(new YoungSites.Circle(d.centerX(), d.centerZ(), d.radius()));
+            if (!YoungSites.clear(s[0], s[1], radius, there, 1.0)) continue;
             int index = 1;
             while (used.contains(index) && index < Domain.YOUNG_SLOTS - 1) index++;
             if (used.contains(index)) break;
@@ -152,19 +237,35 @@ public final class YoungDragons {
         return out;
     }
 
+    /** Columns round a spot (End blocks apart) the island test reads: most must have ground. */
+    private static final int[][] ISLAND = {{0, 0}, {12, 0}, {-12, 0}, {0, 12}, {0, -12}};
+
     /**
-     * Whether End (x, z) has an island under it: most of five columns round it (12 blocks apart) have ground. Loaded
-     * chunks are read; others are worked out from the terrain noise, never loaded.
+     * Whether End (x, z) has an island under it: most (4) of five columns round it (12 blocks apart) have ground. Loaded
+     * chunks are read; others are worked out from the terrain noise, never loaded. Server thread.
      */
     public static boolean island(ServerLevel end, double x, double z) {
-        int solid = 0;
-        int[][] at = {{0, 0}, {12, 0}, {-12, 0}, {0, 12}, {0, -12}};
         var gen = end.getChunkSource().getGenerator();
-        for (int[] o : at) {
-            int bx = (int) Math.floor(x) + o[0], bz = (int) Math.floor(z) + o[1];
-            int y = end.hasChunk(bx >> 4, bz >> 4) ? end.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz)
-                    : gen.getBaseHeight(bx, bz, Heightmap.Types.WORLD_SURFACE_WG, end, end.getChunkSource().randomState());
-            if (y > end.getMinBuildHeight() + 10) solid++;
+        var rs = end.getChunkSource().randomState();
+        return island(x, z, end.getMinBuildHeight(), (bx, bz) -> end.hasChunk(bx >> 4, bz >> 4) ? end.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz)
+                : gen.getBaseHeight(bx, bz, Heightmap.Types.WORLD_SURFACE_WG, end, rs));
+    }
+
+    /** The island test from the terrain noise alone (no level read), safe on a worker thread as world gen is. */
+    private static YoungSites.Ground noiseIsland(ServerLevel end) {
+        var gen = end.getChunkSource().getGenerator();
+        var rs = end.getChunkSource().randomState();
+        int min = end.getMinBuildHeight();
+        var heights = net.minecraft.world.level.LevelHeightAccessor.create(min, end.getHeight());
+        return (x, z) -> island(x, z, min, (bx, bz) -> gen.getBaseHeight(bx, bz, Heightmap.Types.WORLD_SURFACE_WG, heights, rs));
+    }
+
+    private static boolean island(double x, double z, int minY, java.util.function.IntBinaryOperator height) {
+        int solid = 0, missed = 0;
+        for (int[] o : ISLAND) {
+            int y = height.applyAsInt((int) Math.floor(x) + o[0], (int) Math.floor(z) + o[1]);
+            if (y > minY + 10) solid++;
+            else if (++missed > ISLAND.length - 4) return false; // two misses and four can no longer have ground
         }
         return solid >= 4;
     }

@@ -11,7 +11,7 @@ public final class YoungDragonConfig {
     private YoungDragonConfig() {}
 
     private static ModConfigSpec.BooleanValue ON;
-    private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
+    private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
             PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, POSTS, STEPS, AGE_CHECK;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
             Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE;
@@ -30,6 +30,8 @@ public final class YoungDragonConfig {
         CLEARANCE = b.comment("A young domain keeps this many times the two radii from any other dragon's domain centre (1: they just don't overlap).")
                 .defineInRange("clearance", 1.05, 1.0, 3.0);
         TRIES = b.comment("Bearings round the nest tried for each young dragon (the side away from other dragons first).").defineInRange("tries", 24, 1, 360);
+        SAMPLES = b.comment("Distances across the rim tried on each bearing before the next bearing (more finds islands more often).")
+                .defineInRange("rimSamples", 4, 1, 32);
         REACH = b.comment("A player within this share of an old nest's domain radius (End blocks) makes its young settle, if they have not yet.")
                 .defineInRange("settleReach", 1.5, 0.1, 10.0);
         CHECK = b.comment("Ticks between the server's checks for nests to settle young round, young to show and faded young domains.")
@@ -107,6 +109,7 @@ public final class YoungDragonConfig {
     public static double rimMax() { return safeD(RIM_MAX, 1.2); }
     public static double clearance() { return safeD(CLEARANCE, 1.05); }
     public static int tries() { return safe(TRIES, 24); }
+    public static int rimSamples() { return safe(SAMPLES, 4); }
     public static double settleReach() { return safeD(REACH, 1.5); }
     public static int checkTicks() { return safe(CHECK, 100); }
     public static int appearDistance() { return safe(APPEAR, 160); }

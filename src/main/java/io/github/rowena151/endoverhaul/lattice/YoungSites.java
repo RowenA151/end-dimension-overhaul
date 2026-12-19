@@ -24,9 +24,14 @@ public final class YoungSites {
     /**
      * The rules: young domains of {@code radius}, settled {@code rimMin..rimMax} of the parent's radius from its centre,
      * kept {@code clearance} times the summed radii from every other domain's centre (1: just not overlapping), tried
-     * at {@code tries} bearings round the parent, the side away from the other dragons first.
+     * at {@code tries} bearings round the parent, the side away from the other dragons first, and at {@code samples}
+     * distances across the rim on each bearing (the first at a seeded distance, the rest spread evenly from it).
      */
-    public record Rules(double radius, double rimMin, double rimMax, double clearance, int tries) {}
+    public record Rules(double radius, double rimMin, double rimMax, double clearance, int tries, int samples) {
+        public Rules(double radius, double rimMin, double rimMax, double clearance, int tries) {
+            this(radius, rimMin, rimMax, clearance, tries, 1);
+        }
+    }
 
     /**
      * Up to {@code count} young dragons' domain centres {x, z} for parent domain {@code parent}, clear of {@code others}
@@ -44,12 +49,18 @@ public final class YoungSites {
             int k = (t + 1) / 2;
             double a = away + (t % 2 == 1 ? k : -k) * step;
             double lo = Math.min(rules.rimMin(), rules.rimMax()), hi = Math.max(rules.rimMin(), rules.rimMax());
-            double d = parent.radius() * (lo + (hi - lo) * unit(seed, t));
-            double x = parent.x() + Math.cos(a) * d, z = parent.z() + Math.sin(a) * d;
-            if (!clear(x, z, rules.radius(), placed, rules.clearance())) continue;
-            if (!ground.at(x, z)) continue;
-            out.add(new double[] {x, z});
-            placed.add(new Circle(x, z, rules.radius()));
+            int samples = Math.max(1, rules.samples());
+            double first = unit(seed, t);
+            for (int s = 0; s < samples; s++) {
+                double f = (first + s / (double) samples) % 1.0;
+                double d = parent.radius() * (lo + (hi - lo) * f);
+                double x = parent.x() + Math.cos(a) * d, z = parent.z() + Math.sin(a) * d;
+                if (!clear(x, z, rules.radius(), placed, rules.clearance())) continue;
+                if (!ground.at(x, z)) continue;
+                out.add(new double[] {x, z});
+                placed.add(new Circle(x, z, rules.radius()));
+                break;
+            }
         }
         return out;
     }

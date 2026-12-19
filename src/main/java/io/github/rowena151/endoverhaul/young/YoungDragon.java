@@ -322,12 +322,14 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && source.getEntity() instanceof Player p && !isInvulnerableTo(source)) {
+        boolean hurt = super.hurt(source, amount);
+        // only a hurt that landed calls the parent (not every swing in its invulnerable ticks)
+        if (hurt && !level().isClientSide && source.getEntity() instanceof Player p) {
             YoungDragons.onHurt((ServerLevel) level(), this, p);
-            if (mode != LEAVE_MODE) fleeFrom(p);
+            if (mode != LEAVE_MODE && isAlive()) fleeFrom(p);
             triggerAnim(Anims.ACTION, "hurt");
         }
-        return super.hurt(source, amount);
+        return hurt;
     }
 
     @Override

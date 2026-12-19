@@ -53,6 +53,17 @@ class YoungSitesTest {
     }
 
     @Test
+    void severalDistancesOnABearingFindANarrowIsland() {
+        // ground only in the outer 30% of the rim band: four evenly spread distances always reach it on one bearing
+        double lo = 150 * (0.95 + 0.25 * 0.7);
+        var rules = new YoungSites.Rules(50, 0.95, 1.2, 1.05, 1, 4);
+        for (long seed = 0; seed < 100; seed++) {
+            var sites = YoungSites.pick(PARENT, List.of(), 1, rules, seed, (x, z) -> Math.hypot(x, z) >= lo);
+            assertEquals(1, sites.size(), "seed " + seed);
+        }
+    }
+
+    @Test
     void anOldNestWantsOneOrTwo() {
         for (long s = 0; s < 100; s++) {
             int n = YoungSites.count(s, 2);
