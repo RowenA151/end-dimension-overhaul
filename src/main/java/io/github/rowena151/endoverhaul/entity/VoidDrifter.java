@@ -96,6 +96,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Controlling side: the charged leap waiting for the next travel tick (0..1), and whether it is in the air from one. */
     private float pendingLeap;
     private boolean leaping;
+    /** Controlling side: the sideways speed it left the tears at (a leap keeps it the whole way), and ticks left of the glide after one lands. */
+    private double carryX, carryZ;
+    private int glideTicks;
     /** Server: ticks left in which a leap that comes down over land flings the rider ashore; where the leap took off. */
     private int flingTicks;
     private double takeoffX, takeoffZ, lastServerY;
@@ -131,8 +134,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** The swimming clips play at the speed it moves (each made for the blocks per second given here). */
     private float poseSpeed(software.bernie.geckolib.animation.RawAnimation pose) {
         if (pose == SWIM) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 3.0, 0.7F, 1.5F);
-        if (pose == RIDDEN) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 5.5, 0.45F, 1.5F);
-        if (pose == BOOST) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 9.0, 0.7F, 1.4F);
+        if (pose == RIDDEN) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 8.0, 0.45F, 1.6F);
+        if (pose == BOOST) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 13.0, 0.7F, 1.5F);
         return 1.0F;
     }
 
@@ -357,6 +360,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             leaping = true;
             float rad = getYRot() * Mth.DEG_TO_RAD;
             double fwd = EndOverhaulConfig.drifterLeapForward() * power;
+            carryX = v.x;
+            carryZ = v.z;
             setDeltaMovement(v.x - Mth.sin(rad) * fwd, EndOverhaulConfig.drifterLeapPower() * power, v.z + Mth.cos(rad) * fwd);
             v = getDeltaMovement();
         }
@@ -364,7 +369,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             // In the air from a leap: carried along by its own momentum, steered a little, falling back to the tears.
             if (ridden) moveRelative(getSpeed() * 0.05F, input);
             v = getDeltaMovement();
-            Vec3 step = new Vec3(v.x * DrifterLeap.DRAG, v.y - EndOverhaulConfig.drifterLeapGravity(), v.z * DrifterLeap.DRAG);
+            // The launch's push fades; the speed it was going at when it left the tears does not.
+            Vec3 step = new Vec3(DrifterLeap.keep(v.x, carryX), v.y - EndOverhaulConfig.drifterLeapGravity(), DrifterLeap.keep(v.z, carryZ));
             // It comes down onto the tears, not through them: the fall stops at its float line.
             boolean lands = step.y < 0 && !Double.isNaN(surface) && getY() + step.y <= surface - draft;
             if (lands) step = new Vec3(step.x, Math.min(0.0, surface - draft - getY()), step.z);
@@ -373,21 +379,34 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             resetFallDistance();
             if (lands) setDeltaMovement(step.x, 0.0, step.z);
             double s2 = tearsSurface();
-            if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2))
+            if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2)) {
                 leaping = false;
+                glideTicks = lands || !Double.isNaN(s2) ? EndOverhaulConfig.drifterLandingGlide() : 0;
+            }
         } else if (!Double.isNaN(surface)) {
             leaping = false;
             dryTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
             float push = ridden ? getSpeed() * 0.25F : isNoAi() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.0375);
-            moveRelative(push, ridden ? input : new Vec3(0, 0, 1));
+            // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
+            // its own top speed, rather than stopping dead in the tears.
+            double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
+            boolean gliding = ridden && glideTicks > 0 && h > top;
+            if (gliding) glideTicks--;
+            else glideTicks = 0;
+            if (gliding) {
+                // Skimming: no stroke of its own, but it goes where it faces, so the rider still steers.
+                float yaw = getYRot() * Mth.DEG_TO_RAD;
+                setDeltaMovement(-Mth.sin(yaw) * h, getDeltaMovement().y, Mth.cos(yaw) * h);
+            } else moveRelative(push, ridden ? input : new Vec3(0, 0, 1));
             v = getDeltaMovement();
             // It floats like a boat and never dives: pushed under (a hard landing, a current), it bobs straight back up.
             double target = surface - draft, under = target - getY();
             setDeltaMovement(v.x, under > 0.5 ? Math.min(under * 0.3, RESURFACE_SPEED) : Mth.clamp(under * 0.1, -SETTLE_SPEED, SETTLE_SPEED), v.z);
             move(MoverType.SELF, getDeltaMovement());
-            setDeltaMovement(getDeltaMovement().multiply(0.9, 1.0, 0.9));
+            double friction = gliding ? DrifterLeap.GLIDE_FRICTION : 0.9;
+            setDeltaMovement(getDeltaMovement().multiply(friction, 1.0, friction));
         } else {
             // Out of the tears: it falls and slides like a stranded fish.
             setDeltaMovement(v.x * 0.8, v.y - 0.08, v.z * 0.8);
@@ -556,7 +575,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     protected float getRiddenSpeed(Player player) {
         double sprint = player.isSprinting() ? EndOverhaulConfig.drifterSprintFactor() : 1.0;
-        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * sprint * steering.boostFactor() * io.github.rowena151.endoverhaul.mount.Mounts.speed(this));
+        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * EndOverhaulConfig.drifterRiddenSpeed() * sprint * steering.boostFactor() * io.github.rowena151.endoverhaul.mount.Mounts.speed(this));
     }
 
     /** The rider may sprint on it (vanilla only lets that happen for a vehicle that says so). */

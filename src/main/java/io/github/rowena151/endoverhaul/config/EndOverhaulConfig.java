@@ -138,8 +138,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
-    private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE;
-    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW;
+    private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW, DRIFTER_RIDDEN;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
             POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
@@ -1448,6 +1448,8 @@ public final class EndOverhaulConfig {
         DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
         DRIFTER_SHADOW = b.comment("Horizontal reach within which a wild Drifter steers to stay under a passing Lith (0 turns it off).").defineInRange("lithShadowRange", 48.0, 0.0, 256.0);
+        DRIFTER_RIDDEN = b.comment("A ridden Drifter's speed as a share of its movement speed: 0.85 cruises at about 8.5 blocks a second (sprinting, 1.6 times that), near a horse's pace.")
+                .defineInRange("riddenSpeedFactor", 0.85, 0.1, 4.0);
         DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
         DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); height is about its square over twice leapGravity:",
                 "3.0 with gravity 0.04 clears about 112 blocks, from the void-tear sea up onto the islands. A tap gives 0.4 of it.")
@@ -1455,6 +1457,9 @@ public final class EndOverhaulConfig {
         DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap; 1.25 carries it about 60 blocks along over its whole arc.").defineInRange("leapForward", 1.25, 0.0, 3.0);
         DRIFTER_LEAP_GRAVITY = b.comment("How fast a leaping Drifter's rise slows and its fall gathers, blocks a tick a tick (vanilla entities fall 0.08): lower is floatier.")
                 .defineInRange("leapGravity", 0.04, 0.005, 0.2);
+        DRIFTER_GLIDE = b.comment("Most ticks a Drifter just down from a leap skims on above its own top speed, losing 3% of its speed a tick (0: it slows at once).",
+                "A leap never slows it in the air: it keeps the speed it left the tears at, and the launch's push on top of that fades.")
+                .defineInRange("landingGlideTicks", 60, 0, 400);
         DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
         b.pop();
         b.comment("Void Kelp Forest (deep Wastes): climbable Void Tendrils, Tendril Pods and the Tendril Mat").push("kelpForest");
@@ -3132,6 +3137,8 @@ public final class EndOverhaulConfig {
     public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
     public static double drifterLithShadowRange() { return safeD(DRIFTER_SHADOW, 48.0); }
+    public static double drifterRiddenSpeed() { return safeD(DRIFTER_RIDDEN, 0.85); }
+    public static int drifterLandingGlide() { return safe(DRIFTER_GLIDE, 60); }
     public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
     public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 3.0); }
     public static double drifterLeapGravity() { return safeD(DRIFTER_LEAP_GRAVITY, 0.04); }

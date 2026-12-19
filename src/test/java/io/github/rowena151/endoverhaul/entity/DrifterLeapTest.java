@@ -35,4 +35,19 @@ class DrifterLeapTest {
         assertEquals(0, none.ticks());
         assertEquals(0.0, none.height());
     }
+
+    @Test
+    void aLeapKeepsTheSpeedItWasGoingAt() {
+        double carry = 0.43; // a sprinting rider's cruise
+        DrifterLeap.Arc still = DrifterLeap.arc(POWER, FORWARD, GRAVITY), moving = DrifterLeap.arc(POWER, FORWARD, GRAVITY, carry);
+        assertEquals(still.ticks(), moving.ticks());
+        assertEquals(still.distance() + carry * still.ticks(), moving.distance(), 1.0E-6);
+        double v = carry + FORWARD;
+        for (int t = 0; t < 500; t++) {
+            double next = DrifterLeap.keep(v, carry);
+            assertTrue(next >= carry && next <= v, "tick " + t + ": " + next);
+            v = next;
+        }
+        assertEquals(carry, DrifterLeap.keep(carry, carry), 1.0E-12);
+    }
 }
