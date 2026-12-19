@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.KeeperCombatConfig;
 import java.util.EnumSet;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -49,12 +50,13 @@ import net.minecraft.world.phys.Vec3;
  *     only lands if the target is still in sight when it fires: break line of sight behind the hall's pillars.
  * </ul>
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
- * while it walks home and heals to the top of its current phase (phases never reset). Drops the Trial Key.
+ * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
 public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
+    private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("keeper_coop_health");
 
     /** 0 dormant, 1 guard, 2 unbound, 3 bared eye. */
     public static final int DORMANT = 0, GUARD = 1, UNBOUND = 2, BARED = 3;
@@ -67,9 +69,16 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private final BossFighters fighters = new BossFighters();
     /** Rising from dormancy: invulnerable and not yet showing its bar. */
     private boolean awakening;
+    /** Players who have hurt it since it woke: each near when it falls wins a Trial Key, and the vault's Rift Gate. */
+    private final java.util.Set<java.util.UUID> contributors = new java.util.HashSet<>();
+    /** Players its co-op health counts: those near when it woke and everyone who has hurt it. Only grows. */
+    private final java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
 
     // ---- animation (GeckoLib): the phase is synced so the client holds the dormant pose; one-shots are triggered ----
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_PHASE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Players its co-op health counts (for Jade). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_FIGHTERS =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** Ticks the death animation plays before the body is removed (4 s, the animation's length). */
     public static final int DEATH_TICKS = 80;
@@ -94,7 +103,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public ThresholdKeeper(EntityType<? extends IronGolem> type, Level level) {
         super(type, level);
         setPlayerCreated(false);
-        xpReward = 40;
+        xpReward = KeeperCombatConfig.xp();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -169,6 +178,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_PHASE, DORMANT);
+        b.define(DATA_FIGHTERS, 0);
     }
 
     /** The phase as the client sees it. */
@@ -221,6 +231,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.die(source);
         if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
         if (!level().isClientSide && !isRemoved()) KeeperCompanions.onDeath(this);
+        if (level() instanceof ServerLevel sl && !contributors.isEmpty())
+            KeeperVictors.get(sl).record(post(), fightersNear(sl).stream().map(ServerPlayer::getUUID).toList());
     }
 
     /** The death animation plays out before the body goes (vanilla removes it after one second). */
@@ -243,6 +255,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         play("emerge");
         level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.4F);
         if (!level().isClientSide) KeeperCompanions.onAwaken(this, getTarget());
+        if (level() instanceof ServerLevel sl) {
+            double r = KeeperCombatConfig.coopRange();
+            for (ServerPlayer p : sl.players())
+                if (!p.isSpectator() && !p.getAbilities().instabuild && p.isAlive() && p.distanceToSqr(this) <= r * r) counted.add(p.getUUID());
+            rescale();
+        }
         level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
 
@@ -264,11 +282,110 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (isVulnerable()) dealt *= (float) EndOverhaulConfig.keeperVulnerableMultiplier();
         else if (source.getDirectEntity() instanceof Projectile) dealt *= (float) EndOverhaulConfig.keeperProjectileMultiplier();
         boolean hit = super.hurt(source, dealt);
+        if (hit && !level().isClientSide && source.getEntity() instanceof ServerPlayer p && !p.isSpectator()) {
+            contributors.add(p.getUUID());
+            if (counted.add(p.getUUID())) rescale();
+        }
         if (hit && isAlive() && !level().isClientSide) {
             checkPhase();
             if (sweepWindup < 0 && slamWindup < 0 && glareWindup < 0 && vulnerable <= 0 && actionLock <= 0) play("hurt"); // never over a telegraph
         }
         return hit;
+    }
+
+    /**
+     * No blow skips a phase (audit 2026-12-19): a guard-phase blow stops inside Unbound, an unbound one at
+     * {@code keeperCombat.lastPhaseFloor}, so the Bared Eye is always fought. Kill commands and the void still kill.
+     */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        float floor = KeeperRules.floor(phase, getMaxHealth(), EndOverhaulConfig.keeperPhase3(), KeeperCombatConfig.lastPhaseFloor());
+        if (floor > 0 && before > floor && getHealth() < floor) setHealth(floor);
+    }
+
+    /**
+     * Melee reads true (audit 2026-12-19): {@code attackDamage × (1 ± keeperCombat.meleeSpread)} instead of the iron
+     * golem's 50–150 % roll, keeping its upward fling ({@code meleeLift}).
+     */
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity entity) {
+        level().broadcastEntityEvent(this, (byte) 4);
+        float dmg = KeeperRules.melee(getAttributeValue(Attributes.ATTACK_DAMAGE), KeeperCombatConfig.meleeSpread(), getRandom().nextDouble());
+        DamageSource src = damageSources().mobAttack(this);
+        boolean hit = entity.hurt(src, dmg);
+        if (hit) {
+            double resist = entity instanceof LivingEntity le ? le.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 0.0;
+            entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, KeeperCombatConfig.meleeLift() * Math.max(0.0, 1.0 - resist), 0.0));
+            if (level() instanceof ServerLevel sl) net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(sl, entity, src);
+        }
+        playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.0F);
+        return hit;
+    }
+
+    /** Co-op (audit 2026-12-19): max health × {@link KeeperRules#healthMultiplier} for the players counted; keeps its share. */
+    private void rescale() {
+        var attr = getAttribute(Attributes.MAX_HEALTH);
+        if (attr == null) return;
+        entityData.set(DATA_FIGHTERS, counted.size());
+        double mult = KeeperRules.healthMultiplier(counted.size(), KeeperCombatConfig.healthPerFighter(), KeeperCombatConfig.maxFighters());
+        var old = attr.getModifier(COOP_HEALTH);
+        double had = old == null ? 0.0 : old.amount();
+        if (Math.abs(had - (mult - 1.0)) < 1e-6) return;
+        float share = getHealth() / getMaxHealth();
+        attr.removeModifier(COOP_HEALTH);
+        if (mult > 1.0) attr.addPermanentModifier(new AttributeModifier(COOP_HEALTH, mult - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        setHealth(getMaxHealth() * share);
+    }
+
+    /** Players its co-op health counts, as the client sees it. */
+    public int syncedFighters() {
+        return entityData.get(DATA_FIGHTERS);
+    }
+
+    /** Players its co-op health counts now. */
+    public int fightersCounted() {
+        return counted.size();
+    }
+
+    /** Players who have hurt it since it woke. */
+    public java.util.Set<java.util.UUID> contributors() {
+        return java.util.Collections.unmodifiableSet(contributors);
+    }
+
+    /** Its post (the hall's middle), where the vault looks for who fought it. */
+    public BlockPos post() {
+        return hasRestriction() ? getRestrictCenter() : blockPosition();
+    }
+
+    /** The fighters near enough when it falls to win a key: alive, in its dimension, within {@code keeperHunt.keyRange}. */
+    private java.util.List<ServerPlayer> fightersNear(ServerLevel sl) {
+        double r = KeeperCombatConfig.keyRange();
+        java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
+        for (ServerPlayer p : sl.players())
+            if (contributors.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.distanceToSqr(this) <= r * r) out.add(p);
+        return out;
+    }
+
+    /**
+     * The Trial Key, one for each fighter near (audit 2026-12-19, {@code keeperHunt.keyPerFighter}, at most
+     * {@code maxKeys}): each dropped at its body for its fighter alone to pick up. With no fighter near, one key for anyone.
+     */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        var near = fightersNear(level);
+        int keys = KeeperRules.keys(near.size(), KeeperCombatConfig.keyPerFighter(), KeeperCombatConfig.maxKeys());
+        if (near.isEmpty() || !KeeperCombatConfig.keyPerFighter()) {
+            spawnAtLocation(new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get()));
+            return;
+        }
+        for (int i = 0; i < keys; i++) {
+            var item = spawnAtLocation(new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get()));
+            if (item != null) item.setTarget(near.get(i).getUUID());
+        }
     }
 
     private void checkPhase() {
@@ -279,8 +396,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     private void shiftTo(int next) {
         phase = next;
-        // One huge blow can't skip a phase: the Unbound phase is always fought.
-        if (next == UNBOUND) setHealth(Math.max(getHealth(), (float) (getMaxHealth() * EndOverhaulConfig.keeperPhase3()) + 1.0F));
+        // One huge blow can't skip a phase (actuallyHurt stops it at the phase's floor); a set health can't either.
+        if (next == UNBOUND) setHealth(Math.max(getHealth(), KeeperRules.floor(GUARD, getMaxHealth(), EndOverhaulConfig.keeperPhase3(), 0)));
         shifting = EndOverhaulConfig.keeperShiftTicks();
         play("phase_shift");
         sweepWindup = slamWindup = glareWindup = -1;
@@ -403,6 +520,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", phase);
         fighters.save(tag);
+        tag.put("Contributors", uuids(contributors));
+        tag.put("Counted", uuids(counted));
         tag.putInt("Shifting", shifting);
         tag.putBoolean("Awakening", awakening);
         tag.putInt("Idle", idle);
@@ -418,6 +537,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.readAdditionalSaveData(tag);
         phase = tag.getInt("Phase");
         fighters.load(tag);
+        readUuids(tag.getList("Contributors", net.minecraft.nbt.Tag.TAG_INT_ARRAY), contributors);
+        readUuids(tag.getList("Counted", net.minecraft.nbt.Tag.TAG_INT_ARRAY), counted);
+        entityData.set(DATA_FIGHTERS, counted.size());
         entityData.set(DATA_PHASE, phase);
         shifting = tag.getInt("Shifting");
         awakening = tag.getBoolean("Awakening");
@@ -428,6 +550,17 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         glareCooldown = tag.getInt("GlareCooldown");
         if (tag.contains("Home")) setHome(BlockPos.of(tag.getLong("Home")));
         if (hasCustomName()) bossBar.setName(getDisplayName());
+    }
+
+    private static net.minecraft.nbt.ListTag uuids(java.util.Set<java.util.UUID> ids) {
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (java.util.UUID id : ids) l.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        return l;
+    }
+
+    private static void readUuids(net.minecraft.nbt.ListTag list, java.util.Set<java.util.UUID> into) {
+        into.clear();
+        for (net.minecraft.nbt.Tag t : list) into.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 
     /** Wraps a vanilla goal so it only runs while the Keeper is awake and free to act. */
@@ -489,7 +622,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             LivingEntity t = getTarget();
             Vec3 dir = position().subtract(t.position()).normalize();
             play("chain_pull");
-            t.push(dir.x * 1.6, 0.5, dir.z * 1.6);
+            double pull = KeeperCombatConfig.pullStrength();
+            t.push(dir.x * pull, KeeperCombatConfig.pullLift(), dir.z * pull);
             t.hurtMarked = true;
             int cd = EndOverhaulConfig.keeperPullCooldown();
             pullCooldown = phase >= UNBOUND ? cd * 7 / 10 : cd;
@@ -550,7 +684,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly))) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
-                e.push(away.x * 1.4, 0.4, away.z * 1.4);
+                e.push(away.x * KeeperCombatConfig.sweepKnockback(), KeeperCombatConfig.sweepLift(), away.z * KeeperCombatConfig.sweepKnockback());
                 e.hurtMarked = true;
             }
             if (sweepsLeft > 0) {
@@ -617,7 +751,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                     e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSlamDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
-                e.push(away.x * 0.6, 0.9, away.z * 0.6);
+                e.push(away.x * KeeperCombatConfig.slamKnockback(), KeeperCombatConfig.slamLift(), away.z * KeeperCombatConfig.slamKnockback());
                 e.hurtMarked = true;
             }
             level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.0F, 0.6F);
