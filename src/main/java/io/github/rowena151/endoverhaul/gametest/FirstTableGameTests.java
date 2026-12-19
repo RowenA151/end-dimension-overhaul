@@ -114,6 +114,14 @@ public final class FirstTableGameTests {
         var p = h.makeMockServerPlayerInLevel();
         int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), 6, p);
         h.assertTrue(hoards == 6, "the well took " + hoards + " of 6 Hoard Crystals");
+        // One drawn on as an XP battery (Silk Touch keeps its drawn state) floats back: its XP isn't paid twice.
+        ItemStack spent = new ItemStack(ModHoard.HOARD_CRYSTAL_ITEM.get());
+        spent.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, net.minecraft.world.item.component.BlockItemStateProperties.EMPTY
+                .with(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.DRAWN, 1));
+        ItemEntity spentItem = thrown(h, spent, p);
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), spentItem);
+        h.assertTrue(spentItem.isAlive(), "the well took a part-spent Hoard Crystal");
+        spentItem.discard();
         int liquid = count(h, ModFirst.FIRST_LIQUID.get()), sealed = count(h, ModFirst.SEALED_FIRST_LIQUID.get());
         h.assertTrue(liquid % 3 == 0 && liquid + sealed > 0, "Hoard Crystals brought " + liquid + " First Liquid and " + sealed + " sealed");
         int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), 6, p);

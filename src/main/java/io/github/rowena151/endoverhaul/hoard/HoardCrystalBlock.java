@@ -64,6 +64,10 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
             BlockState s = level.getBlockState(p);
             if (!(s.getBlock() instanceof HoardCrystalBlock)) continue;
             int left = chargesLeft(s);
+            if (left <= 0) { // spent already (batteryCharges lowered since it was drawn): no more XP
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
+                continue;
+            }
             if (left <= 1) level.setBlock(p, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
             else level.setBlock(p, s.setValue(DRAWN, s.getValue(DRAWN) + 1), Block.UPDATE_ALL);
             level.playSound(null, p, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, left <= 1 ? 0.7F : 1.3F);
