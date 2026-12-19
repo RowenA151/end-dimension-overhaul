@@ -238,6 +238,13 @@ public final class BreathSky {
         float churn = churn();
         float heavePhase = (float) ((time * 0.04) % (Math.PI * 2)), swellPhase = (float) ((time * 0.052) % (Math.PI * 2));
         // This stage runs with the camera's rotation already on the model-view matrix: positions are camera-relative.
+        // With an Iris shader pack drawing the world the bound target is the pack's own and its programs stand in for
+        // vanilla's, so the layer below comes out empty (the deck vanished): the boxes are then drawn straight over the
+        // world, each at the layer's opacity (a little denser where they overlap).
+        if (DeckMesh.shaderPackInUse()) {
+            drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam);
+            return;
+        }
         // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
         // nearer boxes over farther ones and hiding them, and the layer is then laid over the world at one opacity: the
         // clouds are evenly see-through, with no streaks where boxes overlap (as Better Clouds does it).
@@ -330,6 +337,43 @@ public final class BreathSky {
         RenderSystem.disableBlend();
     }
 
+    /** Every box's opacity is scaled by this as it is written ({@link #drawDirect}; 1 when drawn into the layer). */
+    private static float alphaScale = 1.0F;
+
+    /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckLayerOpacity} each. */
+    private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam) {
+        float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, PUFF);
+        long g0 = System.nanoTime();
+        alphaScale = (float) EndOverhaulConfig.deckLayerOpacity();
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        try {
+            for (int i = 0; i < puffCount; i++) {
+                int o = i * F;
+                float pull = puffs[o + 14];
+                if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
+                else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
+            }
+        } finally {
+            alphaScale = 1.0F;
+        }
+        var mesh = b.build();
+        boxNanos = System.nanoTime() - g0;
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
     /** How much the last build's puffs heave and swell: a storm churns, calm air hardly moves. */
     private static float churn() {
         return (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * builtStorm));
@@ -365,7 +409,7 @@ public final class BreathSky {
         // A box the camera is in (or nearly) thins away, so a body is never a wall in the face.
         float d = (float) Math.sqrt(x * x + y * y + z * z);
         float near = Mth.clamp((d - hx * 0.5F) / (hx * 1.2F), 0.0F, 1.0F);
-        float a = puffs[o + 7] * near;
+        float a = puffs[o + 7] * near * alphaScale;
         if (a < 0.01F) return;
         int sprite = (int) puffs[o + 9];
         float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F, u1 = u0 + 0.25F, v1 = v0 + 0.5F;

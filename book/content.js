@@ -992,7 +992,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['The First',st('Built'),'Rowen (Dec 15): no young First. Instead a Peeled led into a well comes out a full First and joins it (built Dec 18, see the maybes)']])}
 <p class="small">Tear Cubes have sizes, not babies. Shellless, Endermites, Motes and the Hollow don’t reproduce.</p>
 <h3>The Elder Wyrm ${st('Built')}</h3>
-<p>Built on Dec 18. A rare, larger, paler Wyrm, longer and more whiskered, with a saddle plate behind its neck: the only one you can ride. It turns up only in old living domains (alive ten days, life 0.7 or more), one at a time, never in a slain domain. It hovers and climbs slowly and needs a living domain or a Heart’s zone under it; outside one it lands and slithers, and carries you on foot.</p>
+<p>Built on Dec 18. A rare, larger, paler Wyrm, longer and more whiskered, with a saddle plate behind its neck: the only one you can ride. Its long body is sixteen short, rounded segments tapering to the tail fan, so it bends as one smooth serpent (remodelled Dec 19). It turns up only in old living domains (alive ten days, life 0.7 or more), one at a time, never in a slain domain. It hovers and climbs slowly and needs a living domain or a Heart’s zone under it; outside one it lands and slithers, and carries you on foot.</p>
 <ul>
 <li><b>Taming:</b> climb on and feed it Coral Dust from its back while you are inside a breath cloud, or at a domain’s cloud layer. Three feeds tame it. Out of breath it turns its head away and keeps the dust.</li>
 <li><b>Steering:</b> only a rider holding a <b>Breathbloom on a Stick</b> (Fishing Rod and a Breathbloom) steers it; use the stick for a short burst of speed, a point of durability each.</li>
