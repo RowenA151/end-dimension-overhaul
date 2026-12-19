@@ -46,11 +46,12 @@ public class BreathMossBlock extends TooltipBlock implements BonemealableBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return EndOverhaulConfig.mossSpreadChance() > 0;
+        return true; // it creeps, and in a Breath Fen it greys and blooms with the live life (docs/20)
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (io.github.rowena151.endoverhaul.fen.FenMoss.tick(level, pos, random)) return; // greyed in a dead Breath Fen
         double chance = EndOverhaulConfig.mossSpreadChance();
         if (random.nextDouble() >= chance * EndOverhaulConfig.mossCoralBoost()) return; // the most it could be
         if (random.nextDouble() * EndOverhaulConfig.mossCoralBoost() >= 1 && !coralNear(level, pos)) return; // no coral: the plain chance

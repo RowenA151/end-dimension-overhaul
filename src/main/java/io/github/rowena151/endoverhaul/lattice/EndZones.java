@@ -19,6 +19,8 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *       ({@link Patches}): Obsidian uncommon, from a domain's outer rim out; Mushroom rare, anywhere in the Wastes.</li>
  *   <li>Inverted Shelf (1.0.0): rare noise patches from a domain's outer rim out into the deep Wastes ({@link Inverted}),
  *       commoner the farther out; big islands there hang a range of stepped spires and shelves under them.</li>
+ *   <li>Breath Fen (docs/20): noise patches anywhere in the End ({@link Fen}); low misty hollows in big islands, alive or
+ *       dead by the live life value, never by the biome.</li>
  * </ul>
  */
 public final class EndZones {
@@ -30,11 +32,34 @@ public final class EndZones {
         /** Obsidian Wastes and Duskcap Forest (V1-I): patches over what would be End Wastes ({@link Patches}). */
         OBSIDIAN, MUSHROOM,
         /** Inverted Shelf (1.0.0): rare patches past a domain's outer rim, over the Wastes, Shelf and deep Wastes ({@link Inverted}). */
-        INVERTED }
+        INVERTED,
+        /** Breath Fen (docs/20, Dec 19): noise patches anywhere in the End past the Grove, a Ribbon strip and the Inverted Shelf ({@link Fen}). */
+        FEN }
 
     private static final long GROVE_SALT = 0x6A09E667F3BCC909L, SHELF_SALT = 0xBB67AE8584CAA73BL, DEEP_SALT = 0x3C6EF372FE94F82BL,
             MARGIN_SALT = 0xA54FF53A5F1D36F1L, OBSIDIAN_SALT = 0x510E527FADE682D1L, MUSHROOM_SALT = 0x9B05688C2B3E6C1FL,
-            INVERTED_SALT = 0x1F83D9ABFB41BD6BL ^ 0x5BE0CD19137E2179L;
+            INVERTED_SALT = 0x1F83D9ABFB41BD6BL ^ 0x5BE0CD19137E2179L, FEN_SALT = 0x428A2F98D728AE22L ^ 0x7137449123EF65CDL;
+
+    /**
+     * The Breath Fen's patches (docs/20, 2026-12-19): noise patches anywhere in the End, so most lie out in the dead
+     * Wastes and the few inside a domain are alive. They lie over what would be End Wastes, an Obsidian or Mushroom patch,
+     * the Crystal Shelf or the Void Kelp Forest; never the Eyrie's clearing, a Margin, a Grove pocket, a Ribbon strip or
+     * an Inverted Shelf patch (and they thin out toward each). End blocks unless noted.
+     *
+     * @param scale       rough size of a patch (the noise grid)
+     * @param cover       share of the eligible land in patches outside every domain
+     * @param coverDomain share of the eligible land in patches deep inside a domain (so living fens are found)
+     * @param domainBand  share of a domain's radius in from its edge over which the cover grows from {@code cover} to {@code coverDomain}
+     * @param clearRamp   End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in
+     */
+    public record Fen(int scale, double cover, double coverDomain, double domainBand, double clearRamp) {
+        public static final Fen DEFAULT = new Fen(144, 0.05, 0.07, 0.5, 96);
+        public static final Fen NONE = new Fen(144, 0, 0, 0.5, 96);
+
+        public boolean on() {
+            return cover > 0 || coverDomain > 0;
+        }
+    }
 
     /**
      * The Obsidian and Mushroom patches (V1-I), laid over land the rules would otherwise make End Wastes (never the
@@ -209,12 +234,76 @@ public final class EndZones {
      */
     public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p,
             io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv) {
+        return zone(lattice, x, z, r, sites, p, ribbons, inv, Fen.NONE);
+    }
+
+    /**
+     * The full rules with the Breath Fen's patches given ({@link Fen#NONE} for none): past the Grove, a Ribbon strip and
+     * an Inverted Shelf patch, a Fen patch wins over the Shelf, the deep Wastes, End Wastes and the V1-I patches.
+     */
+    public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p,
+            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv, Fen fen) {
         if (nearEyrie(lattice, x, z, r.eyrieClear())) return Zone.WASTES;
         if (inMargin(lattice, x, z, r, sites)) return Zone.MARGIN;
         double e = lattice.settings().endScale();
         java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
-        Zone base = outer(lattice, around, x, z, r, sites, ribbons, inv);
+        Zone base = outer(lattice, around, x, z, r, sites, ribbons, inv, fen);
         return base == Zone.WASTES ? patch(lattice, around, x, z, p) : base;
+    }
+
+    /**
+     * How far into a Breath Fen patch End (x, z) lies, in patch-rank units: positive inside, 0 or less outside (also in
+     * the Eyrie's clearing, a Margin, a Grove pocket and an Inverted Shelf patch, where the zone never is). It shrinks
+     * toward a Grove pocket's or an Inverted patch's edge, so the fen's hollows fade out before them instead of ending
+     * in a cut. Ignores the Ribbons (a strip through a fen keeps its own biome; world gen leaves thin rock alone).
+     */
+    public static double fenDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Inverted inv, Fen fen) {
+        if (!fen.on()) return -1;
+        double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        double d = fenRank(lattice, around, x, z, r, sites, fen);
+        if (d <= 0) return d;
+        if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
+        double g = groveStrength(lattice, around, x, z, r);
+        if (g > 0) return -1;
+        d = Math.min(d, -g);
+        double iv = invertedRank(lattice, around, x, z, r, sites, inv);
+        if (iv > 0) return -1;
+        return Math.min(d, -iv);
+    }
+
+    /**
+     * The Fen patch rank's margin over its bar at End (x, z): positive in a patch. The cover grows from {@code cover} at a
+     * domain's edge to {@code coverDomain} {@code domainBand} of its radius in, and fades in from nothing over
+     * {@code clearRamp} End blocks past the Eyrie's clearing and a First Margin's farthest edge.
+     */
+    private static double fenRank(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r, Sites sites, Fen fen) {
+        if (!fen.on()) return -1;
+        double e = lattice.settings().endScale();
+        double ox = x / e, oz = z / e;
+        double inside = 0;
+        for (Domain d : around) {
+            if (d.radius() <= 0) continue;
+            double f = d.distance(ox, oz) / d.radius();
+            if (f < 1) inside = Math.max(inside, fen.domainBand() > 0 ? smooth((1 - f) / fen.domainBand()) : 1);
+        }
+        double cover = Math.max(0, Math.min(0.95, fen.cover() + (fen.coverDomain() - fen.cover()) * inside));
+        if (cover <= 0) return -1;
+        double ramp = fen.clearRamp();
+        if (ramp > 0) {
+            if (r.eyrieClear() > 0) {
+                Cluster c = lattice.nearestCluster(ox, oz);
+                double de = Math.hypot(x - c.centerX() * e, z - c.centerZ() * e) - r.eyrieClear();
+                if (de < ramp) cover *= smooth(de / ramp);
+            }
+            if (r.marginRadius() > 0 && cover > 0) {
+                double reach = r.marginRadius() * (1 + Math.abs(r.marginWobble()));
+                double dm = sites.nearest(x, z, reach + ramp) - reach;
+                if (dm < ramp) cover *= smooth(dm / ramp);
+            }
+            if (cover <= 0) return -1;
+        }
+        return GroundMath.patchRank(lattice.seed() ^ FEN_SALT, (int) Math.floor(x), (int) Math.floor(z), fen.scale()) - (1 - cover);
     }
 
     /**
@@ -296,7 +385,7 @@ public final class EndZones {
 
     /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, a Ribbon strip, the outer Wastes' Shelf and Kelp Forest, or End Wastes. */
     private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r, Sites sites,
-            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv) {
+            io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv, Fen fen) {
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
         if (groveStrength(lattice, around, x, z, r) > 0) return Zone.GROVE;
@@ -304,6 +393,7 @@ public final class EndZones {
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
         if (ribbons != null && ribbons.biome(ix, iz, past)) return Zone.RIBBON;
         if (invertedRank(lattice, around, x, z, r, sites, inv) > 0) return Zone.INVERTED;
+        if (fenRank(lattice, around, x, z, r, sites, fen) > 0) return Zone.FEN;
         if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
         long seed = lattice.seed();
         double deepEdge = Math.max(r.shelfStart() + 1, r.deep() + r.deepWobble() * GroundMath.patchNoise(seed ^ DEEP_SALT, ix, iz, 512));

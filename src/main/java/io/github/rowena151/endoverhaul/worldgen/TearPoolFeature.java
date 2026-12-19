@@ -37,6 +37,7 @@ public class TearPoolFeature extends Feature<NoneFeatureConfiguration> {
             case GROVE -> EndOverhaulConfig.tearPoolChanceGrove();
             case MARGIN, WASTES, SHELF, OBSIDIAN, MUSHROOM, INVERTED -> EndOverhaulConfig.tearPoolChanceWastes();
             case DEEP, RIBBON -> 0.0;
+            case FEN -> 0.0; // the Breath Fen sets its own pools, over Fen Silt (docs/20)
         };
     }
 

@@ -44,7 +44,7 @@ const pages = [
 ${tb(['Area','What changed'],[
 ['<b>The void</b>','The void-tear sea sits at Y −40, drawn near black, so the void reads as the vanilla void again. A Void Drifter’s charged breach clears about 110 blocks'],
 ['<b>Dragons</b>','A life value from every living dragon. 3 to 11 satellites a cluster, most often 5 to 7. Wild dragons with nests of their own in about half the clusters. A breath-cleared zone round every nest. Boss bar and music only once you attack'],
-['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest, the Ribbons and the Inverted Shelf, with taller, cliffier islands'],
+['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest, the Ribbons, the Inverted Shelf and the Breath Fen, with taller, cliffier islands'],
 ['<b>Rift Gates</b>','Each gate is a star; gates within 256 blocks merge into one, and near stars join into constellations. Extra hop-to gates: waystones, shrines, crypts and Keeper dungeons. Placed Dragon Hearts breathe clouds'],
 ['<b>The First</b>','No villages. They live round a First Liquid well that is their portal, build cairns and totems, grow chorus, hold rites that bring trinkets, and hunt. Lattice Gates are ruins'],
 ['<b>Structures</b>','The Keeper’s dungeon, underground in the End. The Threshold Stronghold, a small classic stronghold with its portal and a pillager camp. A reworked Eyrie Spire and nest. No Overworld furniture in any End structure'],
@@ -84,13 +84,13 @@ ${tb(['Area','What is in','Status'],[
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
-['<b>The living End</b>','Nine biomes by noise and rules, the Inverted Shelf’s hanging spires, taller terrain, End caves, Grove soils in patches and Void Slate with veins of XP-rich, glowing Hoard Crystal, Pinstone in the caves, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
+['<b>The living End</b>','Ten biomes by noise and rules, the Inverted Shelf’s hanging spires, the Breath Fen’s hollows, taller terrain, End caves, Grove soils in patches and Void Slate with veins of XP-rich, glowing Hoard Crystal, Pinstone in the caves, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
 ['<b>Creatures</b>','Twenty-nine creature models: the Scutter, Chorus Moth and Shardmole, and the Keeper’s Shellward and Chainbound Crawler, new in 1.0.0 and remade on Dec 18, the Wild Dragon’s own model and the Elder Wyrm (Dec 18), the Custodian and the Onlooker (Dec 19); the End Stone bugs carry a little amethyst; all but the Wyrm-shadow have idle variations and active states',st('Built')],
 ['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF with variants for every mob, Field Guide, Spelunkery, Dungeons and Taverns, Enderman Overhaul, C2ME (tested), an optional 3D item pack',st('Built')]])}
 <h3>Not built</h3>
 ${tb(['What','Status'],[
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['Rowen’s Dec 18–19 answers (docs/20), design only: young dragons at old living nests, First-sight as a spyglass enchant gifted by the First, a placed End Crystal powering a Drift Crystal, wider and flatter Ribbons with crumbled edges, the Breath Fen, dragon variants by age',st('Planned')],
+['Rowen’s Dec 18–19 answers (docs/20), design only: young dragons at old living nests, First-sight as a spyglass enchant gifted by the First, a placed End Crystal powering a Drift Crystal, wider and flatter Ribbons with crumbled edges, dragon variants by age',st('Planned')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, Guarded Vaults in Dead Lattice rooms and caves, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Heal-spill XP and every reworked maybe (Pinstone, a Peeled made whole, the Elder Wyrm, the Custodian, the Onlooker) are now built: see What Dec 18–19 fixed.</p>
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
@@ -716,8 +716,9 @@ ${tb(['','Biome','Where','Status'],[
 [BI('wastes'),'Obsidian Wastes','Uncommon patches from 0.65 of a domain’s radius out into the Wastes',st('Built')],
 [BI('grove'),'Duskcap Forest','Rare, anywhere in the Wastes: giant violet mushrooms',st('Built')],
 [BI('crystal'),'Ribbons','Long snaking strips of End Stone in the outer Wastes',st('Built')],
-[BI('inverted'),'Inverted Shelf','Patches from half a domain’s radius out, commonest in a living domain’s rim (where it is seen alive) and the deep Wastes: a range of spires hangs under big islands',st('Built')]])}
-<p class="small">Nine biomes in all. The Ribbons are PR 249, the Inverted Shelf PR 253. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
+[BI('inverted'),'Inverted Shelf','Patches from half a domain’s radius out, commonest in a living domain’s rim (where it is seen alive) and the deep Wastes: a range of spires hangs under big islands',st('Built')],
+[BI('grove'),'Breath Fen','Patches anywhere: low hollows in big islands, the lushest place in the End near a living dragon, grey ash and silence everywhere else',st('Built')]])}
+<p class="small">Ten biomes in all. The Ribbons are PR 249, the Inverted Shelf PR 253, the Breath Fen Dec 19. Gravity never covers a whole biome: the Crystal Shelf’s Drift fields are bounded volumes around natural crystals. New blocks for each biome are in the chapter The living End.</p>`},
 
 {ch:'biomes', title:'A biome map', html:`
 <h3>How the rules lay out a world</h3>
@@ -751,6 +752,13 @@ ${shots([['v1-ribbons-under','A ribbon from beneath'],['ribbons-lens','A ribbon�
 <p>Patches start at half a domain’s radius. Since Dec 19 they also grow inside living domains (about 14% cover deep inside), so the range is seen alive within a few thousand blocks of spawn; out in the deep Wastes it is commonest, its real home. <code>/locate biome endoverhaul:inverted_shelf</code> finds one.</p>
 ${shots([['v1-inverted-side','The hanging range from the side: terraces, then spires to needles'],['v1-inverted-ledge','A spire’s shelves, ledges with air above'],['v1-inverted-below','From below, alive: End Rod lanterns and Driftvine'],['inverted-alive-domain','Inside a living domain (Dec 19)']])}
 <p class="small">PR 253. Gravity flips were mocked up and turned down: a reversed-gravity world is neither cheap nor robust in Minecraft. Config: <code>invertedShelf.*</code>.</p>`},
+
+{ch:'biomes', title:'The Breath Fen', html:`
+<h3>The Breath Fen ${st('Built')}</h3>
+<p>Low, misty hollows sunk a few blocks into big islands, with Breath Moss floors in ragged patches and small tear pools; End Stone is still most of the ground. Fens lie in patches anywhere in the End, so most are far out and dead, and only the few near a living dragon are alive.</p>
+<p><b>Alive</b>, it is the lushest place in the End: patches of Breath Moss and carpets over the End Stone, Breathblooms, Grazers nesting, full tear pools and a thick pale haze with drifting motes. <b>Dead</b>, it is extremely dead: the moss turns to grey <b>Ashen Moss</b> and crumbles to bare stone, the pools dry out to cracked <b>Fen Silt</b>, grey <b>Fen Ash</b> settles and falls in place of haze, nothing spawns and there is no sound at all.</p>
+<p>The biome only decides what is there; the live life decides how alive it looks. Kill the dragon and over the next days the moss greys and the pools dry; bring life back (a new dragon, or a Heart’s zone) and they green and fill again. <code>/locate biome endoverhaul:breath_fen</code> finds one.</p>
+<p class="small">Config: <code>breathFen.*</code>. Old worlds are out of scope.</p>`},
 
 {ch:'biomes', title:'Biomes up close', html:`
 <h2>Biomes up close</h2>
@@ -1457,7 +1465,7 @@ ${tb(['Batch','What it added','Status'],[
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
 ['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; Dragonscale gear; Alex’s Mobs',st('Later')],
-['Settled Dec 19 (docs/20)','Young dragons, First-sight as a gifted spyglass enchant, End Crystal powering a Drift Crystal, wider crumbled Ribbons, the Breath Fen, dragon variants by age: design only',st('Planned')]])}`},
+['Settled Dec 19 (docs/20)','Young dragons, First-sight as a gifted spyglass enchant, End Crystal powering a Drift Crystal, wider crumbled Ribbons, dragon variants by age: design only (the Breath Fen is built)',st('Planned')]])}`},
 
 {ch:'open', title:'What was cut', html:`
 <h2>What was cut or put off</h2>
