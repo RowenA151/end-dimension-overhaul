@@ -1,0 +1,311 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.YoungDragonConfig;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonAge;
+import io.github.rowena151.endoverhaul.dragon.DragonBreathAge;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Domain;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModDragon;
+import io.github.rowena151.endoverhaul.registry.ModYoungDragons;
+import io.github.rowena151.endoverhaul.young.YoungDragon;
+import io.github.rowena151.endoverhaul.young.YoungDragons;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Young dragons and dragon ages (docs/20). Young dragons settle only round old wild nests, at the rim, their small
+ * domains real (life, the domain questions) and clear of every other dragon's; they flee and never fight; hurting one
+ * sends its parent; the parent's death scatters them and their domains fade away. A dragon's age steps change its size,
+ * speed and breath, and one that comes back starts young. The game-test End has no terrain, so placing takes any spot as
+ * ground (the smoke test checks the real islands). Each test its own batch: they share the nest near the origin.
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class YoungDragonGameTests {
+    private YoungDragonGameTests() {}
+
+    private static final io.github.rowena151.endoverhaul.lattice.YoungSites.Ground ANY = (x, z) -> true;
+
+    /** Ticks of age that make a dragon as old as it gets. */
+    private static long old() {
+        return YoungDragonConfig.ageStepTicks() * Math.max(1, YoungDragonConfig.ageSteps()) + 1;
+    }
+
+    /** Makes nest {@code w}'s dragon old (alive since long ago, not since the world began) and forgets any brood. */
+    private static void makeOld(ServerLevel end, Domain w) {
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        long now = end.getGameTime();
+        reg.restore(w.key(), new DomainRegistry.Entry(DomainState.ACTIVE, now - old() - 10, now - old()));
+        reg.clearBrood(w.key());
+    }
+
+    /** Puts nest {@code w} back as it was found (alive, ageless) and forgets every young of it. */
+    private static void reset(ServerLevel end, Domain w) {
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        for (var y : reg.youngOf(w.key())) {
+            var d = YoungDragons.find(end, y);
+            if (d != null) d.discard();
+            reg.removeYoung(y.key());
+        }
+        long now = end.getGameTime();
+        reg.restore(w.key(), new DomainRegistry.Entry(DomainState.ACTIVE, now, now));
+        reg.clearBrood(w.key());
+    }
+
+    /**
+     * A wild nest near the origin other than the one the wild dragon tests use (they raise its dragon, and a chunk this
+     * test loaded and let go just before is still on its way out then).
+     */
+    private static Domain nest(GameTestHelper h) {
+        ClusterLattice l = EndLattice.get(h.getLevel().getServer());
+        Domain theirs = WildDragonGameTests.someWildNest(l);
+        for (int r = 0; r <= 4; r++)
+            for (int i = -r; i <= r; i++)
+                for (int j = -r; j <= r; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                    for (Domain w : l.cluster(i, j).wild()) if (theirs == null || w.key() != theirs.key()) return w;
+                }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no second wild nest near the origin");
+    }
+
+    /** A young dragon on its island (an End Stone pad: the game-test End is void). */
+    private static YoungDragon raiseYoung(ServerLevel end, DomainRegistry.Young y) {
+        BlockPos home = YoungDragons.home(end, y);
+        end.getChunk(home.getX() >> 4, home.getZ() >> 4);
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -6; dz <= 6; dz++) end.setBlock(new BlockPos(home.getX() + dx, 60, home.getZ() + dz), Blocks.END_STONE.defaultBlockState(), 2);
+        YoungDragon d = ModYoungDragons.YOUNG_DRAGON.get().create(end);
+        BlockPos ground = new BlockPos(home.getX(), 61, home.getZ());
+        d.settle(ground, y.key());
+        d.moveTo(ground.getX() + 0.5, ground.getY() + 12, ground.getZ() + 0.5);
+        end.addFreshEntity(d);
+        DomainRegistry.get(end.getServer()).setYoungDragon(y.key(), d.getUUID());
+        return d;
+    }
+
+    @GameTest(template = "empty5", batch = "young1")
+    public static void youngSettleOnlyAtOldNestsAndMakeRealDomains(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        Domain w = nest(h);
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        int e = EndLattice.get(end.getServer()).settings().endScale();
+        try {
+            reset(end, w);
+            // a young dragon (a fresh world's, or one just come back) has no young
+            long now = end.getGameTime();
+            reg.restore(w.key(), new DomainRegistry.Entry(DomainState.ACTIVE, now - 10, now - 5));
+            h.assertTrue(YoungDragons.settle(end, w, ANY).isEmpty() && reg.youngOf(w.key()).isEmpty(), "young settled round a young dragon's nest");
+            makeOld(end, w);
+            List<DomainRegistry.Young> young = YoungDragons.settle(end, w, ANY);
+            h.assertTrue(!young.isEmpty() && young.size() <= YoungDragonConfig.max(), "an old nest settled " + young.size() + " young");
+            h.assertTrue(YoungDragons.settle(end, w, ANY).isEmpty(), "the nest settled young twice in one life");
+            for (var y : young) {
+                Domain d = y.domain();
+                double dist = w.distance(d.centerX(), d.centerZ());
+                h.assertTrue(dist >= w.radius() * YoungDragonConfig.rimMin() - 2 && dist <= w.radius() * YoungDragonConfig.rimMax() + 2,
+                        "a young dragon settled " + dist + " from its nest, not at the rim of " + w.radius());
+                h.assertTrue(Math.abs(d.radius() - EndLattice.get(end.getServer()).settings().wildRadius() * YoungDragonConfig.radiusShare()) <= 1,
+                        "a young domain's radius is " + d.radius());
+                double x = d.centerX() * e + 0.5, z = d.centerZ() * e + 0.5;
+                h.assertTrue(d.equals(Domains.at(end, x, z)), "the domain questions do not see the young domain at its centre: " + Domains.at(end, x, z));
+                h.assertTrue(d.equals(Domains.livingAt(end, x, z)), "the young domain does not live");
+                h.assertTrue(Domains.life(end, x, z) >= 0.99, "no life at a young domain's centre");
+                double out = (d.centerX() + (d.centerX() - w.centerX()) / dist * d.radius() * 0.9) * e;
+                double outZ = (d.centerZ() + (d.centerZ() - w.centerZ()) / dist * d.radius() * 0.9) * e;
+                h.assertTrue(Domains.life(end, out, outZ) > 0, "the young domain does not push life outward from its parent");
+                h.assertTrue(Domains.sources(end, x, z).stream().anyMatch(s -> Math.abs(s.radius() - d.radius() * e) < 1e-6), "the young domain is not sent to clients");
+            }
+            h.succeed();
+        } finally {
+            reset(end, w);
+        }
+    }
+
+    @GameTest(template = "empty5", batch = "young2")
+    public static void aYoungDomainNeverOverlapsAnotherDragonsDomain(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        Domain w = nest(h);
+        ClusterLattice l = EndLattice.get(end.getServer());
+        try {
+            reset(end, w);
+            makeOld(end, w);
+            var young = YoungDragons.settle(end, w, ANY);
+            h.assertTrue(!young.isEmpty(), "no young settled");
+            for (var y : young) {
+                Domain d = y.domain();
+                for (Domain o : Domains.around(l, d.centerX(), d.centerZ())) {
+                    if (o.key() == d.key() || o.key() == w.key()) continue;
+                    double gap = Math.hypot(o.centerX() - d.centerX(), o.centerZ() - d.centerZ());
+                    h.assertTrue(gap >= d.radius() + o.radius(), "young domain " + d + " overlaps " + o + " (" + gap + " apart)");
+                }
+            }
+            // a nest ringed in by its own young has no room for more: none settle, rather than overlap
+            var again = YoungDragons.place(end, w, ANY);
+            for (var y : again)
+                for (var z : young)
+                    h.assertTrue(Math.hypot(y.x() - z.x(), y.z() - z.z()) >= y.radius() + z.radius(), "a second brood overlaps the first");
+            h.succeed();
+        } finally {
+            reset(end, w);
+        }
+    }
+
+    @GameTest(template = "empty5", batch = "young3", timeoutTicks = 200)
+    public static void aYoungDragonFleesNeverFightsAndDropsNothing(GameTestHelper h) {
+        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(2, 3, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + 3, d.getY(), d.getZ());
+        double start = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ());
+        float hp = p.getHealth();
+        h.runAfterDelay(40, () -> {
+            double now = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ());
+            h.assertTrue(now > start + 4, "the young dragon did not flee: " + start + " -> " + now);
+            h.assertTrue(d.getTarget() == null && p.getHealth() >= hp, "the young dragon fought");
+            d.hurt(h.getLevel().damageSources().playerAttack(p), 1000.0F);
+            p.discard();
+        });
+        h.runAfterDelay(70, () -> {
+            h.assertTrue(d.isRemoved() || d.isDeadOrDying(), "it did not die");
+            var box = new AABB(d.blockPosition()).inflate(16);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).isEmpty()
+                    && h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).isEmpty(), "a young dragon dropped something");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "young4", timeoutTicks = 200)
+    public static void hurtingAYoungDragonSendsItsParentAfterYou(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        Domain w = nest(h);
+        int e = EndLattice.get(end.getServer()).settings().endScale();
+        ClusterDragon parent = null;
+        YoungDragon d = null;
+        try {
+            reset(end, w);
+            makeOld(end, w);
+            var young = YoungDragons.settle(end, w, ANY);
+            h.assertTrue(!young.isEmpty(), "no young settled");
+            parent = WildDragonGameTests.raise(end, w, e);
+            h.assertTrue(parent != null, "no wild dragon rose over the nest");
+            parent.setNoAi(true);
+            d = raiseYoung(end, young.get(0));
+            h.assertTrue(!parent.isHunting(), "the parent hunted before anything happened");
+            var p = h.makeMockServerPlayerInLevel();
+            d.hurt(end.damageSources().playerAttack(p), 1.0F);
+            h.assertTrue(parent.isHunting() && p.getUUID().equals(parent.huntTarget()), "hurting a young dragon did not send its parent");
+            h.assertTrue(!parent.calm(), "the parent stayed calm");
+            h.assertTrue(parent.fighters().has(p.getUUID()), "the attacker is not in the parent's fight");
+            h.assertTrue(d.mode() == YoungDragon.FLEE_MODE, "the young dragon did not flee its attacker");
+            p.discard();
+            h.succeed();
+        } finally {
+            if (parent != null && !parent.isRemoved()) parent.discard();
+            reset(end, w);
+        }
+    }
+
+    @GameTest(template = "empty5", batch = "young5", timeoutTicks = 400)
+    public static void whenTheParentDiesItsYoungScatterAndTheirDomainsFade(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        Domain w = nest(h);
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        int e = EndLattice.get(end.getServer()).settings().endScale();
+        try {
+            reset(end, w);
+            makeOld(end, w);
+            var young = YoungDragons.settle(end, w, ANY);
+            h.assertTrue(!young.isEmpty(), "no young settled");
+            var y = young.get(0);
+            YoungDragon d = raiseYoung(end, y);
+            reg.setState(w.key(), DomainState.SLAIN, end.getGameTime());
+            h.assertTrue(YoungDragons.onParentDied(end, w.key()) == young.size(), "not every young scattered");
+            h.assertTrue(reg.peek(y.key()).state() == DomainState.SLAIN && d.isLeaving(), "the young dragon did not scatter");
+            double x = y.x() * e + 0.5, z = y.z() * e + 0.5;
+            h.assertTrue(Domains.livingAt(end, x, z) == null, "the young domain still lives");
+            double s = Domains.strength(reg.peek(y.key()), end.getGameTime() + EndOverhaulConfig.lifeFadeTicks() / 2);
+            h.assertTrue(s > 0 && s < 1, "the young domain's life did not fade over life.fadeDays: " + s);
+            for (int i = 0; i <= YoungDragonConfig.leaveTicks() + 5 && !d.isRemoved(); i++) d.tick();
+            h.assertTrue(d.isRemoved(), "the scattered young dragon did not leave");
+            // once its life has faded, the young domain is forgotten
+            long now = end.getGameTime();
+            reg.restore(y.key(), new DomainRegistry.Entry(DomainState.SLAIN, now - EndOverhaulConfig.lifeFadeTicks() - 20, now - EndOverhaulConfig.lifeFadeTicks() - 1));
+            YoungDragons.tickYoung(end);
+            h.assertTrue(reg.young(y.key()) == null && reg.peek(y.key()) == null, "the faded young domain was kept");
+            h.assertTrue(!DomainRegistry.youngDomains().contains(y.domain()), "the faded young domain is still asked about");
+            h.succeed();
+        } finally {
+            reset(end, w);
+        }
+    }
+
+    @GameTest(template = "empty5", batch = "young6")
+    public static void ageStepsChangeADragonsSizeSpeedAndBreath(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        int steps = YoungDragonConfig.ageSteps();
+        h.assertTrue(steps > 0, "dragonAge.steps is 0");
+        ClusterDragon d = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        h.assertTrue(d.ageStep() == -1 && d.renderScale() == 1.0F, "a new dragon outside the End is not plain");
+        d.setAgeStep(0);
+        var young = d.ageParams();
+        float youngScale = d.renderScale();
+        h.assertTrue(d.ageLook() == DragonAge.YOUNG, "step 0 does not look young");
+        d.setAgeStep(steps);
+        var old = d.ageParams();
+        h.assertTrue(d.ageLook() == DragonAge.OLD, "the last step does not look old");
+        h.assertTrue(old.speed() < young.speed() && old.breathLength() > young.breathLength() && old.breathSize() > young.breathSize(),
+                "an old dragon is not slower with a longer, heavier breath: " + young + " / " + old);
+        h.assertTrue(Math.abs(d.renderScale() / youngScale - old.scale() / young.scale()) < 1e-4, "its size did not follow its age");
+        // its perched breath and its fireball pools follow its age
+        AreaEffectCloud flame = new AreaEffectCloud(h.getLevel(), 0, 0, 0);
+        flame.setOwner(d);
+        flame.setRadius(5.0F);
+        flame.setDuration(200);
+        flame.setParticle(ParticleTypes.DRAGON_BREATH);
+        h.assertTrue(DragonBreathAge.age(flame) && Math.abs(flame.getRadius() - 5.0F * old.breathSize()) < 1e-3, "the breath is " + flame.getRadius() + " wide");
+        h.assertFalse(DragonBreathAge.age(flame), "a breath cloud was sized twice");
+        AreaEffectCloud pool = new AreaEffectCloud(h.getLevel(), 0, 0, 0);
+        pool.setOwner(d);
+        pool.setRadius(3.0F);
+        pool.setDuration(600);
+        pool.setRadiusPerTick(4.0F / 600);
+        pool.setParticle(ParticleTypes.DRAGON_BREATH);
+        DragonBreathAge.age(pool);
+        h.assertTrue(pool.getDuration() == (int) Math.round(600 * old.breathLength()), "the fireball pool lasts " + pool.getDuration());
+        // in the End its age is its domain's: an old domain's dragon is old, and one that came back starts young
+        Domain w = nest(h);
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        try {
+            ClusterDragon wild = ModDragon.CLUSTER_DRAGON.get().create(end);
+            wild.setCell(w.cell());
+            wild.setWild(w.wild());
+            makeOld(end, w);
+            wild.refreshAge(end);
+            h.assertTrue(wild.ageStep() == steps, "an old domain's dragon is step " + wild.ageStep());
+            reg.setState(w.key(), DomainState.SLAIN, end.getGameTime());
+            reg.setState(w.key(), DomainState.ACTIVE, end.getGameTime());
+            wild.refreshAge(end);
+            h.assertTrue(wild.ageStep() == 0, "a dragon that came back is step " + wild.ageStep() + ", not young");
+            h.assertTrue(Math.abs(wild.renderScale() - EndOverhaulConfig.wildDragonScale() * young.scale()) < 1e-4, "a young wild dragon is " + wild.renderScale());
+            h.succeed();
+        } finally {
+            reset(end, w);
+        }
+    }
+}

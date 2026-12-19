@@ -67,6 +67,11 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
                 WILD_GEO = EndOverhaul.id("geo/wild_dragon.geo.json"),
                 WILD_TEXTURE = EndOverhaul.id("textures/entity/wild_dragon.png"),
                 WILD_ANIMATIONS = EndOverhaul.id("animations/wild_dragon.animation.json");
+        /** Its look by age (docs/20): paler while young, darker and scarred when old (scripts/dragon-age-textures.py). */
+        private static final ResourceLocation[] AGED = {EndOverhaul.id("textures/entity/dragon_age/cluster_dragon_young.png"), TEXTURE,
+                EndOverhaul.id("textures/entity/dragon_age/cluster_dragon_old.png")},
+                WILD_AGED = {EndOverhaul.id("textures/entity/dragon_age/wild_dragon_young.png"), WILD_TEXTURE,
+                        EndOverhaul.id("textures/entity/dragon_age/wild_dragon_old.png")};
 
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
@@ -75,7 +80,7 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
 
         @Override
         public ResourceLocation getTextureResource(ClusterDragon dragon) {
-            return dragon.isWild() ? WILD_TEXTURE : TEXTURE;
+            return (dragon.isWild() ? WILD_AGED : AGED)[dragon.ageLook()];
         }
 
         @Override

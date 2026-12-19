@@ -37,6 +37,100 @@ public final class DomainRegistry extends SavedData {
     private final Map<Long, WildRef> wilds = new HashMap<>();
 
     /**
+     * A young dragon's small domain (docs/20): not a lattice nest, so the registry keeps where it is. {@code cell} and
+     * {@code parentWild} name its parent's wild nest, {@code index} which of the parent's young it is; centre and
+     * radius in Overworld blocks, as every domain; {@code dragon} the young dragon itself once it has appeared.
+     */
+    public record Young(long cell, int parentWild, int index, int x, int z, int radius, @javax.annotation.Nullable java.util.UUID dragon) {
+        public io.github.rowena151.endoverhaul.lattice.Domain domain() {
+            return new io.github.rowena151.endoverhaul.lattice.Domain(io.github.rowena151.endoverhaul.lattice.CellPos.fromKey(cell),
+                    io.github.rowena151.endoverhaul.lattice.Domain.young(parentWild, index), x, z, radius);
+        }
+
+        public long key() {
+            return domain().key();
+        }
+
+        public long parentKey() {
+            return io.github.rowena151.endoverhaul.lattice.Domain.key(io.github.rowena151.endoverhaul.lattice.CellPos.fromKey(cell), parentWild);
+        }
+
+        public Young withDragon(@javax.annotation.Nullable java.util.UUID id) {
+            return new Young(cell, parentWild, index, x, z, radius, id);
+        }
+    }
+
+    private final Map<Long, Young> young = new HashMap<>();
+    /** Each nest whose young were settled (or found no room): the parent's stateSince then, so one life settles them once. */
+    private final Map<Long, Long> broods = new HashMap<>();
+    /** The young domains, republished on every change, for readers off the registry (the domain questions, sync). */
+    private static volatile java.util.List<io.github.rowena151.endoverhaul.lattice.Domain> youngView = java.util.List.of();
+
+    /** Every young dragon's domain now (alive or fading). Safe on any thread. */
+    public static java.util.List<io.github.rowena151.endoverhaul.lattice.Domain> youngDomains() {
+        return youngView;
+    }
+
+    private void publishYoung() {
+        youngView = young.values().stream().map(Young::domain).toList();
+    }
+
+    /** A young dragon settles: its domain is recorded and lives from now (young, not as old as the world). */
+    public void addYoung(Young y, long gameTime) {
+        young.put(y.key(), y);
+        // firstSeen just before stateSince: its age counts from now, never from the world's start
+        entries.put(y.key(), new Entry(DomainState.ACTIVE, gameTime - 1, gameTime));
+        setDirty();
+        publish();
+        publishYoung();
+    }
+
+    /** A young domain has faded away: it and its state are forgotten. */
+    public void removeYoung(long key) {
+        if (young.remove(key) == null) return;
+        entries.remove(key);
+        setDirty();
+        publish();
+        publishYoung();
+    }
+
+    public Young young(long key) {
+        return young.get(key);
+    }
+
+    /** Every young dragon's record, a copy. */
+    public java.util.List<Young> allYoung() {
+        return java.util.List.copyOf(young.values());
+    }
+
+    /** The young of nest {@code parentKey}. */
+    public java.util.List<Young> youngOf(long parentKey) {
+        return young.values().stream().filter(y -> y.parentKey() == parentKey).toList();
+    }
+
+    public void setYoungDragon(long key, @javax.annotation.Nullable java.util.UUID id) {
+        Young y = young.get(key);
+        if (y == null || java.util.Objects.equals(y.dragon(), id)) return;
+        young.put(key, y.withDragon(id));
+        setDirty();
+    }
+
+    /** The parent's stateSince its young were last settled for, or null if never. */
+    public Long brood(long parentKey) {
+        return broods.get(parentKey);
+    }
+
+    /** Forgets that nest {@code parentKey}'s young were settled (tests, admin), so it may settle them again. */
+    public void clearBrood(long parentKey) {
+        if (broods.remove(parentKey) != null) setDirty();
+    }
+
+    public void setBrood(long parentKey, long since) {
+        broods.put(parentKey, since);
+        setDirty();
+    }
+
+    /**
      * An immutable copy of the entries, republished on every change, for world-gen threads (city state at
      * generation): they must not touch the live map or the server level.
      */
@@ -59,10 +153,16 @@ public final class DomainRegistry extends SavedData {
     /** Loads the registry as soon as the Overworld exists, so world gen never reads a previous world's view. */
     public static void register() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
-            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD)
-                get(l.getServer()).publish();
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+                DomainRegistry r = get(l.getServer());
+                r.publish();
+                r.publishYoung();
+            }
         });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> view = Map.of());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            view = Map.of();
+            youngView = java.util.List.of();
+        });
     }
 
     public static DomainRegistry get(MinecraftServer server) {
@@ -184,6 +284,27 @@ public final class DomainRegistry extends SavedData {
             w.add(t);
         }
         tag.put("wilds", w);
+        ListTag y = new ListTag();
+        for (Young v : young.values()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("cell", v.cell());
+            t.putInt("parent", v.parentWild());
+            t.putInt("index", v.index());
+            t.putInt("x", v.x());
+            t.putInt("z", v.z());
+            t.putInt("radius", v.radius());
+            if (v.dragon() != null) t.putUUID("dragon", v.dragon());
+            y.add(t);
+        }
+        tag.put("young", y);
+        ListTag b = new ListTag();
+        for (Map.Entry<Long, Long> e : broods.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("key", e.getKey());
+            t.putLong("since", e.getValue());
+            b.add(t);
+        }
+        tag.put("broods", b);
         return tag;
     }
 
@@ -199,7 +320,18 @@ public final class DomainRegistry extends SavedData {
             CompoundTag t = (CompoundTag) raw;
             r.wilds.put(t.getLong("key"), new WildRef(t.getLong("cell"), t.getInt("wild")));
         }
+        for (Tag raw : tag.getList("young", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            Young v = new Young(t.getLong("cell"), t.getInt("parent"), t.getInt("index"), t.getInt("x"), t.getInt("z"), t.getInt("radius"),
+                    t.hasUUID("dragon") ? t.getUUID("dragon") : null);
+            r.young.put(v.key(), v);
+        }
+        for (Tag raw : tag.getList("broods", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            r.broods.put(t.getLong("key"), t.getLong("since"));
+        }
         r.publish();
+        r.publishYoung();
         return r;
     }
 }

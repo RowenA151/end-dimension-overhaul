@@ -64,6 +64,7 @@ MOBS = {
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'vaulter': None,
     'wild_dragon': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
+    'young_dragon': None,
 }
 # Colour is identity here (a Grazer's coat, a frog's colour and its Froglight): keep the hue.
 KEEP_HUE = {'breath_grazer', 'breath_grazer_lavender', 'breath_grazer_rose_gold',

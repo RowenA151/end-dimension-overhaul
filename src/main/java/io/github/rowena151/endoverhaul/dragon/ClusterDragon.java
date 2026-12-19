@@ -192,6 +192,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         builder.define(WINDUP, false);
         builder.define(WILD, false);
         builder.define(SCALE, 1.0F);
+        builder.define(AGE, -1);
     }
 
     @Override
@@ -294,7 +295,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void setWild(int wild) {
         this.wild = wild;
         entityData.set(WILD, wild != 0);
-        entityData.set(SCALE, wild != 0 ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F);
+        entityData.set(SCALE, kindScale() * (float) ageParams().scale());
         if (wild != 0) {
             var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             if (hp != null) hp.setBaseValue(EndOverhaulConfig.wildDragonHealth());
@@ -314,6 +315,126 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
      */
     public float renderScale() {
         return entityData.get(SCALE);
+    }
+
+    // ---- age (docs/20, "Dragon variants") ----
+
+    /** Its age step (synced, for its look): 0 a young adult .. {@code dragonAge.steps} old; -1 ageless (outside the End: plain). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> AGE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+
+    /** Its size before age: the portal dragon's 1, a wild one's {@code wildDragons.renderScale}. */
+    private float kindScale() {
+        return wild != 0 || entityData.get(WILD) ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F;
+    }
+
+    /** Its age step (0 young .. {@code dragonAge.steps} old). */
+    public int ageStep() {
+        return entityData.get(AGE);
+    }
+
+    /** Its look by age: {@link DragonAge#YOUNG}, {@link DragonAge#ADULT} or {@link DragonAge#OLD}. */
+    public int ageLook() {
+        int step = ageStep();
+        return step < 0 ? DragonAge.ADULT : DragonAge.look(step, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps());
+    }
+
+    /** What its age does to it: size, speed, breath (nothing while ageless). */
+    public DragonAge.Params ageParams() {
+        int step = ageStep();
+        return step < 0 ? DragonAge.Params.PLAIN : io.github.rowena151.endoverhaul.config.YoungDragonConfig.params(step);
+    }
+
+    /** Sets its age step (the server, from its domain's age; tests). Its size follows. */
+    public void setAgeStep(int step) {
+        int s = step < 0 ? -1 : Math.min(step, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps());
+        if (s != ageStep()) entityData.set(AGE, s);
+        float scale = kindScale() * (float) ageParams().scale();
+        if (scale != renderScale()) entityData.set(SCALE, scale);
+    }
+
+    /** Server: reads its domain's age from the registry (since the world began, or since it came back). */
+    public void refreshAge(ServerLevel server) {
+        // domains (and so ages) are the End's; elsewhere, and as a prop (no AI: the tour, tests), it keeps the age it was given
+        if (server.dimension() != Level.END || isNoAi()) return;
+        var entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server.getServer()).peek(domainKey());
+        long now = server.getGameTime();
+        long age = entry == null ? now : DragonAge.ageTicks(entry.state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE,
+                entry.firstSeen(), entry.stateSince(), now);
+        setAgeStep(DragonAge.step(age, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageStepTicks(),
+                io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps()));
+    }
+
+    /** Flies at its age's speed: vanilla's flight pushes it on through this, once a tick. */
+    @Override
+    public void moveRelative(float amount, Vec3 relative) {
+        super.moveRelative(level().isClientSide ? amount : amount * (float) ageParams().speed(), relative);
+    }
+
+    // ---- the hunt for whoever hurt its young (docs/20, "Young dragons") ----
+
+    /** Server: its own perch while it hunts away from it (null when not hunting), until when, and whom. */
+    @org.jetbrains.annotations.Nullable private BlockPos huntHome;
+    private long huntUntil;
+    @org.jetbrains.annotations.Nullable private java.util.UUID huntTarget;
+
+    /** Whether it is out hunting whoever hurt one of its young. */
+    public boolean isHunting() {
+        return huntHome != null;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public java.util.UUID huntTarget() {
+        return huntTarget;
+    }
+
+    /**
+     * One of its young was hurt by {@code attacker} near {@code where}: it wakes, takes its fight there (its flight
+     * nodes round that spot) and goes for the attacker until {@code ticks} after the last hurt, then flies home.
+     */
+    public void huntFor(net.minecraft.world.entity.player.Player attacker, BlockPos where, int ticks) {
+        if (level().isClientSide) return;
+        if (huntHome == null) huntHome = getFightOrigin();
+        huntTarget = attacker.getUUID();
+        huntUntil = level().getGameTime() + ticks;
+        setFightOrigin(where);
+        java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
+        provoke();
+        provokedUntil = Math.max(provokedUntil, huntUntil);
+        fighters.attackedBy(attacker);
+        endPatrol();
+        strafe(attacker);
+        if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.75F);
+    }
+
+    private void strafe(net.minecraft.world.entity.player.Player p) {
+        var phases = getPhaseManager();
+        if (phases.getCurrentPhase().isSitting()) {
+            entityData.set(RESTING, false);
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF);
+            return;
+        }
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
+        phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER).setTarget(p);
+    }
+
+    /** Server, each second: keeps after its quarry while the hunt lasts, then goes home to its own perch. */
+    private void huntTick(ServerLevel server) {
+        if (huntHome == null) return;
+        net.minecraft.world.entity.player.Player p = huntTarget == null ? null : server.getPlayerByUUID(huntTarget);
+        boolean over = server.getGameTime() >= huntUntil || p == null || !p.isAlive() || p.level() != server || p.isSpectator();
+        if (over) {
+            setFightOrigin(huntHome);
+            huntHome = null;
+            huntTarget = null;
+            java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
+            if (!getPhaseManager().getCurrentPhase().isSitting())
+                getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            return;
+        }
+        if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN
+                && distanceToSqr(p) < 160.0 * 160.0)
+            strafe(p);
     }
 
     /** Its own box and every part's to the current scale (the parts are placed by it on their next tick). */
@@ -456,6 +577,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             else if (wakeTicks > 0) wakeTicks--;
             resting = entityData.get(RESTING);
         } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS) {
+            if (level() instanceof ServerLevel server) {
+                if (tickCount % io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageCheckTicks() == 1) refreshAge(server);
+                if (tickCount % 20 == 0) huntTick(server);
+            }
             if (tickCount % 20 == 0) restCycle();
             if (!isNoAi()) flightTick();
         }
@@ -1282,7 +1407,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         tag.putLong("Cell", cell.key());
         if (wild != 0) tag.putInt("Wild", wild);
         BlockPos o = getFightOrigin();
+        if (huntHome != null) o = huntHome; // a hunt for whoever hurt its young is not kept: it wakes at home
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
+        tag.putInt("AgeStep", ageStep());
         if (slayer != null) tag.putUUID("Slayer", slayer);
         fighters.save(tag);
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
@@ -1305,8 +1432,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (tag.getInt("Wild") != 0) {
             wild = tag.getInt("Wild");
             entityData.set(WILD, true); // its health attribute is saved by vanilla
-            entityData.set(SCALE, (float) EndOverhaulConfig.wildDragonScale());
         }
+        if (tag.contains("AgeStep")) entityData.set(AGE, Math.max(-1, tag.getInt("AgeStep")));
+        entityData.set(SCALE, kindScale() * (float) ageParams().scale());
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");

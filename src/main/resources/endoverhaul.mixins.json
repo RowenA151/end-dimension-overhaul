@@ -22,6 +22,7 @@
     "SittingScanningAccessor",
     "DragonPhaseOriginMixin",
     "DragonPerchHeightMixin",
+    "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
     "EndCrystalMixin",

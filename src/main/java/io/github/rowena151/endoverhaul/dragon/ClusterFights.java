@@ -425,6 +425,7 @@ public final class ClusterFights {
         DomainRegistry.get(server).setState(key, DomainState.SLAIN, end.getGameTime());
         var w = EndLattice.get(server).cluster(dragon.cell()).domain(dragon.wild());
         if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
+        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
         BlockPos o = dragon.getFightOrigin();
         EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o));
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());

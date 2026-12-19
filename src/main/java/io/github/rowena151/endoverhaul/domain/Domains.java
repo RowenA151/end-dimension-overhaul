@@ -24,7 +24,36 @@ public final class Domains {
         if (level.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
-        return l.domainAt(x / e, z / e).orElse(null);
+        Domain d = nearestEdge(l, x / e, z / e);
+        return d != null && d.contains(x / e, z / e) ? d : null;
+    }
+
+    /**
+     * Every domain that can reach Overworld (x, z): the lattice's (main and wild) and the young dragons' small domains
+     * near it (docs/20), which the registry keeps. Young domains are runtime state, so they join here, in the server's
+     * questions, never in the lattice that world gen reads.
+     */
+    public static List<Domain> around(ClusterLattice l, double x, double z) {
+        List<Domain> out = l.domainsAround(x, z);
+        List<Domain> young = DomainRegistry.youngDomains();
+        if (young.isEmpty()) return out;
+        double reach = l.settings().clusterSpacing();
+        for (Domain y : young) if (y.pastEdge(x, z) < reach) out.add(y);
+        return out;
+    }
+
+    /** The domain (lattice or young) whose edge is nearest Overworld (x, z): the one rule of {@link ClusterLattice#domainAt}, young domains included. */
+    public static Domain nearestEdge(ClusterLattice l, double x, double z) {
+        Domain best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Domain d : around(l, x, z)) {
+            double past = d.pastEdge(x, z);
+            if (past < bestD) {
+                bestD = past;
+                best = d;
+            }
+        }
+        return best;
     }
 
     /** The domain whose active dragon covers End block (x, z), or null (the Wastes, a slain domain, not the End). Records the domain. */
@@ -71,8 +100,8 @@ public final class Domains {
         if (level.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
-        Domain d = l.nearestEdgeDomain(x / e, z / e);
-        if (d.pastEdge(x / e, z / e) * e > EndOverhaulConfig.layerViewDistance()) return null;
+        Domain d = nearestEdge(l, x / e, z / e);
+        if (d == null || d.pastEdge(x / e, z / e) * e > EndOverhaulConfig.layerViewDistance()) return null;
         return living(level, d) ? d : null;
     }
 
@@ -119,7 +148,7 @@ public final class Domains {
         DomainRegistry reg = DomainRegistry.get(level.getServer());
         long now = level.getGameTime();
         List<DomainLife.Source> out = new ArrayList<>();
-        for (Domain d : l.domainsAround(x / e, z / e)) {
+        for (Domain d : around(l, x / e, z / e)) {
             double s = strength(reg.peek(d), now);
             if (s > 0) out.add(new DomainLife.Source(d.centerX() * (double) e, d.centerZ() * (double) e, d.radius() * (double) e, s));
         }
