@@ -400,6 +400,9 @@ public final class SmokeTest {
             require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
             require(pillagers.stream().allMatch(p -> p.getPersistentData().getIntArray(io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.HOME_KEY).length == 4
                     && p.hasRestriction()), "a camp pillager has no saved home to come back to");
+            // Rowen, 2026-12-19: no scaffolding at the camp.
+            for (var q : BlockPos.betweenClosed(campBox.minX(), campBox.minY(), campBox.minZ(), campBox.maxX(), campBox.maxY(), campBox.maxZ()))
+                require(!ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SCAFFOLDING), "scaffolding at the stronghold camp, " + q.toShortString());
             require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
             int banners = 0;
             for (BlockPos q : BlockPos.betweenClosed(campBox.minX(), campBox.minY(), campBox.minZ(), campBox.maxX(), campBox.maxY(), campBox.maxZ()))

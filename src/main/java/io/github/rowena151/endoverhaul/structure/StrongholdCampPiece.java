@@ -34,11 +34,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * The pillagers' survey camp over a Threshold Stronghold's stair: two tents, a campfire with log benches, crates and a
- * cartography table, scaffolding at the dug-out mouth, Illager banners on poles, and a few pillagers who stay
+ * cartography table, Illager banners on poles, and a few pillagers who stay
  * (persistent, kept near the camp), a captain among them. Everything stands on the ground where it is, in the main
  * piece's coordinates (same origin; the stair's mouth is at x 11, z 0). No terrain adaptation: the camp sits on the
  * grass, it isn't buried with the stronghold. Where water lies under the camp (a river or lake over the stair), it moves
- * to the nearest dry ground within {@code stronghold.campSearch} ({@link #site}); a moved camp has no scaffolding.
+ * to the nearest dry ground within {@code stronghold.campSearch} ({@link #site}).
  */
 public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neoforge.common.world.PieceBeardifierModifier {
     /**
@@ -56,7 +56,6 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
      * feed back into it and the chunks would disagree depending on the order they're generated in.
      */
     static final int[][] SAMPLES = {
-            {7, -1}, {15, -1}, // scaffolding
             {19, -10}, {2, -10}, {3, -8}, {19, -8}, // tent middles (either side)
             {11, -9}, {10, -11}, {11, -11}, {13, -9}, {13, -8}, {9, -10}, // campfire and benches
             {5, -3}, {5, -4}, {16, -3}, {16, -4}, {18, -16}, {18, -17}, {3, -16}, {3, -17}, // crates
@@ -68,12 +67,12 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     public static final String HOME_KEY = "endoverhaul_camp_home";
 
     /** Index in {@link #SAMPLES} of the first pillager post (they follow {@link #POSTS}' order); the camp's middle (home) is the last sample. */
-    private static final int FIRST_POST = 27, HOME = SAMPLES.length - 1;
+    private static final int FIRST_POST = 25, HOME = SAMPLES.length - 1;
 
     private final int ground;
     /** Absolute ground y at each of {@link #SAMPLES}, MIN_VALUE under water. */
     private final int[] grounds;
-    /** Whether the camp was moved off the stair to dry ground (then no scaffolding at the mouth). */
+    /** Whether the camp was moved off the stair to dry ground. */
     private final boolean moved;
 
     /** Where a camp stands: its origin (the stronghold's, or moved), its reference ground and the ground at each sample. */
@@ -235,13 +234,6 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         put(8, -5, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         put(14, -16, Blocks.FLETCHING_TABLE.defaultBlockState());
         put(mirror ? 15 : 7, -7, Blocks.HAY_BLOCK.defaultBlockState());
-        // Scaffolding where they dug the mouth out (not at a camp moved off the stair).
-        for (int x : moved ? new int[0] : new int[] {7, 15}) {
-            int g = groundAt(x, -1);
-            if (g == Integer.MIN_VALUE) continue;
-            for (int y = 0; y < 3; y++) set(x, g + y, -1, Blocks.SCAFFOLDING.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.ScaffoldingBlock.DISTANCE, 0).setValue(net.minecraft.world.level.block.ScaffoldingBlock.BOTTOM, false));
-        }
         banner(4, -4, 6);
         banner(18, -4, 10);
         banner(11, -19, 0);

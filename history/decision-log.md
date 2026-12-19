@@ -1749,3 +1749,7 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
   load cleanly; the tour finds none on new worlds). Not chosen without asking: generating them in the End instead.
 - Tests: the smoke check now requires no XP Altar within 150 chunks of the Overworld origin; LocateGameTests asserts
   the Overworld does not offer `endoverhaul:xp_altar`.
+
+## Rowen, 2026-12-19: no Relays in villages, no scaffolding at the stronghold camp
+- Villages no longer build an Ender Relay plot ("why do end dimension relays spawn in villages remove this"). The plot templates, the pool injection and `relay.villageWeight` are gone; a game test checks every vanilla village pool is free of mod pieces.
+- The pillagers' survey camp at a Threshold Stronghold no longer puts scaffolding at the stair's mouth ("the pillagers have scaffolding in their spawns for the portals remove this").

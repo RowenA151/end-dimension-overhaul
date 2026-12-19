@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.registry;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EnderRelayBlock;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
-import io.github.rowena151.endoverhaul.relay.VillageRelays;
 import io.github.rowena151.endoverhaul.structure.EnderRelayPiece;
 import io.github.rowena151.endoverhaul.structure.EnderRelayStructure;
 import net.minecraft.core.registries.Registries;
@@ -21,7 +20,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Ender Relay (docs/10): block, its End shrine, and its place in villages. */
+/** The Ender Relay (docs/10): block and its End shrine. */
 public final class ModRelay {
     private ModRelay() {}
 
@@ -79,6 +78,5 @@ public final class ModRelay {
         POI_TYPES.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
-        VillageRelays.register();
     }
 }

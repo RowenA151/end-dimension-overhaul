@@ -8,7 +8,6 @@
     "LivingEntityJumpingAccessor",
     "SlimeMoveControlAccessor",
     "MobTetherMixin",
-    "StructureTemplatePoolAccessor",
     "XpAltarClearingMixin",
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",

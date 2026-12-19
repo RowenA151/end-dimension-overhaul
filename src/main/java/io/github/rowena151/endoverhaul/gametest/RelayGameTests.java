@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.registry.ModRelay;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
 import io.github.rowena151.endoverhaul.relay.RelayStore;
 import io.github.rowena151.endoverhaul.relay.RelayView;
-import io.github.rowena151.endoverhaul.relay.VillageRelays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -167,25 +166,16 @@ public class RelayGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-19: Relays never generate in Overworld villages. No vanilla village pool offers a piece of this mod. */
     @GameTest(template = "empty5")
-    public static void villagesCanBuildARelayPlot(GameTestHelper h) {
+    public static void villagesBuildNoRelayPlot(GameTestHelper h) {
         var pools = h.getLevel().registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
-        for (String v : VillageRelays.VILLAGES) {
+        for (String v : java.util.List.of("plains", "desert", "savanna", "snowy", "taiga")) {
             var pool = pools.get(ResourceLocation.withDefaultNamespace("village/" + v + "/houses"));
-            h.assertTrue(pool != null && VillageRelays.holds(pool), "the " + v + " village houses pool has no Relay plot");
+            h.assertTrue(pool != null, "the " + v + " village houses pool is missing");
+            for (var el : pool.getShuffledTemplates(h.getLevel().getRandom()))
+                h.assertTrue(!el.toString().contains("endoverhaul:"), "the " + v + " village houses pool offers " + el);
         }
-        h.assertTrue(VillageRelays.inject(h.getLevel().getServer()) == 0, "the plot was added twice");
-        for (String v : VillageRelays.VILLAGES)
-            for (String t : VillageRelays.templates(v)) {
-                var template = h.getLevel().getStructureManager().get(ResourceLocation.parse(t));
-                h.assertTrue(template.isPresent(), "the plot template " + t + " is missing");
-                // Each holds a Relay on its obsidian heart and a way in from the street.
-                var blocks = template.get().filterBlocks(net.minecraft.core.BlockPos.ZERO,
-                        new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), ModRelay.ENDER_RELAY.get());
-                h.assertTrue(blocks.size() == 1, t + " holds " + blocks.size() + " Relays");
-                h.assertTrue(!template.get().filterBlocks(net.minecraft.core.BlockPos.ZERO,
-                        new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), net.minecraft.world.level.block.Blocks.JIGSAW).isEmpty(), t + " has no jigsaw");
-            }
         h.succeed();
     }
 }

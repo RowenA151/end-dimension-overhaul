@@ -222,7 +222,6 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CB_LASH_COOLDOWN, CB_LASH_SLOW, CB_LASH_WINDUP, CB_LASH_MISS;
     private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
     private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
-    private static final ModConfigSpec.IntValue RELAY_VILLAGE_WEIGHT;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
@@ -1084,7 +1083,6 @@ public final class EndOverhaulConfig {
         RELAY_COMMUNAL_ITEMS = b.comment("Items a domain's communal Relay store holds, all kinds together (a Relay stores items, not stacks).").defineInRange("communalItems", 1728, 1, 1000000);
         RELAY_PERSONAL_ITEMS = b.comment("Items a player's own Relay store holds (the Relay panel beside their ender chest shows it).").defineInRange("personalItems", 1728, 1, 1000000);
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 256, 0, 100000);
-        RELAY_VILLAGE_WEIGHT = b.comment("Weight of the Relay plot in each village's houses pool (0: none in villages).").defineInRange("villageWeight", 3, 0, 100);
         BUNDLE_STACKS = b.comment("The Ender Bundle puts items into its owner's own Relay store only while it holds fewer than this many; it can always take out.")
                 .defineInRange("bundleItems", 1152, 1, 1000000);
         BUNDLE_COOLDOWN = b.comment("Ticks between two uses of an Ender Bundle.").defineInRange("bundleCooldownTicks", 10, 0, 1200);
@@ -2838,7 +2836,6 @@ public final class EndOverhaulConfig {
     public static int relayCommunalItems() { return safe(RELAY_COMMUNAL_ITEMS, 1728); }
     public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
-    public static int relayVillageWeight() { return safe(RELAY_VILLAGE_WEIGHT, 3); }
     public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
     public static int latticeClearance() { return safe(LATTICE_CLEARANCE, 10000); }
     public static int latticeJitter() { return safe(LATTICE_JITTER, 3000); }
