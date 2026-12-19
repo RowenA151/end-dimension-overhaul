@@ -439,6 +439,30 @@ public final class ClientTour {
         animRow("elderwyrm-anim", ow1, "elder_wyrm", "", ox, ewY, ewZ + 40, 7.0, 9.0,
                 "hover", "ridden", "glide", "rise", "descend", "slither", "coil", "land", "death");
         animEnd("elderwyrm-anim");
+        // The Elder Wyrm's body close up: one held near straight (hover), one swimming (glide), one climbing (rise), one
+        // rowing along the ground (slither) and one coiled, side on, from above and from three quarters, so a joint
+        // that opens or steps shows.
+        int ebZ = ewZ + 70;
+        String[] ebClips = {"hover", "glide", "rise", "slither", "coil"};
+        STOPS.add(new Stop("elderwyrm-body-go", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                ow1 + "tp @s " + (ox + 2.0) + " " + (ewY + 2.6) + " " + (ebZ - 6.0) + " 0 12"), 100));
+        List<String> eb = new ArrayList<>(List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm,tag=!ewride,tag=!ewhusk] " + ox + " -200 " + ebZ, // into the void: no loot on the deck
+                ow1 + "fill " + (ox - 4) + " " + ewY + " " + (ebZ - 4) + " " + (ox + 12) + " " + ewY + " " + (ebZ + 8 * ebClips.length) + " minecraft:end_stone"));
+        for (int i = 0; i < ebClips.length; i++)
+            eb.add(sumE + (ox + 0.5) + " " + (ewY + 1) + " " + (ebZ + 0.5 + 8 * i) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[90f,0f],Tags:[\"ewbody\"],CustomName:'\"anim:" + ebClips[i] + "\"'}");
+        STOPS.add(new Stop("elderwyrm-body-setup", eb, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        STOPS.add(new Stop("elderwyrm-body-straight-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.0) + " " + (ebZ - 4.0) + " 0 8"), 40));
+        STOPS.add(new Stop("elderwyrm-body-straight-34", List.of(ow1 + "tp @s " + (ox - 3.5) + " " + (ewY + 4.5) + " " + (ebZ - 4.5) + " -40 30"), 30));
+        STOPS.add(new Stop("elderwyrm-body-glide-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.0) + " " + (ebZ + 4.0) + " 0 8"), 30));
+        STOPS.add(new Stop("elderwyrm-body-glide-top", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 5.5) + " " + (ebZ + 8.5) + " 0 90"), 30));
+        STOPS.add(new Stop("elderwyrm-body-glide-top-later", List.of(), 12));
+        STOPS.add(new Stop("elderwyrm-body-glide-back", List.of(ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 4.0) + " " + (ebZ + 5.5) + " 120 25"), 30));
+        STOPS.add(new Stop("elderwyrm-body-rise-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.2) + " " + (ebZ + 12.0) + " 0 5"), 30));
+        STOPS.add(new Stop("elderwyrm-body-slither-34", List.of(ow1 + "tp @s " + (ox - 2.5) + " " + (ewY + 4.0) + " " + (ebZ + 19.5) + " -30 30"), 30));
+        STOPS.add(new Stop("elderwyrm-body-slither-top", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 5.5) + " " + (ebZ + 24.5) + " 0 90"), 30));
+        STOPS.add(new Stop("elderwyrm-body-coil", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 3.6) + " " + (ebZ + 29.5) + " 0 40"), 30));
+        STOPS.add(new Stop("elderwyrm-body-coil-top", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 5.0) + " " + (ebZ + 32.5) + " 0 90"), 30));
+        animEnd("elderwyrm-body");
         // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
         int fz = oz - 48; // clear of the Vaulter deck (T12)
         String sumF = ow1 + "summon endoverhaul:tear_frog ";
