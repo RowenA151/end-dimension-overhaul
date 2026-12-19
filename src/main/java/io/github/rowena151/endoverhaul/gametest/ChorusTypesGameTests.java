@@ -225,8 +225,9 @@ public final class ChorusTypesGameTests {
                     for (int dx = -4; dx <= 4; dx++)
                         for (int dz = -4; dz <= 4; dz++) level.setBlock(abs.offset(dx, -1, dz), Blocks.END_STONE.defaultBlockState(), 2);
                     int vines = 0;
-                    // Vines are a chance per branch block: a few tries make one near certain.
-                    for (int t = 0; t < 6 && vines == 0; t++) {
+                    // Vines are a chance per leg block (a candelabra with two one-block legs has none half the time): 24 tries make
+                    // one certain (a miss in 1e13), where 6 missed now and then.
+                    for (int t = 0; t < 24 && vines == 0; t++) {
                         clearTree(h, abs);
                         h.assertTrue(ChorusTreeFeature.grow(level, abs, level.random, type, shape, true), shape + " " + type + " did not grow");
                         h.assertTrue(count(h, abs, s -> s.is(ModChorus.PITH_JOINT.get())) > 0, shape + " " + type + " has no Pith Joint");

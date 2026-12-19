@@ -138,7 +138,10 @@ public class FirstSightGameTests {
         BlockPos fc = h.absolutePos(corner);
         h.assertTrue(lines.stream().anyMatch(g -> g.kind() == GateLine.FRAME && g.up() && Math.abs(g.x() - (fc.getX() + 1.5)) < 1e-6
                 && Math.abs(g.z() - (fc.getZ() + 1.5)) < 1e-6), "the End frame drew no line straight up: " + lines);
-        h.assertTrue(lines.stream().filter(g -> g.kind() == GateLine.FRAME).count() == 1, "one frame drew more than one line");
+        // Only frames in this test's box: the search reaches past it, into neighbouring tests' frames on the grid.
+        var box = h.getBounds();
+        h.assertTrue(lines.stream().filter(g -> g.kind() == GateLine.FRAME && box.contains(g.x(), box.minY, g.z())).count() == 1,
+                "one frame drew more than one line: " + lines);
         // Only a First-sight glass carried counts.
         var p = h.makeMockPlayer(GameType.SURVIVAL);
         p.getInventory().add(new ItemStack(Items.SPYGLASS));

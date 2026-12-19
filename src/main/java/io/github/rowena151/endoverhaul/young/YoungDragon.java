@@ -71,6 +71,9 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         setHealth(getMaxHealth());
         xpReward = 0;
         setPersistenceRequired();
+        // The type is the Eyrie dragon's 16 x 6.4 box; the entity starts with it and SCALE never changes on the server,
+        // so without this a young dragon kept that whole box (it could not fit between islands or land on its own).
+        refreshDimensions();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
