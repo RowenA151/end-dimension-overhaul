@@ -72,7 +72,7 @@ public final class TallTerrain {
      * Every number the stacked islands and arches, and the clearance round structures, use (one of each at most per
      * {@code cell}). End blocks; land thresholds in island-height units.
      *
-     * @param structureClearance blocks round a spot where a city, First well, relay, Keeper dungeon, rift outpost or Lattice Gate stands kept as today
+     * @param structureClearance blocks round a spot where a city, First well, relay, Keeper dungeon or rift outpost stands kept as today
      * @param wellClearance      blocks round a First well's grounds kept as today (wells are many; they get their own, smaller ring)
      * @param wellRamp           blocks over which the lift grows in past a well's ring
      * @param spireClearance     blocks past a Big Spire's rock kept as today (a lifted island never buries a spire)

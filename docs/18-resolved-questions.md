@@ -24,7 +24,7 @@ Nothing in the design is open. The last open items (young dragons, First-sight a
 | Large chorus trees | Worldgen-seeded in Chorus Groves; the reinstated Chorus Crawler does not plant them |
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
 | Sound design | See [Sound and music](16-sound.md) |
-| Naming | Rift Gate (Anchor and Tether halves), Lattice Gate, the Dead Lattice; Still Reaches cut |
+| Naming | Rift Gate (Anchor and Tether halves), Lattice Gate (cut 2026-12-19), the Dead Lattice; Still Reaches cut |
 | Proposed mechanics (heal-spill XP, breath storm, post replanting, Threshold Keeper) | All accepted |
 | Crystal tempering | Cut on 2026-12-15: bad to play; Void Enchantments and Overcharge cover it |
 | The maybes (First-sight, a young First, the Vaulter, an End ore, the Custodian, the Onlooker) | Settled on 2026-12-15; see [The maybes, reworked](19-maybes-reworked.md) |
@@ -37,4 +37,4 @@ Nothing in the design is open. The last open items (young dragons, First-sight a
 | Art | Vanilla-derived until M3, original art per milestone after |
 | The Sift | See [The Sift](17-the-sift.md) |
 
-Settled before this and not reopened: 8× scale; key lights one link and the kill lights all; the Homing Tether; grounding from Chain Posts; the domain registry over biome tags; the Heart as the resummon key, not consumed; the egg as trophy and compass; Lattice travel without moving the player; Lattice Gates destroyable; offerings into the well instead of inventory pull; No-GUI; splash and lingering dimensional potions; the void-tear ocean everywhere; the ethereal ecology rule.
+Settled before this and not reopened: 8× scale; key lights one link and the kill lights all; the Homing Tether; grounding from Chain Posts; the domain registry over biome tags; the Heart as the resummon key, not consumed; the egg as trophy and compass; Lattice travel without moving the player; offerings into the well instead of inventory pull; No-GUI; splash and lingering dimensional potions; the void-tear ocean everywhere; the ethereal ecology rule.

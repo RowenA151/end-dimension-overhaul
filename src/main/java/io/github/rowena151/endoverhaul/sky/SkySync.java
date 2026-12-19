@@ -47,14 +47,13 @@ public final class SkySync {
      * client's own config cannot disagree with the server's). The nodes are the raw gates; the client merges them into
      * stars once per graph ({@link SkyStars}, cached in {@link #stars}).
      */
-    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double latticeHalfway, double eyeRange, double spyglassRange,
+    public record Graph(List<SkyGraph.Node> nodes, double viewerScale, double halfway, double eyeRange, double spyglassRange,
             double amethystRange, double rangeFade, double mergeBlocks, double linkBlocks, long nameSeed) implements CustomPacketPayload {
-        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 48000, 32000, 40000, 56000, 0.3, 256, 6000, 0L);
+        public static final Graph EMPTY = new Graph(List.of(), 8.0, 8000, 32000, 40000, 56000, 0.3, 256, 6000, 0L);
         public static final Type<Graph> TYPE = new Type<>(EndOverhaul.id("sky_graph"));
         public static final StreamCodec<FriendlyByteBuf, Graph> STREAM_CODEC = StreamCodec.of((buf, g) -> {
             buf.writeDouble(g.viewerScale());
             buf.writeDouble(g.halfway());
-            buf.writeDouble(g.latticeHalfway());
             buf.writeDouble(g.eyeRange());
             buf.writeDouble(g.spyglassRange());
             buf.writeDouble(g.amethystRange());
@@ -71,7 +70,7 @@ public final class SkySync {
                 buf.writeLong(n.id());
             }
         }, buf -> {
-            double scale = buf.readDouble(), halfway = buf.readDouble(), lattice = buf.readDouble(), eye = buf.readDouble(), glass = buf.readDouble(),
+            double scale = buf.readDouble(), halfway = buf.readDouble(), eye = buf.readDouble(), glass = buf.readDouble(),
                     amethyst = buf.readDouble(), fade = buf.readDouble(), merge = buf.readDouble(), link = buf.readDouble();
             long nameSeed = buf.readLong();
             int size = Math.min(buf.readVarInt(), 65536);
@@ -83,7 +82,7 @@ public final class SkySync {
                 int b = buf.readByte();
                 nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 7) % tints.length], (b & 0x20) != 0, buf.readLong()));
             }
-            return new Graph(List.copyOf(nodes), scale, halfway, lattice, eye, glass, amethyst, fade, merge, link, nameSeed);
+            return new Graph(List.copyOf(nodes), scale, halfway, eye, glass, amethyst, fade, merge, link, nameSeed);
         });
 
         @Override
@@ -220,16 +219,9 @@ public final class SkySync {
     /** The graph as it stands, with where each light really is. */
     public static List<SkyGraph.Placed> placed(MinecraftServer server) {
         List<SkyGraph.Placed> nodes = rifts(server);
-        // Lattice Gates someone has passed through, large and amber, after the network's own lights.
         int max = EndOverhaulConfig.skyMaxNodes();
         if (nodes.size() >= max) return nodes;
         List<SkyGraph.Placed> out = new ArrayList<>(nodes);
-        for (int[] g : io.github.rowena151.endoverhaul.travel.LatticeSeals.get(server).lit()) {
-            if (out.size() >= max) break;
-            out.add(new SkyGraph.Placed(new SkyGraph.Node(g[0] + 0.5, g[1] + 0.5, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false,
-                    SkyGraph.latticeGateId(g[0], g[1])),
-                    io.github.rowena151.endoverhaul.scale.DimensionScale.END, g[0] + 0.5, g[1] + 0.5));
-        }
         for (StarSource source : SOURCES) {
             if (out.size() >= max) break;
             for (SkyGraph.Placed p : source.stars(server)) {
@@ -336,7 +328,7 @@ public final class SkySync {
     /** The graph with the server's sky settings. */
     public static Graph payload(MinecraftServer server, List<SkyGraph.Node> nodes) {
         double scale = viewerScale();
-        return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyLatticeHalfway(), EndOverhaulConfig.skyEyeRange(),
+        return new Graph(nodes, scale, EndOverhaulConfig.skyHalfway(), EndOverhaulConfig.skyEyeRange(),
                 EndOverhaulConfig.skySpyglassRange(), EndOverhaulConfig.skyAmethystRange(), EndOverhaulConfig.skyRangeFade(), EndOverhaulConfig.skyStarMergeBlocks(), EndOverhaulConfig.skyConstellationBlocks(), SkyNames.nameSeed(server.getWorldData().worldGenOptions().seed()));
     }
 
@@ -357,7 +349,7 @@ public final class SkySync {
         byId = map;
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
-            EndOverhaul.LOGGER.warn("The sky shows only {} sky lights (sky.maxNodes: the registry's gates and lit Lattice Gates, then the untouched gates nearest the players); the rest stay dark", now.size());
+            EndOverhaul.LOGGER.warn("The sky shows only {} sky lights (sky.maxNodes: the registry's gates, then the untouched gates nearest the players); the rest stay dark", now.size());
         }
         Graph g = payload(server, now);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (canReceive(p)) PacketDistributor.sendToPlayer(p, g);

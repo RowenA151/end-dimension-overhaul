@@ -48,9 +48,8 @@ public final class FirstSites {
     public static FirstWellSites wells(ClusterLattice l) {
         if (EndLattice.forSeed(l.seed()) == l) return EndLattice.wells(l.seed());
         if (OTHER.size() > 8) OTHER.clear();
-        return OTHER.computeIfAbsent(l, k -> new FirstWellSites(k, new io.github.rowena151.endoverhaul.lattice.LatticeGates(k, EndOverhaulConfig.latticeRegion(),
-                EndOverhaulConfig.latticeClearance(), EndOverhaulConfig.latticeJitter(), 29_000_000), EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
-                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), EndOverhaulConfig.wellGateClearance(), 29_000_000));
+        return OTHER.computeIfAbsent(l, k -> new FirstWellSites(k, EndOverhaulConfig.wellRegion(), EndOverhaulConfig.wellMargin(),
+                EndOverhaulConfig.wellChance(), EndOverhaulConfig.villageClearance(), 29_000_000));
     }
 
     /** End-block distance from (x, z) to the nearest standing well within {@code reach}, or infinity. */

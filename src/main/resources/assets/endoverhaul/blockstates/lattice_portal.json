@@ -1,6 +1,0 @@
-{
-  "variants": {
-    "axis=x": { "model": "endoverhaul:block/lattice_portal_ns" },
-    "axis=z": { "model": "endoverhaul:block/lattice_portal_ew" }
-  }
-}

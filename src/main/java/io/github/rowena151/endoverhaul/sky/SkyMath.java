@@ -60,23 +60,21 @@ public final class SkyMath {
      * the merge angle wide, so merging stays close to linear for thousands of lights.
      */
     public static List<Light> lights(List<SkyGraph.Node> graph, double viewerX, double viewerZ, double halfway, double mergeRadians) {
-        return lights(graph, viewerX, viewerZ, halfway, halfway, Double.POSITIVE_INFINITY, mergeRadians);
+        return lights(graph, viewerX, viewerZ, halfway, Double.POSITIVE_INFINITY, mergeRadians);
     }
 
     /**
-     * As above, but Lattice Gates (tens of thousands of blocks apart, so a whole route of them would crowd one patch of
-     * horizon) use their own {@code latticeHalfway}, and a node further than {@code horizon} times its kind's halfway
-     * distance is below the horizon: not drawn.
+     * As above, but a node further than {@code horizon} times the halfway distance is below the horizon: not drawn.
      * <p>
      * A light always sits exactly at its lead node's own direction, and the lead of a merge is its largest kind (then
      * the first given): so a looser merge, a kind filter or a further horizon (a spyglass) only adds or hides lights,
      * it never moves one (Rowen: holding a spyglass moved the stars).
      */
-    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway,
             double horizon, double mergeRadians) {
         List<SkyGraph.Node> graph = new ArrayList<>(all.size());
         for (SkyGraph.Node node : all) {
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             if (Math.hypot(node.x() - viewerX, node.z() - viewerZ) <= horizon * h) graph.add(node);
         }
         // Largest kind first (stable: the given order within a kind), so each merge is led by its largest kind.
@@ -86,7 +84,7 @@ public final class SkyMath {
         double[] reach = new double[n];
         for (int i = 0; i < n; i++) {
             SkyGraph.Node node = graph.get(i);
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             dirs[i] = direction(viewerX, viewerZ, node.x(), node.z(), h);
             reach[i] = Math.hypot(node.x() - viewerX, node.z() - viewerZ) / Math.max(1.0E-9, h);
         }
@@ -117,7 +115,7 @@ public final class SkyMath {
                     }
                 }
             }
-            double h = lead.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             out.add(new Light(dirs[i], lead.kind(), tint, flicker, count, seed(lead), reach[i], lead.id(), lead.x(), lead.z(), h));
         }
         return out;
@@ -130,17 +128,17 @@ public final class SkyMath {
      * a node within the naked-eye merge of a light already shown joins that light (its count and tint) rather than
      * standing beside it. So a light seen by eye never vanishes or jumps when the glass is held.
      */
-    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway,
             double horizon, double merge, double glassHorizon, double glassMerge) {
-        List<Light> base = lights(all, viewerX, viewerZ, halfway, latticeHalfway, horizon, merge);
+        List<Light> base = lights(all, viewerX, viewerZ, halfway, horizon, merge);
         List<SkyGraph.Node> far = new ArrayList<>();
         for (SkyGraph.Node node : all) {
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             double d = Math.hypot(node.x() - viewerX, node.z() - viewerZ);
             if (d > horizon * h && d <= glassHorizon * h) far.add(node);
         }
         if (far.isEmpty()) return base;
-        List<Light> extra = lights(far, viewerX, viewerZ, halfway, latticeHalfway, glassHorizon, glassMerge);
+        List<Light> extra = lights(far, viewerX, viewerZ, halfway, glassHorizon, glassMerge);
         List<Light> out = new ArrayList<>(base);
         double cos = Math.cos(merge);
         double cell = Math.max(merge, 1.0E-3);
@@ -217,7 +215,6 @@ public final class SkyMath {
             case SATELLITE -> 0.75F;
             case SIFT -> 0.75F;
             case EYRIE -> 0.95F;
-            case LATTICE -> 1.4F;
         };
         return base * scale * grow;
     }
@@ -228,7 +225,6 @@ public final class SkyMath {
             case SATELLITE -> new float[] {0.9F, 0.9F, 1.0F, 0.85F};
             case SIFT -> new float[] {1.0F, 0.45F, 0.75F, 1.0F};
             case EYRIE -> new float[] {0.75F, 0.35F, 1.0F, 1.0F};
-            case LATTICE -> new float[] {1.0F, 0.7F, 0.2F, 1.0F};
         };
         switch (t) {
             case OVERWORLD -> mix(c, 0.35F, 1.0F, 0.4F, 0.55F);
@@ -255,8 +251,7 @@ public final class SkyMath {
 
     /**
      * How far a light may be and still be drawn, as a share of its kind's halfway distance (the units of
-     * {@link Light#reach} and of the {@code horizon} of {@link #lights}): {@code range} End blocks for a gate, and as
-     * much further for a Lattice Gate as its halfway distance is (they stand tens of thousands of blocks apart).
+     * {@link Light#reach} and of the {@code horizon} of {@link #lights}): {@code range} End blocks.
      */
     public static double horizon(double range, double halfway) {
         return Math.max(0, range) / Math.max(1.0E-9, halfway);
@@ -282,9 +277,9 @@ public final class SkyMath {
      * kind's halfway units, short of the horizon {@link #horizon}{@code (range, halfway)}, where {@link #rangeFade} is
      * still above nothing). The server asks the same of a scan, so no client reads a star its glass could not show.
      */
-    public static boolean inRange(double x, double z, SkyGraph.Kind kind, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+    public static boolean inRange(double x, double z, SkyGraph.Kind kind, double viewerX, double viewerZ, double halfway,
             double range) {
-        double h = kind == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+        double h = halfway;
         return Math.hypot(x - viewerX, z - viewerZ) / Math.max(1.0E-9, h) < horizon(range, halfway);
     }
 

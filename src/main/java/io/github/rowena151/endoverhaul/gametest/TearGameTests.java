@@ -92,79 +92,34 @@ public class TearGameTests {
         h.succeed();
     }
 
-    /** A 2-tall tear framed in Crying Obsidian (an X tear: frame to its east and west, and under and over it). */
-    private static void framedTear(GameTestHelper h, boolean leaveGap) {
+    /**
+     * Framing a tear into a Dead Lattice pocket was cut (the Ancient Cities' First frames lead to the same rooms): a
+     * tear framed tight in Crying Obsidian and given a fresh Rift Gate stays a tear, and an empty hand on it is told
+     * what a tear does.
+     */
+    @GameTest(template = "empty5", batch = "tear")
+    public static void aFramedTearStaysATear(GameTestHelper h) {
         for (int y = 2; y <= 3; y++) {
             h.setBlock(new BlockPos(2, y, 2), ModTear.DIMENSIONAL_TEAR.get());
             h.setBlock(new BlockPos(1, y, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
-            if (!(leaveGap && y == 3)) h.setBlock(new BlockPos(3, y, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
+            h.setBlock(new BlockPos(3, y, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
         }
         for (int x = 1; x <= 3; x++) {
             h.setBlock(new BlockPos(x, 1, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
             h.setBlock(new BlockPos(x, 4, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
         }
-    }
-
-    @GameTest(template = "empty5", batch = "tear")
-    public static void aFramedTearGivenARiftGateOpensIntoAPocketPortal(GameTestHelper h) {
-        framedTear(h, false);
         @SuppressWarnings("removal")
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get()));
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
-        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
-        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        for (int y = 2; y <= 3; y++)
-            h.assertBlockPresent(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), new BlockPos(2, y, 2));
-        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 2)).getValue(io.github.rowena151.endoverhaul.block.DeadPortalBlock.AXIS) == net.minecraft.core.Direction.Axis.X,
-                "the portal turned across the tear");
-        h.assertTrue(p.getMainHandItem().isEmpty(), "opening did not take the gate");
-        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(6)).isEmpty()
-                && h.getBlockState(new BlockPos(2, 1, 1)).isAir(), "the gate placed itself as well");
-        h.succeed();
-    }
-
-    /** Playtest: a tear says what it is waiting for (a frame, then a Rift Gate), and an empty hand on it changes nothing. */
-    @GameTest(template = "empty5", batch = "tear")
-    public static void aTearTellsAnEmptyHandWhatItNeeds(GameTestHelper h) {
-        framedTear(h, true);
-        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
-        h.assertTrue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(h.getLevel(), at).endsWith("hint.bare"), "a tear with a gap in its frame does not ask for a frame");
-        h.setBlock(new BlockPos(3, 3, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
-        h.assertTrue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(h.getLevel(), at).endsWith("hint.framed"), "a framed tear does not ask for a Rift Gate");
-        @SuppressWarnings("removal")
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
         var result = p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         h.assertTrue(result.consumesAction(), "an empty hand on a tear did nothing: " + result);
-        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
-        // A block in hand is still set against it (the frame is built round the tear).
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN));
-        var side = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
-        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, side);
-        h.assertBlockPresent(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN, new BlockPos(2, 2, 1));
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5", batch = "tear")
-    public static void aTearWithAGapInItsFrameStaysATear(GameTestHelper h) {
-        framedTear(h, true);
-        @SuppressWarnings("removal")
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(h.getLevel(), at).equals("message.endoverhaul.tear.hint"), "the tear's hint changed");
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get()));
-        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
-        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false);
         p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
-        h.assertTrue(p.getMainHandItem().getCount() == 1, "a failed opening took the gate");
-        // A Broken gate is half of a live pair: refused even with a whole frame.
-        h.setBlock(new BlockPos(3, 3, 2), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.BROKEN_RIFT_GATE.get()));
-        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, 2, 2));
+        for (int y = 2; y <= 3; y++) h.assertBlockPresent(ModTear.DIMENSIONAL_TEAR.get(), new BlockPos(2, y, 2));
+        h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 

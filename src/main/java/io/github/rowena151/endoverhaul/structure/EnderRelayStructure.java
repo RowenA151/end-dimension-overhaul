@@ -26,7 +26,6 @@ public class EnderRelayStructure extends Structure {
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
-        if (!EndLattice.gates(ctx.seed()).near(x, z, 96).isEmpty()) return Optional.empty(); // keep clear of Lattice Gates
         if (FirstWellStructure.wellMayStartNear(ctx, ctx.chunkPos(), 2)) return Optional.empty(); // and off a village's role sites
         int floor = ctx.heightAccessor().getMinBuildHeight() + 2;
         int y = height(ctx, x, z);

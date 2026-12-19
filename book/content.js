@@ -46,10 +46,10 @@ ${tb(['Area','What changed'],[
 ['<b>Dragons</b>','A life value from every living dragon. 3 to 11 satellites a cluster, most often 5 to 7. Wild dragons with nests of their own in about half the clusters. A breath-cleared zone round every nest. Boss bar and music only once you attack'],
 ['<b>Biomes</b>','Set by noise and rules, not rings: End Wastes by default, Grove pockets near nests, the First Margin round wells, Shelf, Kelp Forest, Obsidian Wastes, Duskcap Forest, the Ribbons, the Inverted Shelf and the Breath Fen, with taller, cliffier islands'],
 ['<b>Rift Gates</b>','Each gate is a star; gates within 256 blocks merge into one, and near stars join into constellations. Extra hop-to gates: waystones, shrines, crypts and Keeper dungeons. Placed Dragon Hearts breathe clouds'],
-['<b>The First</b>','No villages. They live round a First Liquid well that is their portal, build cairns and totems, grow chorus, hold rites that bring trinkets, and hunt. Lattice Gates are ruins'],
+['<b>The First</b>','No villages. They live round a First Liquid well that is their portal, build cairns and totems, grow chorus, hold rites that bring trinkets, and hunt. Lattice Gates cut (Dec 19): their stones are the arrival court'],
 ['<b>Structures</b>','The Keeper’s dungeon, underground in the End. The Threshold Stronghold, a small classic stronghold with its portal and a pillager camp. A reworked Eyrie Spire and nest. No Overworld furniture in any End structure'],
 ['<b>Creatures and blocks</b>','Prey: the Scutter, Chorus Moth and Shardmole. Chorus trees as Pith candelabras and stalks. Breathblooms hold their XP. A new Chain Post. End Cobblestone and the End Furnace. Enderman Overhaul support']])}
-<p class="small">The rest of this book is updated to match: the pages on domains, biomes, the First, Lattice Gates, the Keeper and the strongholds describe 1.0.0, not the build before it.</p>`},
+<p class="small">The rest of this book is updated to match: the pages on domains, biomes, the First, the arrival court, the Keeper and the strongholds describe 1.0.0, not the build before it.</p>`},
 {ch:'v1', title:'1.0.0, pull request by pull request', html:`
 <h3>What merged for 1.0.0 ${st('Built')}</h3>
 ${tb(['PR','What it added'],[
@@ -83,7 +83,7 @@ ${tb(['Area','What is in','Status'],[
 ['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle, the Elder Wyrm (built Dec 18)',st('Built')],
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Voidbane), First-sight from the First, Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
-['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
+['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; the Lattice Gates cut, their stones moved to the arrival court',st('Built')],
 ['<b>The living End</b>','Ten biomes by noise and rules, the Inverted Shelf’s hanging spires, the Breath Fen’s hollows, taller terrain, End caves, Grove soils in patches and Void Slate with veins of XP-rich, glowing Hoard Crystal, Pinstone in the caves, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
 ['<b>Creatures</b>','Twenty-nine creature models: the Scutter, Chorus Moth and Shardmole, and the Keeper’s Shellward and Chainbound Crawler, new in 1.0.0 and remade on Dec 18, the Wild Dragon’s own model and the Elder Wyrm (Dec 18), the Custodian and the Onlooker (Dec 19); the End Stone bugs carry a little amethyst; young dragons, drawn on the Wild Dragon’s model, and old dragons’ darker hides (Dec 19); thirty creature types in all (wild dragons are the Eyrie Dragon’s type), and every one has idle variations and active states',st('Built')],
 ['<b>Polish and compat</b>','Sounds for everything, zone ambience and weather sounds, advancements, Jade, JEI, REI, EMI, a creative tab, Spyglass Improvements, Aileron, Curios and Accessories, Farmer’s Delight, Create, Quark, ETF with variants for every mob, Field Guide, Spelunkery, Dungeons and Taverns, Enderman Overhaul, C2ME (tested), an optional 3D item pack',st('Built')]])}
@@ -229,7 +229,7 @@ ${tb(['Feature','End','Overworld'],[
 ['Wastes gap between domains','~16,000','~2,000'],
 ['Wild dragon nest and its domain','past the domain edge, clear of every other domain; radius ~1,200','150'],
 ['First well','at most one per 256 × 256, in the Wastes, clear of every domain','—'],
-['Lattice Gate (a ruin since 1.0.0)','one per ~48k × 48k, never within 10k of a domain','—'],
+['Arrival court (the cut Lattice Gates’ stones)','30 from a satellite’s arrival room','~19 across'],
 ['Crystal Shelf, then Kelp Forest','Shelf from ~5,600 out past a domain, Kelp Forest from ~8,000','700, 1,000']])}
 <p class="small">Eyes of Ender lead to the nearest satellite, so the satellite-to-Eyrie distance is the first walk.</p>`},
 
@@ -288,10 +288,10 @@ ${shots([['v1-keeper-island','The island above a dungeon'],['v1-keeper-mouth','T
 
 {ch:'travel', title:'Getting around', html:`
 <h2>The End is a shortcut only through its networks</h2>
-<p>Every dimension measures the same trip differently. One Overworld block is an eighth of a Nether block and eight End blocks, so walking the End is eight times slower than walking home. Its speed comes from what is built on top of it: Rift Gates for regional trips and, in a later version, the Lattice for crossing the world (its gates are ruins in 1.0.0).</p>
+<p>Every dimension measures the same trip differently. One Overworld block is an eighth of a Nether block and eight End blocks, so walking the End is eight times slower than walking home. Its speed comes from what is built on top of it: Rift Gates for regional trips and the Lattice, opened by a Sealed First Liquid, for crossing the world.</p>
 <h3>One trip of 200,000 Overworld blocks</h3>
-${lbars([['Walk the End (1.6M blocks)',6200,'~4.3 days'],['Walk the Overworld',774,'~13 h'],['Walk the Nether (25,000)',97,'~1.6 h'],['The Lattice, then Spatial Anchoring (closed in 1.0.0)',.3,'~17 s',1],['A built Rift Gate pair',.05,'one pearl',1]])}
-<p class="small">Walking at about 4.3 blocks a second. The Lattice bar is as designed, not as 1.0.0 plays: there a far gate would be approached at up to its whole distance every 3 seconds (config cruiseSeconds), so a trip between neighbouring gates would take about 13 seconds and even the longest well under half a minute. In 1.0.0 the Lattice Gates are ruins and this travel is closed. Bars use a log scale so the short trips stay visible.</p>
+${lbars([['Walk the End (1.6M blocks)',6200,'~4.3 days'],['Walk the Overworld',774,'~13 h'],['Walk the Nether (25,000)',97,'~1.6 h'],['The Lattice (a Sealed First Liquid), then Spatial Anchoring',.3,'~17 s',1],['A built Rift Gate pair',.05,'one pearl',1]])}
+<p class="small">Walking at about 4.3 blocks a second. In the Lattice a far target is approached at up to its whole distance every 3 seconds (config cruiseSeconds), so even the longest trip takes well under half a minute. Bars use a log scale so the short trips stay visible.</p>
 <p>The film opposite plays one trip in all three dimensions side by side. Press pause, drag the slider, or drag the scene to look around.</p>`},
 {ch:'travel', title:'Same trip, three dimensions', html:`
 ${film('film_walk','One 1,000-block Overworld trip walked in the Nether, the Overworld and the End, then made with a portal pair.')}`},
@@ -311,10 +311,10 @@ ${tb(['Method','Cost','Best for'],[
 [I('potion-ascent','Potion of Ascent'),'Phantom Membrane','Getting above the cloud layer in a domain'],
 [I('portal','Extra Rift Gates'),'Free: a waystone by each arrival room, already lit','Hopping from a satellite straight to a far shrine, crypt or Keeper’s dungeon'],
 [I('potion-anchoring','Spatial Anchoring'),'First Liquid, breath, tears, stabilised chorus','Shifting dimension at the true coordinates instead of × 8 or ÷ 8'],
-[I('drifting-eye','Lattice Gate + Lattice'),'Closed in 1.0.0: every gate is a ruin','Crossing hundreds of thousands of blocks in seconds, in a later version']])}
+[I('drifting-eye','The Lattice'),'A Sealed First Liquid, drunk in the End','Crossing hundreds of thousands of blocks in seconds, to a First well or a star you aimed at']])}
 <p class="small">Elytra are grounded by Chain Posts below a domain’s clouds; the Dragonwing Elytra ignores them but wears out fast there.</p>`},
 {ch:'travel', title:'Crossing the world', html:`
-${film('film_cross','The long trip as designed: Overworld to End by potion, a Lattice Gate into the Lattice, then Spatial Anchoring back down at the true coordinates. In 1.0.0 the Lattice Gates are ruins, so this trip waits for a later version.')}`},
+${film('film_cross','The long trip as first designed: Overworld to End by potion, into the Lattice, then Spatial Anchoring back down at the true coordinates. The film still shows the Lattice Gates, cut on Dec 19: a Sealed First Liquid opens the Lattice now.')}`},
 {ch:'travel', title:'Your first way in', html:`
 <h2>Your first way in</h2>
 <ol class="steps">
@@ -346,7 +346,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
 <li><b>Void Drifter</b>: ride it through the void tears like a horse, and leap ashore.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
-<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First well (the nearest Lattice Gate if gate travel is turned on).</li>
+<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First well.</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
@@ -544,7 +544,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <circle cx="196" cy="122" r="2.2" fill="#fff"/><circle cx="130" cy="110" r="2.2" fill="#fff"/><circle cx="148" cy="190" r="2.2" fill="#fff"/>
 <text x="200" y="114" fill="#e8e2ff" font-size="11">satellite</text>
 <circle cx="232" cy="78" r="4.5" fill="#b77dff"/><text x="240" y="74" fill="#e8e2ff" font-size="11">Eyrie</text>
-<circle cx="70" cy="210" r="4" fill="#b77dff"/><circle cx="64" cy="64" r="7" fill="#f0b648"/><text x="75" y="60" fill="#e8e2ff" font-size="11">Lattice Gate</text>
+<circle cx="70" cy="210" r="4" fill="#b77dff"/>
 <circle cx="250" cy="200" r="3" fill="#7ce08a"/><text x="232" y="220" fill="#e8e2ff" font-size="11">moved to Overworld</text>
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
@@ -563,7 +563,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <p>Extra gates are full Rift Gates: the fork, travel and recall work on them, and both halves are stars in the sky. They are never chained.</p>
 ${shots([['v1-waystone','A waystone by an arrival room'],['v1-shrine','A far shrine in a Grove pocket'],['v1-shrine-floating','A shrine floating over the void'],['v1-crypt-reliquary','A crypt’s reliquary']])}`},
 {ch:'portals', title:'The sky, from home', html:`
-${fig('sky','Stand in the Overworld at night and look up. Drag to look around; the spyglass zooms in. Eyries are purple, satellites white, Lattice Gates amber (as designed; in 1.0.0 the gates are ruins and Lattice travel is closed); colour tints mark moved, orphaned and in-domain links.', btn('spy','Spyglass'), 'tall')}`},
+${fig('sky','Stand in the Overworld at night and look up. Drag to look around; the spyglass zooms in. Eyries are purple, satellites white; colour tints mark moved, orphaned and in-domain links.', btn('spy','Spyglass'), 'tall')}`},
 {ch:'portals', title:'Lights with names', html:`
 <h2>Every light has a name ${st('Built')}</h2>
 <p>Each light in the sky has a name drawn from its seed, the same for everyone in the world: <i>Thulir’yx</i>, <i>Vaelthar the Pale</i>, <i>Veil of Lorael</i>. A gate keeps its name wherever it is moved.</p>
@@ -601,7 +601,7 @@ ${fig('village','A First well in the Wastes: the well and its Heart, the First s
 <h3>A First in the Overworld ${st('Built')}</h3>
 <p>Some of the First fled the dragons to the Deep Dark and built the Ancient Cities; they still come back to look. Rarely, at night, a lone First comes up on the surface near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay: one roll per player every 5 minutes, a 4% chance, never two near one player. It walks slowly toward the nearest sculk or the place it came to, and stops now and then to stand looking up at the sky. It is neutral, its steps wake no sculk sensor, and mobs take no notice of it. Hand it a First Trinket and it gives a gift, once. It stays a day at most and fades at sunrise if it stands under the sky: a slow dissolve that leaves one Echo Shard and a little sculk where it stood. Hurt it and it simply blinks away, leaving nothing. It has a faint sculk tint and no role, and no village counts it.</p>`},
 {ch:'first', title:'Wells in game', html:`
-${shots([['v1-well-close','A well and its Heart, the First about it'],['v1-well-grown','A well after some days: taller cairns, a totem'],['v1-well-totem','A grown totem of obsidian and purpur'],['first-well-paths','A new well since Dec 19: chorus patch, markers, worn paths'],['pilgrim','A First pilgrim at night in the Overworld, looking up'],['v1-gate-ruin','A Lattice Gate in 1.0.0: a dead ruin']])}
+${shots([['v1-well-close','A well and its Heart, the First about it'],['v1-well-grown','A well after some days: taller cairns, a totem'],['v1-well-totem','A grown totem of obsidian and purpur'],['first-well-paths','A new well since Dec 19: chorus patch, markers, worn paths'],['pilgrim','A First pilgrim at night in the Overworld, looking up']])}
 <p class="small">Wells stand at most one per 256 × 256 blocks of the Wastes, so they are common: a First Margin ring of their own biome marks each one.</p>`},
 
 {ch:'first', title:'Offerings and gates', html:`
@@ -611,27 +611,28 @@ ${tb(['Offering','Usually','Sometimes'],[
 ['Ancient Debris','First Liquid','A locating item'],['Nether Star','Three First Liquid','An uncharged End Respawn Anchor'],['Netherite','An architectural fragment','A locating item'],['Wither Skeleton Skull','An architectural fragment','First Liquid'],['Heart of the Sea','Sealed First Liquid','A locating item'],['Bottle o’ Enchanting','Nothing','First Liquid'],['Echo Shard','The First go still and mourn; it comes back',''],['Bleached coral','Welcome: a domain died and their space came back',''],['Living coral, Breathblooms','They recoil','']])}
 <p class="small">The time of day and a well’s Elder make the rarer answer likelier. A goat horn blown in the End echoes back through the void, lower and longer.</p>
 <p>The First won’t enter an active domain. If a dragon is resummoned over First who colonised a former domain, the colonists become Aberrant Endermen, and their kin mourn in silence and then hunt them. It is their only hostility.</p>
-<h3>Lattice Gates: ruins since 1.0.0 ${st('Built')}</h3>
-<p>Rare structures in the Wastes, never within 10,000 blocks of a domain. Since 1.0.0 every gate is a dead ruin: its frame of dull obsidian broken and unlit, its lintel fallen, and no portal. A Lattice portal block set by hand is inert too. The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault drifts toward the nearest well too, and so does an End Rod set on a Wayfinder stone (both go back to gates if a server turns gate travel on). The Lattice and its travel code stay in the mod for a later version (<code>latticeGates.travel</code>, off).</p>`},
+<h3>The arrival court ${st('Built')}</h3>
+<p>The Lattice Gates are cut (Dec 19). They had stood in the Wastes as dead ruins nobody could open, so their stones moved to where every player lands: about 30 blocks from each satellite’s arrival room, on the first side with level ground, stands the court where the First once arrived. A ledge of End Stone carries one of three old forms (a court of rings, a henge, broken purpur pylons), the old frame lies flat in the paving so no one takes it for a door, the First’s standing stones keep their lights either side of the way, and sculk lies where they waited. At the far end is a <b>Wayfinder stone</b> whose End Rod already points at the nearest First well, the first lesson the End teaches, and a builders’ urn with Architectural Fragments, often Ender Pearls or Chorus Fruit. Nothing in it is a portal.</p>
+<p>The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault drifts toward the nearest well too, and so does an End Rod set on any Wayfinder stone.</p>
+${shots([['court-pylons','An arrival court beside its room: broken pylons, the fallen frame, the cairn and urn'],['court-henge','The henge form'],['court-cairn','The Wayfinder stone, its rod already turned toward the nearest well, and the builders’ urn']])}`},
 
 {ch:'first', title:'An offering', html:`
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
-<p class="small">${st('Later')} Closed in 1.0.0: the gates are ruins, and this is how the Lattice plays when it returns.</p>
-<p>${st('Built')} One way in remains (Dec 18): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
-<h2>Cross 200,000 blocks by looking where you want to go</h2>
-<p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip to a neighbouring gate takes about 13 seconds and even the longest well under half a minute. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
+<p>${st('Built')} The way in (Dec 18; the Lattice Gates were cut on Dec 19): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
+<h2>Cross 200,000 blocks in seconds</h2>
+<p>You float in a dark void. The constellation you are carried toward is drawn at the horizon, ringed so it reads apart from plain stars, and space speeds that way: a far target is approached at up to its whole distance every 3 seconds, easing in as it nears, so even the longest trip takes well under half a minute. A low hum rises with speed. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to step back out where you drank.</p>
 <h3>200,000 Overworld blocks</h3>
 ${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.4,'~23 s']])}
-<p class="small">The Lattice lands you at a gate in the End. Drink Spatial Anchoring there and you arrive at the true Overworld coordinates instead of an eighth of them: that is why the potion exists.</p>
+<p class="small">The Lattice lands you on an island in the End. Drink Spatial Anchoring there and you arrive at the true Overworld coordinates instead of an eighth of them: that is why the potion exists.</p>
 <p>Implementation: the player doesn’t move. They are parked in a tiny void dimension; a virtual position drives a skybox of constellations, and they are teleported once on arrival. Other travellers are not rendered.</p>`},
 
 {ch:'first', title:'The Lattice', html:`
-${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space speeds up. Amber constellations are gates; the teal one is the way home.','', 'tall')}`},
+${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ constellations. Drag to look. A guided trip draws only the constellation you are carried toward.','', 'tall')}`},
 
 {ch:'void', title:'The Dead Lattice and the void', html:`
 <h3>The Dead Lattice</h3>
-<p>Every vanilla Ancient City has a side frame beside its empty central frame, never inside it, left by the First fleeing toward the Deep Dark. Its portal leads to cold pockets of First geometry: no constellations, no Eye, remnant architecture, ambient lore, and a small chance of a ready Potion of Dimensional Phase. A dead end; it counts as End-tier, so shifting down lands near the city. A pair tuned with an ${I('echo-shard','Echo Shard')} makes a private void room of its own. A Dimensional Tear framed with a portal becomes a fixed pocket portal.</p>
+<p>Every vanilla Ancient City has a side frame beside its empty central frame, never inside it, left by the First fleeing toward the Deep Dark. Its portal leads to cold pockets of First geometry: no constellations, no Eye, remnant architecture, ambient lore, and a small chance of a ready Potion of Dimensional Phase. A dead end; it counts as End-tier, so shifting down lands near the city. A pair tuned with an ${I('echo-shard','Echo Shard')} makes a private void room of its own. A Dimensional Tear framed in Crying Obsidian stays a tear: tear pockets were cut with the Lattice Gates (Dec 19), since an Ancient City’s frame opens the same rooms for free.</p>
 <h2>The void is an ocean, not a death</h2>
 <p>Below the islands lies ${I('void-tears','Void Tears')}, a liquid sea with its surface at Y −40, drawn near black, with pools on undersides and in crevices. Fall in and you surface in the Overworld at End ÷ 8, often tens of thousands of blocks from home. That landing is the cost of the fall. A ridden large Void Drifter crosses it safely.</p>
 <p>Tears are bottleable only in the End. Drinking a bottle returns you to spawn, a panic escape. They make the Potion of Dimensional Phase, so that potion is never a first way in. Dying in the End sends you to spawn with your items at the death spot; beds still explode. An item with the Anchored upgrade is never lost to the void: it floats back up.</p>`},
@@ -1096,7 +1097,7 @@ ${tb(['Inside the field',''],[
 ['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit (Stabilised and Golden too) is plain food'],
 ['The Onlooker','Cannot blink away when hit'],
 ['The Custodian','Cannot blink, and its plates never open'],
-['Rift Gates, Lattice Gates, Tethers','Unaffected: portals are doors, not teleports']])}
+['Rift Gates, Tethers','Unaffected: portals are doors, not teleports']])}
 <p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First leave its field by the shortest way and never flicker in it, and Pinstone in a well is a recoil offering: stability is what unmade them.</p>`},
 {ch:'maybes', title:'The Custodian', html:`
 ${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Built','When the dragons came, most First caught in a domain came loose and stood up as Endermen. A few would not leave the cities they had just built, and stable space set them rigid. Purpur plates have grown over a First’s long frame, its head is fixed to one side, and one forearm has thickened into a slab. It walks the tallest tower of each living city and still keeps the vault. Built on Dec 19.','XP. Its death opens the top vault.')}
@@ -1408,7 +1409,7 @@ ${tb(['Thing','Name','Was'],[
 ['Satellite structures','Threshold Strongholds (Threshold Ruins before 1.0.0)','Rift Outposts'],
 ['Cluster map','Cluster Chart','Dragon Roost Map'],
 ['First transit dimension','The Lattice','First Space'],
-['First transit structure','Lattice Gate (a ruin in 1.0.0)','First Hub'],
+['First transit structure','Lattice Gate (cut Dec 19; its stones are the arrival court)','First Hub'],
 ['Where the First live','A First well (no villages since 1.0.0)','First village'],
 ['Isolated dead pocket','The Dead Lattice','Dead First Space'],
 ['First pool','Void Well','—'],
@@ -1441,7 +1442,7 @@ ${tb(['Mod','What it gets'],[
 ['End Remastered','Not supported: it replaces the same stronghold and Eye loop, so frames take vanilla Eyes only']])}
 <h3>Server presets</h3>
 ${tb(['Setting','Private (default)','Public'],[
-['Lattice Gates destructible','Yes','No'],['Recall while another player holds the Tether','Allowed','Refused'],['Dragon Heart removable from the pedestal','Yes','Only by that dragon’s killer'],['Communal Relay pool in domains','On','Off']])}
+['Recall while another player holds the Tether','Allowed','Refused'],['Dragon Heart removable from the pedestal','Yes','Only by that dragon’s killer'],['Communal Relay pool in domains','On','Off']])}
 <p class="small">One config switch picks a preset; every value can still be set by hand. Every number in the design is a config value.</p>`},
 
 {ch:'build', title:'How it was built', html:`
@@ -1524,7 +1525,7 @@ ${tb(['Question','Decision'],[
 ['Breath Gel to grow an Ingestor','8 (the doc left it open)'],
 ['The Spire’s five shulker boxes','Barrels at first; since 1.0.0 a Cracked Vault cache, as no End structure holds Overworld furniture'],
 ['The “Incubator”','Nothing by that name exists; read as the Wyrm Egg, no change made'],
-['Names','Rift Gate, Lattice Gate, the Dead Lattice; Still Reaches cut'],
+['Names','Rift Gate, Lattice Gate (cut Dec 19), the Dead Lattice; Still Reaches cut'],
 ['The vanilla dragon','Cut; each cluster has its own Eyrie Dragon'],
 ['Screens','None, and every item gets a one-line tooltip. One exception came later, from the Dec 15 playtest: the Relay panel on the ender chest'],
 ['Existing worlds','Out of scope']])}`},
@@ -1532,7 +1533,7 @@ ${tb(['Question','Decision'],[
 {ch:'open', cls:'back', title:'Settled', html:`
 <h2>Settled, not reopened</h2>
 <ul class="pr">
-<li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>Lattice Gates destroyable.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore.</li><li>The First keep their name in every role.</li>
+<li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore.</li><li>The First keep their name in every role.</li>
 </ul>
 <div class="strip end">${I('dragon-heart')}${I('portal')}${I('drifting-eye')}${I('first-liquid')}</div>
 <p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 17, 2026. Pages condense; the repository has the full text and every number.</p>`}

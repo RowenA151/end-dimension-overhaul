@@ -35,6 +35,8 @@ End portal frames are positional and two-way, like Nether portals. The Overworld
 
 The arrival room on a satellite island holds the return frame, the island's own portal half (chained until keyed), a broken frame as a visual hint that portals can be moved, and no hostile mobs. The satellite's portal half is pre-paired with a chained half on the Eyrie; using the Trial Key on it lights that one link, so a player who clears a satellite can reach the Eyrie without the dragon dying, and every satellite keyed is one more spoke of the hub. The dragon's death lights every remaining link at once.
 
+The arrival court (2026-12-19; docs/07): `arrivalCourt.distance` (30) End blocks out from a satellite's arrival room, on the first side whose ground is near the room's floor, stand the stones of the cut Lattice Gates: a ledge court in one of three forms, the old frame fallen flat into the paving, the First's standing stones, a Wayfinder stone whose rod already points at the nearest First well, and a builders' urn of Architectural Fragments. It reads as the place the First once arrived. Nothing in it is a portal.
+
 The ruins also teach, without words. Wall murals (painting-sized carved panels) show a pearl thrown through a frame, a frame struck with a fork beside a diamond, debris and an eye, and a chain dragging a winged figure down. Every mod item has a one-line tooltip saying what it does. Advancements name experiences ("Grounded", "The Air Clears"). Nothing explains the lore.
 
 No player is forced into the arena on first entry. Nobody arrives with elytra, so first arrival is grounded by circumstance; the Chain Posts matter on the return trip and in every cluster after the first.

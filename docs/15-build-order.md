@@ -49,8 +49,8 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 28 | Ender Relay with domain scoping | 1 | Two players in one domain share a pool; outside they don't |
 | 28a | M4 follow-ups (deferred while building M4; see history/decision-log.md) | 26–28 | Decaying Cities: void-tear pools, First architecture, First Liquid, architectural fragments and ground fragment blocks in their loot, shellless shulkers, tilted ships; runtime decay of already generated Domain Cities; altar crystal colours per enchantment; the Ender Bundle; the Drifting Ender Eye in the Eyrie Vault (with step 30); End Cities keeping clear of Lattice Gates |
 | M5 | The First |  |  |
-| 29 | Lattice Gate + Lattice dimension (fixed position, virtual travel, skybox, the Eye) | 1 | Cross 200,000 End blocks with no chunk loading |
-| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest Lattice Gate (since 1.0.0, with gate travel off: the nearest First well) |
+| 29 | Lattice dimension (fixed position, virtual travel, skybox, the Eye); the gates were cut 2026-12-19 and the Sealed First Liquid opens it | 1 | Cross 200,000 End blocks with no chunk loading |
+| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest First well (Lattice Gates cut 2026-12-19) |
 | 31 | The First: stretch-phase, voice, well offerings, sculk trail | — | Throw a nether star in the well and something happens |
 | 32 | First village, Void Well, Well Heart, First Liquid | 31 | Bottle from the cloud without draining the well |
 | 33 | Potion of Spatial Anchoring, real recipe | 18, 32 | Lattice to 200,000, drink, arrive at Overworld 200,000 |

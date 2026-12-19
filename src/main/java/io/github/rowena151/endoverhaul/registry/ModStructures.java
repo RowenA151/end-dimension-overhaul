@@ -43,6 +43,9 @@ public final class ModStructures {
             PIECES.register("keeper_dungeon", () -> (StructurePieceType) KeeperDungeonPiece::new);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> ARRIVAL_ROOM_PIECE =
             PIECES.register("arrival_room", () -> (StructurePieceType) ArrivalRoomPiece::new);
+    /** The arrival court beside a satellite's arrival room: the First's old landing, the Lattice Gate ruins' stones (docs/03). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> ARRIVAL_COURT_PIECE =
+            PIECES.register("arrival_court", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece::new);
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);

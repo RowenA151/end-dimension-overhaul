@@ -21,8 +21,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /**
- * What the server preset (docs/14) protects. On a public server (or with the setting forced): a Lattice Gate's frame
- * can't be broken by players, explosions or griefing mobs, so nobody can seal a shared entry; and only the player who
+ * What the server preset (docs/14) protects. On a public server (or with the setting forced): only the player who
  * killed a cluster's dragon may lift its Heart off the perch pedestal. Creative players are never stopped.
  */
 public final class PresetGuards {
@@ -30,17 +29,8 @@ public final class PresetGuards {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(PresetGuards::onBreak);
-        NeoForge.EVENT_BUS.addListener(PresetGuards::onExplode);
-        NeoForge.EVENT_BUS.addListener(PresetGuards::onMobGrief);
         NeoForge.EVENT_BUS.addListener(PresetGuards::onPlace);
         NeoForge.EVENT_BUS.addListener(PresetGuards::onBreakSpeed);
-    }
-
-    /** A Lattice Gate frame block: crying obsidian beside a Lattice portal, in the End. */
-    public static boolean gateFrame(BlockGetter level, BlockPos pos) {
-        if (!level.getBlockState(pos).is(Blocks.CRYING_OBSIDIAN)) return false;
-        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).is(ModLattice.LATTICE_PORTAL.get())) return true;
-        return false;
     }
 
     /** Whether {@code pos} is a perch pedestal (the Heart's place on the bedrock socket in a cluster's nest). */
@@ -65,10 +55,7 @@ public final class PresetGuards {
     private static void onBreak(BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         Player p = e.getPlayer();
-        if (!EndOverhaulConfig.latticeGatesDestructible() && !p.getAbilities().instabuild && gateFrame(level, e.getPos())) {
-            e.setCanceled(true);
-            p.displayClientMessage(Component.translatable("message.endoverhaul.preset.gate"), true);
-        } else if (e.getState().is(ModDomain.DRAGON_HEART.get()) && !mayLiftHeart(level, e.getPos(), p)) {
+        if (e.getState().is(ModDomain.DRAGON_HEART.get()) && !mayLiftHeart(level, e.getPos(), p)) {
             e.setCanceled(true);
             p.displayClientMessage(Component.translatable("message.endoverhaul.preset.heart"), true);
         }
@@ -92,18 +79,6 @@ public final class PresetGuards {
         Player p = e.getEntity();
         if (pos == null || p.getAbilities().instabuild) return;
         Level level = p.level();
-        boolean gate = !EndOverhaulConfig.latticeGatesDestructible() && gateFrame(level, pos);
-        boolean heart = level instanceof ServerLevel sl && e.getState().is(ModDomain.DRAGON_HEART.get()) && !mayLiftHeart(sl, pos, p);
-        if (gate || heart) e.setNewSpeed(0);
-    }
-
-    private static void onExplode(ExplosionEvent.Detonate e) {
-        if (EndOverhaulConfig.latticeGatesDestructible() || e.getLevel().dimension() != Level.END) return;
-        e.getAffectedBlocks().removeIf(pos -> gateFrame(e.getLevel(), pos));
-    }
-
-    private static void onMobGrief(LivingDestroyBlockEvent e) {
-        if (!EndOverhaulConfig.latticeGatesDestructible() && e.getEntity().level().dimension() == Level.END && gateFrame(e.getEntity().level(), e.getPos()))
-            e.setCanceled(true);
+        if (level instanceof ServerLevel sl && e.getState().is(ModDomain.DRAGON_HEART.get()) && !mayLiftHeart(sl, pos, p)) e.setNewSpeed(0);
     }
 }

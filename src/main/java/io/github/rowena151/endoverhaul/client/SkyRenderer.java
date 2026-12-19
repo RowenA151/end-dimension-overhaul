@@ -75,7 +75,7 @@ public final class SkyRenderer {
         // ever moves when a spyglass is held or raised (the stars are the same either way, only more of them).
         List<SkyGraph.Node> stars = g.stars().stars();
         List<SkyGraph.Node> nodes = lens.kind == null ? stars : stars.stream().filter(n -> n.kind() == lens.kind).toList();
-        cached = SkyMath.lights(nodes, ex, ez, g.halfway(), g.latticeHalfway(), horizon(g, lens), 0);
+        cached = SkyMath.lights(nodes, ex, ez, g.halfway(), horizon(g, lens), 0);
         cachedGraph = g;
         cachedLens = lens;
         cachedX = ex;

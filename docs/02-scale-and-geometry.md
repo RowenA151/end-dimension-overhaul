@@ -18,8 +18,7 @@ One seeded lattice is the source of truth for both dimensions. From the world se
 | Satellite to its Eyrie | 2,000–6,000 | 250–750 | Eyes of Ender lead to the nearest satellite, so this is the first walk |
 | Domain radius | \~8,000 | \~1,000 | Farthest satellite plus \~2,000 End blocks |
 | The Roost (inner domain) | 64–96 | — | Around the perch; Sphere 3 at full strength |
-| Wastes gap between neighboring domains | \~16,000 | \~2,000 | Where the First, Lattice Gates, Decaying Cities and esoteric biomes live |
-| Lattice Gate spacing | one per \~48,000 × 48,000 region, never within 10,000 of a domain | — | Roughly one gate per two or three clusters |
+| Wastes gap between neighboring domains | \~16,000 | \~2,000 | Where the First, Decaying Cities and esoteric biomes live |
 | Esoteric biomes | more than 12,000 from any domain center | — | Deferred past 1.0 |
 
 Every number in this table is a config value, and every system that depends on one reads it from config rather than hard-coding it. The default spacing is 4,000 Overworld blocks (32,000 End); 6,000 / 48,000 is a config alternative only.

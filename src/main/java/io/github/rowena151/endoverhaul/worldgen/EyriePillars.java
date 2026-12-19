@@ -13,8 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Where a cluster's crystal pillars stand ({@link DragonArena#pillars(long, io.github.rowena151.endoverhaul.lattice.CellPos,
  * int, int, int, double, DragonArena.Site)}), with the site test the world uses: on the island's land (the lattice's
- * island field, so no chunk is read), clear of the Eyrie landing and its chained halves, the Spire, big Wastes spires,
- * Lattice Gates and the other structures' sites. World gen (the pillar structure, its placement) and the fight at run
+ * island field, so no chunk is read), clear of the Eyrie landing and its chained halves, the Spire, big Wastes spires and
+ * the other structures' sites. World gen (the pillar structure, its placement) and the fight at run
  * time (resummon, storm, tours) all ask here, so they agree. Lattice maths on the seed only: thread safe, no ServerLevel.
  */
 public final class EyriePillars {
@@ -87,7 +87,6 @@ public final class EyriePillars {
             SpireShape n = BigSpireDensity.nearest(l, x, z, 1);
             if (n != null && Math.hypot(x - n.x(), z - n.z()) < n.reach() + foot + CLEAR) return false;
         }
-        if (!EndLattice.gates(seed).near(x, z, foot + CLEAR + 8).isEmpty()) return false;
         return !BigSpireDensity.structureSiteNear(l, x, z, foot + CLEAR + 24);
     }
 }
