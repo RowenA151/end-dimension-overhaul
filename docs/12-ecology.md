@@ -20,7 +20,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Designed, not scheduled |
-| The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Designed, not scheduled |
+| The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |

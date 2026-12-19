@@ -30,6 +30,10 @@
       "values": ["endoverhaul:void_kelp_forest", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:first_margin", "endoverhaul:chorus_grove", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },
     {
+      "entries": ["endoverhaul:onlooker"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf", "endoverhaul:ribbons", "endoverhaul:crystal_shelf"]
+    },
+    {
       "entries": ["endoverhaul:puffwisp"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:chorus_grove", "endoverhaul:ribbons", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },

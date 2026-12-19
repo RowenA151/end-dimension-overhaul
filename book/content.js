@@ -91,7 +91,7 @@ ${tb(['Area','What is in','Status'],[
 ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['The maybes, reworked: the Custodian, the Onlooker, the Elder Wyrm (design only; Pinstone and a Peeled returning as a First were built on Dec 18)',st('Proposed')],
+['The maybes, reworked: the Custodian, the Elder Wyrm (design only; Pinstone and a Peeled returning as a First were built on Dec 18, the Onlooker on Dec 19)',st('Proposed')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
@@ -889,7 +889,7 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end ston
 <li>The Gatherer works only near its well, never near a player and never on death drops.</li>
 <li>The Wayfinder never walks you into a living domain.</li>
 </ul>
-<p class="small">The Onlooker, an XP-keeping eye for the Wastes, is designed but not approved: see the maybes chapter. Riders stand on a moving Lith now and are carried with it; it sways a little as it crosses and turns slowly, and a spawn egg makes one with a short lane of its own.</p>`},
+<p class="small">The Onlooker, an XP-keeping eye for the Wastes, was built on Dec 19: see the maybes chapter. Riders stand on a moving Lith now and are carried with it; it sways a little as it crosses and turns slowly, and a spawn egg makes one with a short lane of its own.</p>`},
 {ch:'wastes', title:'Moorings and variants', html:`
 <h3>The Lith: a ferry you can schedule ${st('Built')}</h3>
 ${blk('worn-end-stone','Lith Mooring','Built','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it is docked at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
@@ -908,7 +908,7 @@ ${tb(['Variant','Look'],[
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Built')}</h3>
 <p>Domains stay smooth. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>, the big ones built into the island’s own terrain. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. Ground under structures is left alone. In 1.0.0 outer islands also grow tall: tiered mesas, grooved cliffs, overhangs and keels (see Biomes).</p>
-${fig('wastes','From a domain (left) out to the deep Wastes (right): smooth, rough-edged, sheared and spired, then pocked. A Lith ferries a rider with Drifters following below; the eye over the Hollow is the proposed Onlooker.','', 'tall')}`},
+${fig('wastes','From a domain (left) out to the deep Wastes (right): smooth, rough-edged, sheared and spired, then pocked. A Lith ferries a rider with Drifters following below; the eye over the Hollow is the Onlooker.','', 'tall')}`},
 {ch:'wastes', title:'Baby mobs and the Elder Wyrm', html:`
 <h3>Baby mobs</h3>
 ${tb(['Mob','Babies','What the baby adds'],[
@@ -998,7 +998,7 @@ ${tb(['Idea','Verdict','Status'],[
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
 ['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
 ['The Custodian','A creature: a First the city finished corrupting',st('Proposed')],
-['The Onlooker','Common in the Wastes, and an XP bank that covers your death',st('Proposed')],
+['The Onlooker','Common in the Wastes, and an XP bank that covers your death (built Dec 19)',st('Built')],
 ['The Elder Wyrm','Unchanged',st('Proposed')],
 ['The Inverted Shelf','Three options mocked up; the hanging range under big islands was picked and built in 1.0.0 (PR 253)',st('Built')]])}
 <h3>A Peeled becomes a First ${st('Built')}</h3>
@@ -1017,7 +1017,8 @@ ${tb(['Inside the field',''],[
 ['Tear Cubes','Their shove does nothing'],
 ['Chorus Crawlers','Walk instead of hopping; a hive works at half speed'],
 ['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit (Stabilised and Golden too) is plain food'],
-['The Custodian, the Onlooker','Would not blink (both still design only)'],
+['The Onlooker','Cannot blink away when hit'],
+['The Custodian','Would not blink (still design only)'],
 ['Rift Gates, Lattice Gates, Tethers','Unaffected: portals are doors, not teleports']])}
 <p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First leave its field by the shortest way and never flicker in it, and Pinstone in a well is a recoil offering: stability is what unmade them.</p>`},
 {ch:'maybes', title:'The Custodian', html:`
@@ -1033,14 +1034,14 @@ ${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Proposed','
 <h3>When the domain dies</h3>
 <p>It is not destroyed. It comes loose over the city’s ten days of decay and walks out of the tower as a Peeled, and a Peeled can be led to a well and returned as a First. Kill it for the vault while the dragon lives, or kill the dragon, wait, and walk it home.</p>`},
 {ch:'maybes', title:'The Onlooker', html:`
-${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','Rowen found the first Onlooker rare and not very useful. Now one is in view from most Wastes islands, and they drift in twos and threes in the deep Wastes. What one Onlooker has seen, all of them have seen, so anything one keeps for you any other can give back.','Only stray XP.')}
+${ent('onlooker','The Onlooker','Sphere 1 · Passive','Built','Rowen found the first Onlooker rare and not very useful. Now one is in view from most Wastes islands, and they drift in twos and threes in the deep Wastes. What one Onlooker has seen, all of them have seen, so anything one keeps for you any other can give back.','Only stray XP.')}
 <ul>
 <li><b>It keeps XP for you.</b> Sneak and hold its gaze for three seconds to pay levels in; hold it standing to take them back. Up to 50 levels, yours alone, from any Onlooker. The Relay keeps your items; this keeps your XP.</li>
 <li><b>It covers your death.</b> Die in its sight and your whole XP bar goes to your ledger, not the few levels vanilla drops.</li>
 <li><b>It warns you.</b> An eye that was on you and is now staring past your shoulder has seen something hostile within 16 blocks.</li>
 <li><b>It can be kept nearby.</b> It stays a day within 32 blocks of where it was last paid, and Endermen leave the ground it watches.</li>
 </ul>
-<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First well.</p>`},
+<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First well. Built Dec 19: the ledger is kept on the player with their XP bar, so nothing is made or lost between the two, and a hit makes it blink 16 blocks unless Pinstone holds it.</p>`},
 {ch:'maybes', title:'Ideas to expand on', html:`
 <h2>Not ready yet</h2>
 <p class="lede">Ideas Rowen likes that need more design before they are worth building.</p>
@@ -1374,7 +1375,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Feature audit and Dec 18 calls','Real uses for dead-end items, one aimed Phase potion, Starsight-only sky names, Spyglass Improvements, compass and clock in the End, elytra repair, Dragon Egg re-seeding, the “Lattice” disc, the crafted Ender Relay, remade prey and companion models, rare Peeled in the Overworld and domains, amethyst on the End Stone bugs, the Hoard Crystal (PRs 257 to 266)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
-['The maybes, reworked','Pinstone and a Peeled made whole built Dec 18; the Custodian, the Onlooker, the Elder Wyrm: design only',st('Proposed')],
+['The maybes, reworked','Pinstone and a Peeled made whole built Dec 18, the Onlooker Dec 19; the Custodian, the Elder Wyrm: design only',st('Proposed')],
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],

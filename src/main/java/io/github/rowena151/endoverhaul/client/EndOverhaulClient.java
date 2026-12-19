@@ -62,6 +62,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), LithRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), BreathGrazerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), PuffwispRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(), OnlookerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), PreyRenderer::shardmole);

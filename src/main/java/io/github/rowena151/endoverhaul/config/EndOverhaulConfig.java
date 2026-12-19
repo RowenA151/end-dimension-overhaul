@@ -2028,6 +2028,7 @@ public final class EndOverhaulConfig {
         MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
         b.pop();
         InvertedShelfConfig.define(b); // 1.0.0: invertedShelf
+        OnlookerConfig.define(b); // docs/19: onlooker
         STARTUP_SPEC = b.build();
     }
 

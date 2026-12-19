@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Rowen's verdicts of 2026-12-15 on the ideas the plan had left as maybes, and the designs that answer them._
 
-Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone and the Peeled's First have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
+Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone and the Peeled's First, and on 2026-12-19 the Onlooker, have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
 
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
-| The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
+| The Onlooker | Fleshed out, built (2026-12-19) | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |
 | The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
 
@@ -141,7 +141,7 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 - **The field:** checked on NeoForge's teleport event, so it covers Endermen and Aberrants through their own teleport, Shulkers (which then cannot duplicate), ender pearls (thrower inside, or landing inside), and every chorus fruit that fires the event (vanilla, Stabilised, Unstable, Golden's blink). Commands, portals, Rift Gates (a pearl on a gate frame is handled before it lands), void tears and the potions never fire it. A Chorus Crawler's hop checks it and walks instead; a hive in a field ticks one time in `pinstone.hiveSlowdown` (2). A Tear Cube's knockback on someone in a field is cancelled. A First checks every `pinstone.firstCheckTicks` (10): in a field it does not flicker, cannot phase, and walks straight out to just past the radius. Pinstone is in `#endoverhaul:first_recoil_offerings`.
 - **The index:** instead of a saved per-chunk index, the check reads each nearby chunk section's own block palette (`LevelChunkSection.maybeHas`), so a section with no active Pinstone is skipped without looking at a block. It is the game's own per-chunk index: it also sees Pinstone from world gen, pistons and explosions, which a saved index would have to track, and it only reads loaded chunks. Only a section that does hold one is read block by block, and a plain "is it in a field" stops at the first block in range. The last hit for an entity is kept and checked again with one block read while it stands at the same spot (an Enderman hit by an arrow fires up to 64 teleport events in one tick); a miss is never kept, so a new or switched-on block counts at once. A vanilla chorus fruit whose one roll lands inside a field from outside is eaten without a teleport (vanilla tries no further after a cancelled teleport).
 - **Look:** `scripts/pinstone-textures.py`: straight vertical grain in steel violets with a line of pale pins; the powered (off) textures are greyed with the pins dark. While on, a few violet motes hang still beside it.
-- **Not built (their creatures are not built):** the Custodian's and the Onlooker's rows. Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
+- **Not built (its creature is not built):** the Custodian's row. The Onlooker's row is built with the Onlooker (2026-12-19). Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
 - Game tests: `PinstoneGameTests` (Endermen, a Shulker, pearls and chorus fruit stopped in and into a field and working outside it, redstone switches it off, the First leave, mining and drops); the smoke test counts veins round the spawn domain.
 
 ## The Custodian (a First the city finished corrupting)
@@ -183,7 +183,7 @@ So the kill-or-keep argument gets one more side. Kill the Custodian for the vaul
 
 ## The Onlooker (seen often, and worth finding)
 
-_Sphere 1 · Passive · Designed, not scheduled_
+_Sphere 1 · Passive · Built (2026-12-19)_
 
 The first Onlooker was rare, kept its distance, and helped only a player who happened to die in front of one. Rowen: it seemed rare and not very useful. This version is a regular sight in the Wastes and does four things worth knowing about.
 
@@ -214,7 +214,17 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 **What it replaces in the earlier design.** The per-eye ledger, and the rule that an eye holding someone's XP never fades. With a shared sight, single eyes can come and go under the ethereal rule like everything else; only an eye a player is keeping nearby persists, for its day.
 
-**Building it, when it is scheduled.** Ledgers are saved data keyed by player. The gaze test is the stare check the Enderman and the Custodian use. The warning look is a target swap on an existing look controller. One GeckoLib model: the iris and pupil on separate bones so it can track, and the trail as a few fading segments.
+**As built (2026-12-19).** One entity (`endoverhaul:onlooker`, `onlooker/Onlooker`), the ledger (`onlooker/OnlookerLedger`, maths in `onlooker/LedgerMath`, unit tested), a spawner (`onlooker/OnlookerSpawner`) and its config section (`config/OnlookerConfig`, every number below).
+- **The shared sight is a player attachment, not saved data.** The ledger is a number of points kept on the player (`endoverhaul:onlooker_ledger`, copied on death), so it is written in the same file as the XP bar it trades with. A crash or a logout can never save one side of a move and not the other, so nothing can be made or lost between the two; a dimension change and a respawn carry it. Any eye reads and writes the same number, which is all "one sight" needs.
+- **The gaze:** a player within `gazeRange` (32) whose look ray hits the eye with a clear line, held `gazeTicks` (60) with a grace of a few ticks for a twitch. Then one step every `transferTicks` (10): sneaking pays in, standing draws out, one level a step (the bar's part-level first), so about two levels a second. The step limit is per player across all eyes, so two eyes in view move no more than one. Points are exact both ways; the cap is `ledgerCap` (50) levels' worth in points (5,345). Action-bar text shows the balance; full, empty and no-XP say so.
+- **Death cover:** on the XP drop of a player who dies within `deathRange` (48) of an eye that can see them, the whole bar goes into the ledger up to the cap and the drop is what vanilla would have dropped, at most the overflow. It runs last and does nothing if another mod has already taken or cancelled the drop, and with keepInventory there is no drop to take. The bar is zeroed as it is banked, so a death and a respawn cannot pay twice. The player is told on respawn.
+- **Warning:** it looks at the nearest hostile within `warnRange` (16) of the player it watches (a monster, an angry neutral, or anything hunting them; never a First) and plays its warning pose.
+- **Endermen:** every `endermanCheckTicks` (20) an Enderman within `endermanRange` (16) that it has in sight loses its target and walks away from the eye ("an Enderman it looks at" read as any it can see; a Peeled is left alone).
+- **Kept nearby:** a payment sets `lingerTicks` (24,000) at that spot; the eye stays within `lingerRange` (32) of it and is saved with the world until the day ends. Otherwise it is ethereal and despawns past `despawnRange` (160).
+- **Stray XP:** every `strayCheckTicks` (10) orbs within `strayRange` (24), with no player within `strayPlayerClear` (8), drift into it, up to `strayMax` (1,395, thirty levels). Death drops from players are never taken. A blow from something spills `spillShare` (a quarter) and it blinks `blinkRange` (16) away through the teleport event, so Pinstone and Pinned stop it; a wall or a crowd does not count as a blow. Killed, it drops what is left and nothing else (empty loot table).
+- **Where:** the Wastes biomes (End Wastes, Obsidian Wastes, Duskcap Forest, Inverted Shelf, Ribbons, Crystal Shelf) and the deep Wastes (Void Kelp Forest), never in an active domain and never within `wellDistance` (96) of a Void Well; it steers away from one it finds. Every `spawnInterval` (200) ticks, chance `spawnChance` (0.6), `spawnMin`..`spawnMax` (48..112) blocks from a player, high above the ground; at most `cap` (2) within `spawnRange` (128), `deepCap` (4) in the deep Wastes, where they come in `deepGroupMin`..`deepGroupMax` (2..3). It shadows the nearest Hollow within `hollowRange` (64) ahead of any player, and keeps `keepMin`..`keepMax` (12..24) blocks from what it watches.
+- **Model:** `scripts/models/onlooker.py` and `onlooker_anims.py`: a round sclera veined toward violet at the back, a ringed iris and a starred pupil on their own bones, two heavy lids that never close, three trails of four segments, a life layer (the eye tracks, the pupil breathes, the trails lag). Five idles, watch, warn, draw, pay, drift, hurt, blink and death. Spawn egg, Field Guide entry, Jade line (its stray XP), ETF variants, sounds.
+- Game tests: `OnlookerGameTests` (pay in and draw out, two eyes moving no more than one and a removed player moving nothing, death cover in sight and the ledger through a respawn with no second payout, a death out of sight dropping as usual, the warning, hit and kill).
 
 ## The Elder Wyrm (unchanged) and the Inverted Shelf (built)
 

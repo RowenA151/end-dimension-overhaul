@@ -8,13 +8,13 @@ Every new or changed entity in the End Dimension Overhaul, one entry each: what 
 
 | Sphere | Page | Entries |
 | --- | --- | --- |
-| 1 · The Origin | [sphere-1-origin.md](sphere-1-origin.md) | The First (Core), Void Mote (Core), The Hollow (Core) |
+| 1 · The Origin | [sphere-1-origin.md](sphere-1-origin.md) | The First (Core), Void Mote (Core), The Hollow (Core), The Onlooker (Built) |
 | 2 · The Corruption | [sphere-2-corruption.md](sphere-2-corruption.md) | Chorus Crawler (Proposed, reinstated), Void Drifter (Core), The Peeled (Core), Aberrant Enderman (Core), Endermite (Core), End Brewer (Built, moved from Sphere 1) |
 | 3 · The Dragon Domain | [sphere-3-domain.md](sphere-3-domain.md) | Breath Grazer (Core), Wyrm (Core), Wyrm-shadow Phantom (Committed), Shellless Shulker (Committed), Ender Dragon per cluster (Core), Ingestor (Built) |
 | Overworld | [overworld.md](overworld.md) | Threshold Keeper (Core) |
 | Placed features | [placed-features.md](placed-features.md) | Chain Post (Core), Dimensional Tear, Well Heart, Domain Coral, Stabilised Chorus (all Committed) |
 
-Designed on 2026-12-15 and not yet scheduled, so not yet given entries here: the Vaulter (leaping mount), the Custodian (a fully corrupted First) and the reworked Onlooker. Their full designs are in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
+Designed on 2026-12-15 and not yet scheduled, so not yet given entries here: the Vaulter (leaping mount) and the Custodian (a fully corrupted First); the reworked Onlooker was built on 2026-12-19 and has its entry in Sphere 1. Their full designs are in [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
 
 Vanilla-derived entries (Endermite, the Enderman and Phantom variants, Shellless Shulker, the dragon) reuse the vanilla model with a texture or behaviour change.
 
