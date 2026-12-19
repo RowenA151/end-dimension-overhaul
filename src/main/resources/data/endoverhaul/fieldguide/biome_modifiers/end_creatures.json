@@ -68,6 +68,10 @@
     {
       "entries": ["endoverhaul:shardmole"],
       "values": ["endoverhaul:crystal_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:custodian"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
     }
   ]
 }

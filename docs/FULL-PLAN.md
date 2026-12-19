@@ -549,7 +549,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Peeled | 2 | An Enderman unwinding toward First; brought to a well it supercharges it, and a full First steps out and joins that village (up to `peeled.villageCap`, 8; never as Elder; built 2026-12-18) | Core |
 | Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
-| The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Designed, not scheduled |
+| The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -882,7 +882,7 @@ Settled before this and not reopened: 8× scale; key lights one link and the kil
 ## The maybes, reworked
 
 
-Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone, the Peeled's First and the Elder Wyrm, and on 2026-12-19 the Onlooker, have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
+Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone, the Peeled's First and the Elder Wyrm, and on 2026-12-19 the Onlooker and the Custodian, have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
 
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
@@ -891,7 +891,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | A young First from a Peeled | Changed, built (2026-12-18) | A Peeled led into a Void Well comes out a full First |
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
-| The Custodian | Reworked | A creature: a First the city finished corrupting |
+| The Custodian | Reworked, built (2026-12-19) | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out, built (2026-12-19) | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged, built (2026-12-18) | As the ecosystem writeup proposed: a rare ridable Wyrm for slow vertical flight in living domains. See below |
 | The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
@@ -1000,7 +1000,7 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 | Shulkers | Cannot teleport when hurt, so they stay put (and do not duplicate) |
 | Tear Cubes | Their shove does nothing |
 | Chorus Crawlers | Walk instead of hopping; a hive works at half speed |
-| The Custodian | Cannot blink (see below) |
+| The Custodian | Cannot blink, and its plates never open (see below) |
 | The Onlooker | Cannot blink away when hit |
 | Ender Pearls | Thrown out of the field: the pearl lands, the thrower stays. Thrown in from outside: the same. A pearl thrown through a Rift Gate frame is using the door and still works |
 | Chorus Fruit, Stabilised Chorus Fruit | Plain food. No teleport |
@@ -1027,12 +1027,12 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 - **The field:** checked on NeoForge's teleport event, so it covers Endermen and Aberrants through their own teleport, Shulkers (which then cannot duplicate), ender pearls (thrower inside, or landing inside), and every chorus fruit that fires the event (vanilla, Stabilised, Unstable, Golden's blink). Commands, portals, Rift Gates (a pearl on a gate frame is handled before it lands), void tears and the potions never fire it. A Chorus Crawler's hop checks it and walks instead; a hive in a field ticks one time in `pinstone.hiveSlowdown` (2). A Tear Cube's knockback on someone in a field is cancelled. A First checks every `pinstone.firstCheckTicks` (10): in a field it does not flicker, cannot phase, and walks straight out to just past the radius. Pinstone is in `#endoverhaul:first_recoil_offerings`.
 - **The index:** instead of a saved per-chunk index, the check reads each nearby chunk section's own block palette (`LevelChunkSection.maybeHas`), so a section with no active Pinstone is skipped without looking at a block. It is the game's own per-chunk index: it also sees Pinstone from world gen, pistons and explosions, which a saved index would have to track, and it only reads loaded chunks. Only a section that does hold one is read block by block, and a plain "is it in a field" stops at the first block in range. The last hit for an entity is kept and checked again with one block read while it stands at the same spot (an Enderman hit by an arrow fires up to 64 teleport events in one tick); a miss is never kept, so a new or switched-on block counts at once. A vanilla chorus fruit whose one roll lands inside a field from outside is eaten without a teleport (vanilla tries no further after a cancelled teleport).
 - **Look:** `scripts/pinstone-textures.py`: straight vertical grain in steel violets with a line of pale pins; the powered (off) textures are greyed with the pins dark. While on, a few violet motes hang still beside it.
-- **Not built (its creature is not built):** the Custodian's row. The Onlooker's row is built with the Onlooker (2026-12-19). Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
+- **Built with their creatures (2026-12-19):** the Custodian's and the Onlooker's rows. Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
 - Game tests: `PinstoneGameTests` (Endermen, a Shulker, pearls and chorus fruit stopped in and into a field and working outside it, redstone switches it off, the First leave, mining and drops); the smoke test counts veins round the spawn domain.
 
 ### The Custodian (a First the city finished corrupting)
 
-_Sphere 2, found in Sphere 3 · Hostile · Designed, not scheduled_
+_Sphere 2, found in Sphere 3 · Hostile · Built (2026-12-19)_
 
 The earlier Custodian was a construct of purpur and shulker shells standing beside a vault. Rowen liked the idea but wanted a creature, perhaps a hostile evolution or the full corruption of a First. This is that.
 
@@ -1066,6 +1066,19 @@ So the kill-or-keep argument gets one more side. Kill the Custodian for the vaul
 **Never made, only found.** No Enderman or Aberrant turns into one, however long it stays in a domain. Custodians are the First who stayed: one to a living city, and none is ever replaced.
 
 **Building it, when it is scheduled.** The watched test is the Enderman's stare check reversed, which the mod already adjusts for the stare threshold. The blink reuses the First's limbs-first arrival. The loosening is a timer computed from the domain's clear tick, like every other Destabilised timer. It needs its own model, built on the First's rig so the shared movements match.
+
+**As built (2026-12-19).** `endoverhaul:custodian` (`custodian/Custodian`, a Monster; 0.9 x 3.4, fire immune, not pushable or leashable, never despawns, never changes dimension), with its own GeckoLib model on the First's rig (`scripts/models/custodian.py` and `custodian_anims.py`: idle, a rigid watched idle, tending and window idles, walk, wind-up, limbs-first arrival, open, attack, hurt, and a death that topples like a statue; the plates are their own bones). Every number is in the `custodian` config section.
+- **Placement:** in world gen, when a Domain City's fat tower places its top vault (`EndCities.vault`, top only, living city only), one Custodian is added a couple of blocks in front of the vault (beside it or on it if there is no room), with the vault as its home, and the vault saves its UUID. Thread safe: it only uses the gen region. Decaying cities get none. Nothing else ever makes one (the spawn egg is for testing; an egg-spawned one takes where it was spawned as home).
+- **Floors:** its floors are a box round its home, `custodian.homeRadius` (11) across, `homeBelow` (14) down and `homeAbove` (8) up. It takes a survival player on them as its target and drops them past the box plus `leashMargin` (4); it never paths outside its home radius. Opening anything in its tower (any block with a block entity, a door, trapdoor or gate, within `towerDepth` (48) below its home) angers it at that player, and an angered one follows the whole tower, never out of it.
+- **Watched:** any player's look ray hits its box within `watchRange` (32) with nothing between. Then it walks at `watchedSpeed` (0.35 of its `speed`, 0.28), takes `shutDamage` (0.3), and never blinks.
+- **Unwatched:** after `blinkCooldownTicks` (60) and with its target more than `blinkMinDistance` (3.5) away, its plates glow for `blinkWindupTicks` (8), then it blinks to a free, floored spot beside the target on its floors (never into a Pinstone field). Looked at during the wind-up, it stays put. It stands open for `openTicks` (30, the 1.5 s) taking full damage, then shuts and swings if in `reach` (3): `attackDamage` (11), `knockback` (1.4), one swing per `attackCooldownTicks` (30).
+- **Pinned or in a Pinstone field:** no wind-up, no blink, plates never open; it walks at the watched speed.
+- **Healing:** while its attacker is off its floors, or has no path to within reach (checked every `reachCheckTicks`, 20), it heals `healPerSecond` (4) and keeps its plates shut.
+- **Neighbours:** Shulker bullets do not hurt it. Every `checkTicks` (20) an Enderman on its floors (not a Peeled) is sent away by a random teleport. 80 `health`, `xp` 40, an empty loot table.
+- **The vault:** a top vault with a bound Custodian ignores the guards near it and reads `CustodianRecord` (saved data, the UUIDs of every Custodian killed), so it opens for each player once that Custodian is dead and never for luring it away. Its sealed message says so.
+- **Loosening:** it finds its domain from its home (`EndCities.domainKey`, the nearest cluster's cell, as the city's own decay does). Once that domain is slain or abandoned, its plates fall one by one over the city's decay days (`city.decayDays`), shins first and head last, and at the end it becomes a Peeled that stays (persistent). The top vault cracks with the city as before.
+- **Look:** the First's body recoloured dark and grey, purpur plates with violet cores and dark rims, cream mortar on the joints, a forearm slab, the head tipped and fixed; the cores glow. Life layer: neck only, plate twitches. Sounds reuse the First, basalt, the Enderman's teleport, the vault, the iron golem and the shulker, pitched down. Spawn egg, tooltip, info page, Field Guide entry, ETF variants.
+- Game tests: `CustodianGameTests` (watched: slow, armoured, never blinks; unwatched: blinks beside you and stands open; Pinned never blinks; the top vault opens on its death, not its absence, and opening a chest in its tower angers it; domain death sheds its plates and makes a Peeled; a Domain City top vault is placed with its Custodian and a decaying one gets none). JUnit: `CustodianRulesTest`. The smoke test checks any living city's top vault for its Custodian (none of the smoke seeds tried had a fat tower near spawn).
 
 ### The Onlooker (seen often, and worth finding)
 

@@ -91,7 +91,7 @@ ${tb(['Area','What is in','Status'],[
 ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['The maybes, reworked: the Custodian (design only; Pinstone, a Peeled returning as a First and the Elder Wyrm were built on Dec 18, the Onlooker on Dec 19)',st('Proposed')],
+['The maybes, reworked: Pinstone, a Peeled returning as a First and the Elder Wyrm (built Dec 18), the Onlooker and the Custodian (built Dec 19)',st('Built')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
@@ -949,16 +949,16 @@ ${tb(['Vault','Where','How it opens','Status'],[
 ['Ruin vault (the Keeper’s vault)','The Keeper’s dungeon in the End (in the Overworld’s Threshold Ruins before 1.0.0)','Trial Key from the Threshold Keeper',st('Built')],
 ['Eyrie Vault','In the Eyrie Spire’s pod','Dragon Scale from the kill',st('Built')],
 [I('guarded-vault')+' Guarded Vault','Every Domain End City vault','Kill its guards: every shulker, shelled or Shellless, within 12 blocks',st('Built')],
-['Top vault','The top room of each Domain City’s fat tower','Its guards are dead, like a Guarded Vault. The best table and a sure Void Enchantment. A hook waits for the Custodian',st('Built')],
+['Top vault','The top room of each Domain City’s fat tower','Its Custodian is dead (luring it away opens nothing). The best table and a sure Void Enchantment',st('Built')],
 [I('cracked-vault')+' Cracked Vault','Decaying cities, Dead Lattice rooms','By hand; the front panel hangs open so nobody hunts a key',st('Built')]])}
 <p class="small">Each of the five has its own face, frame, glow and shape, not just a colour, and a Jade line saying what opens it. <b>Guarded:</b> violet purpur, a shulker-shell clamp with a magenta seam, louvred sides, chains while sealed. <b>Top:</b> purpur in a thick gold frame, an arched window under a crown, corner spikes and a spire, gold glow. <b>Cracked:</b> dull grey stone and faded purpur, a split shell, no glow, the lid pried up. <b>Eyrie:</b> obsidian and dragon-scale crimson, a dragon eye shut at rest and open violet when active, breath vents, two horns. <b>Ruin:</b> Void Slate bricks bound with verdigris copper, a keyhole lit aqua. Each vault’s loot can hold a rare Void book: 50% in the Eyrie Vault, 25% in a top vault.</p>
 ${shots([['vaults-guarded-top','Resting: Guarded, Top, Cracked, Eyrie'],['vaults-guarded-open','Active: the Guarded clamp and Top window light up'],['vaults-eyrie-ruin','Resting: Cracked, Eyrie with its eye shut, Ruin'],['vaults-eyrie-ruin-open','Active: the Eyrie eye opens, the Ruin keyhole glows']])}
 <h3>The Guarded Vault</h3>
 <p>A violet shulker-shell clamp with chains across its face. It stays sealed while any shulker, shelled or Shellless, is within 12 blocks (config); a click tells you how many guards are left. When the last is gone, the chains fall and it opens once per player, by hand. A guard that leaves or unloads stops counting, so no vault stays sealed for good. When the city decays it cracks into a Cracked Vault and remembers who has opened it. Shulker Shells go back to boxes and Rift Gates.</p>
-<h3>The Custodian ${st('Proposed')}</h3>
-<p>Designed, not approved to build. Reworked Dec 15 from a construct into a creature: a First that stayed in its city and was set rigid by stable space. It walks the tallest tower and keeps the top vault. Not a boss. Kill it and the top vault would open once for each player. When the domain dies it is not destroyed: it comes loose over the city’s decay and walks out as a Peeled, and the top vault cracks open with the rest. The full design is in the maybes chapter.</p>`},
+<h3>The Custodian ${st('Built')}</h3>
+<p>Built Dec 19. Reworked Dec 15 from a construct into a creature: a First that stayed in its city and was set rigid by stable space. It walks the tallest tower and keeps the top vault. Not a boss. Kill it and the top vault opens once for each player. When the domain dies it is not destroyed: it comes loose over the city’s decay and walks out as a Peeled, and the top vault cracks open with the rest. The full design is in the maybes chapter.</p>`},
 {ch:'vaults', title:'Vaults in 3D', html:`
-${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the proposed Custodian in its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
+${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custodian in its tower, a decaying city’s Cracked Vault with cracked and Shellless shulkers, and the caged Brewer on an End ship.')}`},
 {ch:'gear', title:'End gear: Overcharge', html:`
 <h2>XP is the End’s currency for power</h2>
 <p>Rowen turned down Dragonscale gear and an End ingot, and chose <b>Overcharge</b> at the spent Void Altars (Dec 15). No new material, ore or tier. ${st('Built')}</p>
@@ -998,14 +998,14 @@ ${tb(['Option','Why not'],[
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
 <h2>The maybes, settled</h2>
-<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), and Pinstone, a Peeled becoming a First and the Elder Wyrm on Dec 18; the rest is design only.</p>
+<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), Pinstone, a Peeled becoming a First and the Elder Wyrm on Dec 18, and the Onlooker and the Custodian on Dec 19; First-sight is still design only.</p>
 ${tb(['Idea','Verdict','Status'],[
 ['Crystal tempering','Cut. Interesting, but it would be bad to play',st('Dropped')],
 ['First-sight and the violet grade','Needs more design before it is useful; parked at the end of this chapter',st('Later')],
 ['A young First from a Peeled','A Peeled led into a Void Well comes out a full First; built on Dec 18',st('Built')],
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
 ['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
-['The Custodian','A creature: a First the city finished corrupting',st('Proposed')],
+['The Custodian','A creature: a First the city finished corrupting; built on Dec 19',st('Built')],
 ['The Onlooker','Common in the Wastes, and an XP bank that covers your death (built Dec 19)',st('Built')],
 ['The Elder Wyrm','Unchanged, and built on Dec 18 (see Baby mobs and the Elder Wyrm)',st('Built')],
 ['The Inverted Shelf','Three options mocked up; the hanging range under big islands was picked and built in 1.0.0 (PR 253)',st('Built')]])}
@@ -1026,11 +1026,12 @@ ${tb(['Inside the field',''],[
 ['Chorus Crawlers','Walk instead of hopping; a hive works at half speed'],
 ['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit (Stabilised and Golden too) is plain food'],
 ['The Onlooker','Cannot blink away when hit'],
-['The Custodian','Would not blink (still design only)'],
+['The Custodian','Cannot blink, and its plates never open'],
 ['Rift Gates, Lattice Gates, Tethers','Unaffected: portals are doors, not teleports']])}
 <p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First leave its field by the shortest way and never flicker in it, and Pinstone in a well is a recoil offering: stability is what unmade them.</p>`},
 {ch:'maybes', title:'The Custodian', html:`
-${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Proposed','When the dragons came, most First caught in a domain came loose and stood up as Endermen. A few would not leave the cities they had just built, and stable space set them rigid. Purpur plates have grown over a First’s long frame, its head is fixed to one side, and one forearm has thickened into a slab. It walks the tallest tower of each living city and still keeps the vault.','XP. Its death opens the top vault.')}
+${ent('custodian','The Custodian','Sphere 2 · Hostile, not a boss','Built','When the dragons came, most First caught in a domain came loose and stood up as Endermen. A few would not leave the cities they had just built, and stable space set them rigid. Purpur plates have grown over a First’s long frame, its head is fixed to one side, and one forearm has thickened into a slab. It walks the tallest tower of each living city and still keeps the vault. Built on Dec 19.','XP. Its death opens the top vault.')}
+${shots([['custodian-watched','Watched: shut and rigid, beside a First and the top vault'],['custodian-open','Unwatched: just landed, its plates open on the violet']])}
 <h3>One rule</h3>
 <p>Keep your eyes on it and it is slow and armoured. Look away and it is on you, and open.</p>
 <ul>
@@ -1237,6 +1238,7 @@ mobPage('lith', 'Lith', 'Sphere 2 · The Wastes', 'A living slab of pitted end s
 mobPage('void-drifter', 'Void Drifter', 'Sphere 2 · Corruption', 'A glass-bodied fish: a dark core and pink star flecks show through the shell, with rippling side membranes and a ring of eyes under the jaw. The large one can be <i>ridden</i>, and it <i>boost</i>s when steered. New: it <i>roll</i>s, <i>yawn</i>s and ripples its <i>filaments</i> as it drifts, <i>swim</i>s when hurrying and holds a <i>leap</i> pose in the air.', 'https://claude.ai/artifact/MZKuWqYt2EFK884Mi9nYuk'),
 mobPage('vaulter', 'Vaulter', 'Sphere 2 · Chorus Grove', 'New on Dec 16: the chorus inchworm mount. It <i>walk</i>s as an inchworm, gathers into a <i>charge</i> arch, <i>leap</i>s straight, <i>glide</i>s and <i>land</i>s, <i>eat</i>s, <i>refuse</i>s food under a stare and <i>sit</i>s when told to stay. In game its spine nubs light with the charge.'),
 mobPage('peeled', 'The Peeled', 'Sphere 2 · Corruption', 'An Enderman unwinding toward First. It <i>stretch</i>es and glimpses sideways, follows a lead, and steps into a Void Well to supercharge it (<i>step in</i>). New: it <i>look</i>s, <i>pick</i>s at itself and <i>twitch</i>es. Stare at it and it stares back, then comes for you.', 'https://claude.ai/artifact/2ZfWdQUwKhbJJpXApTVj4o'),
+mobPage('custodian', 'The Custodian', 'Sphere 2 · found in Domain City towers', 'Built on Dec 19 on the First’s rig: a First set rigid, purpur plates grown over it, a slab forearm, the head fixed aslant, cream mortar at the joints. <i>Watched</i>, it stands shut and walks slowly. Unwatched, its plates glow (<i>windup</i>), it blinks, <i>arrive</i>s limbs first and stands <i>open</i> on the violet, then swings (<i>attack</i>). Idles: <i>tend</i> and <i>window</i>.'),
 mobPage('scutter', 'Scutter', 'Prey · End Wastes (1.0.0)', 'A plated End Stone isopod, the First’s commonest prey. Remade on Dec 18 (PR 258): seven overlapping back plates, six jointed legs that plant, long two-jointed feelers. It <i>walk</i>s in small groups and <i>run</i>s from players, stops to <i>forage</i> in the dust, <i>eat</i>s from your hand and dances in <i>love</i>. Hurt, it rolls into a ball (<i>curl in</i>, <i>curled</i>), tumbles if knocked about (<i>curled roll</i>) and <i>uncurl</i>s four seconds later. Idles: <i>groom</i>, <i>ripple</i>, <i>sniff</i>.'),
 mobPage('chorus-moth', 'Chorus Moth', 'Prey · Chorus Grove (1.0.0)', 'A pale, fuzzy moth with feathered antennae and dusky violet forewings, each with a chorus-flower eye spot. Remade on Dec 18 (PR 260). In the air it <i>hover</i>s, <i>drift</i>s on beats and glides, and flaps hard (<i>fly</i>) when fast or climbing. It <i>land</i>s on a chorus flower or an End Rod to <i>rest</i>, and there <i>fan</i>s, <i>groom</i>s, <i>sniff</i>s, <i>shiver</i>s and <i>sip</i>s; pollinating, it shakes off a <i>dust puff</i>, and a player close by <i>startle</i>s it. It takes off again (<i>take off</i>), and its <i>death</i> spirals it down. A rest on a flower can grow it a step.'),
 mobPage('shardmole', 'Shardmole', 'Prey · Crystal Shelf (1.0.0)', 'A low dark-violet digger with pale spade claws, a pink star of a snout and Shelf crystals grown through its back. Remade on Dec 18 (PR 258). It <i>walk</i>s and <i>run</i>s the Shelf, and at rest <i>sniff</i>s, <i>scratch</i>es, <i>shake</i>s and <i>eat</i>s. When a player or a First comes close it digs in (<i>dig in</i>) until only its crystals show (<i>burrowed</i>), then climbs back out (<i>dig out</i>).'),
@@ -1384,7 +1386,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Feature audit and Dec 18 calls','Real uses for dead-end items, one aimed Phase potion, Starsight-only sky names, Spyglass Improvements, compass and clock in the End, elytra repair, Dragon Egg re-seeding, the “Lattice” disc, the crafted Ender Relay, remade prey and companion models, rare Peeled in the Overworld and domains, amethyst on the End Stone bugs, the Hoard Crystal (PRs 257 to 266)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
-['The maybes, reworked','Pinstone, a Peeled made whole and the Elder Wyrm built Dec 18, the Onlooker Dec 19; the Custodian: design only',st('Proposed')],
+['The maybes, reworked','Pinstone, a Peeled made whole and the Elder Wyrm built Dec 18, the Onlooker and the Custodian Dec 19; First-sight: design only',st('Built')],
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],

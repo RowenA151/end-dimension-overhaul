@@ -15,9 +15,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The top vault's state. Its guards are the living creatures of the {@code endoverhaul:top_vault_guards} entity tag
- * within the guard area: today the city's shulkers (shelled or not), as for every Guarded Vault. This tag is the hook
- * for the Custodian: put it in the tag (and take the shulkers out) and the top vault waits on the Custodian alone.
+ * The top vault's state. A Domain City's top vault is kept by its Custodian (docs/19): it remembers which one, and
+ * stays chained until that Custodian is recorded dead ({@link io.github.rowena151.endoverhaul.custodian.CustodianRecord}),
+ * wherever it died, so luring it away opens nothing. A top vault with no Custodian (one placed by hand, or with
+ * {@code custodian.enabled} off) waits instead on the living creatures of the {@code endoverhaul:top_vault_guards}
+ * entity tag within the guard area: the city's shulkers, as for every Guarded Vault.
  */
 public class TopVaultBlockEntity extends GuardedVaultBlockEntity {
     public static final TagKey<EntityType<?>> TOP_VAULT_GUARDS = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("top_vault_guards"));
@@ -42,8 +44,41 @@ public class TopVaultBlockEntity extends GuardedVaultBlockEntity {
         return level.getEntitiesOfClass(LivingEntity.class, area, TopVaultBlockEntity::isTopGuard).size();
     }
 
+    /** The Custodian that keeps this vault; null if it is guarded the old way, by the creatures round it. */
+    @javax.annotation.Nullable
+    private java.util.UUID custodian;
+
+    /** Binds this vault to its Custodian (world gen, when the city places it). */
+    public void bindCustodian(java.util.UUID id) {
+        custodian = id;
+        setChanged();
+    }
+
+    @javax.annotation.Nullable
+    public java.util.UUID custodian() {
+        return custodian;
+    }
+
     @Override
     public int guardCount(ServerLevel level) {
+        if (custodian != null) return io.github.rowena151.endoverhaul.custodian.CustodianRecord.get(level.getServer()).slain(custodian) ? 0 : 1;
         return topGuards(level, worldPosition);
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component sealedMessage(ServerLevel level) {
+        return custodian != null ? net.minecraft.network.chat.Component.translatable("message.endoverhaul.top_vault.custodian") : super.sealedMessage(level);
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (custodian != null) tag.putUUID("custodian", custodian);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        custodian = tag.hasUUID("custodian") ? tag.getUUID("custodian") : null;
     }
 }

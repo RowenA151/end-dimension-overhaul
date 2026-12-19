@@ -1265,5 +1265,19 @@
   "jade.endoverhaul.onlooker.stray": "Holds %s stray XP",
   "config.jade.plugin_endoverhaul.onlooker": "Onlooker",
   "info.endoverhaul.onlooker_spawn_egg": "The Onlooker is a great drifting eye, common high over the Wastes and never inside a dragon's domain or near a First village. All Onlookers share one sight, so whatever one keeps for you, any of them gives back. Sneak and hold its gaze for three seconds within 32 blocks and it draws your levels into your ledger, about two a second; hold it standing to take them back. The ledger holds up to 50 levels' worth. Die within its sight and your whole XP bar goes to your ledger instead of the ground. It looks at you while it watches you; when it stares past you, something hostile is near. Pay into one and it stays near that spot for a day, and Endermen it sees walk away. Hit it and it blinks away, spilling some of the stray XP it gathered; kill it and the rest pours out.",
-  "fieldguide.entity.endoverhaul.onlooker.description": "A great eye high over the Wastes. All of them share one sight: sneak and hold its gaze to bank your levels, stand to take them back. Die in its sight and it keeps your whole bar. When it stares past you, something hostile is near."
+  "fieldguide.entity.endoverhaul.onlooker.description": "A great eye high over the Wastes. All of them share one sight: sneak and hold its gaze to bank your levels, stand to take them back. Die in its sight and it keeps your whole bar. When it stares past you, something hostile is near.",
+  "subtitles.endoverhaul.entity.custodian.ambient": "Custodian grinds",
+  "subtitles.endoverhaul.entity.custodian.crack": "Custodian cracks",
+  "subtitles.endoverhaul.entity.custodian.blink": "Custodian blinks",
+  "subtitles.endoverhaul.entity.custodian.open": "Custodian opens",
+  "subtitles.endoverhaul.entity.custodian.attack": "Custodian swings",
+  "subtitles.endoverhaul.entity.custodian.hurt": "Custodian hurts",
+  "subtitles.endoverhaul.entity.custodian.death": "Custodian crumbles",
+  "subtitles.endoverhaul.entity.custodian.loosen": "Custodian comes loose",
+  "entity.endoverhaul.custodian": "Custodian",
+  "item.endoverhaul.custodian_spawn_egg": "Custodian Spawn Egg",
+  "tooltip.endoverhaul.custodian_spawn_egg": "Spawns a Custodian, a First its city set rigid",
+  "info.endoverhaul.custodian_spawn_egg": "A Custodian is a First its End City set rigid, keeping the top vault of a Domain City's tallest tower. Watched it is slow and armoured; look away and it blinks to you and stands open. This egg is for creative play.",
+  "message.endoverhaul.top_vault.custodian": "Chained shut: its Custodian still keeps it",
+  "fieldguide.entity.endoverhaul.custodian.description": "A First its End City set rigid, plated in purpur, keeping the top vault of each Domain City's tallest tower. Watched it walks slowly behind shut plates; look away and it blinks to you and stands open. When its domain dies it comes loose, a Peeled."
 }

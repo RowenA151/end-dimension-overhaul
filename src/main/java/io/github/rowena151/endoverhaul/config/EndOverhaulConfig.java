@@ -238,6 +238,13 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
     private static final ModConfigSpec.IntValue PEELED_VILLAGE_CAP, PEELED_STEP_OUT;
     private static final ModConfigSpec.IntValue PIN_RADIUS, PIN_TRIES, PIN_VEIN_MIN, PIN_VEIN_MAX, PIN_FIRST_CHECK, PIN_HIVE_SLOWDOWN;
+    /** The Custodian (docs/19): a First its End City set rigid, keeping the top vault. */
+    private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
+    private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
+            CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
+            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND;
+    private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
+            CUSTODIAN_KNOCKBACK, CUSTODIAN_REACH, CUSTODIAN_BLINK_MIN, CUSTODIAN_HEAL;
     private static final ModConfigSpec.DoubleValue PIN_CENTRE, PIN_EDGE, PIN_WASTES;
     private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
@@ -1334,6 +1341,32 @@ public final class EndOverhaulConfig {
         PIN_VEIN_MAX = b.comment("Most blocks in a Pinstone vein (world gen).").defineInRange("veinMax", 9, 1, 64);
         PIN_FIRST_CHECK = b.comment("Ticks between a First's checks for a Pinstone field round it (it leaves one by the shortest way).").defineInRange("firstCheckTicks", 10, 1, 200);
         PIN_HIVE_SLOWDOWN = b.comment("A Chorus Crawler hive inside a Pinstone field works this many times slower.").defineInRange("hiveSlowdown", 2, 1, 16);
+        b.pop();
+        b.comment("The Custodian (docs/19): a First its Domain End City set rigid. One in each Domain City's tallest tower; slow and armoured while watched, it blinks and opens when not").push("custodian");
+        CUSTODIAN_ON = b.comment("Whether a Domain End City's top vault is kept by a Custodian (world gen; off, the top vault waits on its shulkers as before).").define("enabled", true);
+        CUSTODIAN_HEALTH = b.comment("Its health. Not a boss: no bar, no phases.").defineInRange("health", 80.0, 1.0, 1024.0);
+        CUSTODIAN_SPEED = b.comment("Its walking speed (movement speed attribute) when nobody is watching it.").defineInRange("speed", 0.28, 0.0, 2.0);
+        CUSTODIAN_WATCHED_SPEED = b.comment("Its speed while watched, as a share of its walking speed: the slow walk.").defineInRange("watchedSpeed", 0.35, 0.0, 1.0);
+        CUSTODIAN_WATCH_RANGE = b.comment("Blocks within which a player's crosshair on it (with a clear line) counts as watching it.").defineInRange("watchRange", 32, 1, 128);
+        CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
+        CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
+        CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
+        CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
+        CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
+        CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);
+        CUSTODIAN_OPEN = b.comment("Ticks its plates stand open after it lands from a blink (it takes full damage), before they shut and it swings.").defineInRange("openTicks", 30, 1, 400);
+        CUSTODIAN_BLINK_COOLDOWN = b.comment("Fewest ticks between two blinks.").defineInRange("blinkCooldownTicks", 60, 0, 1200);
+        CUSTODIAN_BLINK_MIN = b.comment("It blinks only to a target at least this many blocks away; nearer, it walks.").defineInRange("blinkMinDistance", 3.5, 0.0, 32.0);
+        CUSTODIAN_HOME_RADIUS = b.comment("Blocks round the top vault, across, that are its floors.").defineInRange("homeRadius", 11, 2, 64);
+        CUSTODIAN_HOME_BELOW = b.comment("Blocks below the top vault that are still its floors (the tower's upper floors).").defineInRange("homeBelow", 14, 0, 128);
+        CUSTODIAN_HOME_ABOVE = b.comment("Blocks above the top vault that are still its floors.").defineInRange("homeAbove", 8, 0, 64);
+        CUSTODIAN_TOWER_DEPTH = b.comment("Blocks below the top vault that are its tower: opening anything there angers it.").defineInRange("towerDepth", 48, 0, 256);
+        CUSTODIAN_LEASH = b.comment("Blocks past its floors it follows anyone before it lets them go and goes back (it never leaves the city).").defineInRange("leashMargin", 4, 0, 64);
+        CUSTODIAN_HEAL = b.comment("Health a second it heals while whoever hurts it is off its floors or out of its reach (its plates stay shut).").defineInRange("healPerSecond", 4.0, 0.0, 100.0);
+        CUSTODIAN_REACH_CHECK = b.comment("Ticks between its checks that it can still reach whoever is hurting it.").defineInRange("reachCheckTicks", 20, 1, 400);
+        CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
+        CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
+        CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
         b.pop();
         b.comment("A First visiting the Overworld (docs/07): a lone pilgrim, at night, near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay").push("firstVisits");
         VISITS_ON = b.comment("Whether the First ever visit the Overworld.").define("enabled", true);
@@ -2702,6 +2735,30 @@ public final class EndOverhaulConfig {
     public static int pinstoneVeinMax() { return Math.max(pinstoneVeinMin(), safe(PIN_VEIN_MAX, 9)); }
     public static int pinstoneFirstCheckTicks() { return safe(PIN_FIRST_CHECK, 10); }
     public static int pinstoneHiveSlowdown() { return safe(PIN_HIVE_SLOWDOWN, 2); }
+    public static boolean custodianEnabled() { return safeB(CUSTODIAN_ON, true); }
+    public static double custodianHealth() { return safeD(CUSTODIAN_HEALTH, 80.0); }
+    public static double custodianSpeed() { return safeD(CUSTODIAN_SPEED, 0.28); }
+    public static double custodianWatchedSpeed() { return safeD(CUSTODIAN_WATCHED_SPEED, 0.35); }
+    public static int custodianWatchRange() { return safe(CUSTODIAN_WATCH_RANGE, 32); }
+    public static double custodianShutDamage() { return safeD(CUSTODIAN_SHUT_DAMAGE, 0.3); }
+    public static double custodianAttackDamage() { return safeD(CUSTODIAN_DAMAGE, 11.0); }
+    public static double custodianKnockback() { return safeD(CUSTODIAN_KNOCKBACK, 1.4); }
+    public static double custodianReach() { return safeD(CUSTODIAN_REACH, 3.0); }
+    public static int custodianAttackCooldown() { return safe(CUSTODIAN_ATTACK_COOLDOWN, 30); }
+    public static int custodianBlinkWindup() { return safe(CUSTODIAN_WINDUP, 8); }
+    public static int custodianOpenTicks() { return safe(CUSTODIAN_OPEN, 30); }
+    public static int custodianBlinkCooldown() { return safe(CUSTODIAN_BLINK_COOLDOWN, 60); }
+    public static double custodianBlinkMinDistance() { return safeD(CUSTODIAN_BLINK_MIN, 3.5); }
+    public static int custodianHomeRadius() { return safe(CUSTODIAN_HOME_RADIUS, 11); }
+    public static int custodianHomeBelow() { return safe(CUSTODIAN_HOME_BELOW, 14); }
+    public static int custodianHomeAbove() { return safe(CUSTODIAN_HOME_ABOVE, 8); }
+    public static int custodianTowerDepth() { return safe(CUSTODIAN_TOWER_DEPTH, 48); }
+    public static int custodianLeashMargin() { return safe(CUSTODIAN_LEASH, 4); }
+    public static double custodianHealPerSecond() { return safeD(CUSTODIAN_HEAL, 4.0); }
+    public static int custodianReachCheckTicks() { return safe(CUSTODIAN_REACH_CHECK, 20); }
+    public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
+    public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
+    public static int custodianXp() { return safe(CUSTODIAN_XP, 40); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }
