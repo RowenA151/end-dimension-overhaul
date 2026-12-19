@@ -13,7 +13,8 @@
       "ribbon": "endoverhaul:ribbons",
       "obsidian": "endoverhaul:obsidian_wastes",
       "mushroom": "endoverhaul:duskcap_forest",
-      "inverted": "endoverhaul:inverted_shelf"
+      "inverted": "endoverhaul:inverted_shelf",
+      "fen": "endoverhaul:breath_fen"
     }
   }
 }

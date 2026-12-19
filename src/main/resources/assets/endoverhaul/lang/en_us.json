@@ -1279,5 +1279,15 @@
   "tooltip.endoverhaul.custodian_spawn_egg": "Spawns a Custodian, a First its city set rigid",
   "info.endoverhaul.custodian_spawn_egg": "A Custodian is a First its End City set rigid, keeping the top vault of a Domain City's tallest tower. Watched it is slow and armoured; look away and it blinks to you and stands open. This egg is for creative play.",
   "message.endoverhaul.top_vault.custodian": "Chained shut: its Custodian still keeps it",
-  "fieldguide.entity.endoverhaul.custodian.description": "A First its End City set rigid, plated in purpur, keeping the top vault of each Domain City's tallest tower. Watched it walks slowly behind shut plates; look away and it blinks to you and stands open. When its domain dies it comes loose, a Peeled."
+  "fieldguide.entity.endoverhaul.custodian.description": "A First its End City set rigid, plated in purpur, keeping the top vault of each Domain City's tallest tower. Watched it walks slowly behind shut plates; look away and it blinks to you and stands open. When its domain dies it comes loose, a Peeled.",
+  "biome.endoverhaul.breath_fen": "Breath Fen",
+  "block.endoverhaul.ashen_moss": "Ashen Moss",
+  "tooltip.endoverhaul.ashen_moss": "Breath Moss gone grey where no dragon gives life; it greens again when one does",
+  "info.endoverhaul.ashen_moss": "Breath Moss in a Breath Fen turns grey when the fen has no life: no living dragon near and no placed Dragon Heart. Dead, some of it crumbles slowly to bare End Stone and some gathers Fen Ash. Where a dragon (or a Heart's zone) gives the spot life again it turns back to Breath Moss, faster the more life. Blooms do not root in it. A hoe breaks it quickest.",
+  "block.endoverhaul.fen_ash": "Fen Ash",
+  "tooltip.endoverhaul.fen_ash": "Grey ash on a dead Breath Fen's floor; it blows away when life returns",
+  "info.endoverhaul.fen_ash": "A thin layer of grey ash that settles on Ashen Moss in a dead Breath Fen. It blows away where a living dragon or a placed Dragon Heart gives the spot life. A shovel breaks it quickest.",
+  "block.endoverhaul.fen_silt": "Fen Silt",
+  "tooltip.endoverhaul.fen_silt": "A Breath Fen pool's floor: wet while the fen lives, dry and cracked when it dies",
+  "info.endoverhaul.fen_silt": "The floor of the Breath Fen's tear pools. While the fen has life it lies under Void Tears; when the fen dies the whole pool dries and its silt cracks grey, and when life comes back the pool fills again. Silt you set down yourself never fills. A shovel breaks it quickest."
 }

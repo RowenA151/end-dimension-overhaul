@@ -51,6 +51,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCoral.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShelf.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModPatchBiomes.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModFen.register(modBus); // docs/20: the Breath Fen
         io.github.rowena151.endoverhaul.registry.ModSounds.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMotes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHollow.register(modBus);
@@ -94,6 +95,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();
+        io.github.rowena151.endoverhaul.fen.FenLife.register(); // docs/20: no spawns in a dead Breath Fen
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onJoin);
@@ -107,6 +109,8 @@ public final class EndOverhaul {
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasPatchBiomes());
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(end != null
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasInvertedShelf());
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setFen(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasFen());
             // Again at start, with this world's flags set: a C2ME worker still finishing the last world's chunk after its
             // stop could have cached a cell under the reset flags.
             io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
@@ -116,6 +120,7 @@ public final class EndOverhaul {
             EndLattice.clearActiveSeed();
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(true);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setFen(true);
             io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
             io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
         });

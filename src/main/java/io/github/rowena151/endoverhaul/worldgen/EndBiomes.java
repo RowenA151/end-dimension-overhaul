@@ -15,7 +15,24 @@ public final class EndBiomes {
 
     /** The biome zone of End block (x, z). */
     public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), ribbons(l), inverted());
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), ribbons(l), inverted(), fen());
+    }
+
+    /** Whether the running world's End biome source places the Breath Fen (docs/20); set at server start, as {@link #setInvertedShelf}. */
+    private static volatile boolean fenBiome = true;
+
+    public static void setFen(boolean on) {
+        fenBiome = on;
+    }
+
+    /** The Breath Fen's patches as this world uses them: the config's, or none where its biome source has no Fen. */
+    public static EndZones.Fen fen() {
+        return fenBiome ? io.github.rowena151.endoverhaul.config.FenConfig.placement() : EndZones.Fen.NONE;
+    }
+
+    /** How far into a Breath Fen patch End (x, z) lies, patch-rank units (positive inside): what its hollows deepen by. Ignores the Ribbons. */
+    public static double fenDepth(ClusterLattice l, double x, double z) {
+        return EndZones.fenDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), inverted(), fen());
     }
 
     /** Whether the running world's End biome source places the Inverted Shelf (1.0.0); set at server start, as {@link #setPatchBiomes}. */
@@ -61,7 +78,7 @@ public final class EndBiomes {
      * block, keyed by (qx >> 2, qz >> 2): 16 zone lookups a chunk instead of ~1000.
      */
     private static final class Block {
-        Object lattice, patches, inverted;
+        Object lattice, patches, inverted, fen;
         int bx, bz;
         final EndZones.Zone[] zones = new EndZones.Zone[16];
     }
@@ -70,7 +87,7 @@ public final class EndBiomes {
 
     /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
     public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
-        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), patches(), inverted());
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), patches(), inverted(), fen());
     }
 
     static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
@@ -83,19 +100,25 @@ public final class EndBiomes {
 
     static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites, EndZones.Patches patches,
             EndZones.Inverted inverted) {
+        return quartZone(lattice, qx, qz, rules, sites, patches, inverted, EndZones.Fen.NONE);
+    }
+
+    static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites, EndZones.Patches patches,
+            EndZones.Inverted inverted, EndZones.Fen fen) {
         Block b = BLOCK.get();
         int bx = qx >> 2, bz = qz >> 2;
-        if (b.lattice != lattice || b.patches != patches || b.inverted != inverted || b.bx != bx || b.bz != bz) {
+        if (b.lattice != lattice || b.patches != patches || b.inverted != inverted || b.fen != fen || b.bx != bx || b.bz != bz) {
             java.util.Arrays.fill(b.zones, null);
             b.lattice = lattice;
             b.patches = patches;
             b.inverted = inverted;
+            b.fen = fen;
             b.bx = bx;
             b.bz = bz;
         }
         int i = ((qx & 3) << 2) | (qz & 3);
         EndZones.Zone z = b.zones[i];
-        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, patches, ribbons(lattice), inverted);
+        if (z == null) b.zones[i] = z = EndZones.zone(lattice, (qx << 2) + 2, (qz << 2) + 2, rules, sites, patches, ribbons(lattice), inverted, fen);
         return z;
     }
 

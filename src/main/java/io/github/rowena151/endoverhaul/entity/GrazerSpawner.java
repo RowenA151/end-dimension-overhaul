@@ -54,12 +54,14 @@ public final class GrazerSpawner {
                 EndOverhaulConfig.enhancedGrazerFactor()));
         int range = EndOverhaulConfig.grazerRange();
         int near = level.getEntitiesOfClass(BreathGrazer.class, new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range)).size();
-        if (near >= cap) return out;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         BlockPos column = new BlockPos(x, 0, z);
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return out;
+        // An alive Breath Fen holds more: the Grazers nest there (docs/20).
+        cap = (int) Math.round(cap * io.github.rowena151.endoverhaul.fen.FenLife.grazerFactor(level, column));
+        if (near >= cap) return out;
         // The spot's life (V1-A): none spawn where it is thin, and fewer toward a domain's edge.
         double life = Domains.life(level, x, z);
         if (life < EndOverhaulConfig.lifeSpawnMin() || r.nextDouble() > life) return out;

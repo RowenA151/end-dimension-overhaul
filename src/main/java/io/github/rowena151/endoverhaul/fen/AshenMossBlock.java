@@ -1,0 +1,66 @@
+package io.github.rowena151.endoverhaul.fen;
+
+import io.github.rowena151.endoverhaul.block.TooltipBlock;
+import io.github.rowena151.endoverhaul.config.FenConfig;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModFen;
+import io.github.rowena151.endoverhaul.terrain.BreathFen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Ashen Moss (docs/20): Breath Moss gone grey where the Breath Fen has no life. On random ticks it follows the live life
+ * value: where a dragon (or a placed Heart) gives the spot life it turns back to Breath Moss, faster the more life;
+ * where there is none, a fixed share of spots ({@code breathFen.crumbleShare}) crumbles slowly to bare End Stone and
+ * others gather grey Fen Ash. The rest stays grey, so a dead fen can always come back.
+ */
+public class AshenMossBlock extends TooltipBlock {
+    /** Salts of the per-block hashes that pick which spots crumble and which gather ash. */
+    static final long CRUMBLE_SALT = 0x2F7A3C91E5B4D608L, ASH_SALT = 0x6E1B0D93A7C42F55L;
+
+    public AshenMossBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        settle(level, pos, FenLife.life(level, pos), random);
+    }
+
+    /** One step toward the look {@code life} asks for (a random tick's work). Public for game tests. */
+    public static void settle(ServerLevel level, BlockPos pos, double life, RandomSource random) {
+        BreathFen.Look look = BreathFen.look(life, FenConfig.deadLife(), FenConfig.aliveLife());
+        if (look == BreathFen.Look.ALIVE) {
+            if (random.nextDouble() >= FenConfig.recoverChance() * life) return;
+            level.setBlockAndUpdate(pos, ModBloom.BREATH_MOSS.get().defaultBlockState());
+            BlockState above = level.getBlockState(pos.above());
+            if (above.is(ModFen.FEN_ASH.get())) level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        } else if (look == BreathFen.Look.DEAD) {
+            if (crumbles(pos)) {
+                if (random.nextDouble() < FenConfig.crumbleChance()) level.setBlockAndUpdate(pos, Blocks.END_STONE.defaultBlockState());
+            } else if (gathersAsh(pos) && random.nextDouble() < FenConfig.ashSettleChance() && level.getBlockState(pos.above()).isAir()) {
+                level.setBlockAndUpdate(pos.above(), ModFen.FEN_ASH.get().defaultBlockState());
+            }
+        }
+    }
+
+    /** Whether this spot is one that crumbles to bare stone when dead. */
+    public static boolean crumbles(BlockPos pos) {
+        return BreathFen.crumbles(GroundMath.unit(CRUMBLE_SALT, pos.getX(), pos.getY(), pos.getZ()), FenConfig.crumbleShare());
+    }
+
+    /** Whether this spot gathers ash when dead. */
+    public static boolean gathersAsh(BlockPos pos) {
+        return GroundMath.unit(ASH_SALT, pos.getX(), pos.getY(), pos.getZ()) < FenConfig.ashShare();
+    }
+}

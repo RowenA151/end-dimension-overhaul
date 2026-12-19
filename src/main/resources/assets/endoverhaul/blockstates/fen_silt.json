@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "depth=0,dry=false": {
+      "model": "endoverhaul:block/fen_silt"
+    },
+    "depth=1,dry=false": {
+      "model": "endoverhaul:block/fen_silt"
+    },
+    "depth=2,dry=false": {
+      "model": "endoverhaul:block/fen_silt"
+    },
+    "depth=3,dry=false": {
+      "model": "endoverhaul:block/fen_silt"
+    },
+    "depth=0,dry=true": {
+      "model": "endoverhaul:block/fen_silt_dry"
+    },
+    "depth=1,dry=true": {
+      "model": "endoverhaul:block/fen_silt_dry"
+    },
+    "depth=2,dry=true": {
+      "model": "endoverhaul:block/fen_silt_dry"
+    },
+    "depth=3,dry=true": {
+      "model": "endoverhaul:block/fen_silt_dry"
+    }
+  }
+}

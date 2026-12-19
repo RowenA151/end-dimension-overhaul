@@ -1,0 +1,160 @@
+package io.github.rowena151.endoverhaul.config;
+
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.terrain.BreathFen;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * The Breath Fen's numbers (docs/20, 2026-12-19), in {@link EndOverhaulConfig}'s STARTUP spec under {@code breathFen}:
+ * where its patches lie, its hollows, what world gen lays on their floors, how the floor greys and recovers with the
+ * live life value, its spawns and its air on the client. Kept in their own class so the big config file only gains a line.
+ */
+public final class FenConfig {
+    private FenConfig() {}
+
+    private static ModConfigSpec.IntValue SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
+            HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX;
+    private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
+            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE,
+            DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
+            SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE;
+
+    /** Defines the section; called while the STARTUP spec is built. */
+    static void define(ModConfigSpec.Builder b) {
+        EndZones.Fen p = EndZones.Fen.DEFAULT;
+        BreathFen.Settings t = BreathFen.Settings.DEFAULT;
+        b.comment("Breath Fen (docs/20): low, misty hollows in big islands with Breath Moss floors and tear pools, in noise patches anywhere in the End.",
+                "The biome decides what is there; the live life value decides how alive it looks. Where living dragons give life it is the lushest",
+                "place in the End (Breathblooms, Grazers, thick haze); with none the moss greys and crumbles, the pools dry and crack, grey ash",
+                "falls, nothing spawns and nothing sounds. A dragon arriving or dying changes a fen over time (random ticks).",
+                "Placement changes seam existing worlds.").push("breathFen");
+        SCALE = b.comment("Rough size of a Fen patch, End blocks (the patch noise's grid).").defineInRange("patchScale", p.scale(), 16, 4096);
+        COVER = b.comment("Share of the eligible land in Fen patches outside every domain (most fens are out here, and dead).").defineInRange("cover", p.cover(), 0.0, 0.95);
+        COVER_DOMAIN = b.comment("Share of the eligible land in Fen patches deep inside a domain (the alive ones); the Eyrie's clearing, Margins and Grove pockets stay theirs.")
+                .defineInRange("coverDomain", p.coverDomain(), 0.0, 0.95);
+        DOMAIN_BAND = b.comment("Share of a domain's radius in from its edge over which the cover grows from cover to coverDomain.").defineInRange("domainBand", p.domainBand(), 0.0, 1.0);
+        CLEAR_RAMP = b.comment("End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in from nothing.")
+                .defineInRange("clearRamp", p.clearRamp(), 0.0, 2000.0);
+        MAX_DEPTH = b.comment("Deepest a hollow sinks below an island's top, blocks.").defineInRange("hollowDepth", t.maxDepth(), 0.0, 16.0);
+        EDGE_RAMP = b.comment("How softly a hollow deepens in from a patch's edge (patch-rank units; larger is gentler).").defineInRange("edgeRamp", t.edgeRamp(), 0.001, 1.0);
+        MIN_R = b.comment("Islands smaller than this (radius, blocks) get no hollow (the fen lies in big islands).").defineInRange("minIslandRadius", t.minRadius(), 0.0, 500.0);
+        FULL_R = b.comment("Islands this big or bigger (radius, blocks) get the full depth.").defineInRange("fullIslandRadius", t.fullRadius(), 1.0, 500.0);
+        RIM_F = b.comment("Island height (vanilla island-height units, 80 a plateau) where hollowing starts; an island's rim stays whole.").defineInRange("rimHeight", t.rimF(), 0.0, 79.0);
+        FULL_F = b.comment("Island height from which a hollow is full depth.").defineInRange("fullHeight", t.fullF(), 1.0, 80.0);
+        BASIN_SCALE = b.comment("Rough size of one hollow inside a patch, blocks (a patch holds several).").defineInRange("basinScale", t.basinScale(), 4, 512);
+        BASIN_SHARE = b.comment("Share of a hollow's depth the basin noise decides (0: one even bowl per patch).").defineInRange("basinShare", t.basinShare(), 0.0, 1.0);
+        SOLID_BELOW = b.comment("Least solid rock left under a hollow's floor; thinner rock (a ribbon, an arch, a stacked island) is not hollowed.")
+                .defineInRange("solidBelow", t.solidBelow(), 1, 32);
+        MOSS_SHARE = b.comment("Share of a fen's floor (deep in a patch) that is moss; End Stone shows through the rest and toward the edge.").defineInRange("mossShare", 0.6, 0.0, 1.0);
+        MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 9, 1, 128);
+        ALIVE_POTENTIAL = b.comment("Seeded life (dragons alive, as world gen sees them) at or above which a fen is generated alive (green moss, wet pools, blooms);",
+                "below it grey moss, dry pools and ash. The live life value then greys or revives it either way.").defineInRange("aliveGenLife", 0.2, 0.0, 1.0);
+        CRUMBLE_SHARE = b.comment("Share of a dead fen's grey moss spots that crumble to bare End Stone (the rest stays grey and can come back).")
+                .defineInRange("crumbleShare", 0.35, 0.0, 1.0);
+        ASH_SHARE = b.comment("Share of a dead fen's grey moss that carries a layer of Fen Ash when generated.").defineInRange("ashShare", 0.3, 0.0, 1.0);
+        CARPET_SHARE = b.comment("Share of an alive fen's moss that carries a Breath Moss Carpet when generated.").defineInRange("carpetShare", 0.1, 0.0, 1.0);
+        BLOOM_GEN = b.comment("Chance an alive fen's moss block grows a Breathbloom bud when generated.").defineInRange("bloomChance", 0.025, 0.0, 1.0);
+        POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.5, 0.0, 1.0);
+        POOL_MIN_HOLLOW = b.comment("Least hollow depth (blocks) at a spot for a tear pool there.").defineInRange("poolMinHollow", 2, 0, 16);
+        POOL_DEPTH = b.comment("Deepest a fen's tear pool is, blocks.").defineInRange("poolDepth", 2, 1, 4);
+        POOL_LEVEL = b.comment("Most a hollow's floor may step under a pool's spot; the spot is levelled flat first.").defineInRange("poolLevel", 3, 0, 8);
+        POOL_TRIES = b.comment("Spots tried per chunk for a pool.").defineInRange("poolTries", 6, 1, 32);
+        POOL_MAX = b.comment("Most silt blocks one pool switches between wet and dry at once.").defineInRange("poolMaxBlocks", 256, 16, 4096);
+        DEAD_LIFE = b.comment("Live life below which a fen is dead: moss greys, pools dry, ash falls, nothing spawns, no sound.").defineInRange("deadLife", 0.1, 0.0, 1.0);
+        ALIVE_LIFE = b.comment("Live life at or above which a fen comes back: grey moss turns green, ash blows away, pools refill.").defineInRange("aliveLife", 0.3, 0.0, 1.0);
+        GREY_CHANCE = b.comment("Chance per random tick that Breath Moss in a dead fen greys.").defineInRange("greyChance", 0.25, 0.0, 1.0);
+        RECOVER_CHANCE = b.comment("Chance per random tick (times the life) that grey moss in a living spot turns green again.").defineInRange("recoverChance", 0.25, 0.0, 1.0);
+        CRUMBLE_CHANCE = b.comment("Chance per random tick that dead grey moss in a crumbling spot (crumbleShare) breaks down to End Stone.").defineInRange("crumbleChance", 0.08, 0.0, 1.0);
+        ASH_SETTLE = b.comment("Chance per random tick that dead grey moss gathers a layer of Fen Ash (only on ashShare of spots).").defineInRange("ashSettleChance", 0.05, 0.0, 1.0);
+        ASH_CLEAR = b.comment("Chance per random tick that Fen Ash in a living spot blows away.").defineInRange("ashClearChance", 0.3, 0.0, 1.0);
+        POOL_TICK = b.comment("Chance per random tick of a pool's silt that the whole pool dries (dead) or refills (alive).").defineInRange("poolChangeChance", 0.2, 0.0, 1.0);
+        BLOOM_GROW = b.comment("Chance per random tick that Breath Moss in a living fen grows a Breathbloom bud (none within bloomSpacing).").defineInRange("bloomGrowChance", 0.01, 0.0, 1.0);
+        BLOOM_SPACING = b.comment("Blocks round a new fen bloom that must hold no other bloom.").defineInRange("bloomSpacing", 3, 0, 8);
+        HEART_LIFE = b.comment("Life a placed Dragon Heart's zone gives a fen (any dimension), besides the dragons' own.").defineInRange("heartLife", 1.0, 0.0, 1.0);
+        SPAWN_LIFE = b.comment("Live life below which nothing spawns naturally in a Breath Fen.").defineInRange("spawnLife", 0.1, 0.0, 1.0);
+        GRAZER_FACTOR = b.comment("How many more Breath Grazers an alive fen holds than the domain round it (they nest there).").defineInRange("grazerFactor", 1.6, 1.0, 10.0);
+        HAZE_DISTANCE = b.comment("How far you can see through an alive fen's haze down in its hollows, blocks (client).").defineInRange("hazeDistance", 36, 8, 1024);
+        ASH_DISTANCE = b.comment("How far you can see through a dead fen's grey ash, blocks (client).").defineInRange("ashDistance", 64, 8, 1024);
+        HAZE_CLEAR = b.comment("Blocks above the ground beneath you at which a fen's haze or ash air is gone (client).").defineInRange("hazeClear", 14, 1, 256);
+        HAZE_MOTES = b.comment("Drifting breath motes and spores made round you per tick in an alive fen at full life (client).").defineInRange("hazeMotes", 4.0, 0.0, 50.0);
+        ASH_FALL = b.comment("Grey ash flakes falling round you per tick in a dead fen (client).").defineInRange("ashFall", 3.0, 0.0, 50.0);
+        PARTICLE_RANGE = b.comment("Blocks round you (sideways) the fen's particles appear in (client).").defineInRange("particleRange", 20, 4, 64);
+        SOUND_CHANCE = b.comment("Chance per tick of a soft fen sound (pools, far wings) at full life (client); a dead fen is silent.").defineInRange("soundChance", 0.02, 0.0, 1.0);
+        b.pop();
+    }
+
+    private static volatile EndZones.Fen placementCache;
+    private static volatile BreathFen.Settings shapeCache;
+
+    /** Where the patches lie (read once the STARTUP spec has loaded; defaults before). */
+    public static EndZones.Fen placement() {
+        var c = placementCache;
+        if (c != null) return c;
+        EndZones.Fen d = EndZones.Fen.DEFAULT;
+        c = new EndZones.Fen(i(SCALE, d.scale()), v(COVER, d.cover()), v(COVER_DOMAIN, d.coverDomain()), v(DOMAIN_BAND, d.domainBand()), v(CLEAR_RAMP, d.clearRamp()));
+        if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) placementCache = c;
+        return c;
+    }
+
+    /** The hollows' shape (read once the STARTUP spec has loaded; defaults before). */
+    public static BreathFen.Settings shape() {
+        var c = shapeCache;
+        if (c != null) return c;
+        BreathFen.Settings d = BreathFen.Settings.DEFAULT;
+        double minR = v(MIN_R, d.minRadius()), rim = v(RIM_F, d.rimF());
+        c = new BreathFen.Settings(v(MAX_DEPTH, d.maxDepth()), v(EDGE_RAMP, d.edgeRamp()), minR, Math.max(minR + 1, v(FULL_R, d.fullRadius())), rim,
+                Math.max(rim + 1, v(FULL_F, d.fullF())), i(BASIN_SCALE, d.basinScale()), v(BASIN_SHARE, d.basinShare()), i(SOLID_BELOW, d.solidBelow()));
+        if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) shapeCache = c;
+        return c;
+    }
+
+    public static double mossShare() { return v(MOSS_SHARE, 0.6); }
+    public static int mossNoiseScale() { return i(MOSS_NOISE, 9); }
+    public static double aliveGenLife() { return v(ALIVE_POTENTIAL, 0.2); }
+    public static double crumbleShare() { return v(CRUMBLE_SHARE, 0.35); }
+    public static double ashShare() { return v(ASH_SHARE, 0.3); }
+    public static double carpetShare() { return v(CARPET_SHARE, 0.1); }
+    public static double bloomChance() { return v(BLOOM_GEN, 0.025); }
+    public static double poolChance() { return v(POOL_CHANCE, 0.5); }
+    public static int poolMinHollow() { return i(POOL_MIN_HOLLOW, 2); }
+    public static int poolDepth() { return i(POOL_DEPTH, 2); }
+    public static int poolLevel() { return i(POOL_LEVEL, 3); }
+    public static int poolTries() { return i(POOL_TRIES, 6); }
+    public static int poolMaxBlocks() { return i(POOL_MAX, 256); }
+    public static double deadLife() { return v(DEAD_LIFE, 0.1); }
+    public static double aliveLife() { return Math.max(deadLife(), v(ALIVE_LIFE, 0.3)); }
+    public static double greyChance() { return v(GREY_CHANCE, 0.25); }
+    public static double recoverChance() { return v(RECOVER_CHANCE, 0.25); }
+    public static double crumbleChance() { return v(CRUMBLE_CHANCE, 0.08); }
+    public static double ashSettleChance() { return v(ASH_SETTLE, 0.05); }
+    public static double ashClearChance() { return v(ASH_CLEAR, 0.3); }
+    public static double poolChangeChance() { return v(POOL_TICK, 0.2); }
+    public static double bloomGrowChance() { return v(BLOOM_GROW, 0.01); }
+    public static int bloomSpacing() { return i(BLOOM_SPACING, 3); }
+    public static double heartLife() { return v(HEART_LIFE, 1.0); }
+    public static double spawnLife() { return v(SPAWN_LIFE, 0.1); }
+    public static double grazerFactor() { return v(GRAZER_FACTOR, 1.6); }
+    public static int hazeDistance() { return i(HAZE_DISTANCE, 36); }
+    public static int ashDistance() { return i(ASH_DISTANCE, 64); }
+    public static int hazeClear() { return i(HAZE_CLEAR, 14); }
+    public static double hazeMotes() { return v(HAZE_MOTES, 4.0); }
+    public static double ashFall() { return v(ASH_FALL, 3.0); }
+    public static int particleRange() { return i(PARTICLE_RANGE, 20); }
+    public static double soundChance() { return v(SOUND_CHANCE, 0.02); }
+
+    private static int i(ModConfigSpec.IntValue x, int fallback) {
+        try {
+            return x == null ? fallback : x.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    private static double v(ModConfigSpec.DoubleValue x, double fallback) {
+        try {
+            return x == null ? fallback : x.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+}
