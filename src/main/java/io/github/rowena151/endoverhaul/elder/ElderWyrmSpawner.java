@@ -56,7 +56,8 @@ public final class ElderWyrmSpawner {
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return null;
-        if (Domains.livingAt(level, x, z) == null || Domains.life(level, x + 0.5, z + 0.5) < EndOverhaulConfig.elderWyrmMinLife()) return null;
+        // The spot must lie in the player's own (old, living) domain: a neighbour's may be young, or have its own Roost.
+        if (!d.equals(Domains.livingAt(level, x, z)) || Domains.life(level, x + 0.5, z + 0.5) < EndOverhaulConfig.elderWyrmMinLife()) return null;
         int[] perch = Domains.perch(level, d);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return null;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);

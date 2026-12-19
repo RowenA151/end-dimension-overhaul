@@ -1933,7 +1933,7 @@ public final class EndOverhaulConfig {
         EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
         EW_RISE = b.comment("Blocks a tick a ridden Elder Wyrm climbs straight up while its rider holds jump.").defineInRange("riseSpeed", 0.3, 0.01, 2.0);
         EW_ACCEL = b.comment("Share of the way to its rider's wanted speed a flying Elder Wyrm gets each tick (low: it eases in and out, and hovers when let go).").defineInRange("flyEase", 0.12, 0.01, 1.0);
-        EW_LAND = b.comment("Fastest an Elder Wyrm sinks when it may not fly (outside a living domain or a Heart's zone, or told to rest): it settles, it never drops.").defineInRange("landSpeed", 0.25, 0.02, 2.0);
+        EW_LAND = b.comment("Fastest an Elder Wyrm sinks when it may not fly (outside a living domain or a Heart's zone, or told to rest): it settles, it never drops. At least 0.05: slower reads to the server as a ridden vehicle floating, and its rider is kicked.").defineInRange("landSpeed", 0.25, 0.05, 2.0);
         EW_BOOST = b.comment("Ticks a Breathbloom on a Stick's burst lasts, used while steering.").defineInRange("boostTicks", 60, 0, 1200);
         EW_BOOST_FACTOR = b.comment("How many times faster it flies during that burst.").defineInRange("boostFactor", 1.6, 1.0, 8.0);
         EW_TURN = b.comment("Most degrees a ridden Elder Wyrm turns in a tick.").defineInRange("turnDegrees", 8.0, 1.0, 180.0);

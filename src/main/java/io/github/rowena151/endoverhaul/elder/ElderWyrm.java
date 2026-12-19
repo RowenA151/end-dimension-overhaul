@@ -467,6 +467,10 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
 
     @Override
     public void tick() {
+        // Before it moves: at once after a load (airworthy is not saved), each tick under a rider (whose client flies it
+        // by this synced answer, so it must not lag at a domain's edge), else each half second. Here, not in the AI step,
+        // so a NoAI one still knows.
+        if (!level().isClientSide && (tickCount < 2 || isVehicle() || tickCount % 10 == 0)) refreshAirworthy();
         super.tick();
         Mounts.keepRidersSoft(this);
         resetFallDistance();
@@ -484,7 +488,6 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
-        if (tickCount % 10 == 0 || tickCount < 2) refreshAirworthy();
         useControls(flying());
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
@@ -643,6 +646,10 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Trust", trust);
+        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the real flag, or one
+        // saved in flight would float forever after a load, even outside the breath.
+        if (super.isNoGravity()) tag.putBoolean("NoGravity", true);
+        else tag.remove("NoGravity");
         tag.putInt("ShedTicks", shedTicks);
     }
 

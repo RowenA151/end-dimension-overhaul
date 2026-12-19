@@ -94,6 +94,11 @@ public class ElderWyrmGameTests {
         ElderWyrm w = elder(h, 1.0, false);
         w.refreshAirworthy();
         h.assertTrue(w.airworthy() && w.flying() && w.isNoGravity(), "an Elder Wyrm in a Heart's zone may not fly");
+        // Saved in flight, it does not keep a NoGravity flag (a load would float it forever); a real flag is kept.
+        h.assertFalse(w.saveWithoutId(new net.minecraft.nbt.CompoundTag()).contains("NoGravity"), "saved in flight, it was saved as NoGravity");
+        w.setNoGravity(true);
+        h.assertTrue(w.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getBoolean("NoGravity"), "a real NoGravity flag was not saved");
+        w.setNoGravity(false);
         double y0 = w.getY();
         for (int i = 0; i < 10; i++) w.fly(0, 0, 0, true);
         h.assertTrue(w.getY() > y0 + 0.5, "a climb in the breath only reached " + w.getY() + " from " + y0);
