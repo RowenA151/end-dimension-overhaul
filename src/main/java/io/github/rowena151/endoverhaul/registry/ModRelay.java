@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.registry;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EnderRelayBlock;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
-import io.github.rowena151.endoverhaul.relay.VillageRelays;
 import io.github.rowena151.endoverhaul.structure.EnderRelayPiece;
 import io.github.rowena151.endoverhaul.structure.EnderRelayStructure;
 import net.minecraft.core.registries.Registries;
@@ -79,6 +78,5 @@ public final class ModRelay {
         POI_TYPES.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
-        VillageRelays.register();
     }
 }
