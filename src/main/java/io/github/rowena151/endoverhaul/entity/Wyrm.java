@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * few scales once). Its shadows bleeding into the world are the End's phantoms ({@link WyrmShadows}). In a dead domain
  * its fate (config) is to fall from the sky. Ethereal: a wild one is not saved; a named or leashed one is. A Wyrm hatched
  * from an egg a player set down is <em>tended</em> ({@link #isTended}): always kept, it stays round its egg's spot when
- * grown, never bursts at players or nests, sheds more often there, and sheds a scale at once for Breath Gel
+ * grown, never bursts at or turns on players, never nests, sheds more often there, and sheds a scale at once for Breath Gel
  * ({@code tendedWyrms}).
  */
 public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie.geckolib.animatable.GeoEntity {
@@ -156,6 +156,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     public void provoke(net.minecraft.world.entity.LivingEntity by) {
         if (level().isClientSide || isFalling() || !isAlive()) return;
         if (by instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild)) return;
+        if (tended && by instanceof Player) return; // a tended Wyrm knows people: a stray swing never turns it on you
         angeredBy = by;
         if (state() == STATE_ANGRY) {
             setTarget(by);

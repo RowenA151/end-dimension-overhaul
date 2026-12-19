@@ -15,7 +15,7 @@ public final class WyrmConfig {
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("Tended Wyrms: a Wyrm Egg a player sets down (Silk Touch moves one) hatches tended Wyrms. They are always kept (saved,",
-                "never ethereal, never taken by a dead domain), stay round the egg's spot when grown, never push you away, never nest,",
+                "never ethereal, never taken by a dead domain), stay round the egg's spot when grown, never push or turn on a player, never nest,",
                 "shed Wyrm Scales there while nourished (a living domain or a Heart's zone) and shed one at once for Breath Gel.").push("tendedWyrms");
         HOME_RANGE = b.comment("Blocks from its egg's spot a grown tended Wyrm drifts.").defineInRange("homeRange", 12, 2, 64);
         SHED_SHARE = b.comment("A tended Wyrm's time between shed scales, as a share of a wild Wyrm's (wyrms.shedMinTicks..shedMaxTicks).")

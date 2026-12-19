@@ -328,6 +328,9 @@ public final class WyrmEggGameTests {
                 h.assertFalse(tame.feedGel(level, p, gel), "a tended Wyrm shed again inside its cooldown");
                 h.assertTrue(gel.getCount() == 2, "a tended Wyrm took Breath Gel inside its cooldown");
             }
+            // Struck by a player, a tended Wyrm does not turn on them.
+            tame.provoke(p);
+            h.assertTrue(tame.state() == Wyrm.STATE_CALM, "a tended Wyrm turned on a player who struck it");
             // Led on a lead to a new spot and let go, it makes that its home.
             BlockPos moved = home.east(2);
             tame.setLeashedTo(p, false);
