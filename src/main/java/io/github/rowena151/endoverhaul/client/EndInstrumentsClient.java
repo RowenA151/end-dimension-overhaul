@@ -60,10 +60,11 @@ public final class EndInstrumentsClient {
         NeoForge.EVENT_BUS.addListener(EndInstrumentsClient::onTooltip);
     }
 
-    /** One line on the vanilla Compass and Clock saying what they do in this End. */
+    /** One line on the vanilla Compass, Clock and Goat Horn saying what they do in this End. */
     private static void onTooltip(ItemTooltipEvent e) {
         String key = e.getItemStack().is(Items.COMPASS) && !e.getItemStack().has(DataComponents.LODESTONE_TRACKER) && EndOverhaulConfig.compassFindsEyrie()
-                ? "tooltip.endoverhaul.compass" : e.getItemStack().is(Items.CLOCK) && EndOverhaulConfig.clockInEnd() ? "tooltip.endoverhaul.clock" : null;
+                ? "tooltip.endoverhaul.compass" : e.getItemStack().is(Items.CLOCK) && EndOverhaulConfig.clockInEnd() ? "tooltip.endoverhaul.clock"
+                : e.getItemStack().is(Items.GOAT_HORN) ? "tooltip.endoverhaul.goat_horn" : null;
         if (key != null) e.getToolTip().add(Math.min(1, e.getToolTip().size()), Component.translatable(key).withStyle(ChatFormatting.GRAY));
     }
 }

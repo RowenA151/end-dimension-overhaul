@@ -226,6 +226,24 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         getLookControl().setLookAt(toward);
     }
 
+    /** Ticks left listening to music near the well (a horn, note block or jukebox), and where it comes from. */
+    private int listening;
+    @Nullable
+    private Vec3 listenAt;
+
+    /** Stands still and faces {@code at} for {@code ticks}: music near its well (docs/07). Not while mourning or hunting. */
+    public void listen(int ticks, Vec3 at) {
+        if (ticks <= 0 || mourning() || getTarget() != null) return;
+        listening = Math.max(listening, ticks);
+        listenAt = at;
+        getNavigation().stop();
+        getLookControl().setLookAt(at);
+    }
+
+    public boolean listeningNow() {
+        return listening > 0;
+    }
+
     /** Ticks left watching {@link #watched}, called by a shrieker (T19). */
     private int watching;
     @Nullable
@@ -358,6 +376,13 @@ public class TheFirst extends PathfinderMob implements software.bernie.geckolib.
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
+        }
+        if (listening > 0) {
+            listening--;
+            if (listenAt != null && getTarget() == null && !mourning()) {
+                getNavigation().stop();
+                getLookControl().setLookAt(listenAt);
+            }
         }
         // Stretch-phase: the reach (slow) then the body following (fast), as one cycle while walking. Game time keeps
         // the client's drawing in step with it.

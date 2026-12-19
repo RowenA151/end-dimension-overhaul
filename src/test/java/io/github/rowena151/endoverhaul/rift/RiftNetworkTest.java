@@ -36,6 +36,24 @@ class RiftNetworkTest {
     }
 
     @Test
+    void theFirstMendAPlacedHalfOneMoveAtATime() {
+        RiftNetwork n = new RiftNetwork(6);
+        Loose tether = n.create(id(40), A);
+        assertNull(n.mendPlaced(id(40), 1), "a loose half is not mended in place");
+        assertTrue(n.place(tether, B).ok());
+        assertNull(n.mendPlaced(id(40), 1), "an unworn half needs no mending");
+        Loose carried = n.mine(id(40), 1).value();
+        assertTrue(n.place(carried, new Place(RiftNetwork.END, 50, 60, 50)).ok());
+        carried = n.mine(id(40), 1).value();
+        assertTrue(n.place(carried, new Place(RiftNetwork.END, 60, 60, 50)).ok());
+        assertEquals(2, n.pair(id(40)).orElseThrow().half(1).moves());
+        assertEquals(1, n.mendPlaced(id(40), 1));
+        assertEquals(0, n.mendPlaced(id(40), 1));
+        assertNull(n.mendPlaced(id(40), 1));
+        assertNull(n.mendPlaced(id(41), 0), "no such pair");
+    }
+
+    @Test
     void recallSeversOlderTethers() {
         RiftNetwork n = new RiftNetwork(6);
         Loose stolen = n.create(id(2), A);
