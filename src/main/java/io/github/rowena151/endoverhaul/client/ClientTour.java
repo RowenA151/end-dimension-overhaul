@@ -414,6 +414,10 @@ public final class ClientTour {
                 ow1 + "tp @s " + (ox + 8.5) + " " + (cuY + 4) + " " + (cuZ - 10.5) + " 0 12"), 100));
         STOPS.add(new Stop("custodian-watched", List.of(ow1 + "tp @s " + (ox + 4.5) + " " + (cuY + 2.8) + " " + (cuZ - 4.5) + " 0 5"), 40));
         STOPS.add(new Stop("custodian-open", List.of(ow1 + "tp @s " + (ox + 13.5) + " " + (cuY + 2.8) + " " + (cuZ - 4.5) + " 0 5"), 40));
+        STOPS.add(new Stop("custodian-face", List.of(ow1 + "tp @s " + (ox + 4.3) + " " + (cuY + 2.45) + " " + (cuZ - 1.6) + " 0 4"), 30));
+        STOPS.add(new Stop("custodian-face-open", List.of(ow1 + "tp @s " + (ox + 13.3) + " " + (cuY + 2.45) + " " + (cuZ - 1.6) + " 0 4"), 30));
+        STOPS.add(new Stop("custodian-night", List.of("time set midnight", ow1 + "tp @s " + (ox + 8.5) + " " + (cuY + 3.2) + " " + (cuZ - 6.5) + " 0 8"), 40));
+        STOPS.add(new Stop("custodian-noon", List.of("time set noon"), 5));
         STOPS.add(new Stop("custodian-side", List.of(ow1 + "tp @s " + (ox + 7.0) + " " + (cuY + 2.6) + " " + (cuZ - 2.0) + " -60 5"), 40));
         STOPS.add(new Stop("custodian-back", List.of(ow1 + "tp @s " + (ox + 6.5) + " " + (cuY + 3.0) + " " + (cuZ + 2.4) + " 150 15"), 40,
                 () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
@@ -473,6 +477,29 @@ public final class ClientTour {
         STOPS.add(new Stop("elderwyrm-body-coil", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 3.6) + " " + (ebZ + 29.5) + " 0 40"), 30));
         STOPS.add(new Stop("elderwyrm-body-coil-top", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 5.0) + " " + (ebZ + 32.5) + " 0 90"), 30));
         animEnd("elderwyrm-body");
+        // The Elder Wyrm's neck into its skull, close up: held level (hover), turning (look_around), curling round to eat,
+        // refusing and shaking, side on, from three quarters front and back, and from above, so a step at the join shows.
+        int enZ = ewZ + 120;
+        String[] enClips = {"hover", "look_around", "eat", "refuse", "shake"};
+        STOPS.add(new Stop("elderwyrm-neck-go", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                ow1 + "tp @s " + (ox - 0.7) + " " + (ewY + 2.0) + " " + (enZ - 3.0) + " 0 8"), 100));
+        List<String> en = new ArrayList<>(List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm,tag=ewneck] " + ox + " -200 " + enZ,
+                ow1 + "fill " + (ox - 6) + " " + ewY + " " + (enZ - 4) + " " + (ox + 6) + " " + ewY + " " + (enZ + 6 * enClips.length) + " minecraft:end_stone"));
+        for (int i = 0; i < enClips.length; i++)
+            en.add(sumE + (ox + 0.5) + " " + (ewY + 1) + " " + (enZ + 0.5 + 6 * i) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[90f,0f],Tags:[\"ewneck\"],CustomName:'\"anim:" + enClips[i] + "\"'}");
+        STOPS.add(new Stop("elderwyrm-neck-setup", en, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        for (int i = 0; i < enClips.length; i++) {
+            double z = enZ + 0.5 + 6 * i;
+            String cn = enClips[i].replace('_', '-');
+            // the join sits 1.6 blocks ahead of the summon point (toward -x), about 0.8 blocks up; jy is where the
+            // camera's feet go for an eye level with it
+            double jx = ox + 0.5 - 1.6, jy = ewY + 1.8 - 1.62;
+            STOPS.add(new Stop("elderwyrm-neck-" + cn + "-side", List.of(ow1 + "tp @s " + jx + " " + (jy - 0.1) + " " + (z - 2.2) + " 0 4"), 30));
+            STOPS.add(new Stop("elderwyrm-neck-" + cn + "-34", List.of(ow1 + "tp @s " + (jx - 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " -45 25"), 30));
+            STOPS.add(new Stop("elderwyrm-neck-" + cn + "-back", List.of(ow1 + "tp @s " + (jx + 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " 45 25"), 30));
+            STOPS.add(new Stop("elderwyrm-neck-" + cn + "-top", List.of(ow1 + "tp @s " + jx + " " + (jy + 2.2) + " " + z + " 0 90"), 30));
+        }
+        animEnd("elderwyrm-neck");
         // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
         int fz = oz - 48; // clear of the Vaulter deck (T12)
         String sumF = ow1 + "summon endoverhaul:tear_frog ";

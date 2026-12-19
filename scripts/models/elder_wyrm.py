@@ -56,7 +56,6 @@ BODY = ["body_%d" % i for i in range(1, NSEG + 1)] + ["tail_tip"]
 NECK = ["neck_1", "neck_2"]
 CHAIN = BODY[1:] + NECK      # bones whose joint has a knuckle
 SADDLE_TOP = CY + 4.0
-NECK_W, NECK_H = (8.8, 7.0), (7.6, 6.2)   # neck_1, neck_2: from the shoulders (9.8 x 7.8) down to the skull (7.6 x 6)
 FIN_SEGS = (2, 6, 10)       # segments with flank fins         # the saddle plate's underside (it rides the shoulders, body_1 and body_2)
 SADDLE = (SADDLE_TOP + 1.8) / 16.0, -(Z0 + 4.0) / 16.0
 
@@ -77,15 +76,27 @@ def scale_fn(dark=0.0, k=1.0, along=None):
     def f(face, x, y, w, h, rng):
         if face == "down":
             return belly_px(x, y, rng)
+        if along is not None and face in ("north", "south"):
+            # a section's end: where it steps down to the next, a thin ring shows; give it the flank's own colour and
+            # no scale pattern, so the joint reads as one more scale row rather than a seam
+            c = mix(iri(along * 0.25, y * 0.6, k), (150, 138, 176), 0.08)
+            if dark:
+                c = mix(c, (120, 106, 150), dark)
+            n = rng.uniform(-4, 4)
+            return (c[0] + n, c[1] + n, c[2] + n, 255)
         row = y // 2
-        col = (x + (row % 2) * 1.5) / 3.0
+        gx = x
+        if along is not None and face in ("east", "west"):
+            # px from the neck along the flank: the scale rows run on from one section into the next
+            gx = along + (w - 1 - x if face == "east" else x)
+        col = (gx + (row % 2) * 1.5) / 3.0
         fx, fy = col - math.floor(col), y % 2
         if along is None:
             c = iri(x + w * 0.3, y + h * 0.2, k)
         elif face in ("east", "west"):
-            c = iri(along + x * 0.25, y * 0.6, k)
+            c = iri(gx * 0.25, y * 0.6, k)
         else:
-            c = iri(x * 0.6, along + y * 0.25, k)
+            c = iri(x * 0.6, (along + y) * 0.25, k)
         if fy == 1 and 0.3 < fx < 0.7:
             c = mix(c, (150, 138, 176), 0.22)          # the rim under each scale
         elif fy == 0 and fx < 0.34:
@@ -194,6 +205,89 @@ def section(bone, z0, z1, w, h, cy, mat=None, inset=0.0):
         bone.cube((-cw / 2, cy - ch / 2, z0 + 0.03 * k), (cw, ch, z1 - z0 - 0.06 * k), mat)
 
 
+# The neck's cross-section along its length, from body_1's front (Z0) to the skull's back (ZH): width, height and centre
+# height ease from the shoulders' section to the joint's (JW x JH at JY), a hair inside the skull's back.
+ZH = Z0 - 13.6
+JW, JH, JY = 7.4, 5.8, 9.7     # just inside the skull's 7.6 x 6.0 section (centred 9.7), which sleeves over it
+
+
+def neck_profile(z):
+    u = min(1.0, max(0.0, (Z0 - z) / (Z0 - ZH)))
+    s = u * u * (3 - 2 * u)
+    w0, h0 = WID[0] - 0.2, HEI[0] - 0.2
+    return w0 + (JW - w0) * s, h0 + (JH - h0) * s, CY + (JY - CY) * s
+
+
+def neck_top(z):
+    w, h, cy = neck_profile(z)
+    return cy + h / 2
+
+
+def neck_bottom(z):
+    w, h, cy = neck_profile(z)
+    return cy - h / 2
+
+
+def along_scales(z0):
+    return Material((226, 220, 240), fn=scale_fn(along=z0 - Z0))
+
+
+def neck_frustum(bone, zb, zf, shrink=0.0, plates=False, t=0.6):
+    """A neck bone's body as one smooth taper rather than a row of steps: from neck_profile at zb (its back) to
+    neck_profile at zf (its front), less `shrink` all round, built of eight slabs on the faces of the bevelled section
+    (top, bottom, the flanks and the four bevels), each tilted along the taper, round a core. No end face shows along
+    its length, so the neck narrows without a single ring. The dorsal ridge runs along the top slab and, on the lower
+    neck, a belly scute along the bottom one.
+    Cube rotations in the geo (GeckoLib negates X and Y and mirrors x): +X lifts a cube's +z end, +Y swings it toward
+    +x, and +Z turns a cube's top face toward -x."""
+    L = zb - zf
+    (wb, hb, yb), (wf, hf, yf) = neck_profile(zb), neck_profile(zf)
+    wb, hb, wf, hf = wb - shrink, hb - shrink, wf - shrink, hf - shrink
+    rb, rf = bevel(wb, hb), bevel(wf, hf)
+    zm = zf + L / 2
+    wm, hm, ym = (wb + wf) / 2, (hb + hf) / 2, (yb + yf) / 2
+    rm = bevel(wm, hm)
+    mat = along_scales(zf)
+    tilt = lambda d: math.degrees(math.atan2(d, L))
+    # the core, inside the slabs all along (its front half at the front's size, its back half at the middle's)
+    section(bone, zf, zm + 0.2, wf - 2 * t, hf - 2 * t, (yf + ym) / 2, mat=mat)
+    section(bone, zm, zb, wm - 2 * t, hm - 2 * t, (ym + yb) / 2, mat=mat)
+    # each flat face: a slab the length of the bone as wide as the flat at the front, and under it a slab over the
+    # back half as wide as the flat halfway, a hair lower, so the face widens toward the back with the taper
+    top_f, top_b = yf + hf / 2, yb + hb / 2
+    bot_f, bot_b = yf - hf / 2, yb - hb / 2
+    for yo, yb_, sign in ((top_f, top_b, 1), (bot_f, bot_b, -1)):
+        a = tilt(yb_ - yo)
+        for z0, width, sink in ((zf, wf - 2 * rf + 0.2, 0.0), (zm, wm - 2 * rm + 0.2, 0.04)):
+            y0 = yo + (yb_ - yo) * (z0 - zf) / L - sign * sink
+            bone.cube((-width / 2, y0 - t if sign > 0 else y0, z0), (width, t, zb - z0), mat, rotation=(a, 0, 0), pivot=(0, y0, z0))
+        if sign > 0:
+            bone.cube((-0.7, yo - 0.4, zf - 0.3), (1.4, 0.9, L + 0.6), RIDGE, rotation=(a, 0, 0), pivot=(0, yo, zf))
+        elif plates:
+            wp = wf - 2 * rf - 0.2
+            bone.cube((-wp / 2, yo - 0.45, zf - 0.3), (wp, 0.6, L + 0.6), PLATE, rotation=(a, 0, 0), pivot=(0, yo, zf))
+    # the flanks: the same, their centre line rising toward the head with the section's
+    rise = tilt(yb - yf)
+    for sx in (1, -1):
+        xf, xb = wf / 2, wb / 2
+        side = tilt(xb - xf)
+        for z0, height, sink in ((zf, hf - 2 * rf + 0.2, 0.0), (zm, hm - 2 * rm + 0.2, 0.04)):
+            x0 = xf + (xb - xf) * (z0 - zf) / L - sink
+            y0 = yf + (yb - yf) * (z0 - zf) / L
+            bone.cube((x0 - t if sx > 0 else -x0, y0 - height / 2, z0), (t, height, zb - z0), mat, rotation=(rise, sx * side, 0),
+                      pivot=(sx * x0, y0, z0))
+        # the bevels: a slab on each, its outer face on the line through the section's corner cube
+        for sy in (1, -1):
+            cxf, cyf = xf - rf / 2, yf + sy * (hf / 2 - rf / 2)
+            cxb, cyb = xb - rb / 2, yb + sy * (hb / 2 - rb / 2)
+            d = ((cxb - cxf) + sy * (cyb - cyf)) / math.sqrt(2)
+            zrot = (45 if sy > 0 else 135) * sx
+            for z0, r, sink in ((zf, rf, 0.0), (zm, rm, 0.04)):
+                k = (z0 - zf) / L
+                cx, cy = cxf + (cxb - cxf) * k - sink * 0.7, cyf + (cyb - cyf) * k - sy * sink * 0.7
+                wc = r * math.sqrt(2) + 0.1
+                bone.cube((sx * cx - wc / 2, cy - t, z0), (wc, t, zb - z0), mat, rotation=(tilt(d), 0, zrot), pivot=(sx * cx, cy, z0))
+
 def build():
     m = Model(M, density=1.0, bounds=(8, 4, 1.5))
     root = m.bone("root")
@@ -268,36 +362,57 @@ def build():
             for c in (-0.6, 0.0, 0.6):
                 ft.box((x + sx * 0.6 + c, CY - 8.2, zc - 1.6), (0.4, 0.5, 1.2), CLAW)
 
-    # the neck, in two parts, rising a little toward the head; the same rounded section, tapering from the shoulders
-    # to the skull, each part sleeved into the one behind it
-    n1 = m.bone("neck_1", b1, (0, CY, Z0))
-    section(n1, Z0 - 7.0, Z0 + OVER, NECK_W[0], NECK_H[0], CY)
-    n1.cube((-0.7, CY + NECK_H[0] / 2 - 0.4, Z0 - 7.2), (1.4, 0.9, 7.4), RIDGE)
-    n1.cube((-(NECK_W[0] - 2 * bevel(NECK_W[0], NECK_H[0])) / 2 + 0.2, CY - NECK_H[0] / 2 - 0.45, Z0 - 7.0),
-            (NECK_W[0] - 2 * bevel(NECK_W[0], NECK_H[0]) - 0.4, 0.6, 7.2), PLATE)
-    k = m.bone("neck_1_knuckle", n1, (0, CY, Z0))
-    section(k, Z0 - 1.7, Z0 + 1.7, NECK_W[0], NECK_H[0], CY, inset=0.06)
-    s = m.bone("neck_crest_1", n1, (0, CY + NECK_H[0] / 2, Z0 - 6.0), rotation=(14, 0, 0))
-    s.cube((-0.3, CY + NECK_H[0] / 2 - 0.2, Z0 - 6.4), (0.6, 3.0, 6.0), FRILL)
-    s.cube((-0.45, CY + NECK_H[0] / 2 - 0.2, Z0 - 6.6), (0.9, 3.6, 1.0), HORN)
-    n2 = m.bone("neck_2", n1, (0, CY + 0.4, Z0 - 7.0))
+    # the neck, in two parts, rising a little toward the head: each part one smooth taper (neck_frustum) following
+    # neck_profile from the shoulders' cross-section down to the skull's back, each reaching a little back into the one
+    # behind it, so the neck narrows without a ring or step
     zn = Z0 - 7.0
-    c2 = CY + 0.4
-    section(n2, zn - 6.6, zn + OVER, NECK_W[1], NECK_H[1], c2)
-    n2.cube((-0.7, c2 + NECK_H[1] / 2 - 0.4, zn - 6.6), (1.4, 0.9, 7.0), RIDGE)
-    k = m.bone("neck_2_knuckle", n2, (0, c2, zn))
-    section(k, zn - 1.7, zn + 1.7, NECK_W[1], NECK_H[1], c2, inset=0.06)
-    s = m.bone("neck_crest_2", n2, (0, c2 + NECK_H[1] / 2, zn - 5.6), rotation=(18, 0, 0))
-    s.cube((-0.3, c2 + NECK_H[1] / 2 - 0.2, zn - 6.0), (0.6, 2.6, 5.6), FRILL)
-    th = m.bone("throat", n2, (0, CY - 3.0, zn - 3.0))
-    th.cube((-2.2, c2 - NECK_H[1] / 2 - 0.5, zn - 6.2), (4.4, 1.4, 6.0), BELLY)
-
-    # the head: long skull and snout, heavy brows, glowing eyes, swept antler-horns, crest fan, frills, whiskers, beard
     zh = zn - 6.6
     hy = CY + 0.8
-    h = m.bone("head", n2, (0, hy, zh))
-    h.cube((-3.8, hy - 2.6, zh - 7.4), (7.6, 6.0, 8.6), SCALES)                   # skull, its back nested in the neck
-    h.cube((-2.8, hy - 1.8, zh - 13.4), (5.6, 3.8, 6.2), SCALES)                 # snout
+    n1 = m.bone("neck_1", b1, (0, CY, Z0))
+    neck_frustum(n1, Z0 + OVER, zn, plates=True)
+    k = m.bone("neck_1_knuckle", n1, (0, CY, Z0))
+    w, hh, cy = neck_profile(Z0)
+    section(k, Z0 - 1.7, Z0 + 1.7, w, hh, cy, inset=0.12)
+    top = neck_top(Z0 - 6.0)
+    s = m.bone("neck_crest_1", n1, (0, top, Z0 - 6.0), rotation=(14, 0, 0))
+    s.cube((-0.3, top - 0.2, Z0 - 6.4), (0.6, 3.0, 6.0), FRILL)
+    s.cube((-0.45, top - 0.2, Z0 - 6.6), (0.9, 3.6, 1.0), HORN)
+    w, hh, c2 = neck_profile(zn)
+    n2 = m.bone("neck_2", n1, (0, CY + 0.4, zn))
+    neck_frustum(n2, zn + OVER, zh - 0.6, shrink=0.1)
+    k = m.bone("neck_2_knuckle", n2, (0, CY + 0.4, zn))
+    section(k, zn - 1.7, zn + 1.7, w, hh, c2, inset=0.12)
+    top = neck_top(zn - 5.6)
+    s = m.bone("neck_crest_2", n2, (0, top, zn - 5.6), rotation=(18, 0, 0))
+    s.cube((-0.3, top - 0.2, zn - 6.0), (0.6, 2.6, 5.6), FRILL)
+    # the throat: a soft dewlap under the neck's front half, reaching forward under the jaw's fairing
+    th = m.bone("throat", n2, (0, CY - 3.0, zn - 3.0))
+    for z0, z1 in ((zn - 3.4, zn + 0.2), (zh - 0.8, zn - 3.0)):
+        yb = neck_bottom((z0 + z1) / 2)
+        th.cube((-2.2, yb - 0.5, z0), (4.4, 1.4, z1 - z0), BELLY)
+
+    # the head: long skull and snout, heavy brows, glowing eyes, swept antler-horns, crest fan, frills, whiskers, beard.
+    # The skull is the body's rounded section too, the neck's own front cross-section a hair larger, and sleeves back
+    # over the neck's last length; a collar of scales round the skull's back laps over the neck behind it, and a fairing under the skull's back runs from the jaw into the throat, so the neck
+    # flows into the head from every side and the join stays covered while the head turns, nods and bites.
+    h = m.bone("head", n2, (0, JY, zh))
+    section(h, zh - 7.4, zh + 1.8, 7.6, 6.0, JY, mat=along_scales(zh - 7.4))           # skull, its back over the neck
+    h.cube((-2.3, hy - 3.5, zh - 2.8), (4.6, 1.3, 4.4), BELLY)                          # jaw-to-throat fairing
+    h.cube((-1.7, hy - 3.8, zh - 2.4), (3.4, 0.5, 3.6), BELLY)
+    # the collar: a thin shell of pearl-violet bony scales (the dorsal ridge's) round the skull's back, lapping over
+    # the neck's last length and lifting a little at its rear edge, so a turn or a nod never opens the join
+    col = m.bone("collar", h, (0, JY, zh))
+    ct, cz, cl, th_ = JY + 3.0, zh + 0.4, 2.8, 0.35
+    cmat = RIDGE
+    col.cube((-2.6, ct, cz), (5.2, th_, cl), cmat, rotation=(4, 0, 0), pivot=(0, ct, cz))
+    for sx in (1, -1):
+        xo = 3.8
+        col.cube((xo if sx > 0 else -xo - th_, JY - 1.8, cz), (th_, 3.6, cl), cmat, rotation=(0, sx * 4, 0), pivot=(sx * xo, JY, cz))
+        # the bevelled corners: a plate laid on each, its inner face on the line through the skull's corner cube
+        for sy in (1, -1):
+            px, py = sx * 3.14, JY + sy * 2.34
+            col.cube((px - 1.1, py, cz), (2.2, th_, cl), cmat, rotation=(4, 0, (45 if sy > 0 else 135) * sx), pivot=(px, py, cz))
+    section(h, zh - 13.4, zh - 7.0, 5.6, 3.8, hy + 0.1, mat=along_scales(zh - 13.4))         # snout
     h.cube((-1.9, hy + 1.6, zh - 12.8), (3.8, 0.8, 5.2), SCALES_DIM)            # ridge of the snout
     h.cube((-4.1, hy + 1.6, zh - 7.6), (2.6, 1.3, 4.0), SCALES_DIM)             # brows
     h.cube((1.5, hy + 1.6, zh - 7.6), (2.6, 1.3, 4.0), SCALES_DIM)
@@ -306,7 +421,7 @@ def build():
     h.cube((-1.6, hy + 1.0, zh - 13.5), (0.9, 0.7, 0.4), DARK)                  # nostrils
     h.cube((0.7, hy + 1.0, zh - 13.5), (0.9, 0.7, 0.4), DARK)
     for side, sx in (("left", 1), ("right", -1)):
-        hb = m.bone("horn_%s" % side, h, (sx * 2.6, hy + 2.6, zh - 3.0), rotation=(28, sx * -18, 0))
+        hb = m.bone("horn_%s" % side, h, (sx * 2.6, hy + 2.6, zh - 3.0), rotation=(28, sx * 18, 0))
         x0 = sx * 2.6 - 0.8
         hb.cube((x0, hy + 2.2, zh - 3.0), (1.6, 1.6, 6.0), HORN)
         hb.cube((x0 + 0.2, hy + 2.4, zh + 2.6), (1.2, 1.2, 4.6), HORN, rotation=(-16, 0, 0), pivot=(x0 + 0.8, hy + 3.0, zh + 2.6))
@@ -315,7 +430,7 @@ def build():
         cf = m.bone("cheek_frill_%s" % side, h, (sx * 3.8, hy, zh - 2.0))
         for j, (dy, ln) in enumerate(((1.4, 5.2), (0.0, 6.2), (-1.4, 4.8))):
             cf.cube((sx * 3.8 - 0.2, hy + dy - 0.6, zh - 2.4), (0.4, 1.4, ln), FRILL,
-                    rotation=(j * 12 - 12, sx * -30, 0), pivot=(sx * 3.8, hy + dy, zh - 2.4))
+                    rotation=(j * 12 - 12, sx * 30, 0), pivot=(sx * 3.8, hy + dy, zh - 2.4))
         for j, (yy, zz, ln, tilt) in enumerate(((hy - 1.0, zh - 12.6, 6.0, 20), (hy - 0.4, zh - 10.4, 4.6, 8))):
             wb = m.bone("whisker_%s%s" % (side, "" if j == 0 else "_2"), h, (sx * 2.8, yy, zz))
             xw = sx * 2.8 if sx > 0 else sx * 2.8 - ln
