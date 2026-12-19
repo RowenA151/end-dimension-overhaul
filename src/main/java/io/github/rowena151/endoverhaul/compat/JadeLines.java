@@ -293,6 +293,24 @@ final class JadeLines {
         }
     }
 
+    /** The Elder Wyrm (docs/19): wild or tamed, coiled to rest, or grounded where there is no breath to fly in (all synced). */
+    enum ElderWyrmInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.elder.ElderWyrm w)) return;
+            grey(t, w.isTame() ? "elder_wyrm.tame" : "elder_wyrm.wild");
+            if (w.isTame() && w.isOrderedToSit()) grey(t, "elder_wyrm.resting");
+            else if (!w.airworthy()) grey(t, "elder_wyrm.grounded");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("elder_wyrm");
+        }
+    }
+
     /** A Brewer's Cage (T17): whether it holds a Brewer (the crosshair stops at the bars, so Jade can't see the Brewer). */
     enum CageInfo implements IBlockComponentProvider {
         INSTANCE;

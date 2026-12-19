@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Rowen's verdicts of 2026-12-15 on the ideas the plan had left as maybes, and the designs that answer them._
 
-Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone and the Peeled's First have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
+Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone, the Peeled's First and the Elder Wyrm have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
 
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
 | The Custodian | Reworked | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
-| The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |
+| The Elder Wyrm | Unchanged, built (2026-12-18) | As the ecosystem writeup proposed: a rare ridable Wyrm for slow vertical flight in living domains. See below |
 | The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
 
 ## Cut: crystal tempering
@@ -81,7 +81,7 @@ Eight bodies were sketched on 2026-12-16 ([first sheet](../research/maybes-2026-
 | --- | --- | --- |
 | Void Drifter | The void-tear ocean, long range, low down | Climb onto or cross the islands |
 | Lith | Fixed lanes between islands, to a timetable | Go where no lane goes, or go quickly |
-| Elder Wyrm (proposed) | Straight up, inside a living domain | Leave the domain |
+| Elder Wyrm (built) | Straight up, inside a living domain | Leave the domain |
 | **Vaulter** | Island tops: across gaps up to 24 blocks, up cliffs, shears and spires | Cross open ocean, or fly |
 
 The End is eight times slower to cross on foot, and the rough Wastes terrain (built) made its islands harder to walk. The Vaulter is the End's answer to a horse, for ground a horse could not manage. It works inside a domain too: a leap is not flight, so Chain Posts do not ground it.
@@ -216,10 +216,25 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 **Building it, when it is scheduled.** Ledgers are saved data keyed by player. The gaze test is the stare check the Enderman and the Custodian use. The warning look is a target swap on an existing look controller. One GeckoLib model: the iris and pupil on separate bones so it can track, and the trail as a few fading segments.
 
-## The Elder Wyrm (unchanged) and the Inverted Shelf (built)
+## The Elder Wyrm (built 2026-12-18) and the Inverted Shelf (built)
 
-- **The Elder Wyrm** stays as proposed in the ecosystem writeup: a rare ridable Wyrm for slow vertical flight inside a living domain. The Vaulter does not overlap it; the table above shows why.
 - **The Inverted Shelf** was mocked up three ways and built in 1.0.0 as a hanging range of spires and shelves under big islands ([Biomes](11-biomes.md)); the gravity flip was dropped for a visual inversion.
+
+### The Elder Wyrm
+
+Rowen (2026-12-18): build the maybes. Built as the ecosystem writeup proposed it, a rare ridable Wyrm for slow vertical flight inside a living domain. It is the live-dragon path's mount, the counterpart of the Dragonwing Elytra (the kill path). The Vaulter does not overlap it; the mount table above shows why.
+
+**Where.** High over the heart of old living domains: the domain must have stood alive `elderWyrm.oldDomainDays` (10) days since the world began or its resummon, and the spot's life must reach `minLife` (0.7). One at a time near a player (`spawnCap` 1), a `spawnChance` (0.15) try every `spawnInterval` (2400) ticks. Never in a slain domain, the Wastes or the Roost, never over the void. Wild ones are ethereal like Wyrms; one that has been ridden or tamed is kept.
+
+**Flight.** It flies only where the breath holds it up: a living domain or a placed Heart's zone (the Grazers' rule). Anywhere else it sinks no faster than `landSpeed` (0.25 blocks a tick; at least 0.05, or the server reads a ridden one as floating), lands and slithers on the ground, and will not take off; neither it nor its rider takes fall damage. A rider who gets off in the air gets `dismountSlowFallTicks` (200) of Slow Falling. Ridden and steered, forward flies where the rider looks (pitch and all) at `flySpeed` (0.2 blocks a tick, 4 a second), a sidestep at half that, jump climbs straight up at `riseSpeed` (0.3); it eases toward the wanted speed (`flyEase` 0.12) and, let go, eases to a hover. It turns at most `turnDegrees` (8) a tick. Slow on purpose: heights, not distance. The rider's third-person camera stands `riderCameraDistance` (9) blocks back so the long body is in view.
+
+**Taming.** Climb on a wild one with an empty hand; it goes its own way, and while it carries someone it makes for the nearest breath cloud, or else climbs to the breath cloud layer. Feed it Coral Dust from its back (use the dust in the air: a rider cannot click their own mount) while it is in breath, inside a breath cloud or within `layerBand` (4) blocks of the cloud layer over a living domain. After `tameFeeds` (3) it takes its feeder as its rider (hearts, and its tame clip). Out of the breath it turns its head away and the dust is kept. A tamed one eats Coral Dust to heal `healPerDust` (6). Its owner's crouch-use with an empty hand has it settle and coil, or rise again.
+
+**Steering: the Breathbloom on a Stick.** A Fishing Rod and a Breathbloom (shaped like a Carrot on a Stick); 100 uses. Held in either hand by the rider of a tamed Elder Wyrm it steers it; without it, the Wyrm goes where it likes with its rider aboard. Used in flight it spurs a burst, `boostFactor` (1.6) times its speed for `boostTicks` (60), and wears one use. Tooltip: "Steers a tamed Elder Wyrm; use it to spur one on".
+
+**Body.** 60 health (`health`), slithers at `walkSpeed` (0.12). Sheds a Wyrm Scale every `shedMinTicks`-`shedMaxTicks` (9000-18000) while nourished, like a Wyrm; drops 3-5 Wyrm Scales on a player kill. Its own GeckoLib model, about six blocks long (scripts/models/elder_wyrm.py): a two-part neck and eight body segments with knuckles at the joints, swept antler-horns, crest fan, cheek frills, beard and two pairs of whiskers, fin frills and a dorsal crest, pale iridescent scales and a nacre-violet saddle plate. Clips: hover, ridden, glide, rise, descend, slither, coil, land, death; eat, refuse, tame, hurt, look_around, shake; plus its life layer. Its voice is the Wyrm's, deeper. ETF variants, a Field Guide entry, Jade lines (wild or tamed, resting, grounded).
+
+**Tests.** `ElderWyrmGameTests`: it won't fly outside a living domain (it settles unhurt, and a ridden climb does not lift it), it flies, climbs and hovers in a Heart's zone, it is tamed only by Coral Dust fed from its back in breath, only a rider holding the stick steers a tamed one (a wild one never), and the stick's recipe.
 
 ## Ideas to expand on
 

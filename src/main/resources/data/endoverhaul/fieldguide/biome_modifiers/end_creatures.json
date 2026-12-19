@@ -34,7 +34,7 @@
       "values": ["endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:chorus_grove", "endoverhaul:ribbons", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },
     {
-      "entries": ["endoverhaul:breath_grazer", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow"],
+      "entries": ["endoverhaul:breath_grazer", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow", "endoverhaul:elder_wyrm"],
       "values": ["endoverhaul:chorus_grove", "endoverhaul:first_margin"]
     },
     {
