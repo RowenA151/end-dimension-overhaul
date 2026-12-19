@@ -167,27 +167,50 @@ public final class YoungDragonGameTests {
         }
     }
 
-    @GameTest(template = "empty5", batch = "young3", timeoutTicks = 200)
+    /**
+     * It flees, never fights and drops nothing. This was flaky ("did not flee: 3.0 -> 5.66" in CI): the young dragon
+     * kept its type's full 16 x 6.4 box (now fixed, and checked here), so in the runner's barrier-walled 5x5 box it had
+     * to climb out over the wall before it could flee; once out it was past the chunks forced for the box, where an
+     * entity stops ticking, so at a grid spot near a chunk edge it froze a block or two out. Now it flees across a
+     * 27-wide box (every chunk of it forced), its flight is measured from the moment it starts fleeing, before it can
+     * reach the far wall, and the mock players finished tests left lying about (this batch runs alone) are put away
+     * first: it flees the nearest player, and one in a neighbouring box would turn it back. Only things that came
+     * after its death count as its drops (a wide box also holds what neighbouring tests left).
+     */
+    @GameTest(template = "empty27", batch = "young3", timeoutTicks = 300)
     public static void aYoungDragonFleesNeverFightsAndDropsNothing(GameTestHelper h) {
-        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(2, 3, 2));
+        for (var other : h.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, h.getBounds().inflate(64)))
+            other.discard();
+        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(16, 3, 13));
+        h.assertTrue(Math.abs(d.getBbWidth() - 16.0 * YoungDragonConfig.renderScale()) < 1e-3, "a young dragon's box is " + d.getBbWidth() + " wide");
         var p = h.makeMockServerPlayerInLevel();
         p.moveTo(d.getX() + 3, d.getY(), d.getZ());
-        double start = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ());
         float hp = p.getHealth();
-        h.runAfterDelay(40, () -> {
-            double now = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ());
-            h.assertTrue(now > start + 4, "the young dragon did not flee: " + start + " -> " + now);
-            h.assertTrue(d.getTarget() == null && p.getHealth() >= hp, "the young dragon fought");
-            d.hurt(h.getLevel().damageSources().playerAttack(p), 1000.0F);
-            p.discard();
-        });
-        h.runAfterDelay(70, () -> {
-            h.assertTrue(d.isRemoved() || d.isDeadOrDying(), "it did not die");
-            var box = new AABB(d.blockPosition()).inflate(16);
-            h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).isEmpty()
-                    && h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, box).isEmpty(), "a young dragon dropped something");
-            h.succeed();
-        });
+        double[] start = new double[1];
+        java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(d.mode() == YoungDragon.FLEE_MODE, "the young dragon never noticed the player"))
+                .thenExecute(() -> start[0] = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ()))
+                .thenExecuteAfter(20, () -> {
+                    double now = Math.hypot(d.getX() - p.getX(), d.getZ() - p.getZ());
+                    h.assertTrue(now > start[0] + 4, "the young dragon did not flee: " + start[0] + " -> " + now);
+                    h.assertTrue(d.getTarget() == null && p.getHealth() >= hp, "the young dragon fought");
+                    for (var e : h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new AABB(d.blockPosition()).inflate(16), YoungDragonGameTests::isDrop))
+                        before.add(e.getUUID());
+                    d.hurt(h.getLevel().damageSources().playerAttack(p), 1000.0F);
+                    p.discard();
+                })
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(d.isRemoved() || d.isDeadOrDying(), "it did not die");
+                    var dropped = h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new AABB(d.blockPosition()).inflate(16),
+                            e -> isDrop(e) && !before.contains(e.getUUID()));
+                    h.assertTrue(dropped.isEmpty(), "a young dragon dropped something: " + dropped);
+                })
+                .thenSucceed();
+    }
+
+    private static boolean isDrop(net.minecraft.world.entity.Entity e) {
+        return e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
     }
 
     @GameTest(template = "empty5", batch = "young4", timeoutTicks = 200)
