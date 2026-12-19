@@ -2723,6 +2723,52 @@ public final class SmokeTest {
             require(tendrils > 0, "no tendrils under " + tried + " deep-Wastes island chunks");
             EndOverhaul.LOGGER.info("SMOKE Biomes walking out: {}; {} tendril blocks found after {} island chunks", seen, tendrils, tried);
         }));
+        add.accept(new Check("Young dragons (docs/20) settle on real islands at the rim of an old wild nest's domain, clear of every other dragon's", () -> {
+            var reg = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(end.getServer());
+            int es = l.settings().endScale();
+            long old = io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageStepTicks() * Math.max(1, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps()) + 1;
+            int nests = 0, settled = 0;
+            for (int i = -2; i <= 2 && settled == 0; i++)
+                for (int j = -2; j <= 2 && settled == 0; j++)
+                    for (var w : l.cluster(i, j).wild()) {
+                        if (settled > 0 || nests >= 6) break;
+                        nests++;
+                        var before = reg.peek(w.key());
+                        long now = end.getGameTime();
+                        reg.restore(w.key(), new io.github.rowena151.endoverhaul.domain.DomainRegistry.Entry(
+                                io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now - old - 10, now - old));
+                        reg.clearBrood(w.key());
+                        try {
+                            var young = io.github.rowena151.endoverhaul.young.YoungDragons.settle(end, w);
+                            EndOverhaul.LOGGER.info("SMOKE young dragons round {}: {}", w, young.size());
+                            for (var y : young) {
+                                settled++;
+                                var d = y.domain();
+                                double dist = w.distance(d.centerX(), d.centerZ());
+                                require(dist >= w.radius() * 0.3 && dist <= w.radius() * 3.0, "young " + d + " settled " + dist + " from its nest");
+                                for (var o : io.github.rowena151.endoverhaul.domain.Domains.around(l, d.centerX(), d.centerZ())) {
+                                    if (o.key() == d.key() || o.key() == w.key()) continue;
+                                    require(Math.hypot(o.centerX() - d.centerX(), o.centerZ() - d.centerZ()) >= d.radius() + o.radius(), "young " + d + " overlaps " + o);
+                                }
+                                // the island the noise promised is there once the chunk is made
+                                int x = d.centerX() * es, z = d.centerZ() * es;
+                                end.getChunk(x >> 4, z >> 4);
+                                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                                BlockPos ground = io.github.rowena151.endoverhaul.young.YoungDragons.ground(end, new BlockPos(x, top, z));
+                                require(ground != null, "no island under young " + d + " at " + x + " " + z + " (top " + top + ")");
+                                require(d.equals(io.github.rowena151.endoverhaul.domain.Domains.at(end, x + 0.5, z + 0.5)), "the domain questions do not see young " + d);
+                                require(io.github.rowena151.endoverhaul.domain.Domains.life(end, x + 0.5, z + 0.5) > 0.99, "no life at young " + d);
+                            }
+                        } finally {
+                            for (var y : reg.youngOf(w.key())) reg.removeYoung(y.key());
+                            reg.clearBrood(w.key());
+                            reg.restore(w.key(), before != null ? before : new io.github.rowena151.endoverhaul.domain.DomainRegistry.Entry(
+                                    io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, end.getGameTime(), end.getGameTime()));
+                        }
+                    }
+            require(nests > 0, "no wild nest near the origin");
+            require(settled > 0, "no young dragon found an island round " + nests + " old wild nests");
+        }));
         add.accept(new Check("The Obsidian Wastes and the Duskcap Forest (V1-I) turn up near spawn and grow their obsidian and their Duskcaps", () -> {
             var c0 = l.cluster(0, 0);
             int es = l.settings().endScale();

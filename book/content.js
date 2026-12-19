@@ -476,6 +476,20 @@ ${shots([['v1-nest-socket','The hollow and its bedrock socket'],['v1-nest-side',
 </ul>
 <p class="small">Config: <code>lattice.wildChance</code> (0.5), <code>lattice.wildMax</code> (2), <code>lattice.wildRadius</code> (150 Overworld blocks) and the <code>wildDragons.*</code> section.</p>`},
 
+{ch:'dragon', title:'Young dragons and dragon ages', html:`
+<h2>Young dragons ${st('Built')}</h2>
+<p>Built Dec 19 (open questions of Dec 18). A wild dragon that has grown <b>old</b> raises <b>one or two young</b>. Each settles on an island at the rim of its parent’s domain, on the side away from other dragons. Its own small domain, about a third of a wild domain, never overlaps another dragon’s. If no island fits, no young come.</p>
+<ul>
+<li>Small, pale and long-headed: the wild dragon’s model at a quarter size with juvenile proportions.</li>
+<li>They glide and perch, flee players, never fight and drop nothing.</li>
+<li><b>Hurt one and its parent wakes</b> and comes after you.</li>
+<li>Their domains are real: life, grounding and breath, by wild-domain rules.</li>
+<li>When the parent dies, the young scatter and their domains fade.</li>
+</ul>
+<h3>Dragon ages</h3>
+<p>Every Eyrie and wild dragon ages in steps (eight in-game days each, three steps). <b>Young adults</b> are paler, quicker, a little smaller and have shorter breath. <b>Old dragons</b> are darker and scarred, slower, a little larger, with longer, heavier breath. Age is saved with the domain, and a resummoned or returning dragon starts young. Young dragons never grow into adults.</p>
+<p class="small">Config: the <code>youngDragons.*</code> and <code>dragonAge.*</code> sections (scale, speed, breath length and size per age).</p>`},
+
 {ch:'dragon', title:'The visible cost', html:`
 ${fig('roost','The Roost alive, then after the kill: coral bleaches, Grazers shiver grey, Wyrms fall, breath turns to ash. Resummon and what survived recovers.', btn('kill','Kill the dragon')+btn('resummon','Resummon'), 'tall')}`},
 

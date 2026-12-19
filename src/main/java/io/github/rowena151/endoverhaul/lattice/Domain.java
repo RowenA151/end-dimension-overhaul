@@ -5,7 +5,8 @@ package io.github.rowena151.endoverhaul.lattice;
  * ({@code wild} 1..n). Overworld blocks, like everything in the lattice; the End sees them times the end scale. Pure.
  *
  * @param cell    the cluster this domain belongs to
- * @param wild    0 for the cluster's main domain, else the wild nest's number (1-based)
+ * @param wild    0 for the cluster's main domain, else the wild nest's number (1-based); negative for a young dragon's
+ *                small domain ({@link #young}: its parent nest and its own number)
  * @param centerX centre (the Eyrie, or the wild nest)
  * @param centerZ centre
  * @param radius  the domain's radius
@@ -24,8 +25,32 @@ public record Domain(CellPos cell, int wild, int centerX, int centerZ, int radiu
         return h ^ (h >>> 31);
     }
 
+    /** A wild dragon's domain, or a young dragon's (they follow a wild domain's rules). */
     public boolean isWild() {
         return wild != 0;
+    }
+
+    /** Young dragons per nest the numbering leaves room for. */
+    public static final int YOUNG_SLOTS = 8;
+
+    /** The {@code wild} number of young dragon {@code index} (1-based) of wild nest {@code parentWild}. */
+    public static int young(int parentWild, int index) {
+        return -(parentWild * YOUNG_SLOTS + index);
+    }
+
+    /** A young dragon's small domain (docs/20): not a lattice nest, but one the registry keeps. */
+    public boolean isYoung() {
+        return wild < 0;
+    }
+
+    /** A young domain's parent nest number (its wild number), else 0. */
+    public int parentWild() {
+        return wild < 0 ? -wild / YOUNG_SLOTS : 0;
+    }
+
+    /** The key of a young domain's parent, else this domain's own key. */
+    public long parentKey() {
+        return wild < 0 ? key(cell, parentWild()) : key();
     }
 
     public double distance(double x, double z) {
@@ -44,6 +69,7 @@ public record Domain(CellPos cell, int wild, int centerX, int centerZ, int radiu
 
     @Override
     public String toString() {
+        if (wild < 0) return cell + "/wild" + parentWild() + "/young" + (-wild % YOUNG_SLOTS);
         return wild == 0 ? cell.toString() : cell + "/wild" + wild;
     }
 }

@@ -71,6 +71,7 @@ public final class EndInfo {
             "ingestor_spawn_egg",
             "puffwisp_spawn_egg",
             "onlooker_spawn_egg",
+            "young_dragon_spawn_egg",
             "scutter_spawn_egg",
             "chorus_moth_spawn_egg",
             "shardmole_spawn_egg",

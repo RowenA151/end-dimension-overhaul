@@ -18,6 +18,10 @@
       "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
     },
     {
+      "entries": ["endoverhaul:young_dragon"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove"]
+    },
+    {
       "entries": ["endoverhaul:ingestor", "endoverhaul:vaulter", "endoverhaul:cluster_dragon"],
       "values": ["endoverhaul:chorus_grove"]
     },
