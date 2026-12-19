@@ -1303,6 +1303,7 @@ public final class SmokeTest {
                     net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
                     .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4)).findFirst().orElse(null);
             if (broken != null) {
+                io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, broken); // as a ticking chunk a player breaks it in would be
                 end.setBlock(broken, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4), "the broken post's chunk does not count as lost");
@@ -1380,7 +1381,10 @@ public final class SmokeTest {
                 var chunk = new net.minecraft.world.level.ChunkPos(broken);
                 poi.getInChunk(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), chunk,
                         net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
-                        .toList().forEach(q -> end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                        .toList().forEach(q -> {
+                            io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, q);
+                            end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        });
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, chunk.x, chunk.z), "the post at " + broken + " did not break again");
                 var home = d.position();
@@ -1398,6 +1402,7 @@ public final class SmokeTest {
                         .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4))
                         .findFirst().orElse(null);
                 require(second != null, "no second Chain Post within " + reachChunks + " chunks of " + broken + " to break");
+                io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, second); // as a ticking chunk a player breaks it in would be
                 end.setBlock(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, second.getX() >> 4, second.getZ() >> 4),
@@ -2078,7 +2083,7 @@ public final class SmokeTest {
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(tl, x, z) < 40) continue;
                 end.getChunk(x >> 4, z >> 4);
-                if (io.github.rowena151.endoverhaul.tear.DimensionalTearFeature.placeAt(end, x, z, true))
+                if (io.github.rowena151.endoverhaul.tear.DimensionalTearFeature.placeAt(end, x, z, true, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE))
                     placed = new BlockPos(x, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z), z);
             }
             require(placed != null, "no Wastes island would take a tear");
@@ -2458,8 +2463,9 @@ public final class SmokeTest {
                 for (var w : all) {
                     require(!w.shouldBeSaved(), "a wild Wyrm would be saved");
                     int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, w.getBlockX(), w.getBlockZ());
-                    // Measured at its own column, up to 4 blocks from the spawn column: loose bounds for steep ground.
-                    require(w.getY() > ground && w.getY() < ground + 40, "a Wyrm spawned at y " + w.getY() + ", ground " + ground);
+                    // Its height is measured over its own column (not the spawn column's), so the configured band holds.
+                    int lo = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wyrmHeightMin(), hi = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wyrmHeightMax();
+                    require(w.getY() >= ground + lo && w.getY() <= ground + hi, "a Wyrm spawned at y " + w.getY() + ", ground " + ground + " (band +" + lo + "..+" + hi + ")");
                 }
             } finally {
                 all.forEach(net.minecraft.world.entity.Entity::discard);
@@ -3001,8 +3007,12 @@ public final class SmokeTest {
                 first = io.github.rowena151.endoverhaul.lattice.Locators.Target.of(near.get(0));
                 second = io.github.rowena151.endoverhaul.lattice.Locators.Target.of(near.get(1));
             } else {
-                var some = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, 200000)
-                        .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).findFirst();
+                // Widening searches: one 200,000-block search built and cached millions of well regions (a quarter
+                // of the heap), and the server ran out of memory saving the world after the checks.
+                java.util.Optional<io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site> some = java.util.Optional.empty();
+                for (int reach = 4096; reach <= 65536 && some.isEmpty(); reach *= 4)
+                    some = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, reach)
+                            .stream().filter(w -> io.github.rowena151.endoverhaul.first.Wells.stands(end, w)).findFirst();
                 require(some.isPresent(), "no First well near the origin");
                 qx = some.get().x() + 200;
                 qz = some.get().z();
@@ -3139,6 +3149,8 @@ public final class SmokeTest {
         }));
         int pass = 0;
         for (Check c : checks) {
+            it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
+            int heldBefore = end.getChunkSource().chunkMap.size();
             try {
                 c.body().run();
                 pass++;
@@ -3147,10 +3159,45 @@ public final class SmokeTest {
                 failed = true;
                 EndOverhaul.LOGGER.error("SMOKE FAIL: {}: {}", c.name(), t.getMessage());
             }
+            releaseScan(end, before, heldBefore, c.name());
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
         server.halt(false);
+    }
+
+    /** Chunks (of any status) one check may load and keep: a check that loads more scanned terrain, and lets them go after. */
+    private static final int SCAN_CHUNKS = 4000;
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> KEEP =
+            net.minecraft.server.level.TicketType.create("endoverhaul_smoke_keep", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
+
+    /** The full chunks loaded in {@code level}. */
+    private static it.unimi.dsi.fastutil.longs.LongSet fullChunks(ServerLevel level) {
+        it.unimi.dsi.fastutil.longs.LongSet out = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var h : ((io.github.rowena151.endoverhaul.mixin.ChunkMapHoldersInvoker) level.getChunkSource().chunkMap).endoverhaul$getChunks())
+            if (h.getTicketLevel() <= net.minecraft.server.level.ChunkLevel.byStatus(net.minecraft.server.level.FullChunkStatus.FULL)) out.add(h.getPos().toLong());
+        return out;
+    }
+
+    /**
+     * Every check runs inside one server tick, so nothing unloads between them: the terrain scans (lush groves, the
+     * Crystal Shelf, the sea floor...) piled up some 85,000 chunks and the server ran out of heap saving them at the
+     * stop (most of them part-generated chunks round each full one). After a check that loaded more than
+     * {@link #SCAN_CHUNKS} chunks, the chunks it loaded are saved and let go, as an idle tick would, without ticking any
+     * chunk, entity or block. Every full chunk loaded before it is kept (with its entities: the spawn dragon, the
+     * breath clouds, the posts later checks look at), held by a ticket of its own.
+     */
+    private static void releaseScan(ServerLevel level, it.unimi.dsi.fastutil.longs.LongSet before, int heldBefore, String check) {
+        int held = level.getChunkSource().chunkMap.size();
+        if (held - heldBefore <= SCAN_CHUNKS) return;
+        var source = level.getChunkSource();
+        for (long p : before) {
+            var pos = new net.minecraft.world.level.ChunkPos(p);
+            source.addRegionTicket(KEEP, pos, 0, pos);
+        }
+        // A getChunk ticket lives one ticket tick, so it takes two purges to lapse; the third pass runs the queued saves.
+        for (int i = 0; i < 3; i++) source.tick(() -> true, false);
+        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held)", held - source.chunkMap.size(), check, source.chunkMap.size());
     }
 
     /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */

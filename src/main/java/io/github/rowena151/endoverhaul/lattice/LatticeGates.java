@@ -54,7 +54,7 @@ public final class LatticeGates {
 
     /** The gate of region (ri, rj), if the region holds one. */
     public java.util.Optional<Gate> gate(int ri, int rj) {
-        long key = ((long) ri << 32) ^ (rj & 0xffffffffL);
+        long key = CacheKeys.of(ri, rj);
         return cache.computeIfAbsent(key, k -> java.util.Optional.ofNullable(build(ri, rj)));
     }
 

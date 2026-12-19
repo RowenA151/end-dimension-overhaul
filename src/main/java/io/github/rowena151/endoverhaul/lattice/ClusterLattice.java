@@ -52,7 +52,7 @@ public final class ClusterLattice {
     }
 
     public Cluster cluster(int i, int j) {
-        return cache.computeIfAbsent(new CellPos(i, j).key(), k -> build(new CellPos(i, j)));
+        return cache.computeIfAbsent(CacheKeys.of(i, j), k -> build(new CellPos(i, j)));
     }
 
     public Cluster cluster(CellPos cell) {
@@ -201,7 +201,7 @@ public final class ClusterLattice {
     }
 
     private Cluster base(CellPos cell) {
-        return bases.computeIfAbsent(cell.key(), k -> buildBase(cell));
+        return bases.computeIfAbsent(CacheKeys.of(cell.i(), cell.j()), k -> buildBase(cell));
     }
 
     /** How many satellites a cluster has, weighted by {@link LatticeSettings#satelliteWeight}. */

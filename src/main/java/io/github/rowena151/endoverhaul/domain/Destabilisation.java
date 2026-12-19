@@ -190,7 +190,10 @@ public final class Destabilisation {
         List<BlockPos> posts = end.getPoiManager()
                 .getInSquare(h -> h.is(ModDomain.CHAIN_POST_POI), center, r, PoiManager.Occupancy.ANY)
                 .map(poi -> poi.getPos()).filter(end::isLoaded).filter(p -> deadDomain(end, p.getX(), p.getZ()) != null).toList();
-        for (BlockPos p : posts) end.destroyBlock(p, false);
+        for (BlockPos p : posts) {
+            io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, p); // a post at the loaded area's edge
+            end.destroyBlock(p, false);
+        }
         return posts.size();
     }
 }
