@@ -30,13 +30,10 @@ public final class Wells {
 
     /**
      * What a locator (a Drifting Ender Eye, an End Rod on a Wayfinder stone) at (x, z) of the End aims at, at least
-     * {@code ignoreWithin} away: the nearest unsealed Lattice Gate while {@code latticeGates.travel} is on, else the
-     * nearest standing well. Seeded sites only: no chunk is loaded or generated.
+     * {@code ignoreWithin} away: the nearest standing well within {@code firstWells.wayfinderRange}. Seeded sites
+     * only: no chunk is loaded or generated.
      */
-    public static Optional<io.github.rowena151.endoverhaul.lattice.Locators.Target> locate(ServerLevel level, double x, double z, double ignoreWithin) {
-        var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(level.getServer());
-        return io.github.rowena151.endoverhaul.lattice.Locators.nearest(EndOverhaulConfig.latticeTravel(), x, z, ignoreWithin,
-                EndLattice.gates(level.getSeed()), EndOverhaulConfig.driftRange(), g -> !seals.sealed(g.x(), g.z()),
-                EndLattice.wells(level.getSeed()), EndOverhaulConfig.wellWayfinderRange(), s -> stands(level, s));
+    public static Optional<FirstWellSites.Site> locate(ServerLevel level, double x, double z, double ignoreWithin) {
+        return nearest(level, x, z, ignoreWithin);
     }
 }

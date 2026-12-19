@@ -50,16 +50,6 @@ public final class EndCities {
     }
 
     /**
-     * Whether an End City starting in the chunk centred on (x, z) would stand within {@code cities.gateClearance} End
-     * blocks of a Lattice Gate. Such a city doesn't start, so no tower walls in or buries a gate. Pure lattice maths.
-     */
-    public static boolean nearGate(long seed, int x, int z) {
-        Integer forced = GATE_CLEARANCE_OVERRIDE.get();
-        int r = forced != null ? forced : EndOverhaulConfig.cityGateClearance();
-        return r > 0 && !EndLattice.gates(seed).near(x, z, r).isEmpty();
-    }
-
-    /**
      * Whether an End City may start at End (x, z): never inside {@code cities.innerLimit} of its domain's radius (so
      * never on an Eyrie or among its satellites; cities ring a domain's outer edge or stand in the Wastes beyond), and
      * never within {@code cities.satelliteClearance} End blocks of a satellite island's edge.
@@ -75,9 +65,6 @@ public final class EndCities {
             if (Math.hypot(s.x() - lx, s.z() - lz) < clear) return false;
         return true;
     }
-
-    /** For tests: a clearance for this thread only, leaving world-gen threads on the config value. */
-    public static final ThreadLocal<Integer> GATE_CLEARANCE_OVERRIDE = new ThreadLocal<>();
 
     private static final String TAG = "endoverhaul_city";
 

@@ -79,7 +79,7 @@ public class StabilisedChorusFruitItem extends TooltipItem {
         return s.is(net.minecraft.tags.BlockTags.FIRE) || s.is(net.minecraft.tags.BlockTags.PORTALS) || s.is(net.minecraft.world.level.block.Blocks.COBWEB)
                 || s.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH) || s.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE)
                 || s.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW) || s.is(net.minecraft.world.level.block.Blocks.END_PORTAL)
-                || s.is(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get());
+                || s.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get());
     }
 
     /** It can see where it is going: nothing solid between its eyes and the spot's head height. */

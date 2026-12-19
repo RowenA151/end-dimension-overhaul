@@ -103,7 +103,7 @@ public class FirstRoleGameTests {
         f.setPersistenceRequired();
         f.setRole(FirstRole.WAYFINDER);
         f.restrictTo(f.blockPosition(), 16); // settled here, as a colonist
-        // Outside the End (no Lattice Gates here) the mote is kept.
+        // Outside the End (no wells here) the mote is kept.
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()));
         f.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
         h.assertTrue(p.getMainHandItem().is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()) && !f.escorting(),

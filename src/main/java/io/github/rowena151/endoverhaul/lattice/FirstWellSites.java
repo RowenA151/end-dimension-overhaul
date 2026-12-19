@@ -7,8 +7,7 @@ import java.util.Optional;
 /**
  * Where the First's wells stand (1.0.0, "The First": they live around a First Liquid well that is their portal). At
  * most one per square region of the End, at the middle of a seeded chunk of that region, only in the Wastes (at least
- * {@code clearance} End blocks outside every domain, a wild dragon's included) and never beside a Lattice Gate. Pure and
- * seeded like {@link LatticeGates}, so world gen (the well structure), biome rules (the First Margin around a well) and
+ * {@code clearance} End blocks outside every domain, a wild dragon's included). Pure and seeded, so world gen (the well structure), biome rules (the First Margin around a well) and
  * the Wayfinder all ask the same question and get the same answer. The structure builds a well at every site: where
  * the ground is missing it raises a small islet to stand it on, so a site here is always a well in the world.
  */
@@ -36,12 +35,10 @@ public final class FirstWellSites {
     public static final int CAIRN = 0, TOTEM = 1, GRAVE = 2;
 
     private final ClusterLattice lattice;
-    private final LatticeGates gates;
     private final int region;
     private final int margin;
     private final double chance;
     private final int clearance;
-    private final int gateClearance;
     private final int border;
     private final java.util.Map<Long, Optional<Site>> cache = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -50,17 +47,14 @@ public final class FirstWellSites {
      * @param margin        chunks at each region's far edges a site never takes, so two wells stand at least this far apart
      * @param chance        chance a region that may hold a well does
      * @param clearance     End blocks a well keeps outside every domain's edge
-     * @param gateClearance End blocks a well keeps from a Lattice Gate
      * @param border        wells stay within this many End blocks of (0, 0) on each axis
      */
-    public FirstWellSites(ClusterLattice lattice, LatticeGates gates, int region, int margin, double chance, int clearance, int gateClearance, int border) {
+    public FirstWellSites(ClusterLattice lattice, int region, int margin, double chance, int clearance, int border) {
         this.lattice = lattice;
-        this.gates = gates;
         this.region = Math.max(64, region / 16 * 16);
         this.margin = Math.max(0, Math.min(margin, this.region / 16 - 1));
         this.chance = chance;
         this.clearance = Math.max(0, clearance);
-        this.gateClearance = Math.max(0, gateClearance);
         this.border = border;
     }
 
@@ -86,7 +80,6 @@ public final class FirstWellSites {
         int x = cx * 16 + 8, z = cz * 16 + 8;
         if (Math.abs(x) > border || Math.abs(z) > border) return null;
         if (!inWastes(lattice, x, z, clearance)) return null;
-        if (gateClearance > 0 && !gates.near(x, z, gateClearance).isEmpty()) return null;
         return new Site(ri, rj, x, z);
     }
 

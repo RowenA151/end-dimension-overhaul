@@ -59,7 +59,7 @@ public final class SpelunkeryGameTests {
     public static void setPiecesAreChiselAndBlastMinerImmune(GameTestHelper h) {
         var chisel = blockTag("chisel_immune");
         var blast = blockTag("blast_miner_immune");
-        for (String id : new String[] {"rift_gate", "threshold_frame", "lattice_portal", "void_well", "guarded_vault"}) {
+        for (String id : new String[] {"rift_gate", "threshold_frame", "void_well", "guarded_vault"}) {
             var state = BuiltInRegistries.BLOCK.get(EndOverhaul.id(id)).defaultBlockState();
             h.assertTrue(state.is(chisel), id + " is not chisel_immune");
             h.assertTrue(state.is(blast), id + " is not blast_miner_immune");

@@ -525,7 +525,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
 
     /**
      * Where the structures let the vertical terrain and the Ribbons change End (x, z), 0..1: 0 within the clearance of
-     * a spot where a city, relay, Keeper dungeon or rift outpost could stand or a Lattice Gate stands, of a First
+     * a spot where a city, relay, Keeper dungeon or rift outpost could stand, of a First
      * well, or of a Big Spire's rock; 1 well clear of them all.
      */
     public static double clearAt(ClusterLattice l, TallTerrain.Settings ts, int x, int z) {
@@ -556,7 +556,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
 
     /**
      * Distance from End (x, z) to the nearest spot within {@code reach} where a city or relay could start on land, a
-     * Keeper dungeon's planned footprint, a rift outpost's far half, or a Lattice Gate; infinity when there is none.
+     * Keeper dungeon's planned footprint, or a rift outpost's far half; infinity when there is none.
      * From the seed alone.
      */
     public static double structureDistance(ClusterLattice l, int x, int z, int reach) {
@@ -583,7 +583,6 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                 if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
                 for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
             }
-        for (var g : EndLattice.gates(seed).near(x, z, reach)) best = Math.min(best, g.distance(x, z));
         // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
         if (EndOverhaulConfig.riftExtras()) {
             double e = l.settings().endScale();

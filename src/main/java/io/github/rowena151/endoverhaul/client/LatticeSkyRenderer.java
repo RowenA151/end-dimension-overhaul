@@ -206,13 +206,8 @@ public final class LatticeSkyRenderer {
         return new Vector3f(c).add(new Vector3f(u).mul((float) Math.cos(t) * rx)).add(new Vector3f(w).mul((float) y * ry));
     }
 
-    /** A gate's label under its figure (T22c): its sky name (given or seeded), as the other skies call it. */
+    /** A figure's label: the way home, or where the trip is bound. */
     private static Component gateLabel(LatticeSky.Constellation c) {
-        var g = io.github.rowena151.endoverhaul.sky.SkySync.clientGraph;
-        if (g == io.github.rowena151.endoverhaul.sky.SkySync.Graph.EMPTY)
-            return Component.translatable(c.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice");
-        String name = io.github.rowena151.endoverhaul.sky.SkyGraph.latticeGateName(c.gateX(), c.gateZ(), g.nameSeed(),
-                io.github.rowena151.endoverhaul.sky.SkySync.clientKnown.names());
-        return c.entry() ? Component.translatable("sky.endoverhaul.lattice.home.named", name) : Component.literal(name);
+        return Component.translatable(c.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice");
     }
 }

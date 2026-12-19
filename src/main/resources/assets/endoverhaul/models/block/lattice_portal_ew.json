@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/nether_portal_ew",
-  "textures": {
-    "particle": "endoverhaul:block/lattice_portal",
-    "portal": "endoverhaul:block/lattice_portal"
-  }
-}

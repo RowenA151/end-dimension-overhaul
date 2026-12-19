@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  */
 class SkyRangeTest {
     // The sky config's defaults (config/EndOverhaulConfig, section sky).
-    private static final double HALFWAY = 8000, LATTICE_HALFWAY = 48000, EYE = 32000, SPYGLASS = 40000, AMETHYST = 56000, FADE = 0.3;
+    private static final double HALFWAY = 8000, EYE = 32000, SPYGLASS = 40000, AMETHYST = 56000, FADE = 0.3;
     private static final double MERGE = 256, LINK = 6000;
 
     @Test
@@ -38,8 +38,6 @@ class SkyRangeTest {
             last = f;
         }
         assertEquals(1.0F, SkyMath.rangeFade(h * 0.999, h, 0), "no fade is a hard edge");
-        // A Lattice Gate is drawn on its own halfway, so the same range in End blocks reaches as much further for it.
-        assertEquals(SkyMath.horizon(EYE, HALFWAY) * LATTICE_HALFWAY, SkyMath.horizon(EYE * 6, HALFWAY) * HALFWAY, 1e-6);
     }
 
     @Test
@@ -111,7 +109,7 @@ class SkyRangeTest {
         for (double[] v : viewers)
             for (int k = 0; k < 3; k++) {
                 double horizon = SkyMath.horizon(ranges[k], HALFWAY);
-                var lights = SkyMath.lights(sky.stars(), v[0], v[1], HALFWAY, LATTICE_HALFWAY, horizon, 0);
+                var lights = SkyMath.lights(sky.stars(), v[0], v[1], HALFWAY, horizon, 0);
                 int low = 0, edge = 0;
                 int[] sectors = new int[12];
                 double weighted = 0;

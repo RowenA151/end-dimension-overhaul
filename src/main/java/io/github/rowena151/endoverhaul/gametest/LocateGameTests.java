@@ -30,7 +30,7 @@ public final class LocateGameTests {
         ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
         ServerLevel overworld = h.getLevel().getServer().overworld();
         h.assertTrue(end != null, "no End");
-        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:lattice_gate", "endoverhaul:keeper_dungeon", "minecraft:end_city"})
+        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:keeper_dungeon", "minecraft:end_city"})
             h.assertTrue(has(end, id), "the End does not offer " + id);
         for (String id : new String[] {"endoverhaul:xp_altar", "endoverhaul:threshold_stronghold", "minecraft:stronghold", "minecraft:village_plains", "minecraft:fortress"})
             h.assertFalse(has(end, id), "the End offers " + id);

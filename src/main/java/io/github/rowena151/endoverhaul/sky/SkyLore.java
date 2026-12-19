@@ -128,8 +128,7 @@ public final class SkyLore extends SavedData {
             amethyst |= p.getItemInHand(hand).getItem() instanceof io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
         double range = amethyst ? EndOverhaulConfig.skyAmethystRange() : EndOverhaulConfig.skySpyglassRange();
         double scale = SkySync.viewerScale();
-        return SkyMath.inRange(node.x(), node.z(), node.kind(), p.getX() * scale, p.getZ() * scale, EndOverhaulConfig.skyHalfway(),
-                EndOverhaulConfig.skyLatticeHalfway(), range);
+        return SkyMath.inRange(node.x(), node.z(), node.kind(), p.getX() * scale, p.getZ() * scale, EndOverhaulConfig.skyHalfway(), range);
     }
 
     /**

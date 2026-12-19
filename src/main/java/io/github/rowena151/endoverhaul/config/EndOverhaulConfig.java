@@ -14,6 +14,8 @@ public final class EndOverhaulConfig {
     private EndOverhaulConfig() {}
 
     public static final ModConfigSpec STARTUP_SPEC;
+    private static final ModConfigSpec.BooleanValue COURT_ON;
+    private static final ModConfigSpec.IntValue COURT_DISTANCE, COURT_STEP;
     private static final ModConfigSpec.BooleanValue DOME_EDGE;
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
@@ -109,32 +111,30 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue SKY_RENAME_VISIT;
     private static final ModConfigSpec.DoubleValue EO_QUIET_SPAWN, EO_LIFE_EDGE;
     private static final ModConfigSpec.BooleanValue EO_CALM, EO_SPARE_FIRST;
-    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_LATTICE_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
+    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_EYE_RANGE, SKY_SPYGLASS_RANGE, SKY_AMETHYST_RANGE, SKY_RANGE_FADE, SKY_EYE_BRIGHTNESS, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue SKY_STAR_GROWTH_MAX;
     private static final ModConfigSpec.DoubleValue SKY_STAR_MERGE, SKY_CONSTELLATION, SKY_STAR_GROWTH, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
-    private static final ModConfigSpec.IntValue CITY_GATE_CLEARANCE, CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
+    private static final ModConfigSpec.IntValue CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
-    private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_GATE_CLEARANCE, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
+    private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
             WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
             CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
             WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
-    private static final ModConfigSpec.BooleanValue WELL_PATHS, WELL_CROP_PATCH, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS, LATTICE_TRAVEL;
+    private static final ModConfigSpec.BooleanValue WELL_PATHS, WELL_CROP_PATCH, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
     private static final List<String> DEFAULT_RITE_OUTPUTS = List.of("endoverhaul:void_mote=5", "endoverhaul:bleached_domain_coral=3",
             "endoverhaul:bleached_domain_coral_fan=2", "endoverhaul:first_trinket=1");
-    private static final ModConfigSpec.IntValue LATTICE_REGION, LATTICE_CLEARANCE, LATTICE_JITTER, LATTICE_FLOOR, LATTICE_PORTAL_TICKS,
-            LATTICE_SPEED, LATTICE_ARRIVE, LATTICE_SIGHT, LATTICE_FAR_SIGHT;
-    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_AIM, LATTICE_PITCH, LATTICE_FAR_CONE, LATTICE_CRUISE;
+    private static final ModConfigSpec.IntValue LATTICE_PORTAL_TICKS, LATTICE_SPEED, LATTICE_ARRIVE;
+    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_CRUISE;
     private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
-    private static final ModConfigSpec.IntValue DRIFT_RANGE;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
@@ -245,7 +245,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
             CUSTODIAN_KNOCKBACK, CUSTODIAN_REACH, CUSTODIAN_BLINK_MIN, CUSTODIAN_HEAL;
     private static final ModConfigSpec.DoubleValue PIN_CENTRE, PIN_EDGE, PIN_WASTES;
-    private static final ModConfigSpec.IntValue TEAR_FRAME_MAX, COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
+    private static final ModConfigSpec.IntValue COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
     private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
@@ -292,7 +292,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS;
     private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
     private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
-            EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_GATE_CLEARANCE, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
+            EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
             EXTRA_HANG_Y, EXTRA_CRYPT_COVER, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
     private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
@@ -315,7 +315,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
     private static final ModConfigSpec.EnumValue<Preset> SERVER_PRESET;
-    private static final ModConfigSpec.EnumValue<Choice> RIFT_RECALL_OTHERS, RELAY_COMMUNAL, GATES_DESTRUCTIBLE;
+    private static final ModConfigSpec.EnumValue<Choice> RIFT_RECALL_OTHERS, RELAY_COMMUNAL;
     private static final ModConfigSpec.EnumValue<HeartRemoval> HEART_REMOVAL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RIFT_TUNING;
     private static final List<String> DEFAULT_TUNING = List.of("minecraft:ancient_debris=minecraft:the_nether",
@@ -325,9 +325,9 @@ public final class EndOverhaulConfig {
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("Server presets (docs/14): one switch for the settings that differ between a private and a public server.").push("presets");
-        SERVER_PRESET = b.comment("PRIVATE (default): Lattice Gates can be destroyed, a Tether can be recalled while another player holds it, anyone may lift a",
+        SERVER_PRESET = b.comment("PRIVATE (default): a Tether can be recalled while another player holds it, anyone may lift a",
                 "Dragon Heart off its pedestal, and Relays in a living domain share a communal pool. PUBLIC: none of those.",
-                "Each of those settings can still be set by hand (latticeGates.destructible, rift.recallFromOtherPlayers, dragon.heartRemoval, relay.communal).")
+                "Each of those settings can still be set by hand (rift.recallFromOtherPlayers, dragon.heartRemoval, relay.communal).")
                 .defineEnum("serverPreset", Preset.PRIVATE);
         b.pop();
         b.comment("Cluster lattice. Overworld blocks; the End sees every distance multiplied by endScale.",
@@ -449,7 +449,7 @@ public final class EndOverhaulConfig {
         ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
         BIG_SPIRES = b.comment("Big spires that are part of the island's shape (terrain, not decoration), in the Wastes, the Crystal Shelf and the deep Wastes.",
-                "Never near a spot where a city, First village or relay could start, nor near a Lattice Gate.").define("bigSpires", true);
+                "Never near a spot where a city, First village or relay could start.").define("bigSpires", true);
         BIG_SPIRE_CELL = b.comment("Grid cell, in End blocks, that may raise one big spire on its thickest land.").defineInRange("bigSpireCell", 192, 128, 1024);
         BIG_SPIRE_CHANCE = b.comment("Chance per cell of a big spire at full roughness (cells without thick land have none).").defineInRange("bigSpireChance", 0.8, 0.0, 1.0);
         BIG_SPIRE_BASE_Y = b.comment("Height a big spire starts narrowing from (about the islands' surface).").defineInRange("bigSpireBaseY", 54, 32, 70);
@@ -457,7 +457,7 @@ public final class EndOverhaulConfig {
         BIG_SPIRE_MAX_RADIUS = b.comment("Greatest base radius of a big spire, blocks.").defineInRange("bigSpireMaxRadius", 13, 4, 20);
         BIG_SPIRE_MIN_HEIGHT = b.comment("Shortest big spire, blocks above its base height.").defineInRange("bigSpireMinHeight", 34, 12, 68);
         BIG_SPIRE_MAX_HEIGHT = b.comment("Tallest big spire, blocks above its base height.").defineInRange("bigSpireMaxHeight", 62, 12, 68);
-        BIG_SPIRE_CLEARANCE = b.comment("Blocks kept between a big spire and any spot a structure could start, or a Lattice Gate.").defineInRange("bigSpireClearance", 80, 32, 256);
+        BIG_SPIRE_CLEARANCE = b.comment("Blocks kept between a big spire and any spot a structure could start.").defineInRange("bigSpireClearance", 80, 32, 256);
         b.pop();
         TerrainShapeConfig.define(b); // V1-J: terrain.vertical and terrain.ribbons
         b.pop();
@@ -626,13 +626,20 @@ public final class EndOverhaulConfig {
         EXTRA_CLEARANCE = b.comment("A far end keeps at least this far from any satellite's point (and three times this from an Eyrie; world gen).").defineInRange("clearance", 96, 0, 2048);
         EXTRA_LAND_SOLID = b.comment("Island height (vanilla density units, 80 a full plateau) a far end's site and a satellite's own point need to count",
                 "as ground; a satellite without it gets no extra gates, since its arrival room may not generate (world gen).").defineInRange("landSolid", 12.0, 0.0, 80.0);
-        EXTRA_GATE_CLEARANCE = b.comment("A far end keeps at least this far from any Lattice Gate's site (world gen).").defineInRange("gateClearance", 128, 0, 2048);
         EXTRA_WELL_CLEARANCE = b.comment("A far end keeps at least this far from any First well's Heart (world gen).").defineInRange("wellClearance", 64, 0, 2048);
         EXTRA_HANG_Y = b.comment("Height a far end's shrine hangs at where there is no ground under it (world gen).").defineInRange("hangY", 62, 0, 250);
         EXTRA_CRYPT_COVER = b.comment("Rock a far end's crypt needs over its chamber's ceiling, else it is a shrine (world gen).").defineInRange("cryptCover", 3, 0, 32);
         EXTRA_TRIES = b.comment("Sites tried for each far end for island ground; with none it hangs its shrine over the void (world gen).").defineInRange("tries", 24, 1, 64);
         EXTRA_SHULKERS = b.comment("Shulkers lurking in each extra gate's crypt (world gen).").defineInRange("cryptShulkers", 2, 0, 8);
         EXTRA_MITES = b.comment("Endermites lurking in each extra gate's crypt (world gen).").defineInRange("cryptEndermites", 3, 0, 8);
+        b.pop();
+
+        b.comment("The arrival court (docs/03): beside each satellite's arrival room, the First's old landing, built from the cut Lattice Gates'",
+                "stones: a paved court on a ledge of its own, a ceremonial arch, henge or fallen arch over its avenue, the old frame laid flat in the",
+                "paving, and a cairn with a builders' urn. Nothing in it takes anyone anywhere. Distances are End blocks (world gen).").push("arrivalCourt");
+        COURT_ON = b.comment("Whether satellites' arrival rooms have their court.").define("enabled", true);
+        COURT_DISTANCE = b.comment("From the arrival room's centre to the court's centre, beyond the waystones (riftExtras.waystoneRing).").defineInRange("distance", 30, 22, 64);
+        COURT_STEP = b.comment("Most blocks the court's ground may lie above or below the room's floor; with no side that close, no court.").defineInRange("maxStep", 6, 0, 24);
         b.pop();
 
         b.comment("Each cluster's dragon and its fight.").push("dragon");
@@ -881,11 +888,9 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The network in the Overworld night sky.").push("sky");
-        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not). The gates the registry holds and lit Lattice Gates come first, then the untouched ones nearest a player; those within sky.spyglassRange of a player always show, even past this cap.").defineInRange("maxNodes", 4096, 0, 65536);
+        SKY_MAX_NODES = b.comment("Most lights the server sends (every gate within the Amethyst Spyglass's range of a player shows, lit or not). The gates the registry holds come first, then the untouched ones nearest a player; those within sky.spyglassRange of a player always show, even past this cap.").defineInRange("maxNodes", 4096, 0, 65536);
         SKY_HALFWAY = b.comment("End blocks away at which a light sits halfway down the sky (45 degrees); nearer is higher.").defineInRange("halfway", 8000, 100, 1000000);
-        SKY_LATTICE_HALFWAY = b.comment("The same for Lattice Gates, which stand tens of thousands of blocks apart: their own halfway distance, so the gates around you spread over the sky instead of crowding one patch of horizon.")
-                .defineInRange("latticeHalfway", 48000, 100, 10000000);
-        SKY_EYE_RANGE = b.comment("End blocks from where you stand in End space (Overworld x8) out to which the naked eye sees lights; past it a light is below the horizon. Lattice Gates reach as much further as their halfway distance is. Kept short so the horizon stays sparse now that every gate shows (32000: about one cluster out, at least 14 degrees up).")
+        SKY_EYE_RANGE = b.comment("End blocks from where you stand in End space (Overworld x8) out to which the naked eye sees lights; past it a light is below the horizon. Kept short so the horizon stays sparse now that every gate shows (32000: about one cluster out, at least 14 degrees up).")
                 .defineInRange("eyeRange", 32000.0, 1000.0, 10000000.0);
         SKY_SPYGLASS_RANGE = b.comment("The same while a spyglass is held or raised (40000: at least 11 degrees up).").defineInRange("spyglassRange", 40000.0, 1000.0, 10000000.0);
         SKY_AMETHYST_RANGE = b.comment("The same while an Amethyst Spyglass is held (56000: at least 8 degrees up). The server sends every gate of the clusters within this of a player.")
@@ -931,8 +936,6 @@ public final class EndOverhaulConfig {
         CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
-        CITY_GATE_CLEARANCE = b.comment("No End City starts within this many End blocks of a Lattice Gate, so its towers never wall in or bury a gate (0 turns it off).")
-                .defineInRange("gateClearance", 160, 0, 1024);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
         CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
         CITY_RUNTIME_INTERVAL = b.comment("Ticks between checks for standing Domain Cities whose domain has been dead decayDays, near players (0 turns runtime decay off).").defineInRange("runtimeInterval", 200, 0, 72000);
@@ -1091,29 +1094,17 @@ public final class EndOverhaulConfig {
         BUNDLE_COOLDOWN = b.comment("Ticks between two uses of an Ender Bundle.").defineInRange("bundleCooldownTicks", 10, 0, 1200);
         b.pop();
 
-        b.comment("Lattice Gates and the Lattice (docs/07). Distances are End blocks.").push("latticeGates");
-        GATES_DESTRUCTIBLE = b.comment("Whether a Lattice Gate's frame can be broken (sealing the gate for good): PRESET (yes on private servers), YES or NO.")
-                .defineEnum("destructible", Choice.PRESET);
-        LATTICE_REGION = b.comment("At most one Lattice Gate per square region this wide (rounded down to a multiple of 16).").defineInRange("gateRegion", 48000, 4096, 1000000);
-        LATTICE_CLEARANCE = b.comment("A gate keeps this far from every domain's edge.").defineInRange("gateClearance", 10000, 0, 100000);
-        LATTICE_TRAVEL = b.comment("Whether a Lattice portal block carries a player into the Lattice. Off since 1.0.0: the gates generate as ruins with no portal, and a portal block set by hand is inert.")
-                .define("travel", false);
-        LATTICE_JITTER = b.comment("How far a gate may wander from the point where four clusters meet.").defineInRange("gateJitter", 3000, 0, 20000);
-        LATTICE_FLOOR = b.comment("Height of a gate island's floor.").defineInRange("gateFloorY", 64, 0, 200);
-        LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a gate before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
+        b.comment("The Lattice (docs/07): the trip a Sealed First Liquid opens, and the Cold Doorways. Distances are End blocks.",
+                "The Lattice Gates were cut (their stones stand beside satellites' arrival rooms now: arrivalCourt).").push("latticeTravel");
+        LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a Cold Doorway (an Ancient City's First frame, a Dead Lattice room's door) before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
         LATTICE_SPEED = b.comment("Top speed in the Lattice, End blocks a second.").defineInRange("maxSpeed", 1024, 16, 100000);
-        LATTICE_CRUISE = b.comment("A far gate is approached faster than maxSpeed, at up to its distance / this many seconds per second (easing in as it nears; a 48,000-block trip takes about 13 s). 0 = maxSpeed only.")
+        LATTICE_CRUISE = b.comment("A far target is approached faster than maxSpeed, at up to its distance / this many seconds per second (easing in as it nears; a 48,000-block trip takes about 13 s). 0 = maxSpeed only.")
                 .defineInRange("cruiseSeconds", 3.0, 0.0, 600.0);
-        LATTICE_ACCEL = b.comment("Seconds of looking at a gate to reach top speed.").defineInRange("accelSeconds", 4.0, 0.1, 120.0);
-        LATTICE_DECEL = b.comment("Seconds of looking away to stop from top speed.").defineInRange("decelSeconds", 2.0, 0.1, 120.0);
-        LATTICE_AIM = b.comment("Degrees either side of the gaze within which a gate's constellation is aimed at.").defineInRange("aimDegrees", 6.0, 0.5, 45.0);
-        LATTICE_ARRIVE = b.comment("Passing within this many blocks of a gate arrives there.").defineInRange("arrive", 64, 4, 10000);
-        LATTICE_SIGHT = b.comment("Gates this close are visible on entry.").defineInRange("sight", 120000, 1000, 10000000);
-        LATTICE_FAR_SIGHT = b.comment("At speed, gates ahead resolve out to this far.").defineInRange("farSight", 400000, 1000, 10000000);
-        LATTICE_FAR_CONE = b.comment("Degrees either side of travel within which far gates resolve.").defineInRange("farSightDegrees", 20.0, 1.0, 180.0);
-        LATTICE_PITCH = b.comment("Looking further up or down than this never steers (to look at what is above).").defineInRange("steerPitch", 60.0, 10.0, 90.0);
+        LATTICE_ACCEL = b.comment("Seconds to reach top speed.").defineInRange("accelSeconds", 4.0, 0.1, 120.0);
+        LATTICE_DECEL = b.comment("Seconds to stop from top speed.").defineInRange("decelSeconds", 2.0, 0.1, 120.0);
+        LATTICE_ARRIVE = b.comment("Passing within this many blocks of the target arrives there.").defineInRange("arrive", 64, 4, 10000);
         LATTICE_LEAVE_TICKS = b.comment("Ticks of crouching that take a traveller back out the way they came.").defineInRange("leaveTicks", 60, 1, 1200);
-        SKY_BAND = b.comment("Constellations sit within this many degrees of the horizon (never more than half of steerPitch, so a gate seen is a gate you can steer at).")
+        SKY_BAND = b.comment("Constellations sit within this many degrees of the horizon.")
                 .defineInRange("skyBand", 30.0, 0.0, 80.0);
         SKY_SIZE = b.comment("A constellation's radius is atan(skySize / apparent distance).").defineInRange("skySize", 1500.0, 1.0, 1000000.0);
         SKY_APPARENT = b.comment("True distance is divided by this to give apparent distance (the Lattice's secret scale).").defineInRange("skyApparent", 8.0, 1.0, 64.0);
@@ -1126,7 +1117,6 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
-        DRIFT_RANGE = b.comment("While travel is on, a Drifting Ender Eye and an End Rod on a Wayfinder stone seek the nearest standing Lattice Gate within this many End blocks (off: the nearest First well, firstWells.wayfinderRange).").defineInRange("driftRange", 400000, 1000, 10000000);
         b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
@@ -1208,7 +1198,6 @@ public final class EndOverhaulConfig {
         WELL_REGION = b.comment("At most one well per square region this many End blocks wide (whole chunks).").defineInRange("region", 256, 64, 100000);
         WELL_MARGIN = b.comment("Chunks at each region's far edges a well never takes (so wells stand at least this far apart).").defineInRange("margin", 6, 0, 1000);
         WELL_CHANCE = b.comment("Chance a region in the Wastes holds a well.").defineInRange("chance", 0.55, 0.0, 1.0);
-        WELL_GATE_CLEARANCE = b.comment("A well keeps this far from a Lattice Gate.").defineInRange("gateClearance", 96, 0, 100000);
         WELL_FEATURE_CLEARANCE = b.comment("Margin chorus and floating islets never generate within this many blocks of a well's Heart.")
                 .defineInRange("featureClearance", 18, 0, 256);
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
@@ -1219,7 +1208,7 @@ public final class EndOverhaulConfig {
         WELL_PATHS = b.comment("Whether a new well has worn footpaths from its rim out to its cairns, markers and crop patch.").define("wornPaths", true);
         WELL_CROP_PATCH = b.comment("Whether a new well has a small chorus crop patch (cut stubs in furrowed End Stone) the First have worked.")
                 .define("cropPatch", true);
-        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye while latticeGates.travel is off) points to the nearest well within this many End blocks.")
+        WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
@@ -1441,7 +1430,6 @@ public final class EndOverhaulConfig {
         TEAR_CHANCE = b.comment("Chance per Wastes or Void Kelp Forest chunk of a Dimensional Tear (world gen).").defineInRange("chunkChance", 0.004, 0.0, 1.0);
         TEAR_SKIP = b.comment("Most blocks a tear shifts a player who walks through it.").defineInRange("skipBlocks", 2.0, 0.0, 8.0);
         TEAR_CORRECT = b.comment("Ticks before a shifted player is put right.").defineInRange("correctTicks", 8, 1, 200);
-        TEAR_FRAME_MAX = b.comment("Tallest tear a frame of endoverhaul:tear_frame blocks can open into a pocket portal.").defineInRange("frameMaxHeight", 8, 1, 64);
         b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
@@ -2584,7 +2572,6 @@ public final class EndOverhaulConfig {
         return c == Choice.PRESET ? serverPreset() == Preset.PRIVATE : c == Choice.YES;
     }
 
-    public static boolean latticeGatesDestructible() { return choice(GATES_DESTRUCTIBLE); }
 
     /** Tests only: switch the preset in memory (not saved). */
     public static void presetForTests(Preset p) {
@@ -2714,7 +2701,6 @@ public final class EndOverhaulConfig {
     public static int vaultReach() { return safe(VAULT_REACH, 16); }
     public static int skyMaxNodes() { return safe(SKY_MAX_NODES, 4096); }
     public static int skyHalfway() { return safe(SKY_HALFWAY, 8000); }
-    public static int skyLatticeHalfway() { return safe(SKY_LATTICE_HALFWAY, 48000); }
     public static double skyEyeRange() { return safeD(SKY_EYE_RANGE, 32000.0); }
     public static double skySpyglassRange() { return safeD(SKY_SPYGLASS_RANGE, 40000.0); }
     public static double skyAmethystRange() { return safeD(SKY_AMETHYST_RANGE, 56000.0); }
@@ -2857,7 +2843,6 @@ public final class EndOverhaulConfig {
     public static int colonyRadius() { return safe(COLONY_RADIUS, 64); }
     public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
     public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
-    public static int tearFrameMaxHeight() { return safe(TEAR_FRAME_MAX, 8); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }
@@ -2884,18 +2869,11 @@ public final class EndOverhaulConfig {
     public static int relayCommunalItems() { return safe(RELAY_COMMUNAL_ITEMS, 1728); }
     public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
-    public static int latticeRegion() { int r = safe(LATTICE_REGION, 48000); return r - Math.floorMod(r, 16); }
-    public static int latticeClearance() { return safe(LATTICE_CLEARANCE, 10000); }
-    public static int latticeJitter() { return safe(LATTICE_JITTER, 3000); }
-    public static int latticeFloorY() { return safe(LATTICE_FLOOR, 64); }
     public static int latticePortalTicks() { return safe(LATTICE_PORTAL_TICKS, 20); }
     public static int latticeArrive() { return safe(LATTICE_ARRIVE, 64); }
-    public static int latticeSight() { return safe(LATTICE_SIGHT, 120000); }
-    public static int latticeFarSight() { return safe(LATTICE_FAR_SIGHT, 400000); }
-    public static double latticeFarCone() { return safeD(LATTICE_FAR_CONE, 20.0); }
     public static io.github.rowena151.endoverhaul.lattice.LatticeSky.Params latticeSky() {
         var d = io.github.rowena151.endoverhaul.lattice.LatticeSky.Params.DEFAULT;
-        double band = Math.min(safeD(SKY_BAND, d.band()), safeD(LATTICE_PITCH, 60.0) / 2);
+        double band = safeD(SKY_BAND, d.band());
         return new io.github.rowena151.endoverhaul.lattice.LatticeSky.Params(band, safeD(SKY_SIZE, d.size()), safeD(SKY_APPARENT, d.apparent()),
                 safeD(SKY_MIN_RADIUS, d.minRadius()), safeD(SKY_MAX_RADIUS, d.maxRadius()), safe(SKY_MIN_STARS, d.minStars()), safe(SKY_MAX_STARS, d.maxStars()),
                 safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
@@ -3015,17 +2993,14 @@ public final class EndOverhaulConfig {
     public static io.github.rowena151.endoverhaul.first.Offerings.Params offerings() {
         return new io.github.rowena151.endoverhaul.first.Offerings.Params(safeD(OFFER_NOTHING, 0.05), safeD(OFFER_SOMETIMES, 0.2), safeD(OFFER_SWING, 0.15), safeD(OFFER_BOTTLE, 0.25));
     }
-    public static int driftRange() { return safe(DRIFT_RANGE, 400000); }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
     /** Navigation tuning per tick: top speed 1,024 blocks a second is 51.2 a tick. */
     public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {
         double top = safe(LATTICE_SPEED, 1024) / 20.0;
         return new io.github.rowena151.endoverhaul.lattice.LatticeNav.Params(top, top / (20 * safeD(LATTICE_ACCEL, 4.0)),
-                top / (20 * safeD(LATTICE_DECEL, 2.0)), safeD(LATTICE_AIM, 6.0), latticeArrive(), safeD(LATTICE_PITCH, 60.0),
-                20 * safeD(LATTICE_CRUISE, 3.0));
+                top / (20 * safeD(LATTICE_DECEL, 2.0)), latticeArrive(), 20 * safeD(LATTICE_CRUISE, 3.0));
     }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
-    public static int cityGateClearance() { return safe(CITY_GATE_CLEARANCE, 160); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }
     public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
@@ -3094,7 +3069,6 @@ public final class EndOverhaulConfig {
     public static int wellRegion() { return safe(WELL_REGION, 256); }
     public static int wellMargin() { return safe(WELL_MARGIN, 6); }
     public static double wellChance() { return safeD(WELL_CHANCE, 0.55); }
-    public static int wellGateClearance() { return safe(WELL_GATE_CLEARANCE, 96); }
     public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 18); }
     public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
     public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
@@ -3105,7 +3079,6 @@ public final class EndOverhaulConfig {
     public static int wellWayfinderRange() { return safe(WELL_WAYFINDER_RANGE, 4096); }
     public static int wellReturnDistance() { return safe(WELL_RETURN_DISTANCE, 10); }
     public static int wayfinderEdgeTicks() { return safe(WELL_EDGE_INTERVAL, 1200); }
-    public static boolean latticeTravel() { return safeB(LATTICE_TRAVEL, false); }
     public static boolean cairnsOn() { return safeB(CAIRNS_ON, true); }
     public static int cairnRadius() { return safe(CAIRN_RADIUS, 11); }
     public static int cairnMax() { return safe(CAIRN_MAX, 7); }
@@ -3820,6 +3793,9 @@ public final class EndOverhaulConfig {
 
     // ---- V1-F: extra Rift Gates and Heart clouds ----
     public static boolean riftExtras() { return safeB(EXTRA_GATES, true); }
+    public static boolean arrivalCourt() { return safeB(COURT_ON, true); }
+    public static int arrivalCourtDistance() { return safe(COURT_DISTANCE, 30); }
+    public static int arrivalCourtStep() { return safe(COURT_STEP, 6); }
     public static io.github.rowena151.endoverhaul.rift.RiftExtras.Settings riftExtraSettings() {
         io.github.rowena151.endoverhaul.rift.RiftExtras.Settings d = io.github.rowena151.endoverhaul.rift.RiftExtras.Settings.DEFAULT;
         double[] chances;
@@ -3837,7 +3813,6 @@ public final class EndOverhaulConfig {
     public static int riftExtraTargetRetry() { return safe(EXTRA_TARGET_RETRY, 24000); }
     public static int riftExtraArrivalSpots() { return safe(EXTRA_ARRIVAL_SPOTS, 6); }
     public static float riftExtraLandSolid() { return (float) safeD(EXTRA_LAND_SOLID, 12.0); }
-    public static int riftExtraGateClearance() { return safe(EXTRA_GATE_CLEARANCE, 128); }
     public static int riftExtraWellClearance() { return safe(EXTRA_WELL_CLEARANCE, 64); }
     public static int riftExtraHangY() { return safe(EXTRA_HANG_Y, 62); }
     public static int riftExtraCryptCover() { return safe(EXTRA_CRYPT_COVER, 3); }

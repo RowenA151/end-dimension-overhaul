@@ -721,18 +721,9 @@ public final class ClientTour {
         STOPS.add(new Stop("sky-amethyst-east", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass",
                 ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " -90 -20"), 60));
         STOPS.add(new Stop("sky-amethyst-west", List.of(ow1 + "tp @s " + (s.x() + 0.5) + " 200 " + (s.z() + 0.5) + " 90 -20"), 60));
-        // Rowen's report: through a raised spyglass the lights bunched in one spot. Light every Lattice Gate within
-        // 400k End blocks, then raise the plain and the Amethyst Spyglass for real.
-        double gx = (s.x() + 0.5) * 8, gz = (s.z() + 0.5) * 8;
-        Runnable knowGates = () -> {
-            var srv = Minecraft.getInstance().getSingleplayerServer();
-            var seals = io.github.rowena151.endoverhaul.travel.LatticeSeals.get(srv);
-            for (var g : io.github.rowena151.endoverhaul.lattice.EndLattice.gates(srv.getWorldData().worldGenOptions().seed()).near(gx, gz, 400_000))
-                seals.know(g.x(), g.z());
-        };
+        // Rowen's report: through a raised spyglass the lights bunched in one spot. Raise the plain and the Amethyst Spyglass for real.
         STOPS.add(new Stop("sky-scope-plain", List.of("gamemode creative @s", "clear @s", "item replace entity @s weapon.mainhand with minecraft:spyglass",
                 ow1 + "tp @s " + (s.x() + 0.5) + " 320 " + (s.z() + 0.5) + " -90 -15"), 80, () -> {
-            knowGates.run();
             Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), true));
         }));
         STOPS.add(new Stop("sky-scope-amethyst", List.of("item replace entity @s weapon.mainhand with endoverhaul:amethyst_spyglass",
@@ -765,7 +756,7 @@ public final class ClientTour {
         List<String> onlys = only == null ? List.of() : java.util.Arrays.stream(only.split(",")).map(String::strip).filter(x -> !x.isEmpty()).toList();
         boolean all = onlys.isEmpty();
         if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
-        if (all || has(onlys, "lattice")) latticeStops(mc, server, end);
+        if (all || has(onlys, "court")) courtStops(server, l, c, end);
         if (all || has(onlys, "first")) {
             // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
             int wx = ox - 40, wy = oy + 60, wz = oz;
@@ -1210,57 +1201,41 @@ public final class ClientTour {
         }
     }
 
-    /** The Lattice Gate nearest the origin, then inside the Lattice: ahead at a far gate, up at the marker, back home. */
-    private static void latticeStops(Minecraft mc, net.minecraft.server.MinecraftServer server, String end) {
+    /**
+     * The arrival court (the old gate ruins' stones, moved beside a spawn-cluster arrival room): from the room's side,
+     * from beyond it looking back, from the side, close at the Wayfinder stone and urn, and from above.
+     */
+    private static void courtStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
         ServerLevel the = server.getLevel(Level.END);
-        var gates = EndLattice.gates(the.getSeed());
-        var near = gates.near(0, 0, 200000);
-        if (near.isEmpty()) return;
-        var home = near.get(0);
-        int fy = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeFloorY();
-        double[] ex = io.github.rowena151.endoverhaul.lattice.LatticeGates.exit(home);
-        STOPS.add(new Stop("lattice-gate", List.of("gamemode spectator @s", "time set 6000",
-                end + "tp @s " + (ex[0] + (ex[0] - home.x()) * 2) + " " + (fy + 5) + " " + (ex[1] + (ex[1] - home.z()) * 2)
-                        + " facing " + (home.x() + 1) + " " + (fy + 1) + " " + (home.z() + 0.5)), 300));
-        var other = gates.near(home.x(), home.z(), 120000).stream().filter(g -> !g.equals(home)).findFirst().orElse(home);
-        float ahead = (float) Math.toDegrees(Math.atan2(-(other.x() - home.x()), other.z() - home.z()));
-        float toOrigin = (float) Math.toDegrees(Math.atan2(home.x(), -home.z()));
-        float markerPitch = (float) -Math.toDegrees(Math.atan2(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky().markerHeight(), Math.hypot(home.x(), home.z())));
-        String in = "execute in endoverhaul:lattice run tp @s ~ ~ ~ ";
-        // Stop actions already run on the server thread: no submit/join here (it deadlocks).
-        STOPS.add(new Stop("lattice-ahead", List.of(in + ahead + " -8"), 120, () -> {
-            var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
-            var t = p == null ? null : io.github.rowena151.endoverhaul.travel.LatticeTravel.enter(the, p, new BlockPos(home.x(), fy, home.z()));
-            if (t != null) p.changeDimension(t);
-            else {
-                EndOverhaul.LOGGER.warn("TOUR could not enter the Lattice at {} {}; skipping the Lattice stops", home.x(), home.z());
-                STOPS.removeIf(st -> st.name().startsWith("lattice-") && !st.name().equals("lattice-gate") && !st.name().equals("lattice-ahead"));
-            }
-        }));
-        STOPS.add(new Stop("lattice-marker", List.of(in + toOrigin + " " + markerPitch), 60));
-        STOPS.add(new Stop("lattice-home", List.of(in + (ahead + 180) + " -5"), 60));
-        // Rowen: "not allow you to properly target a exit constellation". Look at the edge star of the nearest other gate's
-        // constellation, a little above the horizon, as a player would: it should lock (flare, ring, chime) and pull.
-        STOPS.add(new Stop("lattice-lock", List.of(), 40, () -> {
-            var v = io.github.rowena151.endoverhaul.travel.LatticeView.client;
-            var gs = new ArrayList<int[]>();
-            for (int i = 0; i + 1 < v.gates().length; i += 2) gs.add(new int[] {v.gates()[i], v.gates()[i + 1]});
-            io.github.rowena151.endoverhaul.lattice.LatticeSky.Constellation pick = null;
-            for (var c : io.github.rowena151.endoverhaul.lattice.LatticeSky.constellations(v.x(), v.z(), gs, v.entryX(), v.entryZ(), 0, 0, false, v.sky()))
-                if (!c.entry() && (pick == null || c.radiusDegrees() > pick.radiusDegrees())) pick = c;
-            var p = mc.player == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
-            if (pick == null || p == null) return;
-            var star = pick.stars().get(pick.stars().size() - 1).dir();
-            float yaw = (float) Math.toDegrees(Math.atan2(-star.x(), star.z())), pitch = (float) -Math.toDegrees(Math.asin(star.y()));
-            EndOverhaul.LOGGER.info("TOUR looking at a star of the gate at {} {} (radius {} deg): yaw {} pitch {}", pick.gateX(), pick.gateZ(), pick.radiusDegrees(), yaw, pitch);
-            p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, pitch);
-        }));
-        STOPS.add(new Stop("lattice-locked", List.of(), 30, () -> EndOverhaul.LOGGER.info("TOUR lock: aimed {} at {} {}",
-                io.github.rowena151.endoverhaul.travel.LatticeView.client.hasAim(), io.github.rowena151.endoverhaul.travel.LatticeView.client.aimX(),
-                io.github.rowena151.endoverhaul.travel.LatticeView.client.aimZ())));
-        // Gaze travel: look at the other gate and hold it; with cruise the trip takes seconds and ends at that gate.
-        STOPS.add(new Stop("lattice-travel", List.of(in + ahead + " 0"), 400, () -> EndOverhaul.LOGGER.info("TOUR travelling {} blocks to the gate at {} {}",
-                Math.round(Math.hypot(other.x() - home.x(), other.z() - home.z())), other.x(), other.z())));
+        int e = l.settings().endScale();
+        var room = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("arrival_room")));
+        int k = 0;
+        for (Satellite s : c.satellites()) {
+            int rx = s.x() * e, rz = s.z() * e;
+            var start = the.getChunk(rx >> 4, rz >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(room.value());
+            if (start == null) continue;
+            var court = start.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece)
+                    .map(p -> (io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece) p).findFirst().orElse(null);
+            if (court == null) continue;
+            BlockPos o = court.originForTest();
+            double ux = Math.signum(o.getX() - rx) * (Math.abs(o.getX() - rx) >= Math.abs(o.getZ() - rz) ? 1 : 0);
+            double uz = ux != 0 ? 0 : Math.signum(o.getZ() - rz);
+            double px = -uz, pz = ux, cx = o.getX() + 0.5, cy = o.getY(), cz = o.getZ() + 0.5;
+            String n = "court" + (k == 0 ? "" : "-" + k);
+            String at = " facing " + cx + " " + (cy + 1) + " " + cz;
+            EndOverhaul.LOGGER.info("TOUR arrival court {} at {} (form {}), room at {} {}", n, o.toShortString(), court.formForTest(), rx, rz);
+            STOPS.add(new Stop(n + "-approach", List.of("gamemode spectator @s", "effect clear @s minecraft:night_vision",
+                    end + "tp @s " + (cx - ux * 13 + px * 5) + " " + (cy + 12) + " " + (cz - uz * 13 + pz * 5) + at), 300));
+            STOPS.add(new Stop(n + "-beyond", List.of(end + "tp @s " + (cx + ux * 18) + " " + (cy + 8) + " " + (cz + uz * 18) + at), 120));
+            STOPS.add(new Stop(n + "-side", List.of(end + "tp @s " + (cx + px * 16 + ux * 2) + " " + (cy + 4) + " " + (cz + pz * 16 + uz * 2) + at), 120));
+            double sx = cx + ux * 6, sz = cz + uz * 6;
+            STOPS.add(new Stop(n + "-cairn", List.of(end + "tp @s " + (cx + ux * 1.5 + px * 3) + " " + (cy + 2) + " " + (cz + uz * 1.5 + pz * 3)
+                    + " facing " + sx + " " + (cy + 1.5) + " " + sz), 120));
+            STOPS.add(new Stop(n + "-above", List.of(end + "tp @s " + (cx - ux * 4) + " " + (cy + 26) + " " + (cz - uz * 4) + at), 120));
+            if (++k >= 2) break;
+        }
+        if (k == 0) EndOverhaul.LOGGER.warn("TOUR no spawn-cluster arrival room has a court");
     }
 
     /**

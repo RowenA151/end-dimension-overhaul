@@ -56,7 +56,7 @@ public class CoverageGameTests {
     /** Blocks that are deliberately never dropped as themselves: technical or world-only blocks without a loot table. */
     static final Set<String> NO_LOOT = Set.of(
             // Portals, fluids and world features: never an item.
-            "threshold_frame", "threshold_portal", "lattice_portal", "dead_portal", "dimensional_tear", "void_tears",
+            "threshold_frame", "threshold_portal", "dead_portal", "dimensional_tear", "void_tears",
             // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like
             // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",

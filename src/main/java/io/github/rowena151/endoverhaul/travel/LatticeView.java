@@ -41,7 +41,7 @@ public record LatticeView(double x, double z, int entryX, int entryZ, boolean ha
         boolean aim = buf.readBoolean();
         int ax = buf.readInt(), az = buf.readInt();
         int n = buf.readVarInt();
-        if (n < 0 || n > MAX_GATES) throw new IllegalArgumentException("Too many Lattice gates in one view: " + n);
+        if (n < 0 || n > MAX_GATES) throw new IllegalArgumentException("Too many constellations in one view: " + n);
         int[] gates = new int[n * 2];
         for (int i = 0; i < gates.length; i++) gates[i] = buf.readInt();
         double band = buf.readDouble(), size = buf.readDouble(), apparent = buf.readDouble(), minR = buf.readDouble(), maxR = buf.readDouble(),
