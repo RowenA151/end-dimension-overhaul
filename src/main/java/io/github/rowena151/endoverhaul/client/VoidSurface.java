@@ -37,6 +37,7 @@ public final class VoidSurface {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(VoidSurface::render);
+        PackPass.replay(VoidSurface::render); // under a shader pack: after it (client/PackPass)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
             TILES.clear();
             tilesTime = Long.MIN_VALUE;
@@ -69,7 +70,7 @@ public final class VoidSurface {
         // seen through glass or another translucent block, the sea shows bare there; drawing earlier would put the
         // tears over the wash.) Colour blends normally, but the target's alpha is kept as the tears left it, so the
         // Fabulous composite treats the sea the same as Fancy.
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !EndOverhaulConfig.voidSurface()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !EndOverhaulConfig.voidSurface() || PackPass.deferred()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
@@ -208,6 +209,13 @@ public final class VoidSurface {
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {
         float d = (float) Math.sqrt(x * x + y * y + z * z);
         float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0.0F, 1.0F);
+        // Under a shader pack (drawn after it, client/PackPass) the pack's own sky and fog meet the horizon, not
+        // vanilla's dark fog: the shade fades out with distance instead, so the far sea is left to the pack and no black
+        // rim cuts across its sky.
+        if (PackPass.replaying()) {
+            b.addVertex(pose, x, y, z).setColor(VR, VG, VB, tint * (1.0F - f));
+            return;
+        }
         // Into a dimmed fog colour: the End's horizon is dark, and a surface fading to the full fog read as a glowing rim.
         b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, VR, fog[0] * dim), Mth.lerp(f, VG, fog[1] * dim), Mth.lerp(f, VB, fog[2] * dim), Mth.lerp(f, tint, 1.0F));
     }
