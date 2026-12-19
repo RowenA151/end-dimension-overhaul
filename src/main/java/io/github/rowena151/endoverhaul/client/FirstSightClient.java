@@ -44,9 +44,11 @@ import org.joml.Vector3f;
  *
  * <p>The grade is a screen pass after the level: the frame's colour and depth are copied to a target of our own and the
  * {@code first_sight_grade} shader writes the graded colour back, leaving the depth as it was, so the lines drawn after
- * it are still hidden behind terrain and keep their own colours. With an Iris shader pack drawing the world that pass
- * cannot run (its pipeline owns the frame): the fog is tinted violet instead ({@code firstSight.fallbackFogTint}) and a
- * violet wash is laid over the frame under the HUD ({@code firstSight.fallbackWash}), since the End's sky ignores the fog.
+ * it are still hidden behind terrain and keep their own colours. With an Iris shader pack drawing the world the pass
+ * still runs: {@code AFTER_LEVEL} comes after the pack's final pass, onto its finished frame and the world's depth
+ * ({@link PackPass}). Only with {@code shaderPackPostEffects} off is the fog tinted violet instead
+ * ({@code firstSight.fallbackFogTint}) and a violet wash laid over the frame under the HUD ({@code firstSight.fallbackWash}),
+ * since the End's sky ignores the fog.
  * Iris is looked up by reflection ({@link DeckMesh#shaderPackInUse}), so none of this needs it installed.
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -84,10 +86,15 @@ public final class FirstSightClient {
      * Drawn as part of the GUI, after the pack has finished the frame, so it works whatever the pack does.
      */
     private static void wash(GuiGraphics g, DeltaTracker delta) {
-        if (shown <= 0 || Minecraft.getInstance().level == null || !DeckMesh.shaderPackInUse()) return;
+        if (shown <= 0 || Minecraft.getInstance().level == null || !fallback()) return;
         float a = (float) (EndOverhaulConfig.firstSightWash() * shown);
         if (a <= 0.004F) return;
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), (Math.round(a * 255) << 24) | 0x38146B);
+    }
+
+    /** A shader pack draws the world and the effects are left to it (client/PackPass): the fallback stands in for the grade. */
+    private static boolean fallback() {
+        return DeckMesh.shaderPackInUse() && !PackPass.ranLast();
     }
 
     public static void register() {
@@ -102,7 +109,7 @@ public final class FirstSightClient {
             if (c != null) RenderSystem.recordRenderCall(c::destroyBuffers);
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
-            if (shown <= 0 || !DeckMesh.shaderPackInUse()) return;
+            if (shown <= 0 || !fallback()) return;
             float t = (float) (EndOverhaulConfig.firstSightFogTint() * shown);
             e.setRed(e.getRed() + (0.22F - e.getRed()) * t);
             e.setGreen(e.getGreen() + (0.08F - e.getGreen()) * t);
@@ -125,7 +132,8 @@ public final class FirstSightClient {
         boolean on = active();
         shown = on ? Math.min(1F, shown + dt * 4F) : Math.max(0F, shown - dt * 4F);
         if (shown <= 0 || mc.level == null) return;
-        if (!DeckMesh.shaderPackInUse()) grade(mc, (float) (EndOverhaulConfig.firstSightGrade() * shown));
+        // Under a shader pack the grade runs too once the pack's depth is in the main target (client/PackPass).
+        if (!DeckMesh.shaderPackInUse() || PackPass.ranLast()) grade(mc, (float) (EndOverhaulConfig.firstSightGrade() * shown));
         if (on) lines(mc, e);
     }
 

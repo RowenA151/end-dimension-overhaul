@@ -24,6 +24,16 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@code screenshots/}, then quits.
  */
 public final class ClientTour {
+    /** Whether a stop group is asked for: some ENDOVERHAUL_TOUR_ONLY prefix starts with {@code group}'s name. */
+    private static boolean has(List<String> onlys, String group) {
+        return onlys.stream().anyMatch(o -> o.startsWith(group));
+    }
+
+    /** The first ENDOVERHAUL_TOUR_ONLY prefix of {@code group}, for the tours that pick sub-stops from it. */
+    private static String first(List<String> onlys, String group) {
+        return onlys.stream().filter(o -> o.startsWith(group)).findFirst().orElse(group);
+    }
+
     private record Stop(String name, List<String> commands, int waitTicks, Runnable action) {
         Stop(String name, List<String> commands, int waitTicks) {
             this(name, commands, waitTicks, null);
@@ -722,11 +732,14 @@ public final class ClientTour {
             })));
         }
         STOPS.add(new Stop("sky-amethyst-done", List.of("clear @s"), 5));
-        // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it.
+        // Dev: ENDOVERHAUL_TOUR_ONLY=<prefix> runs only the stops whose names start with it; several prefixes, comma
+        // separated (e.g. storm-below,sight-end,pk), run each one's stops in tour order in one client launch.
         String only = System.getenv("ENDOVERHAUL_TOUR_ONLY");
-        if (only == null || only.isBlank() || "city".startsWith(only) || only.startsWith("city")) cityStops(server, l, c, end);
-        if (only == null || only.isBlank() || only.startsWith("lattice")) latticeStops(mc, server, end);
-        if (only == null || only.isBlank() || only.startsWith("first")) {
+        List<String> onlys = only == null ? List.of() : java.util.Arrays.stream(only.split(",")).map(String::strip).filter(x -> !x.isEmpty()).toList();
+        boolean all = onlys.isEmpty();
+        if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
+        if (all || has(onlys, "lattice")) latticeStops(mc, server, end);
+        if (all || has(onlys, "first")) {
             // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
             int wx = ox - 40, wy = oy + 60, wz = oz;
             STOPS.add(new Stop("first-arrive", List.of("time set noon", ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 80));
@@ -768,7 +781,7 @@ public final class ClientTour {
                         tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }
         }
-        if (only == null || only.isBlank() || only.startsWith("roles")) {
+        if (all || has(onlys, "roles")) {
             // Every First role side by side, held in the air over the Overworld ruin, then a Shellless Shulker and Void Motes up close.
             int rx = ox - 40, ry = oy + 80, rz = oz;
             String[] roles = {"wellkeeper", "mender", "gatherer", "wayfinder", "mourner", "elder"};
@@ -786,7 +799,7 @@ public final class ClientTour {
             STOPS.add(new Stop("roles-back", List.of(ow1 + "tp @s " + (rx + 0.5) + " " + (ry + 3) + " " + (rz + 9.5) + " 180 5"), 60));
             STOPS.add(new Stop("roles-small", List.of(ow1 + "tp @s " + (rx + 0.3) + " " + (ry + 1.5) + " " + (rz - 6.0) + " 0 10"), 60));
         }
-        if (only != null && only.startsWith("anim-first")) {
+        if (has(onlys, "anim-first")) {
             // Animation pass: every First role in a row on a deck, held in each idle in turn (Anims.forcedIdle), then one
             // walking past in its stretch-phase stride, shot every three ticks.
             int ax0 = ox - 70, ay0 = oy + 70, az0 = oz;
@@ -822,8 +835,8 @@ public final class ClientTour {
                 }));
         }
         // Animation pass (fliers): AnimFlyTour.
-        if (only != null && only.startsWith("anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("pilgrim")) {
+        if (has(onlys, "anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "pilgrim")) {
             // A First visiting the Overworld at night (docs/07): a grass deck with sculk, the visitor looking up at the sky.
             int vx = ox - 70, vy = oy + 70, vz = oz + 90;
             String view = ow1 + "tp @s " + (vx + 2.0) + " " + (vy + 2.4) + " " + (vz - 3.0) + " 15 -8";
@@ -850,7 +863,7 @@ public final class ClientTour {
             STOPS.add(new Stop("pilgrim-deck", deck, 60));
             STOPS.add(new Stop("pilgrim-night", List.of(view), 60));
         }
-        if (only != null && only.startsWith("anim-hollow")) {
+        if (has(onlys, "anim-hollow")) {
             // Animation pass: two Hollows held in the air over a deck (one whole, one more than half faded), each idle in turn.
             int hx = ox - 70, hy = oy + 70, hz = oz + 30;
             String view = ow1 + "tp @s " + (hx + 0.5) + " " + (hy + 3.5) + " " + (hz - 7.5) + " 0 5";
@@ -868,7 +881,7 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-hollow-death", List.of("kill @e[type=endoverhaul:hollow]"), 14,
                     () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
         }
-        if (only != null && only.startsWith("anim-peeled")) {
+        if (has(onlys, "anim-peeled")) {
             // Animation pass: two Peeled on a deck held in each idle in turn, then one walking past, shot every two ticks.
             int pdx = ox - 70, pdy = oy + 70, pdz = oz + 60;
             String view = ow1 + "tp @s " + (pdx + 0.5) + " " + (pdy + 2.6) + " " + (pdz - 6.5) + " 0 8";
@@ -893,7 +906,7 @@ public final class ClientTour {
                         if (pe.getNavigation().isDone()) pe.getNavigation().moveTo(pdx - 10.5, pdy + 1, pdz - 1.5, 0.8);
                 }));
         }
-        if (only != null && only.startsWith("anim-keeper")) {
+        if (has(onlys, "anim-keeper")) {
             // Animation pass: two awake Threshold Keepers held in each idle, four posed in the gaits and stance (named
             // anim:<clip>), one-shots triggered on the pair, then one walking past, shot every two ticks.
             int kx = ox - 110, ky = oy + 70, kz = oz + 60;
@@ -942,7 +955,7 @@ public final class ClientTour {
                         if (kp.getNavigation().isDone()) kp.getNavigation().moveTo(kx - 12.5, ky + 1, kz - 1.5, 0.8);
                 })));
         }
-        if (only != null && only.startsWith("anim-brewer")) {
+        if (has(onlys, "anim-brewer")) {
             // Animation pass: two End Brewers held in each idle, one-shots triggered on them, the states and gaits bposed
             // (named anim:<clip>), then one walking past; shot close, as it is small.
             int bx = ox - 150, by = oy + 70, bz = oz + 60;
@@ -991,7 +1004,7 @@ public final class ClientTour {
                         if (b.getNavigation().isDone()) b.getNavigation().moveTo(bx - 6.5, by + 1, bz - 0.5, 1.0);
                 })));
         }
-        if (only != null && only.startsWith("anim-ingestor")) {
+        if (has(onlys, "anim-ingestor")) {
             // Animation pass: two Ingestors held in each idle, one-shots triggered on them, then the lumber and the
             // cultivating state posed (named anim:<clip>).
             int ix = ox - 190, iy = oy + 70, iz = oz + 60;
@@ -1028,7 +1041,7 @@ public final class ClientTour {
                     40, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
             for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-ingestor-poses-" + n, List.of(), 6));
         }
-        if (only != null && only.startsWith("anim-dragon")) {
+        if (has(onlys, "anim-dragon")) {
             // Animation pass: one NoAI Cluster Dragon (it floats where summoned) posed in each clip in turn by name
             // (anim:<clip>, looped), seen side on from far enough back to hold the whole wingspan; frames sample it. A NoAI
             // dragon renders heading 0 (its renderer turns it by the flight history, never filled without AI), and in the
@@ -1056,34 +1069,35 @@ public final class ClientTour {
             }
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
-        if (only != null && only.startsWith("st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-well")) StructTourWell.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-nest")) StructTourNest.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-spire")) StructTourSpire.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-landing")) StructTourLanding.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("visa")) StructTourVisa.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("st-breath")) StructTourBreath.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("v1i")) StructTourPatchBiomes.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && (only.startsWith("st-extra") || only.startsWith("st-heart")))
-            StructTourExtras.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
-        if (only != null && only.startsWith("seen")) SeenTour.stops(server, ax, az, c, e, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("fen")) FenTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: the Breath Fen
-        if (only != null && only.startsWith("onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
-        if (only != null && only.startsWith("young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
-        if (only != null && only.startsWith("pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only != null && only.startsWith("v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);
-        if (only == null || only.isBlank() || only.startsWith("biome") || only.startsWith("drifter")) biomeStops(server);
-        if (only == null || only.isBlank() || only.startsWith("dome") || only.startsWith("rough")) domeAndRoughStops(server, l, c, end);
-        if (only == null || only.isBlank() || only.startsWith("weather")) weatherStops(server);
+        if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-well")) StructTourWell.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "vp")) VisualPassTour.stops(server, ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-nest")) StructTourNest.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-eyrie")) StructTourEyrie.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-spire")) StructTourSpire.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-landing")) StructTourLanding.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "visa")) StructTourVisa.stops(server, first(onlys, "visa"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-breath")) StructTourBreath.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "v1i")) StructTourPatchBiomes.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
+            StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
+        if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
+        if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "fen")) FenTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: the Breath Fen
+        if (has(onlys, "onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
+        if (has(onlys, "young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
+        if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (all || has(onlys, "dead")) deadStops(mc, server);
+        if (all || has(onlys, "biome") || has(onlys, "drifter")) biomeStops(server);
+        if (all || has(onlys, "dome") || has(onlys, "rough")) domeAndRoughStops(server, l, c, end);
+        if (all || has(onlys, "weather")) weatherStops(server);
         // Playtest 2026-12-16: the void-tear sea from above just outside the spawn domain (an unknowable moving
         // surface, no floor showing through), and the life of the domain halfway out from its Eyrie.
         int domR = c.domainRadius() * e;
@@ -1098,7 +1112,7 @@ public final class ClientTour {
         int lifeY = Math.max(70, lifeChunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lifeX & 15, ez & 15));
         STOPS.add(new Stop("look-domain-life", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
                 end + "tp @s " + (lifeX + 0.5) + " " + (lifeY + 10) + " " + (ez + 0.5) + " -90 30"), 260));
-        if (only != null && !only.isBlank()) STOPS.removeIf(st -> !st.name().startsWith(only));
+        if (!all) STOPS.removeIf(st -> onlys.stream().noneMatch(st.name()::startsWith));
         EndOverhaul.LOGGER.info("TOUR planned {} stops; ruin origin {} {} {}, arrival {} {}, Eyrie {} {}", STOPS.size(), ox, oy, oz, ax, az, ex, ez);
     }
 

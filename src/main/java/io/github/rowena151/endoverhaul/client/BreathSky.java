@@ -87,6 +87,7 @@ public final class BreathSky {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
+        PackPass.replay(BreathSky::render); // under a shader pack: after it (client/PackPass)
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             builtX = Double.NaN;
             DeckMesh.release();
@@ -101,9 +102,18 @@ public final class BreathSky {
         return Math.max(tide, WeatherClient.stormSky());
     }
 
+    /**
+     * The player's own Clouds setting (off below 4 chunks, as vanilla's). Not {@code Options.getCloudsType()}: an Iris
+     * shader pack that draws its own clouds turns that to Off (Complementary, BSL and most real packs do), which hid the
+     * deck under every such pack.
+     */
+    static CloudStatus clouds(Minecraft mc) {
+        return mc.options.getEffectiveRenderDistance() >= 4 ? mc.options.cloudStatus().get() : CloudStatus.OFF;
+    }
+
     private static boolean shown(Minecraft mc) {
         return mc.level != null && mc.level.dimension() == Level.END && DomainSync.clientLayerRadius > 0 && EndOverhaulConfig.deck()
-                && mc.options.getCloudsType() != CloudStatus.OFF;
+                && clouds(mc) != CloudStatus.OFF;
     }
 
     /** How far the deck rises over the tide's height at this strength, blocks (its towers' tops). */
@@ -131,7 +141,7 @@ public final class BreathSky {
     }
 
     private static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred()) return;
         if (!EndOverhaulConfig.deckTimingLog()) {
             draw(e);
             return;
@@ -201,7 +211,7 @@ public final class BreathSky {
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
         if (deck && hearts.isEmpty() && Math.hypot(cam.x - cx, cam.z - cz) > radius + Math.max(view, wallReach)) return;
         BreathDeck.Params p = EndOverhaulConfig.deckParams();
-        boolean fast = mc.options.getCloudsType() == CloudStatus.FAST;
+        boolean fast = clouds(mc) == CloudStatus.FAST;
         boolean cached = EndOverhaulConfig.deckCachedMesh() && DeckMesh.available();
         long key = ((long) DomainSync.clientLayerX * 31 + DomainSync.clientLayerZ) * 31 + radius * 7L + (fast ? 1 : 0) + Float.floatToIntBits(view)
                 + hearts.hashCode() * 0x9E3779B1L + (deck ? 3 : 0) + (cached ? 0x51 : 0);
@@ -241,7 +251,7 @@ public final class BreathSky {
         // With an Iris shader pack drawing the world the bound target is the pack's own and its programs stand in for
         // vanilla's, so the layer below comes out empty (the deck vanished): the boxes are then drawn straight over the
         // world, each at the layer's opacity (a little denser where they overlap).
-        if (DeckMesh.shaderPackInUse()) {
+        if (DeckMesh.shaderPackInUse() && !PackPass.replaying()) {
             drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam);
             return;
         }
@@ -668,7 +678,7 @@ public final class BreathSky {
     /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none with Clouds off. */
     private static java.util.List<net.minecraft.core.BlockPos> heartsNear(Minecraft mc, Vec3 cam, double reach) {
         HeartSync.Hearts h = HeartSync.clientHearts;
-        if (mc.level == null || h.positions().length == 0 || !EndOverhaulConfig.heartClouds() || mc.options.getCloudsType() == CloudStatus.OFF
+        if (mc.level == null || h.positions().length == 0 || !EndOverhaulConfig.heartClouds() || clouds(mc) == CloudStatus.OFF
                 || !h.dimension().equals(mc.level.dimension().location().toString())) return java.util.List.of();
         java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>();
         for (net.minecraft.core.BlockPos p : h.list())
