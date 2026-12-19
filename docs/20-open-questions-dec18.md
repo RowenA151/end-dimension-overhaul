@@ -49,7 +49,7 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 
 - The First-sight "effect" is the view itself while you look through the glass, not a status effect with an icon: there is nothing to drink and nothing to time.
 - Handing over a trinket with a spyglass (plain or Amethyst) in the other hand enchants that glass instead of rolling a gift; the First rests afterwards as with any gift. A glass that already has First-sight gets an ordinary gift.
-- The grade is a screen pass after the level, so it does not touch the lightmap or fog; with an Iris shader pack in use the fog is tinted violet instead.
+- The grade is a screen pass after the level, so it does not touch the lightmap or fog; with an Iris shader pack in use the fog is tinted violet and a violet wash laid over the frame instead.
 - Gates in view means the gates within 160 blocks in loaded chunks; the server sends them to anyone carrying a First-sight glass and the client draws them only while the glass is up. End frames and Threshold frames count, lit or not, and always point straight up. A Rift Gate pair standing within reach draws one line between its halves.
 - Screenshots: `/mnt/project-files/weak-spots-2026-12-18/sight/`.
 
@@ -72,7 +72,7 @@ The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky
 - Strips about 50% wider, with a flatter crown.
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.
 
-**Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out, never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
+**Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out (lumps of rubble with tapered undersides, not boxes), never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
 
 ## Domain biomes: the Breath Fen
 

@@ -308,7 +308,7 @@ public final class EndOverhaulConfig {
             VE_STEP_DURABILITY;
     // First-sight (docs/20): the spyglass enchant the First give.
     private static final ModConfigSpec.IntValue FS_SCAN_TICKS, FS_GATE_RANGE, FS_SYNC_TICKS, FS_MAX_LINES, FS_LINE_LENGTH, FS_UP_LENGTH;
-    private static final ModConfigSpec.DoubleValue FS_LINE_WIDTH, FS_WIDTH_PER_BLOCK, FS_GRADE, FS_FOG_TINT, FS_LINE_ALPHA, FS_PULSE_SPEED;
+    private static final ModConfigSpec.DoubleValue FS_LINE_WIDTH, FS_WIDTH_PER_BLOCK, FS_GRADE, FS_FOG_TINT, FS_WASH, FS_LINE_ALPHA, FS_PULSE_SPEED;
     private static final ModConfigSpec.BooleanValue FS_FROM_TRINKET;
     private static final ModConfigSpec.DoubleValue SHELF_END_CRYSTAL_RANGE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
@@ -984,6 +984,7 @@ public final class EndOverhaulConfig {
         FS_PULSE_SPEED = b.comment("Blocks a second the pulses run out along a gate line toward its pair (client).").defineInRange("pulseSpeed", 12.0, 0.0, 200.0);
         FS_GRADE = b.comment("Strength of the violet grade through a First-sight spyglass (sky deep violet, End Stone dark olive, chorus and crystal cold teal); 0 turns it off (client).").defineInRange("gradeStrength", 1.0, 0.0, 1.0);
         FS_FOG_TINT = b.comment("With an Iris shader pack drawing the world the grade cannot run: the fog is tinted violet this much instead (client).").defineInRange("fallbackFogTint", 0.6, 0.0, 1.0);
+        FS_WASH = b.comment("With an Iris shader pack drawing the world: a violet wash this opaque is laid over the frame (under the HUD) in place of the grade, which the fog tint alone barely shows in the End; 0 turns it off (client).").defineInRange("fallbackWash", 0.35, 0.0, 1.0);
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
@@ -2518,6 +2519,7 @@ public final class EndOverhaulConfig {
     public static double firstSightPulseSpeed() { return safeD(FS_PULSE_SPEED, 12.0); }
     public static double firstSightGrade() { return safeD(FS_GRADE, 1.0); }
     public static double firstSightFogTint() { return safeD(FS_FOG_TINT, 0.6); }
+    public static double firstSightWash() { return safeD(FS_WASH, 0.35); }
     public static double driftEndCrystalRange() { return safeD(SHELF_END_CRYSTAL_RANGE, 4.0); }
 
     public static OverchargeMode overchargeMode() {

@@ -23,8 +23,8 @@ public final class TerrainShapeConfig {
     private static ModConfigSpec.DoubleValue R_START, R_FADE, R_END, R_COVER, R_WMIN, R_WMAX, R_BASE, R_RISE, R_CROWN, R_KEEL, R_STACK, R_STACK_LIFT, R_MARGIN,
             R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE, R_CRUMBLE, R_CRUMBLE_FULL, R_NOTCH_DEPTH, R_NOTCH_ABOVE, R_OVERHANG_ABOVE, R_OVERHANG_REACH,
             R_OVERHANG_THICK, R_CHUNK_CHANCE, R_CHUNK_MIN_R, R_CHUNK_MAX_R, R_CHUNK_GAP_MIN, R_CHUNK_GAP_MAX, R_CHUNK_DROP, R_CHUNK_FLAT, R_CHUNK_STRENGTH,
-            R_KEEL_EDGE_SLOPE, R_MIN_HALF_WIDTH;
-    private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE, R_CRUMBLE_SCALE, R_NOTCH_SCALE, R_OVERHANG_SCALE, R_CHUNK_CELL;
+            R_KEEL_EDGE_SLOPE, R_MIN_HALF_WIDTH, R_CHUNK_JAG, R_CHUNK_TILT, R_CHUNK_DEPTH, R_CHUNK_TAPER, R_CHUNK_ROUGH, R_CHUNK_TOP_SHAPE;
+    private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE, R_CRUMBLE_SCALE, R_NOTCH_SCALE, R_OVERHANG_SCALE, R_CHUNK_CELL, R_CHUNK_LOBES;
 
     /** Defines the two sections; called inside {@code terrain} while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -150,7 +150,21 @@ public final class TerrainShapeConfig {
         R_CHUNK_GAP_MIN = b.comment("Least air between a loose chunk and the ribbon's edge, blocks.").defineInRange("chunkGapMin", r.chunkGapMin(), 1.0, 16.0);
         R_CHUNK_GAP_MAX = b.comment("Most air between a loose chunk and the ribbon's edge, blocks.").defineInRange("chunkGapMax", r.chunkGapMax(), 1.0, 16.0);
         R_CHUNK_DROP = b.comment("Most blocks a loose chunk sits below the ribbon's mid-crown height.").defineInRange("chunkDrop", r.chunkDrop(), 0.0, 16.0);
-        R_CHUNK_FLAT = b.comment("A loose chunk's half height over its radius (at least a block).").defineInRange("chunkFlatness", r.chunkFlatness(), 0.1, 2.0);
+        R_CHUNK_FLAT = b.comment("A loose chunk's rounded top's height over its radius (at least a block).").defineInRange("chunkFlatness", r.chunkFlatness(), 0.1, 2.0);
+        // 2026-12-19, the chunks: rubble, not boxes (terrain/Rubble)
+        R_CHUNK_LOBES = b.comment("Most overlapping lobes in a loose chunk (1: single blobs; 2-3: clusters that read as broken rubble).")
+                .defineInRange("chunkLobes", r.chunkLobes(), 1, 3);
+        R_CHUNK_JAG = b.comment("How far a loose chunk's outline juts out past its radius, as a share of it (0: round; never inside the radius),",
+                "and how far its high point sits off its middle (the same share), so it is lopsided like a broken-off lump.")
+                .defineInRange("chunkJag", r.chunkJag(), 0.0, 1.0);
+        R_CHUNK_TILT = b.comment("Steepest a loose chunk tilts, blocks up per block across.").defineInRange("chunkTilt", r.chunkTilt(), 0.0, 1.0);
+        R_CHUNK_DEPTH = b.comment("Depth of a loose chunk's tapered underside over its radius (at least a block).").defineInRange("chunkDepth", r.chunkDepth(), 0.1, 3.0);
+        R_CHUNK_TAPER = b.comment("How sharply a loose chunk's underside narrows to its point: 1 a cone, over 1 a pointier keel, under 1 a blunter bowl.")
+                .defineInRange("chunkTaper", r.chunkTaper(), 0.3, 4.0);
+        R_CHUNK_ROUGH = b.comment("Blocks each column of a loose chunk's top and underside may stand proud of its smooth shape (0: smooth).")
+                .defineInRange("chunkRough", r.chunkRough(), 0.0, 4.0);
+        R_CHUNK_TOP_SHAPE = b.comment("How a loose chunk's top falls from its middle to its rim: its height goes as (1 - t)^this. Under 1 a rounded mound",
+                "that slopes all the way across; 1 or more a pointed heap.").defineInRange("chunkTopShape", r.chunkTopShape(), 0.2, 3.0);
         R_CHUNK_STRENGTH = b.comment("Least ribbon strength (0..1: region, second layer and structure clearance) where loose chunks lie.")
                 .defineInRange("chunkStrength", r.chunkStrength(), 0.0, 1.0);
         R_KEEL_EDGE_SLOPE = b.comment("Steepest a ribbon's keel deepens in from its edge, blocks down per block in: a notch or a narrow stretch shows",
@@ -198,7 +212,9 @@ public final class TerrainShapeConfig {
                 v(R_CHUNK_MIN_R, d.chunkMinRadius()), Math.max(v(R_CHUNK_MIN_R, d.chunkMinRadius()), v(R_CHUNK_MAX_R, d.chunkMaxRadius())),
                 v(R_CHUNK_GAP_MIN, d.chunkGapMin()), Math.max(v(R_CHUNK_GAP_MIN, d.chunkGapMin()), v(R_CHUNK_GAP_MAX, d.chunkGapMax())),
                 v(R_CHUNK_DROP, d.chunkDrop()), v(R_CHUNK_FLAT, d.chunkFlatness()), v(R_CHUNK_STRENGTH, d.chunkStrength()),
-                v(R_KEEL_EDGE_SLOPE, d.keelEdgeSlope()), v(R_MIN_HALF_WIDTH, d.minHalfWidth()));
+                v(R_KEEL_EDGE_SLOPE, d.keelEdgeSlope()), v(R_MIN_HALF_WIDTH, d.minHalfWidth()), i(R_CHUNK_LOBES, d.chunkLobes()), v(R_CHUNK_JAG, d.chunkJag()),
+                v(R_CHUNK_TILT, d.chunkTilt()), v(R_CHUNK_DEPTH, d.chunkDepth()), v(R_CHUNK_TAPER, d.chunkTaper()), v(R_CHUNK_ROUGH, d.chunkRough()),
+                v(R_CHUNK_TOP_SHAPE, d.chunkTopShape()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) ribbonCache = c;
         return c;
     }
