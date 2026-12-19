@@ -11,7 +11,7 @@ public final class SmallLifeConfig {
     private SmallLifeConfig() {}
 
     private static ModConfigSpec.IntValue FED_TICKS, DIGS, DIG_COOLDOWN, FED_FORAGE, LURE_RANGE, LURE_CAP;
-    private static ModConfigSpec.DoubleValue WILD_DIG, LURE_FADE, MITE_PEARL;
+    private static ModConfigSpec.DoubleValue WILD_DIG, FRAGMENT, LURE_FADE, MITE_PEARL;
     private static ModConfigSpec.BooleanValue FROGS_EAT_DRIFTERS, CUBE_BOTTLING;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -27,6 +27,8 @@ public final class SmallLifeConfig {
         FED_FORAGE = b.comment("A fed Scutter with finds left stops to nose the ground about once in this many ticks (unfed: scutterForageInterval).")
                 .defineInRange("scutterFedForageInterval", 40, 1, 72000);
         WILD_DIG = b.comment("Chance an unfed (wild) Scutter's foraging turns something up anyway.").defineInRange("scutterWildDigChance", 0.005, 0.0, 1.0);
+        FRAGMENT = b.comment("Chance one of a Scutter's finds is an Architectural Fragment instead of the loot table's roll (the only renewable",
+                "Fragment; kept low so a pen of fed Scutters can't flood the Relay, Bundle and XP Altar recipes).").defineInRange("scutterFragmentChance", 0.02, 0.0, 1.0);
         LURE_RANGE = b.comment("Blocks within which a Void Froglight draws a drifting Void Mote to it (0 turns the lure off).").defineInRange("froglightLureRange", 8, 0, 32);
         LURE_FADE = b.comment("How fast a mote by a Void Froglight fades, as a share of the usual rate (it lingers in the light).")
                 .defineInRange("froglightFadeShare", 0.25, 0.0, 1.0);
@@ -69,6 +71,7 @@ public final class SmallLifeConfig {
     public static int scutterDigCooldown() { return safe(DIG_COOLDOWN, 600); }
     public static int scutterFedForageInterval() { return safe(FED_FORAGE, 40); }
     public static double scutterWildDigChance() { return safeD(WILD_DIG, 0.005); }
+    public static double scutterFragmentChance() { return safeD(FRAGMENT, 0.02); }
     public static int froglightLureRange() { return safe(LURE_RANGE, 8); }
     public static double froglightFadeShare() { return safeD(LURE_FADE, 0.25); }
     public static int froglightMoteCap() { return safe(LURE_CAP, 2); }

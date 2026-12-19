@@ -58,11 +58,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:architectural_fragment",
-          "weight": 1
         }
       ]
     }

@@ -224,7 +224,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     public void feed() {
         fedTicks = io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedTicks();
         digsLeft = fedTicks > 0 ? io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterDigsPerMeal() : 0;
-        digCooldown = 0;
+        // digCooldown is kept: a new fruit must not skip the wait between finds (refeeding would otherwise double the rate)
     }
 
     /**
@@ -245,7 +245,10 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.GIFT);
-        var found = table.getRandomItems(params);
+        // The Fragment is a config chance, not a loot table weight (smallLife.scutterFragmentChance).
+        java.util.List<ItemStack> found = level.random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFragmentChance()
+                ? java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.ARCHITECTURAL_FRAGMENT.get()))
+                : table.getRandomItems(params);
         double yaw = Math.toRadians(getYRot());
         for (ItemStack st : found) {
             var item = new net.minecraft.world.entity.item.ItemEntity(level, getX() - Math.sin(yaw) * 0.5, getY() + 0.3, getZ() + Math.cos(yaw) * 0.5, st);
