@@ -1,7 +1,10 @@
 {
   "variants": {
-    "hatch=0": {"model": "endoverhaul:block/wyrm_egg_not_cracked"},
-    "hatch=1": {"model": "endoverhaul:block/wyrm_egg_slightly_cracked"},
-    "hatch=2": {"model": "endoverhaul:block/wyrm_egg_very_cracked"}
+    "hatch=0,tended=false": {"model": "endoverhaul:block/wyrm_egg_not_cracked"},
+    "hatch=1,tended=false": {"model": "endoverhaul:block/wyrm_egg_slightly_cracked"},
+    "hatch=2,tended=false": {"model": "endoverhaul:block/wyrm_egg_very_cracked"},
+    "hatch=0,tended=true": {"model": "endoverhaul:block/wyrm_egg_not_cracked"},
+    "hatch=1,tended=true": {"model": "endoverhaul:block/wyrm_egg_slightly_cracked"},
+    "hatch=2,tended=true": {"model": "endoverhaul:block/wyrm_egg_very_cracked"}
   }
 }
