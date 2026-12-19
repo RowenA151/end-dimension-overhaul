@@ -163,7 +163,14 @@ window.MOBSTATES = {
   ['On its nest', 'Never still: snapping looks, a sniff of the nest, a scratch, a shake', ['land','perch_idle','perch_sniff','perch_look','perch_scratch','perch_breathe','perch_shake','breath','perch_wing_stretch','perch_tail_sweep','roar','perch_roar','takeoff']],
   ['Resting', 'Curls up on its nest, frills folded', ['lie_down','rest_curled','wake_up']],
   ['Posts and scales', 'Puts its Chain Posts back, sheds scales', ['replant','shed_scale']],
-  ['Hurt and death', '', ['hurt','death']]],
+  ['Crystal', 'Mends from any End Crystal within about 250 blocks, its pillar ring included (crystal reach is ring radius + 64)', ['crystal_heal']],
+  ['Hurt and death', '', ['hurt','death']],
+  ['Never in game', 'Kept from the Eyrie Dragon’s clip set: a wild dragon is never resummoned (a new one takes the nest)', ['resummon']]],
+'wild-dragon@young': [
+  ['Gliding', 'Circles its island 12 to 28 blocks up; hovers when it slows', ['glide','hover']],
+  ['Fleeing', 'A player within 20 blocks: it beats hard and climbs away, then glides again', ['fly']],
+  ['Perched', 'Sits on its island’s ground, taking turns with the wild dragon’s perch idles', ['perch_idle','perch_breathe','perch_idle','perch_look','perch_idle','perch_wing_stretch','perch_tail_sweep','perch_sniff','perch_scratch','perch_shake']],
+  ['Hurt and death', 'Never fights: a hurt sends it off and calls its parent', ['hurt','death']]],
 'wyrm': [
   ['Hovering', 'Main hover and its variations', ['hover','look_around','hover','stretch','hover','preen','tail_flick','scratch','shake']],
   ['Moving', 'Drifts, swims, bursts ahead, swoops', ['drift','swim','burst','swoop']],

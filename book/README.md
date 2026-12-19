@@ -13,10 +13,14 @@ Republish it with every file in this folder, `creatures/` included.
 - A scene id `mob:<id>@<v>` draws `<id>`'s model with `creatures/<id>-<v>.png` and only that variant's optional bones
   (`role_<v>_*` on the First, `var_<v>` on the Lith; a plain `mob:the-first` hides every role piece and `mob:lith` shows
   `var_grove`). The First's six role textures are copied in as `creatures/the-first-<role>.png` from
-  `textures/entity/the_first_<role>.png`; copy them again when they change.
+  `textures/entity/the_first_<role>.png`; copy them again when they change. The dragons' variants are copied the same way:
+  `wild-dragon-young.png` (the Young Dragon, from `young_dragon.png`: it has no model of its own and is drawn on the wild
+  dragon's, with the juvenile bone scales of `MOB_BONE_SCALE` in `world.js`), and the old hides `cluster-dragon-old.png`
+  and `wild-dragon-old.png` from `textures/entity/dragon_age/`.
 - `creatures/states.js`: hand-kept, not generated. Groups each creature's clips into the states that play them in game, in
   chain order; the viewer plays a state as a chain and drills into one clip from the row under it. Clips no state names
-  show under "Other", so add a new clip here when a creature gains one.
+  show under "Other", so add a new clip here when a creature gains one. A variant key (`'wild-dragon@young'`) gives that
+  variant its own states and limits it to the clips they name.
 - `shots/`: in-game screenshots (JPEG, cut from the client tour's contact sheets and research/ shots), shown with the
   `shots([[file, caption], ...])` helper in `content.js`. Regenerating `creatures/` also copies the variant textures the
   pages use: `breath-grazer-rose_gold.png`, `breath-grazer-lavender.png`, `tear-frog-teal.png`, `tear-frog-pale.png`.
