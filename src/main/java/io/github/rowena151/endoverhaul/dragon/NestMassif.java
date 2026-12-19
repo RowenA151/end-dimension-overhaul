@@ -253,7 +253,9 @@ public final class NestMassif {
         double t = Math.min(1, drop / rf.curveDepth());
         double[] ph = m.curvePhase();
         double c1 = Math.sin(a + ph[0]) * 0.6 + Math.sin(2 * a + ph[1]) * 0.4, c2 = Math.sin(3 * a + ph[2]) * 0.7 + Math.sin(a - ph[1]) * 0.3;
-        return drop + rf.curve() * (c1 * Math.sin(Math.PI * t) + 0.5 * c2 * Math.sin(2 * Math.PI * t));
+        // Never above the rim: a deep hollow just under it (a big curve over a short depth) would otherwise raise a bank
+        // round the lip higher than the hill's top.
+        return Math.max(0, drop + rf.curve() * (c1 * Math.sin(Math.PI * t) + 0.5 * c2 * Math.sin(2 * Math.PI * t)));
     }
 
     /**
@@ -294,7 +296,8 @@ public final class NestMassif {
         if (sector <= 0) return h;
         double step = Math.max(1, m.p().shelfStep());
         // The ledges' levels wander along the flank, so a ledge climbs and dips as it runs round.
-        double hw = h + rf.ledgeWander() * noise(m, 420, x, z, 11);
+        // (Never above the top: a ledge that wanders up past it would stand a step proud of the rim.)
+        double hw = Math.min(0, h + rf.ledgeWander() * noise(m, 420, x, z, 11));
         double k = -hw / step;
         int i = (int) Math.floor(k);
         // Each ledge its own: a riser of its own steepness, and broken off where its own noise says.
