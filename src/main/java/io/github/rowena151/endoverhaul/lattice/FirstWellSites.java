@@ -69,7 +69,7 @@ public final class FirstWellSites {
 
     /** The well of region (ri, rj), if the region holds one. */
     public Optional<Site> site(int ri, int rj) {
-        long key = ((long) ri << 32) ^ (rj & 0xffffffffL);
+        long key = CacheKeys.of(ri, rj);
         return cache.computeIfAbsent(key, k -> Optional.ofNullable(build(ri, rj)));
     }
 

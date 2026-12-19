@@ -82,6 +82,9 @@ public final class CityRuntimeDecay {
                 pending = true; // still standing: look again later
                 continue;
             }
+            // A chunk at the loaded area's edge still holds its banners' block entities as saved data: make them real,
+            // or a banner whose wall falls leaves its block entity behind.
+            io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, chunk.getPos());
             for (StructurePiece piece : start.getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
                 if (!box.intersects(inChunk)) continue;
