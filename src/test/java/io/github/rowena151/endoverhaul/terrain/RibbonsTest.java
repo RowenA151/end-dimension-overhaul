@@ -12,6 +12,19 @@ class RibbonsTest {
     /** Overworld blocks past a domain edge in the middle of the Ribbons' band (between start and end). */
     private static final double MID = (S.start() + S.end()) / 2;
 
+    /** A column well inside a wide strip near {@link #regionSpot}. */
+    private static int[] stripSpot(Ribbons r) {
+        int[] at = regionSpot(r);
+        Ribbons.Column c = new Ribbons.Column();
+        for (int rad = 0; rad < 400; rad += 2)
+            for (int a = 0; a < 64; a++) {
+                int x = at[0] + (int) (Math.cos(a * Math.PI / 32) * rad), z = at[1] + (int) (Math.sin(a * Math.PI / 32) * rad);
+                r.column(x, z, MID, c);
+                if (c.layers == 1 && !c.loose[0] && c.inside[0] > 6) return new int[] {x, z};
+            }
+        throw new AssertionError("no wide strip near " + at[0] + "," + at[1]);
+    }
+
     /** A spot well inside a Ribbon region (past the fade), searched from the origin outward. */
     private static int[] regionSpot(Ribbons r) {
         for (int i = 0; i < 200_000; i++) {
@@ -85,23 +98,10 @@ class RibbonsTest {
     @Test
     void aStripRunsHundredsOfBlocks() {
         Ribbons r = Ribbons.of(3, S);
-        int[] at = regionSpot(r);
         Ribbons.Column c = new Ribbons.Column();
-        // follow a strip: from a ribbon column, step 4 blocks at a time to the ribbon column ahead that is furthest from the start
-        int x = at[0], z = at[1];
-        boolean found = false;
-        outer:
-        for (int dx = 0; dx < 300; dx++)
-            for (int dz = 0; dz < 300; dz += 3) {
-                r.column(at[0] + dx, at[1] + dz, MID, c);
-                if (c.layers > 0 && c.top[0] - c.bottom[0] > 4) {
-                    x = at[0] + dx;
-                    z = at[1] + dz;
-                    found = true;
-                    break outer;
-                }
-            }
-        assertTrue(found, "no ribbon near " + at[0] + "," + at[1]);
+        // follow a strip: from a wide ribbon column, step 4 blocks at a time to the ribbon column ahead that is furthest from the start
+        int[] st = stripSpot(r);
+        int x = st[0], z = st[1];
         int sx = x, sz = z;
         double heading = 0, far = 0;
         for (int step = 0; step < 200; step++) {
@@ -110,7 +110,7 @@ class RibbonsTest {
                 double a = heading + (t % 2 == 0 ? 1 : -1) * (t / 2) * Math.PI / 12;
                 int nx = (int) Math.round(x + Math.cos(a) * 4), nz = (int) Math.round(z + Math.sin(a) * 4);
                 r.column(nx, nz, MID, c);
-                if (c.layers > 0 && Math.hypot(nx - sx, nz - sz) >= Math.hypot(x - sx, z - sz) - 1) {
+                if (c.strips() > 0 && Math.hypot(nx - sx, nz - sz) >= Math.hypot(x - sx, z - sz) - 1) {
                     x = nx;
                     z = nz;
                     heading = a;
@@ -143,7 +143,7 @@ class RibbonsTest {
                 assertTrue(past < S.end(), "Ribbon biome in the deep Wastes");
                 assertTrue(past < EndZones.Rules.DEFAULT.deep() - EndZones.Rules.DEFAULT.deepWobble(), "Ribbons reach the deep Wastes");
             }
-            if (c.layers > 0 && !EndZones.nearEyrie(l, x, z, EndZones.Rules.DEFAULT.eyrieClear())) {
+            if (c.strips() > 0 && !EndZones.nearEyrie(l, x, z, EndZones.Rules.DEFAULT.eyrieClear())) {
                 onStrip++;
                 assertTrue(zone == EndZones.Zone.RIBBON || zone == EndZones.Zone.MARGIN || zone == EndZones.Zone.GROVE, "a strip outside the Ribbon biome");
             }
@@ -190,8 +190,11 @@ class RibbonsTest {
                 if (t <= 0.99) assertTrue(last - v < 0.07, "a step of " + (last - v) + " at " + t + " (shape " + shape + ")");
                 last = v;
             }
-            assertTrue(Ribbons.profile(0.99, shape) < 0.5, "the edge does not round over (shape " + shape + ")");
         }
+        // the keel thins to nothing well before the edge (a thin rim, not a ragged wall); the crown is a flat walk
+        // (2026-12-19: flatter) that keeps most of its height to its shoulder and then drops to the edge
+        assertTrue(Ribbons.profile(0.9, S.keelShape()) < 0.05, "the keel hangs to the edge");
+        assertTrue(Ribbons.profile(0.8, S.crownShape()) > 0.85, "the crown is not flat");
         // the crown is an ellipse: a quarter of the way in from the edge it has most of its height, so the edge rounds over
         assertEquals(Math.sqrt(1 - 0.75 * 0.75), Ribbons.profile(0.75, 0.5), 1e-12);
     }
@@ -210,17 +213,19 @@ class RibbonsTest {
             java.util.List<double[]> cross = new java.util.ArrayList<>(); // (thickness, inside) of each column of one crossing
             for (int x = at[0] - 300; x < at[0] + 300; x++) {
                 r.column(x, z, MID, c);
-                if (c.layers == 1) {
+                if (c.layers == 1 && c.strips() == 1) {
                     cross.add(new double[] {c.top[0] - c.bottom[0], c.inside[0]});
                     continue;
                 }
                 if (cross.size() >= 3) {
                     double max = 0;
                     for (double[] q : cross) max = Math.max(max, q[0]);
-                    // its first and last columns, at the very edge, are a thin rounded rim: no wall nearly as tall as the strip
+                    // its first and last columns, at the very edge, are the crown's short face at most (2026-12-19: a
+                    // flatter crown with a crumbled edge): the keel never reaches the edge, so no wall as tall as the strip
                     for (double[] q : new double[][] {cross.get(0), cross.get(cross.size() - 1)})
                         if (q[1] < 1) {
-                            assertTrue(q[0] < 0.6 * max, "a " + q[0] + "-block wall at the edge of a " + max + "-block strip at z " + z);
+                            assertTrue(q[0] <= S.crown() + S.keelEdgeSlope() + 1e-9, "a " + q[0] + "-block wall at the edge of a " + max + "-block strip at z " + z);
+                            if (max > 8) assertTrue(q[0] < 0.6 * max, "a " + q[0] + "-block wall at the edge of a " + max + "-block strip at z " + z);
                             edges++;
                         }
                 }
@@ -242,5 +247,210 @@ class RibbonsTest {
             prev = v;
         }
         assertEquals(0, prev, 1e-9, "rock left at the edge");
+    }
+
+    /** A copy of {@code s} with one setting changed (by its record component's name). */
+    static Ribbons.Settings with(Ribbons.Settings s, String name, Object value) throws Exception {
+        var comps = Ribbons.Settings.class.getRecordComponents();
+        Object[] args = new Object[comps.length];
+        Class<?>[] types = new Class<?>[comps.length];
+        for (int k = 0; k < comps.length; k++) {
+            types[k] = comps[k].getType();
+            args[k] = comps[k].getName().equals(name) ? value : comps[k].getAccessor().invoke(s);
+        }
+        return Ribbons.Settings.class.getDeclaredConstructor(types).newInstance(args);
+    }
+
+    /** Rock at block (x, y, z) of a column: what world gen makes solid (density over 0). */
+    private static boolean rock(Ribbons.Column c, int y) {
+        return c.layers > 0 && c.density(y) > 0;
+    }
+
+    /** Same seed, same settings: the same rock, whichever thread asks and in whatever order. */
+    @Test
+    void theRibbonsAreDeterministicAcrossThreads() throws Exception {
+        Ribbons r = Ribbons.of(4, S);
+        int[] at = regionSpot(r);
+        int n = 96;
+        double[] first = new double[n * n * 3];
+        Ribbons.Column c = new Ribbons.Column();
+        for (int k = 0; k < n * n; k++) {
+            r.column(at[0] + k % n, at[1] + k / n, MID, c);
+            first[k * 3] = c.layers;
+            first[k * 3 + 1] = c.layers > 0 ? c.maxY() : 0;
+            first[k * 3 + 2] = c.layers > 0 ? c.minY() : 0;
+        }
+        double[] again = new double[first.length];
+        java.util.stream.IntStream.range(0, n * n).parallel().map(k -> n * n - 1 - k).forEach(k -> {
+            Ribbons.Column q = new Ribbons.Column();
+            Ribbons.of(4, S).column(at[0] + k % n, at[1] + k / n, MID, q);
+            again[k * 3] = q.layers;
+            again[k * 3 + 1] = q.layers > 0 ? q.maxY() : 0;
+            again[k * 3 + 2] = q.layers > 0 ? q.minY() : 0;
+        });
+        assertArrayEquals(first, again);
+        // a fresh instance from equal settings (a world reloaded) makes the same rock
+        Ribbons fresh = Ribbons.of(4, with(S, "crumble", S.crumble()));
+        fresh.column(at[0] + 17, at[1] + 33, MID, c);
+        assertEquals(first[(33 * n + 17) * 3], c.layers);
+    }
+
+    /** Rock columns over a patch of strips: the 2026-12-19 strips are about half again as wide as before. */
+    @Test
+    void stripsAreAboutHalfAgainAsWide() throws Exception {
+        Ribbons.Settings old = with(with(with(with(S, "widthMin", 3.0), "widthMax", 20.0), "crumble", 0.0), "chunkChance", 0.0);
+        old = with(with(old, "notchDepth", 0.0), "overhangReach", 0.0);
+        double ratios = 0;
+        int seeds = 0;
+        for (long seed = 1; seed <= 4; seed++) {
+            Ribbons now = Ribbons.of(seed, S), before = Ribbons.of(seed, old);
+            int[] at = regionSpot(now);
+            Ribbons.Column c = new Ribbons.Column();
+            long a = 0, b = 0;
+            double maxW = 0;
+            for (int z = at[1] - 300; z < at[1] + 300; z += 3)
+                for (int x = at[0] - 300; x < at[0] + 300; x++) {
+                    now.column(x, z, MID, c);
+                    if (c.strips() > 0) a++;
+                    for (int k = 0; k < c.layers; k++) if (!c.loose[k]) maxW = Math.max(maxW, c.inside[k]);
+                    before.column(x, z, MID, c);
+                    if (c.strips() > 0) b++;
+                }
+            assertTrue(maxW <= S.widthMax() / 2 + S.crumble() + 1e-9, "a strip wider than widthMax: " + maxW);
+            if (b > 2000) {
+                ratios += a / (double) b;
+                seeds++;
+            }
+        }
+        double ratio = ratios / seeds;
+        assertTrue(seeds >= 2 && ratio > 1.3 && ratio < 1.75, "the strips are " + ratio + " times as wide as before (" + seeds + " seeds)");
+    }
+
+    /**
+     * The crumble (notches, loose chunks, overhangs) stays near the edge: no rock lies more than {@code crumbleReach}
+     * past a strip's smooth edge, and all three kinds of wear turn up.
+     */
+    @Test
+    void theCrumbleStaysNearTheEdge() {
+        int notches = 0, loose = 0, overhangs = 0;
+        double reach = S.crumbleReach();
+        for (long seed = 1; seed <= 3; seed++) {
+            Ribbons r = Ribbons.of(seed, S);
+            int[] at = regionSpot(r);
+            Ribbons.Column c = new Ribbons.Column();
+            for (int z = at[1] - 250; z < at[1] + 250; z += 2)
+                for (int x = at[0] - 250; x < at[0] + 250; x++) {
+                    r.column(x, z, MID, c);
+                    if (c.layers == 0) {
+                        if (c.nearest < -2) notches++; // well inside the smooth edge yet no rock: a notch
+                        continue;
+                    }
+                    assertTrue(c.nearest <= reach, "rock " + c.nearest + " blocks past a strip's edge at " + x + "," + z);
+                    for (int k = 0; k < c.layers; k++) {
+                        if (c.loose[k]) loose++;
+                        // a shelf: the rock under the edge cut back, leaving a thin slab over air
+                        else if (c.top[k] - c.bottom[k] <= S.overhangThickness() + 1e-9 && c.inside[k] > 0.5) overhangs++;
+                    }
+                }
+        }
+        assertTrue(notches > 50, "notches " + notches);
+        assertTrue(loose > 50, "loose chunk columns " + loose);
+        assertTrue(overhangs > 50, "overhang columns " + overhangs);
+    }
+
+    /**
+     * Block by block over a patch of strips: every piece of rock cut off from the rest (a loose chunk, or a bit a notch
+     * left) holds at least {@link Ribbons#MIN_CHUNK_BLOCKS} blocks, so there is no floating dust. (On seeds 1-10 the
+     * pieces are joined face to face but for two of 3 and 5 blocks that touch the strip at an edge.)
+     */
+    @Test
+    void noFloatingDustSpecks() {
+        assertTrue(specks(null) > 5, "too few loose pieces");
+    }
+
+    /**
+     * Where the clearance ramps fast (round a structure, blended from chunk corners as world gen does), the
+     * connectivity chain reads each column it passes through at that column's own clearance, so it never keeps rock
+     * that hangs on a column the clearance thinned away (2026-12-19 review: with the asking column's clearance, seeds
+     * 5 and 6 left specks of 2 and 4 blocks here).
+     */
+    @Test
+    void noFloatingDustWhereTheClearanceRamps() {
+        specks(at -> new Ribbons.Field() {
+            @Override
+            public double past(int x, int z) {
+                return MID;
+            }
+
+            @Override
+            public double clear(int x, int z) {
+                int x0 = x & ~15, z0 = z & ~15;
+                double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+                return (ramp(at, x0, z0) * (1 - fz) + ramp(at, x0, z0 + 16) * fz) * (1 - fx) + (ramp(at, x0 + 16, z0) * (1 - fz) + ramp(at, x0 + 16, z0 + 16) * fz) * fx;
+            }
+        });
+    }
+
+    /** A structure's clearance at a chunk corner: 0 within 8 blocks of a spot just off the strip, 1 from 32 out. */
+    private static double ramp(int[] at, int x, int z) {
+        double t = Math.max(0, Math.min(1, (Math.hypot(x - at[0] - 30, z - at[1] - 10) - 8) / 24));
+        return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * Flood-fills patches of strips block by block (with {@code fields} giving each patch's clearance, or none) and
+     * asserts every piece of rock cut off from the rest holds at least {@link Ribbons#MIN_CHUNK_BLOCKS} blocks; returns
+     * how many such pieces there were.
+     */
+    private static int specks(java.util.function.Function<int[], Ribbons.Field> fields) {
+        int pieces = 0;
+        for (long seed = 1; seed <= 8; seed++) {
+            Ribbons r = Ribbons.of(seed, S);
+            int[] at = stripSpot(r);
+            Ribbons.Field field = fields == null ? null : fields.apply(at);
+            int n = 192, y0 = 20, h = 104;
+            boolean[] solid = new boolean[n * n * h];
+            Ribbons.Column c = new Ribbons.Column();
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    int x = at[0] - n / 2 + i, z = at[1] - n / 2 + j;
+                    if (field == null) r.column(x, z, MID, c);
+                    else r.column(x, z, MID, field.clear(x, z), field, c);
+                    if (c.layers == 0) continue;
+                    for (int y = 0; y < h; y++) solid[(i * n + j) * h + y] = rock(c, y0 + y);
+                }
+            boolean[] seen = new boolean[solid.length];
+            int[] stack = new int[solid.length];
+            for (int s0 = 0; s0 < solid.length; s0++) {
+                if (!solid[s0] || seen[s0]) continue;
+                int sp = 0, size = 0;
+                boolean border = false;
+                stack[sp++] = s0;
+                seen[s0] = true;
+                while (sp > 0) {
+                    int v = stack[--sp];
+                    size++;
+                    int y = v % h, ij = v / h, j = ij % n, i = ij / n;
+                    if (i == 0 || j == 0 || i == n - 1 || j == n - 1) border = true;
+                    // touching at a face, an edge or a corner: what the eye reads as joined
+                    for (int di = -1; di <= 1; di++)
+                        for (int dj = -1; dj <= 1; dj++)
+                            for (int dy = -1; dy <= 1; dy++) {
+                                int ni = i + di, nj = j + dj, ny = y + dy;
+                                if (ni < 0 || nj < 0 || ny < 0 || ni >= n || nj >= n || ny >= h) continue;
+                                int q = (ni * n + nj) * h + ny;
+                                if (solid[q] && !seen[q]) {
+                                    seen[q] = true;
+                                    stack[sp++] = q;
+                                }
+                            }
+                }
+                if (border) continue; // may run on outside the patch
+                pieces++;
+                assertTrue(size >= Ribbons.MIN_CHUNK_BLOCKS, "a floating speck of " + size + " blocks near " + (at[0] - n / 2 + s0 / h / n) + ","
+                        + (at[1] - n / 2 + s0 / h % n) + " y " + (y0 + s0 % h) + " (seed " + seed + ")");
+            }
+        }
+        return pieces;
     }
 }
