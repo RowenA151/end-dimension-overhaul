@@ -12,8 +12,8 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 **Behaviours**
 - Stretch-phase movement: limbs first, body follows, brief out-of-phase flicker at rest.
 - Long standing periods, as if considering something.
-- Congregate near Dimensional Tears; temporarily anchored to placed First Liquid.
-- Passively repair a degraded portal placed nearby over time.
+- Congregate near Dimensional Tears.
+- Passively mend a worn Rift Gate placed near their well: one move of wear every `firstTable.gateMendTicks` (6000; half with a Mender), within `gateMendRadius` (12), while the well is heard (built 2026-12-19, `WellHeartBlockEntity.mendGates`).
 - Leave a trail of End Sculk and Sculk Vein while walking (high XP on harvest).
 - Retreat from active domains; slowly colonise a former domain over days once it clears (built: first/Colonies).
 - Mourn a converted kin (gather in silence), then hunt it. This is their only hostility; they never attack players.
@@ -23,11 +23,14 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 | --- | --- |
 | Item thrown into the Void Well | The offering. Response varies by item; no exchange rate to learn |
 | Ancient Debris offered | Strong recognition; reliably yields First Liquid or a hub-locating item |
-| Goat Horn played | Receptivity changes per horn variant; horns sound different in End air |
-| Note block / jukebox | Stand still and face the source; some frequencies improve generosity, others cause retreat |
+| Goat Horn played | Receptivity changes per horn variant (Dream, Yearn and Sing kindest; Call and Admire cool them); horns sound different in End air |
+| Note block / jukebox | Stand still and face the source; notes in tune with F# (unison, fifth) improve generosity, a semitone or the tritone sours it and they flicker back; a jukebox warms them while it plays, the disc Lattice most |
+| Dragon Scale, Hoard Crystal, Shelf Crystal Cluster, End Crystal, Eye of Ender offered | Rows of their own in the table (docs/07) |
+| Small End things offered (Wyrm Scale, Breath Gel, a fillet, a shell...) | Taken as gifts: kinder for a while, now and then a Bottled Void Mote |
+| A player kills an Aberrant they saw | Their well is kinder for a day; they bow; sometimes an Echo Shard |
 | Bottled Void Motes released | Improved receptivity |
 | The Peeled brought to the well | Well supercharge: excess First Liquid for a short window |
-| Degraded portal placed nearby | Passive repair over time |
+| Worn Rift Gate placed near the well | Mended a move at a time |
 
 **Drops.** Sculk Catalyst (rare). Killing one yields almost nothing and the village becomes less.
 

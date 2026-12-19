@@ -34,4 +34,29 @@ class OfferingsTest {
         assertEquals(NOTHING, Offerings.respond("minecraft:nether_star", 0.06, 0.9, -1, true, P));
         assertEquals(THREE_FIRST_LIQUID, Offerings.respond("minecraft:nether_star", 0.03, 0.9, 1, true, P));
     }
+
+    @Test
+    void theEndsOwnRichesHaveRowsOfTheirOwn() {
+        var e = Offerings.EndOdds.DEFAULT;
+        assertEquals(FRAGMENT, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.9, 0, true, P, e));
+        assertEquals(TRINKET, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.05, 0, true, P, e));
+        assertEquals(THREE_FIRST_LIQUID, Offerings.respond("endoverhaul:hoard_crystal", 0.9, 0.9, 0, true, P, e));
+        assertEquals(SEALED_FIRST_LIQUID, Offerings.respond("endoverhaul:hoard_crystal", 0.9, 0.2, 0, true, P, e));
+        assertEquals(MOTE, Offerings.respond("endoverhaul:shelf_crystal_cluster", 0.9, 0.9, 0, true, P, e));
+        assertEquals(LOCATOR, Offerings.respond("endoverhaul:shelf_crystal_cluster", 0.9, 0.1, 0, true, P, e));
+        assertEquals(FIRST_LIQUID, Offerings.respond("minecraft:end_crystal", 0.9, 0.9, 0, true, P, e));
+        assertEquals(NOTHING, Offerings.respond("minecraft:ender_eye", 0.9, 0.9, 0, true, P, e));
+        assertEquals(LOCATOR, Offerings.respond("minecraft:ender_eye", 0.9, 0.1, 0, true, P, e));
+        // The odds are config: a scale that always brings a trinket.
+        var always = new Offerings.EndOdds(1, 0, 0, 0, 0);
+        assertEquals(TRINKET, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.99, 0, true, P, always));
+        assertEquals(FLOAT_BACK, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.9, 0, false, P, e));
+    }
+
+    @Test
+    void aSmallGiftIsNowAndThenAnsweredWithAMote() {
+        assertEquals(MOTE, Offerings.small(0.01, 0.05));
+        assertEquals(NOTHING, Offerings.small(0.5, 0.05));
+        assertEquals(NOTHING, Offerings.small(0.0, 0.0));
+    }
 }

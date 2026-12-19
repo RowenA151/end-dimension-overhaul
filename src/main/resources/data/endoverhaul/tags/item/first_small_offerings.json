@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:wyrm_scale",
+    "endoverhaul:husk_segment",
+    "endoverhaul:breath_gel",
+    "endoverhaul:moth_dust",
+    "endoverhaul:brewer_residue",
+    "endoverhaul:cracked_shulker_shell",
+    "endoverhaul:grazer_flank",
+    "endoverhaul:drifter_fillet",
+    "minecraft:shulker_shell",
+    "minecraft:phantom_membrane",
+    "minecraft:popped_chorus_fruit"
+  ]
+}
