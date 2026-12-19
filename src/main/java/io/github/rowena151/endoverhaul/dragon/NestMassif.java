@@ -149,7 +149,16 @@ public final class NestMassif {
             double across = d * angle(a, r.bearing() + r.bend() * out);
             h -= p.gullyDepth() * smooth(1.3 * (1 - across / 2.2)) * smooth(out / 1.5 + 0.4) * smooth((r.length() - out) / 4.0 + 1);
         }
-        return shelves(m, a, x, z, h) - 3 * Math.max(0, d - reach);
+        return Math.min(shelves(m, a, x, z, h), maxHeight(p)) - 3 * Math.max(0, d - reach);
+    }
+
+    /**
+     * The highest the flank ever stands over the hill's top: the tallest sub-peak, its tilt and a buttress on it.
+     * Where buttresses crowd together they could stack higher; the height field is capped here so callers can size
+     * their boxes from the config alone.
+     */
+    public static double maxHeight(Params p) {
+        return Math.max(0, p.peakHeight()) * 1.33 + Math.max(0, p.tilt()) + Math.max(0, p.buttressHeight());
     }
 
     /** How much (0..1) the flank toward bearing {@code a} is the cliff side. */

@@ -45,7 +45,7 @@ public class EyrieArenaPiece extends BuildPiece {
     public static final int HOLLOW = 3;
     /** In shape units: the flat of the hollow's floor, the hollow's edge, and the lip's outer foot. */
     private static final double FLOOR = 2.4, BOWL = 6.4, LIP = 10.0;
-    /** How far above the dais and how far down the ground scans look. */
+    /** How far above the dais and how far down the ground scans look (the scans start higher over a tall sub-peak). */
     private static final int SCAN_UP = 12, SCAN_DOWN = 64;
 
     private final CellPos cell;
@@ -55,6 +55,8 @@ public class EyrieArenaPiece extends BuildPiece {
     private final double p2, p3, p5, a2, a3, lipPhase;
     /** The flanks' massif: long axis, cliff side, sub-peak, shoulders, buttresses and gullies (see {@link NestMassif}). */
     private final NestMassif.Layout massif;
+    /** How far above the hill's top level the scans start and the hollow is cleared: over the massif's highest top. */
+    private final int scanUp;
 
     public EyrieArenaPiece(BlockPos origin, long seed, CellPos cell, int rise) {
         super(ModDragon.EYRIE_ARENA_PIECE.get(), origin, seed, box(origin, rise));
@@ -67,6 +69,7 @@ public class EyrieArenaPiece extends BuildPiece {
         this.a3 = 0.05 + rand(15) * 0.07;
         this.lipPhase = rand(16) * Math.PI * 2;
         this.massif = NestMassif.layout(seed ^ origin.asLong() ^ 0x3A55_1FL, EndOverhaulConfig.nestMassif());
+        this.scanUp = scanUp(massif.p());
     }
 
     public EyrieArenaPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -80,6 +83,7 @@ public class EyrieArenaPiece extends BuildPiece {
         this.a3 = 0.05 + rand(15) * 0.07;
         this.lipPhase = rand(16) * Math.PI * 2;
         this.massif = NestMassif.layout(seed ^ origin.asLong() ^ 0x3A55_1FL, EndOverhaulConfig.nestMassif());
+        this.scanUp = scanUp(massif.p());
     }
 
     @Override
@@ -96,7 +100,16 @@ public class EyrieArenaPiece extends BuildPiece {
 
     private static BoundingBox box(BlockPos o, int rise) {
         int r = Math.max(foot(rise), EndOverhaulConfig.nestClearRadius()) + 4;
-        return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + 16, o.getZ() + r);
+        int up = scanUp(EndOverhaulConfig.nestMassif()) + 4;
+        return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + up, o.getZ() + r);
+    }
+
+    /**
+     * How far above the hill's top level the scans start: over the massif's highest top plus the flank's roughness
+     * (knolls and outcrops, under four blocks), so a tall sub-peak is never cut flat by the box nor buried under litter.
+     */
+    private static int scanUp(NestMassif.Params p) {
+        return Math.max(SCAN_UP, (int) Math.ceil(NestMassif.maxHeight(p)) + 6);
     }
 
     @Override
@@ -158,7 +171,7 @@ public class EyrieArenaPiece extends BuildPiece {
         if (s <= LIP) {
             double bump = Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL));
             // The sub-peak's ridge may climb over the lip on its side; elsewhere the massif is level with the lip's foot.
-            return Math.max((int) Math.round(lipHeight(a, x, z) * bump), (int) Math.round(NestMassif.height(massif, x, z, 0, reach())));
+            return Math.max((int) Math.round(lipHeight(a, x, z) * bump), Math.min((int) Math.round(NestMassif.height(massif, x, z, 0, reach())), scanUp - 2));
         }
         // The flanks: a massif, not a cone (ticket "nest"): stretched and lobed, a cliff side and a gentle skirt, a
         // sub-peak and shoulders, buttresses and gullies, shelves in a few sectors (see NestMassif).
@@ -168,7 +181,7 @@ public class EyrieArenaPiece extends BuildPiece {
         double fade = Math.min(1, (s - LIP) / 3.0);
         h += (GroundMath.noise(seed ^ 0x7A10L, wx, wz, 13) * 1.2 + GroundMath.noise(seed ^ 0x7A11L, wx, wz, 6) * 0.6) * fade;
         if (outcrop(wx, wz) > 0) h += outcrop(wx, wz) * fade;
-        int y = (int) Math.round(h);
+        int y = Math.min((int) Math.round(h), scanUp - 2);
         // The spur: a walkable scree ridge, never more than a block down per block out.
         if (spur(x, z)) y = Math.max(y, -(int) Math.floor(Math.max(0, -z - (BOWL + 1)) * 0.8));
         return y < -rise - 1 || x * x + z * z > foot(rise) * foot(rise) ? Integer.MIN_VALUE : y;
@@ -216,7 +229,7 @@ public class EyrieArenaPiece extends BuildPiece {
                 int top = top(x, z);
                 if (top == Integer.MIN_VALUE) continue;
                 double s = shape(x, z);
-                if (s <= LIP + 1) fill(x, top + 1, z, x, SCAN_UP, z, AIR); // open the hollow, whatever ground stood there
+                if (s <= LIP + 1) fill(x, top + 1, z, x, scanUp, z, AIR); // open the hollow, whatever ground stood there
                 int bottom = Integer.MIN_VALUE;
                 for (int y = top; y >= -31 - rise; y--) {
                     BlockState under = level().getBlockState(at(x, y, z));
@@ -313,7 +326,7 @@ public class EyrieArenaPiece extends BuildPiece {
         set(0, -HOLLOW - 1, 0, ModGround.VOID_SLATE.get().defaultBlockState());
         set(0, -HOLLOW, 0, Blocks.BEDROCK.defaultBlockState());
         for (int x = -1; x <= 1; x++)
-            for (int z = -1; z <= 1; z++) fill(x, -HOLLOW + 1, z, x, SCAN_UP, z, AIR);
+            for (int z = -1; z <= 1; z++) fill(x, -HOLLOW + 1, z, x, scanUp, z, AIR);
     }
 
     // ---- the litter ----
@@ -465,7 +478,7 @@ public class EyrieArenaPiece extends BuildPiece {
 
     /** The relative y of the top block of column (x, z) as built so far (scanning down), or {@code Integer.MIN_VALUE}. */
     private int ground(int x, int z) {
-        BlockPos p = scan(x, SCAN_UP, z);
+        BlockPos p = scan(x, scanUp, z);
         return p == null ? Integer.MIN_VALUE : p.getY() - origin.getY();
     }
 
@@ -521,7 +534,7 @@ public class EyrieArenaPiece extends BuildPiece {
                 for (int z = cz - 2; z <= cz + 2; z++) {
                     int dx = x - cx, dz = z - cz;
                     if (dx * dx + dz * dz > 2 + rand(6300 + i * 31 + dx * 7 + dz) * 3 || !inClip(x, 0, z) || offLimits(x, z)) continue;
-                    BlockPos g = scan(x, SCAN_UP, z);
+                    BlockPos g = scan(x, scanUp, z);
                     if (g == null || !level().getBlockState(g.above()).isAir() || !pileGround(level().getBlockState(g))) continue;
                     int y = g.getY() - origin.getY();
                     set(x, y, z, worn);
@@ -570,7 +583,7 @@ public class EyrieArenaPiece extends BuildPiece {
             for (int z = -radius; z <= radius; z++) {
                 double d = Math.sqrt(x * x + z * z);
                 if (d > radius || !inClip(x, 0, z) || offLimits(x, z) || top(x, z) != Integer.MIN_VALUE) continue; // the hill has its own skin
-                BlockPos p = scan(x, SCAN_UP, z);
+                BlockPos p = scan(x, scanUp, z);
                 if (p == null || !level().getBlockState(p.above()).isAir()) continue;
                 BlockState s = level().getBlockState(p);
                 if (!s.is(Blocks.END_STONE) && !s.is(ModGround.END_GROUND)) continue;
@@ -597,7 +610,7 @@ public class EyrieArenaPiece extends BuildPiece {
     /** The top non-air block of column (x, z) at or below dy, scanning down; null if none within reach. */
     private BlockPos scan(int x, int dy, int z) {
         BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
-        for (int k = 0; k < SCAN_DOWN + rise && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
+        for (int k = 0; k < SCAN_DOWN + rise + scanUp - SCAN_UP && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
         return level().getBlockState(p).isAir() ? null : p.immutable();
     }
 }

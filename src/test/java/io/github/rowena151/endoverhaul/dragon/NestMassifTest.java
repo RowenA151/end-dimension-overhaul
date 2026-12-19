@@ -143,4 +143,17 @@ class NestMassifTest {
         }
         assertTrue(stepped > 0 && stepped < n * 0.7, stepped + " of " + n + " bearings are stepped");
     }
+
+    @Test
+    void neverStandsOverItsCap() {
+        // The nest's box and its scans are sized from maxHeight: nothing may stand over it, even at the config's top end.
+        var big = new NestMassif.Params(0.6, 0.5, 0.3, 0.3, 6.0, 1.5, 2.0, 1.5, 12.0, 12.0, 0.5, 4, 1.0, 14.0, 12, 8.0, 8.0, 0, 0.0, 8.0, 0.0, 0.2, 3);
+        for (var p : new NestMassif.Params[] {P, big})
+            for (long key = 0; key < 40; key++) {
+                var m = NestMassif.layout(key * 0x9E3779B97F4A7C15L + 3, p);
+                for (int x = -60; x <= 60; x++)
+                    for (int z = -60; z <= 60; z++)
+                        assertTrue(h(m, x, z) <= NestMassif.maxHeight(p) + 1e-9, "key " + key + " stands over its cap at " + x + "," + z);
+            }
+    }
 }
