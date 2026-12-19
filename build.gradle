@@ -101,6 +101,8 @@ neoForge {
             client()
             systemProperty 'endoverhaul.clientTour', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
+            // The tour box is shared: a capped heap (-PtourHeap=3g for a heavy shader pack under -PwithIris).
+            jvmArgument "-Xmx${project.findProperty('tourHeap') ?: '2200m'}"
             gameDirectory = project.file('run-tour')
         }
 

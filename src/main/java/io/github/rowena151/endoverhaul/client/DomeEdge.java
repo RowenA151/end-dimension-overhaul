@@ -33,10 +33,11 @@ public final class DomeEdge {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DomeEdge::render);
+        PackPass.replay(DomeEdge::render); // under a shader pack: after it (client/PackPass)
     }
 
     private static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred()) return;
         if (!EndOverhaulConfig.domeEdge()) return;
         Minecraft mc = Minecraft.getInstance();
         int radius = DomainSync.clientLayerRadius;
