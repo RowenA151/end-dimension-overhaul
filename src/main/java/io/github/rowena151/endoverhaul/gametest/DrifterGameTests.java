@@ -51,6 +51,7 @@ public class DrifterGameTests {
         pool(h);
         // A small one: a large Drifter (4 blocks wide) does not fit this 3 by 3 pool. Same float code, its own draft.
         VoidDrifter d = drifter(h, false, 1.2); // with its AI: a NoAI mob does not move at all
+        d.setPersistenceRequired(); // a wild one despawns at once when another test's mock player stands far off
         h.succeedWhen(() -> {
             double surface = d.tearsSurface();
             h.assertTrue(!Double.isNaN(surface), "the Drifter is off the tears");

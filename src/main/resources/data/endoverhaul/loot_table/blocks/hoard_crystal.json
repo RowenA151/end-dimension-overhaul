@@ -23,6 +23,15 @@
                 }
               }
             }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "endoverhaul:hoard_crystal",
+              "properties": [
+                "drawn"
+              ]
+            }
           ]
         }
       ],

@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Shelf Crystal Buds and Suspended End Stone: both need a natural Drift Crystal's field. */
+/** Shelf Crystal Buds and Suspended End Stone in a grown Drift Crystal's field (placed fields: HomeFieldGameTests). */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class ShelfBudGameTests {
