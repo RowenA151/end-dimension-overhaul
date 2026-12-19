@@ -1,0 +1,24 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.something_given.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.something_given.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "something_given": {
+      "trigger": "endoverhaul:well_offering",
+      "conditions": {}
+    }
+  }
+}

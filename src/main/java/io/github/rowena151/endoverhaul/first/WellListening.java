@@ -50,7 +50,7 @@ public final class WellListening {
         var held = e.getItemStack().get(DataComponents.INSTRUMENT);
         if (held == null) return;
         String id = held.unwrapKey().map(k -> k.location().toString()).orElse("");
-        hornHeard(level, e.getEntity().blockPosition(), id);
+        if (hornHeard(level, e.getEntity().blockPosition(), id) != null) io.github.rowena151.endoverhaul.ModAdvancements.moment(e.getEntity(), io.github.rowena151.endoverhaul.advancement.Moment.WELL_HORN);
     }
 
     private static void onGameEvent(VanillaGameEvent e) {
@@ -130,6 +130,7 @@ public final class WellListening {
         if (r <= 0) return wells;
         var near = level.getEntitiesOfClass(TheFirst.class, new AABB(a.blockPosition()).inflate(r), TheFirst::isAlive);
         if (near.isEmpty()) return wells;
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(killer, io.github.rowena151.endoverhaul.advancement.Moment.ABERRANT_LAID_TO_REST);
         long now = level.getGameTime();
         Vec3 c = a.position().add(0, 1, 0);
         for (TheFirst f : near) {

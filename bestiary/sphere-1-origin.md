@@ -42,27 +42,27 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 ## Void Mote
 _Creature · Passive · **Core**_ — Tiny drifting lights that mark First territory.
 
-**Habitat.** Clusters near First villages, Void Wells, Dead Lattice entrances and Dimensional Tears.
+**Habitat.** Clusters by Void Wells (so near First villages) and Dimensional Tears, near players in the End (`mote/MoteSpawner`).
 
 **Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a village.
 
 **Behaviours**
 - Drift slowly in loose clusters; no reaction to players.
-- Despawn if not bottled.
+- Fade after a while if not bottled (a mote perched on an End Rod's tip does not).
 
 | Input | Response |
 | --- | --- |
 | Glass bottle | Catches one (Bottled Void Mote) |
 | Bottled Mote released near the First | Improved receptivity |
-| Bottled Mote shaken | Orients toward the nearest First Liquid source |
+| Bottled Mote shaken | Its light leans toward the nearest Void Well |
 | Bottled Mote as fuel | Low-efficiency End Respawn Anchor fuel |
-| Bottled Mote released near a Hollow | Brief stabilisation window |
+| Bottled Mote released near a Hollow | It steadies for a while and follows the one who let it go |
 | A Void Froglight within 8 blocks | Drifts to it and lingers, fading at a quarter of the rate; in the End a couple gather by one (built 2026-12-19) |
 
 **Drops.** Nothing.
 
 **Design notes**
-- Deferred past the first playable; needs the First and the Hollow to mean anything.
+- Built (T14 and after): catch, light, shake, release, anchor fuel, Hollow rescue.
 - Cheapest entity in the mod: a particle-like ambient with a bottle interaction.
 
 ## The Hollow
@@ -75,12 +75,12 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 **Behaviours**
 - Drifts slowly one way; form gradually loosens.
 - Fades completely if left alone.
-- Stabilises briefly when Bottled Void Motes are released nearby: form tightens, movement slows.
-- If led to a Void Well inside the window, restores to a full First. No drop; a life preserved.
+- Steadies for `hollow.steadyTicks` (1200) when a Bottled Void Mote is released nearby: its form draws back together, it stops fading (it recovers a little) and it follows the player who let the mote go.
+- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well (and its village, if it has one). No drop; a life preserved.
 
 | Input | Response |
 | --- | --- |
-| Bottled Void Motes released nearby | Stabilisation window |
+| Bottled Void Motes released nearby | Steadied for a while; follows the one who let it go |
 | Stabilised Hollow reaches a Void Well | Restored to First |
 | Natural decay witnessed | Echo Shard drops when fully faded |
 | Killing it | Nothing |
@@ -88,8 +88,7 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 **Drops.** Echo Shard, only from natural decay.
 
 **Design notes**
-- Spawn rate must be rare enough to feel significant and common enough to be findable. Tune in testing.
-- Deferred; needs the First model and villages first.
+- Built: `hollow/Hollow`, `hollow/HollowSpawner` (rare, far from wells). How a player learns of it (gameplay audit ticket E, 2026-12-19): a Jade line on the Hollow (how far gone, and that a freed mote would steady it), a recipe-viewer page on the Bottled Void Mote, and the advancements Seen to the End (watch one fade) and A Life Kept (bring one home).
 
 _The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._
 

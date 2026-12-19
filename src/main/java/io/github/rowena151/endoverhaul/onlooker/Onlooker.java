@@ -364,6 +364,7 @@ public class Onlooker extends PathfinderMob implements GeoEntity {
             OnlookerLedger.sound(level, this, g.deposit, (int) ((now - g.since) / Math.max(1, OnlookerConfig.transferTicks())));
             stream(level, p, g.deposit);
             OnlookerLedger.report(p);
+            if (!g.deposit) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.ONLOOKER_LEDGER);
         } else if (g.told != s) {
             String key = switch (s) {
                 case FULL -> "message.endoverhaul.onlooker.full";

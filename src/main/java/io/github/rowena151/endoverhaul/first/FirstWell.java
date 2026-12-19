@@ -75,6 +75,7 @@ public final class FirstWell {
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
             if (stack.is(WELCOME)) {
                 for (TheFirst f : first) f.playAction("offering");
+                io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
                 stack.shrink(1);
                 if (stack.isEmpty()) item.discard();
                 else {
@@ -109,6 +110,7 @@ public final class FirstWell {
             }
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
             for (TheFirst f : first) f.playAction("offering");
+            io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
             take(level, pos, item, stack);
             if (heart != null) heart.smallGift(level.getGameTime());
             Offerings.Response r = Offerings.small(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftMoteChance());
@@ -150,6 +152,7 @@ public final class FirstWell {
                 for (TheFirst f : first) f.playAction("offering");
                 if (xp) VillageSculk.bloom(level, pos, EndOverhaulConfig.catalystOfferingCharge()); // XP spent: the catalyst drinks (T19)
                 if (hoard) VillageSculk.bloom(level, pos, io.github.rowena151.endoverhaul.config.FirstConfig.hoardCatalystCharge());
+                io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
                 take(level, pos, item, stack);
                 ItemStack gift = gift(r);
                 giveOut(level, centre, gift);

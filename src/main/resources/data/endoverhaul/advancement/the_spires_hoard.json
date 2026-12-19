@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:end/root",
+  "parent": "endoverhaul:the_domain_falls",
   "display": {
     "icon": {
       "id": "endoverhaul:eyrie_vault"
@@ -17,7 +17,13 @@
   },
   "criteria": {
     "the_spires_hoard": {
-      "trigger": "minecraft:impossible"
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "the_spires_hoard"
+      }
     }
+  },
+  "rewards": {
+    "experience": 30
   }
 }

@@ -61,6 +61,12 @@ public class ShelfCrystalBudBlock extends AmethystClusterBlock {
         DriftFields.payingFieldAt(level, pos, cost).ifPresent(be -> {
             be.spend(cost);
             grow(level, pos, state);
+            // Whoever stands in the home field saw it pay for the growth.
+            BlockPos c = be.getBlockPos();
+            double rad = DriftFields.radius(be.getBlockState());
+            for (var p : level.players())
+                if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) <= rad * rad)
+                    io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.HOME_FIELD_BUD);
         });
     }
 

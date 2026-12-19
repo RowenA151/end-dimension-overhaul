@@ -263,6 +263,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         else if (mode == PERCH_MODE) modeLength = Math.max(modeLength, modeTicks + YoungDragonConfig.fedCalmTicks());
         playSound(SoundEvents.GENERIC_EAT, 0.8F, 1.6F);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.4, 0.2, 0.4, 0.0);
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(by, io.github.rowena151.endoverhaul.advancement.Moment.YOUNG_DRAGON_FED);
         if (now < shedReadyAt) return false;
         shedReadyAt = now + YoungDragonConfig.fedShedTicks();
         var item = new net.minecraft.world.entity.item.ItemEntity(server, getX(), getY() + getBbHeight() * 0.5, getZ(),

@@ -66,6 +66,9 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
     private int loveCooldown;
     /** Ticket D: ticks it stays fed, finds its meal still holds, ticks before its next find (server). */
     private int fedTicks, digsLeft, digCooldown;
+    /** The player who last fed it (server): credited when it digs up a find from that meal. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID feeder;
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FORAGE_LOOT =
             net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
                     io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage"));
@@ -261,6 +264,8 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         if (fed) {
             digsLeft = Math.max(0, digsLeft - 1);
             digCooldown = io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterDigCooldown();
+            if (feeder != null)
+                io.github.rowena151.endoverhaul.ModAdvancements.moment(level.getPlayerByUUID(feeder), io.github.rowena151.endoverhaul.advancement.Moment.SCUTTER_DIG);
         }
         return found;
     }
@@ -302,6 +307,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
             triggerAnim(Anims.ACTION, "eat");
             if (!isBaby()) {
                 feed();
+                feeder = player.getUUID();
                 if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4, getZ(), 5, 0.25, 0.15, 0.25, 0.0);
             }
         }
@@ -328,6 +334,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         tag.putInt("Fed", fedTicks);
         tag.putInt("Digs", digsLeft);
         tag.putInt("DigCooldown", digCooldown);
+        if (feeder != null) tag.putUUID("Feeder", feeder);
     }
 
     @Override
@@ -337,6 +344,7 @@ public class Scutter extends Animal implements GeoEntity, EndPrey {
         fedTicks = Math.max(0, tag.getInt("Fed"));
         digsLeft = Math.max(0, tag.getInt("Digs"));
         digCooldown = Math.max(0, tag.getInt("DigCooldown"));
+        feeder = tag.hasUUID("Feeder") ? tag.getUUID("Feeder") : null;
         entityData.set(CURLED, curl > 0);
     }
 

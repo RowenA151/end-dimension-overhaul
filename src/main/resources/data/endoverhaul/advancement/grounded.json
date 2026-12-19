@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:end/root",
+  "parent": "endoverhaul:under_a_living_dragon",
   "display": {
     "icon": {
       "id": "minecraft:chain"
@@ -17,7 +17,10 @@
   },
   "criteria": {
     "grounded": {
-      "trigger": "minecraft:impossible"
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "grounded"
+      }
     }
   }
 }

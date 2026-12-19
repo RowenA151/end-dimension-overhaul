@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:ender_relay"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.stored_in_the_dark.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.stored_in_the_dark.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stored_in_the_dark": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "relay_deposit"
+      }
+    }
+  }
+}

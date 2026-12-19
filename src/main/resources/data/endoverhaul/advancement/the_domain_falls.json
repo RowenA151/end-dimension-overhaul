@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_egg"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_domain_falls.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_domain_falls.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "the_domain_falls": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "domain_dragon_slain"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

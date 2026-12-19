@@ -184,6 +184,7 @@ public final class Breath {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.NEUTRAL, 1.0F, 1.0F);
         level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.FLUID_PICKUP, player.position());
         player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.DRAGON_BREATH)));
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.BREATH_BOTTLED);
         player.swing(hand, true);
         return true;
     }

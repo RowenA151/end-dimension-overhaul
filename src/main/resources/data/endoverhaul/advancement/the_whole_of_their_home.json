@@ -1,0 +1,215 @@
+{
+  "parent": "endoverhaul:stones_that_waited",
+  "display": {
+    "icon": {
+      "id": "minecraft:chorus_flower"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_whole_of_their_home.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_whole_of_their_home.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "end_wastes": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:end_wastes"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "chorus_grove": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:chorus_grove"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "first_margin": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:first_margin"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "crystal_shelf": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:crystal_shelf"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "void_kelp_forest": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:void_kelp_forest"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "obsidian_wastes": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:obsidian_wastes"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "duskcap_forest": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:duskcap_forest"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "inverted_shelf": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:inverted_shelf"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "breath_fen": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:breath_fen"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "ribbons": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:ribbons"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "end_wastes"
+    ],
+    [
+      "chorus_grove"
+    ],
+    [
+      "first_margin"
+    ],
+    [
+      "crystal_shelf"
+    ],
+    [
+      "void_kelp_forest"
+    ],
+    [
+      "obsidian_wastes"
+    ],
+    [
+      "duskcap_forest"
+    ],
+    [
+      "inverted_shelf"
+    ],
+    [
+      "breath_fen"
+    ],
+    [
+      "ribbons"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

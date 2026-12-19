@@ -239,6 +239,20 @@ public final class EndInfo {
         return List.of(IDS);
     }
 
+    /**
+     * Pages about something that is not an item of its own, shown on the item that leads to it (key, item id): the
+     * Hollow (no spawn egg; a freed mote saves it) on the Bottled Void Mote. Text under {@code info.endoverhaul.<key>}.
+     */
+    private static final String[][] ON_OTHER_ITEMS = {{"hollow", "bottled_void_mote"}};
+
+    /** The keys of the pages that sit on another item's stack (for tests). */
+    public static List<String> extraKeys() {
+        List<String> out = new ArrayList<>();
+        for (String[] e : ON_OTHER_ITEMS) out.add(e[0]);
+        out.add("cluster_chart");
+        return out;
+    }
+
     public static List<Page> pages() {
         List<Page> out = new ArrayList<>();
         for (String id : IDS) {
@@ -246,6 +260,14 @@ public final class EndInfo {
             if (item == Items.AIR) continue;
             out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
+        for (String[] e : ON_OTHER_ITEMS) {
+            Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(e[1]));
+            if (item != Items.AIR) out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + e[0]), e[0]));
+        }
+        // The Cluster Chart is a Filled Map made by loot (loot/ClusterChartFunction): its page sits on a map with its name.
+        ItemStack chart = new ItemStack(Items.FILLED_MAP);
+        chart.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.cluster_chart"));
+        out.add(new Page(chart, Component.translatable("info.endoverhaul.cluster_chart"), "cluster_chart"));
         return out;
     }
 

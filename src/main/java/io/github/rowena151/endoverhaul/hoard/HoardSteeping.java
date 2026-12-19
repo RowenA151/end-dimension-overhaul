@@ -113,6 +113,9 @@ public final class HoardSteeping {
         level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.6F);
         if (level instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.6);
         player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.set"), true);
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.HOARD_MADE);
+        // Steeped in place against a placed Drift Crystal or a Lift Pad: a battery as much as one set down.
+        if (HoardCrystalBlock.touchesConsumer(level, pos)) io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.HOARD_BATTERY);
     }
 
     public static void report(Player player, int points) {

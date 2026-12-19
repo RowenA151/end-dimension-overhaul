@@ -1,0 +1,30 @@
+{
+  "parent": "endoverhaul:something_given",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:first_trinket"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_keepsake.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_keepsake.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_keepsake": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "endoverhaul:first_trinket"
+          }
+        ]
+      }
+    }
+  }
+}

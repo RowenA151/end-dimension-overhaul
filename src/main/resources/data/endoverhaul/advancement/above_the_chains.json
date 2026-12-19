@@ -1,0 +1,28 @@
+{
+  "parent": "endoverhaul:grounded",
+  "display": {
+    "icon": {
+      "id": "minecraft:potion"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.above_the_chains.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.above_the_chains.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "above_the_chains": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "endoverhaul:ascent": {}
+        }
+      }
+    }
+  }
+}

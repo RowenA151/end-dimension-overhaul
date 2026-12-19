@@ -78,8 +78,7 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 **Drops.** Higher XP than a standard Enderman (`peeledDrops.xp`, 10; an Enderman gives 5); Echo Shard (small chance); Sculk Sensor.
 
 **Design notes**
-- Needs leash-through-portal behaviour to be practical.
-- Deferred; villages first.
+- Built. A leashed Peeled crosses a Rift Gate with its holder (leashed mobs within `rift.leashRadius` travel along, an Ender Pearl each), so one found in the deep Wastes can be walked home. How a player learns of it (gameplay audit ticket E, 2026-12-19): a Jade line (it can be leashed; take it to a living village's well) and the advancement Returned.
 
 ## Aberrant Enderman
 _Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes when a domain closes over it.
