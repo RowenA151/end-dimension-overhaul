@@ -51,10 +51,10 @@ public class FenSiltBlock extends TooltipBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (random.nextDouble() >= FenConfig.poolChangeChance()) return; // the dice before the life lookup
         BreathFen.Look look = FenLife.look(level, pos);
         boolean dry = state.getValue(DRY);
-        if (look == BreathFen.Look.DEAD && !dry || look == BreathFen.Look.ALIVE && dry)
-            if (random.nextDouble() < FenConfig.poolChangeChance()) settle(level, pos, look == BreathFen.Look.DEAD);
+        if (look == BreathFen.Look.DEAD && !dry || look == BreathFen.Look.ALIVE && dry) settle(level, pos, look == BreathFen.Look.DEAD);
     }
 
     /**

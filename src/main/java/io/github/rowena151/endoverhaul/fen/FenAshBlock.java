@@ -26,7 +26,9 @@ public class FenAshBlock extends GroveFloorBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        settle(level, pos, FenLife.life(level, pos), random);
+        if (random.nextDouble() >= FenConfig.ashClearChance()) return; // the dice before the life lookup
+        if (BreathFen.look(FenLife.life(level, pos), FenConfig.deadLife(), FenConfig.aliveLife()) == BreathFen.Look.ALIVE)
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** One random tick's work at {@code life}: blown away where the fen is alive. Public for game tests. */

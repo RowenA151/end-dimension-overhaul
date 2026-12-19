@@ -38,9 +38,9 @@ public final class FenLife {
         return BreathFen.look(life(level, pos), FenConfig.deadLife(), FenConfig.aliveLife());
     }
 
-    /** Whether a block lies in the Breath Fen biome. */
+    /** Whether a block lies in the Breath Fen biome: its quart's stored biome, one palette read (no fuzzy zoom: random ticks call this). */
     public static boolean inFen(LevelReader level, BlockPos pos) {
-        return level.getBiome(pos).is(ModFen.BREATH_FEN);
+        return level.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).is(ModFen.BREATH_FEN);
     }
 
     /** Whether a natural spawn at this spot is refused: in a Breath Fen whose life is below {@code breathFen.spawnLife}. */

@@ -68,7 +68,7 @@ public final class EndMusic {
         if (DomainSync.clientLife(mc.level.dimension(), mc.player.getX(), mc.player.getZ()) >= EndOverhaulConfig.lifeMusicMin()) return domainMusic();
         var biome = mc.level.getBiome(mc.player.blockPosition());
         if (biome.is(EndOverhaul.id("chorus_grove")) || biome.is(EndOverhaul.id("first_margin")) || biome.is(EndOverhaul.id("breath_fen")))
-            return silence(); // cleared domain, First village, a dead Breath Fen (docs/20: no sound) // cleared domain, First village
+            return silence(); // cleared domain, First village, a dead Breath Fen (docs/20: no sound)
         if (biome.is(EndOverhaul.id("end_wastes")) || biome.is(EndOverhaul.id("obsidian_wastes")) || biome.is(EndOverhaul.id("duskcap_forest"))
                 || biome.is(EndOverhaul.id("inverted_shelf")))
             return wastesMusic(); // the Wastes, their V1-I patches and the Inverted Shelf

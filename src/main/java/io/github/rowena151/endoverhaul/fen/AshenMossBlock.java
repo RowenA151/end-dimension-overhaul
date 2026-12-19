@@ -34,21 +34,29 @@ public class AshenMossBlock extends TooltipBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        settle(level, pos, FenLife.life(level, pos), random);
+        // The dice first (one roll serves every branch, they are exclusive), so most ticks of a dead fen's floor end
+        // before the life and Heart-zone lookups.
+        double roll = random.nextDouble();
+        if (roll >= Math.max(FenConfig.recoverChance(), Math.max(FenConfig.crumbleChance(), FenConfig.ashSettleChance()))) return;
+        settle(level, pos, FenLife.life(level, pos), roll);
     }
 
     /** One step toward the look {@code life} asks for (a random tick's work). Public for game tests. */
     public static void settle(ServerLevel level, BlockPos pos, double life, RandomSource random) {
+        settle(level, pos, life, random.nextDouble());
+    }
+
+    private static void settle(ServerLevel level, BlockPos pos, double life, double roll) {
         BreathFen.Look look = BreathFen.look(life, FenConfig.deadLife(), FenConfig.aliveLife());
         if (look == BreathFen.Look.ALIVE) {
-            if (random.nextDouble() >= FenConfig.recoverChance() * life) return;
+            if (roll >= FenConfig.recoverChance() * life) return;
             level.setBlockAndUpdate(pos, ModBloom.BREATH_MOSS.get().defaultBlockState());
             BlockState above = level.getBlockState(pos.above());
             if (above.is(ModFen.FEN_ASH.get())) level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         } else if (look == BreathFen.Look.DEAD) {
             if (crumbles(pos)) {
-                if (random.nextDouble() < FenConfig.crumbleChance()) level.setBlockAndUpdate(pos, Blocks.END_STONE.defaultBlockState());
-            } else if (gathersAsh(pos) && random.nextDouble() < FenConfig.ashSettleChance() && level.getBlockState(pos.above()).isAir()) {
+                if (roll < FenConfig.crumbleChance()) level.setBlockAndUpdate(pos, Blocks.END_STONE.defaultBlockState());
+            } else if (gathersAsh(pos) && roll < FenConfig.ashSettleChance() && level.getBlockState(pos.above()).isAir()) {
                 level.setBlockAndUpdate(pos.above(), ModFen.FEN_ASH.get().defaultBlockState());
             }
         }

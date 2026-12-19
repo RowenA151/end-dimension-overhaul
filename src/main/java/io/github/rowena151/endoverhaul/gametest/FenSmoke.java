@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The smoke test's Breath Fen check (docs/20): the nearest fen to the spawn Eyrie and the nearest alive one are logged;
@@ -100,15 +99,22 @@ public final class FenSmoke {
         for (int x = at[0] - 20; x <= at[0] + 20; x++)
             for (int z = at[1] - 20; z <= at[1] + 20; z++) {
                 ChunkAccess ch = end.getChunk(x >> 4, z >> 4);
-                int top = ch.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 1;
+                // The column's real top, scanned down, then under a thin ash layer. (This once read the WORLD_SURFACE height and took
+                // 1 off it, but getHeight is already the top block: every top was one too low, so an ash-covered column read as Ashen
+                // Moss plus ash and a bare one as End Stone, and the log showed as many Ashen Moss as Fen Ash.)
+                int top = Math.min(end.getMaxBuildHeight() - 1, 255);
+                while (top > end.getMinBuildHeight() + 1 && ch.getBlockState(new BlockPos(x, top, z)).isAir()) top--;
                 if (top <= end.getMinBuildHeight() + 1) continue;
+                if (ch.getBlockState(new BlockPos(x, top, z)).is(ModFen.FEN_ASH.get())) {
+                    n[2]++;
+                    top--;
+                }
                 lo = Math.min(lo, top);
                 hi = Math.max(hi, top);
                 BlockState st = ch.getBlockState(new BlockPos(x, top, z));
                 BlockState under = ch.getBlockState(new BlockPos(x, top - 1, z));
                 if (st.getFluidState().getType().isSame(ModFluids.VOID_TEARS.get())) n[4]++;
-                // a thin layer (ash, carpet) may sit over the heightmap's top
-                if (st.is(ModFen.FEN_ASH.get()) || ch.getBlockState(new BlockPos(x, top + 1, z)).is(ModFen.FEN_ASH.get())) n[2]++;
+                // a carpet or bud may sit over the moss
                 if (st.is(ModBloom.BREATH_MOSS.get()) || under.is(ModBloom.BREATH_MOSS.get())) n[0]++;
                 else if (st.is(ModFen.ASHEN_MOSS.get()) || under.is(ModFen.ASHEN_MOSS.get())) n[1]++;
                 else if (st.is(Blocks.END_STONE)) n[3]++;

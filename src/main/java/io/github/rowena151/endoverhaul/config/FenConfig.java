@@ -45,7 +45,8 @@ public final class FenConfig {
         BASIN_SHARE = b.comment("Share of a hollow's depth the basin noise decides (0: one even bowl per patch).").defineInRange("basinShare", t.basinShare(), 0.0, 1.0);
         SOLID_BELOW = b.comment("Least solid rock left under a hollow's floor; thinner rock (a ribbon, an arch, a stacked island) is not hollowed.")
                 .defineInRange("solidBelow", t.solidBelow(), 1, 32);
-        MOSS_SHARE = b.comment("Share of a fen's floor (deep in a patch) that is moss; End Stone shows through the rest and toward the edge.").defineInRange("mossShare", 0.6, 0.0, 1.0);
+        MOSS_SHARE = b.comment("How much of a fen's floor is moss: the moss noise's threshold deep in a patch (0.4 covers about 30%, 0.6 about 70%); thinner toward",
+                "the edge. Plain End Stone stays the dominant ground, so keep it low.").defineInRange("mossShare", 0.4, 0.0, 1.0);
         MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 9, 1, 128);
         ALIVE_POTENTIAL = b.comment("Seeded life (dragons alive, as world gen sees them) at or above which a fen is generated alive (green moss, wet pools, blooms);",
                 "below it grey moss, dry pools and ash. The live life value then greys or revives it either way.").defineInRange("aliveGenLife", 0.2, 0.0, 1.0);
@@ -75,7 +76,7 @@ public final class FenConfig {
         GRAZER_FACTOR = b.comment("How many more Breath Grazers an alive fen holds than the domain round it (they nest there).").defineInRange("grazerFactor", 1.6, 1.0, 10.0);
         HAZE_DISTANCE = b.comment("How far you can see through an alive fen's haze down in its hollows, blocks (client).").defineInRange("hazeDistance", 36, 8, 1024);
         ASH_DISTANCE = b.comment("How far you can see through a dead fen's grey ash, blocks (client).").defineInRange("ashDistance", 64, 8, 1024);
-        HAZE_CLEAR = b.comment("Blocks above the ground beneath you at which a fen's haze or ash air is gone (client).").defineInRange("hazeClear", 14, 1, 256);
+        HAZE_CLEAR = b.comment("Blocks above the ground beneath you at which a fen's haze or ash air is gone (client).").defineInRange("hazeClear", 14, 1, 64);
         HAZE_MOTES = b.comment("Drifting breath motes and spores made round you per tick in an alive fen at full life (client).").defineInRange("hazeMotes", 4.0, 0.0, 50.0);
         ASH_FALL = b.comment("Grey ash flakes falling round you per tick in a dead fen (client).").defineInRange("ashFall", 3.0, 0.0, 50.0);
         PARTICLE_RANGE = b.comment("Blocks round you (sideways) the fen's particles appear in (client).").defineInRange("particleRange", 20, 4, 64);
@@ -108,7 +109,7 @@ public final class FenConfig {
         return c;
     }
 
-    public static double mossShare() { return v(MOSS_SHARE, 0.6); }
+    public static double mossShare() { return v(MOSS_SHARE, 0.4); }
     public static int mossNoiseScale() { return i(MOSS_NOISE, 9); }
     public static double aliveGenLife() { return v(ALIVE_POTENTIAL, 0.2); }
     public static double crumbleShare() { return v(CRUMBLE_SHARE, 0.35); }

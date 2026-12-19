@@ -64,8 +64,10 @@ public final class FenGameTests {
         // Outside a fen (the test world is no Breath Fen) Breath Moss keeps the Grove's rules: it never greys.
         for (int i = 0; i < 200; i++) FenMoss.tick(level, abs, r);
         h.assertTrue(h.getBlockState(at).is(ModBloom.BREATH_MOSS.get()), "Breath Moss outside a fen greyed");
+        h.setBlock(at.above(), io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_CARPET.get());
         h.assertTrue(until(400, () -> FenMoss.settle(level, abs, 0.0, r), () -> h.getBlockState(at).is(ModFen.ASHEN_MOSS.get())),
                 "fen moss with no life never greyed");
+        h.assertTrue(h.getBlockState(at.above()).isAir(), "a Breath Moss Carpet stayed on moss that greyed");
         // Between the dead and alive thresholds nothing changes.
         for (int i = 0; i < 200; i++) AshenMossBlock.settle(level, abs, (io.github.rowena151.endoverhaul.config.FenConfig.deadLife()
                 + io.github.rowena151.endoverhaul.config.FenConfig.aliveLife()) / 2, r);

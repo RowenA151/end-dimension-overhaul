@@ -742,7 +742,7 @@ ${shots([['v1-inverted-side','The hanging range from the side: terraces, then sp
 {ch:'biomes', title:'The Breath Fen', html:`
 <h3>The Breath Fen ${st('Built')}</h3>
 <p>Low, misty hollows sunk a few blocks into big islands, with Breath Moss floors in ragged patches and small tear pools; End Stone is still most of the ground. Fens lie in patches anywhere in the End, so most are far out and dead, and only the few near a living dragon are alive.</p>
-<p><b>Alive</b>, it is the lushest place in the End: thick Breath Moss and carpets, Breathblooms, Grazers nesting, full tear pools and a thick pale haze with drifting motes. <b>Dead</b>, it is extremely dead: the moss turns to grey <b>Ashen Moss</b> and crumbles to bare stone, the pools dry out to cracked <b>Fen Silt</b>, grey <b>Fen Ash</b> settles and falls in place of haze, nothing spawns and there is no sound at all.</p>
+<p><b>Alive</b>, it is the lushest place in the End: patches of Breath Moss and carpets over the End Stone, Breathblooms, Grazers nesting, full tear pools and a thick pale haze with drifting motes. <b>Dead</b>, it is extremely dead: the moss turns to grey <b>Ashen Moss</b> and crumbles to bare stone, the pools dry out to cracked <b>Fen Silt</b>, grey <b>Fen Ash</b> settles and falls in place of haze, nothing spawns and there is no sound at all.</p>
 <p>The biome only decides what is there; the live life decides how alive it looks. Kill the dragon and over the next days the moss greys and the pools dry; bring life back (a new dragon, or a Heart’s zone) and they green and fill again. <code>/locate biome endoverhaul:breath_fen</code> finds one.</p>
 <p class="small">Config: <code>breathFen.*</code>. Old worlds are out of scope.</p>`},
 
