@@ -79,7 +79,8 @@ final class StructTourVisa {
      * world shots see it: quick iteration on its silhouette and skin.
      */
     private static void pad(VisualPassTour.Sink sink, MinecraftServer server, Cluster c) {
-        int[] xs = {StructTourSpire.far() + 1400, StructTourSpire.far() + 1600};
+        // Four nests with four keys (ticket "nest2"): the faces and ledges must read as rock from every bearing of each.
+        int[] xs = {StructTourSpire.far() + 1400, StructTourSpire.far() + 1600, StructTourSpire.far() + 1800, StructTourSpire.far() + 2000};
         int y = 70, rise = EndOverhaulConfig.perchRise();
         // Run alone (visa-pad...) the visa-go stop is filtered out: set the same scene here.
         sink.add("visa-pad-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
