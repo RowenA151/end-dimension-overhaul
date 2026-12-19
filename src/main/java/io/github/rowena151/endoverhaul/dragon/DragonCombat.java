@@ -8,6 +8,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -43,13 +44,14 @@ public final class DragonCombat {
      */
     @Nullable
     public static Player blame(DamageSource source, Entity victim, double range) {
-        if (source.getEntity() instanceof Player p) return p;
-        if (source.getEntity() instanceof OwnableEntity pet && pet.getOwner() instanceof Player p) return p;
+        // a machine's fake player (or its pet) is no one to blame: its blow goes to the nearest real player, as a dispenser's does
+        if (source.getEntity() instanceof Player p && !(p instanceof FakePlayer)) return p;
+        if (source.getEntity() instanceof OwnableEntity pet && pet.getOwner() instanceof Player p && !(p instanceof FakePlayer)) return p;
         Vec3 from = source.getSourcePosition();
         Player best = null;
         double bestD = range * range;
         for (Player p : victim.level().players()) {
-            if (!p.isAlive() || p.isSpectator() || p.getAbilities().instabuild || p instanceof net.neoforged.neoforge.common.util.FakePlayer)
+            if (!p.isAlive() || p.isSpectator() || p.getAbilities().instabuild || p instanceof FakePlayer)
                 continue;
             // where the blow came from when it is known (a bed, a TNT, an arrow), else the victim's body
             double d = from != null ? p.distanceToSqr(from) : victim.getBoundingBox().distanceToSqr(p.position());

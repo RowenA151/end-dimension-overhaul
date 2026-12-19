@@ -152,6 +152,26 @@ public final class DragonCombatGameTests {
         done(h, d, a, b);
     }
 
+    /** A machine's fake player is no one: its blow is blamed on the real player beside it, who joins the fight and holds the kill. */
+    @GameTest(template = "empty5")
+    public static void aFakePlayersBlowIsBlamedOnTheRealPlayerNearby(GameTestHelper h) {
+        var level = h.getLevel();
+        ClusterDragon d = asleep(h, new BlockPos(2, 2, 2));
+        ServerPlayer p = playerAt(h, d.position().add(1, 0, 0));
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.fromString("6c1d5a0e-3f7b-4f7e-9a51-d6c0ffee0b1e"), "[endoverhaul-test-machine]"));
+        fake.moveTo(d.getX(), d.getY(), d.getZ());
+        d.hurt(d.head, level.damageSources().playerAttack(fake), 5.0F);
+        h.assertFalse(d.isResting() || d.calm(), "a machine's blow did not provoke it");
+        h.assertFalse(d.fighters().has(fake.getUUID()), "the fake player joined its fight");
+        h.assertTrue(d.fighters().has(p.getUUID()), "the machine's blow was not blamed on the player beside it");
+        d.invulnerableTime = 0;
+        d.hurt(d.head, level.damageSources().playerAttack(fake), 100000.0F);
+        h.assertTrue(d.isDeadOrDying(), "the dragon survived a huge blow");
+        h.assertTrue(p.getUUID().equals(d.slayer()), "the real player is not its slayer: " + d.slayer());
+        done(h, d, p);
+    }
+
     /** The XP a kill leaves: an Eyrie dragon's repeat kill pays more than a wild one, and either pays more with more fighters. */
     @GameTest(template = "empty5")
     public static void anEyrieDragonPaysMoreThanAWildOneAndCoopPaysMore(GameTestHelper h) {

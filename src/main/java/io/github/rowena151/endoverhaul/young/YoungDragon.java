@@ -391,7 +391,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
         boolean hurt = super.hurt(source, amount);
         // only a hurt that landed calls the parent (not every swing in its invulnerable ticks)
         // any attack counts, not only a player's own (dragonCombat): a blast or a dispenser's arrow is blamed on the nearest player
-        Player p = !hurt || level().isClientSide ? null : source.getEntity() instanceof Player pl ? pl
+        Player p = !hurt || level().isClientSide ? null : source.getEntity() instanceof Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer) ? pl
                 : io.github.rowena151.endoverhaul.config.DragonCombatConfig.anyDamageProvokes()
                         && io.github.rowena151.endoverhaul.dragon.DragonCombat.isAttack(source, this)
                         ? io.github.rowena151.endoverhaul.dragon.DragonCombat.blame(source, this, io.github.rowena151.endoverhaul.config.DragonCombatConfig.blameRange())

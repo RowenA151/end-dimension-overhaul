@@ -573,7 +573,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void die(net.minecraft.world.damagesource.DamageSource src) {
         if (slayer == null && !isRemoved()) {
             // a blast no player set off was blamed on a player as it landed (hurt): they hold the kill credit
-            net.minecraft.world.entity.Entity by = src.getEntity() instanceof net.minecraft.world.entity.player.Player ? src.getEntity() : getKillCredit();
+            net.minecraft.world.entity.Entity by = blamedNow != null ? blamedNow
+                    : src.getEntity() instanceof net.minecraft.world.entity.player.Player ? src.getEntity() : getKillCredit();
             // A machine's fake player never counts: no real player could then ever lift the Heart.
             if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 slayer = pl.getUUID();
@@ -789,7 +790,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
      */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl ? pl : null;
+        // a machine's fake player is treated as no player: its blow is blamed on the nearest real one and, with no one
+        // near, does nothing (unless hurtWithNoOneNear), so a machine far from anyone cannot wear a dragon down
+        net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl
+                && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer) ? pl : null;
         boolean attack = by != null;
         if (by == null && !crystalBlow && !level().isClientSide && dragonDeathTime == 0
                 && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING
@@ -814,8 +818,20 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
             } else provoke();
         }
-        return super.hurt(part, source, amount);
+        if (!(source.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer) || by == null) return super.hurt(part, source, amount);
+        // vanilla hands a fake player's blow the kill credit: it goes to the real player blamed for it instead
+        blamedNow = by;
+        try {
+            return super.hurt(part, source, amount);
+        } finally {
+            blamedNow = null;
+            if (lastHurtByPlayer instanceof net.neoforged.neoforge.common.util.FakePlayer) lastHurtByPlayer = by;
+        }
     }
+
+    /** Server, only inside hurt: the real player blamed for a machine's fake player's blow (die() reads it). */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.entity.player.Player blamedNow;
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
