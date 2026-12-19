@@ -49,7 +49,7 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 
 - The First-sight "effect" is the view itself while you look through the glass, not a status effect with an icon: there is nothing to drink and nothing to time.
 - Handing over a trinket with a spyglass (plain or Amethyst) in the other hand enchants that glass instead of rolling a gift; the First rests afterwards as with any gift. A glass that already has First-sight gets an ordinary gift.
-- The grade is a screen pass after the level, so it does not touch the lightmap or fog; with an Iris shader pack in use the fog is tinted violet instead.
+- The grade is a screen pass after the level, so it does not touch the lightmap or fog; with an Iris shader pack in use the fog is tinted violet and a violet wash laid over the frame instead.
 - Gates in view means the gates within 160 blocks in loaded chunks; the server sends them to anyone carrying a First-sight glass and the client draws them only while the glass is up. End frames and Threshold frames count, lit or not, and always point straight up. A Rift Gate pair standing within reach draws one line between its halves.
 - Screenshots: `/mnt/project-files/weak-spots-2026-12-18/sight/`.
 
