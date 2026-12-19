@@ -105,7 +105,7 @@ public class Peeled extends EnderMan implements software.bernie.geckolib.animata
     }
     public Peeled(EntityType<? extends Peeled> type, Level level) {
         super(type, level);
-        xpReward = 10; // an Enderman gives 5
+        xpReward = io.github.rowena151.endoverhaul.config.FirstConfig.peeledXp(); // peeledDrops.xp (an Enderman gives 5)
     }
 
     public static AttributeSupplier.Builder createAttributes() {

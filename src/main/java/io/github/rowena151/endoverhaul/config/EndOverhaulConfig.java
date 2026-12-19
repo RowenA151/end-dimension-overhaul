@@ -2148,6 +2148,7 @@ public final class EndOverhaulConfig {
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
+        FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         STARTUP_SPEC = b.build();
     }
 

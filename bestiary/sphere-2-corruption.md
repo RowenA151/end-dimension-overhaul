@@ -75,7 +75,7 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 | Led (leashed) to a First village Void Well | Well supercharge, and a full First steps out to join the village (below its ceiling of eight) |
 | Provocation | Standard Enderman combat |
 
-**Drops.** Higher XP than a standard Enderman; Echo Shard (small chance); Sculk Sensor.
+**Drops.** Higher XP than a standard Enderman (`peeledDrops.xp`, 10; an Enderman gives 5); Echo Shard (small chance); Sculk Sensor.
 
 **Design notes**
 - Needs leash-through-portal behaviour to be practical.
@@ -97,8 +97,9 @@ _Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes whe
 | Input | Response |
 | --- | --- |
 | Approached by the First | They gather in silence, then attack it |
+| Killed by a player within `firstTable.aberrantCreditRadius` (32) of any of the First | Each of their wells is kinder for a day (`aberrantGenerosity`, 0.4); they bow toward it, the Mourner longest (built 2026-12-19, `first.WellListening`) |
 
-**Drops.** Standard Enderman drops.
+**Drops.** Standard Enderman drops; laid to rest where the First saw it, an Echo Shard at `firstTable.aberrantShardChance` (0.5), what a First leaves when it fades.
 
 **Design notes**
 - Committed because it is the consequence of resummoning; cheap to build once the First exist.
