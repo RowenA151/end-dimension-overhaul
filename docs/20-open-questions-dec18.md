@@ -18,7 +18,7 @@ Some items on the open list were already settled before the Q&A:
 | First-sight | A spyglass enchantment the First gift you. It gives a violet view and draws a line from every gate toward its linked pair. There is no potion |
 | The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight |
 | End Crystal | A placed End Crystal powers a placed Drift Crystal for free |
-| The Ribbons' stepped edges | Wider, flatter strips with crumbled edges |
+| The Ribbons' stepped edges | Wider, flatter strips with crumbled edges (built 2026-12-19) |
 | Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life |
 | Dragon variants | Shaped by the dragon's age, not by biomes |
 
@@ -53,12 +53,14 @@ Starsight folds into First-sight. One spyglass enchant now names stars, locks a 
 
 A player-placed End Crystal within 4 blocks of a placed Drift Crystal powers its low-gravity field for free and for good, the same way a Dragon Heart does. The End Crystal still explodes if it's hit.
 
-## The Ribbons
+## The Ribbons (Built, 2026-12-19)
 
 The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky where they run diagonally across the block grid. Rowen picked both fixes:
 
 - Strips about 50% wider, with a flatter crown.
 - Edges crumbled by noise: notches, loose chunks just off the edge, and short overhangs, so the steps read as erosion.
+
+**Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out, never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
 
 ## Domain biomes: the Breath Fen
 

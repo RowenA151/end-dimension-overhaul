@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * keel under its crown, like a stretched-out vanilla island.
  */
 public final class Ribbons {
-    private static final long REGION_SALT = 0x5851F42D4C957F2DL, STACK_SALT = 0x2545F4914F6CDD1DL;
+    private static final long REGION_SALT = 0x5851F42D4C957F2DL, STACK_SALT = 0x2545F4914F6CDD1DL, CHUNK_SALT = 0x6A09E667F3BCC909L;
 
     /**
      * Every number the Ribbons use. End blocks unless noted.
@@ -48,13 +48,57 @@ public final class Ribbons {
      *                    a flat-topped walk with a rounded shoulder that slopes down to nothing at the edge (no lip)
      * @param keelShape   the keel's depth is {@code keel * (1 - (d/w)^2)^keelShape}: over 1 keeps it under the middle,
      *                    so the edge is a thin, even rim instead of a ragged wall
+     * @param crumble     blocks the crumbled edge wanders in and out of the strip's smooth edge (2026-12-19, the
+     *                    stepped edges: an outline that reads as erosion instead of a staircase across the block grid)
+     * @param crumbleScale how far along the edge the crumble changes, blocks
+     * @param crumbleFull half width (blocks) from which a strip's edge is fully crumbled; narrower parts crumble less, so
+     *                    a thin stretch never wears to bits
+     * @param notchDepth  blocks a notch bites into the edge
+     * @param notchScale  rough size of the notch noise, blocks
+     * @param notchAbove  notches bite where their noise (-1..1) tops this
+     * @param overhangAbove short overhangs run where their noise (-1..1) tops this
+     * @param overhangScale rough length of a stretch of overhang along the edge, blocks
+     * @param overhangReach blocks the rock under an overhang is cut back from the edge
+     * @param overhangThickness thickness of the overhanging shelf, blocks
+     * @param chunkCell   the loose chunks' grid: at most one chunk per cell this many blocks across
+     * @param chunkChance share of cells that may hold a loose chunk (only those just off a strip's edge keep one)
+     * @param chunkMinRadius smallest loose chunk's radius: from 1.6 every chunk is at least {@link #MIN_CHUNK_BLOCKS} blocks
+     * @param chunkMaxRadius largest loose chunk's radius
+     * @param chunkGapMin least air between a loose chunk and the strip's crumbled edge, blocks
+     * @param chunkGapMax most air between a loose chunk and the strip's crumbled edge, blocks
+     * @param chunkDrop   most blocks a loose chunk sits below the strip's mid-crown height
+     * @param chunkFlatness a loose chunk's half height over its radius (at least a block)
+     * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) where loose chunks lie
+     * @param keelEdgeSlope steepest the keel deepens in from the edge, blocks down per block in: a notch or a narrow
+     *                    stretch shows a face about the crown's thickness, not a cut through the whole keel
+     * @param minHalfWidth narrowest smooth half width a strip keeps: where a strip
+     *                    breaks it ends bluntly here instead of trailing off in a dotted line of single blocks
      */
     public record Settings(boolean enabled, double start, double fade, double end, int regionScale, double regionCover, int ridgeScale, double widthMin,
             double widthMax, int widthScale, double baseY, double rise, int riseScale, double crown, double keel, double stackShare,
-            double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge, double crownShape, double keelShape) {
-        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.2, 2.0);
-        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 3, 20, 260, 66, 14, 520, 3, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.2, 2.0);
+            double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge, double crownShape, double keelShape,
+            double crumble, int crumbleScale, double crumbleFull, double notchDepth, int notchScale, double notchAbove, double overhangAbove,
+            int overhangScale, double overhangReach, double overhangThickness, int chunkCell, double chunkChance, double chunkMinRadius,
+            double chunkMaxRadius, double chunkGapMin, double chunkGapMax, double chunkDrop, double chunkFlatness, double chunkStrength, double keelEdgeSlope, double minHalfWidth) {
+        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
+                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 7, 0.45, 1.6, 2.8, 1, 3.5, 3, 0.65, 0.9, 1.2, 1.5);
+        public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
+                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 7, 0.45, 1.6, 2.8, 1, 3.5, 3, 0.65, 0.9, 1.2, 1.5);
+
+        /** Farthest a ribbon's rock (its crumbled edge or a loose chunk) lies past the strip's smooth edge, blocks. */
+        public double crumbleReach() {
+            return Math.max(0, crumble) + Math.max(chunkGapMin, chunkGapMax) + 2 * Math.max(chunkMinRadius, chunkMaxRadius) + 1;
+        }
     }
+
+    /** Fewest blocks a loose chunk of radius 1.6 or more holds (its middle column two high, its eight neighbours at least one). */
+    public static final int MIN_CHUNK_BLOCKS = 10;
+
+    /** Half width of a strip's middle that never wears away: over half a diagonal (0.71), so it joins face to face. */
+    static final double SOUND_CORE = 0.8;
+
+    /** Thickness of rock every column of a strip holds round its centre line's height (or its shelf's level). */
+    static final double CORE = 2.0;
 
     /**
      * The share (0..1) of a ribbon's full crown or keel left at {@code t} = distance from its centre line / its half
@@ -67,16 +111,42 @@ public final class Ribbons {
         return p >= 1 ? 1 : Math.pow(p, shape);
     }
 
-    /** One column of ribbon: up to two layers. Mutable so a world-gen thread can reuse one per column. */
+    /** Most rock intervals a column holds: two strips and a few loose chunks. */
+    public static final int MAX_INTERVALS = 10;
+
+    /**
+     * One column of ribbon: up to two strips and the loose chunks over it, each an interval of rock. Mutable so a
+     * world-gen thread can reuse one per column (it also holds that thread's scratch for the maths).
+     */
     public static final class Column {
-        public final double[] top = new double[2], bottom = new double[2], inside = new double[2];
+        public final double[] top = new double[MAX_INTERVALS], bottom = new double[MAX_INTERVALS], inside = new double[MAX_INTERVALS];
+        /** Whether interval k is a loose chunk (not part of a strip). */
+        public final boolean[] loose = new boolean[MAX_INTERVALS];
         public int layers;
-        /** Least distance to a layer's edge minus its width (negative inside a strip): what the biome reads. */
+        /** Least distance to a strip's smooth edge minus its width (negative inside a strip): what the biome reads. */
         public double nearest = Double.POSITIVE_INFINITY;
+        final Probe here = new Probe(), cell = new Probe();
 
         public void clear() {
             layers = 0;
             nearest = Double.POSITIVE_INFINITY;
+        }
+
+        /** How many of the intervals are strips (not loose chunks). */
+        public int strips() {
+            int n = 0;
+            for (int i = 0; i < layers; i++) if (!loose[i]) n++;
+            return n;
+        }
+
+        int add(double top, double bottom, double inside, boolean loose) {
+            if (layers >= MAX_INTERVALS) return -1;
+            int k = layers++;
+            this.top[k] = top;
+            this.bottom[k] = bottom;
+            this.inside[k] = inside;
+            this.loose[k] = loose;
+            return k;
         }
 
         public double minY() {
@@ -118,6 +188,7 @@ public final class Ribbons {
     private final long seed;
     private final Settings s;
     private final Simplex[] ridge = new Simplex[2], warpX = new Simplex[2], warpZ = new Simplex[2], riseN = new Simplex[2];
+    private final Simplex[] crumbleN = new Simplex[2], notchN = new Simplex[2], overhangN = new Simplex[2];
     private final Simplex width, keelN;
 
     private Ribbons(long seed, Settings s) {
@@ -129,6 +200,9 @@ public final class Ribbons {
             warpX[i] = new Simplex(b ^ 0x5E6F7A8BL);
             warpZ[i] = new Simplex(b ^ 0x9C0D1E2FL);
             riseN[i] = new Simplex(b ^ 0x3F4E5D6CL);
+            crumbleN[i] = new Simplex(b ^ 0x2B7E1516L);
+            notchN[i] = new Simplex(b ^ 0x28AED2A6L);
+            overhangN[i] = new Simplex(b ^ 0x452821E6L);
         }
         width = new Simplex(seed ^ 0x7B8C9DAEL);
         keelN = new Simplex(seed ^ 0x13579BDFL);
@@ -167,14 +241,20 @@ public final class Ribbons {
      */
     public void column(int x, int z, double past, double clear, Column out) {
         out.clear();
-        double reg = region(x, z, past) * Math.max(0, Math.min(1, clear));
-        if (reg <= 0) return;
-        double stack = Math.min(1, Math.max(0, (GroundMath.patchRank(seed ^ STACK_SALT, x, z, s.regionScale() / 2) - (1 - s.stackShare())) / Math.max(1e-3, s.stackRamp())));
+        double cl = Math.max(0, Math.min(1, clear));
+        if (region(x, z, past) * cl <= 0) return;
         for (int i = 0; i < 2; i++) {
-            double strength = i == 0 ? reg : reg * stack;
+            double strength = strength(i, x, z, past, cl);
             if (strength <= 0) continue;
-            layer(i, x, z, strength, out);
+            layer(i, x, z, past, cl, strength, out);
         }
+    }
+
+    /** How strongly layer {@code i} runs at (x, z), 0..1: its region, the second layer's patches, the clearance. */
+    private double strength(int i, int x, int z, double past, double clear) {
+        double reg = region(x, z, past) * clear;
+        if (i == 0 || reg <= 0) return reg;
+        return reg * Math.min(1, Math.max(0, (GroundMath.patchRank(seed ^ STACK_SALT, x, z, s.regionScale() / 2) - (1 - s.stackShare())) / Math.max(1e-3, s.stackRamp())));
     }
 
     /** Whether End (x, z) is Ribbon biome: within {@code biomeMargin} of a ribbon. */
@@ -185,10 +265,19 @@ public final class Ribbons {
         return c.nearest < s.biomeMargin();
     }
 
-    private void layer(int i, int x, int z, double strength, Column out) {
+    /** One strip's geometry at a point: its half width, the distance from its centre line and the way in toward it. */
+    static final class Probe {
+        double w, d, inX, inZ, sharp;
+    }
+
+    /**
+     * The geometry of layer {@code i}'s strip at (x, z) with its width times {@code strength}; false when the point
+     * lies more than {@code reach} blocks past the strip's smooth edge (or there is no strip near).
+     */
+    private boolean probe(int i, double x, double z, double strength, double reach, Probe p) {
         double L = s.ridgeScale() * (i == 0 ? 1 : 1.37);
         // the strip's width here: widthMin..widthMax along its length, breaking where the width noise dips low
-        double u = width.noise(x / (double) s.widthScale() + i * 17.3, z / (double) s.widthScale());
+        double u = width.noise(x / s.widthScale() + i * 17.3, z / s.widthScale());
         double w;
         if (u < -0.6) w = s.widthMin() * Math.max(0, (u + 1) / 0.4) - 1;
         else {
@@ -196,35 +285,201 @@ public final class Ribbons {
             w = s.widthMin() + (s.widthMax() - s.widthMin()) * t * t * (3 - 2 * t);
         }
         w *= strength * 0.5; // half the strip's width either side of its centre line
-        double margin = s.biomeMargin();
-        if (w + margin <= 0) return;
-        double wx = 0.55 * warpX[i].noise(x / (2.3 * L), z / (2.3 * L)), wz = 0.55 * warpZ[i].noise(x / (2.3 * L), z / (2.3 * L));
+        if (w + reach <= 0) return false;
+        double W = 2.3 * L;
+        double wx = 0.55 * warpX[i].noise(x / W, z / W), wz = 0.55 * warpZ[i].noise(x / W, z / W);
         double px = x / L + wx, pz = z / L + wz;
         double n = ridge[i].noise(px, pz);
-        // a strip needs |n| < (w + margin) |grad n|; the gradient of unit simplex rarely tops ~3.5 per noise unit
-        if (Math.abs(n) > (w + margin) * 3.5 / L) return;
+        // a strip needs |n| < (w + reach) |grad n|; the gradient of unit simplex rarely tops ~3.5 per noise unit, and
+        // the warp stretches it by at most about 1.7
+        if (Math.abs(n) > (w + reach) * 6.0 / L) return false;
         double h = 1.0 / L; // one block in noise units
-        double gx = (ridge[i].noise(px + h, pz) - ridge[i].noise(px - h, pz)) / 2;
-        double gz = (ridge[i].noise(px, pz + h) - ridge[i].noise(px, pz - h)) / 2;
-        double g = Math.max(Math.sqrt(gx * gx + gz * gz), 0.4 / L); // per block
+        double nx = (ridge[i].noise(px + h, pz) - ridge[i].noise(px - h, pz)) / (2 * h);
+        double nz = (ridge[i].noise(px, pz + h) - ridge[i].noise(px, pz - h)) / (2 * h);
+        // per block, through the warp (2026-12-19): the warp squeezes and stretches the field by up to about half, so
+        // without it a strip's distance (and so its width and edge) came out up to twice what it is in blocks
+        double e = 16;
+        double jxx = 1 / L + 0.55 * (warpX[i].noise((x + e) / W, z / W) - warpX[i].noise(x / W, z / W)) / e;
+        double jxz = 0.55 * (warpX[i].noise(x / W, (z + e) / W) - warpX[i].noise(x / W, z / W)) / e;
+        double jzx = 0.55 * (warpZ[i].noise((x + e) / W, z / W) - warpZ[i].noise(x / W, z / W)) / e;
+        double jzz = 1 / L + 0.55 * (warpZ[i].noise(x / W, (z + e) / W) - warpZ[i].noise(x / W, z / W)) / e;
+        double gx = nx * jxx + nz * jzx, gz = nx * jxz + nz * jzz;
+        double gt = Math.sqrt(gx * gx + gz * gz), g = Math.max(gt, 0.4 / L); // per block
         double d = Math.abs(n) / g;
-        out.nearest = Math.min(out.nearest, d - w);
-        if (d >= w) return;
-        double t = d / w;
-        double cy = s.baseY() + (i == 1 ? s.stackLift() : 0) + s.rise() * riseN[i].noise(x / (double) s.riseScale(), z / (double) s.riseScale())
-                + 2.5 * riseN[i].noise(x / 70.0 + 40, z / 70.0);
-        // a lens: the crown rounds over (an ellipse) and the keel thins to the same line at the edge, so the strip's
-        // thickness falls continuously to nothing there and the density has no hard in/out step at its edge
-        double top = cy + s.crown() * profile(t, s.crownShape());
-        double hang = 0.6 + 0.4 * (0.5 + 0.5 * keelN.noise(x / 64.0 + i * 9.1, z / 64.0));
-        double bottom = cy - s.keel() * hang * profile(t, s.keelShape());
-        if (top > s.topCap()) {
-            bottom -= top - s.topCap(); // pressed under the cap it keeps its thickness
-            top = s.topCap();
+        p.w = w;
+        p.d = d;
+        // where the field lies nearly flat (a saddle, where a strip spreads into a wide slab) d is no distance in
+        // blocks: the slab keeps its smooth edge there instead of crumbling
+        p.sharp = gt / g;
+        // a unit step toward the centre line (down the gradient of |n|)
+        double sgn = -Math.signum(n) / g;
+        p.inX = sgn * gx;
+        p.inZ = sgn * gz;
+        return d < w + reach;
+    }
+
+    /** How fully a strip of half width {@code w} crumbles, 0..1: narrow stretches crumble less, so they never wear to bits. */
+    private double crumbleShare(Probe p) {
+        return Math.max(0, Math.min(1, p.w / Math.max(1e-3, s.crumbleFull()))) * p.sharp * p.sharp;
+    }
+
+    /**
+     * The crumbled edge's distance from the centre line at (x, z), for a strip of smooth half width {@code w}: worn in
+     * and out by noise along the edge, and notched.
+     */
+    private double edge(int i, double x, double z, Probe p) {
+        double w = p.w, k = crumbleShare(p);
+        if (k <= 0) return w;
+        // two octaves: the broad wander, and a finer one at a third of its scale that breaks up the grid's even steps
+        double c = 0.75 * crumbleN[i].noise(x / s.crumbleScale(), z / s.crumbleScale())
+                + 0.35 * crumbleN[i].noise(x * 3.0 / s.crumbleScale() + 57.1, z * 3.0 / s.crumbleScale() - 23.9);
+        double nb = notchN[i].noise(x / s.notchScale() + 31.7, z / s.notchScale());
+        double bite = Math.max(0, Math.min(1, (nb - s.notchAbove()) / 0.4));
+        return Math.max(sound(p), w + k * (s.crumble() * c - s.notchDepth() * bite));
+    }
+
+    /**
+     * Distance from the centre line within which nothing wears away, for a strip of smooth half width {@code w}: at
+     * least {@link #SOUND_CORE} blocks (or the whole strip, if narrower), so the sound middle runs face to face along
+     * the grid however the strip lies across it.
+     */
+    private double sound(Probe p) {
+        return Math.max(Math.min(p.w, SOUND_CORE), p.w - crumbleShare(p) * (Math.max(0, s.crumble()) + Math.max(0, s.notchDepth())));
+    }
+
+    /**
+     * Whether the strip's rock at column (x, z) holds on to the rest. Each column has a next column: its face
+     * neighbour most nearly toward the centre line. A column inside the crumbled edge is rock if it is sound (nothing
+     * can wear it away) or its next column is rock, so every column of rock is joined face to face, column by column,
+     * to the sound middle of its strip, and a notch can't cut a speck off the edge. The chain is followed with each
+     * column's own maths, so the answer is the same whichever column asks.
+     */
+    private boolean held(int i, int x, int z, double past, double clear, double reach, Probe p, Probe q) {
+        if (p.d <= sound(p)) return true;
+        int cx = x, cz = z;
+        double inX = p.inX, inZ = p.inZ;
+        for (int n = 0; n < 48; n++) {
+            if (Math.abs(inX) >= Math.abs(inZ)) cx += inX >= 0 ? 1 : -1;
+            else cz += inZ >= 0 ? 1 : -1;
+            // each column of the chain at its own strength (the same past and clearance: both change slowly), as it
+            // makes itself
+            if (!probe(i, cx, cz, strength(i, cx, cz, past, clear), reach, q)) return false;
+            if (q.d >= edge(i, cx, cz, q) || q.w < s.minHalfWidth()) return false;
+            if (q.d <= sound(q)) return true;
+            inX = q.inX;
+            inZ = q.inZ;
         }
-        int k = out.layers++;
-        out.top[k] = top;
-        out.bottom[k] = bottom;
-        out.inside[k] = w - d;
+        return false;
+    }
+
+    /**
+     * How much of an overhang the edge has at (x, z), 0..1; negative (down to -1) just outside an overhang's stretch,
+     * where the rock still reaches the shelf's level so the two join.
+     */
+    private double overhang(int i, double x, double z, Probe p) {
+        double k = crumbleShare(p);
+        if (k <= 0 || s.overhangReach() <= 0) return -2;
+        double o = overhangN[i].noise(x / s.overhangScale() - 12.9, z / s.overhangScale());
+        if (o <= s.overhangAbove()) return o > s.overhangAbove() - 0.45 ? -1 : -2;
+        return k * Math.min(1, (o - s.overhangAbove()) / 0.2);
+    }
+
+    /** Layer {@code i}'s centre-line height at (x, z). */
+    private double centreY(int i, double x, double z) {
+        return s.baseY() + (i == 1 ? s.stackLift() : 0) + s.rise() * riseN[i].noise(x / s.riseScale(), z / s.riseScale())
+                + 2.5 * riseN[i].noise(x / 70.0 + 40, z / 70.0);
+    }
+
+    private void layer(int i, int x, int z, double past, double clear, double strength, Column out) {
+        double reach = Math.max(s.biomeMargin(), s.crumbleReach());
+        Probe p = out.here;
+        if (!probe(i, x, z, strength, reach, p)) return;
+        double w = p.w, d = p.d;
+        out.nearest = Math.min(out.nearest, d - w);
+        double we = edge(i, x, z, p);
+        // a stretch narrower than minHalfWidth (where a strip breaks) ends bluntly instead of trailing off in a
+        // dotted line of single blocks
+        if (d < we && w >= s.minHalfWidth() && held(i, x, z, past, clear, reach, p, out.cell)) {
+            double cy = centreY(i, x, z);
+            double t = d / we;
+            // a lens with a flat crown: the walk stays nearly level to its shoulder and the keel thins to the centre
+            // line's height at the edge. Where an overhang runs, the rock under the last few blocks is cut back, so the
+            // crown's edge juts out as a thin shelf over air.
+            double top = cy + s.crown() * profile(t, s.crownShape());
+            double oh = overhang(i, x, z, p), o = Math.max(0, oh);
+            // the cut-back follows the broad wander of the edge only (not its fine crumble or notches), so the rock
+            // under a shelf ends in an even line instead of single columns hanging among the shelf's
+            double ws = Math.min(we, Math.max(sound(p), w + crumbleShare(p) * s.crumble() * 0.75
+                    * crumbleN[i].noise(x / (double) s.crumbleScale(), z / (double) s.crumbleScale())));
+            double wb = o > 0 ? Math.max(sound(p), ws - o * s.overhangReach()) : we;
+            // the keel follows that broad line too (never past the body's edge): a tongue of rock the fine crumble
+            // leaves out past it is a thin slab, not a fin hanging under the strip
+            double wk = Math.min(wb, ws);
+            double hang = 0.6 + 0.4 * (0.5 + 0.5 * keelN.noise(x / 64.0 + i * 9.1, z / 64.0));
+            double bottom;
+            // the keel thins to nothing at the body's edge, never steeper than keelEdgeSlope, so a notch or a narrow
+            // stretch shows a short face (about the crown's thickness), not a cut through the whole keel
+            // every column of the strip holds a core slab CORE blocks thick round the centre line's height, so its
+            // very edge is a rim of whole blocks and each column shares a block's height with the next one in (no
+            // sliver that holds a lone block, or a block that only touches the strip at a corner)
+            double half = CORE / 2;
+            // the shelf's underside is level (set where the cut-back starts)
+            double level = oh > -2 ? Math.max(cy, cy + s.crown() * profile(wb / we, s.crownShape()) - s.overhangThickness()) : cy;
+            if (d < wb) {
+                bottom = cy - Math.max(half, Math.min(s.keel() * hang * profile(d / wk, s.keelShape()), s.keelEdgeSlope() * Math.max(0, wk - d)));
+                // and where a shelf runs, the rock behind it reaches the shelf's level too, so the two join face to face
+                top = Math.max(top, Math.max(cy + half, oh > -2 ? level + CORE : cy));
+            } else {
+                // the shelf keeps the core's thickness where the crown drops away at the very edge
+                bottom = level;
+                top = Math.max(top, bottom + CORE);
+            }
+            if (top > s.topCap()) {
+                bottom -= top - s.topCap(); // pressed under the cap it keeps its thickness
+                top = s.topCap();
+            }
+            out.add(top, bottom, we - d, false);
+        }
+        // loose chunks a few blocks off the edge: only past the edge, where the strip is at full strength
+        if (strength < s.chunkStrength() || s.chunkChance() <= 0 || d < we + s.chunkGapMin() - 0.5) return;
+        if (d > w + reach) return;
+        chunks(i, x, z, strength, out);
+    }
+
+    /** The loose chunks of layer {@code i} that cover column (x, z), each an interval of rock. */
+    private void chunks(int i, int x, int z, double strength, Column out) {
+        int cell = Math.max(2, s.chunkCell());
+        double rMax = Math.max(s.chunkMinRadius(), s.chunkMaxRadius());
+        int c0x = Math.floorDiv((int) Math.floor(x - rMax), cell), c1x = Math.floorDiv((int) Math.ceil(x + rMax), cell);
+        int c0z = Math.floorDiv((int) Math.floor(z - rMax), cell), c1z = Math.floorDiv((int) Math.ceil(z + rMax), cell);
+        long salt = seed ^ CHUNK_SALT ^ (i * 0x9E3779B97F4A7C15L);
+        Probe q = out.cell;
+        for (int gx = c0x; gx <= c1x; gx++)
+            for (int gz = c0z; gz <= c1z; gz++) {
+                if (GroundMath.unit(salt, gx, 0, gz) >= s.chunkChance()) continue;
+                // the chunk's middle is a block's column (so its middle column always holds two blocks)
+                int mx = gx * cell + (int) Math.floor(GroundMath.unit(salt, gx, 1, gz) * cell);
+                int mz = gz * cell + (int) Math.floor(GroundMath.unit(salt, gx, 2, gz) * cell);
+                double r = s.chunkMinRadius() + GroundMath.unit(salt, gx, 3, gz) * (rMax - s.chunkMinRadius());
+                // a little lopsided: stretched along a random line (never smaller than radius r, so the size holds)
+                double ang = GroundMath.unit(salt, gx, 5, gz) * Math.PI, stretch = 1 + 0.6 * GroundMath.unit(salt, gx, 6, gz);
+                double ax = Math.cos(ang), az = Math.sin(ang), along = (x - mx) * ax + (z - mz) * az, across = -(x - mx) * az + (z - mz) * ax;
+                double dist = Math.sqrt(along / stretch * (along / stretch) + across * across);
+                if (dist >= r) continue;
+                // where the chunk lies off its strip, decided at its middle (with the strip at full strength), so the
+                // whole chunk is kept or dropped as one
+                if (!probe(i, mx, mz, 1, s.crumbleReach(), q)) continue;
+                if (crumbleShare(q) < 0.999) continue;
+                double gap = q.d - edge(i, mx, mz, q) - r;
+                if (gap < s.chunkGapMin() || gap > s.chunkGapMax()) continue;
+                double yc = centreY(i, mx, mz) + s.crown() * 0.5 - GroundMath.unit(salt, gx, 4, gz) * s.chunkDrop();
+                double hv = Math.max(1, r * s.chunkFlatness());
+                if (yc + hv > s.topCap()) continue;
+                double f = Math.sqrt(Math.max(0, 1 - (dist / r) * (dist / r)));
+                // rough top and underside: each column may stand a little proud or hang a little lower (only ever more
+                // rock than the smooth chunk, so it stays one piece)
+                double bump = GroundMath.unit(salt ^ 0x5DEECE66DL, x, 7, z), sag = GroundMath.unit(salt ^ 0x5DEECE66DL, x, 8, z);
+                out.add(yc + hv * f + 0.9 * bump * f, yc - 1.3 * hv * f - 1.2 * sag * f, r - dist, true);
+            }
     }
 }

@@ -21,8 +21,10 @@ public final class TerrainShapeConfig {
     private static ModConfigSpec.DoubleValue HEIGHT_CAP, STACK_CAP, STACK_MIN_FIT, ARCH_CAP, ARCH_THICK, ARCH_THICK_VAR, ARCH_WIDTH, ARCH_WIDTH_VAR,
             STACK_LAND, ARCH_LAND, ARCH_FOOT_LAND, F_MIN_MASK;
     private static ModConfigSpec.DoubleValue R_START, R_FADE, R_END, R_COVER, R_WMIN, R_WMAX, R_BASE, R_RISE, R_CROWN, R_KEEL, R_STACK, R_STACK_LIFT, R_MARGIN,
-            R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE;
-    private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE;
+            R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE, R_CRUMBLE, R_CRUMBLE_FULL, R_NOTCH_DEPTH, R_NOTCH_ABOVE, R_OVERHANG_ABOVE, R_OVERHANG_REACH,
+            R_OVERHANG_THICK, R_CHUNK_CHANCE, R_CHUNK_MIN_R, R_CHUNK_MAX_R, R_CHUNK_GAP_MIN, R_CHUNK_GAP_MAX, R_CHUNK_DROP, R_CHUNK_FLAT, R_CHUNK_STRENGTH,
+            R_KEEL_EDGE_SLOPE, R_MIN_HALF_WIDTH;
+    private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE, R_CRUMBLE_SCALE, R_NOTCH_SCALE, R_OVERHANG_SCALE, R_CHUNK_CELL;
 
     /** Defines the two sections; called inside {@code terrain} while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -95,7 +97,7 @@ public final class TerrainShapeConfig {
         b.pop();
 
         Ribbons.Settings r = Ribbons.Settings.DEFAULT;
-        b.comment("The Ribbons (V1-J): long, snaking strips of End Stone a few to ~20 blocks wide, hundreds of blocks long, gently rising and",
+        b.comment("The Ribbons (V1-J): long, snaking strips of End Stone a few to ~30 blocks wide, hundreds of blocks long, gently rising and",
                 "falling, sometimes stacked or crossing, in noise-chosen regions of the outer Wastes. Their biome follows them.").push("ribbons");
         RIBBONS = b.comment("Ribbons and the Ribbon biome.").define("enabled", r.enabled());
         R_START = b.comment("Overworld blocks past the nearest domain's edge (main or wild) where Ribbon regions may begin.").defineInRange("start", r.start(), 0.0, 10000.0);
@@ -126,6 +128,35 @@ public final class TerrainShapeConfig {
                 .defineInRange("crownShape", r.crownShape(), 0.05, 4.0);
         R_KEEL_SHAPE = b.comment("How a ribbon's keel thins toward its edge: its depth is keel x (1 - (d/w)^2)^this. Over 1 keeps the underside",
                 "under the middle and the edge a thin rounded lip instead of a ragged wall.").defineInRange("keelShape", r.keelShape(), 0.05, 4.0);
+        // 2026-12-19, the stepped edges: crumbled edges (notches, loose chunks just off the edge, short overhangs)
+        R_CRUMBLE = b.comment("Blocks a ribbon's crumbled edge wanders in and out of its smooth edge (an outline that reads as erosion, not a staircase).")
+                .defineInRange("crumble", r.crumble(), 0.0, 8.0);
+        R_CRUMBLE_SCALE = b.comment("How far along the edge the crumble changes, blocks.").defineInRange("crumbleScale", r.crumbleScale(), 2, 256);
+        R_CRUMBLE_FULL = b.comment("Half width (blocks) from which a ribbon's edge is fully crumbled; narrower stretches crumble less and hold no loose chunks.")
+                .defineInRange("crumbleFull", r.crumbleFull(), 0.5, 32.0);
+        R_NOTCH_DEPTH = b.comment("Blocks a notch bites into a ribbon's edge.").defineInRange("notchDepth", r.notchDepth(), 0.0, 8.0);
+        R_NOTCH_SCALE = b.comment("Rough size of the notch noise, blocks.").defineInRange("notchScale", r.notchScale(), 2, 128);
+        R_NOTCH_ABOVE = b.comment("Notches bite where their noise (-1..1) tops this (higher: fewer notches).").defineInRange("notchAbove", r.notchAbove(), -1.0, 1.0);
+        R_OVERHANG_ABOVE = b.comment("Short overhangs run where their noise (-1..1) tops this (higher: fewer).").defineInRange("overhangAbove", r.overhangAbove(), -1.0, 1.0);
+        R_OVERHANG_SCALE = b.comment("Rough length of a stretch of overhang along the edge, blocks.").defineInRange("overhangScale", r.overhangScale(), 2, 256);
+        R_OVERHANG_REACH = b.comment("Blocks the rock under an overhang is cut back from the edge (0: no overhangs).").defineInRange("overhangReach", r.overhangReach(), 0.0, 8.0);
+        R_OVERHANG_THICK = b.comment("Thickness of an overhanging shelf, blocks.").defineInRange("overhangThickness", r.overhangThickness(), 1.0, 8.0);
+        R_CHUNK_CELL = b.comment("Loose chunks' grid: at most one chunk in a cell this many blocks across.").defineInRange("chunkCell", r.chunkCell(), 2, 64);
+        R_CHUNK_CHANCE = b.comment("Share of cells that may hold a loose chunk (only those just off a ribbon's edge keep one; 0: none).")
+                .defineInRange("chunkChance", r.chunkChance(), 0.0, 1.0);
+        R_CHUNK_MIN_R = b.comment("Smallest loose chunk's radius, blocks: from 1.6 every chunk holds at least 10 blocks (no dust specks).")
+                .defineInRange("chunkMinRadius", r.chunkMinRadius(), 1.6, 8.0);
+        R_CHUNK_MAX_R = b.comment("Largest loose chunk's radius, blocks.").defineInRange("chunkMaxRadius", r.chunkMaxRadius(), 1.6, 8.0);
+        R_CHUNK_GAP_MIN = b.comment("Least air between a loose chunk and the ribbon's edge, blocks.").defineInRange("chunkGapMin", r.chunkGapMin(), 1.0, 16.0);
+        R_CHUNK_GAP_MAX = b.comment("Most air between a loose chunk and the ribbon's edge, blocks.").defineInRange("chunkGapMax", r.chunkGapMax(), 1.0, 16.0);
+        R_CHUNK_DROP = b.comment("Most blocks a loose chunk sits below the ribbon's mid-crown height.").defineInRange("chunkDrop", r.chunkDrop(), 0.0, 16.0);
+        R_CHUNK_FLAT = b.comment("A loose chunk's half height over its radius (at least a block).").defineInRange("chunkFlatness", r.chunkFlatness(), 0.1, 2.0);
+        R_CHUNK_STRENGTH = b.comment("Least ribbon strength (0..1: region, second layer and structure clearance) where loose chunks lie.")
+                .defineInRange("chunkStrength", r.chunkStrength(), 0.0, 1.0);
+        R_KEEL_EDGE_SLOPE = b.comment("Steepest a ribbon's keel deepens in from its edge, blocks down per block in: a notch or a narrow stretch shows",
+                "a face about the crown's thickness, not a cut through the whole keel.").defineInRange("keelEdgeSlope", r.keelEdgeSlope(), 0.1, 10.0);
+        R_MIN_HALF_WIDTH = b.comment("Narrowest half width a ribbon keeps, blocks: where a ribbon breaks it ends bluntly here instead of trailing off",
+                "in a dotted line of single blocks.").defineInRange("minHalfWidth", r.minHalfWidth(), 0.0, 8.0);
         b.pop();
     }
 
@@ -160,7 +191,14 @@ public final class TerrainShapeConfig {
                 v(R_BASE, d.baseY()), v(R_RISE, d.rise()), i(R_RISE_SCALE, d.riseScale()), v(R_CROWN, d.crown()), v(R_KEEL, d.keel()), v(R_STACK, d.stackShare()),
                 v(R_STACK_LIFT, d.stackLift()), v(R_MARGIN, d.biomeMargin()), v(R_TOP_CAP, d.topCap()), v(R_REGION_RAMP, d.regionRamp()),
                 v(R_STACK_RAMP, d.stackRamp()), v(R_MERGE, d.islandMerge()),
-                v(R_CROWN_SHAPE, d.crownShape()), v(R_KEEL_SHAPE, d.keelShape()));
+                v(R_CROWN_SHAPE, d.crownShape()), v(R_KEEL_SHAPE, d.keelShape()),
+                v(R_CRUMBLE, d.crumble()), i(R_CRUMBLE_SCALE, d.crumbleScale()), v(R_CRUMBLE_FULL, d.crumbleFull()), v(R_NOTCH_DEPTH, d.notchDepth()),
+                i(R_NOTCH_SCALE, d.notchScale()), v(R_NOTCH_ABOVE, d.notchAbove()), v(R_OVERHANG_ABOVE, d.overhangAbove()), i(R_OVERHANG_SCALE, d.overhangScale()),
+                v(R_OVERHANG_REACH, d.overhangReach()), v(R_OVERHANG_THICK, d.overhangThickness()), i(R_CHUNK_CELL, d.chunkCell()), v(R_CHUNK_CHANCE, d.chunkChance()),
+                v(R_CHUNK_MIN_R, d.chunkMinRadius()), Math.max(v(R_CHUNK_MIN_R, d.chunkMinRadius()), v(R_CHUNK_MAX_R, d.chunkMaxRadius())),
+                v(R_CHUNK_GAP_MIN, d.chunkGapMin()), Math.max(v(R_CHUNK_GAP_MIN, d.chunkGapMin()), v(R_CHUNK_GAP_MAX, d.chunkGapMax())),
+                v(R_CHUNK_DROP, d.chunkDrop()), v(R_CHUNK_FLAT, d.chunkFlatness()), v(R_CHUNK_STRENGTH, d.chunkStrength()),
+                v(R_KEEL_EDGE_SLOPE, d.keelEdgeSlope()), v(R_MIN_HALF_WIDTH, d.minHalfWidth()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) ribbonCache = c;
         return c;
     }

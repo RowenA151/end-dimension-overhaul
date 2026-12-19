@@ -90,7 +90,7 @@ ${tb(['Area','What is in','Status'],[
 <h3>Not built</h3>
 ${tb(['What','Status'],[
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['Rowen’s Dec 18–19 answers (docs/20), design only: young dragons at old living nests, First-sight as a spyglass enchant gifted by the First, a placed End Crystal powering a Drift Crystal, wider and flatter Ribbons with crumbled edges, the Breath Fen, dragon variants by age',st('Planned')],
+['Rowen’s Dec 18–19 answers (docs/20), design only: young dragons at old living nests, First-sight as a spyglass enchant gifted by the First, a placed End Crystal powering a Drift Crystal, wider and flatter Ribbons with crumbled edges (built Dec 19), the Breath Fen, dragon variants by age',st('Planned')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, Guarded Vaults in Dead Lattice rooms and caves, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Heal-spill XP and every reworked maybe (Pinstone, a Peeled made whole, the Elder Wyrm, the Custodian, the Onlooker) are now built: see What Dec 18–19 fixed.</p>
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
@@ -126,7 +126,7 @@ ${tb(['Area','What changed'],[
 ['<b>First wells</b> (277)','Each new well gets a worked chorus patch of cut stubs in furrowed End Stone, up to three small markers (a brick pile, a bone-capped stone, an End Rod waymark) and worn paths of trodden stone running out to everything'],
 ['<b>Heal-spill XP</b> (276)','Built at last: each time a crystal mends a dragon, 3 XP spills round the foot of its pillar, at most once every 2 seconds'],
 ['<b>Inverted Shelf</b> (276)','It now grows inside living domains too, so a hanging range is seen alive and lit within about 3,600 to 5,800 blocks of spawn on the seeds tried, where before none was within 80,000'],
-['<b>Ribbon edges</b> (276)','Partly done: a strip’s cross-section is now a lens that thins to nothing at its edge, instead of a lip over a ragged wall. The gain is modest. Rowen’s pick for wider, flatter strips with crumbled edges (docs/20) is design only, not built'],
+['<b>Ribbon edges</b> (276, Dec 19)','A strip’s cross-section became a lens (276); then Rowen’s pick was built: strips half again as wide with a flatter crown and crumbled edges (notches, short overhangs, loose chunks just off the edge), so the grid’s steps read as erosion'],
 ['<b>Wild domains return</b> (276)','A slain wild domain no longer stays dead. Seven in-game days after the kill, once no one is near its nest, a new dragon rises there and the domain lives again; First that moved in stay as neighbours']])}`},
 {ch:'state', title:'What Dec 18–19 fixed', html:`
 ${tb(['Area','What changed'],[
@@ -739,7 +739,7 @@ ${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (vio
 ${shots([['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-obsidian-quiet','The same spot, quiet'],['v1-duskcap-alive','Duskcap Forest, alive'],['v1-duskcap-quiet','Duskcap Forest, quiet'],['v1-duskcap-under','Under a glowing Duskcap']])}`},
 {ch:'biomes', title:'The Ribbons and taller islands', html:`
 <h3>The Ribbons ${st('Built')}</h3>
-<p>Long, snaking strips of End Stone 3 to 20 blocks wide that rise and fall around Y 66; in half their regions a second layer runs 28 blocks higher, so strips stack and cross. They appear in the outer Wastes, from 120 to 820 Overworld blocks past a domain’s edge, and fade before the deep Wastes. Sparse vanilla chorus grows on them. Since Dec 19 a strip’s cross-section is a lens: its crown and keel thin to nothing at the edge instead of ending in a lip. Rowen’s later pick, wider and flatter strips with crumbled edges (docs/20), is design only.</p>
+<p>Long, snaking strips of End Stone 4.5 to 30 blocks wide that rise and fall around Y 66; in half their regions a second layer runs 28 blocks higher, so strips stack and cross. They appear in the outer Wastes, from 120 to 820 Overworld blocks past a domain’s edge, and fade before the deep Wastes. Sparse vanilla chorus grows on them. Since Dec 19 the strips are half again as wide with a flatter crown, and their edges are worn like eroded rock: the outline wanders and is notched, short shelves jut out over a cut-back underside, and loose chunks float a few blocks off the edge. There is no floating dust: every loose piece holds at least 10 blocks.</p>
 <h3>Taller, cliffier islands ${st('Built')}</h3>
 <p>Outer islands lift up to 38 blocks into tiered mesas with grooved cliffs, overhangs and deep keels; stacked islands and arches are rare. None of it comes near an Eyrie, satellites, wild nests, the paths between them or any spot a structure can start, and it stays plain End Stone. It costs under half a percent of a chunk’s terrain time.</p>
 ${shots([['v1-ribbons-under','A ribbon from beneath'],['ribbons-lens','A ribbon’s rounded edge (Dec 19)'],['v1-tall-mesa','A tiered mesa with grooved cliffs'],['v1-stacked','A stacked island'],['v1-arch','An arch in the outer Wastes']])}
@@ -1457,7 +1457,7 @@ ${tb(['Batch','What it added','Status'],[
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
 ['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; Dragonscale gear; Alex’s Mobs',st('Later')],
-['Settled Dec 19 (docs/20)','Young dragons, First-sight as a gifted spyglass enchant, End Crystal powering a Drift Crystal, wider crumbled Ribbons, the Breath Fen, dragon variants by age: design only',st('Planned')]])}`},
+['Settled Dec 19 (docs/20)','Young dragons, First-sight as a gifted spyglass enchant, End Crystal powering a Drift Crystal, wider crumbled Ribbons (built Dec 19), the Breath Fen, dragon variants by age: design only otherwise',st('Planned')]])}`},
 
 {ch:'open', title:'What was cut', html:`
 <h2>What was cut or put off</h2>

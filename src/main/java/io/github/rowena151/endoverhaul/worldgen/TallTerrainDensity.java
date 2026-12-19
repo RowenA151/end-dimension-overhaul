@@ -299,8 +299,11 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         if (!(f > 0) || merge <= 0) return;
         double top = TallTerrain.vanillaTop(Math.min(80, f));
         if (ts.enabled() && tc.rise > 0 && f >= ts.cliffF()) top = Math.max(top, tc.tiered && f >= ts.tierF() ? tc.top2 : tc.top1);
+        // (a loose chunk off a strip's edge stays as it is: it is a floating bit by design, and reaching down would make
+        // it a pillar; so do the strip's last two blocks in from its crumbled edge, or a column there stands on the
+        // island like a stilt)
         for (int k = 0; k < rc.layers; k++)
-            if (rc.top[k] >= top - 2 && rc.bottom[k] < top + merge) rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
+            if (!rc.loose[k] && rc.inside[k] >= 2 && rc.top[k] >= top - 2 && rc.bottom[k] < top + merge) rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
     }
 
     /**
