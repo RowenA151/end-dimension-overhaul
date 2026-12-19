@@ -77,35 +77,78 @@ public class FirstWellPiece extends BuildPiece {
         return FirstWellSites.starters(seed, site, FirstWellSites.starterCount(seed, site, EndOverhaulConfig.wellStarterCairns()), STARTER_MIN, STARTER_MAX);
     }
 
+    /**
+     * Where everything on the site stands, from the seed and the Heart's position alone (no level, so a test can ask):
+     * the starter cairns, the crop patch (null only with {@code firstWells.cropPatch} off), the ruin fragments
+     * ({x, z, kind, alongZ 0/1, index}) and the markers ({x, z, index}). The crop patch's spot is chosen before the
+     * fragments', and falls back to a walk round its ring, so the fragments (only decoration) give way to it: on open
+     * ground the patch is always there (2026-12-19: about one site in twelve had lost it to crowding).
+     */
+    public Layout layout() {
+        List<int[]> taken = new ArrayList<>();
+        for (FirstWellSites.Starter s : starters()) taken.add(new int[] {s.dx(), s.dz()});
+        List<int[]> cairns = List.copyOf(taken);
+        int[] patch = EndOverhaulConfig.wellCropPatch() ? freeSpot(taken, 800, 6.5, 9.5, 2) : null;
+        if (patch != null) taken.add(patch);
+        List<int[]> fragments = fragmentSpots(taken, patch);
+        List<int[]> markers = new ArrayList<>();
+        for (int i = 0; i < EndOverhaulConfig.wellGroundMarkers(); i++) {
+            int[] m = freeSpot(taken, 900 + i * 50, 4.5, 10.5, 0);
+            if (m == null) continue;
+            taken.add(m);
+            markers.add(new int[] {m[0], m[1], i});
+        }
+        return new Layout(cairns, patch, fragments, markers);
+    }
+
+    /** See {@link #layout()}. */
+    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers) {}
+
+    /**
+     * The columns {x, z} (offsets from the Heart) the worn footpaths would pave on open natural ground, in order, from
+     * {@link #layout()} alone. A column is only paved where the ground there is natural and open above.
+     */
+    public List<int[]> pathCells() {
+        List<int[]> out = new ArrayList<>();
+        if (EndOverhaulConfig.wellPaths()) walkPaths(layout(), (x, z, salt) -> out.add(new int[] {x, z}));
+        return out;
+    }
+
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         if (islet) raiseIslet();
         well();
         apron();
-        List<int[]> taken = new ArrayList<>();
-        for (FirstWellSites.Starter s : starters()) {
-            cairn(s);
-            taken.add(new int[] {s.dx(), s.dz()});
-        }
-        List<int[]> cairns = List.copyOf(taken);
-        fragments(taken);
+        for (FirstWellSites.Starter s : starters()) cairn(s);
+        Layout plan = layout();
         // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; a worked crop patch, small
         // markers and worn footpaths out to everything make it a place the First come back to.
-        List<int[]> ends = new ArrayList<>(taken);
-        int[] patch = EndOverhaulConfig.wellCropPatch() ? cropPatch(taken) : null;
-        if (patch != null) ends.add(patch);
-        ends.addAll(markers(taken));
-        if (EndOverhaulConfig.wellPaths()) {
-            for (int i = 0; i < ends.size(); i++) path(0, 0, ends.get(i)[0], ends.get(i)[1], i, patch);
-            // and a trail round from each thing to its neighbour, where they are near enough to walk between
-            ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
-            for (int i = 0; i < ends.size() && ends.size() > 2; i++) {
-                int[] a = ends.get(i), b = ends.get((i + 1) % ends.size());
-                if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) path(a[0], a[1], b[0], b[1], 40 + i, patch);
-            }
+        for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4]);
+        if (plan.patch() != null) cropPatch(plan.patch()); // after the fragments: a fallen pillar never lies over a stub
+        for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
+        if (EndOverhaulConfig.wellPaths()) walkPaths(plan, this::pave);
+        sculk(plan.cairns(), plan.patch());
+    }
+
+    /** Every footpath of the site, cell by cell: rim to each cairn, fragment, the patch and each marker, then a trail round between near neighbours. */
+    private void walkPaths(Layout plan, PathCell cell) {
+        List<int[]> ends = new ArrayList<>(plan.cairns());
+        for (int[] f : plan.fragments()) ends.add(new int[] {f[0], f[1]});
+        if (plan.patch() != null) ends.add(plan.patch());
+        for (int[] m : plan.markers()) ends.add(new int[] {m[0], m[1]});
+        for (int i = 0; i < ends.size(); i++) walkPath(0, 0, ends.get(i)[0], ends.get(i)[1], i, plan.patch(), cell);
+        // and a trail round from each thing to its neighbour, where they are near enough to walk between
+        ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
+        for (int i = 0; i < ends.size() && ends.size() > 2; i++) {
+            int[] a = ends.get(i), b = ends.get((i + 1) % ends.size());
+            if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) walkPath(a[0], a[1], b[0], b[1], 40 + i, plan.patch(), cell);
         }
-        sculk(cairns);
+    }
+
+    @FunctionalInterface
+    private interface PathCell {
+        void at(int x, int z, int salt);
     }
 
     // ---- the islet ----
@@ -197,22 +240,27 @@ public class FirstWellPiece extends BuildPiece {
 
     // ---- ruin fragments ----
 
-    /** One to {@code ruinFragments} weathered fragments out between 6 and 10 blocks, clear of the cairns and of each other. */
-    private void fragments(List<int[]> taken) {
+    /**
+     * One to {@code ruinFragments} weathered fragments out between 6 and 10 blocks, clear of the cairns, of each other
+     * and of the crop patch's 5x5 (by a block's gap): {x, z, kind, alongZ 0/1, index}, added to {@code taken}.
+     */
+    private List<int[]> fragmentSpots(List<int[]> taken, int[] patch) {
+        List<int[]> out = new ArrayList<>();
         int n = EndOverhaulConfig.wellRuinFragments();
-        if (n <= 0) return;
+        if (n <= 0) return out;
         int count = 1 + (int) (rand(500) * n);
         double a0 = rand(501) * Math.PI * 2;
         for (int i = 0; i < count; i++) {
             double a = a0 + (i + 0.5) * Math.PI * 2 / count + (rand(510 + i) - 0.5) * 0.5;
             double d = 6.5 + rand(520 + i) * 3.5;
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
-            boolean clear = true;
+            boolean clear = patch == null || Math.abs(patch[0] - x) > 4 || Math.abs(patch[1] - z) > 4;
             for (int[] t : taken) if (Math.abs(t[0] - x) <= 2 && Math.abs(t[1] - z) <= 2) clear = false;
             if (!clear) continue;
             taken.add(new int[] {x, z});
-            fragment((int) (rand(530 + i) * 4), x, z, Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)), i);
+            out.add(new int[] {x, z, (int) (rand(530 + i) * 4), Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? 1 : 0, i});
         }
+        return out;
     }
 
     /** A fragment of kind 0 (a broken wall), 1 (a fallen pillar), 2 (a leaning obsidian slab) or 3 (old paving) at (x, z). */
@@ -274,22 +322,31 @@ public class FirstWellPiece extends BuildPiece {
         for (int t = 0; t < 12; t++) {
             double a = rand(salt + t * 3) * Math.PI * 2, d = dMin + rand(salt + t * 3 + 1) * (dMax - dMin);
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
-            boolean clear = Math.abs(x) > 2 + half || Math.abs(z) > 2 + half;
-            for (int[] o : taken) if (Math.abs(o[0] - x) <= half + 2 && Math.abs(o[1] - z) <= half + 2) clear = false;
-            if (clear) return new int[] {x, z};
+            if (free(taken, x, z, half)) return new int[] {x, z};
         }
+        // None of the seeded tries was free: walk the ring from a seeded angle so a free spot, if any, is found.
+        double a0 = rand(salt - 1) * Math.PI * 2;
+        for (int k = 0; k < 36; k++)
+            for (double d = dMin; d <= dMax + 1e-9; d += 1) {
+                double a = a0 + k * Math.PI * 2 / 36;
+                int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
+                if (free(taken, x, z, half)) return new int[] {x, z};
+            }
         return null;
+    }
+
+    private static boolean free(List<int[]> taken, int x, int z, int half) {
+        if (Math.abs(x) <= 2 + half && Math.abs(z) <= 2 + half) return false;
+        for (int[] o : taken) if (Math.abs(o[0] - x) <= half + 2 && Math.abs(o[1] - z) <= half + 2) return false;
+        return true;
     }
 
     /**
      * A small chorus crop patch the First have worked: three furrowed rows of End Stone, each set with cut chorus stubs
-     * (one block, a few with a withered flower), worn ground between the rows. Dead flowers and stubs never grow, so the
+     * (one block, a few with a withered flower; each row keeps at least its middle one), worn ground between the rows. Dead flowers and stubs never grow, so the
      * patch stays the size it was made; the First's own crops ({@link Cairns#tend}) go on the well's plots.
      */
-    private int[] cropPatch(List<int[]> taken) {
-        int[] c = freeSpot(taken, 800, 6.5, 9.5, 2);
-        if (c == null) return null;
-        taken.add(c);
+    private void cropPatch(int[] c) {
         boolean alongZ = rand(830) < 0.5;
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState(), stone = Blocks.END_STONE.defaultBlockState();
         for (int u = -2; u <= 2; u++)
@@ -308,46 +365,36 @@ public class FirstWellPiece extends BuildPiece {
                 set(x, top, z, stone);
                 clearAbove(x, top, z, 3);
                 double r = rand(850 + u * 11 + v * 3);
-                if (r < 0.25) continue; // a gap where one was pulled
+                if (r < 0.25 && u != 0) continue; // a gap where one was pulled (each row keeps its middle stub)
                 set(x, top + 1, z, Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.PipeBlock.DOWN, true)
                         .setValue(net.minecraft.world.level.block.PipeBlock.UP, r > 0.7));
                 if (r > 0.7) set(x, top + 2, z, Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE,
                         net.minecraft.world.level.block.ChorusFlowerBlock.DEAD_AGE));
             }
-        return c;
     }
 
     /**
      * Up to {@code firstWells.groundMarkers} small markers out between 4 and 10 blocks: a low pile (End Stone bricks under a
-     * purpur slab), a bone-capped stone, and an End Rod waymark on a stub of brick wall. Returns where they stand.
+     * purpur slab), a bone-capped stone, and an End Rod waymark on a stub of brick wall; this sets marker {@code i} at (x, z).
      */
-    private List<int[]> markers(List<int[]> taken) {
-        List<int[]> out = new ArrayList<>();
-        int n = EndOverhaulConfig.wellGroundMarkers();
-        for (int i = 0; i < n; i++) {
-            int[] m = freeSpot(taken, 900 + i * 50, 4.5, 10.5, 0);
-            if (m == null) continue;
-            taken.add(m);
-            out.add(m);
-            int top = surface(m[0], m[1]);
-            if (top < -100) continue;
-            clearAbove(m[0], top, m[1], 4);
-            switch (i % 3) {
-                case 0 -> {
-                    set(m[0], top + 1, m[1], Blocks.END_STONE_BRICKS.defaultBlockState());
-                    set(m[0], top + 2, m[1], Blocks.PURPUR_SLAB.defaultBlockState());
-                }
-                case 1 -> {
-                    set(m[0], top + 1, m[1], (rand(960 + i) < 0.5 ? Blocks.OBSIDIAN : Blocks.END_STONE).defaultBlockState());
-                    set(m[0], top + 2, m[1], Blocks.BONE_BLOCK.defaultBlockState());
-                }
-                default -> {
-                    set(m[0], top + 1, m[1], Blocks.END_STONE_BRICK_WALL.defaultBlockState());
-                    set(m[0], top + 2, m[1], Blocks.END_ROD.defaultBlockState());
-                }
+    private void marker(int x, int z, int i) {
+        int top = surface(x, z);
+        if (top < -100) return;
+        clearAbove(x, top, z, 4);
+        switch (i % 3) {
+            case 0 -> {
+                set(x, top + 1, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+                set(x, top + 2, z, Blocks.PURPUR_SLAB.defaultBlockState());
+            }
+            case 1 -> {
+                set(x, top + 1, z, (rand(960 + i) < 0.5 ? Blocks.OBSIDIAN : Blocks.END_STONE).defaultBlockState());
+                set(x, top + 2, z, Blocks.BONE_BLOCK.defaultBlockState());
+            }
+            default -> {
+                set(x, top + 1, z, Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+                set(x, top + 2, z, Blocks.END_ROD.defaultBlockState());
             }
         }
-        return out;
     }
 
     /**
@@ -357,11 +404,10 @@ public class FirstWellPiece extends BuildPiece {
      * passes round cairns, crops and the apron; it never enters the crop patch's 5x5 (its pulled-stub gaps stay bare
      * End Stone instead of turning to paving).
      */
-    private void path(int x0, int z0, int tx, int tz, int salt, int[] patch) {
+    private void walkPath(int x0, int z0, int tx, int tz, int salt, int[] patch, PathCell cell) {
         double len = Math.hypot(tx - x0, tz - z0);
         if (len < 3) return;
         double ux = (tx - x0) / len, uz = (tz - z0) / len;
-        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
         int lx = Integer.MIN_VALUE, lz = Integer.MIN_VALUE;
         for (double d = x0 == 0 && z0 == 0 ? 3.0 : 1.2; d <= len - 1.2; d += 0.5) {
             // a gentle wobble so the path doesn't run ruler-straight
@@ -372,17 +418,25 @@ public class FirstWellPiece extends BuildPiece {
             lx = x;
             lz = z;
             if (rand(1000 + salt * 97 + x * 13 + z * 7) < 0.18) continue;
-            int top = surface(x, z);
-            if (top < -100 || !level().getBlockState(at(x, top, z)).is(ModGround.END_GROUND) || !level().getBlockState(at(x, top + 1, z)).isAir()) continue;
-            // trodden End Stone and the old paving stones the First set in it, some of void slate
-            double r = rand(1100 + salt * 89 + x * 7 + z * 13);
-            set(x, top, z, r < 0.3 ? worn : r < 0.6 ? Blocks.END_STONE_BRICKS.defaultBlockState()
-                    : r < 0.8 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+            cell.at(x, z, salt);
         }
     }
 
-    /** Sculk where the First have stood: veins and a few patches round the well, never on a starter cairn (its top stays free to grow). */
-    private void sculk(List<int[]> cairns) {
+    /** One footpath cell: trodden End Stone or one of the old paving stones, only on open natural ground. */
+    private void pave(int x, int z, int salt) {
+        int top = surface(x, z);
+        if (top < -100 || !level().getBlockState(at(x, top, z)).is(ModGround.END_GROUND) || !level().getBlockState(at(x, top + 1, z)).isAir()) return;
+        // trodden End Stone and the old paving stones the First set in it, some of void slate
+        double r = rand(1100 + salt * 89 + x * 7 + z * 13);
+        set(x, top, z, r < 0.3 ? ModLith.WORN_END_STONE.get().defaultBlockState() : r < 0.6 ? Blocks.END_STONE_BRICKS.defaultBlockState()
+                : r < 0.8 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+    }
+
+    /**
+     * Sculk where the First have stood: veins and a few patches round the well, never on a starter cairn (its top stays
+     * free to grow) nor in the crop patch (a stub on sculk would break at its next block update).
+     */
+    private void sculk(List<int[]> cairns, int[] patch) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
         for (int i = 0; i < 18; i++) {
             double a = rand(700 + i) * Math.PI * 2, d = 3 + rand(710 + i) * 6;
@@ -390,7 +444,7 @@ public class FirstWellPiece extends BuildPiece {
             if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
             boolean onCairn = false;
             for (int[] c : cairns) if (c[0] == x && c[1] == z) onCairn = true;
-            if (onCairn) continue;
+            if (onCairn || patch != null && Math.abs(x - patch[0]) <= 2 && Math.abs(z - patch[1]) <= 2) continue;
             int top = surface(x, z);
             if (top < -100 || !inClip(x, top + 1, z)) continue;
             if (rand(720 + i) < 0.3 && level().getBlockState(at(x, top, z)).is(Blocks.END_STONE)) set(x, top, z, Blocks.SCULK.defaultBlockState());
