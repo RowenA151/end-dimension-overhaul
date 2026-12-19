@@ -214,7 +214,10 @@ public class JadeCompat implements IWailaPlugin {
         }
     }
 
-    /** A Shelf Crystal Bud: growing inside a natural Drift field, stopped outside one, or fully grown. */
+    /**
+     * A Shelf Crystal Bud: a line only when it is growing (inside a natural Drift field) or fully grown. Most buds on the
+     * Shelf stand outside any field, so a "not growing" line showed on nearly every one; the item tooltip says where they grow.
+     */
     enum BudInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
@@ -230,9 +233,8 @@ public class JadeCompat implements IWailaPlugin {
                 t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
                 return;
             }
-            if (!a.getServerData().contains("Field")) return;
-            t.add(Component.translatable(a.getServerData().getBoolean("Field") ? "jade.endoverhaul.bud.growing" : "jade.endoverhaul.bud.stopped")
-                    .withStyle(ChatFormatting.GRAY));
+            if (!a.getServerData().getBoolean("Field")) return;
+            t.add(Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

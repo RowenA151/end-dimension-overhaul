@@ -377,7 +377,6 @@
   "message.endoverhaul.drift_crystal.xp": "Drift Crystal: %s XP stored",
   "message.endoverhaul.drift_crystal.still": "Drift Crystal: stilled by redstone; %s XP stored",
   "jade.endoverhaul.bud.growing": "Growing: inside a Drift field",
-  "jade.endoverhaul.bud.stopped": "Not growing: no natural Drift field here",
   "jade.endoverhaul.bud.grown": "Fully grown",
   "config.jade.plugin_endoverhaul.brewer": "End Brewer",
   "config.jade.plugin_endoverhaul.grazer": "Breath Grazer",
