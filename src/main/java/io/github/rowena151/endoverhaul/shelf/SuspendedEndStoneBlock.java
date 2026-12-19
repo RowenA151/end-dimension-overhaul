@@ -16,7 +16,8 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Suspended End Stone (Crystal Shelf): inside a natural Drift Crystal's field it stays where it is placed, for building
+ * Suspended End Stone (Crystal Shelf): inside a grown Drift Crystal's field, or a working placed one's
+ * ({@code shelfHome.placedHoldsStone}), it stays where it is placed, for building
  * in mid-air; anywhere else it falls like sand. A random tick rechecks, so stone left hanging when its field goes falls.
  */
 public class SuspendedEndStoneBlock extends FallingBlock {
@@ -33,7 +34,7 @@ public class SuspendedEndStoneBlock extends FallingBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (DriftFields.inNaturalField(level, pos)) return;
+        if (DriftFields.holdsStone(level, pos)) return;
         super.tick(state, level, pos, random);
     }
 

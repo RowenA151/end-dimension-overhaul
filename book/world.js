@@ -1684,7 +1684,7 @@ SC.blocks = () => {
       this.v = person(); g.add(this.v); },
       upd(T,L){ this.buds.forEach((b,i) => b.scale.setScalar(.35 + ((T*.15 + i*.17) % 1)*.9)); const u = (T*.25) % 2, k = Math.min(1,u);
         const a = V3(-9,.6,-2), b = V3(10,.6,0); this.v.position.lerpVectors(a,b,k); this.v.position.y += Math.sin(k*Math.PI)*9; this.v.rotation.y = Math.PI/2; this.v.userData.walk(T, k < 1);
-        lab(L,0,'Buds grow only inside a natural Drift field',-9,11,0); lab(L,1,'Suspended End Stone: stays put in a field, falls outside',2,5,1); lab(L,2,'Inside a field you jump higher and land soft',this.v.position.clone().add(V3(0,2.6,0))); }},
+        lab(L,0,'Buds grow inside a Drift field (a placed one: slowly, for XP)',-9,11,0); lab(L,1,'Suspended End Stone: stays put in a field, falls outside',2,5,1); lab(L,2,'Inside a field you jump higher and land soft',this.v.position.clone().add(V3(0,2.6,0))); }},
     kelp:{name:'Tendrils, pods and mat', cam:{t:V3(0,-3,0), d:32}, build(g){ const vb = new VB(), r = rng(23);
       island(vb,0,4,0,8,'#1f4a48',61);
       this.pods = []; for (let k=0;k<16;k++){ const dx = Math.round((r()-.5)*11), dz = Math.round((r()-.5)*11); if (Math.hypot(dx,dz) > 6) continue; const len = 6 + (r()*9|0); for (let q=1;q<=len;q++) vb.add(dx, 4-3-q, dz, q%4 ? '#2a8f7f' : '#3fd0b0', q%4 ? undefined : {glow:1}); if (r() > .4) this.pods.push(bx(g,dx+.4,4-3-len*.6,dz,.3,.3,.3,'#3fd0b0',{glow:1})); }

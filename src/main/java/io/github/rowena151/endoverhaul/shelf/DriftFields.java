@@ -118,6 +118,52 @@ public final class DriftFields {
                 });
     }
 
+    /**
+     * The working placed Drift Crystals (fed, Heart-powered or End-Crystal-powered, not stilled) whose smaller field holds
+     * {@code pos}, nearest first. Gated by the cheap Heart and fed-crystal checks, so it scans POIs only near one.
+     */
+    static java.util.stream.Stream<BlockPos> placedFieldsAt(ServerLevel level, BlockPos pos) {
+        if (!nearAnyHeart(level, pos) && !nearFed(level, pos)) return java.util.stream.Stream.empty();
+        int r = (int) Math.ceil(EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale());
+        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
+                .map(p -> p.getPos()).filter(p -> {
+                    if (!level.isLoaded(p)) return false;
+                    BlockState st = level.getBlockState(p);
+                    if (!st.is(ModShelf.DRIFT_CRYSTAL.get()) || st.getValue(DriftCrystalBlock.NATURAL)) return false;
+                    double rad = radius(st);
+                    return p.distSqr(pos) <= rad * rad && holdsField(level, p, st);
+                })
+                .sorted(java.util.Comparator.<BlockPos>comparingDouble(p -> p.distSqr(pos)).thenComparingLong(BlockPos::asLong));
+    }
+
+    /** Whether a working placed Drift Crystal's field holds {@code pos} (a home field). */
+    public static boolean inPlacedField(ServerLevel level, BlockPos pos) {
+        return placedFieldsAt(level, pos).findAny().isPresent();
+    }
+
+    /**
+     * Whether Suspended End Stone at {@code pos} stays up: inside a grown crystal's field, or (with
+     * {@code shelfHome.placedHoldsStone}) inside a working placed one's.
+     */
+    public static boolean holdsStone(ServerLevel level, BlockPos pos) {
+        return inNaturalField(level, pos) || io.github.rowena151.endoverhaul.config.ShelfHomeConfig.placedHoldsStone() && inPlacedField(level, pos);
+    }
+
+    /**
+     * The nearest working placed Drift Crystal holding {@code pos} that can pay {@code cost} XP from its store for a bud's
+     * stage, if any (a placed field grows buds only on paid XP, even when a Heart or End Crystal keeps the field itself up).
+     */
+    public static Optional<DriftCrystalBlockEntity> payingFieldAt(ServerLevel level, BlockPos pos, int cost) {
+        return placedFieldsAt(level, pos).map(p -> level.getBlockEntity(p) instanceof DriftCrystalBlockEntity be ? be : null)
+                .filter(be -> be != null && be.storedXp() >= cost).findFirst();
+    }
+
+    /** Whether a Shelf Crystal Bud at {@code pos} can grow now: in a grown field, or in a placed one that can pay for it. */
+    public static boolean budGrows(ServerLevel level, BlockPos pos) {
+        return inNaturalField(level, pos) || io.github.rowena151.endoverhaul.config.ShelfHomeConfig.placedBudGrowth() > 0
+                && payingFieldAt(level, pos, io.github.rowena151.endoverhaul.config.ShelfHomeConfig.budXp()).isPresent();
+    }
+
     /** A field's radius: a grown crystal's {@code fieldRadius}, a placed one's (Heart-powered or fed) share of it. */
     static double radius(BlockState s) {
         if (!s.is(ModShelf.DRIFT_CRYSTAL.get())) return 0;

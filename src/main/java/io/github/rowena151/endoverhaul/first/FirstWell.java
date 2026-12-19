@@ -124,6 +124,15 @@ public final class FirstWell {
             return;
         }
         boolean hoard = stack.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL_ITEM.get());
+        // A part-spent Hoard Crystal (drawn as a battery) is no offering: it floats back, so its XP isn't paid twice.
+        if (hoard) {
+            var kept = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            Integer drawn = kept == null ? null : kept.get(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.DRAWN);
+            if (drawn != null && drawn > 0) {
+                floatOut(level, pos, item);
+                return;
+            }
+        }
         double g = generosityFor(level, heart, item);
         // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
         boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));
