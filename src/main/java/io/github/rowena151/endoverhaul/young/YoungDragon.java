@@ -390,7 +390,13 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntit
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         // only a hurt that landed calls the parent (not every swing in its invulnerable ticks)
-        if (hurt && !level().isClientSide && source.getEntity() instanceof Player p) {
+        // any attack counts, not only a player's own (dragonCombat): a blast or a dispenser's arrow is blamed on the nearest player
+        Player p = !hurt || level().isClientSide ? null : source.getEntity() instanceof Player pl ? pl
+                : io.github.rowena151.endoverhaul.config.DragonCombatConfig.anyDamageProvokes()
+                        && io.github.rowena151.endoverhaul.dragon.DragonCombat.isAttack(source, this)
+                        ? io.github.rowena151.endoverhaul.dragon.DragonCombat.blame(source, this, io.github.rowena151.endoverhaul.config.DragonCombatConfig.blameRange())
+                        : null;
+        if (p != null) {
             YoungDragons.onHurt((ServerLevel) level(), this, p);
             calmUntil = 0; // a hurt undoes any trust a meal bought
             if (mode != LEAVE_MODE && isAlive()) fleeFrom(p);
