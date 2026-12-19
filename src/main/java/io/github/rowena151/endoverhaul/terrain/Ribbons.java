@@ -530,7 +530,7 @@ public final class Ribbons {
                 // the chunk's middle is a block's column (so its middle column always holds two blocks)
                 int mx = gx * cell + (int) Math.floor(GroundMath.unit(salt, gx, 1, gz) * cell);
                 int mz = gz * cell + (int) Math.floor(GroundMath.unit(salt, gx, 2, gz) * cell);
-                if (Math.abs(x - mx) > reach || Math.abs(z - mz) > reach) continue;
+                if ((x - mx) * (double) (x - mx) + (z - mz) * (double) (z - mz) > reach * reach) continue;
                 // where the chunk lies off its strip, decided at its middle (with the strip at full strength), so the
                 // whole chunk is kept or dropped as one
                 if (!probe(i, mx, mz, 1, s.crumbleReach(), q)) continue;
@@ -541,7 +541,9 @@ public final class Ribbons {
                 if (gap < s.chunkGapMin() || gap > s.chunkGapMax()) continue;
                 // the whole lump under the cap, or none of it (top of a lobe: its middle, top, rough and the tilt across it)
                 if (yc + lumpTop(lump) > s.topCap()) continue;
-                for (int k = 0; k < lump.n; k++)
+                // layer 0's rubble leaves the last slot free, so a crowded column never loses layer 1's strip to it
+                int room = MAX_INTERVALS - (i == 0 ? 1 : 0);
+                for (int k = 0; k < lump.n && out.layers < room; k++)
                     if (Rubble.span(lump, k, x, z, span)) out.add(span[0], span[1], span[2], true);
             }
     }

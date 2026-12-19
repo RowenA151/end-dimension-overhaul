@@ -169,4 +169,29 @@ class RubbleTest {
         }
         assertTrue(lo >= 1 - 1e-9 && hi <= 1.35 + 1e-9 && hi - lo > 0.15, "outline " + lo + ".." + hi);
     }
+
+    /** Across a Ribbon region no column comes near {@link Ribbons#MAX_INTERVALS} (strips plus every rubble lobe over it). */
+    @Test
+    void columnsStayWellUnderTheIntervalCap() {
+        double mid = (Ribbons.Settings.DEFAULT.start() + Ribbons.Settings.DEFAULT.end()) / 2;
+        Ribbons.Column c = new Ribbons.Column();
+        int most = 0, loose = 0;
+        for (long seed = 1; seed <= 2; seed++) {
+            Ribbons r = Ribbons.of(seed, Ribbons.Settings.DEFAULT);
+            int[] at = null;
+            for (int i = 0; i < 200_000 && at == null; i++) {
+                int x = (int) (Math.cos(i * 0.618) * i * 0.4), z = (int) (Math.sin(i * 0.618) * i * 0.4);
+                if (r.region(x, z, mid) >= 1) at = new int[] {x, z};
+            }
+            assertTrue(at != null, "no Ribbon region");
+            for (int x = at[0] - 200; x < at[0] + 200; x++)
+                for (int z = at[1] - 200; z < at[1] + 200; z++) {
+                    r.column(x, z, mid, c);
+                    most = Math.max(most, c.layers);
+                    for (int k = 0; k < c.layers; k++) if (c.loose[k]) loose++;
+                }
+        }
+        assertTrue(loose > 0, "no rubble at all");
+        assertTrue(most <= Ribbons.MAX_INTERVALS / 2, "a column holds " + most + " intervals (cap " + Ribbons.MAX_INTERVALS + ")");
+    }
 }
