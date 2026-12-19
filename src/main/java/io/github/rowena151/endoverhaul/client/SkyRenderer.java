@@ -36,7 +36,7 @@ import org.joml.Matrix4f;
  * its size, brightness and colour the only things that differ. To the naked eye the stars are faint
  * ({@code sky.nakedEyeBrightness}) and reach {@code sky.eyeRange}; a spyglass shows them clearly and further
  * ({@code sky.spyglassRange}, the Amethyst Spyglass {@code sky.amethystSpyglassRange}), fading out toward that range.
- * Names only through a spyglass carrying Starsight: the stars in its view are named, and holding on one reads its
+ * Names only through a spyglass carrying First-sight: the stars in its view are named, and holding on one reads its
  * distance (and scans it, so a Name Tag in the other hand names it).
  */
 public final class SkyRenderer {
@@ -205,7 +205,7 @@ public final class SkyRenderer {
         if (bright <= 0.002F) return;
         SkySync.Graph graph = SkySync.clientGraph;
         double horizon = horizon(graph, cachedLens), fade = graph.rangeFade();
-        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(mc.player);
+        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(mc.player);
         float zoom = zoom(e.getProjectionMatrix());
         // Through a spyglass (and further still with a zoom mod) a star would swell to a blot filling the glass: keep it
         // nearly a point, shrinking with the zoom. Only sizes change with the zoom, never where anything is.
@@ -267,13 +267,13 @@ public final class SkyRenderer {
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
-        // Names only through a glass that carries Starsight.
+        // Names only through a glass that carries First-sight.
         if (scoped && sight) names(e, lights, bright, zoom, growth, growMax, horizon, fade);
     }
 
     private static final float[] WHITE = {1.0F, 0.97F, 0.92F};
 
-    /** Through a Starsight spyglass, the stars in view are named under them, fading in; the one held on most. */
+    /** Through a First-sight spyglass, the stars in view are named under them, fading in; the one held on most. */
     private static void names(RenderLevelStageEvent e, List<SkyMath.Light> lights, float bright, float zoom, double growth, int growMax, double horizon,
             double fade) {
         Minecraft mc = Minecraft.getInstance();
@@ -301,7 +301,7 @@ public final class SkyRenderer {
     }
 
     /**
-     * What a light is called through a Starsight glass: its name (a player's, else its seeded one). Visited too: its
+     * What a light is called through a First-sight glass: its name (a player's, else its seeded one). Visited too: its
      * name and what it is (its kind, its state, how many it stands for).
      */
     private static Component name(SkyMath.Light l) {
@@ -322,15 +322,15 @@ public final class SkyRenderer {
     }
 
     /**
-     * Held on a light through a Starsight spyglass for a moment, the light's name and distance show on the action bar,
+     * Held on a light through a First-sight spyglass for a moment, the light's name and distance show on the action bar,
      * and the scan goes to the server (which names the light after a Name Tag in the other hand). A plain glass reads
      * nothing.
      */
     private static void spyglass() {
         Minecraft mc = Minecraft.getInstance();
         var camera = mc.gameRenderer.getMainCamera();
-        // Starsight is only ever read through a raised glass.
-        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(mc.player);
+        // First-sight is only ever read through a raised glass.
+        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(mc.player);
         if (mc.player == null || mc.level == null || !sight || !skyShown(mc, camera)
                 || SkyMath.brightness(mc.level.getStarBrightness(1.0F), mc.level.getRainLevel(1.0F)) <= 0.01F
                 || !mc.level.canSeeSky(net.minecraft.core.BlockPos.containing(mc.player.getEyePosition()))) {
@@ -367,7 +367,7 @@ public final class SkyRenderer {
             return;
         }
         int hold = Math.min(lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks(),
-                EndOverhaulConfig.starsightTicks());
+                EndOverhaulConfig.firstSightScanTicks());
         if (++spyTicks == hold) {
             // Read: scanned (and with a named Name Tag in the other hand, the server renames it).
             long id = spied.id();

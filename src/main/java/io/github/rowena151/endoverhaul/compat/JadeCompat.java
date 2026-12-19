@@ -185,6 +185,7 @@ public class JadeCompat implements IWailaPlugin {
             // A placed crystal: what it runs on (a Heart, or its stored XP).
             if (!a.getBlockState().getValue(DriftCrystalBlock.NATURAL) && a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity be) {
                 data.putBoolean("Heart", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.heartPowered(sl, a.getPosition()));
+                data.putBoolean("EndCrystal", be.endCrystalPowered());
                 data.putInt("Xp", be.storedXp());
             }
         }
@@ -202,6 +203,7 @@ public class JadeCompat implements IWailaPlugin {
             t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
             if (!d.contains("Xp")) return;
             if (d.getBoolean("Heart")) t.add(Component.translatable("jade.endoverhaul.drift.heart").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("EndCrystal")) t.add(Component.translatable("jade.endoverhaul.drift.end_crystal").withStyle(ChatFormatting.GRAY));
             else if (d.getInt("Xp") > 0) t.add(Component.translatable("jade.endoverhaul.drift.xp", d.getInt("Xp")).withStyle(ChatFormatting.GRAY));
             else t.add(Component.translatable("jade.endoverhaul.drift.unfed").withStyle(ChatFormatting.GRAY));
         }

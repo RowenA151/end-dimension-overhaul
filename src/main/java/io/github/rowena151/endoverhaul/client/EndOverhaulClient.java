@@ -161,6 +161,7 @@ public final class EndOverhaulClient {
         PatchBiomeAmbience.register();
         EndMusic.register();
         SkyRenderer.register();
+        FirstSightClient.register();
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
         VoidSurface.register();

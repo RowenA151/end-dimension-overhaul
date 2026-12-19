@@ -127,7 +127,7 @@ public final class DriftFields {
     /**
      * Whether the crystal at {@code p} holds a field now: never while it gets a redstone signal; a grown one in the End
      * outside every domain; a placed one when a placed Dragon Heart powers it (in its zone, among the Heart's nearest
-     * {@code heartCrystals}) or while it has XP fed to it ({@link DriftCrystalBlock#FUELED}, from its block state, so the
+     * {@code heartCrystals}), a player-placed End Crystal stands near it, or while it has XP fed to it ({@link DriftCrystalBlock#FUELED}, from its block state, so the
      * answer reads block states only). A field a player built is exempt from the no-gravity-in-domains rule.
      */
     public static boolean holdsField(ServerLevel level, BlockPos p, BlockState s) {
@@ -192,6 +192,19 @@ public final class DriftFields {
                 .limit(max).map(BlockPos::immutable).collect(java.util.stream.Collectors.toUnmodifiableSet());
         POWERED.put(key, java.util.Map.entry(now, set));
         return set;
+    }
+
+    /**
+     * Whether a player-placed End Crystal (one set down from the item, which shows no bedrock base) stands within
+     * {@code shelf.endCrystalRange} of the placed Drift Crystal at {@code p} (docs/20): it powers the field for free, for as
+     * long as it stands. The crystal's block entity asks once a second and marks itself fed, so field checks stay block states.
+     */
+    public static boolean endCrystalPowered(ServerLevel level, BlockPos p) {
+        double r = EndOverhaulConfig.driftEndCrystalRange();
+        if (r <= 0) return false;
+        net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atCenterOf(p);
+        return !level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, new net.minecraft.world.phys.AABB(p).inflate(r + 1),
+                e -> e.isAlive() && !e.showsBottom() && e.position().distanceToSqr(c) <= (r + 0.5) * (r + 0.5)).isEmpty();
     }
 
     /** Tests and Heart/crystal changes: forget the cached powered sets. */

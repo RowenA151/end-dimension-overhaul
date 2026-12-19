@@ -306,7 +306,12 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
-            VE_STEP_DURABILITY, VE_SIGHT_TICKS;
+            VE_STEP_DURABILITY;
+    // First-sight (docs/20): the spyglass enchant the First give.
+    private static final ModConfigSpec.IntValue FS_SCAN_TICKS, FS_GATE_RANGE, FS_SYNC_TICKS, FS_MAX_LINES, FS_LINE_LENGTH, FS_UP_LENGTH;
+    private static final ModConfigSpec.DoubleValue FS_LINE_WIDTH, FS_WIDTH_PER_BLOCK, FS_GRADE, FS_FOG_TINT, FS_LINE_ALPHA, FS_PULSE_SPEED;
+    private static final ModConfigSpec.BooleanValue FS_FROM_TRINKET;
+    private static final ModConfigSpec.DoubleValue SHELF_END_CRYSTAL_RANGE;
     private static final ModConfigSpec.DoubleValue OC_BOOST, OC_DECAYING;
     private static final ModConfigSpec.EnumValue<OverchargeMode> OC_MODE;
     private static final ModConfigSpec.BooleanValue RIFT_RECIPE;
@@ -896,7 +901,7 @@ public final class EndOverhaulConfig {
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a Starsight spyglass stays locked as your travel target (a Potion of Dimensional Phase drunk in the Overworld, or a Sealed First Liquid drunk in the End, takes you there). Locking another replaces it.")
+        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a First-sight spyglass stays locked as your travel target (a Potion of Dimensional Phase drunk in the Overworld, or a Sealed First Liquid drunk in the End, takes you there). Locking another replaces it.")
                 .defineInRange("lockMinutes", 10, 1, 1440);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
@@ -956,7 +961,7 @@ public final class EndOverhaulConfig {
         OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
         PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
         b.pop();
-        b.comment("Void enchantments (T18): the rare, loot-only End enchantments (Voidstep, Starsight, Voidbane; Homing and Pinning count too), bound at any Void Altar.").push("voidEnchantments");
+        b.comment("Void enchantments (T18): the End enchantments (the rare Voidstep and Voidbane from vault loot, First-sight only from the First; Homing and Pinning count too), bound at any Void Altar.").push("voidEnchantments");
         VE_BIND_LEVELS = b.comment("XP levels binding a Void enchantment book onto an item at a Void Altar costs (no anvil penalty; creative is free).").defineInRange("bindLevels", 3, 0, 50);
         VE_STEP_BELOW = b.comment("Voidstep: blocks below the world's floor a falling wearer drops before the blink (the void hurts from 64 below).").defineInRange("voidstepBelow", 8, 0, 60);
         VE_STEP_COOLDOWN = b.comment("Voidstep: ticks before the boots can blink again.").defineInRange("voidstepCooldownTicks", 3600, 20, 72000);
@@ -964,7 +969,22 @@ public final class EndOverhaulConfig {
         VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
         VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
         VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
-        VE_SIGHT_TICKS = b.comment("Starsight (spyglasses only): ticks a Starsight spyglass must hold on a sky light to read its distance (and take a Name Tag's name); the lights in its view are named at once.").defineInRange("starsightTicks", 10, 1, 200);
+        b.pop();
+        b.comment("First-sight (docs/20): the spyglass enchant only the First give (a First Trinket handed over with a spyglass in the other hand). "
+                + "Looking through it: the violet grade, a line from every gate in view toward its pair (straight up when the pair is in another dimension), and the Overworld sky's lights named and aimed at.").push("firstSight");
+        FS_SCAN_TICKS = b.comment("Ticks a First-sight spyglass must hold on a sky light to read its distance, lock it as your travel target (and take a Name Tag's name); the lights in its view are named at once.").defineInRange("scanTicks", 10, 1, 200);
+        FS_FROM_TRINKET = b.comment("Whether one of the First, handed a First Trinket while you hold a spyglass in your other hand, enchants that spyglass with First-sight (instead of a gift). The only way to get it.").define("fromTrinket", true);
+        FS_GATE_RANGE = b.comment("Blocks round a player carrying a First-sight spyglass within which gates (Rift Gates, End frames, Threshold frames) get lines; loaded chunks only.").defineInRange("gateRange", 160, 8, 256);
+        FS_SYNC_TICKS = b.comment("Ticks between the server's looks for gates round a player carrying a First-sight spyglass.").defineInRange("syncTicks", 20, 5, 200);
+        FS_MAX_LINES = b.comment("Most gate lines sent to one player (the nearest gates first).").defineInRange("maxLines", 48, 1, 512);
+        FS_LINE_LENGTH = b.comment("Most blocks a gate line runs toward a pair in the same dimension (a nearer pair: right to it).").defineInRange("lineLength", 64, 4, 512);
+        FS_UP_LENGTH = b.comment("Blocks a gate line runs straight up when the gate's pair is in another dimension.").defineInRange("upLength", 192, 4, 1024);
+        FS_LINE_WIDTH = b.comment("A gate line's width near the eye, blocks, in an unzoomed view (through the glass it narrows with the zoom, so it stays a thin thread on screen) (client).").defineInRange("lineWidth", 0.2, 0.01, 2.0);
+        FS_WIDTH_PER_BLOCK = b.comment("How much wider a gate line draws per block it is from the eye, so far lines stay readable (client).").defineInRange("widthPerBlock", 0.006, 0.0, 0.1);
+        FS_LINE_ALPHA = b.comment("A gate line's opacity at its brightest (client).").defineInRange("lineAlpha", 0.85, 0.05, 1.0);
+        FS_PULSE_SPEED = b.comment("Blocks a second the pulses run out along a gate line toward its pair (client).").defineInRange("pulseSpeed", 12.0, 0.0, 200.0);
+        FS_GRADE = b.comment("Strength of the violet grade through a First-sight spyglass (sky deep violet, End Stone dark olive, chorus and crystal cold teal); 0 turns it off (client).").defineInRange("gradeStrength", 1.0, 0.0, 1.0);
+        FS_FOG_TINT = b.comment("With an Iris shader pack drawing the world the grade cannot run: the fog is tinted violet this much instead (client).").defineInRange("fallbackFogTint", 0.6, 0.0, 1.0);
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
@@ -1290,6 +1310,7 @@ public final class EndOverhaulConfig {
         SHELF_FUEL_MAX = b.comment("Most XP points a placed Drift Crystal stores to hold its field outside a Dragon Heart's zone (crouch-use with an empty hand feeds it).").defineInRange("placedMaxStoredXp", 1000, 1, 1000000);
         SHELF_FUEL_DRAIN = b.comment("Ticks of field outside a Heart's zone that use up one XP point a placed Drift Crystal stores (0: free; a redstone signal stops the drain).").defineInRange("placedDrainTicks", 100, 0, 72000);
         SHELF_FUEL_FEED = b.comment("XP levels one crouch-use with an empty hand feeds a placed Drift Crystal.").defineInRange("placedFeedLevels", 1, 1, 100);
+        SHELF_END_CRYSTAL_RANGE = b.comment("Blocks from a placed Drift Crystal within which a player-placed End Crystal powers its field for free, for as long as it stands (as a Dragon Heart does); 0 turns that off.").defineInRange("endCrystalRange", 4.0, 0.0, 16.0);
         b.pop();
         b.comment("Void Motes (bestiary sphere 1): drifting lights that mark First territory").push("motes");
         MOTE_INTERVAL = b.comment("Ticks between mote spawn attempts per player in the End.").defineInRange("spawnInterval", 60, 1, 72000);
@@ -2457,7 +2478,20 @@ public final class EndOverhaulConfig {
     public static int voidstepLift() { return safe(VE_STEP_LIFT, 48); }
     public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
     public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
-    public static int starsightTicks() { return safe(VE_SIGHT_TICKS, 10); }
+    public static int firstSightScanTicks() { return safe(FS_SCAN_TICKS, 10); }
+    public static boolean firstSightFromTrinket() { return safeB(FS_FROM_TRINKET, true); }
+    public static int firstSightGateRange() { return safe(FS_GATE_RANGE, 160); }
+    public static int firstSightSyncTicks() { return safe(FS_SYNC_TICKS, 20); }
+    public static int firstSightMaxLines() { return safe(FS_MAX_LINES, 48); }
+    public static int firstSightLineLength() { return safe(FS_LINE_LENGTH, 64); }
+    public static int firstSightUpLength() { return safe(FS_UP_LENGTH, 192); }
+    public static double firstSightLineWidth() { return safeD(FS_LINE_WIDTH, 0.2); }
+    public static double firstSightWidthPerBlock() { return safeD(FS_WIDTH_PER_BLOCK, 0.006); }
+    public static double firstSightLineAlpha() { return safeD(FS_LINE_ALPHA, 0.85); }
+    public static double firstSightPulseSpeed() { return safeD(FS_PULSE_SPEED, 12.0); }
+    public static double firstSightGrade() { return safeD(FS_GRADE, 1.0); }
+    public static double firstSightFogTint() { return safeD(FS_FOG_TINT, 0.6); }
+    public static double driftEndCrystalRange() { return safeD(SHELF_END_CRYSTAL_RANGE, 4.0); }
 
     public static OverchargeMode overchargeMode() {
         try {

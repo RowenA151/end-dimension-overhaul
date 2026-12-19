@@ -42,9 +42,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * {@code voidstepCooldownTicks}. With no such ground it lifts them to {@code voidstepLift} above the floor with Slow
  * Falling and rests only as long as that lasts, so it can catch them again. Each blink costs {@code voidstepDurability}. Void tears still take
  * you to the Overworld: that fall is the End's design, and Voidstep only answers the open void below it.</li>
- * <li><b>Starsight</b> (spyglasses only: the plain one and the Amethyst Spyglass): looking through it, the sky's lights
+ * <li><b>First-sight</b> (spyglasses only: the plain one and the Amethyst Spyglass): looking through it, the sky's lights
  * in view are named, and holding on one reads its distance and lets a Name Tag name it (client side,
- * {@code client/SkyRenderer}; the server takes the scan only from a Starsight glass, {@code sky/SkyLore}). Without
+ * {@code client/SkyRenderer}; the server takes the scan only from a First-sight glass, {@code sky/SkyLore}). Without
  * it no glass and no eye names a light.</li>
  * <li><b>Voidbane</b> (swords, axes; I to III): 2.5 more melee damage per level against End creatures
  * ({@code #endoverhaul:sensitive_to_voidbane}), a Smite for the End, exclusive with Sharpness; dragons are left out. All
@@ -55,7 +55,7 @@ public final class RareVoidEnchants {
     private RareVoidEnchants() {}
 
     public static final ResourceKey<Enchantment> VOIDSTEP = ResourceKey.create(Registries.ENCHANTMENT, EndOverhaul.id("voidstep"));
-    public static final ResourceKey<Enchantment> STARSIGHT = ResourceKey.create(Registries.ENCHANTMENT, EndOverhaul.id("starsight"));
+    public static final ResourceKey<Enchantment> FIRST_SIGHT = ResourceKey.create(Registries.ENCHANTMENT, EndOverhaul.id("first_sight"));
     public static final ResourceKey<Enchantment> VOIDBANE = ResourceKey.create(Registries.ENCHANTMENT, EndOverhaul.id("voidbane"));
     public static final TagKey<EntityType<?>> VOIDBANE_TARGETS = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("sensitive_to_voidbane"));
 
@@ -149,16 +149,16 @@ public final class RareVoidEnchants {
     }
 
     /**
-     * Whether {@code p} reads the sky with Starsight: looking through a spyglass (plain or Amethyst) that carries it,
+     * Whether {@code p} reads the sky with First-sight: looking through a spyglass (plain or Amethyst) that carries it,
      * raised in a hand or, zoomed with Spyglass Improvements' hotkey, worn in a Curios slot ({@code sky.Spyglasses}).
-     * Starsight goes on spyglasses only; by eye, or through a glass without it, the lights have no names.
+     * First-sight goes on spyglasses only; by eye, or through a glass without it, the lights have no names.
      */
-    public static boolean starsight(Player p) {
-        return starsight(p, false);
+    public static boolean firstSight(Player p) {
+        return firstSight(p, false);
     }
 
-    /** As {@link #starsight(Player)}; {@code hotkey}: the client says it zooms with Spyglass Improvements' hotkey. */
-    public static boolean starsight(Player p, boolean hotkey) {
-        return io.github.rowena151.endoverhaul.sky.Spyglasses.starsight(p, io.github.rowena151.endoverhaul.sky.Spyglasses.zoomed(p, hotkey));
+    /** As {@link #firstSight(Player)}; {@code hotkey}: the client says it zooms with Spyglass Improvements' hotkey. */
+    public static boolean firstSight(Player p, boolean hotkey) {
+        return io.github.rowena151.endoverhaul.sky.Spyglasses.firstSight(p, io.github.rowena151.endoverhaul.sky.Spyglasses.zoomed(p, hotkey));
     }
 }

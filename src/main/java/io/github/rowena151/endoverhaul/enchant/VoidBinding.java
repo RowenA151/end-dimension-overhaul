@@ -26,7 +26,7 @@ import net.minecraft.core.BlockPos;
 /**
  * Void enchantments (T18; Rowen: "a special, rare type of Void enchantment. It drops as loot, and can be applied to a
  * book, or any Void enchantment can be applied at an altar"). The End-only enchantments in {@code #endoverhaul:void}
- * (the rare three in {@code #endoverhaul:void_rare}: Voidstep, Starsight, Voidbane; and Homing and Pinning) come only
+ * (the rare three in {@code #endoverhaul:void_rare}: Voidstep, First-sight, Voidbane; and Homing and Pinning) come only
  * from End vault loot, as enchanted books, never from the table or a villager. Any Void Altar, spent or not, binds
  * such a book onto the item held in the other hand for a flat {@code voidEnchantments.bindLevels}, with none of the
  * anvil's growing penalty, and leaves the altar as it was. A Void Enchantment item used on an altar works as it does in

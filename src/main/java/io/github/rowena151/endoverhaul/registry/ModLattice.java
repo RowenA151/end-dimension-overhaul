@@ -45,7 +45,7 @@ public final class ModLattice {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<LatticeTrip>> TRIP = ATTACHMENTS.register("lattice_trip",
             () -> AttachmentType.builder(() -> LatticeTrip.NONE).serialize(LatticeTrip.CODEC).build());
 
-    /** The star a player aimed at through a Starsight spyglass: their travel target (sky.StarLock). */
+    /** The star a player aimed at through a First-sight spyglass: their travel target (sky.StarLock). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<io.github.rowena151.endoverhaul.sky.StarLock>> STAR_LOCK = ATTACHMENTS.register("star_lock",
             () -> AttachmentType.builder(() -> io.github.rowena151.endoverhaul.sky.StarLock.NONE).serialize(io.github.rowena151.endoverhaul.sky.StarLock.CODEC).build());
 

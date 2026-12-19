@@ -627,7 +627,7 @@ const D = {
  'brewer-cage':['vault',{O:'#5a5560',G:'#a77ba7',c:'#d8b8d8'}],
  'pith-joint':['log',{B:'#6a4e7a',R:'#e2ccff',r:'#b49ac4',c:'#d8b8e8',C:'#ffffff'}],
  'book-voidstep':['book',{B:'#1a1036',b:'#6a3fd0',R:'#5ad0c8',r:'#d6fff6'}],
- 'book-starsight':['book',{B:'#1a1036',b:'#6a3fd0',R:'#f0b648',r:'#fff0bf'}],
+ 'book-firstsight':['book',{B:'#1a1036',b:'#6a3fd0',R:'#f0b648',r:'#fff0bf'}],
  'book-voidbane':['book',{B:'#1a1036',b:'#6a3fd0',R:'#d14fc8',r:'#ffd6f1'}]
 };
 const cache = {};

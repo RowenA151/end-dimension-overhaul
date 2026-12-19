@@ -1,0 +1,11 @@
+{
+    "vertex": "endoverhaul:first_sight_grade",
+    "fragment": "endoverhaul:first_sight_grade",
+    "samplers": [
+        { "name": "DiffuseSampler" },
+        { "name": "DepthSampler" }
+    ],
+    "uniforms": [
+        { "name": "Strength", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}

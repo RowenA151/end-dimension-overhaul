@@ -109,7 +109,7 @@ public final class DeckMesh {
      * Whether an Iris (or Oculus) shader pack is drawing the world: its pipeline does not know the deck's own shader
      * and vertex format, so the deck then keeps the per-frame boxes with vanilla's shader, which it handles.
      */
-    private static boolean shaderPackInUse() {
+    static boolean shaderPackInUse() {
         if (!irisLooked) {
             irisLooked = true;
             var mods = net.neoforged.fml.ModList.get();

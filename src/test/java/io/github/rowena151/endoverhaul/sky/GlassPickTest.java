@@ -15,11 +15,11 @@ class GlassPickTest {
     }
 
     @Test
-    void starsightWinsThenAmethystThenSlotOrder() {
+    void firstSightWinsThenAmethystThenSlotOrder() {
         Glass plain = new Glass(false, false), amethyst = new Glass(true, false), sight = new Glass(false, true), both = new Glass(true, true);
         assertEquals(0, GlassPick.pick(List.of(plain, plain)));
         assertEquals(1, GlassPick.pick(List.of(plain, amethyst)));
-        assertEquals(0, GlassPick.pick(List.of(sight, amethyst)), "the worn Starsight glass names lights, so it counts");
+        assertEquals(0, GlassPick.pick(List.of(sight, amethyst)), "the worn First-sight glass names lights, so it counts");
         assertEquals(2, GlassPick.pick(List.of(sight, amethyst, both)));
         assertEquals(1, GlassPick.pick(List.of(amethyst, sight, sight)));
     }
