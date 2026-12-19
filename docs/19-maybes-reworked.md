@@ -7,7 +7,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
 | Crystal tempering | Cut | Removed from the plan. See below |
-| First-sight and the violet grade | Needs more design | Moved to [Ideas to expand on](#ideas-to-expand-on) |
+| First-sight and the violet grade | Designed (2026-12-19) | A spyglass enchant the First gift you: violet view and lines from gates to their pairs ([Open questions settled, Dec 18](20-open-questions-dec18.md)). The notes below are the earlier state |
 | A young First from a Peeled | Changed, built (2026-12-18) | A Peeled led into a Void Well comes out a full First |
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
