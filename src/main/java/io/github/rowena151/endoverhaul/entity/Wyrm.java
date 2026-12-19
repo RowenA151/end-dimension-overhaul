@@ -37,10 +37,13 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Wyrm (bestiary sphere 3): a lesser, wingless draconic that drifts at mid-height through the breath of an active
  * domain. Passive: a player who comes very close gets a harmless burst of breath that pushes them off, and the Wyrm
- * moves away. Now and then, while nourished, it sheds a scale that drifts to the ground as Phantom Membrane: the
- * renewable source the Potion of Ascent needs, and the reason to keep Wyrms alive (a kill gives membrane once). Its
- * shadows bleeding into the world are the End's phantoms ({@link WyrmShadows}). In a dead domain its fate (config) is
- * to fall from the sky. Ethereal: a wild one is not saved; a named or leashed one is.
+ * moves away. Now and then, while nourished, it sheds a Wyrm Scale that drifts to the ground (a scale crafts into
+ * Phantom Membrane): the renewable source the Potion of Ascent needs, and the reason to keep Wyrms alive (a kill gives a
+ * few scales once). Its shadows bleeding into the world are the End's phantoms ({@link WyrmShadows}). In a dead domain
+ * its fate (config) is to fall from the sky. Ethereal: a wild one is not saved; a named or leashed one is. A Wyrm hatched
+ * from an egg a player set down is <em>tended</em> ({@link #isTended}): always kept, it stays round its egg's spot when
+ * grown, never bursts at players or nests, sheds more often there, and sheds a scale at once for Breath Gel
+ * ({@code tendedWyrms}).
  */
 public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie.geckolib.animatable.GeoEntity {
     private static final String MODEL = "wyrm";
@@ -387,6 +390,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     private int shedTicks = -1, burstCooldown, fallTicks;
     /** A hatchling ({@link WyrmEggBlock}): small, it coils round {@link #home} until it grows up. */
     private boolean hatchling;
+    /** Hatched from an egg a player set down: kept, homed on the egg's spot for life ({@link io.github.rowena151.endoverhaul.config.WyrmConfig}). */
+    private boolean tended;
+    /** Game time from which a tended Wyrm sheds for Breath Gel again. */
+    private long gelReadyAt;
     private int growTicks;
     @Nullable
     private BlockPos home;
@@ -472,6 +479,53 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         return home;
     }
 
+    public boolean isTended() {
+        return tended;
+    }
+
+    /** Makes it a tended Wyrm homed on {@code home} (its egg's spot): kept for good. */
+    public void setTended(BlockPos home) {
+        tended = true;
+        this.home = home.immutable();
+        setPersistenceRequired();
+    }
+
+    /** A grown tended Wyrm led somewhere on a lead and let go there makes that its new home. */
+    @Override
+    public void dropLeash(boolean broadcastPacket, boolean dropItem) {
+        boolean was = isLeashed();
+        super.dropLeash(broadcastPacket, dropItem);
+        if (was && tended && !hatchling && !level().isClientSide) home = blockPosition();
+    }
+
+    /**
+     * A tended, grown Wyrm fed Breath Gel sheds a scale at once, at most once in {@code tendedWyrms.gelShedCooldownTicks};
+     * fed sooner (or a wild one, or a hatchling) it takes nothing.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()) || !tended || hatchling || isFalling())
+            return super.mobInteract(player, hand);
+        if (level() instanceof ServerLevel sl) feedGel(sl, player, held);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Feeds it one Breath Gel from {@code food}; true if it shed a scale for it. Public for tests. */
+    public boolean feedGel(ServerLevel level, Player by, ItemStack food) {
+        if (!tended || hatchling) return false;
+        long now = level.getGameTime();
+        if (now < gelReadyAt) {
+            level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + getBbHeight(), getZ(), 4, 0.2, 0.1, 0.2, 0.0);
+            return false;
+        }
+        food.consume(1, by);
+        gelReadyAt = now + io.github.rowena151.endoverhaul.config.WyrmConfig.gelShedCooldownTicks();
+        level.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 2, 0.3, 0.2, 0.3, 0.0);
+        shed(level);
+        return true;
+    }
+
     public int growTicks() {
         return growTicks;
     }
@@ -485,7 +539,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     private int nextShed() {
         int lo = EndOverhaulConfig.wyrmShedMin(), hi = Math.max(lo, EndOverhaulConfig.wyrmShedMax());
-        return lo + random.nextInt(hi - lo + 1);
+        int t = lo + random.nextInt(hi - lo + 1);
+        return tended ? Math.max(20, (int) Math.round(t * io.github.rowena151.endoverhaul.config.WyrmConfig.shedShare())) : t;
     }
 
     /** Sheds one Wyrm Scale (which crafts into Phantom Membrane), let go a little below the body to drift down. Public for tests. */
@@ -568,7 +623,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
     public void aiStep() {
         super.aiStep();
         // Growing up runs on its own clock (a NoAI hatchling grows too): then it leaves its tree and joins the adults.
-        if (hatchling && !level().isClientSide && --growTicks <= 0) setHatchling(false, null);
+        // A tended one keeps its egg's spot as its home for life.
+        if (hatchling && !level().isClientSide && --growTicks <= 0) {
+            BlockPos keep = home;
+            setHatchling(false, null);
+            if (tended && keep != null) home = keep;
+        }
         // The fall runs whatever the AI (a NoAI Wyrm falls too): on the ground, or after ten seconds of void, it dies
         // where it lands and its last scales scatter.
         if (isFalling() && isAlive() && level() instanceof ServerLevel sl && (onGround() || isInLiquid() || ++fallTicks > 200)) {
@@ -606,12 +666,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         if (state() == STATE_CALM && getNavigation().isDone() && getDeltaMovement().lengthSqr() < 0.004 && random.nextDouble() < EndOverhaulConfig.wyrmIdleChance())
             playAction(IDLES[random.nextInt(IDLES.length)]);
         if (burstCooldown > 0) burstCooldown--;
-        else if (!isCurled() && tickCount % 5 == 0) {
+        else if (!isCurled() && !tended && tickCount % 5 == 0) { // a tended Wyrm knows people: it pushes no one off
             Player p = crowding(sl);
             if (p != null) burst(sl, p);
         }
         if (hatchling) return; // too young to shed or nest
-        if ((tickCount + getId()) % EndOverhaulConfig.wyrmEggCheckTicks() == 0) WyrmNests.tryLay(sl, this, false);
+        if (!tended && (tickCount + getId()) % EndOverhaulConfig.wyrmEggCheckTicks() == 0) WyrmNests.tryLay(sl, this, false);
         if (shedTicks < 0) shedTicks = nextShed();
         // Checked once a second: the timer only runs while it is nourished and awake (the shed clip would straighten a
         // curled body in its nook).
@@ -658,15 +718,19 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         private Vec3 pick() {
             if (!(level() instanceof ServerLevel sl)) return null;
             boolean nourished = BreathGrazer.nourishing(sl, position());
+            // A tended Wyrm drifts round its home (its egg's spot), never off after breath.
+            boolean homed = tended && home != null;
             // Breath first: a cloud within reach pulls it, and it hangs a few blocks over it.
-            if (nourished && random.nextInt(3) == 0) {
+            if (!homed && nourished && random.nextInt(3) == 0) {
                 AreaEffectCloud c = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.wyrmSeekRange()).stream()
                         .min(java.util.Comparator.comparingDouble(Wyrm.this::distanceToSqr)).orElse(null);
                 if (c != null) return new Vec3(c.getX() + random.nextInt(7) - 3, c.getY() + 3 + random.nextInt(4), c.getZ() + random.nextInt(7) - 3);
             }
             for (int i = 0; i < 8; i++) {
-                double a = random.nextDouble() * Math.PI * 2, d = 6 + random.nextDouble() * 14;
-                int x = Mth.floor(getX() + Math.cos(a) * d), z = Mth.floor(getZ() + Math.sin(a) * d);
+                double a = random.nextDouble() * Math.PI * 2;
+                double d = homed ? random.nextDouble() * io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : 6 + random.nextDouble() * 14;
+                double cx = homed ? home.getX() + 0.5 : getX(), cz = homed ? home.getZ() + 0.5 : getZ();
+                int x = Mth.floor(cx + Math.cos(a) * d), z = Mth.floor(cz + Math.sin(a) * d);
                 if (!sl.hasChunk(x >> 4, z >> 4)) continue;
                 int ground = sl.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (ground <= Math.max(sl.getMinBuildHeight(), 0) + 1 && sl.dimension() == Level.END) continue;
@@ -741,10 +805,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
             tag.putLong("Nook", nook.asLong());
             tag.putInt("RestTicks", restTicks);
         }
-        if (hatchling) {
-            tag.putInt("GrowTicks", growTicks);
-            if (home != null) tag.putLong("Home", home.asLong());
-        }
+        if (hatchling) tag.putInt("GrowTicks", growTicks);
+        if ((hatchling || tended) && home != null) tag.putLong("Home", home.asLong());
+        if (tended) tag.putBoolean("Tended", true);
+        if (gelReadyAt != 0) tag.putLong("GelReadyAt", gelReadyAt);
     }
 
     @Override
@@ -759,7 +823,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
         }
         hatchling = tag.contains("GrowTicks");
         growTicks = hatchling ? Math.max(1, tag.getInt("GrowTicks")) : 0;
-        home = hatchling && tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        tended = tag.getBoolean("Tended");
+        home = (hatchling || tended) && tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        gelReadyAt = tag.getLong("GelReadyAt");
     }
 
     // ---- body ----

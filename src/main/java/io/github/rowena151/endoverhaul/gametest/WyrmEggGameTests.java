@@ -262,6 +262,85 @@ public final class WyrmEggGameTests {
         });
     }
 
+    /**
+     * An egg set down by hand is tended: its hatchlings are tended Wyrms, kept for good, and grown up they keep the
+     * egg's spot as their home (through a save too) and never nest.
+     */
+    @GameTest(template = "empty5", batch = "wyrm_egg_tended")
+    public static void anEggSetDownByHandHatchesTendedWyrmsThatStay(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos egg = h.absolutePos(new BlockPos(2, 2, 2));
+        BlockState placed = ModWyrms.WYRM_EGG.get().getStateForPlacement(null);
+        h.assertTrue(placed != null && placed.getValue(WyrmEggBlock.TENDED), "an egg set down by hand is not tended");
+        h.assertFalse(ModWyrms.WYRM_EGG.get().defaultBlockState().getValue(WyrmEggBlock.TENDED), "a laid egg is tended");
+        level.setBlockAndUpdate(egg, placed.setValue(WyrmEggBlock.HATCH, WyrmEggBlock.MAX_HATCH));
+        BlockPos heart = heart(h);
+        List<Wyrm> young = new ArrayList<>();
+        try {
+            young.addAll(WyrmEggBlock.hatch(level, egg));
+        } finally {
+            unheart(h, heart);
+        }
+        h.assertFalse(young.isEmpty(), "the tended egg hatched nothing");
+        for (Wyrm w : young) {
+            h.assertTrue(w.isHatchling() && w.isTended() && egg.equals(w.home()), "a hatchling from a set-down egg is not tended");
+            h.assertTrue(w.isPersistenceRequired() && w.shouldBeSaved(), "a tended hatchling is not kept for good");
+            w.setNoAi(true);
+            w.setGrowTicks(2);
+        }
+        h.succeedWhen(() -> {
+            for (Wyrm w : young) {
+                h.assertTrue(!w.isHatchling(), "a tended hatchling never grew up");
+                h.assertTrue(w.isTended() && egg.equals(w.home()), "a grown tended Wyrm lost its home");
+                h.assertTrue(w.isPersistenceRequired() && w.shouldBeSaved(), "a grown tended Wyrm went ethereal");
+                CompoundTag tag = new CompoundTag();
+                w.saveWithoutId(tag);
+                Wyrm copy = ModWyrms.WYRM.get().create(level);
+                copy.load(tag);
+                h.assertTrue(copy.isTended() && egg.equals(copy.home()) && copy.isPersistenceRequired(), "a tended Wyrm came back from a save untended");
+                h.assertTrue(WyrmNests.tryLay(level, w, true) == null, "a tended Wyrm nested");
+            }
+            young.forEach(Wyrm::discard);
+        });
+    }
+
+    /** A grown tended Wyrm fed Breath Gel sheds a Wyrm Scale at once, then takes nothing until its cooldown is out; a wild one never. */
+    @GameTest(template = "empty5", batch = "wyrm_egg_gel")
+    public static void aTendedWyrmShedsAScaleForBreathGel(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos home = h.absolutePos(new BlockPos(2, 3, 2));
+        Wyrm tame = wyrm(h, Vec3.atCenterOf(home));
+        Wyrm wild = wyrm(h, Vec3.atCenterOf(home).add(1, 0, 0));
+        tame.setTended(home);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        ItemStack gel = new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 3);
+        try {
+            h.assertFalse(wild.feedGel(level, p, gel), "a wild Wyrm shed for Breath Gel");
+            h.assertTrue(gel.getCount() == 3, "a wild Wyrm took Breath Gel");
+            h.assertTrue(tame.feedGel(level, p, gel), "a tended Wyrm did not shed for Breath Gel");
+            h.assertTrue(gel.getCount() == 2, "the Breath Gel was not used up");
+            var scales = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(home).inflate(3),
+                    e -> e.getItem().is(io.github.rowena151.endoverhaul.registry.ModMaterials.WYRM_SCALE.get()));
+            h.assertTrue(scales.size() == 1, "a tended Wyrm fed Breath Gel shed " + scales.size() + " scales");
+            scales.forEach(net.minecraft.world.entity.Entity::discard);
+            if (io.github.rowena151.endoverhaul.config.WyrmConfig.gelShedCooldownTicks() > 0) {
+                h.assertFalse(tame.feedGel(level, p, gel), "a tended Wyrm shed again inside its cooldown");
+                h.assertTrue(gel.getCount() == 2, "a tended Wyrm took Breath Gel inside its cooldown");
+            }
+            // Led on a lead to a new spot and let go, it makes that its home.
+            BlockPos moved = home.east(2);
+            tame.setLeashedTo(p, false);
+            tame.moveTo(Vec3.atBottomCenterOf(moved));
+            tame.dropLeash(false, false);
+            h.assertTrue(moved.equals(tame.home()), "a tended Wyrm let go off its lead kept its old home " + tame.home());
+        } finally {
+            tame.discard();
+            wild.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void silkTouchMovesAWyrmEggAndBreakingItGivesNothing(GameTestHelper h) {
         BlockPos pos = new BlockPos(2, 1, 2);
