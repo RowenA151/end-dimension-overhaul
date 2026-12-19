@@ -69,7 +69,17 @@ public final class WyrmSpawner {
         for (int i = 0; i < n; i++) {
             Wyrm w = ModWyrms.WYRM.get().create(level);
             if (w == null) break;
-            w.moveTo(x + 0.5 + r.nextInt(9) - 4, ground + lo + r.nextInt(hi - lo + 1), z + 0.5 + r.nextInt(9) - 4, r.nextFloat() * 360.0F, 0.0F);
+            // Each of a pair stands off up to 4 blocks; its height is measured over its own column, not the spawn
+            // column's, or one off a cliff edge would sit below the cliff top (in an overhang or inside a hollow).
+            int wx = x + r.nextInt(9) - 4, wz = z + r.nextInt(9) - 4;
+            // The stand-off column can cross into the next chunk: the same loaded/ticking test as the spawn column's
+            // (getHeight on an unloaded chunk would load it on the server thread), and never into the Roost.
+            BlockPos own0 = new BlockPos(wx, 0, wz);
+            if (tickingOnly ? !level.isPositionEntityTicking(own0) : !level.hasChunkAt(own0)) continue;
+            if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(wx, wz, perch[0], perch[1], EndOverhaulConfig.roostRadius())) continue;
+            int own = level.getHeight(Heightmap.Types.MOTION_BLOCKING, wx, wz);
+            if (own <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
+            w.moveTo(wx + 0.5, own + lo + r.nextInt(hi - lo + 1), wz + 0.5, r.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(w) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(w, level, MobSpawnType.NATURAL)) continue;
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(w, level, level.getCurrentDifficultyAt(w.blockPosition()), MobSpawnType.NATURAL, null);
             if (w.isSpawnCancelled()) continue;
