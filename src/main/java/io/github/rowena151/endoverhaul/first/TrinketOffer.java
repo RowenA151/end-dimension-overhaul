@@ -2,7 +2,11 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.sky.Spyglasses;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,7 +22,8 @@ import net.minecraft.world.item.Items;
 /**
  * A First Trinket handed to any of the First (2026-12-18): the trinket is taken and the First gives back one good item
  * from {@code first.trinketGifts}, then won't take another for {@code first.trinketGiftCooldownTicks} (a visitor to the
- * Overworld never takes another).
+ * Overworld never takes another). With a spyglass (plain or Amethyst) in the player's other hand it enchants that
+ * spyglass with First-sight instead (docs/20): the only way to get it.
  */
 public final class TrinketOffer {
     private TrinketOffer() {}
@@ -33,7 +38,14 @@ public final class TrinketOffer {
     /** {@link #offer(TheFirst, Player, InteractionHand)} with the roll given (in [0, total weight)), for tests. */
     public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand, int roll) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.is(ModFirst.FIRST_TRINKET.get())) return InteractionResult.PASS;
+        if (!stack.is(ModFirst.FIRST_TRINKET.get())) {
+            // A spyglass in the main hand and the trinket in the off hand: the main hand is asked first, and a spyglass
+            // there would be raised instead, so the offer is the off hand's trinket (docs/20).
+            InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (!Spyglasses.isGlass(stack) || !player.getItemInHand(other).is(ModFirst.FIRST_TRINKET.get())) return InteractionResult.PASS;
+            hand = other;
+            stack = player.getItemInHand(hand);
+        }
         if (f.mourning()) return InteractionResult.FAIL;
         if (!(f.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         long now = sl.getGameTime();
@@ -41,13 +53,23 @@ public final class TrinketOffer {
             f.playAction("flicker");
             return InteractionResult.FAIL;
         }
-        TrinketGifts.Gift g = TrinketGifts.pick(EndOverhaulConfig.trinketGifts(), roll);
-        ItemStack gift = g == null ? ItemStack.EMPTY : giftStack(g);
-        if (gift.isEmpty()) return InteractionResult.FAIL;
+        // A spyglass held in the other hand (docs/20): the First enchant it with First-sight instead of giving a gift.
+        ItemStack glass = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        boolean sight = EndOverhaulConfig.firstSightFromTrinket() && Spyglasses.isGlass(glass) && !Spyglasses.firstSight(player, glass);
+        ItemStack gift = ItemStack.EMPTY;
+        if (!sight) {
+            TrinketGifts.Gift g = TrinketGifts.pick(EndOverhaulConfig.trinketGifts(), roll);
+            gift = g == null ? ItemStack.EMPTY : giftStack(g);
+            if (gift.isEmpty()) return InteractionResult.FAIL;
+        }
         stack.consume(1, player);
         // A visitor to the Overworld gives only once.
         f.setTrinketReadyAt(f.pilgrim() ? Long.MAX_VALUE : now + EndOverhaulConfig.trinketGiftCooldownTicks());
-        if (!player.getInventory().add(gift)) player.drop(gift, false);
+        if (sight) {
+            glass.enchant(sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT), 1);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.first_sight.given"), true);
+            sl.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.2, player.getZ(), 30, 0.4, 0.4, 0.4, 0.6);
+        } else if (!player.getInventory().add(gift)) player.drop(gift, false);
         f.getNavigation().stop();
         f.getLookControl().setLookAt(player);
         f.playAction("offering");

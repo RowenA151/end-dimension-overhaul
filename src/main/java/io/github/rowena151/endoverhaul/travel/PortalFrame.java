@@ -209,7 +209,7 @@ public record PortalFrame(BlockPos corner, int size) {
         return null;
     }
 
-    private static boolean frameBlock(BlockState s) {
+    public static boolean frameBlock(BlockState s) {
         return s.is(ModBlocks.THRESHOLD_FRAME.get()) || s.is(Blocks.END_PORTAL_FRAME);
     }
 }

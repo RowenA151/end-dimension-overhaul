@@ -82,7 +82,7 @@ ${shots([['v1-spire-front','The reworked Eyrie Spire'],['v1-nest-socket','The ne
 ${tb(['Area','What is in','Status'],[
 ['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle, the Elder Wyrm (built Dec 18)',st('Built')],
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
-['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
+['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Voidbane), First-sight from the First, Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
 ['<b>The living End</b>','Ten biomes by noise and rules, the Inverted Shelf’s hanging spires, the Breath Fen’s hollows, taller terrain, End caves, Grove soils in patches and Void Slate with veins of XP-rich, glowing Hoard Crystal, Pinstone in the caves, three chorus types, Pith trees, Driftvine, Breath Moss, Breath Gel, Breathblooms that store XP, coral fans, tear pools, gravity fields, End Cobblestone',st('Built')],
 ['<b>Creatures</b>','Twenty-nine creature models: the Scutter, Chorus Moth and Shardmole, and the Keeper’s Shellward and Chainbound Crawler, new in 1.0.0 and remade on Dec 18, the Wild Dragon’s own model and the Elder Wyrm (Dec 18), the Custodian and the Onlooker (Dec 19); the End Stone bugs carry a little amethyst; all but the Wyrm-shadow have idle variations and active states',st('Built')],
@@ -90,9 +90,9 @@ ${tb(['Area','What is in','Status'],[
 <h3>Not built</h3>
 ${tb(['What','Status'],[
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['Rowen’s Dec 18–19 answers (docs/20), design only: young dragons at old living nests, First-sight as a spyglass enchant gifted by the First, a placed End Crystal powering a Drift Crystal, wider and flatter Ribbons with crumbled edges (built Dec 19), dragon variants by age',st('Planned')],
+['Rowen’s Dec 18–19 answers (docs/20): young dragons, dragon variants by age, First-sight, the End Crystal on a Drift Crystal, the Breath Fen and wider crumbled Ribbons, all built Dec 19',st('Built')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, Guarded Vaults in Dead Lattice rooms and caves, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
-<p class="small">Heal-spill XP and every reworked maybe (Pinstone, a Peeled made whole, the Elder Wyrm, the Custodian, the Onlooker) are now built: see What Dec 18–19 fixed.</p>
+<p class="small">Heal-spill XP and every reworked maybe (Pinstone, a Peeled made whole, the Elder Wyrm, the Custodian, the Onlooker, First-sight) are now built, as is a placed End Crystal powering a Drift Crystal (Dec 19): see What Dec 18–19 fixed.</p>
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
 <h2>After 1.0.0: the feature audit and Rowen’s Dec 18 calls ${st('Built')}</h2>
@@ -148,9 +148,9 @@ ${tb(['Item','Verdict'],[
 ['The Keeper’s companions','Fine, both staged and in a generated hall'],
 ['Hoard Crystal and Steeped End Stone','<b>Fixed:</b> in End light the shards looked like dull moss. They now glow like XP, and Steeped End Stone glints brighter at each stage'],
 ['The Peeled staring back','Fine: the head turns, the body follows, then it attacks'],
-['The sky','Fine: the lattice lights are Overworld only by design and faint by eye; a plain spyglass shows no names, Starsight shows names and aim'],
+['The sky','Fine: the lattice lights are Overworld only by design and faint by eye; a plain spyglass shows no names, First-sight shows names and aim (Starsight until Dec 19)'],
 ['Compass and clock in the End','Fine: the needle holds one direction as you turn, and the clock shows Overworld time'],
-['Spyglass Improvements and the Curios Z zoom','Fine: a worn Starsight glass zooms and names, a worn plain glass zooms without names']])}
+['Spyglass Improvements and the Curios Z zoom','Fine: a worn First-sight glass zooms and names, a worn plain glass zooms without names']])}
 ${shots([['hoard-glow','Hoard Crystal in a cave wall, glowing like XP since Dec 18'],['seen-wild-dragon','A wild dragon in flight, in a real client']])}`},
 {ch:'state', title:'Dec 18–19 in game', html:`
 ${shots([['nest-rugged','The rugged nest hill: terraces, tors and the scorched hollow'],['burn-radial','Scorched ground runs out from the perch in fans and streaks'],['spire-back','The Spire’s back: buttresses, slate bands, a broken balcony'],['storm-wall-tall','The storm’s far wall from 1,000 blocks out, stacked and tall'],['vaults-apart','The five vaults from 12 blocks: the dark Guarded Vault and the gold Top Vault read apart'],['first-well-lived','A lived-in First well: chorus stubs, markers and worn paths']])}`},
@@ -300,7 +300,7 @@ ${film('film_walk','One 1,000-block Overworld trip walked in the Nether, the Ove
 ${tb(['Method','Cost','Best for'],[
 [I('eye','Stronghold frame'),'Eyes of Ender; fixed places','The first way in, always to a satellite'],
 [I('portal','Rift Gate pair'),'A pearl per trip; carrying and cracking the pair','Base to Eyrie, island to island, cross-dimension once tuned'],
-[I('potion-phase','Dimensional Phase'),'Void Tears; arrive at ×8 or ÷8, or at a star aimed through a Starsight spyglass','Jumping a dimension anywhere, no portal'],
+[I('potion-phase','Dimensional Phase'),'Void Tears; arrive at ×8 or ÷8, or at a star aimed through a First-sight spyglass','Jumping a dimension anywhere, no portal'],
 [I('void-tears','Falling into the void'),'Free, but you land at End ÷ 8, far from home','An emergency exit, or a cheap long hop'],
 ['Void Drifter','Taming; ridden like a horse','Crossing the void while grounded; a charged breach throws you about 110 blocks up and 60 ahead, back onto the islands'],
 ['Lith','A bell at a Mooring; free','Riding a fixed lane between Wastes islands, on a timetable you set'],
@@ -549,7 +549,7 @@ ${fig('network','A cluster’s links. A Trial Key lights one spoke; the kill lig
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
 <circle cx="110" cy="236" r="3" fill="#8a8696"/><text x="118" y="250" fill="#e8e2ff" font-size="11">inside a domain</text>
-</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. A spyglass shows the lights clearly but nameless; only one enchanted with Starsight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
+</svg><figcaption>Near links sit high, far ones sink toward the horizon. Since 1.0.0 every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. A spyglass shows the lights clearly but nameless; only one carrying First-sight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
 <p class="small">The server sends each player the raw graph about once a minute and on every unlock, move or break; the client draws it after the stars. The End sky shows nothing: inside, you navigate by the Chart.</p>`},
 
 {ch:'portals', title:'Extra Rift Gates', html:`
@@ -569,14 +569,14 @@ ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; t
 <p>Each light in the sky has a name drawn from its seed, the same for everyone in the world: <i>Thulir’yx</i>, <i>Vaelthar the Pale</i>, <i>Veil of Lorael</i>. A gate keeps its name wherever it is moved.</p>
 <ul>
 <li><b>Nameless:</b> by eye, or through a plain spyglass, a light has no name.</li>
-<li><b>Read:</b> through a spyglass enchanted with Starsight (plain or Amethyst) the lights in view show their names; hold on one for its distance.</li>
+<li><b>Read:</b> through a spyglass carrying First-sight (plain or Amethyst) the lights in view show their names; hold on one for its distance.</li>
 <li><b>Visited:</b> once you have stood within 32 blocks of the place, the name says what it is: “Vaelthar: an Eyrie link, set in the Overworld”.</li>
 <li><b>Aiming:</b> holding on a light until it reads also locks it as your travel target for ten minutes: a Potion of Dimensional Phase from the Overworld lands you there, and a Sealed First Liquid drunk in the End carries you there through the Lattice.</li>
-<li><b>Naming:</b> hold a Starsight spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
+<li><b>Naming:</b> hold a First-sight spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone. The tag is kept. Only someone who has visited the place, or an operator, can rename it.</li>
 <li>Constellations now glide as you walk, and inside the Lattice the gate you lock onto shows its sky name.</li>
 </ul>
 ${shots([['v1-stars','Rift Gate stars over the Overworld at night, joined into a constellation'],['v1-heart-clouds','A placed Dragon Heart breathing a cloud over the Overworld']])}
-<p class="small">Starsight, a rare Void enchantment, goes on spyglasses only (see End gear).</p>`},
+<p class="small">First-sight, the spyglass enchant only the First give, does the naming (see End gear).</p>`},
 {ch:'first', title:'The First', html:`
 <h2>The End’s original people never left</h2>
 <p>The First are tall, elongated beings whose limbs arrive before their bodies, who flicker out of phase between movements, and who are old enough that the player doesn’t register as a threat. They predate the dragons. Their biology is dimensional, they are the only thing in the End that grows sculk, and their residue explains sculk, Echo Shards and the Ancient Cities.</p>
@@ -618,7 +618,7 @@ ${tb(['Offering','Usually','Sometimes'],[
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
 <p class="small">${st('Later')} Closed in 1.0.0: the gates are ruins, and this is how the Lattice plays when it returns.</p>
-<p>${st('Built')} One way in remains (Dec 18): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a Starsight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
+<p>${st('Built')} One way in remains (Dec 18): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
 <h2>Cross 200,000 blocks by looking where you want to go</h2>
 <p>Through a gate you float in a dark void. Every other gate is an amber constellation, ringed so it reads apart from plain stars; the gate you came in by is teal, so the way home is always findable. Look anywhere on a constellation, up or down included, and it locks: it flares and chimes, and space speeds that way. A far gate is approached at up to its whole distance every 3 seconds, easing in as it nears, so a trip to a neighbouring gate takes about 13 seconds and even the longest well under half a minute. Look away and you drop back to cruising speed. A low hum rises with speed and a chime marks a lock. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to leave by the gate you came in.</p>
 <h3>200,000 Overworld blocks</h3>
@@ -647,7 +647,7 @@ ${fig('lattice','Inside the Lattice. Drag to look; hold your gaze and space spee
 ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['potion-shifting','Potion of Shifting','+ Chorus Fruit'],['potion-phase','Dimensional Phase','+ Void Tears']])}`},
 
 {ch:'potions', title:'Potions', html:`
-<p>Not sneaking shifts up a dimension at ×8; sneaking shifts down at ÷8. Up from the End or down from the Nether fizzles. ${st('Built')} No charge modifiers any more (Dec 18): you <b>aim</b> instead. Hold a Starsight spyglass on a star in the Overworld sky until it reads, and it is locked as your target (“Aimed at Vaelthar, 41,200 blocks away”) for ten minutes, or until you aim at another. Drink Phase in the Overworld with a star aimed and you land in the End at that star, on the nearest island within 64 blocks or a small platform. Unaimed, sneaking, or from the End or the Nether, it shifts as always.</p>
+<p>Not sneaking shifts up a dimension at ×8; sneaking shifts down at ÷8. Up from the End or down from the Nether fizzles. ${st('Built')} No charge modifiers any more (Dec 18): you <b>aim</b> instead. Hold a First-sight spyglass on a star in the Overworld sky until it reads, and it is locked as your target (“Aimed at Vaelthar, 41,200 blocks away”) for ten minutes, or until you aim at another. Drink Phase in the Overworld with a star aimed and you land in the End at that star, on the nearest island within 64 blocks or a small platform. Unaimed, sneaking, or from the End or the Nether, it shifts as always.</p>
 <h3>Potion of Spatial Anchoring</h3>
 <p>Shifts one dimension and keeps absolute X and Z. The recipe is the First’s ecology with no text: a domain, a dragon, the void, and the First.</p>
 ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['stabilised-chorus','Shifting (Anchored)','+ Stabilised Chorus Fruit'],['void-tears','Phase (Anchored)','+ Void Tears'],['breath','Phase (Charged)','+ Dragon’s Breath'],['potion-anchoring','Spatial Anchoring','+ First Liquid']])}
@@ -657,7 +657,7 @@ ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['potion-ascent','Po
 <p class="small">Two more, for Drift fields: the Potion of Drifting and the Potion of Weight (see Gravity in The living End).</p>`},
 
 {ch:'potions', title:'Charge and landing', html:`
-${fig('charge','Where a Potion of Dimensional Phase lands you, drinking at Overworld 1,000: unaimed at ×8, or aimed at a star through a Starsight spyglass, wherever that star is.', [[8,'Unaimed ×8'],[24,'Aimed at a star']].map(([k,t])=>`<button type="button" data-act="ch" data-k="${k}">${t}</button>`).join(''), 'tall')}`},
+${fig('charge','Where a Potion of Dimensional Phase lands you, drinking at Overworld 1,000: unaimed at ×8, or aimed at a star through a First-sight spyglass, wherever that star is.', [[8,'Unaimed ×8'],[24,'Aimed at a star']].map(([k,t])=>`<button type="button" data-act="ch" data-k="${k}">${t}</button>`).join(''), 'tall')}`},
 {ch:'cities', title:'End Cities, loot, storage', html:`
 <h2>Nothing that generates in the End opens a screen</h2>
 <p>No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults; the brewing stand becomes the End Brewer; the ender chest becomes the Ender Relay. Players may place whatever they like.</p>
@@ -679,7 +679,7 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 <h3>Loot</h3>
 <p>Diamond gear and basic materials are gone; loot shifts to enhancement: Void Enchantments, smithing templates, energy-dense materials, End materials, and sealed First Liquid and fragments.</p>
 <div class="strip">${I('void-enchantment','Void Enchantment')}${I('smithing','End trim template')}${I('dragon-scale','Scale upgrade')}</div>
-<p>A <b>Void Enchantment</b> is a physical item for one enchantment at one level. Right-click it on a held item and that enchantment goes one above max. Allowed where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing), never binary ones (Mending, Silk Touch, Infinity, Channeling). Each city has a one-time altar on the same path: fixed in a Domain City, random in a Decaying one. Rarer still are the Void books (Voidstep, Starsight, Voidbane), bound at any altar; see End gear.</p>
+<p>A <b>Void Enchantment</b> is a physical item for one enchantment at one level. Right-click it on a held item and that enchantment goes one above max. Allowed where +1 means something (Sharpness, Efficiency, the Protection family, Unbreaking, Power, Looting, Fortune, Depth Strider, Piercing), never binary ones (Mending, Silk Touch, Infinity, Channeling). Each city has a one-time altar on the same path: fixed in a Domain City, random in a Decaying one. Rarer still are the Void books (Voidstep, Voidbane), bound at any altar, and First-sight, which only the First give; see End gear.</p>
 <p>Smithing: End trims ship. Dragon Scales make the <b>Anchored</b> upgrade (an item can’t be lost to the void). End power comes from Overcharge at the spent altars (see End gear), not a new gear tier.</p>
 <h3>Ender Relay and Ender Bundle</h3>
 <p>The ${I('ender-relay','Ender Relay')} generates in the Wastes, and found Relays can’t be broken. Since Dec 18 (PR 262) you can also craft your own, the <b>Ender Relay (crafted)</b>: seven Obsidian round an Eye of Ender under a First architectural fragment. A diamond pickaxe mines it back, a separate block so drills and quarries never take a found one, and it joins whatever pool its spot uses. Crouch + right-click deposits the held stack; right-click takes back the latest. Inside an active domain every Relay shares one pool; outside, it is personal. The Ender Bundle draws on the personal pool. The Relay keeps its own store of items with counts, read from a panel beside the ender chest grid (next page).</p>`},
@@ -898,7 +898,7 @@ ${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furna
 {ch:'ecosystem', title:'Gravity', html:`
 <h3>More gravity play ${st('Built')}</h3>
 <p>Rowen (Dec 15): the low-gravity zones are “really fricking cool”. Gravity stays in bounded fields, never biome-wide.</p>
-${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing. Away from a Heart, a placed crystal runs on XP instead, fed like a Lift Pad (crouch-use, empty hand), and goes out when it runs dry.')}
+${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing. A player-placed End Crystal within 4 blocks powers one for free and for good, as a Heart does (Dec 19); it still explodes if hit. Away from both, a placed crystal runs on XP instead, fed like a Lift Pad (crouch-use, empty hand), and goes out when it runs dry.')}
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
 ${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
 ${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
@@ -1062,15 +1062,15 @@ ${tb(['Option','Why not'],[
 <h2>Rare Void books ${st('Built')}</h2>
 <p>Three more End enchantments, loot only: never from a table, a villager or a random roll. With Homing and Pinning they make the Void enchantments. A Void book in one hand and the item in the other, used on any Void Altar, spent or not, binds it for 3 levels with no anvil penalty; anvils take them too.</p>
 <div class="blk">${I('book-voidstep')}<div><h4>Voidstep I</h4><p>Boots. Fall 8 blocks below the world’s floor and you blink back to the last solid ground you stood on, within 64 blocks. With no such ground it lifts you up with Slow Falling. Three minutes to recharge; 20 durability a save. The void tears still carry you to the Overworld: Voidstep answers the open void.</p></div></div>
-<div class="blk">${I('book-starsight')}<div><h4>Starsight I</h4><p>Spyglasses only, the plain one and the Amethyst Spyglass: the sky glass. Through it the Overworld’s sky lights in view are named; hold on one and its distance shows, and a named Name Tag in the other hand names it. No other glass, and never the naked eye, reads a name.</p></div></div>
+<div class="blk">${I('book-firstsight')}<div><h4>First-sight I</h4><p>${st('Built')} Spyglasses only, the plain one and the Amethyst Spyglass, and only as a gift: hand one of the First a First Trinket while you hold the spyglass in your other hand. Looking through it you see as the First do: the sky deep violet, End Stone dark olive, chorus and crystal cold teal, and from every gate in view (Rift Gates, extra Rift Gates, End and Threshold frames) a line runs out toward its pair, straight up when the pair is in another dimension. In the Overworld’s night sky the lights in view are named; hold on one and its distance shows, it is aimed at for Phase travel, and a named Name Tag in the other hand names it. It replaced Starsight (Dec 19), which vaults no longer give.</p></div></div>
 <div class="blk">${I('book-voidbane')}<div><h4>Voidbane I–III</h4><p>Swords and axes. Smite for the End: +2.5 a level against Endermen, Endermites, shulkers, Aberrants, the Peeled, Seam Crawlers, Shellless, Tear Cubes, Wyrms and Ingestors. Never dragons. Exclusive with Sharpness, Smite and Bane.</p></div></div>
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
 <h2>The maybes, settled</h2>
-<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), Pinstone, a Peeled becoming a First and the Elder Wyrm on Dec 18, and the Onlooker and the Custodian on Dec 19; First-sight is still design only.</p>
+<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), Pinstone, a Peeled becoming a First and the Elder Wyrm on Dec 18, and the Onlooker, the Custodian and First-sight on Dec 19.</p>
 ${tb(['Idea','Verdict','Status'],[
 ['Crystal tempering','Cut. Interesting, but it would be bad to play',st('Dropped')],
-['First-sight and the violet grade','Needs more design before it is useful; parked at the end of this chapter',st('Later')],
+['First-sight and the violet grade','A spyglass enchant only the First give, for a First Trinket: a violet grade and lines from each gate to its pair (Dec 19; see End gear)',st('Built')],
 ['A young First from a Peeled','A Peeled led into a Void Well comes out a full First; built on Dec 18',st('Built')],
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
 ['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
@@ -1123,16 +1123,10 @@ ${ent('onlooker','The Onlooker','Sphere 1 · Passive','Built','Rowen found the f
 {ch:'maybes', title:'Ideas to expand on', html:`
 <h2>Not ready yet</h2>
 <p class="lede">Ideas Rowen likes that need more design before they are worth building.</p>
-<h3>First-sight ${st('Later')}</h3>
-<p>See the End the way the First do, in a violet grade, with hidden things showing. As written it cost a bottle of First Liquid for 90 seconds of hints about things you could find anyway. It needs:</p>
-<ul>
-<li><b>Things that are only there when you can see them:</b> phased First paths, doors and rooms that are solid only to someone in First-sight.</li>
-<li><b>A source that fits how often it is used,</b> not a scarce potion with a short timer.</li>
-<li><b>A decision on the Bearer,</b> the tall creature whose lights are the Void Motes.</li>
-<li><b>A check against the stare rules</b> of Endermen, Custodians, Vaulters and Onlookers.</li>
-</ul>
-<h3>The violet grade ${st('Later')}</h3>
-<p>The deep violet sky and dark olive stone from a mod clash on Rowen’s install. It is the look First-sight would use, so it waits with it. A violet deep-Wastes biome, or a sky that turns violet after a domain dies, could be built sooner if wanted.</p>`},
+<h3>First-sight ${st('Built')}</h3>
+<p>Built Dec 19 as a spyglass enchant, not a potion: hand one of the First a First Trinket while holding a spyglass and they enchant it. No First Liquid, no timer. Through it the End is seen in the violet grade and every gate in view sends a line toward its pair, straight up when the pair is in another dimension. It took over Starsight’s star names and aiming. Phased paths and rooms, the Bearer and the stare checks are still open.</p>
+<h3>The violet grade ${st('Built')}</h3>
+<p>The deep violet sky, dark olive End Stone and cold teal chorus and crystal are the look through a First-sight spyglass (Dec 19), a screen grade with a fog tint instead when a shader pack is on.</p>`},
 {ch:'bestiary', title:'Bestiary', html:`
 ${fig('beast','The bestiary’s models. Pick a creature to turn it over.', `<span class="pick" id="pick"></span>`, 'tall')}`},
 
@@ -1415,7 +1409,7 @@ ${tb(['Mod','What it gets'],[
 ['<b>Jade</b>','Rift Gate pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill, Overcharge uses, a Wyrm’s mood, a Void Altar spent or not, a vault’s key, a cage’s Brewer, a saddle, and a line for every new block and creature'],
 ['<b>JEI</b>, <b>REI</b>, <b>EMI</b>','Information pages for every item, block and mob; Void Enchantments and Potion Clumps per kind; the Relay panel kept clear of their overlays'],
 ['<b>Creative tab</b>','Every End Overhaul item and block'],
-['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom. A spyglass worn in a Curios slot (plain or Amethyst) zooms with its key (Z) and does everything a raised one does: clear lights, the Amethyst range, Starsight’s names and aiming'],
+['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom. A spyglass worn in a Curios slot (plain or Amethyst) zooms with its key (Z) and does everything a raised one does: clear lights, the Amethyst range, First-sight’s names, aiming, grade and gate lines'],
 ['<b>Aileron</b>','The Dragonwing Elytra counts as an elytra: its flight physics, Cloudskipper and Smokestack, campfire launches'],
 ['<b>Curios</b> and <b>Accessories</b>','Charm slots for the Draconic Compass and Amethyst Spyglass; with Elytra Slot, the Dragonwing Elytra flies from the back slot and still burns in domains'],
 ['<b>Farmer’s Delight</b>','Cutting board recipes for the chorus wood, Chorus Bales and Domain Coral; Stabilised Chorus Fruit counts as fruit'],
@@ -1460,12 +1454,12 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Feature audit and Dec 18 calls','Real uses for dead-end items, one aimed Phase potion, Starsight-only sky names, Spyglass Improvements, compass and clock in the End, elytra repair, Dragon Egg re-seeding, the “Lattice” disc, the crafted Ender Relay, remade prey and companion models, rare Peeled in the Overworld and domains, amethyst on the End Stone bugs, the Hoard Crystal (PRs 257 to 266)',st('Built')],
 ['Weak spots and maybes (Dec 18–19)','C2ME, a client check of everything, scaled wild dragon hit boxes, a cached storm deck, Heal-spill XP, the Inverted Shelf in living domains, rounder Ribbons, wild domains that return, rugged nests and Spire backs, vaults apart, lived-in wells, First pilgrims, ETF for every mob, Pinstone, a Peeled made whole, the Custodian, the Onlooker, the Elder Wyrm, a 3D item pack (PRs 273 to 288)',st('Built')],
-['The maybes, reworked','Pinstone, a Peeled made whole and the Elder Wyrm built Dec 18, the Onlooker and the Custodian Dec 19; First-sight: design only',st('Built')],
+['The maybes, reworked','Pinstone, a Peeled made whole and the Elder Wyrm built Dec 18, the Onlooker, the Custodian and First-sight Dec 19',st('Built')],
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
 ['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; Dragonscale gear; Alex’s Mobs',st('Later')],
-['Settled Dec 19 (docs/20)','Young dragons, First-sight as a gifted spyglass enchant, End Crystal powering a Drift Crystal, dragon variants by age: design only (the Breath Fen and the wider crumbled Ribbons are built)',st('Planned')]])}`},
+['Settled Dec 19 (docs/20)','Young dragons, dragon variants by age, First-sight, the End Crystal on a Drift Crystal, the Breath Fen and the wider crumbled Ribbons: all built Dec 19',st('Built')]])}`},
 
 {ch:'open', title:'What was cut', html:`
 <h2>What was cut or put off</h2>

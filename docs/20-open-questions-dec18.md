@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Rowen's answers of 2026-12-18/19 to the last open design items, from a one-question-at-a-time Q&A._
 
-All of this is design only. Nothing here gets built until Rowen says to build it.
+Rowen said "build" on 2026-12-19. Sections marked **Built** below are in the game; the rest is still design only.
 
 Some items on the open list were already settled before the Q&A:
 
@@ -14,13 +14,13 @@ Some items on the open list were already settled before the Q&A:
 
 | Question | Decision |
 | --- | --- |
-| Young dragons | Wildlife at old living nests, each making a small domain of its own |
-| First-sight | A spyglass enchantment the First gift you. It gives a violet view and draws a line from every gate toward its linked pair. There is no potion |
-| The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight |
-| End Crystal | A placed End Crystal powers a placed Drift Crystal for free |
-| The Ribbons' stepped edges | Wider, flatter strips with crumbled edges (built 2026-12-19) |
+| Young dragons | Wildlife at old living nests, each making a small domain of its own. **Built** |
+| First-sight | A spyglass enchantment the First gift you. It gives a violet view and draws a line from every gate toward its linked pair. There is no potion. **Built** |
+| The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight. **Built** |
+| End Crystal | A placed End Crystal powers a placed Drift Crystal for free. **Built** |
+| The Ribbons' stepped edges | Wider, flatter strips with crumbled edges. **Built** |
 | Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life. **Built** (2026-12-19) |
-| Dragon variants | Shaped by the dragon's age, not by biomes |
+| Dragon variants | Shaped by the dragon's age, not by biomes. **Built** |
 
 ## Young dragons
 
@@ -45,13 +45,25 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 - **Where it comes from:** only as a gift from the First. You hand a First Trinket to one of the First (as with its other trinket gifts) and it enchants your spyglass. There is no potion and no First Liquid cost.
 - **Dropped:** the earlier ideas of paths, doors and rooms in First ruins that only exist while you can see them, and the Bearer.
 
+**Built (2026-12-19).** See [The portal network](06-portal-network.md) for the details and config (`firstSight.*`). Notes on how it came out:
+
+- The First-sight "effect" is the view itself while you look through the glass, not a status effect with an icon: there is nothing to drink and nothing to time.
+- Handing over a trinket with a spyglass (plain or Amethyst) in the other hand enchants that glass instead of rolling a gift; the First rests afterwards as with any gift. A glass that already has First-sight gets an ordinary gift.
+- The grade is a screen pass after the level, so it does not touch the lightmap or fog; with an Iris shader pack in use the fog is tinted violet instead.
+- Gates in view means the gates within 160 blocks in loaded chunks; the server sends them to anyone carrying a First-sight glass and the client draws them only while the glass is up. End frames and Threshold frames count, lit or not, and always point straight up. A Rift Gate pair standing within reach draws one line between its halves.
+- Screenshots: `/mnt/project-files/weak-spots-2026-12-18/sight/`.
+
 ## The rare void enchants
 
 Starsight folds into First-sight. One spyglass enchant now names stars, locks a star for Phase travel, and gives the violet view and the gate lines. The rare set is **Voidstep, Voidbane and First-sight**. Vault loot that rolled Starsight books rolls one of the other rare books instead, so First-sight only comes from the First.
 
+**Built (2026-12-19).** The `starsight` enchantment is renamed `first_sight`: every Starsight check (names, scans, aiming, the worn-glass pick) is First-sight's now, and the Starsight game tests run on it. Starsight is not kept for old worlds: a spyglass enchanted with it in an older build loses it. Vaults roll their rare book from `#endoverhaul:void_rare_loot` (Voidstep, Voidbane); `#endoverhaul:void_rare` still names the three for tooltips and binding. "From the Void" now asks for a Voidstep or Voidbane book.
+
 ## End Crystal and the Drift Crystal
 
 A player-placed End Crystal within 4 blocks of a placed Drift Crystal powers its low-gravity field for free and for good, the same way a Dragon Heart does. The End Crystal still explodes if it's hit.
+
+**Built (2026-12-19).** `shelf.endCrystalRange` (4). An End Crystal set down from the item (no bedrock base) counts; the crystal checks once a second with its Heart check, its stored XP is not touched, and Jade says "Runs on an End Crystal". Game test `anEndCrystalPowersAPlacedDriftCrystal`.
 
 ## The Ribbons (Built, 2026-12-19)
 

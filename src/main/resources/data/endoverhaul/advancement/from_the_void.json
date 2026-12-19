@@ -33,23 +33,6 @@
         ]
       }
     },
-    "starsight": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "endoverhaul:starsight"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
     "voidbane": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
@@ -71,7 +54,6 @@
   "requirements": [
     [
       "voidstep",
-      "starsight",
       "voidbane"
     ]
   ]

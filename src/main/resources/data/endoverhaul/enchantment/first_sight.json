@@ -1,8 +1,8 @@
 {
   "description": {
-    "translate": "enchantment.endoverhaul.starsight"
+    "translate": "enchantment.endoverhaul.first_sight"
   },
-  "supported_items": "#endoverhaul:enchantable/starsight",
+  "supported_items": "#endoverhaul:enchantable/first_sight",
   "weight": 1,
   "max_level": 1,
   "min_cost": {

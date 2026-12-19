@@ -30,11 +30,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What players know of the sky lights, kept per world: the names players gave lights (for everyone), and for each
- * player the lights they have scanned (held a Starsight spyglass on) and the places they have visited (its
+ * player the lights they have scanned (held a First-sight spyglass on) and the places they have visited (its
  * description is known too). A light nobody gave a name has its seeded name (SkyNames). Names are read only through a
- * spyglass carrying Starsight; by eye or through a plain glass the lights have none.
+ * spyglass carrying First-sight; by eye or through a plain glass the lights have none.
  * <p>
- * Naming: hold a Starsight spyglass on a light with a named Name Tag in the other hand (the off hand, or the main hand when
+ * Naming: hold a First-sight spyglass on a light with a named Name Tag in the other hand (the off hand, or the main hand when
  * Spyglass Improvements' hotkey put the glass in the off hand). The tag is not used up. Only a player who has been to
  * the light's place (or an operator) may name it, unless {@code sky.renameNeedsVisit} is off.
  */
@@ -89,7 +89,7 @@ public final class SkyLore extends SavedData {
     // ---- server: scans from clients, visits each second ----
 
     /**
-     * A player held a Starsight spyglass on light {@code id} (a light the server is showing). The light is locked as
+     * A player held a First-sight spyglass on light {@code id} (a light the server is showing). The light is locked as
      * their travel target ({@link StarLock}), the scan is recorded, and with a named Name Tag in either hand the light
      * takes the tag's name. {@code hotkey}: the client zooms with Spyglass Improvements' hotkey, raising no item.
      */
@@ -133,8 +133,8 @@ public final class SkyLore extends SavedData {
     }
 
     /**
-     * Whether the server sees {@code p} reading the sky (T22c): looking through a spyglass that carries Starsight (any
-     * item that scopes, as the Amethyst Spyglass and Spyglass Improvements' hotkey do). Without Starsight no glass reads
+     * Whether the server sees {@code p} reading the sky (T22c): looking through a spyglass that carries First-sight (any
+     * item that scopes, as the Amethyst Spyglass and Spyglass Improvements' hotkey do). Without First-sight no glass reads
      * a light's name, so a scan packet from anyone else is dropped (and no Name Tag names a light).
      */
     public static boolean canScan(ServerPlayer p) {
@@ -143,7 +143,7 @@ public final class SkyLore extends SavedData {
 
     /** As {@link #canScan(ServerPlayer)}, for a client zooming with Spyglass Improvements' hotkey (a worn glass). */
     public static boolean canScan(ServerPlayer p, boolean hotkey) {
-        return io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.starsight(p, hotkey);
+        return io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(p, hotkey);
     }
 
     /**
@@ -236,7 +236,7 @@ public final class SkyLore extends SavedData {
     }
 
     /**
-     * A client held a Starsight spyglass on a light long enough to read it. {@code hotkey}: it looks through Spyglass
+     * A client held a First-sight spyglass on a light long enough to read it. {@code hotkey}: it looks through Spyglass
      * Improvements' hotkey zoom with no item raised (a glass worn in a Curios slot), which a dedicated server cannot see.
      */
     public record Scan(long id, boolean hotkey) implements CustomPacketPayload {

@@ -57,24 +57,24 @@ public class SkyLoreGameTests {
         h.succeed();
     }
 
-    /** T22c: the server takes a scan only from a player looking through a spyglass that carries Starsight. */
+    /** T22c: the server takes a scan only from a player looking through a spyglass that carries First-sight. */
     @GameTest(template = "empty")
-    public static void theServerTakesAScanOnlyFromAPlayerLookingThroughAStarsightSpyglass(GameTestHelper h) {
+    public static void theServerTakesAScanOnlyFromAPlayerLookingThroughAFirstSightSpyglass(GameTestHelper h) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SPYGLASS));
         h.assertFalse(SkyLore.canScan(p), "a player holding (not raising) a spyglass may scan");
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
         h.assertTrue(p.isScoping(), "the spyglass was not raised");
-        h.assertFalse(SkyLore.canScan(p), "a plain spyglass reads names (only Starsight does)");
+        h.assertFalse(SkyLore.canScan(p), "a plain spyglass reads names (only First-sight does)");
         p.releaseUsingItem();
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.STARSIGHT), 1);
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT), 1);
         p.setItemInHand(InteractionHand.MAIN_HAND, glass);
-        h.assertFalse(SkyLore.canScan(p), "a Starsight spyglass only held may scan");
+        h.assertFalse(SkyLore.canScan(p), "a First-sight spyglass only held may scan");
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isScoping() && SkyLore.canScan(p), "a player looking through a Starsight spyglass may not scan");
+        h.assertTrue(p.isScoping() && SkyLore.canScan(p), "a player looking through a First-sight spyglass may not scan");
         p.releaseUsingItem();
         h.assertFalse(SkyLore.canScan(p), "a player who lowered the spyglass may still scan");
         h.getLevel().getServer().getPlayerList().remove(p);

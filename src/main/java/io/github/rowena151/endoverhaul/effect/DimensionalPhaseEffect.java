@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * up from the top of the hierarchy or down from the bottom fizzles; the potion is spent either way.
  * <p>
  * Aimed (Rowen, 2026-12-18; replaces the half, double and triple charges): drunk in the Overworld, not sneaking, by a
- * player with a star locked through a Starsight spyglass ({@link io.github.rowena151.endoverhaul.sky.StarLock}), it
+ * player with a star locked through a First-sight spyglass ({@link io.github.rowena151.endoverhaul.sky.StarLock}), it
  * lands them in the End at that star's place (the nearest island surface within {@code endLandingSearchRadius}, else
  * a small platform) and spends the lock. From the End or the Nether, or with no star locked, it shifts as always.
  */
