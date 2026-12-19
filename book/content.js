@@ -1406,7 +1406,7 @@ ${tb(['Thing','Name','Was'],[
 <h2>Compatibility</h2>
 <p>Rowen’s calls (Dec 15): the mod must support JEI, REI, EMI and Jade and have a creative tab, and the other integrations are committed, not maybes. All are built. Each optional mod is a soft dependency: the mod runs the same without it.</p>
 ${tb(['Mod','What it gets'],[
-['<b>Jade</b>','Rift Gate pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing or stopped, Lith lane and timetable, hive fill, Overcharge uses, a Wyrm’s mood, a Void Altar spent or not, a vault’s key, a cage’s Brewer, a saddle, and a line for every new block and creature'],
+['<b>Jade</b>','Rift Gate pickaxe tier, the Brewer’s potion, a First’s role, Breathbloom open or shut, Shelf bud growing, Lith lane and timetable, hive fill, Overcharge uses, a Wyrm’s mood, a Void Altar spent or not, a vault’s key, a cage’s Brewer, a saddle, and a line for every new block and creature'],
 ['<b>JEI</b>, <b>REI</b>, <b>EMI</b>','Information pages for every item, block and mob; Void Enchantments and Potion Clumps per kind; the Relay panel kept clear of their overlays'],
 ['<b>Creative tab</b>','Every End Overhaul item and block'],
 ['<b>Spyglass Improvements</b>','Its hotkey raises the Amethyst Spyglass; sky lights stay points through any zoom. A spyglass worn in a Curios slot (plain or Amethyst) zooms with its key (Z) and does everything a raised one does: clear lights, the Amethyst range, First-sight’s names, aiming, grade and gate lines'],
