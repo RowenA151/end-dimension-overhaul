@@ -158,8 +158,8 @@ public final class FirstTableGameTests {
         WellListening.hornHeard(level, at, "minecraft:call_goat_horn");
         h.assertTrue(heart.tableGenerosity(now) < 0, "a Call horn did not cool them (the last horn counts)");
         h.assertTrue(heart.tableGenerosity(now + FirstConfig.hornTicks()) == 0, "a horn's sway never fades");
-        // Out of range: no well hears it.
-        h.assertTrue(WellListening.hornHeard(level, at.offset(FirstConfig.musicRange() + 40, 0, 0), "minecraft:dream_goat_horn") == null, "a far horn was heard");
+        // Out of range: no well hears it. Straight up, out of reach: sideways, another test's well in the grid may hear it.
+        h.assertTrue(WellListening.hornHeard(level, at.offset(0, FirstConfig.musicRange() + 40, 0), "minecraft:dream_goat_horn") == null, "a far horn was heard");
         h.succeed();
     }
 
