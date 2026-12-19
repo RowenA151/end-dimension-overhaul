@@ -16,7 +16,9 @@ import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
 import io.github.rowena151.endoverhaul.firstsight.FirstSight;
 import io.github.rowena151.endoverhaul.firstsight.GateLine;
 import javax.annotation.Nullable;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
@@ -24,9 +26,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -41,7 +45,9 @@ import org.joml.Vector3f;
  * <p>The grade is a screen pass after the level: the frame's colour and depth are copied to a target of our own and the
  * {@code first_sight_grade} shader writes the graded colour back, leaving the depth as it was, so the lines drawn after
  * it are still hidden behind terrain and keep their own colours. With an Iris shader pack drawing the world that pass
- * cannot run (its pipeline owns the frame): the fog is tinted violet instead ({@code firstSight.fallbackFogTint}).
+ * cannot run (its pipeline owns the frame): the fog is tinted violet instead ({@code firstSight.fallbackFogTint}) and a
+ * violet wash is laid over the frame under the HUD ({@code firstSight.fallbackWash}), since the End's sky ignores the fog.
+ * Iris is looked up by reflection ({@link DeckMesh#shaderPackInUse}), so none of this needs it installed.
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FirstSightClient {
@@ -66,6 +72,22 @@ public final class FirstSightClient {
         } catch (Exception | LinkageError ex) {
             EndOverhaul.LOGGER.warn("First-sight's grade shader did not load: First-sight shows its gate lines without the violet grade", ex);
         }
+    }
+
+    @SubscribeEvent
+    static void layers(RegisterGuiLayersEvent e) {
+        e.registerBelow(VanillaGuiLayers.CAMERA_OVERLAYS, EndOverhaul.id("first_sight_wash"), FirstSightClient::wash);
+    }
+
+    /**
+     * The shader-pack fallback's wash: a violet layer over the whole frame (below the spyglass's scope and the HUD).
+     * Drawn as part of the GUI, after the pack has finished the frame, so it works whatever the pack does.
+     */
+    private static void wash(GuiGraphics g, DeltaTracker delta) {
+        if (shown <= 0 || Minecraft.getInstance().level == null || !DeckMesh.shaderPackInUse()) return;
+        float a = (float) (EndOverhaulConfig.firstSightWash() * shown);
+        if (a <= 0.004F) return;
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), (Math.round(a * 255) << 24) | 0x38146B);
     }
 
     public static void register() {

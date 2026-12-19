@@ -150,6 +150,21 @@ neoForge {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    // -PwithIris (below): Sodium on the client runs' extra classpath only. Sodium ships as a launcher plugin that
+    // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
+    sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
+}
+neoForge.runs.matching { it.name in ['client', 'tourClient'] }.configureEach {
+    it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
+}
+// -PwithIris (below) is for the client runs only. Iris is a client mod and must sit on the shared runtime classpath
+// for FML to find it (a run's extra classpath only holds libraries), so any other task asked for in the same
+// invocation (build, test, game tests, smoke, server) is refused.
+if (project.hasProperty('withIris')) {
+    def clientRuns = ['runClient', 'runTourClient']
+    def others = gradle.startParameter.taskNames.collect { it.substring(it.lastIndexOf(':') + 1) }.findAll { !(it in clientRuns) }
+    if (!others.isEmpty())
+        throw new GradleException("-PwithIris is for runClient/runTourClient only, not for ${others}: run those without it.")
 }
 
 dependencies {
@@ -223,6 +238,16 @@ dependencies {
     // Modrinth version id (7.2.10 for NeoForge 1.21-1.21.1).
     compileOnly "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
     if (project.hasProperty('withEtf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    // -PwithIris: Iris (shader packs) and the Sodium it needs in the CLIENT runs only (runClient, runTourClient, enforced
+    // above), to check First-sight's grade and the storm deck's cached mesh fall back when a shader pack draws the world.
+    // Never in the game-test or smoke runs (both are client-only mods). No API use: DeckMesh.shaderPackInUse looks Iris up by
+    // reflection. Pinned by Modrinth version id: Iris 1.8.14-beta.1+1.21.1-neoforge (KduFYu4t) and the Sodium it
+    // declares, mc1.21.1-0.8.13-neoforge (uMOpc5uV). A shader pack goes in run*/shaderpacks/, chosen in
+    // run*/config/iris.properties (shaderPack=..., enableShaders=true).
+    if (project.hasProperty('withIris')) {
+        localRuntime "maven.modrinth:iris:KduFYu4t"
+        sodiumClientRuntime "maven.modrinth:sodium:uMOpc5uV"
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
