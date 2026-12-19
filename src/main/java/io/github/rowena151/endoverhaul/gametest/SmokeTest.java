@@ -1063,11 +1063,20 @@ public final class SmokeTest {
                 if (top >= fl.getY() - 7) held++;
             }
             require(held * 2 >= ground && held > 0, "the hill under the perch is missing (slope tops relative to the floor:" + seen + ")");
-            int foot = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.HILL_TOP + rise + 8;
-            int low = Integer.MAX_VALUE;
-            for (int[] d : new int[][] {{foot, 0}, {-foot, 0}, {0, foot}, {0, -foot}})
-                low = Math.min(low, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fl.getX() + d[0], fl.getZ() + d[1]) - 1);
-            EndOverhaul.LOGGER.info("SMOKE perch hill: floor y {}, lowest ground beyond the foot {}, slope{}", fl.getY(), low, seen);
+            // Just past the hill's own foot (the massif's skirt and benches reach out to it; HILL_TOP + rise + 8, the
+            // old cone's foot, lies on the flank), all round, skipping void past an island's edge.
+            int foot = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.foot(rise) + 3;
+            java.util.List<Integer> beyond = new java.util.ArrayList<>();
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI / 8;
+                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                        fl.getX() + (int) Math.round(foot * Math.cos(a)), fl.getZ() + (int) Math.round(foot * Math.sin(a))) - 1;
+                if (top > end.getMinBuildHeight() + 1) beyond.add(top);
+            }
+            // The middle of the ground round it (a gully or the sea on one side doesn't make a hill); void all round: over nothing.
+            java.util.Collections.sort(beyond);
+            int low = beyond.isEmpty() ? end.getMinBuildHeight() : beyond.get(beyond.size() / 2);
+            EndOverhaul.LOGGER.info("SMOKE perch hill: floor y {}, ground beyond the foot (middle) {} of {}, slope{}", fl.getY(), low, beyond, seen);
             require(low <= fl.getY() - rise / 2, "the perch is not up high: floor " + fl.getY() + ", ground beyond the hill " + low);
         }));
         add.accept(new Check("the kill drops Heart, Head, Wings and scales on the perch and unseals the Eyrie Vault", () -> {
@@ -1303,6 +1312,7 @@ public final class SmokeTest {
                     net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
                     .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4)).findFirst().orElse(null);
             if (broken != null) {
+                end.getChunkAt(broken);
                 io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, broken); // as a ticking chunk a player breaks it in would be
                 end.setBlock(broken, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
@@ -1382,6 +1392,7 @@ public final class SmokeTest {
                 poi.getInChunk(q -> q.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), chunk,
                         net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
                         .toList().forEach(q -> {
+                            end.getChunkAt(q);
                             io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, q);
                             end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         });
@@ -1402,6 +1413,7 @@ public final class SmokeTest {
                         .filter(q -> io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, q.getX() >> 4, q.getZ() >> 4))
                         .findFirst().orElse(null);
                 require(second != null, "no second Chain Post within " + reachChunks + " chunks of " + broken + " to break");
+                end.getChunkAt(second); // loaded first: a chunk only known by its POI
                 io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, second); // as a ticking chunk a player breaks it in would be
                 end.setBlock(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
