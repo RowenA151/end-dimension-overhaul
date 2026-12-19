@@ -19,7 +19,7 @@ Some items on the open list were already settled before the Q&A:
 | The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight |
 | End Crystal | A placed End Crystal powers a placed Drift Crystal for free |
 | The Ribbons' stepped edges | Wider, flatter strips with crumbled edges (built 2026-12-19) |
-| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life |
+| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life. **Built** (2026-12-19) |
 | Dragon variants | Shaped by the dragon's age, not by biomes |
 
 ## Young dragons
@@ -63,6 +63,8 @@ The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky
 **Built** (2026-12-19, Rowen said build): strips 4.5 to 30 blocks wide with a flatter crown, edges worn, notched, undercut into short shelves and shedding loose chunks a few blocks out, never as floating dust. Every number is in `terrain.ribbons`; details in [Biomes](11-biomes.md#the-ribbons-and-more-vertical-terrain-v1-j-2026-12-17).
 
 ## Domain biomes: the Breath Fen
+
+**Status: Built (2026-12-19).** See [Biomes](11-biomes.md#the-breath-fen-2026-12-19).
 
 Rowen (2026-12-19): add one more biome, but not one that only shows up in domains. "Just make the variant with no life be extra extra extra dead." Rowen's view is that biomes are a crutch and everything should be as dynamic as it can be. A biome exists everywhere, and a dragon nearby should bring any of them back to life to some extent.
 
