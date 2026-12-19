@@ -115,8 +115,8 @@ public class LiftPadBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof LiftPadBlockEntity pad
-                && pad.storedXp() > 0)
-            ExperienceOrb.award(server, Vec3.atCenterOf(pos), pad.storedXp());
+                && pad.spillableXp() > 0)
+            ExperienceOrb.award(server, Vec3.atCenterOf(pos), pad.spillableXp()); // what players fed it; a Hoard Crystal's XP doesn't spill
         super.onRemove(state, level, pos, newState, moved);
     }
 

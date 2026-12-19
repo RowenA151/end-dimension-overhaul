@@ -2147,6 +2147,7 @@ public final class EndOverhaulConfig {
         OnlookerConfig.define(b); // docs/19: onlooker
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
+        ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         STARTUP_SPEC = b.build();
     }
 

@@ -72,9 +72,9 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!now.is(this)) {
             DriftFields.forgetPowered();
-            // Breaking a fed crystal spills what it holds.
-            if (level instanceof net.minecraft.server.level.ServerLevel sl && level.getBlockEntity(pos) instanceof DriftCrystalBlockEntity be && be.storedXp() > 0)
-                net.minecraft.world.entity.ExperienceOrb.award(sl, net.minecraft.world.phys.Vec3.atCenterOf(pos), be.storedXp());
+            // Breaking a fed crystal spills what players fed it (a Hoard Crystal's XP stays in the crystal's light).
+            if (level instanceof net.minecraft.server.level.ServerLevel sl && level.getBlockEntity(pos) instanceof DriftCrystalBlockEntity be && be.spillableXp() > 0)
+                net.minecraft.world.entity.ExperienceOrb.award(sl, net.minecraft.world.phys.Vec3.atCenterOf(pos), be.spillableXp());
         }
         super.onRemove(state, level, pos, now, moving);
     }
