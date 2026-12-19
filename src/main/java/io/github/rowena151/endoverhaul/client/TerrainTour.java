@@ -40,6 +40,41 @@ final class TerrainTour {
         return best;
     }
 
+    /**
+     * Up to four views of loose rubble lumps near the strip spot (x, z): each {lumpX, lumpY, lumpZ, camX, camY, camZ},
+     * the camera a dozen blocks off on a side with no ribbon rock in the way, by turns a little above and below the lump.
+     */
+    private static List<double[]> rubbleViews(ClusterLattice l, int x, int z) {
+        List<double[]> out = new java.util.ArrayList<>();
+        io.github.rowena151.endoverhaul.terrain.Ribbons.Column c = new io.github.rowena151.endoverhaul.terrain.Ribbons.Column();
+        for (int rad = 0; rad < 160 && out.size() < 4; rad += 3)
+            for (int a = 0; a < 48 && out.size() < 4; a++) {
+                int px = x + (int) (Math.cos(a * Math.PI / 24) * rad), pz = z + (int) (Math.sin(a * Math.PI / 24) * rad);
+                TallTerrainDensity.ribbonColumn(l, px, pz, c);
+                int k = -1;
+                for (int i = 0; i < c.layers; i++) if (c.loose[i] && c.inside[i] > 1.5 && (k < 0 || c.inside[i] > c.inside[k])) k = i;
+                if (k < 0 || c.strips() > 0) continue;
+                boolean near = false;
+                for (double[] o : out) near |= Math.hypot(o[0] - px, o[2] - pz) < 30;
+                if (near) continue;
+                double ly = (c.top[k] + c.bottom[k]) / 2;
+                // a side whose line of sight holds no ribbon rock
+                for (int d = 0; d < 16; d++) {
+                    double dx = Math.cos(d * Math.PI / 8), dz = Math.sin(d * Math.PI / 8);
+                    boolean clear = true;
+                    for (int s = 6; s <= 14 && clear; s++) {
+                        TallTerrainDensity.ribbonColumn(l, (int) Math.floor(px + dx * s), (int) Math.floor(pz + dz * s), c);
+                        clear = c.layers == 0;
+                    }
+                    if (!clear) continue;
+                    // alternately from a little above (its top) and from below (its tapered underside)
+                    out.add(new double[] {px + 0.5, ly, pz + 0.5, px + 0.5 + dx * 13, ly + (out.size() % 2 == 0 ? 4 : -2), pz + 0.5 + dz * 13});
+                    break;
+                }
+            }
+        return out;
+    }
+
     static void stops(MinecraftServer server, VisualPassTour.Sink sink) {
         ClusterLattice l = EndLattice.get(server);
         String[] setup = {"gamemode spectator @s", "time set 6000", "effect give @s minecraft:night_vision infinite 0 true"};
@@ -55,6 +90,12 @@ final class TerrainTour {
             sink.add("v1j-ribbons-side", List.of(tp(x - 26.5, y + 2, z + 0.5, x, y, z)), 120, null);
             sink.add("v1j-ribbons-under", List.of(tp(x - 40.5, y - 22, z - 30.5, x, y - 4, z)), 120, null);
             sink.add("v1j-ribbons-dark", List.of("effect clear @s minecraft:night_vision", tp(x - 90.5, y + 45, z - 90.5, x, y, z)), 120, null);
+            // the loose rubble off the strip's edge, close up: the first few lumps found round the strip spot
+            List<double[]> rubble = rubbleViews(l, x, z);
+            for (int k = 0; k < rubble.size(); k++) {
+                double[] v = rubble.get(k);
+                sink.add("v1j-ribbons-rubble" + k, List.of(setup[2], tp(v[3], v[4], v[5], v[0], v[1], v[2])), 120, null);
+            }
         }
         int[] t = VerticalTerrainSmoke.liftedSpot(l, 22);
         if (t != null) {

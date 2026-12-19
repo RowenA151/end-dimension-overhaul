@@ -62,32 +62,47 @@ public final class Ribbons {
      * @param overhangThickness thickness of the overhanging shelf, blocks
      * @param chunkCell   the loose chunks' grid: at most one chunk per cell this many blocks across
      * @param chunkChance share of cells that may hold a loose chunk (only those just off a strip's edge keep one)
-     * @param chunkMinRadius smallest loose chunk's radius: from 1.6 every chunk is at least {@link #MIN_CHUNK_BLOCKS} blocks
-     * @param chunkMaxRadius largest loose chunk's radius
-     * @param chunkGapMin least air between a loose chunk and the strip's crumbled edge, blocks
-     * @param chunkGapMax most air between a loose chunk and the strip's crumbled edge, blocks
+     * @param chunkMinRadius smallest loose chunk's (first lobe's) radius: from 1.6 every chunk is at least
+     *                    {@link #MIN_CHUNK_BLOCKS} blocks
+     * @param chunkMaxRadius largest loose chunk's (first lobe's) radius
+     * @param chunkGapMin least air between a loose chunk's farthest reach and the strip's crumbled edge, blocks
+     * @param chunkGapMax most air between a loose chunk's farthest reach and the strip's crumbled edge, blocks
      * @param chunkDrop   most blocks a loose chunk sits below the strip's mid-crown height
-     * @param chunkFlatness a loose chunk's half height over its radius (at least a block)
+     * @param chunkFlatness a loose chunk's rounded top's height over its radius (at least a block)
      * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) where loose chunks lie
      * @param keelEdgeSlope steepest the keel deepens in from the edge, blocks down per block in: a notch or a narrow
      *                    stretch shows a face about the crown's thickness, not a cut through the whole keel
      * @param minHalfWidth narrowest smooth half width a strip keeps: where a strip
      *                    breaks it ends bluntly here instead of trailing off in a dotted line of single blocks
+     * @param chunkLobes  most overlapping lobes in a loose chunk (1..3; 2026-12-19, rubble not boxes, see {@link Rubble})
+     * @param chunkJag    how far a loose chunk's outline juts out past its radius, a share of it (0: round), and how far
+     *                    its high point sits off its middle (the same share)
+     * @param chunkTilt   steepest a loose chunk tilts, blocks up per block across
+     * @param chunkDepth  a loose chunk's tapered underside's depth over its radius (at least a block)
+     * @param chunkTaper  how sharply that underside narrows: 1 a cone, over 1 a pointier keel
+     * @param chunkRough  blocks each column of a loose chunk's top and underside may stand proud of its smooth shape
+     * @param chunkTopShape how a loose chunk's top falls to its rim: {@code (1 - t)^this}, under 1 a rounded mound
      */
     public record Settings(boolean enabled, double start, double fade, double end, int regionScale, double regionCover, int ridgeScale, double widthMin,
             double widthMax, int widthScale, double baseY, double rise, int riseScale, double crown, double keel, double stackShare,
             double stackLift, double biomeMargin, double topCap, double regionRamp, double stackRamp, double islandMerge, double crownShape, double keelShape,
             double crumble, int crumbleScale, double crumbleFull, double notchDepth, int notchScale, double notchAbove, double overhangAbove,
             int overhangScale, double overhangReach, double overhangThickness, int chunkCell, double chunkChance, double chunkMinRadius,
-            double chunkMaxRadius, double chunkGapMin, double chunkGapMax, double chunkDrop, double chunkFlatness, double chunkStrength, double keelEdgeSlope, double minHalfWidth) {
+            double chunkMaxRadius, double chunkGapMin, double chunkGapMax, double chunkDrop, double chunkFlatness, double chunkStrength, double keelEdgeSlope, double minHalfWidth,
+            int chunkLobes, double chunkJag, double chunkTilt, double chunkDepth, double chunkTaper, double chunkRough, double chunkTopShape) {
         public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
-                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 7, 0.45, 1.6, 2.8, 1, 3.5, 3, 0.65, 0.9, 1.2, 1.5);
+                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 11, 0.5, 2.5, 4.5, 1.5, 5, 5, 0.5, 0.9, 1.2, 1.5, 3, 0.35, 0.5, 1.1, 1.5, 1.6, 0.7);
         public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
-                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 7, 0.45, 1.6, 2.8, 1, 3.5, 3, 0.65, 0.9, 1.2, 1.5);
+                2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 11, 0.5, 2.5, 4.5, 1.5, 5, 5, 0.5, 0.9, 1.2, 1.5, 3, 0.35, 0.5, 1.1, 1.5, 1.6, 0.7);
 
         /** Farthest a ribbon's rock (its crumbled edge or a loose chunk) lies past the strip's smooth edge, blocks. */
         public double crumbleReach() {
-            return Math.max(0, crumble) + Math.max(chunkGapMin, chunkGapMax) + 2 * Math.max(chunkMinRadius, chunkMaxRadius) + 1;
+            return Math.max(0, crumble) + Math.max(chunkGapMin, chunkGapMax) + 2 * rubble().reach() + 1;
+        }
+
+        /** The loose chunks' shape. */
+        public Rubble.Shape rubble() {
+            return new Rubble.Shape(chunkMinRadius, chunkMaxRadius, chunkLobes, chunkJag, chunkTilt, chunkFlatness, chunkDepth, chunkTaper, chunkRough, chunkTopShape);
         }
     }
 
@@ -111,8 +126,8 @@ public final class Ribbons {
         return p >= 1 ? 1 : Math.pow(p, shape);
     }
 
-    /** Most rock intervals a column holds: two strips and a few loose chunks. */
-    public static final int MAX_INTERVALS = 10;
+    /** Most rock intervals a column holds: two strips and the lobes of a few loose chunks. */
+    public static final int MAX_INTERVALS = 16;
 
     /**
      * One column of ribbon: up to two strips and the loose chunks over it, each an interval of rock. Mutable so a
@@ -135,6 +150,8 @@ public final class Ribbons {
         /** Least distance to a strip's smooth edge minus its width (negative inside a strip): what the biome reads. */
         public double nearest = Double.POSITIVE_INFINITY;
         final Probe here = new Probe(), cell = new Probe();
+        final Rubble.Lump lump = new Rubble.Lump();
+        final double[] span = new double[3];
 
         public void clear() {
             layers = 0;
@@ -199,6 +216,9 @@ public final class Ribbons {
     private final Simplex[] ridge = new Simplex[2], warpX = new Simplex[2], warpZ = new Simplex[2], riseN = new Simplex[2];
     private final Simplex[] crumbleN = new Simplex[2], notchN = new Simplex[2], overhangN = new Simplex[2];
     private final Simplex width, keelN;
+    private final Rubble.Shape rubble;
+    /** Farthest a loose chunk's rock reaches from its middle column, blocks. */
+    private final double rubbleReach;
 
     private Ribbons(long seed, Settings s) {
         this.seed = seed;
@@ -215,6 +235,8 @@ public final class Ribbons {
         }
         width = new Simplex(seed ^ 0x7B8C9DAEL);
         keelN = new Simplex(seed ^ 0x13579BDFL);
+        rubble = s.rubble();
+        rubbleReach = rubble.reach();
     }
 
     public Settings settings() {
@@ -489,40 +511,47 @@ public final class Ribbons {
         chunks(i, x, z, strength, out);
     }
 
-    /** The loose chunks of layer {@code i} that cover column (x, z), each an interval of rock. */
+    /**
+     * The loose chunks of layer {@code i} that cover column (x, z): each a lump of rubble ({@link Rubble}), one interval
+     * of rock per lobe.
+     */
     private void chunks(int i, int x, int z, double strength, Column out) {
         int cell = Math.max(2, s.chunkCell());
-        double rMax = Math.max(s.chunkMinRadius(), s.chunkMaxRadius());
-        int c0x = Math.floorDiv((int) Math.floor(x - rMax), cell), c1x = Math.floorDiv((int) Math.ceil(x + rMax), cell);
-        int c0z = Math.floorDiv((int) Math.floor(z - rMax), cell), c1z = Math.floorDiv((int) Math.ceil(z + rMax), cell);
+        double reach = rubbleReach;
+        int c0x = Math.floorDiv((int) Math.floor(x - reach), cell), c1x = Math.floorDiv((int) Math.ceil(x + reach), cell);
+        int c0z = Math.floorDiv((int) Math.floor(z - reach), cell), c1z = Math.floorDiv((int) Math.ceil(z + reach), cell);
         long salt = seed ^ CHUNK_SALT ^ (i * 0x9E3779B97F4A7C15L);
         Probe q = out.cell;
+        Rubble.Lump lump = out.lump;
+        double[] span = out.span;
         for (int gx = c0x; gx <= c1x; gx++)
             for (int gz = c0z; gz <= c1z; gz++) {
                 if (GroundMath.unit(salt, gx, 0, gz) >= s.chunkChance()) continue;
                 // the chunk's middle is a block's column (so its middle column always holds two blocks)
                 int mx = gx * cell + (int) Math.floor(GroundMath.unit(salt, gx, 1, gz) * cell);
                 int mz = gz * cell + (int) Math.floor(GroundMath.unit(salt, gx, 2, gz) * cell);
-                double r = s.chunkMinRadius() + GroundMath.unit(salt, gx, 3, gz) * (rMax - s.chunkMinRadius());
-                // a little lopsided: stretched along a random line (never smaller than radius r, so the size holds)
-                double ang = GroundMath.unit(salt, gx, 5, gz) * Math.PI, stretch = 1 + 0.6 * GroundMath.unit(salt, gx, 6, gz);
-                double ax = Math.cos(ang), az = Math.sin(ang), along = (x - mx) * ax + (z - mz) * az, across = -(x - mx) * az + (z - mz) * ax;
-                double dist = Math.sqrt(along / stretch * (along / stretch) + across * across);
-                if (dist >= r) continue;
+                if ((x - mx) * (double) (x - mx) + (z - mz) * (double) (z - mz) > reach * reach) continue;
                 // where the chunk lies off its strip, decided at its middle (with the strip at full strength), so the
                 // whole chunk is kept or dropped as one
                 if (!probe(i, mx, mz, 1, s.crumbleReach(), q)) continue;
                 if (crumbleShare(q) < 0.999) continue;
-                double gap = q.d - edge(i, mx, mz, q) - r;
-                if (gap < s.chunkGapMin() || gap > s.chunkGapMax()) continue;
                 double yc = centreY(i, mx, mz) + s.crown() * 0.5 - GroundMath.unit(salt, gx, 4, gz) * s.chunkDrop();
-                double hv = Math.max(1, r * s.chunkFlatness());
-                if (yc + hv > s.topCap()) continue;
-                double f = Math.sqrt(Math.max(0, 1 - (dist / r) * (dist / r)));
-                // rough top and underside: each column may stand a little proud or hang a little lower (only ever more
-                // rock than the smooth chunk, so it stays one piece)
-                double bump = GroundMath.unit(salt ^ 0x5DEECE66DL, x, 7, z), sag = GroundMath.unit(salt ^ 0x5DEECE66DL, x, 8, z);
-                out.add(yc + hv * f + 0.9 * bump * f, yc - 1.3 * hv * f - 1.2 * sag * f, r - dist, true);
+                Rubble.make(salt, gx, gz, mx, mz, yc, rubble, lump);
+                double gap = q.d - edge(i, mx, mz, q) - lump.extent;
+                if (gap < s.chunkGapMin() || gap > s.chunkGapMax()) continue;
+                // the whole lump under the cap, or none of it (top of a lobe: its middle, top, rough and the tilt across it)
+                if (yc + lumpTop(lump) > s.topCap()) continue;
+                // layer 0's rubble leaves the last slot free, so a crowded column never loses layer 1's strip to it
+                int room = MAX_INTERVALS - (i == 0 ? 1 : 0);
+                for (int k = 0; k < lump.n && out.layers < room; k++)
+                    if (Rubble.span(lump, k, x, z, span)) out.add(span[0], span[1], span[2], true);
             }
+    }
+
+    /** Highest a lump's rock rises over its middle height, blocks (a bound). */
+    private double lumpTop(Rubble.Lump l) {
+        double tilt = Math.hypot(l.tx, l.tz) * l.extent, top = 0;
+        for (int k = 0; k < l.n; k++) top = Math.max(top, l.h[k] + l.up[k] + Math.max(0, s.chunkRough()));
+        return top + tilt;
     }
 }
