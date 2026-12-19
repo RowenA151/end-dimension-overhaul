@@ -408,6 +408,37 @@ public final class ClientTour {
         STOPS.add(new Stop("custodian-back", List.of(ow1 + "tp @s " + (ox + 6.5) + " " + (cuY + 3.0) + " " + (cuZ + 2.4) + " 150 15"), 40,
                 () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
         STOPS.add(new Stop("vaulter-night", List.of("time set midnight", ow1 + "tp @s " + (ox + 11.0) + " " + (vtY + 3.0) + " " + (vtZ - 4.0) + " 10 20"), 40));
+        // docs/19: the Elder Wyrm, coiled on a deck and hovering beside it, then ridden (seen from behind and from the
+        // front), then its clips in a row. High over the other decks, clear of them.
+        int ewY = gy + 60, ewZ = oz - 30;
+        String sumE = ow1 + "summon endoverhaul:elder_wyrm ";
+        STOPS.add(new Stop("elderwyrm-go", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 5) + " " + (ewZ - 13.5) + " 0 18"), 100));
+        STOPS.add(new Stop("elderwyrm", List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm] " + ox + " -200 " + ewZ, ow1 + "tp @e[tag=ewhusk] " + ox + " -200 " + ewZ, // into the void: no loot on the deck
+                ow1 + "fill " + (ox - 2) + " " + ewY + " " + (ewZ - 6) + " " + (ox + 18) + " " + ewY + " " + (ewZ + 6) + " minecraft:end_stone",
+                sumE + (ox + 13.5) + " " + (ewY + 1) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[150f,0f],CustomName:'\"anim:coil\"'}",
+                sumE + (ox + 3.5) + " " + (ewY + 4) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[120f,0f],CustomName:'\"anim:hover\"'}",
+                sumE + (ox + 8.5) + " " + (ewY + 8) + " " + (ewZ + 16.5) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[180f,0f],Tags:[\"ewride\"]}",
+                // a stand-in rider (a Husk holding the stick) on one seen side on, to check the seat
+                sumE + (ox + 32.5) + " " + (ewY + 7) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[90f,0f],Passengers:[{id:\"minecraft:husk\",Tags:[\"ewhusk\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,HandItems:[{id:\"endoverhaul:breathbloom_on_a_stick\",count:1},{}]}]}",
+                ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 5) + " " + (ewZ - 13.5) + " 0 18"), 100,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+        STOPS.add(new Stop("elderwyrm-coiled", List.of(ow1 + "tp @s " + (ox + 11.0) + " " + (ewY + 4.5) + " " + (ewZ - 5.5) + " -20 26"), 60));
+        STOPS.add(new Stop("elderwyrm-hover", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 6.5) + " " + (ewZ - 7.0) + " 15 15"), 60));
+        STOPS.add(new Stop("elderwyrm-rider-side", List.of(ow1 + "tp @s " + (ox + 30.5) + " " + (ewY + 9.0) + " " + (ewZ - 10.0) + " -10 12"), 60));
+        STOPS.add(new Stop("elderwyrm-ride", List.of("gamemode creative @s", "item replace entity @s weapon.mainhand with endoverhaul:breathbloom_on_a_stick",
+                ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 9) + " " + (ewZ + 16.5) + " 180 25",
+                "ride @s mount @e[type=endoverhaul:elder_wyrm,tag=ewride,limit=1]"), 80,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK))));
+        STOPS.add(new Stop("elderwyrm-ride-front", List.of(), 60,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT))));
+        STOPS.add(new Stop("elderwyrm-ride-first", List.of(), 60,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON))));
+        STOPS.add(new Stop("elderwyrm-ride-end", List.of("ride @s dismount", "item replace entity @s weapon.mainhand with minecraft:air", "gamemode spectator @s"), 5,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
+        animRow("elderwyrm-anim", ow1, "elder_wyrm", "", ox, ewY, ewZ + 40, 7.0, 9.0,
+                "hover", "ridden", "glide", "rise", "descend", "slither", "coil", "land", "death");
+        animEnd("elderwyrm-anim");
         // T11: the remodelled Tear Frogs (three colours) and a Chorus Crawler on a chorus stem by a hive.
         int fz = oz - 48; // clear of the Vaulter deck (T12)
         String sumF = ow1 + "summon endoverhaul:tear_frog ";
@@ -1019,6 +1050,7 @@ public final class ClientTour {
             StructTourExtras.stops(server, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("seen")) SeenTour.stops(server, ax, az, c, e, only, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (only != null && only.startsWith("onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
         if (only != null && only.startsWith("pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only != null && only.startsWith("v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (only == null || only.isBlank() || only.startsWith("dead")) deadStops(mc, server);

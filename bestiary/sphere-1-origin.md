@@ -88,3 +88,30 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 - Deferred; needs the First model and villages first.
 
 _The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._
+
+## The Onlooker
+_Creature · Passive · **Built** (2026-12-19)_ — A drifting eye with one sight shared between all of them: it keeps your XP.
+
+**Habitat.** The Wastes, high over the islands; in twos and threes in the deep Wastes (the Void Kelp Forest). Never inside an active domain, never near a Void Well.
+
+**Field notes.** One eye about two blocks across, a violet iris, a pupil that is a hole into the void, heavy lids that never close and a trail of fading lines. What one Onlooker has seen, all of them have seen, so XP one keeps for you any other gives back.
+
+**Behaviours**
+- Watches the nearest player; looks past them at a threat within 16 blocks of them instead (the warning).
+- Holds a Hollow's trail ahead of any player.
+- Stays within 32 blocks of the last place a player paid in, for a day.
+- Endermen it sees turn and walk away. It never looks at the First.
+- Draws in stray orbs with no player within 8 blocks.
+
+| Input | Response |
+| --- | --- |
+| Sneak and hold its gaze 3 s | Pays your levels into the shared ledger, about two a second (cap 50 levels) |
+| Stand and hold its gaze 3 s | Draws them back out |
+| You die in its sight (48 blocks) | Your whole bar goes to the ledger |
+| Hit it | Spills a quarter of its stray XP and blinks 16 away (not in a Pinstone field) |
+| Kill it | The rest of its stray XP pours out; ledgers are untouched |
+
+**Drops.** Stray XP only.
+
+**Design notes**
+- Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md#the-onlooker-seen-often-and-worth-finding).

@@ -391,7 +391,7 @@ const BEASTS = {
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
   shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian (early sketch, superseded by the built model)', custodianModel], onlooker:['The Onlooker (proposed)', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian (early sketch, superseded by the built model)', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
@@ -1766,7 +1766,7 @@ SC.wastes = () => {
       const u = (Math.sin(T*.12)*.5 + .5), x = 33 + u*0; li.position.set(10 + u*10, -6, -14); li.userData.anim(T); rider.userData.walk(T,false);
       dr.forEach((m,i) => { m.position.set(li.position.x - 1 + i*2, -11, li.position.z + i); m.userData.anim(T); m.rotation.y = Math.PI/2; });
       lab(L,0,'Domain: smooth, stable space',-30,6,0); lab(L,1,'First Margin: rougher edges',-12,5,0); lab(L,2,'Wastes: sheared, stepped, spired',6,9,0); lab(L,3,'Deep Wastes: pocked, craters of void tears',26,7,-6);
-      lab(L,4,'Proposed: the Onlooker shadows a Hollow and keeps stray XP',ol.position.clone().add(V3(0,3.6,0))); lab(L,5,'The Lith: a living ferry; Drifters follow its shadow',li.position.clone().add(V3(0,2.6,0))); }};
+      lab(L,4,'The Onlooker shadows a Hollow and keeps stray XP',ol.position.clone().add(V3(0,3.6,0))); lab(L,5,'The Lith: a living ferry; Drifters follow its shadow',li.position.clone().add(V3(0,2.6,0))); }};
 };
 
 SC.changes = () => {

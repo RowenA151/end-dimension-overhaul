@@ -1958,6 +1958,36 @@ public final class EndOverhaulConfig {
         VAULTER_RETURN = b.comment("Ticks after a tamed Vaulter falls into the void (or the void tears) before it comes back, without its rider, to the last ground it stood on (docs/19); 0: it is lost like any mob.").defineInRange("returnTicks", 1200, 0, 72000);
         VAULTER_TEARS_LOST = b.comment("Ticks a tamed Vaulter can flounder in the void tears before it counts as fallen and makes for its last ground.").defineInRange("tearsLostTicks", 60, 1, 72000);
         b.pop();
+        b.comment("The Elder Wyrm (docs/19): a rare, larger Wyrm of old living domains, the only one that can be ridden. It hovers and climbs",
+                "slowly (heights, not distance) and flies only in a living domain or a Heart's zone; outside one it lands and slithers.",
+                "Tamed by feeding it Coral Dust while riding it through breath; steered with a Breathbloom on a Stick.").push("elderWyrm");
+        EW_HEALTH = b.comment("Its health points.").defineInRange("health", 60.0, 1.0, 1024.0);
+        EW_WALK = b.comment("Its movement speed attribute on the ground, where it slithers (a horse walks at about 0.17-0.25).").defineInRange("walkSpeed", 0.12, 0.01, 1.0);
+        EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
+        EW_RISE = b.comment("Blocks a tick a ridden Elder Wyrm climbs straight up while its rider holds jump.").defineInRange("riseSpeed", 0.3, 0.01, 2.0);
+        EW_ACCEL = b.comment("Share of the way to its rider's wanted speed a flying Elder Wyrm gets each tick (low: it eases in and out, and hovers when let go).").defineInRange("flyEase", 0.12, 0.01, 1.0);
+        EW_LAND = b.comment("Fastest an Elder Wyrm sinks when it may not fly (outside a living domain or a Heart's zone, or told to rest): it settles, it never drops. At least 0.05: slower reads to the server as a ridden vehicle floating, and its rider is kicked.").defineInRange("landSpeed", 0.25, 0.05, 2.0);
+        EW_BOOST = b.comment("Ticks a Breathbloom on a Stick's burst lasts, used while steering.").defineInRange("boostTicks", 60, 0, 1200);
+        EW_BOOST_FACTOR = b.comment("How many times faster it flies during that burst.").defineInRange("boostFactor", 1.6, 1.0, 8.0);
+        EW_TURN = b.comment("Most degrees a ridden Elder Wyrm turns in a tick.").defineInRange("turnDegrees", 8.0, 1.0, 180.0);
+        EW_TAME_FEEDS = b.comment("Coral Dust it must eat, fed in breath with its feeder on its back, before it takes them as its rider.").defineInRange("tameFeeds", 3, 1, 64);
+        EW_BREATH_BAND = b.comment("Blocks above or below the breath cloud layer's height that count as riding through it (a ground breath cloud counts within its own radius).").defineInRange("layerBand", 4, 0, 32);
+        EW_HEAL = b.comment("Health a tamed Elder Wyrm gets back from each Coral Dust it eats.").defineInRange("healPerDust", 6.0, 0.0, 1024.0);
+        EW_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off an Elder Wyrm in the air.").defineInRange("dismountSlowFallTicks", 200, 0, 2400);
+        EW_HEIGHT_MIN = b.comment("Fewest blocks above the ground a wild Elder Wyrm drifts.").defineInRange("heightMin", 14, 2, 192);
+        EW_HEIGHT_MAX = b.comment("Most blocks above the ground a wild Elder Wyrm drifts.").defineInRange("heightMax", 40, 2, 192);
+        EW_SEEK = b.comment("Blocks within which a wild Elder Wyrm carrying a rider makes for a breath cloud (else it climbs to the breath layer).").defineInRange("seekRange", 48, 4, 128);
+        EW_INTERVAL = b.comment("Ticks between spawn tries near each player in an old living domain (0 turns natural spawning off).").defineInRange("spawnInterval", 2400, 0, 720000);
+        EWS_CHANCE = b.comment("Chance each try, when every condition holds, that an Elder Wyrm appears.").defineInRange("spawnChance", 0.15, 0.0, 1.0);
+        EW_DAYS = b.comment("Days a domain must have stood alive (since the world began, or its resummon) before Elder Wyrms live in it. Never in a slain domain.").defineInRange("oldDomainDays", 10, 0, 10000);
+        EW_LIFE = b.comment("Least domain life (0..1) where an Elder Wyrm can appear: the heart of a domain, not its fading edge.").defineInRange("minLife", 0.7, 0.0, 1.0);
+        EW_CAP = b.comment("Most wild Elder Wyrms within spawnRange of a player (0 turns natural spawning off).").defineInRange("spawnCap", 1, 0, 16);
+        EW_RANGE = b.comment("Blocks around a player where Elder Wyrms are counted and spawned (never closer than a third of it).").defineInRange("spawnRange", 96, 16, 192);
+        EW_SHED_MIN = b.comment("Fewest ticks between a nourished Elder Wyrm's shed scales.").defineInRange("shedMinTicks", 9000, 20, 720000);
+        EW_SHED_MAX = b.comment("Most ticks between a nourished Elder Wyrm's shed scales.").defineInRange("shedMaxTicks", 18000, 20, 720000);
+        EW_CAMERA = b.comment("Blocks the third-person camera stands back from an Elder Wyrm's rider (vanilla's is 4; the Wyrm is long).").defineInRange("riderCameraDistance", 9.0, 4.0, 32.0);
+        EW_IDLE = b.comment("Chance a tick that a still Elder Wyrm plays an idle (looks about, shakes out its frills).").defineInRange("idleChance", 0.006, 0.0, 1.0);
+        b.pop();
         b.comment("Mounts and handling (T17): the Chorus Saddle, how the Void Drifter and the Vaulter turn, and riders' falls.").push("mounts");
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
         MOUNT_SADDLE_SPEED = b.comment("Speed of a saddled mount, as a multiple of its unsaddled speed.").defineInRange("saddleSpeedMultiplier", 1.15, 0.1, 4.0);
@@ -2061,6 +2091,7 @@ public final class EndOverhaulConfig {
         MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
         b.pop();
         InvertedShelfConfig.define(b); // 1.0.0: invertedShelf
+        OnlookerConfig.define(b); // docs/19: onlooker
         STARTUP_SPEC = b.build();
     }
 
@@ -3715,4 +3746,36 @@ public final class EndOverhaulConfig {
     public static int heartCloudHeight() { return safe(HEART_CLOUD_HEIGHT, 28); }
     public static int heartCloudCycle() { return safe(HEART_CLOUD_CYCLE, 2400); }
     public static int heartCloudMax() { return safe(HEART_CLOUD_MAX, 64); }
+
+    // ---- the Elder Wyrm (docs/19) ----
+    private static final ModConfigSpec.DoubleValue EW_HEALTH, EW_WALK, EW_FLY, EW_RISE, EW_ACCEL, EW_LAND, EW_BOOST_FACTOR, EW_TURN,
+            EW_HEAL, EWS_CHANCE, EW_LIFE, EW_IDLE, EW_CAMERA;
+    private static final ModConfigSpec.IntValue EW_BOOST, EW_TAME_FEEDS, EW_BREATH_BAND, EW_DISMOUNT_FALL, EW_HEIGHT_MIN, EW_HEIGHT_MAX, EW_SEEK,
+            EW_INTERVAL, EW_DAYS, EW_CAP, EW_RANGE, EW_SHED_MIN, EW_SHED_MAX;
+    public static double elderWyrmHealth() { return safeD(EW_HEALTH, 60.0); }
+    public static double elderWyrmWalkSpeed() { return safeD(EW_WALK, 0.12); }
+    public static double elderWyrmFlySpeed() { return safeD(EW_FLY, 0.2); }
+    public static double elderWyrmRiseSpeed() { return safeD(EW_RISE, 0.3); }
+    public static double elderWyrmFlyEase() { return safeD(EW_ACCEL, 0.12); }
+    public static double elderWyrmLandSpeed() { return safeD(EW_LAND, 0.25); }
+    public static int elderWyrmBoostTicks() { return safe(EW_BOOST, 60); }
+    public static double elderWyrmBoostFactor() { return safeD(EW_BOOST_FACTOR, 1.6); }
+    public static double elderWyrmTurnDegrees() { return safeD(EW_TURN, 8.0); }
+    public static int elderWyrmTameFeeds() { return safe(EW_TAME_FEEDS, 3); }
+    public static int elderWyrmLayerBand() { return safe(EW_BREATH_BAND, 4); }
+    public static double elderWyrmHealPerDust() { return safeD(EW_HEAL, 6.0); }
+    public static int elderWyrmDismountSlowFall() { return safe(EW_DISMOUNT_FALL, 200); }
+    public static int elderWyrmHeightMin() { return safe(EW_HEIGHT_MIN, 14); }
+    public static int elderWyrmHeightMax() { return Math.max(elderWyrmHeightMin(), safe(EW_HEIGHT_MAX, 40)); }
+    public static int elderWyrmSeekRange() { return safe(EW_SEEK, 48); }
+    public static int elderWyrmSpawnInterval() { return safe(EW_INTERVAL, 2400); }
+    public static double elderWyrmSpawnChance() { return safeD(EWS_CHANCE, 0.15); }
+    public static int elderWyrmDomainDays() { return safe(EW_DAYS, 10); }
+    public static double elderWyrmMinLife() { return safeD(EW_LIFE, 0.7); }
+    public static int elderWyrmSpawnCap() { return safe(EW_CAP, 1); }
+    public static int elderWyrmSpawnRange() { return safe(EW_RANGE, 96); }
+    public static int elderWyrmShedMin() { return safe(EW_SHED_MIN, 9000); }
+    public static int elderWyrmShedMax() { return Math.max(elderWyrmShedMin(), safe(EW_SHED_MAX, 18000)); }
+    public static double elderWyrmRiderCamera() { return safeD(EW_CAMERA, 9.0); }
+    public static double elderWyrmIdleChance() { return safeD(EW_IDLE, 0.006); }
 }

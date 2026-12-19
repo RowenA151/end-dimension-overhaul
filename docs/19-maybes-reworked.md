@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Rowen's verdicts of 2026-12-15 on the ideas the plan had left as maybes, and the designs that answer them._
 
-Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone and the Peeled's First have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
+Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone, the Peeled's First and the Elder Wyrm, and on 2026-12-19 the Onlooker and the Custodian, have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
 
 | Idea | Verdict | Where it stands now |
 | --- | --- | --- |
@@ -12,8 +12,8 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | The Vaulter (leaping mount) | Brought back, redesigned | A chorus inchworm that arches and snaps straight (Rowen, 2026-12-16: "Maybe F") |
 | An End ore | No ore, no gear tier; Pinstone built (2026-12-18) | Pinstone: a rock you mine and use as it is. Since 2026-12-18 also Hoard Crystal, mined for XP only (Rowen: a reason to mine, no gear tier, no pile of new items) |
 | The Custodian | Reworked, built (2026-12-19) | A creature: a First the city finished corrupting |
-| The Onlooker | Fleshed out | Common in the Wastes, and an XP bank that covers your death |
-| The Elder Wyrm | Unchanged | Still proposed, as written in the ecosystem writeup |
+| The Onlooker | Fleshed out, built (2026-12-19) | Common in the Wastes, and an XP bank that covers your death |
+| The Elder Wyrm | Unchanged, built (2026-12-18) | As the ecosystem writeup proposed: a rare ridable Wyrm for slow vertical flight in living domains. See below |
 | The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
 
 ## Cut: crystal tempering
@@ -81,7 +81,7 @@ Eight bodies were sketched on 2026-12-16 ([first sheet](../research/maybes-2026-
 | --- | --- | --- |
 | Void Drifter | The void-tear ocean, long range, low down | Climb onto or cross the islands |
 | Lith | Fixed lanes between islands, to a timetable | Go where no lane goes, or go quickly |
-| Elder Wyrm (proposed) | Straight up, inside a living domain | Leave the domain |
+| Elder Wyrm (built) | Straight up, inside a living domain | Leave the domain |
 | **Vaulter** | Island tops: across gaps up to 24 blocks, up cliffs, shears and spires | Cross open ocean, or fly |
 
 The End is eight times slower to cross on foot, and the rough Wastes terrain (built) made its islands harder to walk. The Vaulter is the End's answer to a horse, for ground a horse could not manage. It works inside a domain too: a leap is not flight, so Chain Posts do not ground it.
@@ -141,7 +141,7 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 - **The field:** checked on NeoForge's teleport event, so it covers Endermen and Aberrants through their own teleport, Shulkers (which then cannot duplicate), ender pearls (thrower inside, or landing inside), and every chorus fruit that fires the event (vanilla, Stabilised, Unstable, Golden's blink). Commands, portals, Rift Gates (a pearl on a gate frame is handled before it lands), void tears and the potions never fire it. A Chorus Crawler's hop checks it and walks instead; a hive in a field ticks one time in `pinstone.hiveSlowdown` (2). A Tear Cube's knockback on someone in a field is cancelled. A First checks every `pinstone.firstCheckTicks` (10): in a field it does not flicker, cannot phase, and walks straight out to just past the radius. Pinstone is in `#endoverhaul:first_recoil_offerings`.
 - **The index:** instead of a saved per-chunk index, the check reads each nearby chunk section's own block palette (`LevelChunkSection.maybeHas`), so a section with no active Pinstone is skipped without looking at a block. It is the game's own per-chunk index: it also sees Pinstone from world gen, pistons and explosions, which a saved index would have to track, and it only reads loaded chunks. Only a section that does hold one is read block by block, and a plain "is it in a field" stops at the first block in range. The last hit for an entity is kept and checked again with one block read while it stands at the same spot (an Enderman hit by an arrow fires up to 64 teleport events in one tick); a miss is never kept, so a new or switched-on block counts at once. A vanilla chorus fruit whose one roll lands inside a field from outside is eaten without a teleport (vanilla tries no further after a cancelled teleport).
 - **Look:** `scripts/pinstone-textures.py`: straight vertical grain in steel violets with a line of pale pins; the powered (off) textures are greyed with the pins dark. While on, a few violet motes hang still beside it.
-- **Built with the Custodian (2026-12-19):** the Custodian's row. **Not built (its creature is not built):** the Onlooker's row. Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
+- **Built with their creatures (2026-12-19):** the Custodian's and the Onlooker's rows. Pinstone's tooltip, info page, Jade/JEI name and creative tab entry come with the block.
 - Game tests: `PinstoneGameTests` (Endermen, a Shulker, pearls and chorus fruit stopped in and into a field and working outside it, redstone switches it off, the First leave, mining and drops); the smoke test counts veins round the spawn domain.
 
 ## The Custodian (a First the city finished corrupting)
@@ -196,7 +196,7 @@ So the kill-or-keep argument gets one more side. Kill the Custodian for the vaul
 
 ## The Onlooker (seen often, and worth finding)
 
-_Sphere 1 · Passive · Designed, not scheduled_
+_Sphere 1 · Passive · Built (2026-12-19)_
 
 The first Onlooker was rare, kept its distance, and helped only a player who happened to die in front of one. Rowen: it seemed rare and not very useful. This version is a regular sight in the Wastes and does four things worth knowing about.
 
@@ -227,12 +227,37 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 **What it replaces in the earlier design.** The per-eye ledger, and the rule that an eye holding someone's XP never fades. With a shared sight, single eyes can come and go under the ethereal rule like everything else; only an eye a player is keeping nearby persists, for its day.
 
-**Building it, when it is scheduled.** Ledgers are saved data keyed by player. The gaze test is the stare check the Enderman and the Custodian use. The warning look is a target swap on an existing look controller. One GeckoLib model: the iris and pupil on separate bones so it can track, and the trail as a few fading segments.
+**As built (2026-12-19).** One entity (`endoverhaul:onlooker`, `onlooker/Onlooker`), the ledger (`onlooker/OnlookerLedger`, maths in `onlooker/LedgerMath`, unit tested), a spawner (`onlooker/OnlookerSpawner`) and its config section (`config/OnlookerConfig`, every number below).
+- **The shared sight is a player attachment, not saved data.** The ledger is a number of points kept on the player (`endoverhaul:onlooker_ledger`, copied on death), so it is written in the same file as the XP bar it trades with. A crash or a logout can never save one side of a move and not the other, so nothing can be made or lost between the two; a dimension change and a respawn carry it. Any eye reads and writes the same number, which is all "one sight" needs.
+- **The gaze:** a player within `gazeRange` (32) whose look ray hits the eye with a clear line, held `gazeTicks` (60) with a grace of a few ticks for a twitch. Then one step every `transferTicks` (10): sneaking pays in, standing draws out, one level a step (the bar's part-level first), so about two levels a second. The step limit is per player across all eyes, so two eyes in view move no more than one. Points are exact both ways; the cap is `ledgerCap` (50) levels' worth in points (5,345). Action-bar text shows the balance; full, empty and no-XP say so.
+- **Death cover:** on the XP drop of a player who dies within `deathRange` (48) of an eye that can see them, the whole bar goes into the ledger up to the cap and the drop is what vanilla would have dropped, at most the overflow. It runs last and does nothing if another mod has already lowered or cancelled the drop (a grave or soulbound mod that took any of it), and with keepInventory there is no drop to take. The bar is zeroed as it is banked, so a death and a respawn cannot pay twice. The player is told on respawn.
+- **Warning:** it looks at the nearest hostile within `warnRange` (16) of the player it watches (a monster, an angry neutral, or anything hunting them; never a First) and plays its warning pose.
+- **Endermen:** every `endermanCheckTicks` (20) an Enderman within `endermanRange` (16) that it has in sight loses its target and walks away from the eye ("an Enderman it looks at" read as any it can see; a Peeled is left alone).
+- **Kept nearby:** a payment sets `lingerTicks` (24,000) at that spot; the eye stays within `lingerRange` (32) of it and is saved with the world until the day ends. Otherwise it is ethereal and despawns past `despawnRange` (160).
+- **Stray XP:** every `strayCheckTicks` (10) orbs within `strayRange` (24), with no player within `strayPlayerClear` (8), drift into it, up to `strayMax` (1,395, thirty levels). Death drops from players are never taken. A blow from something spills `spillShare` (a quarter) and it blinks `blinkRange` (16) away through the teleport event, so Pinstone and Pinned stop it; a wall or a crowd does not count as a blow. Killed, it drops what is left and nothing else (empty loot table).
+- **Where:** the Wastes biomes (End Wastes, Obsidian Wastes, Duskcap Forest, Inverted Shelf, Ribbons, Crystal Shelf) and the deep Wastes (Void Kelp Forest), never in an active domain and never within `wellDistance` (96) of a Void Well; it steers away from one it finds. Every `spawnInterval` (200) ticks, chance `spawnChance` (0.6), `spawnMin`..`spawnMax` (48..112) blocks from a player, high above the ground; at most `cap` (2) within `spawnRange` (128), `deepCap` (4) in the deep Wastes, where they come in `deepGroupMin`..`deepGroupMax` (2..3). It shadows the nearest Hollow within `hollowRange` (64) ahead of any player, and keeps `keepMin`..`keepMax` (12..24) blocks from what it watches.
+- **Model:** `scripts/models/onlooker.py` and `onlooker_anims.py`: a round sclera veined toward violet at the back, a ringed iris and a starred pupil on their own bones, two heavy lids that never close, three trails of four segments, a life layer (the eye tracks, the pupil breathes, the trails lag). Five idles, watch, warn, draw, pay, drift, hurt, blink and death. Spawn egg, Field Guide entry, Jade line (its stray XP), ETF variants, sounds.
+- Game tests: `OnlookerGameTests` (pay in and draw out, two eyes moving no more than one and a removed player moving nothing, death cover in sight and the ledger through a respawn with no second payout, a death out of sight dropping as usual, the warning, hit and kill).
 
-## The Elder Wyrm (unchanged) and the Inverted Shelf (built)
+## The Elder Wyrm (built 2026-12-18) and the Inverted Shelf (built)
 
-- **The Elder Wyrm** stays as proposed in the ecosystem writeup: a rare ridable Wyrm for slow vertical flight inside a living domain. The Vaulter does not overlap it; the table above shows why.
 - **The Inverted Shelf** was mocked up three ways and built in 1.0.0 as a hanging range of spires and shelves under big islands ([Biomes](11-biomes.md)); the gravity flip was dropped for a visual inversion.
+
+### The Elder Wyrm
+
+Rowen (2026-12-18): build the maybes. Built as the ecosystem writeup proposed it, a rare ridable Wyrm for slow vertical flight inside a living domain. It is the live-dragon path's mount, the counterpart of the Dragonwing Elytra (the kill path). The Vaulter does not overlap it; the mount table above shows why.
+
+**Where.** High over the heart of old living domains: the domain must have stood alive `elderWyrm.oldDomainDays` (10) days since the world began or its resummon, and the spot's life must reach `minLife` (0.7). One at a time near a player (`spawnCap` 1), a `spawnChance` (0.15) try every `spawnInterval` (2400) ticks. Never in a slain domain, the Wastes or the Roost, never over the void. Wild ones are ethereal like Wyrms; one that has been ridden or tamed is kept.
+
+**Flight.** It flies only where the breath holds it up: a living domain or a placed Heart's zone (the Grazers' rule). Anywhere else it sinks no faster than `landSpeed` (0.25 blocks a tick; at least 0.05, or the server reads a ridden one as floating), lands and slithers on the ground, and will not take off; neither it nor its rider takes fall damage. A rider who gets off in the air gets `dismountSlowFallTicks` (200) of Slow Falling. Ridden and steered, forward flies where the rider looks (pitch and all) at `flySpeed` (0.2 blocks a tick, 4 a second), a sidestep at half that, jump climbs straight up at `riseSpeed` (0.3); it eases toward the wanted speed (`flyEase` 0.12) and, let go, eases to a hover. It turns at most `turnDegrees` (8) a tick. Slow on purpose: heights, not distance. The rider's third-person camera stands `riderCameraDistance` (9) blocks back so the long body is in view.
+
+**Taming.** Climb on a wild one with an empty hand; it goes its own way, and while it carries someone it makes for the nearest breath cloud, or else climbs to the breath cloud layer. Feed it Coral Dust from its back (use the dust in the air: a rider cannot click their own mount) while it is in breath, inside a breath cloud or within `layerBand` (4) blocks of the cloud layer over a living domain. After `tameFeeds` (3) it takes its feeder as its rider (hearts, and its tame clip). Out of the breath it turns its head away and the dust is kept. A tamed one eats Coral Dust to heal `healPerDust` (6). Its owner's crouch-use with an empty hand has it settle and coil, or rise again.
+
+**Steering: the Breathbloom on a Stick.** A Fishing Rod and a Breathbloom (shaped like a Carrot on a Stick); 100 uses. Held in either hand by the rider of a tamed Elder Wyrm it steers it; without it, the Wyrm goes where it likes with its rider aboard. Used in flight it spurs a burst, `boostFactor` (1.6) times its speed for `boostTicks` (60), and wears one use. Tooltip: "Steers a tamed Elder Wyrm; use it to spur one on".
+
+**Body.** 60 health (`health`), slithers at `walkSpeed` (0.12). Sheds a Wyrm Scale every `shedMinTicks`-`shedMaxTicks` (9000-18000) while nourished, like a Wyrm; drops 3-5 Wyrm Scales on a player kill. Its own GeckoLib model, about six blocks long (scripts/models/elder_wyrm.py): a two-part neck and eight body segments with knuckles at the joints, swept antler-horns, crest fan, cheek frills, beard and two pairs of whiskers, fin frills and a dorsal crest, pale iridescent scales and a nacre-violet saddle plate. Clips: hover, ridden, glide, rise, descend, slither, coil, land, death; eat, refuse, tame, hurt, look_around, shake; plus its life layer. Its voice is the Wyrm's, deeper. ETF variants, a Field Guide entry, Jade lines (wild or tamed, resting, grounded).
+
+**Tests.** `ElderWyrmGameTests`: it won't fly outside a living domain (it settles unhurt, and a ridden climb does not lift it), it flies, climbs and hovers in a Heart's zone, it is tamed only by Coral Dust fed from its back in breath, only a rider holding the stick steers a tamed one (a wild one never), and the stick's recipe.
 
 ## Ideas to expand on
 

@@ -80,7 +80,7 @@ ${shots([['v1-spire-front','The reworked Eyrie Spire'],['v1-nest-socket','The ne
 <h2>The whole plan is in the mod</h2>
 <p class="lede">As of Dec 18, 2026, version 1.0.0: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc, Rowen’s 1.0.0 plan and the Dec 17–18 feature audit are built and merged on main, about 266 pull requests. This book describes the mod as it plays.</p>
 ${tb(['Area','What is in','Status'],[
-['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle',st('Built')],
+['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle, the Elder Wyrm (built Dec 18)',st('Built')],
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
 ['<b>Cities and loot</b>','Domain and Decaying Cities, five distinct vaults, Void Enchantments, the rare Void books (Voidstep, Starsight, Voidbane), Overcharge with its shimmer, Golden Chorus Fruit, caged Brewers, Relays',st('Built')],
 ['<b>The First</b>','Wells that are their portal, cairns, totems, chorus crops, rites and hunting, six roles each with its own look, Mender, Gatherer and Wayfinder, Seeped Sculk; Lattice Gates as ruins',st('Built')],
@@ -91,7 +91,7 @@ ${tb(['Area','What is in','Status'],[
 ${tb(['What','Status'],[
 ['Heal-spill XP: each crystal heal spills XP at the pillar (accepted, never built)',st('Planned')],
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
-['The maybes, reworked: the Onlooker, the Elder Wyrm (design only; Pinstone and a Peeled returning as a First were built on Dec 18, the Custodian on Dec 19)',st('Proposed')],
+['The maybes, reworked: Pinstone, a Peeled returning as a First and the Elder Wyrm (built Dec 18), the Onlooker and the Custodian (built Dec 19)',st('Built')],
 ['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, dragon variants, Guarded Vaults in Dead Lattice rooms and caves, First-sight, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
@@ -260,6 +260,7 @@ ${tb(['Method','Cost','Best for'],[
 ['Void Drifter','Taming; ridden like a horse','Crossing the void while grounded; a charged breach throws you about 110 blocks up and 60 ahead, back onto the islands'],
 ['Lith','A bell at a Mooring; free','Riding a fixed lane between Wastes islands, on a timetable you set'],
 [I('driftberries','Vaulter'),'Tamed with Driftberries, never under a stare','Island tops, gaps and cliffs: a charged leap of about 20 blocks'],
+[I('coral-dust','Elder Wyrm'),'Coral Dust fed from its back inside a breath cloud; steered with a Breathbloom on a Stick','Hovering up to breath clouds, chorus crowns and Eyrie pillars while the dragon lives; walks outside living land'],
 [I('lift-pad','Lift Pad'),'Free in a living domain, stored XP elsewhere','Straight up a column of End Rod light, and down again'],
 [I('breath-gel','Puffwisp on a lead'),'Breath Gel to breed one','Floating II for whoever holds the lead: a slow, safe fall'],
 [I('potion-ascent','Potion of Ascent'),'Phantom Membrane','Getting above the cloud layer in a domain'],
@@ -889,7 +890,7 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end ston
 <li>The Gatherer works only near its well, never near a player and never on death drops.</li>
 <li>The Wayfinder never walks you into a living domain.</li>
 </ul>
-<p class="small">The Onlooker, an XP-keeping eye for the Wastes, is designed but not approved: see the maybes chapter. Riders stand on a moving Lith now and are carried with it; it sways a little as it crosses and turns slowly, and a spawn egg makes one with a short lane of its own.</p>`},
+<p class="small">The Onlooker, an XP-keeping eye for the Wastes, was built on Dec 19: see the maybes chapter. Riders stand on a moving Lith now and are carried with it; it sways a little as it crosses and turns slowly, and a spawn egg makes one with a short lane of its own.</p>`},
 {ch:'wastes', title:'Moorings and variants', html:`
 <h3>The Lith: a ferry you can schedule ${st('Built')}</h3>
 ${blk('worn-end-stone','Lith Mooring','Built','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it is docked at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
@@ -908,7 +909,7 @@ ${tb(['Variant','Look'],[
 {ch:'wastes', title:'Rougher terrain', html:`
 <h3>The further from a dragon, the less the islands hold together ${st('Built')}</h3>
 <p>Domains stay smooth. Wastes islands are sometimes <b>sheared</b> along a plane with one side shifted 2 to 6 blocks, slopes come out <b>stepped</b>, and some carry jagged <b>spires</b>, the big ones built into the island’s own terrain. The deep Wastes add <b>pocked</b> surfaces: craters with void-tear pools. Ground under structures is left alone. In 1.0.0 outer islands also grow tall: tiered mesas, grooved cliffs, overhangs and keels (see Biomes).</p>
-${fig('wastes','From a domain (left) out to the deep Wastes (right): smooth, rough-edged, sheared and spired, then pocked. A Lith ferries a rider with Drifters following below; the eye over the Hollow is the proposed Onlooker.','', 'tall')}`},
+${fig('wastes','From a domain (left) out to the deep Wastes (right): smooth, rough-edged, sheared and spired, then pocked. A Lith ferries a rider with Drifters following below; the eye over the Hollow is the Onlooker.','', 'tall')}`},
 {ch:'wastes', title:'Baby mobs and the Elder Wyrm', html:`
 <h3>Baby mobs</h3>
 ${tb(['Mob','Babies','What the baby adds'],[
@@ -921,8 +922,15 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ['End Brewer',st('Built'),'Fed its own Brewer Residue it buds a small Brewer, once a day; Ingestors don’t bud'],
 ['The First',st('Built'),'Rowen (Dec 15): no young First. Instead a Peeled led into a well comes out a full First and joins it (built Dec 18, see the maybes)']])}
 <p class="small">Tear Cubes have sizes, not babies. Shellless, Endermites, Motes and the Hollow don’t reproduce.</p>
-<h3>The Elder Wyrm ${st('Proposed')}</h3>
-<p>Not approved to build. A rare, larger Wyrm in old domains, the only ridable one: slow flight that hovers, for reaching the breath clouds, chorus crowns and Eyrie pillars while the dragon lives. Needs a living domain or a Heart’s zone. Tame it with Coral Dust while riding through a breath cloud; steer with a Breathbloom on a stick. It is the live-dragon path to the sky, as the Dragonwing Elytra is the kill path.</p>`},
+<h3>The Elder Wyrm ${st('Built')}</h3>
+<p>Built on Dec 18. A rare, larger, paler Wyrm, longer and more whiskered, with a saddle plate behind its neck: the only one you can ride. It turns up only in old living domains (alive ten days, life 0.7 or more), one at a time, never in a slain domain. It hovers and climbs slowly and needs a living domain or a Heart’s zone under it; outside one it lands and slithers, and carries you on foot.</p>
+<ul>
+<li><b>Taming:</b> climb on and feed it Coral Dust from its back while you are inside a breath cloud, or at a domain’s cloud layer. Three feeds tame it. Out of breath it turns its head away and keeps the dust.</li>
+<li><b>Steering:</b> only a rider holding a <b>Breathbloom on a Stick</b> (Fishing Rod and a Breathbloom) steers it; use the stick for a short burst of speed, a point of durability each.</li>
+<li><b>Safe riding:</b> no fall damage for it or you; get off in the air and you drift down under Slow Falling.</li>
+</ul>
+<p>It is the live-dragon path to the sky, as the Dragonwing Elytra is the kill path. Every number is in the config’s elderWyrm section.</p>
+${shots([['elderwyrm-ride','An Elder Wyrm hovering with a rider in its saddle (a stand-in Husk)'],['elderwyrm-coiled','An Elder Wyrm coiled at rest']])}`},
 {ch:'caves', title:'Under the islands', html:`
 <h2>End caves</h2>
 <p>Inside the big islands only: each cluster’s central island, the large satellites and the biggest Wastes islands. Small islands stay solid, so a cave is always somewhere you go into, never a hole that drops you out the bottom. Entrances are cracks in the island’s side and underside; the surface keeps its vanilla look. ${st('Built')}</p>
@@ -990,7 +998,7 @@ ${tb(['Option','Why not'],[
 <p class="small">Where they drop: Eyrie Vault 50%, top vault 25%, Keeper’s vault 15%, Domain City vault 8%, Decaying vault 5%. Tidebound was dropped from the list: the Anchored upgrade already brings back what falls into the void.</p>`},
 {ch:'maybes', title:'Rowen’s verdicts', html:`
 <h2>The maybes, settled</h2>
-<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), Pinstone and a Peeled becoming a First on Dec 18, and the Custodian on Dec 19; the rest is design only.</p>
+<p class="lede">On Dec 15 Rowen went through the ideas the plan had left as maybes. This chapter is the answer to each. The Vaulter was built on Dec 16 (see Getting around), Pinstone, a Peeled becoming a First and the Elder Wyrm on Dec 18, and the Onlooker and the Custodian on Dec 19; First-sight is still design only.</p>
 ${tb(['Idea','Verdict','Status'],[
 ['Crystal tempering','Cut. Interesting, but it would be bad to play',st('Dropped')],
 ['First-sight and the violet grade','Needs more design before it is useful; parked at the end of this chapter',st('Later')],
@@ -998,8 +1006,8 @@ ${tb(['Idea','Verdict','Status'],[
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
 ['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
 ['The Custodian','A creature: a First the city finished corrupting; built on Dec 19',st('Built')],
-['The Onlooker','Common in the Wastes, and an XP bank that covers your death',st('Proposed')],
-['The Elder Wyrm','Unchanged',st('Proposed')],
+['The Onlooker','Common in the Wastes, and an XP bank that covers your death (built Dec 19)',st('Built')],
+['The Elder Wyrm','Unchanged, and built on Dec 18 (see Baby mobs and the Elder Wyrm)',st('Built')],
 ['The Inverted Shelf','Three options mocked up; the hanging range under big islands was picked and built in 1.0.0 (PR 253)',st('Built')]])}
 <h3>A Peeled becomes a First ${st('Built')}</h3>
 <p>Lead a Peeled to a First well. The First turn to watch, it steps in, the well supercharges for its five minutes, and two seconds later a full First rises out of the well with the First’s own arrival and joins the village, every time. It takes the role the village needs next like any new First, but never Elder, so leading Peeled in is no way to farm generous offerings. A village tops out at eight this way (<code>peeled.villageCap</code>): at eight the Peeled still steps in and the well still supercharges, but nothing comes out. A village with no First left takes no Peeled at all. Restoring a Hollow was the one way a village could grow, and a Hollow is always taken in; this is the second way, and the one you can go looking for.</p>`},
@@ -1017,8 +1025,8 @@ ${tb(['Inside the field',''],[
 ['Tear Cubes','Their shove does nothing'],
 ['Chorus Crawlers','Walk instead of hopping; a hive works at half speed'],
 ['Ender Pearls, Chorus Fruit','The pearl lands and you stay; the fruit (Stabilised and Golden too) is plain food'],
+['The Onlooker','Cannot blink away when hit'],
 ['The Custodian','Cannot blink, and its plates never open'],
-['The Onlooker','Would not blink (still design only)'],
 ['Rift Gates, Lattice Gates, Tethers','Unaffected: portals are doors, not teleports']])}
 <p><b>Uses:</b> an Enderman-proof room, farms where Endermen and shulkers hold still, a safe floor at an island’s edge, walls nobody pearls through. The First leave its field by the shortest way and never flicker in it, and Pinstone in a well is a recoil offering: stability is what unmade them.</p>`},
 {ch:'maybes', title:'The Custodian', html:`
@@ -1035,14 +1043,14 @@ ${shots([['custodian-watched','Watched: shut and rigid, beside a First and the t
 <h3>When the domain dies</h3>
 <p>It is not destroyed. It comes loose over the city’s ten days of decay and walks out of the tower as a Peeled, and a Peeled can be led to a well and returned as a First. Kill it for the vault while the dragon lives, or kill the dragon, wait, and walk it home.</p>`},
 {ch:'maybes', title:'The Onlooker', html:`
-${ent('onlooker','The Onlooker','Sphere 1 · Passive','Proposed','Rowen found the first Onlooker rare and not very useful. Now one is in view from most Wastes islands, and they drift in twos and threes in the deep Wastes. What one Onlooker has seen, all of them have seen, so anything one keeps for you any other can give back.','Only stray XP.')}
+${ent('onlooker','The Onlooker','Sphere 1 · Passive','Built','Rowen found the first Onlooker rare and not very useful. Now one is in view from most Wastes islands, and they drift in twos and threes in the deep Wastes. What one Onlooker has seen, all of them have seen, so anything one keeps for you any other can give back.','Only stray XP.')}
 <ul>
 <li><b>It keeps XP for you.</b> Sneak and hold its gaze for three seconds to pay levels in; hold it standing to take them back. Up to 50 levels, yours alone, from any Onlooker. The Relay keeps your items; this keeps your XP.</li>
 <li><b>It covers your death.</b> Die in its sight and your whole XP bar goes to your ledger, not the few levels vanilla drops.</li>
 <li><b>It warns you.</b> An eye that was on you and is now staring past your shoulder has seen something hostile within 16 blocks.</li>
 <li><b>It can be kept nearby.</b> It stays a day within 32 blocks of where it was last paid, and Endermen leave the ground it watches.</li>
 </ul>
-<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First well.</p>`},
+<p class="small">Still true: stray XP drifts into it, it shadows a Hollow, killing it steals nothing, and it never enters a domain or goes near a First well. Built Dec 19: the ledger is kept on the player with their XP bar, so nothing is made or lost between the two, and a hit makes it blink 16 blocks unless Pinstone holds it.</p>`},
 {ch:'maybes', title:'Ideas to expand on', html:`
 <h2>Not ready yet</h2>
 <p class="lede">Ideas Rowen likes that need more design before they are worth building.</p>
@@ -1140,10 +1148,10 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 <li><b>Sphere 1 · Origin:</b> the First and its six roles, Void Mote, the Hollow.</li>
 <li><b>Sphere 2 · Corruption:</b> End Brewer, Tear Frog, Tear Cube, Chorus Crawler, Seam Crawler, the Lith, Void Drifter, the Peeled, the Vaulter.</li>
 <li><b>Prey (1.0.0):</b> the Scutter, the Chorus Moth, the Shardmole.</li>
-<li><b>Sphere 3 · Dragon Domain:</b> Ingestor, Breath Grazer, Puffwisp, Wyrm, Wyrm-shadow, Shellless Shulker, the Eyrie Dragon, the Wild Dragon.</li>
+<li><b>Sphere 3 · Dragon Domain:</b> Ingestor, Breath Grazer, Puffwisp, Wyrm, the Elder Wyrm, Wyrm-shadow, Shellless Shulker, the Eyrie Dragon, the Wild Dragon.</li>
 <li><b>The Keeper’s dungeon:</b> the Threshold Keeper, the Shellward and the Chainbound Crawler (also shown with the Keeper’s dungeon, in Stronghold clusters).</li>
 </ul>
-<p class="small">Twenty-six models, all in the mod; all but the Wyrm-shadow have idle variations and active states. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
+<p class="small">Twenty-seven models, all in the mod; all but the Wyrm-shadow have idle variations and active states. The Aberrant Enderman stays on the vanilla Enderman model, now with its own idles and a lurching walk drawn in code, and Endermites keep their vanilla model. With ETF installed, twelve mobs also get a pale and a deep colour variant and glow layers.</p>`},
 {ch:'models', title:'Fresh animations', html:`
 <h2>Every creature brought to life (Dec 16–17)</h2>
 <p>A second pass took all twenty models to the standard of the best animation resource packs, as the mod’s own work. Every clip is now made by a script per creature (<code>scripts/models/&lt;creature&gt;_anims.py</code>), and a <b>life layer</b> runs on top of every clip in game: heads turn to look at you, chests breathe faster when the creature exerts itself, eyes blink, tails, tendrils and filaments lag and overshoot after turns, fliers bank into curves, and ears and antennae flick now and then. Walks and swims play at the speed the creature actually moves, so feet stay planted. The book shows the clips only; the life layer is code.</p>
@@ -1238,6 +1246,7 @@ mobPage('breath-grazer', 'Breath Grazer', 'Sphere 3 · Dragon Domain', 'Slow and
 mobPage('breath-grazer@rose_gold', 'Breath Grazer, rose-gold', 'Sphere 3 · Dragon Domain · colour', 'One in twenty Grazers, one in four near the Roost. Lavender is the third colour, most common at the First Margin.'),
 mobPage('puffwisp', 'Puffwisp', 'Sphere 3 · Wastes, Shelf, Grove edge', 'New on Dec 16: a gas sac with a glowing heart and five tendrils. It <i>drift</i>s leaning with its tendrils streaming, pulls taut when <i>tethered</i>, <i>pulse</i>s to lift small animals, and <i>pop</i>s when it dies. Idles: <i>idle pulse</i> and <i>idle curl</i>.'),
 mobPage('wyrm', 'Wyrm', 'Sphere 3 · Dragon Domain', 'A long wingless dragon with soft horns, cheek frills and a breath pouch in its throat. It puffs a <i>burst</i> of breath and can <i>shed</i> a Wyrm Scale. New, the most of any creature: idles (<i>look around</i>, <i>stretch</i>, <i>preen</i>, <i>tail flick</i>), the <i>swoop</i>, resting (<i>curl</i>, <i>wake</i>) and its temper (<i>anger</i>, <i>hunt</i>, <i>bite</i>).', 'https://claude.ai/artifact/XiPJsAUrGvKd6z3bZwMFzT'),
+mobPage('elder-wyrm', 'Elder Wyrm', 'Sphere 3 · Old living domains', 'New on Dec 18: the rare, ridable Wyrm. Longer and paler than a Wyrm, with antler horns, a beard, two pairs of whiskers, flank fins and a saddle plate behind its neck. It <i>hover</i>s, <i>glide</i>s, <i>rise</i>s and <i>descend</i>s, holds its shoulders still when <i>ridden</i>, and on the ground <i>land</i>s, <i>coil</i>s and <i>slither</i>s. It <i>eat</i>s Coral Dust, <i>refuse</i>s it out of breath, and shows its <i>tame</i>.'),
 mobPage('wyrm-shadow', 'Wyrm-shadow', 'Sphere 3 · Dragon Domain', 'The shadow a Wyrm casts, hunting on its own. It glides, circles and swoops, and recoils from a tamed cat.', 'https://claude.ai/artifact/13nQbynAxWtcSRbZfAXh3U'),
 mobPage('shellless-shulker', 'Shellless Shulker', 'Sphere 3 · Dragon Domain', 'A shulker that left its shell. The old lid opens as a biting mouth, and it can walk, leap and squeeze out of a cracked shell. New: it <i>look</i>s, <i>curl</i>s and <i>shiver</i>s, and <i>cling</i>s inside a Lith’s pit.', 'https://claude.ai/artifact/QixHV5agUnTQyU5LisLjs4'),
 mobPage('cluster-dragon', 'Eyrie Dragon', 'Sphere 3 · Dragon Domain', 'The dragon of each Eyrie: void-black scales, purpur plates down the spine, shingle wings that fold in stages along its flanks, and a glowing heart behind breastplates that open when a crystal heals it. New in the mod: <i>bank left</i> and <i>right</i>, <i>fly lazy</i>, <i>soar</i>, the <i>charge windup</i> tell, and its rest: <i>lie down</i>, <i>rest curled</i> with its head under a wing, and <i>wake up</i>. New: what it does when it gets up on its perch: <i>perch breathe</i>, <i>perch look</i>, <i>perch wing stretch</i>, <i>perch tail sweep</i> and a <i>perch roar</i> to the sky.', 'https://claude.ai/artifact/XcaLgsduCY9a2x27HoLVtz'),
@@ -1377,7 +1386,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Visual polish (Dec 16–17)','Crusted End Stone reads at a distance, five distinct vaults, End Rod uses (Wayfinder stones, mote perches, Puffwisp roosts, spectral arrows), the Wyrm’s round curl, a far storm wall, the woven Chorus Hive (PRs 188 to 212)',st('Built')],
 ['Feature audit and Dec 18 calls','Real uses for dead-end items, one aimed Phase potion, Starsight-only sky names, Spyglass Improvements, compass and clock in the End, elytra repair, Dragon Egg re-seeding, the “Lattice” disc, the crafted Ender Relay, remade prey and companion models, rare Peeled in the Overworld and domains, amethyst on the End Stone bugs, the Hoard Crystal (PRs 257 to 266)',st('Built')],
 ['Heal-spill XP','Crystal heals spill XP at the pillar',st('Planned')],
-['The maybes, reworked','Pinstone and a Peeled made whole built Dec 18, the Custodian Dec 19; the Onlooker, the Elder Wyrm: design only',st('Proposed')],
+['The maybes, reworked','Pinstone, a Peeled made whole and the Elder Wyrm built Dec 18, the Onlooker and the Custodian Dec 19; First-sight: design only',st('Built')],
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
