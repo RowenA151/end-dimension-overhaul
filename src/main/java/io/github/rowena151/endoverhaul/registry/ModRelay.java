@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Ender Relay (docs/10): block, its End shrine, and its place in villages. */
+/** The Ender Relay (docs/10): block and its End shrine. */
 public final class ModRelay {
     private ModRelay() {}
 
