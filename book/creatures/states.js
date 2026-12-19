@@ -163,7 +163,7 @@ window.MOBSTATES = {
   ['On its nest', 'Never still: snapping looks, a sniff of the nest, a scratch, a shake', ['land','perch_idle','perch_sniff','perch_look','perch_scratch','perch_breathe','perch_shake','breath','perch_wing_stretch','perch_tail_sweep','roar','perch_roar','takeoff']],
   ['Resting', 'Curls up on its nest, frills folded', ['lie_down','rest_curled','wake_up']],
   ['Posts and scales', 'Puts its Chain Posts back, sheds scales', ['replant','shed_scale']],
-  ['Crystal', 'Mends from an End Crystal a player sets within 32 blocks of it', ['crystal_heal']],
+  ['Crystal', 'Mends from any End Crystal within about 250 blocks, its pillar ring included (crystal reach is ring radius + 64)', ['crystal_heal']],
   ['Hurt and death', '', ['hurt','death']],
   ['Never in game', 'Kept from the Eyrie Dragon’s clip set: a wild dragon is never resummoned (a new one takes the nest)', ['resummon']]],
 'wild-dragon@young': [

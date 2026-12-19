@@ -409,7 +409,7 @@ function shardmoleModel(){
   bx(g,0,.35,0,1,.6,1.5,'#3a2f4c'); bx(g,0,.3,.85,.6,.45,.4,'#4a3c5e'); bx(g,0,.3,1.08,.22,.22,.06,'#f08ac8');
   for (const sx of [-1,1]) bx(g,sx*.45,.08,.7,.32,.1,.3,'#e6dccb');
   for (const [x,z,h] of [[-.2,.2,.6],[.2,-.1,.8],[0,-.45,.5],[.25,.35,.45]]){ const c = bx(g,x,.65+h/2,z,.16,h,.16,'#c79cf5',{op:.85,glow:1}); c.rotation.z = x*1.2; cr.push(c); }
-  g.userData.anim = t => { g.children[0].scale.y = 1 + Math.sin(t*2)*.04; };
+  g.userData.anim = t => { g.children[0].scale.y = .6*(1 + Math.sin(t*2)*.04); };
   return g;
 }
 function chainboundModel(){
