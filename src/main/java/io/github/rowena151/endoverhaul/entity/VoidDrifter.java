@@ -360,8 +360,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             leaping = true;
             float rad = getYRot() * Mth.DEG_TO_RAD;
             double fwd = EndOverhaulConfig.drifterLeapForward() * power;
-            carryX = v.x;
-            carryZ = v.z;
+            // The speed it keeps through the leap is at most its own top speed: chained leaps cannot bank more.
+            double top = getSpeed() * 0.25 * 10.0, hv = v.horizontalDistance(), cap = hv > top ? top / hv : 1.0;
+            carryX = v.x * cap;
+            carryZ = v.z * cap;
             setDeltaMovement(v.x - Mth.sin(rad) * fwd, EndOverhaulConfig.drifterLeapPower() * power, v.z + Mth.cos(rad) * fwd);
             v = getDeltaMovement();
         }
@@ -377,6 +379,12 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             setDeltaMovement(step);
             move(MoverType.SELF, step);
             resetFallDistance();
+            // Stopped against a wall: the speed it was carrying is gone, not waiting to come back past the wall.
+            if (horizontalCollision) {
+                Vec3 after = getDeltaMovement();
+                if (Math.abs(after.x) < 1.0E-7) carryX = 0;
+                if (Math.abs(after.z) < 1.0E-7) carryZ = 0;
+            }
             if (lands) setDeltaMovement(step.x, 0.0, step.z);
             double s2 = tearsSurface();
             if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2)) {
@@ -392,7 +400,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
             // its own top speed, rather than stopping dead in the tears.
             double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
-            boolean gliding = ridden && glideTicks > 0 && h > top;
+            boolean gliding = ridden && glideTicks > 0 && h > top && input.z >= 0; // holding back brakes out of it
             if (gliding) glideTicks--;
             else glideTicks = 0;
             if (gliding) {
@@ -679,11 +687,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         thrown = rider;
         flingTicks = 0;
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), 1.0F, 1.0F);
-        // Back toward the sea in a 20-tick hop (air friction 0.98 a tick keeps about 83% of the distance), then down the
-        // drop to the tears, which lie far below the islands.
+        // Back toward the sea in a hop of 20 ticks or more (a longer leap gets a longer hop, so the way back is never much
+        // faster than about 3 blocks a tick; air drag is allowed for), then down the drop to the tears far below the islands.
         double dx = takeoffX - getX(), dz = takeoffZ - getZ();
-        int t = 20;
-        setDeltaMovement(dx / (t * 0.83), EndOverhaulConfig.drifterLeapGravity() * t / 2, dz / (t * 0.83));
+        int t = Mth.clamp(Mth.ceil(Math.sqrt(dx * dx + dz * dz) / 3.0), 20, 60);
+        double kept = (1.0 - Math.pow(DrifterLeap.DRAG, t)) / ((1.0 - DrifterLeap.DRAG) * t); // share of the distance drag leaves
+        carryX = carryZ = 0;
+        setDeltaMovement(dx / (t * kept), EndOverhaulConfig.drifterLeapGravity() * t / 2, dz / (t * kept));
         leaping = true;
     }
 
