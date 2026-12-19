@@ -1735,7 +1735,7 @@ public final class EndOverhaulConfig {
         MOSS_CARPET = b.comment("Chance each block bone meal turns to moss also gets a Breath Moss Carpet on top.").defineInRange("mossCarpetChance", 0.1, 0.0, 1.0);
         MOSS_SPROUT = b.comment("Chance each block bone meal turns to moss also gets a Grove Sprout on top.").defineInRange("mossSproutChance", 0.04, 0.0, 1.0);
         b.pop();
-        b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales are renewable Phantom Membrane.").push("wyrms");
+        b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales craft into Phantom Membrane.").push("wyrms");
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
         WYRM_BURST_RANGE = b.comment("Blocks from a Wyrm's side within which a player sets off its harmless breath burst.").defineInRange("burstRange", 2.5, 0.5, 16.0);
@@ -2147,6 +2147,7 @@ public final class EndOverhaulConfig {
         OnlookerConfig.define(b); // docs/19: onlooker
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
+        WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         STARTUP_SPEC = b.build();
