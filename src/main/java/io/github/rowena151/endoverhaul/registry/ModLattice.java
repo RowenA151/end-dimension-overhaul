@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/** The Lattice (docs/07): its dimension, a traveller's trip, and the attachments the locators share. */
+/** The Lattice (docs/07): its dimension, a traveller's trip, and the attachments travel shares (star lock, drift owner). */
 public final class ModLattice {
     private ModLattice() {}
 
