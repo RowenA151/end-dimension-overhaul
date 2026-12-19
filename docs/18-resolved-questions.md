@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Every open question was closed on 2026-12-14; reasons are in the [decision log](../history/decision-log.md)._
 
-Nothing in the design is open. Two ideas (First-sight and the violet grade) are parked as needing more design, in [The maybes, reworked](19-maybes-reworked.md). Each former question and its answer:
+Nothing in the design is open. The last open items (young dragons, First-sight and the violet grade, the rare enchants, the End Crystal, Ribbon edges, domain biomes, dragon variants) were settled on 2026-12-18/19 in [Open questions settled, Dec 18](20-open-questions-dec18.md). Each former question and its answer:
 
 | Question | Decision |
 | --- | --- |
