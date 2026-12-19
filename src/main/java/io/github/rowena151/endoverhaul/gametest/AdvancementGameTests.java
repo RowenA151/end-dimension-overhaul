@@ -255,4 +255,81 @@ public final class AdvancementGameTests {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
+
+    /** end_moment, Hoard battery: a Hoard Crystal set touching a placed Drift Crystal earns A Slow Battery; one set alone does not. */
+    @GameTest(template = "empty5", batch = "advancements_shelf")
+    public static void aHoardCrystalSetAgainstADriftCrystalEarnsASlowBattery(GameTestHelper h) {
+        ServerPlayer p = player(h, new Vec3(0.5, 1, 0.5));
+        var hoard = io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get();
+        ItemStack stack = new ItemStack(hoard);
+        // Alone: no battery.
+        BlockPos alone = new BlockPos(0, 1, 4);
+        h.setBlock(alone, hoard);
+        hoard.setPlacedBy(h.getLevel(), h.absolutePos(alone), h.getBlockState(alone), p, stack);
+        h.assertFalse(done(h, p, "a_slow_battery"), "a Hoard Crystal touching nothing earned A Slow Battery");
+        BlockPos crystal = new BlockPos(2, 1, 2);
+        h.setBlock(crystal.below(), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(crystal, io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get());
+        BlockPos at = crystal.east();
+        h.setBlock(at, hoard);
+        hoard.setPlacedBy(h.getLevel(), h.absolutePos(at), h.getBlockState(at), p, stack);
+        h.assertTrue(done(h, p, "a_slow_battery"), "a Hoard Crystal set against a placed Drift Crystal did not earn A Slow Battery");
+        for (BlockPos b : List.of(alone, at, crystal, crystal.below())) h.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** end_moment, home field: a bud grown on a placed Drift Crystal's XP credits the player in its field, not one far off. */
+    @GameTest(template = "empty5", batch = "advancements_shelf")
+    public static void aBudGrownInAHomeFieldEarnsAGardenThatFloats(GameTestHelper h) {
+        if (io.github.rowena151.endoverhaul.config.ShelfHomeConfig.placedBudGrowth() <= 0) { h.succeed(); return; }
+        BlockPos crystal = new BlockPos(2, 1, 2);
+        h.setBlock(crystal.below(), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(crystal, io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get());
+        BlockPos abs = h.absolutePos(crystal);
+        var l = h.getLevel();
+        // Another batch's Heart or grown field nearby would change the answer: nothing to check here then.
+        if (io.github.rowena151.endoverhaul.shelf.DriftFields.heartPowered(l, abs) || io.github.rowena151.endoverhaul.shelf.DriftFields.inNaturalField(l, abs)) { h.succeed(); return; }
+        var be = (io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity) l.getBlockEntity(abs);
+        be.setStoredXp(100);
+        ServerPlayer in = player(h, new Vec3(2.5, 1, 3.5));
+        ServerPlayer far = player(h, new Vec3(2.5, 1, 60.5));
+        BlockPos bud = new BlockPos(0, 1, 0);
+        h.setBlock(bud.below(), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(bud, io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.FACING, net.minecraft.core.Direction.UP));
+        h.assertTrue(io.github.rowena151.endoverhaul.shelf.DriftFields.budGrows(l, h.absolutePos(bud)), "a bud in a fed placed field can't grow");
+        for (int i = 0; i < 3000 && h.getBlockState(bud).is(io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get()); i++)
+            h.getBlockState(bud).randomTick(l, h.absolutePos(bud), l.random);
+        h.assertFalse(h.getBlockState(bud).is(io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get()), "the bud never grew");
+        h.assertTrue(done(h, in, "a_garden_that_floats"), "a bud grown in a home field did not earn A Garden That Floats");
+        h.assertFalse(done(h, far, "a_garden_that_floats"), "a player far outside the field earned A Garden That Floats");
+        be.setStoredXp(0);
+        for (BlockPos b : List.of(bud, bud.below(), crystal, crystal.below())) h.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
+        h.getLevel().getServer().getPlayerList().remove(in);
+        h.getLevel().getServer().getPlayerList().remove(far);
+        h.succeed();
+    }
+
+    /** end_moment, fed Scutter: a wild dig earns nothing; a dig from a meal the player fed earns What the Scutter Found. */
+    @GameTest(template = "empty5", batch = "advancements")
+    public static void aFedScuttersDigEarnsWhatTheScutterFound(GameTestHelper h) {
+        if (io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedTicks() <= 0) { h.succeed(); return; }
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        var s = h.spawn(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), new Vec3(2.5, 1, 2.5));
+        s.setNoAi(true);
+        s.setPersistenceRequired();
+        ServerPlayer p = player(h, new Vec3(0.5, 1, 0.5));
+        s.dig(h.getLevel(), false);
+        h.assertFalse(done(h, p, "what_the_scutter_found"), "a wild Scutter's dig earned What the Scutter Found");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT, 4));
+        h.assertTrue(s.mobInteract(p, InteractionHand.MAIN_HAND).consumesAction(), "the Scutter would not take the fruit");
+        h.assertFalse(done(h, p, "what_the_scutter_found"), "feeding alone earned What the Scutter Found");
+        s.dig(h.getLevel(), true);
+        h.assertTrue(done(h, p, "what_the_scutter_found"), "a fed Scutter's dig did not earn What the Scutter Found for its feeder");
+        s.discard();
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, 1, 2))).inflate(6)).forEach(ItemEntity::discard);
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }

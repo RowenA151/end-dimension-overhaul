@@ -42,7 +42,13 @@ public enum Moment implements StringRepresentable {
     /** Fed a young dragon its food by hand. */
     YOUNG_DRAGON_FED("young_dragon_fed"),
     /** Fed Breath Gel to a tended Wyrm (one hatched from an egg a player set down) and it shed for it. */
-    TENDED_WYRM_FED("tended_wyrm_fed");
+    TENDED_WYRM_FED("tended_wyrm_fed"),
+    /** Set (or steeped) a Hoard Crystal touching a placed Drift Crystal or a Lift Pad, to feed it as a battery. */
+    HOARD_BATTERY("hoard_battery"),
+    /** Was within a player-placed Drift Crystal's field when it paid for a Shelf Crystal Bud to grow. */
+    HOME_FIELD_BUD("home_field_bud"),
+    /** A Scutter they fed Chorus Fruit dug up a find. */
+    SCUTTER_DIG("scutter_dig");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

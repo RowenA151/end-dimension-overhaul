@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:chorus_fruit"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.what_the_scutter_found.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.what_the_scutter_found.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "what_the_scutter_found": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "scutter_dig"
+      }
+    }
+  }
+}

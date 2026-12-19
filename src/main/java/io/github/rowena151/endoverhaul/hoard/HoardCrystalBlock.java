@@ -44,6 +44,27 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
         b.add(DRAWN);
     }
 
+    /**
+     * Whether a Hoard Crystal at {@code pos} touches something it can feed: a placed Drift Crystal or a Lift Pad (what
+     * {@link #feed} pays into). For the Hoard Battery advancement.
+     */
+    public static boolean touchesConsumer(Level level, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            BlockState s = level.getBlockState(pos.relative(d));
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock && !s.getValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL)) return true;
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.lift.LiftPadBlock) return true;
+        }
+        return false;
+    }
+
+    /** Set down (Silk Touch) touching a placed Drift Crystal or a Lift Pad: its placer has wired a battery. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && placer != null && touchesConsumer(level, pos))
+            io.github.rowena151.endoverhaul.ModAdvancements.moment(placer, io.github.rowena151.endoverhaul.advancement.Moment.HOARD_BATTERY);
+    }
+
     /** Charges a Hoard Crystal in this state still holds (of {@code shelfHome.batteryCharges}). */
     public static int chargesLeft(BlockState state) {
         return Math.max(0, ShelfHomeConfig.batteryCharges() - state.getValue(DRAWN));

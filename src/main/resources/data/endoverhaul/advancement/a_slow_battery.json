@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:hoarded",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:hoard_crystal"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_slow_battery.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_slow_battery.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_slow_battery": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "hoard_battery"
+      }
+    }
+  }
+}

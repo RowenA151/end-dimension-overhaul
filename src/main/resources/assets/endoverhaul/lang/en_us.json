@@ -1372,5 +1372,11 @@
   "advancements.endoverhaul.hush.title": "Hush",
   "advancements.endoverhaul.hush.description": "Creep up on a young dragon and feed it a Grazer Flank from your hand",
   "advancements.endoverhaul.a_wyrm_of_your_own.title": "A Wyrm of Your Own",
-  "advancements.endoverhaul.a_wyrm_of_your_own.description": "Feed Breath Gel to a Wyrm hatched from an egg you set down"
+  "advancements.endoverhaul.a_wyrm_of_your_own.description": "Feed Breath Gel to a Wyrm hatched from an egg you set down",
+  "advancements.endoverhaul.a_slow_battery.title": "A Slow Battery",
+  "advancements.endoverhaul.a_slow_battery.description": "Set a Hoard Crystal against a placed Drift Crystal or a Lift Pad to feed it",
+  "advancements.endoverhaul.a_garden_that_floats.title": "A Garden That Floats",
+  "advancements.endoverhaul.a_garden_that_floats.description": "Watch a Shelf Crystal Bud grow in a Drift Crystal field of your own",
+  "advancements.endoverhaul.what_the_scutter_found.title": "What the Scutter Found",
+  "advancements.endoverhaul.what_the_scutter_found.description": "Feed a Scutter Chorus Fruit and see what it digs up"
 }
