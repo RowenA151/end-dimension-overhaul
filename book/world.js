@@ -73,8 +73,8 @@ function cloudBoxes(g, n, R, y, col, op, seed, inner=0){
 }
 
 // ---------- creature and object models ----------
-function dragonModel(){
-  const g = new TH.Group(), K='#1a1320', K2='#2c2036', E='#e07cf5';
+function dragonModel(o={}){
+  const g = new TH.Group(), K=o.K||'#1a1320', K2=o.K2||'#2c2036', E=o.E||'#e07cf5', W=o.W||'#3e2e4c';
   bx(g,0,0,0,1.6,1.2,4,K); bx(g,0,.3,2.6,.7,.7,1.6,K); bx(g,0,.5,3.8,1,.8,1.3,K2); bx(g,0,.25,4.6,.8,.4,.6,K2);
   bx(g,-.3,.78,4.35,.22,.12,.1,E,{glow:1}); bx(g,.3,.78,4.35,.22,.12,.1,E,{glow:1});
   bx(g,-.3,1.05,3.5,.15,.45,.15,'#cfc9b0'); bx(g,.3,1.05,3.5,.15,.45,.15,'#cfc9b0');
@@ -84,7 +84,7 @@ function dragonModel(){
   const ws = [];
   for (const sx of [-1,1]){
     const w = new TH.Group(); w.position.set(sx*.8,.4,.6);
-    bx(w,sx*2.6,0,-.3,5.2,.1,2.6,'#3e2e4c'); bx(w,sx*2.6,.08,.95,5.2,.2,.22,K); bx(w,sx*4.6,.08,-.2,.22,.2,2.4,K);
+    bx(w,sx*2.6,0,-.3,5.2,.1,2.6,W); bx(w,sx*2.6,.08,.95,5.2,.2,.22,K); bx(w,sx*4.6,.08,-.2,.22,.2,2.4,K);
     g.add(w); ws.push(w);
   }
   g.userData.anim = t => { const a = Math.sin(t*3)*.5; ws[0].rotation.z = -a; ws[1].rotation.z = a; };
@@ -151,13 +151,14 @@ function grazerModel(){
   g.userData.anim = t => { fins[0].rotation.z = Math.sin(t*2)*.4; fins[1].rotation.z = -Math.sin(t*2)*.4; };
   return g;
 }
-function wyrmModel(){
-  const g = new TH.Group(), segs = [];
-  for (let i=0;i<10;i++){
-    const s = new TH.Group(), w = i ? Math.max(.28, .72 - i*.045) : .85;
-    bx(s,0,0,0,w,w*.85,.8,'#4b356a'); bx(s,0,-w*.4,0,w*.8,.1,.7,'#8a6aa0');
-    if (!i){ bx(s,0,0,.55,.6,.5,.5,'#4b356a'); for (const sx of [-1,1]){ bx(s,sx*.25,.45,-.1,.12,.4,.12,'#cfc9b0'); bx(s,sx*.2,.15,.75,.12,.08,.02,'#ffd27a',{glow:1}); } }
-    else if (i%2) bx(s,0,w*.5,0,.1,.18,.3,'#2f2145');
+function wyrmModel(o={}){
+  const g = new TH.Group(), segs = [], B = o.B||'#4b356a', U = o.U||'#8a6aa0', R = o.R||'#2f2145', n = o.n||10;
+  for (let i=0;i<n;i++){
+    const s = new TH.Group(), w = i ? Math.max(.28, .72 - i*.045*10/n) : .85;
+    bx(s,0,0,0,w,w*.85,.8,B); bx(s,0,-w*.4,0,w*.8,.1,.7,U);
+    if (!i){ bx(s,0,0,.55,.6,.5,.5,B); for (const sx of [-1,1]){ bx(s,sx*.25,.45,-.1,.12,.4,.12,'#cfc9b0'); bx(s,sx*.2,.15,.75,.12,.08,.02,'#ffd27a',{glow:1}); if (o.whiskers) bx(s,sx*.42,-.1,.7,.5,.04,.04,'#e8e6f2'); } }
+    else if (i%2) bx(s,0,w*.5,0,.1,.18,.3,R);
+    if (o.saddle && i===2) bx(s,0,w*.5,0,w*.9,.12,.7,'#6b3d2a');
     g.add(s); segs.push(s);
   }
   g.userData.anim = t => segs.forEach((s,i) => s.position.set(Math.sin(t*2 - i*.7)*.45, Math.sin(t*1.3 - i*.5)*.22, -i*.72));
@@ -384,12 +385,60 @@ function lithModel(){
   g.userData.anim = t => { seams.forEach((s,i) => s.scale.y = .4 + Math.max(0,Math.sin(t*.8+i))*1.4); grit.forEach((q,i) => { const u = (t*.4+i*.25)%1; q.position.y = -3 - u*4; q.visible = u < .9; }); };
   return g;
 }
+// The 1.0.0 prey and the Keeper's companions, small stand-ins for the bestiary (their real models are in Creature models).
+function scutterModel(){
+  const g = new TH.Group(), legs = [];
+  for (let i=0;i<7;i++) bx(g,0,.32+Math.sin(i/6*Math.PI)*.1,.75-i*.25,.9-Math.abs(i-3)*.08,.3,.3,i%2?'#6a5a88':'#54456f');
+  for (const sx of [-1,1]){ bx(g,sx*.2,.4,1.02,.1,.08,.02,'#d8d090',{glow:1}); bx(g,sx*.3,.5,1.35,.05,.05,.6,'#3f3352'); }
+  for (let i=0;i<3;i++) for (const sx of [-1,1]) legs.push(bx(g,sx*.5,.12,.4-i*.4,.3,.08,.08,'#3f3352'));
+  g.userData.anim = t => legs.forEach((l,i) => l.position.z = (.4 - Math.floor(i/2)*.4) + Math.sin(t*8+i*1.7)*.06);
+  return g;
+}
+function mothModel(){
+  const g = new TH.Group(), ws = [];
+  bx(g,0,0,0,.3,.3,.9,'#efe0ef'); bx(g,0,.05,.5,.28,.26,.24,'#f6eef6');
+  for (const sx of [-1,1]){
+    bx(g,sx*.12,.35,.7,.04,.4,.04,'#c9b8d6');
+    const w = new TH.Group(); w.position.set(sx*.15,.1,.1); bx(w,sx*.6,0,.05,1.2,.04,.8,'#8a6aa8'); bx(w,sx*.75,.03,.1,.22,.02,.22,'#e8a0f0',{glow:1}); bx(w,sx*.45,0,-.55,.8,.04,.5,'#c9b8d6'); g.add(w); ws.push(w);
+  }
+  g.userData.anim = t => { ws[0].rotation.z = -Math.abs(Math.sin(t*5))*.7; ws[1].rotation.z = Math.abs(Math.sin(t*5))*.7; };
+  return g;
+}
+function shardmoleModel(){
+  const g = new TH.Group(), cr = [];
+  bx(g,0,.35,0,1,.6,1.5,'#3a2f4c'); bx(g,0,.3,.85,.6,.45,.4,'#4a3c5e'); bx(g,0,.3,1.08,.22,.22,.06,'#f08ac8');
+  for (const sx of [-1,1]) bx(g,sx*.45,.08,.7,.32,.1,.3,'#e6dccb');
+  for (const [x,z,h] of [[-.2,.2,.6],[.2,-.1,.8],[0,-.45,.5],[.25,.35,.45]]){ const c = bx(g,x,.65+h/2,z,.16,h,.16,'#c79cf5',{op:.85,glow:1}); c.rotation.z = x*1.2; cr.push(c); }
+  g.userData.anim = t => { g.children[0].scale.y = 1 + Math.sin(t*2)*.04; };
+  return g;
+}
+function chainboundModel(){
+  const g = seamCrawlerModel();
+  for (let i=0;i<3;i++) bx(g,0,.5,.45-i*.45,.9,.1,.4,'#7c776a');
+  bx(g,0,.55,.85,.85,.12,.12,'#4a4a55'); bx(g,.1,.47,1.04,.1,.07,.02,'#5ff27a',{glow:1});
+  for (let i=0;i<6;i++) bx(g,0,.45,-1.1-i*.28,.1,.1,.24,i%2?'#55555f':'#6a6a75');
+  return g;
+}
+function shellwardModel(){
+  const g = new TH.Group(), E='#b0a070', E2='#8d8058';
+  for (const sx of [-1,1]) for (const sz of [-1,1]) bx(g,sx*.4,.2,sz*.4,.25,.4,.25,E2);
+  bx(g,0,.8,0,1.2,.8,1.2,E); for (const sx of [-1,1]) bx(g,sx*.61,.8,0,.02,.06,1,'#9b6bff',{glow:1});
+  const lid = new TH.Group(); lid.position.set(0,1.2,-.6); g.add(lid); bx(lid,0,.18,.6,1.24,.36,1.24,E2);
+  bx(g,0,1.25,.1,.45,.4,.45,'#d9a9c2'); bx(g,0,1.3,.34,.12,.12,.02,'#5ff27a',{glow:1});
+  for (const y of [.55,1.05]) bx(g,0,y,.62,1.22,.06,.04,'#4a4a55');
+  g.userData.anim = t => { lid.rotation.x = -Math.max(0, Math.sin(t*.9))*.6; };
+  return g;
+}
 const BEASTS = {
   first:['The First', firstModel], hollow:['The Hollow', hollowModel], mote:['Void Mote', moteModel], brewer:['End Brewer', brewerModel],
   drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler', crawlerModel],
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
-  endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm-shadow', shadowModel],
-  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel], keeper:['Threshold Keeper', keeperModel],
+  endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm Shadow', shadowModel],
+  elderwyrm:['Elder Wyrm', () => { const g = wyrmModel({B:'#c9c6dc', U:'#eae6f2', R:'#9d8fc0', n:14, whiskers:1, saddle:1}); g.scale.setScalar(1.35); return g; }],
+  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel],
+  wild:['Wild Dragon', () => { const g = dragonModel({K:'#7d705f', K2:'#5e5446', E:'#5ff2d6', W:'#5a4466'}); g.scale.setScalar(.6); return g; }],
+  young:['Young Dragon', () => { const g = dragonModel({K:'#b9b2a4', K2:'#a99fae', E:'#5ff2d6', W:'#c8bcc8'}); g.scale.setScalar(.3); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
+  scutter:['Scutter', scutterModel], moth:['Chorus Moth', mothModel], shardmole:['Shardmole', shardmoleModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
   tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian (early sketch, superseded by the built model)', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
 };
@@ -1239,7 +1288,7 @@ SC.beh = () => {
       this.mem = itemModel('wyrm-scale',.06); g.add(this.mem);
       this.pl = person(); g.add(this.pl); this.puff = burst(g,'#ff9ae6');
       this.sh = shadowModel(); g.add(this.sh); this.cat = catModel(); g.add(this.cat);
-    }, film:{dur:20, steps:[[0,'Wyrms are wingless lesser draconics drifting through the breath at mid-height.'],[3,'Now and then they shed scales, which drift down. A Wyrm Scale crafts into Phantom Membrane, renewable without a fight.'],[8,'Get too close and it puffs breath and moves off. Hit it and it warns for a second, then bites.'],[12,'Wyrm-shadow phantoms spawn near Wyrms, never from insomnia.'],[16,'A tamed cat keeps them out of a base-sized radius.']],
+    }, film:{dur:20, steps:[[0,'Wyrms are wingless lesser draconics drifting through the breath at mid-height.'],[3,'Now and then they shed scales, which drift down. A Wyrm Scale crafts into Phantom Membrane, renewable without a fight.'],[8,'Get too close and it puffs breath and moves off. Hit it and it warns for a second, then bites.'],[12,'Wyrm Shadow phantoms spawn near Wyrms, never from insomnia.'],[16,'A tamed cat keeps them out of a base-sized radius.']],
       cam:t => ({p:kf([[0,-4,14,24],[8,8,14,22],[12,0,17,27],[16,2,12,20],[20,4,9,14]],t), t:kf([[0,0,6,0],[8,1,7,0],[12,0,8,0],[16,3,4,2],[20,4,3,2]],t)})},
     upd(t,T,L){ const d = defs.wyrm;
       const flee = t > 8.6 ? Math.min(1,(t-8.6)/2) : 0, a = T*.35;
@@ -1253,7 +1302,7 @@ SC.beh = () => {
       d.cat.visible = t > 15.5; d.cat.position.set(5.2, .5, 3.6); d.cat.rotation.y = -1.8; d.cat.userData.anim(T);
       L[0].hide = false; L[0].t = 'Wyrm'; L[0].p.copy(wp).add(V3(0,1.8,0));
       L[1].hide = t < 6; L[1].t = 'Wyrm Scale'; L[1].p.set(4.2,2.2,-1.4);
-      L[2].hide = !d.sh.visible; L[2].t = 'Wyrm-shadow'; L[2].p.copy(d.sh.position).add(V3(0,1,0));
+      L[2].hide = !d.sh.visible; L[2].t = 'Wyrm Shadow'; L[2].p.copy(d.sh.position).add(V3(0,1,0));
       L[3].hide = t < 15.5; L[3].t = 'Tamed cat'; L[3].p.set(5.2,1.6,3.6);
     }},
     hollow:{name:'Saving a Hollow', build(g){
@@ -1835,6 +1884,9 @@ function mobShows(n, v){
   if (n.startsWith('var_')) return n === `var_${v || 'grove'}`;
   return true;
 }
+// Bones a variant draws at its own rest scale, as the game's renderer does: the Young Dragon is the wild dragon's model
+// with a juvenile's bigger head, shorter wings and shorter tail (YoungDragonRenderer).
+const MOB_BONE_SCALE = {'wild-dragon@young':{head:1.4, wing_arm_left:.78, wing_arm_right:.78, tail_1:.85}};
 function mobBuild(D, id, root){
   const [base, vr] = id.split('@');
   const rad = TH.MathUtils.degToRad, tex = new TH.TextureLoader().load(`creatures/${vr ? base + '-' + vr : base}.png`, () => views.forEach(v => v.dirty = true));
@@ -1847,7 +1899,8 @@ function mobBuild(D, id, root){
     const g = new TH.Group(); g.rotation.order = 'ZYX';
     const po = b.p ? at[b.p] : [0,0,0];
     g.position.set(b.o[0]-po[0], b.o[1]-po[1], b.o[2]-po[2]); g.rotation.set(rad(b.r[0]), rad(b.r[1]), rad(b.r[2]));
-    bones[b.n] = g; rest[b.n] = {p:g.position.clone(), r:g.rotation.clone()};
+    const k = (MOB_BONE_SCALE[id] || {})[b.n] || 1; g.scale.setScalar(k);
+    bones[b.n] = g; rest[b.n] = {p:g.position.clone(), r:g.rotation.clone(), s:g.scale.clone()};
   }
   for (const b of D.bones){ (b.p && bones[b.p] ? bones[b.p] : root).add(bones[b.n]); bones[b.n].visible = mobShows(b.n, vr); }
   for (const e of D.els){
@@ -1875,7 +1928,10 @@ function mobStates(id, info, v){
     all = all.filter(mine);
     if (v && all.includes(`stretch_walk_${v}`)) all = all.filter(k => k !== 'stretch_walk');
   }
-  const named = ((window.MOBSTATES || {})[id] || []).map(([n,w,c]) => ({n, w, c:c.filter(k => all.includes(k))})).filter(x => x.c.length);
+  // a variant with states of its own (the Young Dragon on the wild dragon's model) plays only the clips they name
+  const own = v && (window.MOBSTATES || {})[`${id}@${v}`];
+  if (own){ const mine = new Set(own.flatMap(x => x[2])); all = all.filter(k => mine.has(k)); }
+  const named = (own || (window.MOBSTATES || {})[id] || []).map(([n,w,c]) => ({n, w, c:c.filter(k => all.includes(k))})).filter(x => x.c.length);
   const used = new Set(named.flatMap(x => x.c)), rest = all.filter(k => !used.has(k));
   if (rest.length) named.push({n:'Other', w:'Clips not yet sorted into a state', c:rest});
   if (id === 'the-first' && v){ const own = all.filter(k => k.startsWith(`idle_${v}_`)), idle = named.find(x => x.n === 'Idle');
@@ -1898,10 +1954,10 @@ SC.mob = id => {
       const g = M.bones[b.n]; if (!g) continue;
       if (b.ch.rotation){ const v = mobSample(b.ch.rotation, tm); g.rotation.x += rad(v[0]); g.rotation.y += rad(v[1]); g.rotation.z += rad(v[2]); }
       if (b.ch.position){ const v = mobSample(b.ch.position, tm); g.position.x += v[0]; g.position.y += v[1]; g.position.z += v[2]; }
-      if (b.ch.scale){ const v = mobSample(b.ch.scale, tm); g.scale.set(Math.max(v[0],1e-4), Math.max(v[1],1e-4), Math.max(v[2],1e-4)); }
+      if (b.ch.scale){ const v = mobSample(b.ch.scale, tm), k = M.rest[b.n].s; g.scale.set(Math.max(v[0],1e-4)*k.x, Math.max(v[1],1e-4)*k.y, Math.max(v[2],1e-4)*k.z); }
     }
   };
-  const reset = () => { for (const n in M.bones){ const g = M.bones[n], r = M.rest[n]; g.position.copy(r.p); g.rotation.copy(r.r); g.scale.set(1,1,1); } };
+  const reset = () => { for (const n in M.bones){ const g = M.bones[n], r = M.rest[n]; g.position.copy(r.p); g.rotation.copy(r.r); g.scale.copy(r.s); } };
   const snap = () => { const o = {}; for (const n in M.bones){ const g = M.bones[n]; o[n] = [g.position.clone(), g.rotation.x, g.rotation.y, g.rotation.z, g.scale.clone()]; } return o; };
   const pose = () => {
     if (!M) return; reset(); if (!clip) return;
