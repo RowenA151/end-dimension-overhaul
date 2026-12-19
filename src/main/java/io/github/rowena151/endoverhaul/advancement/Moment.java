@@ -1,0 +1,55 @@
+package io.github.rowena151.endoverhaul.advancement;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * Things that happen to a player in the End that no vanilla trigger sees, each fired server-side by the code that makes
+ * it happen ({@link EndMomentTrigger}, criterion {@code "trigger": "endoverhaul:end_moment", "conditions": {"moment": ...}}).
+ * An advancement naming an unknown moment fails to load, so a typo shows up in the load test, not in play.
+ */
+public enum Moment implements StringRepresentable {
+    /** Entered a living dragon's domain. */
+    DOMAIN_ENTERED("domain_entered"),
+    /** Dragged out of the sky by a Chain Post. */
+    GROUNDED("grounded"),
+    /** Left a living dragon's domain (not the domain dying round them). */
+    THE_AIR_CLEARS("the_air_clears"),
+    /** Filled a bottle from a breath cloud settled over a domain. */
+    BREATH_BOTTLED("breath_bottled"),
+    /** Opened the Eyrie Vault. */
+    THE_SPIRES_HOARD("the_spires_hoard"),
+    /** Led a Puffwisp on a lead. */
+    LIGHTER_THAN_AIR("lighter_than_air"),
+    /** Slew a cluster's own dragon (not a wild one). */
+    DOMAIN_DRAGON_SLAIN("domain_dragon_slain"),
+    /** Slew a wild dragon. */
+    WILD_DRAGON_SLAIN("wild_dragon_slain"),
+    /** Stepped through a Rift Gate to its partner. */
+    RIFT_TRAVEL("rift_travel"),
+    /** Put something into an Ender Relay. */
+    RELAY_DEPOSIT("relay_deposit"),
+    /** Poured XP into End Stone until it set as a Hoard Crystal. */
+    HOARD_MADE("hoard_made"),
+    /** Led a Peeled to a living village's well. */
+    PEELED_RETURNED("peeled_returned"),
+    /** Killed an Aberrant the First could see. */
+    ABERRANT_LAID_TO_REST("aberrant_laid_to_rest"),
+    /** Sounded a goat horn a well heard. */
+    WELL_HORN("well_horn"),
+    /** Drew XP back out of an Onlooker's ledger. */
+    ONLOOKER_LEDGER("onlooker_ledger");
+
+    public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
+
+    private final String name;
+
+    Moment(String name) {
+        this.name = name;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name;
+    }
+}

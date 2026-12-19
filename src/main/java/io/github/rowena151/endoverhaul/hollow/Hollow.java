@@ -184,9 +184,10 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
 
     /** Fully faded. Whoever saw it go is left an Echo Shard. */
     public void fadeAway(ServerLevel level) {
-        boolean witnessed = level.getNearestPlayer(this, EndOverhaulConfig.hollowWitnessRange()) instanceof Player p && !p.isSpectator() && p.isAlive()
-                && p.hasLineOfSight(this);
+        Player p = level.getNearestPlayer(this, EndOverhaulConfig.hollowWitnessRange());
+        boolean witnessed = p != null && !p.isSpectator() && p.isAlive() && p.hasLineOfSight(this);
         if (witnessed) {
+            io.github.rowena151.endoverhaul.ModAdvancements.hollow(p, io.github.rowena151.endoverhaul.advancement.HollowFateTrigger.Fate.WITNESSED);
             ItemEntity shard = new ItemEntity(level, getX(), getY() + 1, getZ(), new ItemStack(Items.ECHO_SHARD));
             shard.setDefaultPickUpDelay();
             level.addFreshEntity(shard);
@@ -210,6 +211,8 @@ public class Hollow extends PathfinderMob implements software.bernie.geckolib.an
         if (heart != null) heart.join(level, f);
         else f.setWell(well);
         net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, f);
+        // Whoever it was following brought it home.
+        if (leader != null) io.github.rowena151.endoverhaul.ModAdvancements.hollow(level.getPlayerByUUID(leader), io.github.rowena151.endoverhaul.advancement.HollowFateTrigger.Fate.SAVED);
         f.setPersistenceRequired();
         level.sendParticles(ParticleTypes.END_ROD, f.getX(), f.getY() + 2, f.getZ(), 24, 0.3, 1, 0.3, 0.02);
         level.playSound(null, f.blockPosition(), ModSounds.WELL_SURFACE.get(), SoundSource.NEUTRAL, 1F, 0.8F);

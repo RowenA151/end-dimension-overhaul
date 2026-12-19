@@ -527,6 +527,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                 slayer = pl.getUUID();
                 // A wild dragon is no boss: its kill earns neither Free the End nor the Monsters Hunted line.
                 if (wild == 0 && pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                io.github.rowena151.endoverhaul.ModAdvancements.moment(pl, wild == 0 ? io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_DRAGON_SLAIN : io.github.rowena151.endoverhaul.advancement.Moment.WILD_DRAGON_SLAIN);
             }
         }
         super.die(src);

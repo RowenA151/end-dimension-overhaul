@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.returned.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.returned.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "returned": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "peeled_returned"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

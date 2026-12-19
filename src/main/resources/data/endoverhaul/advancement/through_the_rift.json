@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:rift_gate"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.through_the_rift.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.through_the_rift.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "through_the_rift": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "rift_travel"
+      }
+    }
+  }
+}

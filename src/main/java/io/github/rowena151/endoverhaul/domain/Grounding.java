@@ -8,10 +8,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -111,8 +109,10 @@ public final class Grounding {
             // Leaving a living dragon's domain, not the domain dying around you.
             if (s.domain != null && now == null && !p.isSpectator()
                     && DomainRegistry.get(level.getServer()).touch(s.domain, level.getGameTime()).state() == DomainState.ACTIVE) {
-                award(p, "the_air_clears");
+                io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.THE_AIR_CLEARS);
             }
+            // Into a living dragon's domain (also on arriving in the End inside one).
+            if (s.domain == null && now != null && !p.isSpectator()) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_ENTERED);
             var near = c != null ? c : Domains.layerNear(level, p.getX(), p.getZ());
             Long layer = near == null ? null : near.key();
             // The life round the player (V1-A) is sent too, when it changes enough to show.
@@ -183,7 +183,7 @@ public final class Grounding {
         }
         level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.2F);
-        award(p, "grounded");
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
         EndOverhaul.LOGGER.debug("{} grounded by the Chain Post at {}", p.getName().getString(), post);
     }
 
@@ -224,8 +224,4 @@ public final class Grounding {
         return s != null && s.safe;
     }
 
-    private static void award(ServerPlayer p, String id) {
-        AdvancementHolder adv = p.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, id));
-        if (adv != null) p.getAdvancements().award(adv, id);
-    }
 }

@@ -75,7 +75,7 @@ public class KeyedVaultBlock extends VaultBlock {
         if (wasActive && player instanceof net.minecraft.server.level.ServerPlayer sp
                 && level.getBlockState(pos).getValue(STATE) == net.minecraft.world.level.block.entity.vault.VaultState.UNLOCKING
                 && BuiltInRegistries.BLOCK.getKey(this).getPath().equals("eyrie_vault"))
-            io.github.rowena151.endoverhaul.ModAdvancements.award(sp, "the_spires_hoard");
+            io.github.rowena151.endoverhaul.ModAdvancements.moment(sp, io.github.rowena151.endoverhaul.advancement.Moment.THE_SPIRES_HOARD);
         return r;
     }
 }

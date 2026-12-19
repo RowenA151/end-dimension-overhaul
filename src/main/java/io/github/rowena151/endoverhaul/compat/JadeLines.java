@@ -490,4 +490,68 @@ final class JadeLines {
             return EndOverhaul.id("hoard_crystal");
         }
     }
+
+    /**
+     * A Hollow (gameplay audit ticket E): how far gone it is, and what would save it (a freed mote steadies it; led to
+     * a well it is a First again). Fade and steadiness are synced.
+     */
+    enum HollowInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.hollow.Hollow h)) return;
+            if (h.steady()) grey(t, "hollow.steady");
+            else {
+                grey(t, "hollow.fading", Math.round(100 * (1 - h.fade())));
+                grey(t, "hollow.mote");
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("hollow");
+        }
+    }
+
+    /** A Peeled (ticket E): it can be led, and where to. Leashing is synced. */
+    enum PeeledInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.peeled.Peeled p)) return;
+            grey(t, p.isLeashed() ? "peeled.led" : "peeled.lead");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("peeled");
+        }
+    }
+
+    /** A Wyrm Egg (ticket E): its cracks, and whether it is warm enough to go on (the server's to tell). */
+    enum WyrmEggInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)
+                data.putBoolean("Warm", io.github.rowena151.endoverhaul.entity.WyrmEggBlock.warm(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.HATCH))
+                grey(t, "wyrm_egg.cracks", s.getValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.HATCH), io.github.rowena151.endoverhaul.entity.WyrmEggBlock.MAX_HATCH + 1);
+            CompoundTag d = a.getServerData();
+            if (d.contains("Warm")) grey(t, d.getBoolean("Warm") ? "wyrm_egg.warm" : "wyrm_egg.cold");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm_egg");
+        }
+    }
 }

@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:bottled_void_mote"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_life_kept.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_life_kept.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_life_kept": {
+      "trigger": "endoverhaul:hollow_fate",
+      "conditions": {
+        "fate": "saved"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

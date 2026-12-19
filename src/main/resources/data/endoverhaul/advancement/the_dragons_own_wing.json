@@ -1,0 +1,33 @@
+{
+  "parent": "endoverhaul:the_domain_falls",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:dragonwing_elytra"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_dragons_own_wing.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_dragons_own_wing.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "the_dragons_own_wing": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "endoverhaul:dragonwing_elytra"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

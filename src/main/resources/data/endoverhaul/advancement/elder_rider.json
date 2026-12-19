@@ -1,0 +1,37 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:coral_dust"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.elder_rider.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.elder_rider.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "elder_rider": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "endoverhaul:elder_wyrm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

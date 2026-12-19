@@ -109,6 +109,7 @@ public final class EnderRelays {
         p.displayClientMessage(Component.translatable("message.endoverhaul.relay." + key + "." + whose(t), s.total(), cap), true);
         if (moved > 0) {
             changed(level, p, t);
+            io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.RELAY_DEPOSIT);
             level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
         }
         return moved;

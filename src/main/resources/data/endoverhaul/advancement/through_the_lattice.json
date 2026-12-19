@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:what_they_give_back",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:sealed_first_liquid"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.through_the_lattice.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.through_the_lattice.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "through_the_lattice": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "endoverhaul:lattice"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

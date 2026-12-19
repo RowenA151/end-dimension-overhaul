@@ -366,6 +366,7 @@ public final class RiftGates {
                 io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
         player.teleportTo(dest, arrive.x, arrive.y, arrive.z, player.getYRot(), player.getXRot());
         player.resetFallDistance();
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.RIFT_TRAVEL);
         for (Mob m : leashed) {
             if (!player.getAbilities().instabuild) {
                 int slot = player.getInventory().findSlotMatchingItem(new ItemStack(Items.ENDER_PEARL));

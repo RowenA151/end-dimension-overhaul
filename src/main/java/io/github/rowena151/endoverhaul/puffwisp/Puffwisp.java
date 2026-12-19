@@ -137,7 +137,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
                 e.addEffect(new MobEffectInstance(ModMaterials.FLOATING, ticks, EndOverhaulConfig.puffwispAuraAmplifier(), true, false, true));
             }
         }
-        if (holder instanceof net.minecraft.server.level.ServerPlayer sp) io.github.rowena151.endoverhaul.ModAdvancements.award(sp, "lighter_than_air");
+        if (holder instanceof net.minecraft.server.level.ServerPlayer sp) io.github.rowena151.endoverhaul.ModAdvancements.moment(sp, io.github.rowena151.endoverhaul.advancement.Moment.LIGHTER_THAN_AIR);
         if (holder instanceof LivingEntity l && l.isAlive())
             l.addEffect(new MobEffectInstance(ModMaterials.FLOATING, ticks, EndOverhaulConfig.puffwispLeashAmplifier(), true, false, true));
     }

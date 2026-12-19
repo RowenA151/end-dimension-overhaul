@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:end/root",
+  "parent": "endoverhaul:under_a_living_dragon",
   "display": {
     "icon": {
       "id": "minecraft:dragon_breath"
@@ -17,7 +17,10 @@
   },
   "criteria": {
     "the_air_clears": {
-      "trigger": "minecraft:impossible"
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "the_air_clears"
+      }
     }
   }
 }
