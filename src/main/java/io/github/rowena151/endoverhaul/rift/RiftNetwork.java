@@ -307,6 +307,19 @@ public final class RiftNetwork {
         return true;
     }
 
+    /**
+     * The First mend a placed half beside their well (bestiary sphere 1): one move of wear off it. Returns its moves
+     * after, or null if it is not placed or has no wear.
+     */
+    public Integer mendPlaced(UUID id, int side) {
+        Pair p = pairs.get(id);
+        if (p == null) return null;
+        Half h = p.halves[side];
+        if (h.placed == null || h.moves <= 0) return null;
+        h.moves--;
+        return h.moves;
+    }
+
     /** XP Altar: clear the moves (and the break) of a loose half. */
     public Result<Loose> repair(Loose l) {
         Refusal r = check(l);

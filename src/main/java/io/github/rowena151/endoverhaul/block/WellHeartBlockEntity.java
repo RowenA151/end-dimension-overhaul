@@ -347,6 +347,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         if (be.hidden(now) || now % 200 != 0) return;
         be.census(sl);
         be.promote(sl);
+        be.mendGates(sl);
         if (be.drains >= EndOverhaulConfig.wellInsistentDrains()) {
             Player p = sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, EndOverhaulConfig.firstWellRadius() * 2, true);
             if (p != null) for (TheFirst f : be.first(sl)) f.drift(p);
@@ -522,6 +523,137 @@ public class WellHeartBlockEntity extends BlockEntity {
         return overflow;
     }
 
+    // ---- the First's table (ticket A, 2026-12-19): small gifts, horns, notes, a jukebox, an Aberrant laid to rest, scales ----
+
+    private long smallGiftAt = -1, hornAt = -1, noteAt = -1, jukeboxAt = -1, aberrantAt = -1, scaleDayStart = -1, lastMend = -1;
+    private double hornValue, noteSway, jukeboxValue;
+    private int scalesTaken;
+
+    /** A small End gift was taken: the First are warmer for a while. */
+    public void smallGift(long now) {
+        smallGiftAt = now;
+        setChanged();
+    }
+
+    /** A goat horn worth {@code value} was heard: it replaces any earlier horn's sway. */
+    public void hornHeard(long now, double value) {
+        hornAt = now;
+        hornValue = value;
+        setChanged();
+    }
+
+    /** A note block played {@code note} near the well; returns the notes' sway now. */
+    public double noteHeard(long now, int note) {
+        boolean fresh = noteAt >= 0 && now - noteAt < io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks();
+        noteSway = io.github.rowena151.endoverhaul.first.WellMusic.addNote(noteSway, fresh, note, io.github.rowena151.endoverhaul.config.FirstConfig.noteStep(),
+                io.github.rowena151.endoverhaul.config.FirstConfig.noteMax());
+        noteAt = now;
+        setChanged();
+        return noteSway;
+    }
+
+    /** A jukebox near the well is playing (a pulse each second): {@code value} while it plays. */
+    public void jukeboxHeard(long now, double value) {
+        jukeboxAt = now;
+        jukeboxValue = value;
+        setChanged();
+    }
+
+    /** An Aberrant the First here saw was laid to rest by a player. */
+    public void aberrantLaidToRest(long now) {
+        aberrantAt = now;
+        setChanged();
+    }
+
+    private static boolean within(long at, long now, long ticks) {
+        return at >= 0 && now >= at && now - at < ticks;
+    }
+
+    /** What small gifts, horns, notes, a jukebox and an Aberrant laid to rest add to offerings at this well now. */
+    public double tableGenerosity(long now) {
+        double g = 0;
+        if (within(smallGiftAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftGenerosity();
+        if (within(hornAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.hornTicks())) g += hornValue;
+        if (within(noteAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks())) g += noteSway;
+        if (within(jukeboxAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.jukeboxLingerTicks())) g += jukeboxValue;
+        if (within(aberrantAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.aberrantCreditTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.aberrantGenerosity();
+        return g;
+    }
+
+    /** Whether the well takes one more Dragon Scale today; counts it if so. */
+    public boolean takeScale(long now) {
+        int cap = io.github.rowena151.endoverhaul.config.FirstConfig.scalesPerDay();
+        if (scaleDayStart < 0 || now < scaleDayStart || now - scaleDayStart >= 24000L) {
+            scaleDayStart = now;
+            scalesTaken = 0;
+        }
+        if (scalesTaken >= cap) return false;
+        scalesTaken++;
+        setChanged();
+        return true;
+    }
+
+    /**
+     * The First mend a worn Rift Gate half placed near their well (bestiary sphere 1, "passive repair"): every
+     * {@code firstTable.gateMendTicks} (half with a Mender), one move of wear off each placed half within
+     * {@code gateMendRadius}, while the well is heard (not quiet, not emptied by a shriek) and its First are about.
+     * Returns how many halves were mended.
+     */
+    public int mendGates(ServerLevel level) {
+        int every = io.github.rowena151.endoverhaul.config.FirstConfig.gateMendTicks();
+        if (every <= 0) return 0;
+        long now = level.getGameTime();
+        List<TheFirst> fs = first(level);
+        if (fs.isEmpty() || quiet(now) || hidden(now)) return 0;
+        if (fs.stream().anyMatch(f -> f.role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER)) every = Math.max(1, every / 2);
+        if (lastMend < 0 || now < lastMend) {
+            lastMend = now;
+            setChanged();
+            return 0;
+        }
+        if (now - lastMend < every) return 0;
+        lastMend = now;
+        setChanged();
+        return mendNow(level);
+    }
+
+    /** One step of mending, now (tests, and {@link #mendGates} when it is time). */
+    public int mendNow(ServerLevel level) {
+        int r = io.github.rowena151.endoverhaul.config.FirstConfig.gateMendRadius();
+        String dim = level.dimension().location().toString();
+        var server = level.getServer();
+        var net = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+        List<int[]> todo = new java.util.ArrayList<>();
+        List<java.util.UUID> ids = new java.util.ArrayList<>();
+        for (var pair : net.pairs())
+            for (int side = 0; side < 2; side++) {
+                var h = pair.half(side);
+                var at = h.placed();
+                if (at == null || h.moves() <= 0 || !dim.equals(at.dimension())) continue;
+                if (Math.abs(at.x() - worldPosition.getX()) > r || Math.abs(at.y() - worldPosition.getY()) > r || Math.abs(at.z() - worldPosition.getZ()) > r) continue;
+                todo.add(new int[] {side, at.x(), at.y(), at.z()});
+                ids.add(pair.id());
+            }
+        int mended = 0;
+        for (int i = 0; i < todo.size(); i++) {
+            java.util.UUID id = ids.get(i);
+            int[] t = todo.get(i);
+            Integer moves = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.mendPlaced(id, t[0]));
+            if (moves == null) continue;
+            mended++;
+            BlockPos at = new BlockPos(t[1], t[2], t[3]);
+            BlockState s = level.getBlockState(at);
+            if (s.hasProperty(RiftGateBlock.CRACKS))
+                level.setBlock(at, s.setValue(RiftGateBlock.CRACKS, io.github.rowena151.endoverhaul.rift.RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit())), 3);
+            Vec3 c = Vec3.atCenterOf(at);
+            level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.6, c.z, 6, 0.3, 0.3, 0.3, 0.02);
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
+            level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6F, 1.3F);
+        }
+        return mended;
+    }
+
+
     /** When a Bottled Void Mote was last released by the well (-1: never). */
     private long moteReleasedAt = -1;
 
@@ -636,6 +768,17 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("Gathered", gathered);
         tag.putLong("WelcomedAt", welcomedAt);
         tag.putLong("RecoiledAt", recoiledAt);
+        tag.putLong("SmallGiftAt", smallGiftAt);
+        tag.putLong("HornAt", hornAt);
+        tag.putDouble("HornValue", hornValue);
+        tag.putLong("NoteAt", noteAt);
+        tag.putDouble("NoteSway", noteSway);
+        tag.putLong("JukeboxAt", jukeboxAt);
+        tag.putDouble("JukeboxValue", jukeboxValue);
+        tag.putLong("AberrantAt", aberrantAt);
+        tag.putLong("ScaleDayStart", scaleDayStart);
+        tag.putInt("ScalesTaken", scalesTaken);
+        tag.putLong("LastMend", lastMend);
     }
 
     @Override
@@ -662,6 +805,17 @@ public class WellHeartBlockEntity extends BlockEntity {
         gathered = tag.getLong("Gathered");
         welcomedAt = tag.contains("WelcomedAt") ? tag.getLong("WelcomedAt") : -1;
         recoiledAt = tag.contains("RecoiledAt") ? tag.getLong("RecoiledAt") : -1;
+        smallGiftAt = tag.contains("SmallGiftAt") ? tag.getLong("SmallGiftAt") : -1;
+        hornAt = tag.contains("HornAt") ? tag.getLong("HornAt") : -1;
+        hornValue = tag.getDouble("HornValue");
+        noteAt = tag.contains("NoteAt") ? tag.getLong("NoteAt") : -1;
+        noteSway = tag.getDouble("NoteSway");
+        jukeboxAt = tag.contains("JukeboxAt") ? tag.getLong("JukeboxAt") : -1;
+        jukeboxValue = tag.getDouble("JukeboxValue");
+        aberrantAt = tag.contains("AberrantAt") ? tag.getLong("AberrantAt") : -1;
+        scaleDayStart = tag.contains("ScaleDayStart") ? tag.getLong("ScaleDayStart") : -1;
+        scalesTaken = tag.getInt("ScalesTaken");
+        lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
     }
 
     /** The heart of the well at or around {@code pos} (a Void Well block or the heart itself), or null. */
