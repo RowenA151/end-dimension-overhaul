@@ -102,7 +102,8 @@ public final class OnlookerLedger {
         long bal = balance(p), cap = cap();
         if (bal >= cap) return Step.FULL;
         long have = points(p);
-        if (have <= 0) return Step.NOTHING;
+        // A bar past what an int holds (only commands make one) could not be set back exactly: leave it alone.
+        if (have <= 0 || have > Integer.MAX_VALUE) return Step.NOTHING;
         long take = LedgerMath.depositStep(p.experienceLevel, progress(p), bal, cap);
         take = Math.min(take, have);
         if (take <= 0) return Step.NOTHING;
@@ -142,13 +143,14 @@ public final class OnlookerLedger {
 
     /**
      * A player who dies within {@code onlooker.deathRange} of an Onlooker, with a clear line to it, has their whole bar
-     * banked instead of dropping vanilla's few levels. Run last, and skipped when another mod has already taken the XP
-     * (cancelled the drop, or set it to nothing), so nothing is kept twice. With keepInventory nothing drops and the
+     * banked instead of dropping vanilla's few levels. Run last, and skipped when another mod has already taken any of
+     * the XP (cancelled the drop, or lowered it), so nothing is kept twice. With keepInventory nothing drops and the
      * bar is kept anyway, so nothing changes.
      */
     static void onExperienceDrop(LivingExperienceDropEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level)) return;
-        if (e.isCanceled() || (e.getOriginalExperience() > 0 && e.getDroppedExperience() <= 0)) return;
+        // Another mod that took any of the drop (a grave, a soulbound bar) has the XP already: banking too would copy it.
+        if (e.isCanceled() || e.getDroppedExperience() < e.getOriginalExperience()) return;
         if (p.isSpectator() || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
         Onlooker witness = witness(level, p);
         if (witness == null) return;
@@ -158,7 +160,7 @@ public final class OnlookerLedger {
         int level0 = p.experienceLevel;
         setBalance(p, balance(p) + d.banked());
         setPoints(p, 0); // the dying body keeps nothing: it can only be had back from the ledger
-        e.setDroppedExperience(LedgerMath.deathDrop(d, level0));
+        e.setDroppedExperience(Math.min(e.getDroppedExperience(), LedgerMath.deathDrop(d, level0)));
         witness.sawDeath(p);
         if (d.banked() > 0) DEATH_NOTICE.put(p.getUUID(), d.banked());
     }

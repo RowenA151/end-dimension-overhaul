@@ -328,8 +328,10 @@ public class Onlooker extends PathfinderMob implements GeoEntity {
 
     private void gaze(ServerLevel level, long now) {
         double r = OnlookerConfig.gazeRange();
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(r), q -> q.isAlive() && !q.isSpectator())) {
-            if (!gazedBy(p)) continue;
+        // The level's player list, not an entity search: this runs every tick for every eye.
+        double reach = (r + 2) * (r + 2);
+        for (ServerPlayer p : level.players()) {
+            if (!p.isAlive() || p.isSpectator() || p.distanceToSqr(this) > reach || !gazedBy(p)) continue;
             Gaze g = gazes.get(p.getUUID());
             boolean deposit = p.isShiftKeyDown();
             if (g == null || g.deposit != deposit || now - g.last > GAZE_GRACE + 1) {
