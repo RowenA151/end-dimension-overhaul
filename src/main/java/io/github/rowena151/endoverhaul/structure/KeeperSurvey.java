@@ -33,6 +33,13 @@ public final class KeeperSurvey {
     public record Found(BlockPos hall, ChunkPos start) {}
 
     private static final ConcurrentHashMap<Key, Optional<BlockPos>> STARTS = new ConcurrentHashMap<>();
+    /** {@link KeeperDungeonStructure#mayStart} per seed and chunk: each call walks a chunk's 81 sites, so repeat surveys reuse it. */
+    private static final ConcurrentHashMap<Key, Boolean> MAY_START = new ConcurrentHashMap<>();
+
+    private static boolean mayStart(ClusterLattice l, ChunkPos cp) {
+        if (MAY_START.size() > 8192) MAY_START.clear();
+        return MAY_START.computeIfAbsent(new Key(l.seed(), cp.x, cp.z), k -> KeeperDungeonStructure.mayStart(l, k.cx(), k.cz()));
+    }
 
     /**
      * The hall of the dungeon nearest End block (x, z) within {@code keeperHunt.surveySearch}, skipping any within
@@ -69,8 +76,8 @@ public final class KeeperSurvey {
         for (Cand c : cands) {
             if (checks <= 0) break;
             if (best != null && c.d() - 160 > bestD) break; // sorted: no later candidate can beat it
-            if (!KeeperDungeonStructure.mayStart(l, c.cp().x, c.cp().z)) continue;
-            if (!spread.isStructureChunk(state, c.cp().x, c.cp().z)) continue;
+            if (!spread.isStructureChunk(state, c.cp().x, c.cp().z)) continue; // cheap: the seed's spread and exclusion zone
+            if (!mayStart(l, c.cp())) continue;
             checks--;
             Optional<BlockPos> hall = start(end, holder.get(), c.cp());
             if (hall.isEmpty()) continue;

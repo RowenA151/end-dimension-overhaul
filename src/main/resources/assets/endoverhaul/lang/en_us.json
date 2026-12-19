@@ -1382,5 +1382,5 @@
   "item.endoverhaul.keeper_survey": "Keeper's Survey",
   "tooltip.endoverhaul.keeper_survey": "The builders marked where a Keeper waits: follow the X",
   "info.endoverhaul.keeper_survey": "A Keeper's Survey is a map of the End the stronghold builders left: one lies in every Threshold Stronghold's chest, and each Keeper's vault holds another. It is centred on the nearest Threshold Keeper's dungeon (the vault's, on the next one along), a red X on the Keeper's hall, with the islands round it already drawn in. Carry it in the End and your marker shows where you stand. The Keeper leaves a Trial Key for each player who fights it, and its vault gives each of them a Rift Gate: one Keeper leads to the next.",
-  "jade.endoverhaul.threshold_keeper.fighters": "Fighting %s: a Trial Key each when it falls"
+  "jade.endoverhaul.threshold_keeper.fighters": "Toughened for %s players"
 }
