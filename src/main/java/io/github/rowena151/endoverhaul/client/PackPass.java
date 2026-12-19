@@ -32,7 +32,8 @@ public final class PackPass {
     private static final List<Consumer<RenderLevelStageEvent>> REPLAYED = new ArrayList<>();
     private static final Matrix4f stageModelView = new Matrix4f(), stageProjection = new Matrix4f();
     private static float fogStart, fogEnd;
-    private static float[] fogColour = new float[4];
+    /** The stage's fog colour, and the AFTER_LEVEL one kept across the replay (filled in place: no per-frame garbage). */
+    private static final float[] fogColour = new float[4], oldColour = new float[4];
     private static FogShape fogShape = FogShape.SPHERE;
     /** The translucent stage ran this frame under a pack (its matrices are captured); the replay is on now; it ran last frame. */
     private static boolean captured, replaying, ranLast;
@@ -78,7 +79,7 @@ public final class PackPass {
             stageProjection.set(RenderSystem.getProjectionMatrix());
             fogStart = RenderSystem.getShaderFogStart();
             fogEnd = RenderSystem.getShaderFogEnd();
-            fogColour = RenderSystem.getShaderFogColor().clone();
+            System.arraycopy(RenderSystem.getShaderFogColor(), 0, fogColour, 0, 4);
             fogShape = RenderSystem.getShaderFogShape();
             return;
         }
@@ -94,9 +95,9 @@ public final class PackPass {
         mv.set(stageModelView);
         RenderSystem.applyModelViewMatrix();
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f(stageProjection), VertexSorting.DISTANCE_TO_ORIGIN);
+        RenderSystem.setProjectionMatrix(stageProjection, VertexSorting.DISTANCE_TO_ORIGIN); // it copies the matrix
         float oldStart = RenderSystem.getShaderFogStart(), oldEnd = RenderSystem.getShaderFogEnd();
-        float[] oldColour = RenderSystem.getShaderFogColor().clone();
+        System.arraycopy(RenderSystem.getShaderFogColor(), 0, oldColour, 0, 4);
         FogShape oldShape = RenderSystem.getShaderFogShape();
         RenderSystem.setShaderFogStart(fogStart);
         RenderSystem.setShaderFogEnd(fogEnd);
@@ -104,6 +105,9 @@ public final class PackPass {
         RenderSystem.setShaderFogShape(fogShape);
         RenderLevelStageEvent translucent = new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS, e.getLevelRenderer(), null,
                 e.getModelViewMatrix(), e.getProjectionMatrix(), e.getRenderTick(), e.getPartialTick(), e.getCamera(), e.getFrustum());
+        // The pack's final pass may leave its own depth function; the effects expect vanilla's (BreathSky and DomeEdge
+        // do not set one), and vanilla's is what the hand and GUI expect after this stage too.
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         replaying = true;
         try {
             for (Consumer<RenderLevelStageEvent> r : REPLAYED) r.accept(translucent);
