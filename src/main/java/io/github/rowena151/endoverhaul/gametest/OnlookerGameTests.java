@@ -220,13 +220,13 @@ public class OnlookerGameTests {
         h.assertTrue(o.stray() == 300, "a hit did not spill a quarter: " + o.stray());
         h.assertTrue(o.position().distanceTo(before) > OnlookerConfig.blinkRange() - 3, "a hit did not blink it away");
         o.kill();
-        h.runAfterDelay(25, () -> {
-            int orbs = h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(o.blockPosition()).inflate(6)).stream()
-                    .mapToInt(x -> x.getValue() * ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) x).endoverhaul$count()).sum();
-            h.assertTrue(orbs == 300, "killed, it poured out " + orbs + " XP, not its 300");
-            h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(o.blockPosition()).inflate(6)).forEach(x -> x.discard());
-            h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(before, before).inflate(6)).forEach(x -> x.discard());
-            done(h);
-        });
+        // Counted in the same tick: death drops its orbs at once, and left lying they are fair game for the other
+        // Onlookers of this batch (strayRange reaches the neighbouring tests), which pulled one in and failed this test.
+        int orbs = h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(o.blockPosition()).inflate(3)).stream()
+                .mapToInt(x -> x.getValue() * ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) x).endoverhaul$count()).sum();
+        h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(o.blockPosition()).inflate(6)).forEach(x -> x.discard());
+        h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(before, before).inflate(6)).forEach(x -> x.discard());
+        h.assertTrue(orbs == 300, "killed, it poured out " + orbs + " XP, not its 300");
+        done(h);
     }
 }
