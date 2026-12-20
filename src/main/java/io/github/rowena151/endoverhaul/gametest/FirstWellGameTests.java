@@ -106,6 +106,32 @@ public final class FirstWellGameTests {
     }
 
     /**
+     * Nothing a well site plans is built onto or into a starter cairn (2026-12-20: a footpath crossing a cairn took its
+     * End Stone top for open ground and paved it, so the site test failed where the grid happened to put the Heart). A
+     * layout-level check over thousands of Heart positions and all three ages, and the two Hearts that failed in CI.
+     */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void nothingOnASiteIsBuiltOntoAStarterCairn(GameTestHelper h) {
+        long seed = h.getLevel().getSeed();
+        java.util.List<BlockPos> hearts = new java.util.ArrayList<>(java.util.List.of(new BlockPos(-8866840, -59, 3526808), new BlockPos(-8358571, -59, -575713)));
+        java.util.Random r = new java.util.Random(20261220L);
+        for (int i = 0; i < 3000; i++) hearts.add(new BlockPos(r.nextInt(20_000_000) - 10_000_000, -59, r.nextInt(20_000_000) - 10_000_000));
+        int checked = 0;
+        for (BlockPos heart : hearts)
+            for (var age : io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.values()) {
+                var piece = new FirstWellPiece(heart, seed, false, age);
+                var cairns = new java.util.HashSet<Long>();
+                for (var s : piece.starters()) cairns.add(BlockPos.asLong(s.dx(), 0, s.dz()));
+                for (int[] c : piece.footprint())
+                    if (cairns.contains(BlockPos.asLong(c[0], 0, c[1])))
+                        h.fail(age + " well at " + heart + " builds onto its starter cairn at " + c[0] + ", " + c[1] + " (starters " + piece.starters() + ")");
+                checked++;
+            }
+        h.assertTrue(checked == hearts.size() * 3, "checked " + checked + " sites");
+        h.succeed();
+    }
+
+    /**
      * The footpaths, counted on the piece's own path columns ({@link FirstWellPiece#pathCells}) only, so the old-paving
      * fragments and the crop patch's furrows never count: {paved anywhere, paved past the apron, left untrodden}, where
      * "untrodden" is a path column whose ground (one under the Heart) is still plain open natural End Stone.
