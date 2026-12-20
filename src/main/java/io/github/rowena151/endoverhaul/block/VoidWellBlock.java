@@ -29,7 +29,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The surface of a Void Well (docs/07): dark, half deep, and the place offerings go. An item a player throws that
  * settles in it is answered by the First (first.FirstWell); what they don't take floats back up. While the well holds
- * First Liquid it is FULL; a glass bottle takes all of it at once.
+ * First Liquid it is FULL and gives underfoot (you stand shin-deep in it, and a player who stays sinks through to the next
+ * well: first.WellSink); a glass bottle takes all of it at once.
  */
 public class VoidWellBlock extends TooltipBlock {
     public static final MapCodec<VoidWellBlock> CODEC = simpleCodec(VoidWellBlock::new);
@@ -54,6 +55,22 @@ public class VoidWellBlock extends TooltipBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
+    }
+
+    /** Holding liquid, the surface gives: you stand shin-deep in it (the way in, first.WellSink); dry, it is the floor it looks. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(FULL) ? SUNK : SHAPE;
+    }
+
+    private static final VoxelShape SUNK = Block.box(0, 0, 0, 16, 4, 16);
+
+    /** Holding liquid, the surface stirs now and then: a mote of it lifts and falls back (it reads as a way in). */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (!state.getValue(FULL) || random.nextFloat() > 0.35F) return;
+        level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + random.nextDouble(), pos.getY() + 0.52,
+                pos.getZ() + random.nextDouble(), 0, 0.02 + random.nextDouble() * 0.03, 0);
     }
 
     @Override

@@ -118,9 +118,41 @@ public final class LatticeTravel {
     public static void arriveAt(ServerPlayer p, int x, int z) {
         ServerLevel end = p.server.getLevel(Level.END);
         if (end == null) return;
-        BlockPos land = PositionalTravel.endLanding(end, x, z);
+        LatticeTrip trip = p.getData(ModLattice.TRIP);
+        BlockPos land = besideWell(end, PositionalTravel.endLanding(end, x, z), trip.entryX() + 0.5, trip.entryZ() + 0.5);
         p.setData(ModLattice.TRIP, LatticeTrip.NONE);
+        io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
+    }
+
+    /**
+     * A landing in a First well's basin (a trip bound for a well, or back out where one was entered) moves out onto its
+     * rim, {@code firstWells.entryLandDistance} from the Heart on the side the trip came from (2026-12-20).
+     */
+    public static BlockPos besideWell(ServerLevel end, BlockPos land, double fromX, double fromZ) {
+        // The landing stands on the Heart, the liquid or the rim (or a block over them): look from one to three below it.
+        var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(end, land.below(2));
+        if (heart == null) return land;
+        BlockPos h = heart.getBlockPos();
+        double dx = fromX - h.getX() - 0.5, dz = fromZ - h.getZ() - 0.5, len = Math.hypot(dx, dz);
+        if (len < 2) {
+            dx = 1;
+            dz = 0;
+        } else {
+            dx /= len;
+            dz /= len;
+        }
+        int d = io.github.rowena151.endoverhaul.config.WellEntryConfig.landDistance();
+        for (int turn = 0; turn < 4; turn++) {
+            double rx = turn % 2 == 0 ? dx : -dz, rz = turn % 2 == 0 ? dz : dx;
+            if (turn >= 2) {
+                rx = -rx;
+                rz = -rz;
+            }
+            BlockPos at = PositionalTravel.endLanding(end, (int) Math.floor(h.getX() + 0.5 + rx * d), (int) Math.floor(h.getZ() + 0.5 + rz * d));
+            if (Math.abs(at.getX() - h.getX()) > 1 || Math.abs(at.getZ() - h.getZ()) > 1) return at;
+        }
+        return land;
     }
 
     private static void onTick(PlayerTickEvent.Post e) {

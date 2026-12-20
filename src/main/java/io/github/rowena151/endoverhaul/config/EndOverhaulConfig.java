@@ -1244,6 +1244,7 @@ public final class EndOverhaulConfig {
                 + "saddled, fed, bred, bucketed or owns).").define("huntBeasts", true);
         MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
         MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
+        WellEntryConfig.define(b); // walking into a well (2026-12-20): entry, entrySinkTicks, entryCooldownTicks, ...
         b.pop();
         b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
                 "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");

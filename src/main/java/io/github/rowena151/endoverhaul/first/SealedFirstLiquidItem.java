@@ -61,11 +61,19 @@ public class SealedFirstLiquidItem extends TooltipItem {
 
     /** Where a drink now would carry {@code p}: their locked star, else the nearest well; empty outside the End. */
     public static Optional<int[]> target(ServerLevel level, ServerPlayer p) {
+        return target(level, p, p.getX(), p.getZ());
+    }
+
+    /**
+     * Where the First's way from End (x, z) carries {@code p}: their locked star, else the nearest standing well at least
+     * {@code first.sealedDrinkIgnoreWithin} from there (a drink: where they stand; a well walked into: its Heart).
+     */
+    public static Optional<int[]> target(ServerLevel level, ServerPlayer p, double x, double z) {
         if (level.dimension() != Level.END) return Optional.empty();
         Optional<StarLock> lock = StarLock.of(p);
         // Kept inside the End's border, as Dimensional Phase keeps it (StarLock#endBlock).
         if (lock.isPresent()) return Optional.of(lock.get().endBlock(level.getWorldBorder()));
-        return Wells.nearest(level, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
+        return Wells.nearest(level, x, z, EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
     }
 
     @Override
