@@ -142,11 +142,14 @@ public final class AimedTravelGameTests {
         double r = EndOverhaulConfig.endLandingSearchRadius() * Math.sqrt(2) + 2; // the search walks square rings
         h.assertTrue(flat(p, -600, 800) <= r, "arrived " + Math.round(flat(p, -600, 800)) + " blocks from the star");
         h.assertFalse(p.getData(ModLattice.TRIP).active(), "the trip did not end on arrival");
-        // No star locked: bound for the nearest First well (or, with none in reach, not drunk at all).
+        // No star locked: bound along the well road the drinker faces (or, with none, the nearest First well; with none in reach, not drunk at all).
         var well = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
-        var expect = io.github.rowena151.endoverhaul.first.Wells.nearest(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin());
-        h.assertTrue(well.isPresent() == expect.isPresent() && (expect.isEmpty() || well.get()[0] == expect.get().x() && well.get()[1] == expect.get().z()),
-                "unaimed, the drink is not bound for the nearest well");
+        boolean road = io.github.rowena151.endoverhaul.config.WellEntryConfig.road() && io.github.rowena151.endoverhaul.config.WellEntryConfig.roadForSealed();
+        var expect = road
+                ? io.github.rowena151.endoverhaul.first.Wells.road(end, p.getX(), p.getZ(), p.getYRot(), io.github.rowena151.endoverhaul.first.WellSink.lastFrom(p), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()})
+                : io.github.rowena151.endoverhaul.first.Wells.nearest(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
+        h.assertTrue(well.isPresent() == expect.isPresent() && (expect.isEmpty() || well.get()[0] == expect.get()[0] && well.get()[1] == expect.get()[1]),
+                "unaimed, the drink is not bound along the well road");
         // Sneak-used, it unseals into First Liquid as before.
         p.setShiftKeyDown(true);
         p.getMainHandItem().use(end, p, InteractionHand.MAIN_HAND);

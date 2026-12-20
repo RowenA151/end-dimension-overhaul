@@ -5,6 +5,9 @@ import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.WellEntryConfig;
 import io.github.rowena151.endoverhaul.first.WellSink;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
 import io.github.rowena151.endoverhaul.sky.StarLock;
@@ -39,6 +42,7 @@ public final class WellEntryGameTests {
         p.setGameMode(GameType.SURVIVAL);
         StarLock.clear(p);
         p.getPersistentData().remove(WellSink.REST);
+        p.getPersistentData().remove(WellSink.FROM);
         // On the well's liquid beside its Heart, shin-deep (the full surface gives to 4/16).
         p.teleportTo(end, heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5, 0, 0);
         WellSink.forget(p);
@@ -93,10 +97,10 @@ public final class WellEntryGameTests {
         ServerPlayer p = player(h, end, at);
         try {
             h.assertTrue(WellSink.basin(p) == heart, "a player on the well's liquid is not in its basin");
-            var expect = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, at.getX() + 0.5, at.getZ() + 0.5);
-            var nearest = io.github.rowena151.endoverhaul.first.Wells.nearest(end, at.getX() + 0.5, at.getZ() + 0.5, EndOverhaulConfig.sealedDrinkIgnoreWithin());
-            h.assertTrue(expect.isPresent() == nearest.isPresent() && (nearest.isEmpty() || expect.get()[0] == nearest.get().x()),
-                    "unaimed, the well's way is not the nearest other well");
+            var expect = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), true);
+            var road = io.github.rowena151.endoverhaul.first.Wells.road(end, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), null, EndOverhaulConfig.sealedDrinkIgnoreWithin());
+            h.assertTrue(!WellEntryConfig.road() || expect.isPresent() == road.isPresent() && (road.isEmpty() || expect.get()[0] == road.get().x() && expect.get()[1] == road.get().z()),
+                    "unaimed, the well's way is not its well road");
             StarLock.set(p, 4242L, -600, 800);
             WellSink.Result r = null;
             for (int t = 1; t < WellEntryConfig.sinkTicks(); t++) {
@@ -242,6 +246,99 @@ public final class WellEntryGameTests {
             }
             h.succeed();
         });
+    }
+
+    /** The nearest standing seeded well to End (x, z) within 2048 blocks, or null. */
+    private static FirstWellSites.Site seededWell(ServerLevel end, int x, int z) {
+        for (FirstWellSites.Site s : EndLattice.wells(end.getSeed()).near(x, z, 2048))
+            if (io.github.rowena151.endoverhaul.first.Wells.stands(end, s)) return s;
+        return null;
+    }
+
+    /**
+     * Well roads (w4 audit ticket A): a player facing east as the sinking begins is bound for a far well that way (within
+     * roadConeDegrees of east, roadMinHop..roadMaxHop out), and the sinking line names the way. The test well stands
+     * 1500 blocks due west of a seeded well, so at least one well lies dead ahead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void facingEastTheWellLeadsEast(GameTestHelper h) {
+        ServerLevel end = end(h);
+        if (!WellEntryConfig.road()) {
+            h.succeed();
+            return;
+        }
+        FirstWellSites.Site east = seededWell(end, 46000, 41000);
+        h.assertTrue(east != null, "no seeded well to aim at");
+        int hop = (int) Math.round(Math.min(Math.max(1500, WellEntryConfig.roadMinHop() + 64), WellEntryConfig.roadMaxHop() - 64));
+        BlockPos at = well(end, east.x() - hop, east.z());
+        ServerPlayer p = player(h, end, at);
+        try {
+            p.setYRot(-90); // east
+            WellSink.Result r = WellSink.tick(p);
+            h.assertTrue(r.kind() == WellSink.Kind.SINKING && r.target().isPresent(), "facing east the well did not begin to take the player: " + r.kind());
+            int[] to = r.target().get();
+            double dx = to[0] - at.getX(), dz = to[1] - at.getZ(), d = Math.hypot(dx, dz);
+            double off = Math.toDegrees(Math.acos(dx / d));
+            h.assertTrue(dx > 0 && off <= WellEntryConfig.roadConeDegrees() + 1.0E-6, "facing east the road leads " + Math.round(off) + " degrees off east, to " + to[0] + "," + to[1]);
+            h.assertTrue(d >= WellEntryConfig.roadMinHop() && d <= WellEntryConfig.roadMaxHop(), "the road east is " + Math.round(d) + " blocks");
+            // Turning while sinking does not change the way; stepping out and back in facing west picks again.
+            p.setYRot(90);
+            WellSink.Result held = WellSink.tick(p);
+            h.assertTrue(held.target().map(a -> a[0] == to[0] && a[1] == to[1]).orElse(false), "turning mid-sink changed the road");
+            p.teleportTo(at.getX() + 2.5, at.getY() + 1, at.getZ() + 0.5);
+            WellSink.tick(p);
+            p.teleportTo(at.getX() + 1.5, at.getY() + 0.25, at.getZ() + 0.5);
+            WellSink.Result west = WellSink.tick(p);
+            h.assertTrue(west.target().map(a -> a[0] < at.getX() || a[0] != to[0] || a[1] != to[1]).orElse(true), "facing west after stepping out the road still led east");
+            // The line names the way.
+            var line = WellSink.sinkingLine(at, to);
+            h.assertTrue(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("message.endoverhaul.well_entry.sinking_to"), "the sinking line names no way: " + line.getString());
+        } finally {
+            clear(h, end, at, p);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A trip and its return never pick the source well: out of seeded well A facing B, then back at B facing A, the road
+     * leads elsewhere (the player's endoverhaul_well_from remembers A), unless A is the only well in reach.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aReturnTripNeverLeadsStraightBack(GameTestHelper h) {
+        ServerLevel end = end(h);
+        if (!WellEntryConfig.road() || !WellEntryConfig.roadSkipLast()) {
+            h.succeed();
+            return;
+        }
+        FirstWellSites.Site a = seededWell(end, 43000, 41000);
+        h.assertTrue(a != null, "no seeded well to start from");
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        try {
+            StarLock.clear(p);
+            p.getPersistentData().remove(WellSink.FROM);
+            double ignore = EndOverhaulConfig.sealedDrinkIgnoreWithin();
+            int checked = 0;
+            for (double yaw : new double[] {-90, 90, 0, 180}) {
+                var b = io.github.rowena151.endoverhaul.first.Wells.road(end, a.x(), a.z(), yaw, null, ignore);
+                if (b.isEmpty()) continue;
+                WellSink.markFrom(p, a.x(), a.z()); // as entering A does
+                h.assertTrue(WellSink.lastFrom(p).equals(new WellRoute.Point(a.x(), a.z())), "the well entered is not remembered");
+                double back = Math.toDegrees(Math.atan2(-(a.x() - b.get().x()), a.z() - b.get().z()));
+                var ret = io.github.rowena151.endoverhaul.first.Wells.road(end, b.get().x(), b.get().z(), back, WellSink.lastFrom(p), ignore);
+                h.assertTrue(ret.isPresent(), "no road back out of " + b.get());
+                WellRoute.Point src = new WellRoute.Point(a.x(), a.z());
+                if (ret.get().equals(src)) // allowed only when A is the one well in reach of B, whichever way they face
+                    for (double y : new double[] {-90, 90, 0, 180})
+                        h.assertTrue(io.github.rowena151.endoverhaul.first.Wells.road(end, b.get().x(), b.get().z(), y, null, ignore).map(src::equals).orElse(true),
+                                "the return from " + b.get() + " led straight back to " + a);
+                checked++;
+            }
+            h.assertTrue(checked > 0, "no road out of the seeded well at " + a.x() + "," + a.z());
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
     }
 
     /** A trip that ends at a well (or back out where one was entered) sets the traveller on its rim, never in its liquid. */
