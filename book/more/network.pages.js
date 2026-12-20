@@ -197,9 +197,10 @@ window.BOOK.add('first', [
 ${tb(['Where it takes you','When'],[
 ['The star you last aimed at','You held a First-sight spyglass on it in the Overworld within the last ten minutes (the aim is used up)'],
 ['The well road: the standing well 768 to 3,072 blocks off closest to the way you face, within 35°; else the nearest well 768+ blocks off; never the well you last sank into (Dec 20, PR 326)','No star is aimed'],
+['The nearest well out to 12,288 blocks (Dec 20)','A Sealed First Liquid with no road'],
 ['Nowhere, nothing spent','Outside the End, or no star and no well in reach']])}
 <h3>Inside</h3>
-<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Only where you are bound is drawn: one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
+<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Where you are bound is drawn as one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. Since Dec 20 passing wells show too. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
 ${tb(['The trip','Default'],[
 ['Holding','2 seconds still under the constellations, counted once your game has drawn the Lattice'],
 ['Flying','One eased flight: 8 seconds, plus a quarter-second per 1,000 blocks, at most 16'],
@@ -208,6 +209,15 @@ ${tb(['The trip','Default'],[
 <p>48,000 End blocks take 18 seconds, hold and all. The bottle is spent going in; sneak-use unseals it into four First Liquid instead. A well’s liquid goes with you, and the well stands dry for a day.</p>`},
 {title:'A guided trip', html:`
 ${film('network_flight','From inside: a Sealed First Liquid drunk (stepping into a First well opens the same trip), the 2-second hold, the void, the one amber constellation you are bound for, the Eye blinking far above, the cruise whatever you look at, the arrival, and a second trip left early by crouching for three seconds.')}`},
+{title:'The road, from inside', html:`
+<h2>Passing wells and turning aside ${st('Built')}</h2>
+<p>Since Dec 20 (PR 333) the ride shows the road it takes, through sky drawing, sounds and action-bar lines only.</p>
+${tb(['What you see','Default'],[
+['Passing wells','Standing wells within 1,200 blocks of where you are, refreshed every 10 ticks, at most 24: small dim teal figures of 2 or 3 stars, a quarter the bound figure’s size, at most 20° up'],
+['The far end’s signs','Within 384 blocks of it: an End City violet, a Keeper’s hold amber, a quarry deep red, a living domain gold. At most 4 structure starts confirmed, a miss never shown. “First Margin well, by an End City”'],
+['Turning aside','Gaze within 6° of a passing well for 10 ticks: it lights, “Jump to come out at this well”. A jump (a rise of 0.4 over the cell’s floor) starts a new leg from where you are, with no new hold'],
+['Never','A well inside the bound figure, the well you began at, or one farther than where you are bound. At most 2 a trip; no well drained']])}
+<p class="small">Config <code>latticeSky</code>: <code>wellRange</code>, <code>maxWells</code>, <code>wellRefreshTicks</code>, <code>glimpseRange</code>, <code>glimpseChecks</code>, <code>divertCone</code>, <code>divertLookTicks</code>, <code>divertsPerTrip</code>. The parking cell is 3 blocks high so a jump can rise that far. Crouch-to-leave still goes back where the trip began. The film is in Where it stands.</p>`},
 {title:'The well is the way in', html:`
 <h2>The well is the way in ${st('Built')}</h2>
 <p>The First rise out of their wells and sink back into them, and since Dec 20 (PR 325) so can you. Stand in a full well’s liquid, or on its Heart (not the rim), and you sink for 30 ticks, a second and a half: sculk souls rise, the well sounds, you are held slow, and the action bar names the way. Crouch or step out and it stops and starts over, so it never happens by accident. Players only, and only in the End.</p>
@@ -232,7 +242,7 @@ ${tb(['Rule','How it plays'],[
 <li>It never walks or phases into a living domain; a domain in the way ends the walk.</li></ul>
 <h3>Arriving, or giving up</h3>
 <p>At the well a chime sounds and you see “The Wayfinder has brought you to another well”. Then it phases home. If you leave it more than 96 blocks behind, or the walk runs past two in-game days, it gives up and goes home too.</p>
-<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and the well road itself: step into a well, or drink a Sealed First Liquid with no star aimed, and it says which way and how far it is taking you.</p>`},
+<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and the well road itself (since Dec 20 the eye looks out to 12,288 blocks and says when the First are far): step into a well, or drink a Sealed First Liquid with no star aimed, and it says which way and how far it is taking you.</p>`},
 {title:'Walking with a Wayfinder', html:`
 ${film('network_wayfinder','A mote handed over, the walk, a hop across the void, a wait while the player builds a bridge, a second hop, the chime at the next well, and the Wayfinder phasing home.')}`},
 {title:'Every offering', html:`

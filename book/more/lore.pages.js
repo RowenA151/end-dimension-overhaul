@@ -680,7 +680,7 @@ ${tb(['Question','The number'],[
 ['Rift Gate recipe','A Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian'],
 ['Dragonwing Elytra','864 durability, worn four times faster in a living domain'],
 ['End Respawn Anchor','A Recovery Compass, four Echo Shards, four Crying Obsidian'],
-['Eyrie Vault','A Rift Gate pair and a Drifting Eye, plus two rolls']])}`}
+['Eyrie Vault','A Rift Gate pair, a Drifting Eye and a Sealed First Liquid, plus two rolls']])}`}
 ]);
 
 // The back cover stays last: move 'Settled' after the pages added above.

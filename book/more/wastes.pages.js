@@ -101,10 +101,19 @@ ${tb(['Part','What to look for'],[
 ['Chorus patch','Three rows of cut stubs in furrowed End Stone, about 7 to 9 blocks out; on open ground every well has one'],
 ['Fragments','Up to 4 pieces of something older: a broken wall, a fallen purpur pillar, an obsidian slab leaning on crying obsidian, a patch of old paving'],
 ['Markers','Up to 3: a brick pile under a purpur slab, a bone-capped stone, an End Rod waymark'],
-['Footpaths','Trodden stone and old paving from the rim out to everything, and sculk where they have stood']])}
+['Footpaths','Trodden stone and old paving from the rim out to everything (never over a cairn), and sculk where they have stood']])}
 <p>Where the site has ground, the well sits at the ground’s own height. Only over the void does it stand on a small ragged islet raised at Y 62. There is at most one well in each 256-block region, 55% of regions in the Wastes have one, and none is closer than 256 blocks to a domain. The First Margin’s chorus and floating islets keep 18 blocks from the Heart.</p>
 <p class="small">The old village plan (shelters, the Mender’s alcove, the Gatherer’s niche, an End Respawn Anchor at the edge, a Sculk Catalyst in the court) went with 1.0.0. The Wayfinder stone moved to the arrival court.</p>
 <div class="strip">${I('worn-end-stone','Worn End Stone')}${I('first-liquid','First Liquid')}${I('seeped-sculk','Seeped Sculk')}</div>`},
+{title:'The well and its ages', html:`
+<h3>Wells of three ages ${st('Built')}</h3>
+<p>Since Dec 20 (PR 334) a well’s age tells how deep into the Wastes it stands: End blocks past every domain’s edge, plus a seeded jitter of 600 so the ages don’t lie in rings. Going deeper pays.</p>
+${tb(['Age','Where','What you find'],[
+['Border: failing','Under 1,250 blocks out (about 12%)','Half the rim stones gone, 40% of the paving, half the sculk. One or two Dimensional Tears 6 to 10 blocks off; one to three heaps of Fragment Rubble in the broken rim'],
+['Common','Between','As before'],
+['Old: grand','5,500 blocks out or more (about 35%)','A stepped plinth: void slate paving and a slab curb. Four to six First columns (void slate, purpur, an End Rod) 11 to 12 blocks out. A void slate reliquary niche 10 blocks out with a Cracked Vault. On an islet, a wider islet']])}
+<p>Every age keeps the full 3 by 3 basin and its Heart, so every well can be entered and stays on the well roads. The old vault opens once per player: 1 to 3 fragments and 1 to 2 First Liquid, a Sealed First Liquid 25%, an Echo Shard 15%, a First Trinket 10%. Offerings at an old well are a step kinder (+0.1). Jade on the Heart says “An old well” or “A failing well”.</p>
+<p class="small">Config <code>wellAges</code> (a border well’s <code>borderRefillFactor</code> is 1, so it refills as fast as any). Wells made before Dec 20 read as common.</p>`},
 {title:'Brewers in depth', html:`
 <h3>A living brewing stand ${st('Built')}</h3>
 <p>No base potion and no screen. Feed an End Brewer one ingredient and it brews for 400 ticks, 200 inside a living domain, then holds 3 sticky potion clumps. The End’s own potions start from a brewed vanilla one and need no base either.</p>

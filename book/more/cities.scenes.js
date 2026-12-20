@@ -407,7 +407,7 @@ SC.cities_loot = () => {
     top:['Top vault',[['void-enchantment','Void Enchantment, sure'],['void-enchantment','+ another 36%'],['ct-xpbottle','XP bottles 45%'],['pearl','Ender Pearls 31%'],['smithing','Anchored template 13%'],['book-homing','Homing 13%'],['book-pinning','Pinning 13%'],['drifting-eye','Drifting Eye, bonus 20%'],['ct-book','Enchanted book, bonus 25%']], 'guarded'],
     decaying:['Cracked Vault (Decaying City)',[['ct-xpbottle','XP bottles 30%'],['ct-glowstone','Glowstone 24%'],['chorus','Chorus Fruit 15%'],['breath','Dragon’s Breath 12%'],['ct-fragment','Architectural Fragment 12%'],['first-liquid','Sealed First Liquid 9%'],['void-enchantment','Void Enchantment 6%'],['respawn-anchor','End Respawn Anchor, bonus 8%'],['ct-book','Enchanted book, bonus 5%']], 'cracked'],
     rubble:['Fragment Rubble',[['ct-xpbottle','XP bottles 33%'],['ct-fragment','Fragment 28%'],['ct-glowstone','Glowstone 28%'],['ct-redstone','Redstone 23%'],['chorus','Chorus Fruit 17%'],['breath','Dragon’s Breath 6%'],['first-liquid','Sealed First Liquid 6%']], 'rubble'],
-    eyrie:['Eyrie Vault',[['portal','Rift Gate, sure'],['drifting-eye','Drifting Ender Eye, sure'],['void-enchantment','Void Enchantment 64%'],['dragon-scale','Dragon Scales ×2–4, 64%'],['smithing','Spire trim 36%'],['ct-book','Enchanted book 50%'],['music-disc','Music disc Lattice 12%']], 'eyrie'],
+    eyrie:['Eyrie Vault',[['portal','Rift Gate, sure'],['drifting-eye','Drifting Ender Eye, sure'],['first-liquid','Sealed First Liquid, sure'],['void-enchantment','Void Enchantment 64%'],['dragon-scale','Dragon Scales ×2–4, 64%'],['smithing','Spire trim 36%'],['ct-book','Enchanted book 50%'],['music-disc','Music disc Lattice 12%']], 'eyrie'],
     ruin:['The Keeper’s vault',[['chart','Keeper’s Survey, sure'],['trial-key','Trial Key back, unbound'],['portal','Rift Gate, sure'],['pearl','Ender Pearls'],['eye','An Eye of Ender'],['diamond','A diamond, rarely'],['book-voidstep','Rare Void book 15%'],['music-disc','Music disc Lattice 8%']], 'ruin'],
     crypt:['A crypt’s reliquary',[['ct-xpbottle','XP bottles 34%'],['void-enchantment','Void Enchantment 26%'],['ct-fragment','Fragments ×2–4, 26%'],['ct-shell','Shulker Shell 26%'],['first-liquid','Sealed First Liquid 18%'],['pearl','Pearls 43% (or First Liquid, popped chorus)'],['drifting-eye','Drifting Eye, bonus 10%'],['ct-book','Enchanted book, bonus 5%']], 'cracked']
   };
@@ -656,7 +656,7 @@ SC.struct_eyrie = () => {
     [24,'The kill. The rewards land by the perch: the Heart, the head, two Wing Membranes, a pile of Dragon Scales, and the XP. No exit portal opens.'],
     [30,'The Roost’s air collapses into a breath storm: bottle the clouds.'],
     [35,'The Eyrie Vault is in the Spire’s floating pod. While the dragon lived it was sealed: “The dragon sits on its hoard”.'],
-    [39,'Now a Dragon Scale opens it, once for each player: a Rift Gate, a Drifting Ender Eye, two rolls of Void Enchantments, scales and the spire trim, a book half the time.']],
+    [39,'Now a Dragon Scale opens it, once for each player: a Rift Gate, a Drifting Ender Eye, a Sealed First Liquid, two rolls of Void Enchantments, scales and the spire trim, a book half the time.']],
     t => ({p:kf([[0,64,44,58],[6,-4,21,-19],[12,52,34,30],[17,9,18,-13],[24,-5,22,-20],[30,-8,26,-26],[35,16,22,-18],[39,13,21,-22],[46,16,23,-18]],t), t:kf([[0,0,6,-6],[6,0,7,0],[12,10,12,6],[17,0,12,SZ],[24,0,8,0],[30,0,8,0],[35,4,18,SZ],[39,4,18,SZ],[46,4,18,SZ]],t)}),
     function(T){
       const t = this.ft, dead = t > 24;

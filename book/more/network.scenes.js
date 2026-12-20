@@ -645,7 +645,7 @@ SC.network_flight = () => {
     film:{dur:30, steps:[
       [0,'Step into a full First well, or drink a Sealed First Liquid anywhere in the End. With a star aimed through a First-sight spyglass it carries you there; with none, down the well road: a well 768 to 3,072 blocks off, the way you face.'],
       [3,'A dark void. No HUD, no hand, no hotbar, no mobs, no hunger, nobody else. (The counter at the top is the book’s.)'],
-      [5.5,'Only where you are bound is drawn: one amber constellation low on the horizon, glowing softly, with its name under it.'],
+      [5.5,'Where you are bound is one amber constellation low on the horizon, glowing softly, with its name under it. (Since Dec 20 the wells you pass show too, as small teal figures; this film predates them.)'],
       [7.5,'High over the End’s origin, 60,000 blocks up, hangs the Eye. It never follows you or reacts; about every forty seconds it blinks.'],
       [11,'After a 2-second hold, space speeds that way in one eased flight: 8 seconds for a short trip, up to 16 for the longest. A low hum rises with speed.'],
       [13.4,'Look wherever you like. A guided trip does not steer by gaze, so looking away never stops it.'],
