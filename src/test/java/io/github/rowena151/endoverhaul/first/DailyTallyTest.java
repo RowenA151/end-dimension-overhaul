@@ -26,4 +26,17 @@ class DailyTallyTest {
         assertFalse(u.take(50_100, 3));
         assertTrue(u.take(10, 3), "a clock set back starts a new day");
     }
+
+    @Test
+    void fullLooksWithoutCounting() {
+        DailyTally t = new DailyTally();
+        assertFalse(t.full(100, 2));
+        assertTrue(t.full(100, 0));
+        t.take(100, 2);
+        t.take(101, 2);
+        assertTrue(t.full(102, 2));
+        assertEquals(2, t.taken());
+        assertFalse(t.full(100 + DailyTally.DAY, 2), "a new day has room");
+        assertFalse(t.full(50, 2), "a clock set back has room");
+    }
 }

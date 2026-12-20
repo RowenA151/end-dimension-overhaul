@@ -50,7 +50,9 @@ public enum Moment implements StringRepresentable {
     /** A Scutter they fed Chorus Fruit dug up a find. */
     SCUTTER_DIG("scutter_dig"),
     /** Sank into a First well's liquid and was carried through the Lattice (first.WellSink). */
-    WELL_ENTERED("well_entered");
+    WELL_ENTERED("well_entered"),
+    /** Handed a Wellkeeper the whole of what its well asked that day (first.WellAskOffer). */
+    WELL_ASK_ANSWERED("well_ask_answered");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 
