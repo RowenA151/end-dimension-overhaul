@@ -101,6 +101,10 @@ public final class WellEntryGameTests {
             var road = io.github.rowena151.endoverhaul.first.Wells.road(end, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), null, EndOverhaulConfig.sealedDrinkIgnoreWithin());
             h.assertTrue(!WellEntryConfig.road() || road.isEmpty() || expect.isPresent() && expect.get()[0] == road.get().x() && expect.get()[1] == road.get().z(),
                     "unaimed, the well's way is not its well road");
+            // With no well road (no other well near), the nearest standing well out to firstWells.locateFar (w5).
+            var far = io.github.rowena151.endoverhaul.first.Wells.locateFar(end, at.getX() + 0.5, at.getZ() + 0.5, EndOverhaulConfig.sealedDrinkIgnoreWithin());
+            h.assertTrue(!WellEntryConfig.road() || road.isPresent() || expect.isPresent() == far.isPresent() && (far.isEmpty() || expect.get()[0] == far.get().x() && expect.get()[1] == far.get().z()),
+                    "unaimed with no well road, the well's way is not the nearest well out to locateFar");
             StarLock.set(p, 4242L, -600, 800);
             WellSink.Result r = null;
             for (int t = 1; t < WellEntryConfig.sinkTicks(); t++) {

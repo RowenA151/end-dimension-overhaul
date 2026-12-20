@@ -159,8 +159,10 @@ public class RiftWaystonePiece extends BuildPiece {
                 set(x, 1, z, Blocks.AIR.defaultBlockState());
             }
         BlockPos base = at(ex, 1, ez);
+        // Stacked as the lower two of a three-high cairn: a two-high one's top may be a dead chorus flower, and the rod
+        // stands on stone.
         for (int i = 0; i < 2; i++) set(ex, 1 + i, ez, io.github.rowena151.endoverhaul.first.Cairns.blockFor(
-                io.github.rowena151.endoverhaul.lattice.FirstWellSites.CAIRN, i, 2, base.getX(), base.getZ()));
+                io.github.rowena151.endoverhaul.lattice.FirstWellSites.CAIRN, i, 3, base.getX(), base.getZ()));
         Direction out = Direction.fromYRot(Math.toDegrees(bearing) - 90);
         set(ex, 3, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
     }

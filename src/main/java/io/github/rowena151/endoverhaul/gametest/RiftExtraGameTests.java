@@ -325,7 +325,7 @@ public final class RiftExtraGameTests {
             boolean pointing = false;
             for (BlockPos p : BlockPos.betweenClosed(base.offset(-2, 3, -2), base.offset(2, 3, 2)))
                 if (level.getBlockState(p).is(Blocks.END_ROD) && level.getBlockState(p).getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.EAST
-                        && !level.getBlockState(p.below()).isAir() && !level.getBlockState(p.below(2)).isAir())
+                        && !level.getBlockState(p.below()).isAir() && !level.getBlockState(p.below()).is(Blocks.CHORUS_FLOWER) && !level.getBlockState(p.below(2)).isAir())
                     pointing = true;
             h.assertTrue(pointing, "no cairn with an End Rod pointing out east");
             h.succeed();
