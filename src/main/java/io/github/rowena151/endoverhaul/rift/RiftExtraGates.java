@@ -38,7 +38,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 /**
  * A satellite's extra Rift Gates ({@link RiftExtras}) in the world: their plans (cached, thread safe, from the lattice
  * and the island density only, so world generation may ask on any thread), the halves world generation sets, finding a
- * half again, the far half of a target gate set at its structure the first time it is wanted, and the gates' stars.
+ * half again, the far half of a target gate set at its structure (and of a Well gate on its well's rim) the first time
+ * it is wanted, and the gates' stars.
  */
 public final class RiftExtraGates {
     private RiftExtraGates() {}
@@ -110,7 +111,7 @@ public final class RiftExtraGates {
         for (Cluster c : l.clustersAround((cx * 16 + 8) / (double) e, (cz * 16 + 8) / (double) e, 1))
             for (Satellite s : c.satellites())
                 for (RiftExtras.Extra x : plan(l, s))
-                    if (x.kind() != RiftExtras.Kind.TARGET && x.farX() >> 4 == cx && x.farZ() >> 4 == cz) out.add(x);
+                    if (!x.kind().setOnUse() && x.farX() >> 4 == cx && x.farZ() >> 4 == cz) out.add(x);
         return out;
     }
 
@@ -140,6 +141,7 @@ public final class RiftExtraGates {
         if (x == null) return Optional.empty();
         BlockPos found;
         if (side == 1 && x.kind() == RiftExtras.Kind.TARGET) found = placeAtTarget(end, x, pair.id());
+        else if (side == 1 && x.kind() == RiftExtras.Kind.WELL) found = placeAtWell(end, x, pair.id());
         else {
             int[] xz = x.half(side);
             found = RiftGates.scanColumn(end, xz[0], xz[1], pair.id());
@@ -154,12 +156,109 @@ public final class RiftExtraGates {
 
     /**
      * Whether a mob stepping onto the half opposite {@code side} of {@code pair} should not try to cross: that half is a
-     * target gate's far half that has not been set yet (setting it is a player's job, not a wandering mob's).
+     * target or Well gate's far half that has not been set yet (setting it is a player's job, not a wandering mob's).
      */
     public static boolean farTargetUnset(MinecraftServer server, RiftNetwork.Pair pair, int side) {
         if (side != 1 || pair.extra() == null || pair.half(1).placed() != null) return false;
         RiftExtras.Extra x = fromRef(EndLattice.get(server), pair.extra());
-        return x != null && x.kind() == RiftExtras.Kind.TARGET;
+        return x != null && x.kind().setOnUse();
+    }
+
+    /** What a Well gate's saved lookup names as its "structure": the First well whose site lies in the saved chunk. */
+    static final String WELL_MARK = "endoverhaul:first_well";
+
+    /**
+     * Sets the far half of Well gate {@code x} (w5: the way out of the domain) on the rim of the standing First well
+     * nearest its planned far point, within {@code riftExtras.wellSearch} (seeded sites only, {@link FirstSites#standing}:
+     * no chunk is touched to find it). The well is looked up once and saved ({@link RiftRegistry.Target}); a miss is saved
+     * too and looked up again only after {@code riftExtras.targetRetryTicks}. Null when there is none.
+     */
+    static BlockPos placeAtWell(ServerLevel end, RiftExtras.Extra x, UUID pair) {
+        MinecraftServer server = end.getServer();
+        long now = end.getGameTime();
+        RiftRegistry.Target t = RiftRegistry.target(server, x.ref());
+        if (t == null || (!t.found() && now >= t.retryAt())) {
+            t = lookUpWell(EndLattice.get(server), x, now);
+            RiftRegistry.noteTarget(server, x.ref(), t);
+        }
+        if (!t.found()) return null;
+        var site = EndLattice.wells(end.getSeed()).siteInChunk(t.chunkX(), t.chunkZ()).orElse(null);
+        if (site == null) return giveUp(server, x, "no well site at chunk " + t.chunkX() + ", " + t.chunkZ(), now);
+        end.getChunk(site.chunkX(), site.chunkZ(), ChunkStatus.FULL, true);
+        BlockPos heart = null;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int y = end.getMaxBuildHeight() - 1; y >= end.getMinBuildHeight() && heart == null; y--)
+            if (end.getBlockState(q.set(site.x(), y, site.z())).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) heart = q.immutable();
+        if (heart == null) return giveUp(server, x, "no Well Heart at " + site.x() + ", " + site.z(), now);
+        BlockPos p = setAtWell(end, heart, x, pair);
+        if (p == null) return giveUp(server, x, "no room on the rim of the well at " + heart, now);
+        EndOverhaul.LOGGER.debug("Well gate {} set its far half at {} (Heart {})", x.ref(), p, heart);
+        return p;
+    }
+
+    /** The standing well nearest {@code x}'s planned far point within {@code riftExtras.wellSearch}, as a saved lookup (or a miss). */
+    static RiftRegistry.Target lookUpWell(ClusterLattice l, RiftExtras.Extra x, long now) {
+        var wells = io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l);
+        for (var s : wells.near(x.farX(), x.farZ(), EndOverhaulConfig.riftExtraWellSearch()))
+            if (io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, s.ri(), s.rj()).isPresent()) {
+                EndOverhaul.LOGGER.info("Well gate {} leads to the First well at {}, {} ({} blocks from its planned far end)", x.ref(), s.x(), s.z(),
+                        (int) s.distance(x.farX(), x.farZ()));
+                return new RiftRegistry.Target(WELL_MARK, s.chunkX(), s.chunkZ(), 0);
+            }
+        EndOverhaul.LOGGER.warn("Well gate {}: no standing First well within {} blocks of {}, {}; trying again in {} ticks", x.ref(),
+                EndOverhaulConfig.riftExtraWellSearch(), x.farX(), x.farZ(), EndOverhaulConfig.riftExtraTargetRetry());
+        return RiftRegistry.Target.miss(now + EndOverhaulConfig.riftExtraTargetRetry());
+    }
+
+    /**
+     * Sets {@code x}'s far half (pair {@code pair}, side 1) beside the Well Heart at {@code heart}: on the rim,
+     * {@code firstWells.entryLandDistance} out on the side facing the satellite's waystone, else the next side round (four
+     * in all), on the ground and never in the 3x3 basin. One already standing there for the pair is found again. Null
+     * when no side has room.
+     */
+    public static BlockPos setAtWell(ServerLevel level, BlockPos heart, RiftExtras.Extra x, UUID pair) {
+        double dx = x.nearX() - heart.getX() - 0.5, dz = x.nearZ() - heart.getZ() - 0.5, len = Math.hypot(dx, dz);
+        if (len < 2) {
+            dx = 1;
+            dz = 0;
+        } else {
+            dx /= len;
+            dz /= len;
+        }
+        int d = Math.max(2, io.github.rowena151.endoverhaul.config.WellEntryConfig.landDistance());
+        List<int[]> cols = new ArrayList<>();
+        for (int turn = 0; turn < 4; turn++) {
+            double rx = turn % 2 == 0 ? dx : -dz, rz = turn % 2 == 0 ? dz : dx;
+            if (turn >= 2) {
+                rx = -rx;
+                rz = -rz;
+            }
+            int cx = (int) Math.floor(heart.getX() + 0.5 + rx * d), cz = (int) Math.floor(heart.getZ() + 0.5 + rz * d);
+            if (Math.abs(cx - heart.getX()) <= 1 && Math.abs(cz - heart.getZ()) <= 1) continue; // never in the basin
+            cols.add(new int[] {cx, cz});
+        }
+        int reach = 6;
+        for (int[] c : cols)
+            for (int y = heart.getY() - reach; y <= heart.getY() + reach; y++) {
+                BlockPos p = new BlockPos(c[0], y, c[1]);
+                if (level.getBlockEntity(p) instanceof RiftGateBlockEntity be && pair.equals(be.pair())) return p;
+            }
+        for (int[] c : cols)
+            // Down from over the rim to the column's first block: the gate stands on it, if it is a floor.
+            for (int y = heart.getY() + reach; y >= heart.getY() - reach; y--) {
+                BlockPos ground = new BlockPos(c[0], y, c[1]);
+                var g = level.getBlockState(ground);
+                if (g.isAir()) continue;
+                if (y == heart.getY() + reach || !g.getFluidState().isEmpty() || !g.isFaceSturdy(level, ground, Direction.UP)) break; // buried, or no floor
+                BlockPos p = ground.above();
+                level.setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
+                if (level.getBlockEntity(p) instanceof RiftGateBlockEntity be) {
+                    be.set(pair, 1, null);
+                    be.setExtra(x.ref());
+                }
+                return p;
+            }
+        return null;
     }
 
     /**
@@ -286,7 +385,7 @@ public final class RiftExtraGates {
 
     /**
      * Every registered extra gate as a star: each pair's halves where they stand (or, untouched, where generation put
-     * them). A target gate's far half shows once it has been set. The planned ones nobody has touched are
+     * them). A target or Well gate's far half shows once it has been set. The planned ones nobody has touched are
      * {@link #planned}.
      */
     public static List<SkyGraph.Placed> stars(MinecraftServer server) {
@@ -301,7 +400,7 @@ public final class RiftExtraGates {
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = p.half(side).placed();
                 if (at != null) out.add(SkySync.gateStar(at.dimension(), at.x(), at.z(), SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(p.id(), side)));
-                else if (!p.half(side).moved() && x != null && !(side == 1 && x.kind() == RiftExtras.Kind.TARGET)) {
+                else if (!p.half(side).moved() && x != null && !(side == 1 && x.kind().setOnUse())) {
                     int[] xz = x.half(side);
                     out.add(SkySync.gateStar(DimensionScale.END, xz[0], xz[1], SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(p.id(), side)));
                 }
@@ -329,7 +428,7 @@ public final class RiftExtraGates {
                     UUID id = x.pair(seed);
                     if (done.contains(id)) continue;
                     for (int side = 0; side < 2; side++) {
-                        if (side == 1 && x.kind() == RiftExtras.Kind.TARGET) continue;
+                        if (side == 1 && x.kind().setOnUse()) continue;
                         int[] xz = x.half(side);
                         out.add(SkySync.gateStar(DimensionScale.END, xz[0], xz[1], SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(id, side)));
                     }

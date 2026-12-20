@@ -289,7 +289,8 @@ public final class RiftGates {
 
     /**
      * Where an extra gate's half leads, for its Jade line and right-click: "keeper" (a Keeper's waystone), "keeper_back"
-     * (its far half, at the Keeper's hall), "shrine" or "crypt" (a waystone's), "back" (a shrine's or crypt's half); null
+     * (its far half, at the Keeper's hall), "well" (a Well gate's waystone), "well_back" (its far half, on a First well's
+     * rim), "shrine" or "crypt" (a waystone's), "back" (a shrine's or crypt's half); null
      * for any half that is not one of a satellite's extra gates, or whose pair a player has moved (it no longer leads
      * where world gen set it).
      */
@@ -305,6 +306,7 @@ public final class RiftGates {
         RiftExtras.Extra x = RiftExtraGates.fromRef(EndLattice.get(server), extra);
         if (x == null) return null;
         if (x.kind() == RiftExtras.Kind.TARGET) return side == 0 ? "keeper" : "keeper_back";
+        if (x.kind() == RiftExtras.Kind.WELL) return side == 0 ? "well" : "well_back";
         return side == 0 ? x.kind().name().toLowerCase(java.util.Locale.ROOT) : "back";
     }
 

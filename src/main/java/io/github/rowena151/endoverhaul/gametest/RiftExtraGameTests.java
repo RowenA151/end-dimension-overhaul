@@ -226,4 +226,128 @@ public final class RiftExtraGameTests {
         h.assertTrue(!HeartSync.sources(level, at).contains(at), "a lifted Heart still breathes");
         h.succeed();
     }
+
+    // ---- w5: the way out of the domain ----
+
+    /**
+     * A Well gate's far half, set beside a Well Heart (a 3x3 basin in a rim at End 43,000, -43,000): on the rim
+     * {@code firstWells.entryLandDistance} out on the side facing the satellite's waystone, never in the basin, lit and
+     * carrying the pair; set again, the same half is found, not a second one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWellGateSetsItsFarHalfOnTheRim(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        h.assertTrue(end != null, "no End");
+        long seed = end.getSeed();
+        BlockPos heart = new BlockPos(43000, 200, -43000);
+        Satellite sat = EndLattice.get(end.getServer()).cluster(0, 0).satellites().get(0);
+        // The waystone lies far to the west: the half goes on the west rim.
+        RiftExtras.Extra x = new RiftExtras.Extra(sat, 4, RiftExtras.Kind.WELL, heart.getX() - 3000, heart.getZ() + 40, heart.getX(), heart.getZ());
+        UUID pair = x.pair(seed);
+        try {
+            for (int dx = -7; dx <= 7; dx++)
+                for (int dz = -7; dz <= 7; dz++) {
+                    end.setBlock(heart.offset(dx, -1, dz), Blocks.OBSIDIAN.defaultBlockState(), 3);
+                    boolean in = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+                    end.setBlock(heart.offset(dx, 0, dz), in ? io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get().defaultBlockState()
+                            : Math.max(Math.abs(dx), Math.abs(dz)) == 2 ? Blocks.END_STONE_BRICKS.defaultBlockState() : Blocks.END_STONE.defaultBlockState(), 3);
+                    for (int dy = 1; dy <= 7; dy++) end.setBlock(heart.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
+                }
+            end.setBlock(heart, io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get().defaultBlockState(), 3);
+            BlockPos p = RiftExtraGates.setAtWell(end, heart, x, pair);
+            h.assertTrue(p != null, "no far half set at the well");
+            h.assertTrue(Math.abs(p.getX() - heart.getX()) > 1 || Math.abs(p.getZ() - heart.getZ()) > 1, "the far half is in the basin: " + p);
+            h.assertTrue(Math.hypot(p.getX() - heart.getX(), p.getZ() - heart.getZ()) <= 6, "the far half is off the rim: " + p);
+            h.assertTrue(p.getX() < heart.getX() - 1 && p.getY() == heart.getY() + 1, "the far half is not on the side facing the satellite: " + p);
+            h.assertTrue(end.getBlockEntity(p) instanceof RiftGateBlockEntity be && pair.equals(be.pair()) && be.side() == 1 && x.ref().equals(be.extra()),
+                    "the far half does not carry its pair");
+            h.assertFalse(end.getBlockState(p).getValue(RiftGateBlock.CHAINED), "the far half is chained");
+            h.assertTrue(p.equals(RiftExtraGates.setAtWell(end, heart, x, pair)), "set again, a second half was made");
+            // The west rim taken by a wall: the next side round.
+            end.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            for (int dy = 1; dy <= 7; dy++) end.setBlock(p.atY(heart.getY() + dy), Blocks.END_STONE.defaultBlockState(), 3);
+            BlockPos q = RiftExtraGates.setAtWell(end, heart, x, pair);
+            h.assertTrue(q != null && !q.equals(p) && (Math.abs(q.getX() - heart.getX()) > 1 || Math.abs(q.getZ() - heart.getZ()) > 1),
+                    "with the west rim walled, the half went to " + q);
+            h.succeed();
+        } finally {
+            for (int dx = -7; dx <= 7; dx++)
+                for (int dz = -7; dz <= 7; dz++)
+                    for (int dy = -1; dy <= 7; dy++) end.setBlock(heart.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    /**
+     * From the spawn Eyrie no standing well is within {@code firstWells.wayfinderRange} (they all stand past the domain's
+     * edge), yet the dragon's reward (the Drifting Ender Eye, {@code Wells.locateFar}) finds the nearest one past it, the
+     * same one a plain search over the seeded sites finds.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void theEyrieEyeFindsAWellPastTheWayfindersReach(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        h.assertTrue(end != null, "no End");
+        var l = EndLattice.get(end.getServer());
+        int e = l.settings().endScale();
+        var c = l.cluster(0, 0);
+        int ex = c.centerX() * e, ez = c.centerZ() * e;
+        int reach = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellWayfinderRange(), far = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellLocateFar();
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Wells.nearest(end, ex, ez, 0).isEmpty(), "a well stands within the Wayfinder's reach of the Eyrie");
+        var got = io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, ex, ez);
+        io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site want = null;
+        for (var s : EndLattice.wells(end.getSeed()).near(ex, ez, far))
+            if (io.github.rowena151.endoverhaul.first.Wells.stands(end, s)) {
+                want = s;
+                break;
+            }
+        h.assertTrue(want != null, "no standing well within " + far + " of the Eyrie");
+        h.assertTrue(want.equals(got), "the Eyrie's eye seeks " + got + ", not the nearest well " + want);
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Wells.far(got, ex, ez) && got.distance(ex, ez) > reach, "the well is not past the Wayfinder's reach");
+        var line = io.github.rowena151.endoverhaul.item.DriftingEyeItem.farLine(ex, ez, got);
+        h.assertTrue(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("message.endoverhaul.drifting_eye.far"),
+                "the eye does not say the First are far");
+        h.succeed();
+    }
+
+    /** The Well waystone reads apart: a ring of sculk, a two-high cairn with an End Rod lying the way it leads, its gate lit. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void theWellWaystoneShows(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        long seed = level.getSeed();
+        Satellite sat = EndLattice.get(level.getServer()).cluster(0, 0).satellites().get(0);
+        BlockPos base = h.absolutePos(new BlockPos(2, 200, 2));
+        RiftExtras.Extra well = new RiftExtras.Extra(sat, 2, RiftExtras.Kind.WELL, base.getX(), base.getZ(), base.getX() + 5000, base.getZ() + 300);
+        RiftWaystonePiece w = new RiftWaystonePiece(base, seed, well, false, false);
+        try {
+            build(level, w);
+            h.assertTrue(findGate(level, w.getBoundingBox(), well.pair(seed)) != null, "the Well waystone has no gate");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.SCULK) >= 12, "the Well waystone has " + count(level, w.getBoundingBox(), Blocks.SCULK) + " sculk, not a ring");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) == 5, "the Well waystone has " + count(level, w.getBoundingBox(), Blocks.END_ROD) + " end rods, not 5");
+            boolean pointing = false;
+            for (BlockPos p : BlockPos.betweenClosed(base.offset(-2, 3, -2), base.offset(2, 3, 2)))
+                if (level.getBlockState(p).is(Blocks.END_ROD) && level.getBlockState(p).getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.EAST
+                        && !level.getBlockState(p.below()).isAir() && !level.getBlockState(p.below(2)).isAir())
+                    pointing = true;
+            h.assertTrue(pointing, "no cairn with an End Rod pointing out east");
+            h.succeed();
+        } finally {
+            clear(level, w.getBoundingBox());
+        }
+    }
+
+    /** A planned Well gate says where it leads: "well" at its waystone and "well_back" at its far half. */
+    @GameTest(template = "empty5", timeoutTicks = 40)
+    public static void aWellGateSaysWhereItLeads(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var l = EndLattice.get(server);
+        RiftExtras.Extra well = null;
+        for (int i = -3; i <= 3 && well == null; i++)
+            for (int j = -3; j <= 3 && well == null; j++)
+                for (Satellite s : l.cluster(i, j).satellites())
+                    for (RiftExtras.Extra x : RiftExtraGates.plan(l, s))
+                        if (x.kind() == RiftExtras.Kind.WELL && well == null) well = x;
+        h.assertTrue(well != null, "no Well gate planned near the origin");
+        h.assertTrue("well".equals(RiftGates.leads(server, well.ref(), 0)) && "well_back".equals(RiftGates.leads(server, well.ref(), 1)),
+                "a Well gate says " + RiftGates.leads(server, well.ref(), 0) + " / " + RiftGates.leads(server, well.ref(), 1));
+        h.succeed();
+    }
 }

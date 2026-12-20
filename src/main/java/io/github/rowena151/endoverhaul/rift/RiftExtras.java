@@ -13,8 +13,9 @@ import java.util.UUID;
  * chained one, each a pair whose near half stands on a waystone just outside the satellite's arrival room and whose far
  * half stands at a small structure further out from the Eyrie (more than one node from the dragon): a shrine or a
  * short crypt, alternating, or, for the farthest now and then (even a lone one), the nearest of the
- * {@code #endoverhaul:rift_gate_targets} structures (the Keeper's dungeon). The first is likeliest and each further one
- * rarer and further out.
+ * {@code #endoverhaul:rift_gate_targets} structures (the Keeper's dungeon), or, where the farthest is no Keeper's, now
+ * and then the rim of a First well out past the domain's edge (a Well gate, w5: the way out of the domain). The first is
+ * likeliest and each further one rarer and further out.
  *
  * <p>Everything is a pure function of the world seed, the lattice and a land test, so world generation (on any thread),
  * the sky and the registry all agree on where every gate is without saving anything. No Minecraft types.
@@ -33,7 +34,17 @@ public final class RiftExtras {
         /** A short crypt cut into the island. */
         CRYPT,
         /** No structure of its own: the far half is set at the nearest {@code rift_gate_targets} structure when first used. */
-        TARGET
+        TARGET,
+        /**
+         * No structure of its own: the far half is set on the rim of the standing First well nearest its planned far
+         * point (out past the domain's edge) when first used.
+         */
+        WELL;
+
+        /** Whether the far half has no structure of its own and is set when the gate is first used (a Keeper's or a well's). */
+        public boolean setOnUse() {
+            return this == TARGET || this == WELL;
+        }
     }
 
     /**
@@ -49,12 +60,15 @@ public final class RiftExtras {
      * @param clearance    a far half keeps at least this far (End blocks) from any satellite's or Eyrie's point
      * @param tries        sites tried for each far half (for island ground; with none, it hangs over the void)
      * @param targetBeyond Overworld blocks past the domain's edge a target gate's search starts (the Keeper's dungeons lie out there)
+     * @param wellChance   chance a satellite whose farthest gate is not a Keeper's makes that one a Well gate
+     * @param wellBeyond   Overworld blocks past the domain's edge a Well gate's planned far point lies (its well is looked for round it)
      */
-    public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond) {
-        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 320, 256, 0.8, 0.35, 15, 96, 24, 96);
+    public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
+            double wellChance, int wellBeyond) {
+        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 320, 256, 0.8, 0.35, 15, 96, 24, 96, 0.5, 40);
 
         public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries) {
-            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96);
+            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96, 0.5, 40);
         }
     }
 
@@ -72,7 +86,8 @@ public final class RiftExtras {
 
     /**
      * One extra gate: satellite {@code sat}'s {@code n}th (1-based), its kind, its waystone's End x, z (near half, side 0)
-     * and its far half's End x, z (side 1; for a {@link Kind#TARGET}, where the search for its structure starts).
+     * and its far half's End x, z (side 1; for a {@link Kind#TARGET}, where the search for its structure starts; for a
+     * {@link Kind#WELL}, the point whose nearest standing well it goes to).
      */
     public record Extra(Satellite sat, int n, Kind kind, int nearX, int nearZ, int farX, int farZ) {
         public String ref() {
@@ -155,15 +170,17 @@ public final class RiftExtras {
         // The farthest gate, a lone one included, may lead to a Keeper (gates-say-what-they-are, 2026-12-19: about a third of
         // satellites, so the Trial Key's route is common enough to find).
         boolean target = unit(seed, 8) < st.targetChance();
+        // Else, now and then, the farthest leads out to a First well past the domain's edge (w5: the way out of the domain).
+        boolean well = !target && unit(seed, 9) < st.wellChance();
         boolean[] used = new boolean[SECTORS];
         for (int n = 1; n <= count; n++) {
-            Kind kind = target && n == count ? Kind.TARGET : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
+            Kind kind = n == count && target ? Kind.TARGET : n == count && well ? Kind.WELL : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
             int fx = 0, fz = 0;
-            if (kind == Kind.TARGET) {
+            if (kind.setOnUse()) {
                 // Only where its search starts (it needs no ground of its own): out past the domain's edge, where the
-                // Keeper's dungeons lie, along the satellite's bearing.
+                // Keeper's dungeons and the First's wells lie, along the satellite's bearing.
                 double a = out0 + (unit(mix(seed, n * 1000L), 1) * 2 - 1) * st.spread() * 0.5;
-                double d = (c.domainRadius() + st.targetBeyond()) * (double) e;
+                double d = (c.domainRadius() + (kind == Kind.TARGET ? st.targetBeyond() : st.wellBeyond())) * (double) e;
                 fx = (int) Math.floor(c.centerX() * (double) e + Math.cos(a) * d);
                 fz = (int) Math.floor(c.centerZ() * (double) e + Math.sin(a) * d);
             } else {

@@ -42,7 +42,7 @@ public final class RiftOutpostPlacement extends RandomSpreadStructurePlacement {
         Cluster c = l.cluster(Math.floorDiv(chunkX, s), Math.floorDiv(chunkZ, s));
         for (Satellite sat : c.satellites())
             for (RiftExtras.Extra x : RiftExtraGates.plan(l, sat))
-                if (x.kind() != RiftExtras.Kind.TARGET) return new ChunkPos(x.farX() >> 4, x.farZ() >> 4);
+                if (!x.kind().setOnUse()) return new ChunkPos(x.farX() >> 4, x.farZ() >> 4);
         return new ChunkPos(Math.floorDiv(chunkX, s) * s, Math.floorDiv(chunkZ, s) * s);
     }
 

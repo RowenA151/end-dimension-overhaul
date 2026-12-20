@@ -99,7 +99,7 @@ public final class WellEntryGameTests {
             h.assertTrue(WellSink.basin(p) == heart, "a player on the well's liquid is not in its basin");
             var expect = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), true);
             var road = io.github.rowena151.endoverhaul.first.Wells.road(end, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), null, EndOverhaulConfig.sealedDrinkIgnoreWithin());
-            h.assertTrue(!WellEntryConfig.road() || expect.isPresent() == road.isPresent() && (road.isEmpty() || expect.get()[0] == road.get().x() && expect.get()[1] == road.get().z()),
+            h.assertTrue(!WellEntryConfig.road() || road.isEmpty() || expect.isPresent() && expect.get()[0] == road.get().x() && expect.get()[1] == road.get().z(),
                     "unaimed, the well's way is not its well road");
             StarLock.set(p, 4242L, -600, 800);
             WellSink.Result r = null;

@@ -20,6 +20,15 @@
       ]
     },
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:sealed_first_liquid"
+        }
+      ]
+    },
+    {
       "rolls": 2,
       "entries": [
         {
