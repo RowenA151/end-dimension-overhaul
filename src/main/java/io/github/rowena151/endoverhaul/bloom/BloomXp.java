@@ -20,6 +20,17 @@ public final class BloomXp {
         return held >= cap ? Math.max(0, held) : Math.max(0, held + 1);
     }
 
+    /**
+     * Whether a bloom crowded among {@code crowd} blooms (itself included, in its crowding box) condenses this time:
+     * blooms packed closer than the wild ever grows them share the dragon's presence, so a box of them gives at most
+     * {@code share} blooms' worth however many are crammed in (economy pass 2026-12-20: a stacked bloom bed was an
+     * unbounded AFK XP farm). {@code roll} is uniform in [0, 1). A share of 0 turns crowding off.
+     */
+    public static boolean shares(int crowd, int share, double roll) {
+        if (share <= 0 || crowd <= share) return true;
+        return roll * crowd < share;
+    }
+
     private static long mix(long z) {
         z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
         z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;

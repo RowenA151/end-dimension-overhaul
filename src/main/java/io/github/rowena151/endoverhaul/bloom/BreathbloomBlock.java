@@ -47,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
  * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
  * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing. While open it
- * condenses the dragon's presence into XP every couple of minutes and holds it ({@link #STORED}); it lets the held XP go
+ * condenses the dragon's presence into XP every few minutes and holds it (crowded blooms share; {@link BloomXp#shares}) ({@link #STORED}); it lets the held XP go
  * only when a player comes close or a redstone signal reaches it, as one orb dropped below it ({@link #release}).
  * <p>
  * World gen sets blooms already open; a shut one re-reads its domain on a random tick, and an open one re-checks itself
@@ -164,7 +164,8 @@ public class BreathbloomBlock extends TooltipBlock {
         BlockState next = state.setValue(OPEN, open).setValue(POWER, open ? power : 0);
         if (next != level.getBlockState(pos)) level.setBlock(pos, next, Block.UPDATE_ALL);
         if (open) {
-            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong()))
+            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong())
+                    && BloomXp.shares(crowd(level, pos), EndOverhaulConfig.bloomXpCrowdShare(), r.nextDouble()))
                 store(level, pos);
             if (shouldRelease(level, pos)) release(level, pos);
             level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
@@ -181,6 +182,26 @@ public class BreathbloomBlock extends TooltipBlock {
             level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.1, 0.1, 0.1, 0.0);
         }
         return held;
+    }
+
+    /**
+     * Breathblooms (itself included) in the bloom's crowding box: {@code bloom.xpCrowdRadius} blocks sideways and
+     * {@code bloom.xpCrowdHeight} up and down. Unloaded blocks are not read (and never loaded).
+     */
+    public static int crowd(ServerLevel level, BlockPos pos) {
+        int r = EndOverhaulConfig.bloomXpCrowdRadius(), hgt = EndOverhaulConfig.bloomXpCrowdHeight(), n = 0;
+        Block bloom = level.getBlockState(pos).getBlock();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                q.set(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
+                if (!level.isLoaded(q)) continue;
+                for (int dy = -hgt; dy <= hgt; dy++) {
+                    q.setY(pos.getY() + dy);
+                    if (level.getBlockState(q).is(bloom)) n++;
+                }
+            }
+        return Math.max(1, n);
     }
 
     /** Whether the bloom lets its XP go: a player (not a spectator) close by, or a redstone signal reaching it or its soil. */

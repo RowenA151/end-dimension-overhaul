@@ -94,7 +94,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public ThresholdKeeper(EntityType<? extends IronGolem> type, Level level) {
         super(type, level);
         setPlayerCreated(false);
-        xpReward = 40;
+        xpReward = EndOverhaulConfig.keeperXp(); // keeper.xp
     }
 
     public static AttributeSupplier.Builder createAttributes() {
