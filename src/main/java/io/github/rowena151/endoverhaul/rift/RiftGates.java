@@ -92,16 +92,28 @@ public final class RiftGates {
         return Optional.of(ref);
     }
 
-    /** Makes the half at {@code pos} show its pair's chained state; returns whether it changed. */
+    /**
+     * Makes the half at {@code pos} show its pair's chained state; returns whether it changed. Only the side the chains
+     * hold shows them ({@link RiftNetwork.Pair#lockedFrom}: a chained lattice link's Eyrie half); both halves are bound
+     * (unmineable) while the pair is chained.
+     */
     public static boolean syncChains(ServerLevel level, BlockPos pos, UUID pair) {
         BlockState st = level.getBlockState(pos);
-        if (!st.is(ModRift.RIFT_GATE.get())) return false;
-        Boolean chained = RiftRegistry.network(level.getServer()).pair(pair).map(RiftNetwork.Pair::chained).orElse(null);
-        if (chained == null || st.getValue(RiftGateBlock.CHAINED) == chained) return false;
-        level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained), Block.UPDATE_ALL);
-        if (chained) hangChains(level, pos);
-        else dropChains(level, pos);
+        if (!st.is(ModRift.RIFT_GATE.get()) || !(level.getBlockEntity(pos) instanceof RiftGateBlockEntity be)) return false;
+        RiftNetwork.Pair p = RiftRegistry.network(level.getServer()).pair(pair).orElse(null);
+        if (p == null) return false;
+        boolean chained = p.lockedFrom(be.side()), bound = p.chained(), was = st.getValue(RiftGateBlock.CHAINED);
+        if (was == chained && st.getValue(RiftGateBlock.BOUND) == bound) return false;
+        level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained).setValue(RiftGateBlock.BOUND, bound), Block.UPDATE_ALL);
+        if (chained && !was) hangChains(level, pos);
+        else if (!chained) dropChains(level, pos);
         return true;
+    }
+
+    /** Whether the half at {@code pos} shows what its pair says (its chains and its binding); false if it is no gate or pair. */
+    public static boolean showsChains(BlockState st, RiftNetwork.Pair p, int side) {
+        return st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED) == p.lockedFrom(side)
+                && st.getValue(RiftGateBlock.BOUND) == p.chained();
     }
 
     /** Height of the chain column over a chained lattice half (as world generation hangs it). */
@@ -178,11 +190,15 @@ public final class RiftGates {
         return s;
     }
 
-    /** Put a half into the world at {@code pos} (already air or replaceable), writing block, block entity and registry. */
+    /**
+     * Put a half into the world at {@code pos} (already air or replaceable), writing block, block entity and registry.
+     * {@code chained}: the pair is chained (bound); the half shows chains only on a side they hold.
+     */
     public static void setHalf(ServerLevel level, BlockPos pos, UUID pair, int side, int moves, boolean chained) {
+        boolean locked = chained && RiftRegistry.network(level.getServer()).pair(pair).map(p -> p.lockedFrom(side)).orElse(true);
         BlockState state = ModRift.RIFT_GATE.get().defaultBlockState()
                 .setValue(RiftGateBlock.CRACKS, RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit()))
-                .setValue(RiftGateBlock.CHAINED, chained);
+                .setValue(RiftGateBlock.CHAINED, locked).setValue(RiftGateBlock.BOUND, chained);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         if (level.getBlockEntity(pos) instanceof RiftGateBlockEntity be) be.set(pair, side, null);
     }
@@ -264,6 +280,9 @@ public final class RiftGates {
      * half says it leads back; every other open half says only that it is open.
      */
     static String linkedKey(MinecraftServer server, Ref ref) {
+        RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
+        // A chained lattice link's satellite half: open out to the Eyrie, the way back still chained there.
+        if (p != null && p.chained() && p.lattice() != null) return "linked.eyrie_one_way";
         String kind = leads(server, ref);
         return kind == null ? "linked" : "linked." + kind;
     }
@@ -303,19 +322,12 @@ public final class RiftGates {
             return;
         }
         key.consume(1, player);
-        level.setBlock(pos, level.getBlockState(pos).setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
-        dropChains(level, pos);
+        syncChains(level, pos, ref.get().pair());
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 1.0F);
         ServerLevel[] out = new ServerLevel[1];
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
-        halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> {
-            BlockState s = out[0].getBlockState(other);
-            if (s.is(ModRift.RIFT_GATE.get())) {
-                out[0].setBlock(other, s.setValue(RiftGateBlock.CHAINED, false), Block.UPDATE_ALL);
-                dropChains(out[0], other);
-            }
-        });
+        halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> syncChains(out[0], other, ref.get().pair()));
         say(player, "unlocked");
     }
 
@@ -323,7 +335,8 @@ public final class RiftGates {
 
     /**
      * A mob that steps onto a lit half walks through to its partner, free (docs/06: animals and mobs pass). Players
-     * still need a pearl; leashed mobs go with their player; bosses never pass. Returns whether it crossed.
+     * still need a pearl; leashed mobs go with their player; bosses never pass; nothing walks through a chained link,
+     * even outward, so no stray wanders one way into a living Eyrie. Returns whether it crossed.
      */
     public static boolean carryMob(ServerLevel level, BlockPos pos, Mob mob) {
         if (mob.isOnPortalCooldown() || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
@@ -338,7 +351,7 @@ public final class RiftGates {
         MinecraftServer server = level.getServer();
         RiftNetwork n = RiftRegistry.network(server);
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
-        if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
+        if (pair == null || pair.chained() || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
                 || io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning())) return false;
         if (RiftExtraGates.farTargetUnset(server, pair, 1 - ref.get().side())) {
             mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown()); // a target gate's far half waits for a player

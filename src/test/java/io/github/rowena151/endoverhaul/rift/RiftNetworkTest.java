@@ -112,19 +112,36 @@ class RiftNetworkTest {
     }
 
     @Test
-    void latticePairsAreChainedUntilKeyed() {
+    void latticePairsAreChainedOnlyOnTheEyrieSideUntilKeyed() {
         RiftNetwork n = new RiftNetwork(6);
         n.ensureLattice(id(6), "0,0,2");
         n.notePlaced(id(6), 0, A);
         n.notePlaced(id(6), 1, B);
-        assertEquals(Refusal.CHAINED, n.canTravel(id(6), 0));
+        // The satellite half carries a keyless traveller out to the Eyrie; only the dragon's side is locked.
+        assertEquals(Refusal.NONE, n.canTravel(id(6), RiftNetwork.SATELLITE_SIDE));
+        assertEquals(Refusal.CHAINED, n.canTravel(id(6), RiftNetwork.EYRIE_SIDE));
+        assertFalse(n.pair(id(6)).orElseThrow().lockedFrom(RiftNetwork.SATELLITE_SIDE));
+        assertTrue(n.pair(id(6)).orElseThrow().lockedFrom(RiftNetwork.EYRIE_SIDE));
+        // Neither half can be taken up while the link is chained, and the outbound crossing alone never makes it permanent.
         assertEquals(Refusal.CHAINED, n.mine(id(6), 0).refusal());
-        assertTrue(n.unchain(id(6)));
-        assertEquals(Refusal.NONE, n.canTravel(id(6), 0));
+        assertEquals(Refusal.CHAINED, n.mine(id(6), 1).refusal());
         n.noteTravel(id(6), 0);
         assertFalse(n.pair(id(6)).orElseThrow().permanent());
+        assertTrue(n.unchain(id(6)));
+        assertEquals(Refusal.NONE, n.canTravel(id(6), 0));
+        assertEquals(Refusal.NONE, n.canTravel(id(6), 1));
         n.noteTravel(id(6), 1);
         assertTrue(n.pair(id(6)).orElseThrow().permanent());
+    }
+
+    @Test
+    void aChainedPairThatIsNoLatticeLinkIsLockedBothWays() {
+        RiftNetwork n = new RiftNetwork(6);
+        Loose t = n.create(id(7), A);
+        n.place(t, B);
+        RiftNetwork.restorePair(n.pair(id(7)).orElseThrow(), 0, RiftNetwork.END, true, false, false, null, false, false);
+        assertEquals(Refusal.CHAINED, n.canTravel(id(7), 0));
+        assertEquals(Refusal.CHAINED, n.canTravel(id(7), 1));
     }
 
     @Test
@@ -209,12 +226,15 @@ class RiftNetworkTest {
         n.ensureLattice(id(42), "0,0,0");
         n.notePlaced(id(42), 0, new Place(RiftNetwork.END, 5, 60, 5));
         n.notePlaced(id(42), 1, new Place(RiftNetwork.END, 50, 60, 5));
-        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(42), 0));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(42), 1));
+        assertTrue(n.missing(id(42), 0).isEmpty(), "the satellite half of a chained link already carries outward");
         assertTrue(n.missing(id(99), 0).isEmpty());
         // A world-generated lattice link whose far half nobody has touched: that half still stands where it was made.
         n.ensureLattice(id(43), "1,0,0");
-        n.notePlaced(id(43), 0, new Place(RiftNetwork.END, 5, 60, 5));
-        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(43), 0),
+        n.notePlaced(id(43), 1, new Place(RiftNetwork.END, 5, 60, 5));
+        assertEquals(java.util.List.of(new RiftNetwork.Missing(RiftNetwork.Need.CHAINS, null)), n.missing(id(43), 1),
                 "an untouched lattice partner is not taken up");
+        n.notePlaced(id(43), 0, new Place(RiftNetwork.END, 50, 60, 5));
+        assertTrue(n.missing(id(43), 0).isEmpty(), "the satellite half's untouched Eyrie partner is there and the way out is open");
     }
 }

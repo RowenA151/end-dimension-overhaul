@@ -27,7 +27,9 @@ import net.minecraft.world.level.block.state.properties.WallSide;
  * and low, so the Spire and the portal stay the landing's landmarks.</li>
  * </ul>
  * No crying obsidian near a chained half (gates-say-what-they-are, 2026-12-19): it read as "crying obsidian opens it".
- * A Trial Key or the dragon's death frees the chains, as the gate's Jade line and right-click say.
+ * A Trial Key or the dragon's death frees the chains, as the gate's Jade line and right-click say. The chains hold only
+ * this, the dragon's side (w3-portals): the satellite's half always carries a traveller here; this half sends nobody
+ * back until the link is freed, and the Eyrie's own lit portal is the way home meanwhile.
  * Decoration only, built through a piece's setter (no level access); the caller places the gate (with its block
  * entity) at {@link #GATE_DY} and its chain column above it.
  */
