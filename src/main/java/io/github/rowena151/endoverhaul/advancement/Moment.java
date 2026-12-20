@@ -48,7 +48,9 @@ public enum Moment implements StringRepresentable {
     /** Was within a player-placed Drift Crystal's field when it paid for a Shelf Crystal Bud to grow. */
     HOME_FIELD_BUD("home_field_bud"),
     /** A Scutter they fed Chorus Fruit dug up a find. */
-    SCUTTER_DIG("scutter_dig");
+    SCUTTER_DIG("scutter_dig"),
+    /** Sank into a First well's liquid and was carried through the Lattice (first.WellSink). */
+    WELL_ENTERED("well_entered");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

@@ -91,6 +91,36 @@ public class BloomGameTests {
         h.succeed();
     }
 
+    /**
+     * Economy pass (2026-12-20): blooms packed into one crowding box share the dragon's presence, so a stacked bed is
+     * no bigger XP farm than a wild patch. A lone bloom counts only itself; a bed of 25 counts all 25 and, over many
+     * condenses, gives about {@code bloom.xpCrowdShare} blooms' worth.
+     */
+    @GameTest(template = "empty5", batch = "bloom_crowd")
+    public static void aPackedBloomBedSharesTheDragonsPresence(GameTestHelper h) {
+        BlockPos lone = bed(h);
+        h.assertTrue(BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(lone)) == 1, "a lone bloom is crowded");
+        // A layer stacked far above (past any small box) still shares: bloom towers are no way round the share.
+        BlockPos high = h.absolutePos(lone).above(40);
+        h.getLevel().setBlock(high.below(), ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+        h.getLevel().setBlock(high, ModBloom.BREATHBLOOM.get().defaultBlockState(), 2);
+        int stacked = BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(lone));
+        h.getLevel().setBlock(high, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        h.getLevel().setBlock(high.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        h.assertTrue(stacked == 2, "a bloom 40 blocks above counted " + stacked + " in the crowd, not 2");
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), ModBloom.BREATHBLOOM.get());
+        int crowd = BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)));
+        h.assertTrue(crowd == 25, "a bed of 25 blooms counted " + crowd);
+        int share = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpCrowdShare();
+        if (share > 0 && share < 25) {
+            int orbs = 0, rounds = 400;
+            for (int k = 0; k < rounds; k++) for (int b = 0; b < 25; b++) if (io.github.rowena151.endoverhaul.bloom.BloomXp.shares(crowd, share, h.getLevel().random.nextDouble())) orbs++;
+            double per = orbs / (double) rounds;
+            h.assertTrue(per < share * 1.2, "25 crowded blooms condensed " + per + " a round, their share is " + share);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "bloom_plant")
     public static void breathPlantsABudAndBoneMealDoesNothing(GameTestHelper h) {
         BlockPos b = bed(h);

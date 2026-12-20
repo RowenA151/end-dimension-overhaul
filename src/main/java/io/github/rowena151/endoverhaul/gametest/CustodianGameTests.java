@@ -210,4 +210,53 @@ public class CustodianGameTests {
         h.assertTrue(l.getEntitiesOfClass(Custodian.class, new AABB(other).inflate(4)).isEmpty(), "a Decaying City got a Custodian");
         h.succeed();
     }
+
+    /**
+     * Audit 2026-12-19 (combat D): only the gaze of the player it is after holds it shut. A friend watching it does
+     * not, so it still blinks to its quarry and stands open; and two players on its floors give it more health.
+     */
+    @GameTest(template = "empty27", batch = "custodian_coop", timeoutTicks = 300)
+    public static void aFriendsGazeDoesNotHoldItShutAndCoopScalesItsHealth(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
+        ServerPlayer q = player(h);
+        Vec3 side = h.absoluteVec(new Vec3(4.5, 1, 12.5));
+        q.moveTo(side.x, side.y, side.z, 0, 0);
+        c.provoke(p, false);
+        h.assertTrue(c.getTarget() == p && c.fightersCounted() == 2, "it counts " + c.fightersCounted() + " fighters on its floors, not 2");
+        double want = EndOverhaulConfig.custodianHealth()
+                * CustodianRules.healthMultiplier(2, EndOverhaulConfig.custodianHealthPerFighter(), EndOverhaulConfig.custodianMaxFighters());
+        h.assertTrue(Math.abs(c.getMaxHealth() - want) < 0.01 && Math.abs(c.getHealth() - want) < 0.01,
+                "with two fighters its health is " + c.getHealth() + "/" + c.getMaxHealth() + ", not " + want);
+        aim(h, p, c, false);
+        aim(h, q, c, true);
+        h.succeedWhen(() -> {
+            h.assertTrue(c.watchedBy(q), "the friend's crosshair is not on it");
+            h.assertTrue(c.phase() == Custodian.Phase.OPEN, "watched only by a friend it never blinked open");
+            h.assertFalse(c.isWatched(), "a friend's gaze counts as watching it");
+            h.getLevel().getServer().getPlayerList().remove(q);
+            done(h, p, c);
+        });
+    }
+
+    /** Audit 2026-12-19 (combat D): on Peaceful it keeps its round and turns on nobody. */
+    @GameTest(template = "empty27", batch = "custodian_peaceful", timeoutTicks = 100)
+    public static void onPeacefulItTurnsOnNobody(GameTestHelper h) {
+        floor(h);
+        var server = h.getLevel().getServer();
+        var was = h.getLevel().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        c.provoke(p, true);
+        h.assertTrue(c.getTarget() == null, "on Peaceful it turned on a player who opened its vault");
+        h.runAfterDelay(40, () -> {
+            boolean none = c.getTarget() == null && c.phase() == Custodian.Phase.STILL && c.isAlive();
+            server.setDifficulty(was, true);
+            h.assertTrue(none, "on Peaceful it took the player on its floors, or is gone");
+            done(h, p, c);
+        });
+    }
 }

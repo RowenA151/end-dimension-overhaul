@@ -44,6 +44,58 @@ final class StructTourWell {
             sink.add(n + "-close", List.of(), 60, () -> look(server, k, fx, fz, -4.5, 2.4, 4.5, 0, 0.6, 0));
             sink.add(n + "-top", List.of(), 60, () -> look(server, k, fx, fz, 0.5, 22, 3, 0, 0, 0));
         }
+        // Into the well (2026-12-20): a player steps into the first well's liquid, sinks (seen from behind), and is
+        // carried through the Lattice to the next well, landing on its rim. Run with scripts/tour.sh st-wellsink.
+        sink.add("st-wellsink-rim", List.of("gamerule sendCommandFeedback false", "gamemode survival @s"), 140, () -> {
+            camera(net.minecraft.client.CameraType.FIRST_PERSON);
+            gui(true);
+            server.execute(() -> {
+                ServerLevel end = server.getLevel(Level.END);
+                BlockPos c = end == null ? null : FOUND.computeIfAbsent(0, key -> locate(end, from[0][0], from[0][1]));
+                if (c == null) return;
+                if (end.getBlockEntity(c) instanceof io.github.rowena151.endoverhaul.block.WellHeartBlockEntity be && !be.full()) {
+                    be.rewind(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellRefillTicks() + 20);
+                    be.update(end);
+                }
+                server.getPlayerList().getPlayers().get(0).teleportTo(end, c.getX() + 3.5, c.getY() + 1, c.getZ() + 0.5, 90, 40);
+            });
+        });
+        sink.add("st-wellsink-sinking", List.of(), 16, () -> {
+            camera(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            server.execute(() -> {
+                ServerLevel end = server.getLevel(Level.END);
+                BlockPos c = FOUND.get(0);
+                var p = server.getPlayerList().getPlayers().get(0);
+                if (c == null || end == null) return;
+                p.getPersistentData().remove(io.github.rowena151.endoverhaul.first.WellSink.REST);
+                io.github.rowena151.endoverhaul.sky.StarLock.clear(p); // to the next well
+                p.teleportTo(end, c.getX() + 1.5, c.getY() + 0.25, c.getZ() + 0.5, 90, 20);
+            });
+        });
+        sink.add("st-wellsink-sinking-deeper", List.of(), 10, () -> {});
+        sink.add("st-wellsink-lattice", List.of(), 70, () -> camera(net.minecraft.client.CameraType.FIRST_PERSON));
+        sink.add("st-wellsink-lattice-up", List.of(), 20, () -> server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            // Facing the way the trip goes: the target's constellation at the horizon.
+            var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+            float yaw = (float) (Math.toDegrees(Math.atan2(trip.targetZ() + 0.5 - trip.z(), trip.targetX() + 0.5 - trip.x())) - 90);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), trip.active() ? yaw : p.getYRot(), -8);
+        }));
+        sink.add("st-wellsink-arrived", List.of(), 600, () -> {});
+        sink.add("st-wellsink-arrived-look", List.of(), 40, () -> server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            var p = server.getPlayerList().getPlayers().get(0);
+            if (end == null || p.level() != end) return;
+            var be = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(end, p.blockPosition().below());
+            BlockPos h = null;
+            for (BlockPos q : BlockPos.betweenClosed(p.blockPosition().offset(-8, -3, -8), p.blockPosition().offset(8, 3, 8)))
+                if (end.getBlockState(q).is(ModFirst.WELL_HEART.get())) h = q.immutable();
+            if (h == null) return;
+            double dx = h.getX() + 0.5 - p.getX(), dz = h.getZ() + 0.5 - p.getZ();
+            float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, 35);
+            EndOverhaul.LOGGER.info("TOUR st-wellsink: arrived at {} beside the well at {} ({})", p.blockPosition(), h, be);
+        }));
     }
 
     /** As if days had passed: every stack of the well grown, its crops planted. */
@@ -88,6 +140,10 @@ final class StructTourWell {
         }
         EndOverhaul.LOGGER.info("TOUR st-well: site {} {} has no Heart", site.x(), site.z());
         return null;
+    }
+
+    private static void camera(net.minecraft.client.CameraType t) {
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(t));
     }
 
     private static void gui(boolean shown) {

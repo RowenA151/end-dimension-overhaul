@@ -32,6 +32,8 @@ The personal store is its own storage, apart from the ender chest. An ender ches
 
 The Ender Bundle is a craftable complement: the vanilla Bundle recipe plus an Echo Shard and a First architectural fragment, drawing on the same personal store as out-of-domain Relays, with limited capacity and no access to a domain's communal pool. The First used similar resonant containers between their wells. Built in step 37 (crafted rabbit hide and string around the Echo Shard and fragment, since the vanilla Bundle is feature-flagged in 1.21.1; it holds up to `relay.bundleItems` (1152) items of the store).
 
+Another Fragment sink (2026-12-20, structure audit ticket D): four Architectural Fragments and four Shelf Crystals round an Eye of Ender craft a Drifting Ender Eye (`recipe/drifting_ender_eye`), the reusable eye that drifts toward the nearest First well, so the fragments from arrival courts' urns turn into a way to find the First. The Shelf Crystals (Rift shrines' urns, the Crystal Shelf) keep it a reward for a first trip out rather than something crafted on landing, since an arrival court's urns alone hold enough fragments.
+
 ## Built (2026-12-16, overnight build)
 
 - Overcharge (T16): an overcharged item has its own violet and gold shimmer, a few sparks in the hand and a thin charge bar. Spent Void Altars stand in points of interest: End City rooms beside a vault, First village courts, Threshold Stronghold storerooms and the Eyrie Spire forecourt. A Golden Chorus Fruit (eight gold ingots round a chorus fruit) lets a spent altar overcharge a food or a potion once; eaten, it blinks you a few blocks forward.

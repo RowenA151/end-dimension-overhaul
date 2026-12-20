@@ -642,7 +642,8 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
 
     @Override
     protected int getBaseExperienceReward() {
-        return 30 + random.nextInt(21);
+        int lo = EndOverhaulConfig.lithXpMin(), hi = Math.max(lo, EndOverhaulConfig.lithXpMax());
+        return lo + random.nextInt(hi - lo + 1);
     }
 
     // ---- it is only ever a view of its lane ----
