@@ -48,6 +48,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockDataProvider(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockDataProvider(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
         r.registerBlockDataProvider(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
+        r.registerBlockDataProvider(WellAgeJade.INSTANCE, io.github.rowena151.endoverhaul.block.WellHeartBlock.class);
         r.registerBlockDataProvider(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
         r.registerBlockDataProvider(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
         r.registerBlockDataProvider(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
@@ -90,6 +91,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
         r.registerBlockComponent(JadeLines.AltarInfo.INSTANCE, io.github.rowena151.endoverhaul.block.VoidAltarBlock.class);
         r.registerBlockComponent(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
+        r.registerBlockComponent(WellAgeJade.INSTANCE, io.github.rowena151.endoverhaul.block.WellHeartBlock.class);
         r.registerBlockComponent(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
         r.registerBlockComponent(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
         r.registerEntityComponent(JadeLines.HollowInfo.INSTANCE, io.github.rowena151.endoverhaul.hollow.Hollow.class);

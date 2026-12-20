@@ -53,6 +53,21 @@ public class WellHeartBlockEntity extends BlockEntity {
         super(ModFirst.WELL_HEART_ENTITY.get(), pos, state);
     }
 
+    /** This well's age (w5 ticket C), from the seed and the Heart's column: pure lattice maths, worked out once. */
+    private io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age age;
+
+    public io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age age(ServerLevel sl) {
+        if (age == null) age = io.github.rowena151.endoverhaul.config.WellAgeConfig.age(sl.getSeed(), worldPosition.getX(), worldPosition.getZ());
+        return age;
+    }
+
+    /** Ticks this well takes to refill after a drain: a border well's at {@code wellAges.borderRefillFactor} times the usual. */
+    public long refillTicks(ServerLevel sl) {
+        long t = EndOverhaulConfig.wellRefillTicks();
+        return age(sl) == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.BORDER
+                ? Math.round(t * io.github.rowena151.endoverhaul.config.WellAgeConfig.borderRefillFactor()) : t;
+    }
+
     public boolean full() {
         return full;
     }
@@ -324,7 +339,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         BlockPos pos = worldPosition;
         long now = sl.getGameTime();
         be.settle(sl);
-        if (!be.full && now - be.drainedAt >= EndOverhaulConfig.wellRefillTicks()) {
+        if (!be.full && now - be.drainedAt >= refillTicks(sl)) {
             be.full = true;
             VoidWellBlock.setFull(sl, pos, true);
             be.setChanged();

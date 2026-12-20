@@ -168,6 +168,45 @@ public final class FirstWellSites {
         return max <= 0 ? 0 : 1 + (int) (hash(seed, s.x(), s.z(), 7) * max) % max;
     }
 
+    /**
+     * A well's age (w5 ticket C, docs/07 "wells degrade toward domains"): a BORDER well near a domain is half-ruined, an
+     * OLD one deep in the Wastes is grand, and every other is COMMON. Every age keeps its full 3x3 basin and Heart, so
+     * every well can be entered and every one is on the well roads.
+     */
+    public enum Age { BORDER, COMMON, OLD }
+
+    /**
+     * The age thresholds (config {@code wellAges.*}): End blocks past every domain's edge below which a well is BORDER,
+     * from which it is OLD, and the seeded jitter (full width, End blocks) added to the distance first.
+     */
+    public record Ages(double borderPast, double oldPast, double jitter) {
+        public static final Ages DEFAULT = new Ages(1250, 5500, 600);
+    }
+
+    /** The age of the well whose Heart stands at End (x, z), from the lattice and seed alone (C2ME safe, no level). */
+    public static Age age(ClusterLattice l, int x, int z, Ages a) {
+        return ageOf(agedPast(l, x, z, a), a);
+    }
+
+    /** The age of site {@code s}. */
+    public Age age(Site s, Ages a) {
+        return age(lattice, s.x(), s.z(), a);
+    }
+
+    /**
+     * End blocks past the nearest domain's edge of End (x, z), plus the well's seeded jitter in
+     * [-jitter/2, jitter/2): what {@link #ageOf} reads.
+     */
+    public static double agedPast(ClusterLattice l, int x, int z, Ages a) {
+        double e = l.settings().endScale();
+        return l.pastAnyEdge(x / e, z / e) * e + (hash(l.seed(), x, z, 0xA6E) - 0.5) * a.jitter();
+    }
+
+    /** The age for a jittered distance past the domains' edges. */
+    public static Age ageOf(double past, Ages a) {
+        return past < a.borderPast() ? Age.BORDER : past >= a.oldPast() ? Age.OLD : Age.COMMON;
+    }
+
     /** True if End (x, z) and every point {@code clearance} around it lie outside every domain. Pure lattice maths. */
     public static boolean inWastes(ClusterLattice l, int x, int z, int clearance) {
         double e = l.settings().endScale();

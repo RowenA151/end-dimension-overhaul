@@ -68,4 +68,15 @@ class OfferingsTest {
         // It is not on the priced table: respond() would float it back.
         assertEquals(FLOAT_BACK, Offerings.respond("endoverhaul:architectural_fragment", 0.9, 0.9, 0, true, P));
     }
+
+    @Test
+    void anOldWellsFirstAreKinderAndNoOtherAge() {
+        assertEquals(0.1, Offerings.ageGenerosity(io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD, 0.1), 1e-9);
+        assertEquals(0, Offerings.ageGenerosity(io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.COMMON, 0.1), 1e-9);
+        assertEquals(0, Offerings.ageGenerosity(io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.BORDER, 0.1), 1e-9);
+        // A kinder well tips a borderline roll to the rarer answer.
+        double chance = Offerings.row("minecraft:end_crystal", P).chance();
+        assertEquals(FIRST_LIQUID, Offerings.respond("minecraft:end_crystal", 0.9, chance + 0.01, 0, true, P));
+        assertEquals(SEALED_FIRST_LIQUID, Offerings.respond("minecraft:end_crystal", 0.9, chance + 0.01, 0.1, true, P));
+    }
 }
