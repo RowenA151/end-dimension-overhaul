@@ -556,20 +556,35 @@ public final class SmokeTest {
                     "the shaft does not open on the island at " + mouth);
             var arrival = io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.arrival(start);
             require(arrival.isPresent() && end.getBlockState(arrival.get()).isAir() && end.getBlockState(arrival.get().below()).isSolid(), "no standing room at the arrival " + arrival);
-            // The vault: a Rift Gate and a key for the first opener only.
-            var vault = (net.minecraft.world.level.block.entity.vault.VaultBlockEntity) end.getBlockEntity(v);
+            // The vault: a Rift Gate for each player who fought its Keeper (once each), the key back and a survey for everyone.
             var table = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.VAULT_LOOT);
-            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(end)
-                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(v))
-                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
-            var first = table.getRandomItems(params);
-            require(first.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())), "first opener got no Rift Gate: " + first);
-            require(first.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "first opener got no key: " + first);
-            require(first.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "the End vault gave no Cluster Chart: " + first);
-            vault.getServerData().addToRewardedPlayers(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(ow));
-            var second = table.getRandomItems(params);
-            require(second.stream().noneMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())
-                    || i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "second opener got a gate or key: " + second);
+            var fighter = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("smoke-fighter".getBytes()), "smoke_fighter"));
+            var bystander = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            io.github.rowena151.endoverhaul.entity.KeeperVictors.get(end).record(keepers.get(0).post(), java.util.List.of(fighter.getUUID()));
+            java.util.function.Function<net.minecraft.world.entity.player.Player, net.minecraft.world.level.storage.loot.LootParams> params = p ->
+                    new net.minecraft.world.level.storage.loot.LootParams.Builder(end)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(v))
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, p)
+                            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
+            var won = table.getRandomItems(params.apply(fighter));
+            require(won.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())), "the Keeper's fighter got no Rift Gate: " + won);
+            require(won.stream().anyMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())), "the fighter's key did not come back: " + won);
+            require(won.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "the End vault gave no survey or chart: " + won);
+            var other = table.getRandomItems(params.apply(bystander));
+            require(other.stream().noneMatch(i -> i.is(io.github.rowena151.endoverhaul.registry.ModItems.RIFT_GATE.get())), "a player who never fought got a gate: " + other);
+            // The Keeper's Survey: from where the search started it marks this dungeon or a nearer one, and the vault's leads on.
+            var found = io.github.rowena151.endoverhaul.structure.KeeperSurvey.nearest(end, from.getX(), from.getZ(), 0);
+            require(found.isPresent(), "no Keeper's Survey target near " + from);
+            BlockPos marked = found.get().hall();
+            require(Math.hypot(marked.getX() - from.getX(), marked.getZ() - from.getZ()) <= Math.hypot(hallPost.getX() - from.getX(), hallPost.getZ() - from.getZ()) + 192,
+                    "the survey marks " + marked + ", farther than the dungeon at " + hallPost);
+            var sc = end.getChunk(found.get().start().x, found.get().start().z, ChunkStatus.STRUCTURE_STARTS);
+            var sStart = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(sc), holder.value(), sc);
+            require(sStart != null && sStart.isValid() && sStart.getBoundingBox().isInside(new BlockPos(marked.getX(), sStart.getBoundingBox().minY(), marked.getZ())),
+                    "the survey's X at " + marked + " is not in a dungeon");
+            var onward = io.github.rowena151.endoverhaul.structure.KeeperSurvey.nearest(end, v.getX(), v.getZ(), io.github.rowena151.endoverhaul.config.KeeperCombatConfig.surveySkipOwn());
+            require(onward.isEmpty() || onward.get().hall().distSqr(hallPost) > 160 * 160, "the vault's survey points back at its own dungeon");
+            EndOverhaul.LOGGER.info("SMOKE keeper survey from {}: {}; onward from the vault: {}", from, marked, onward.map(f -> f.hall()).orElse(null));
             EndOverhaul.LOGGER.info("SMOKE keeper dungeon: hallPost {}, mouth {}, box {}", hallPost, mouth, box);
         }));
         add.accept(new Check("the Threshold Stronghold has no dragon heads (the head is the dragon's drop)", () -> {

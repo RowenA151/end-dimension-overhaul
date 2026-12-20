@@ -30,6 +30,12 @@ public class AberrantModel extends EndermanModel<EnderMan> {
         rightArm.yRot = 0.0F;
         leftArm.yRot = 0.0F;
         float still = 1.0F - Mth.clamp(limbSwingAmount * 2.5F, 0.0F, 1.0F);
+        byte mood = e instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a ? a.mood() : 0;
+        if (mood != io.github.rowena151.endoverhaul.aberrant.Aberrant.NONE) {
+            moodPose(mood, age);
+            hat.copyFrom(head);
+            return;
+        }
         if (creepy) {
             // Reaching: both arms out toward its target, clawing, the head shaking on its neck.
             float claw = Mth.sin(age * 0.9F) * 0.12F;
@@ -46,6 +52,53 @@ public class AberrantModel extends EndermanModel<EnderMan> {
             if (still > 0.0F) idle(e, age, still);
         }
         hat.copyFrom(head);
+    }
+
+    /**
+     * The hunt's tells (audit 2 ticket E). Marking a blink: crouched to spring, arms swept back, head shaking hard.
+     * Dazed after a miss: head lolling, arms hanging slack, swaying. Wailing before a shriek: head thrown back, arms
+     * spread wide and trembling, the tremble growing.
+     */
+    private void moodPose(byte mood, float age) {
+        switch (mood) {
+            case io.github.rowena151.endoverhaul.aberrant.Aberrant.MARKING -> {
+                body.xRot = 0.45F;
+                head.z = -3.5F;
+                head.y += 2.0F;
+                head.xRot = -0.2F;
+                head.zRot = Mth.sin(age * 3.1F) * 0.25F;
+                head.yRot += Mth.sin(age * 2.3F) * 0.2F;
+                rightArm.z = 2.0F;
+                leftArm.z = 2.0F;
+                rightArm.xRot = 0.9F + Mth.sin(age * 2.7F) * 0.08F;
+                leftArm.xRot = 0.9F - Mth.sin(age * 2.7F) * 0.08F;
+                rightArm.zRot = 0.5F;
+                leftArm.zRot = -0.5F;
+                rightLeg.xRot = -0.25F;
+                leftLeg.xRot = -0.25F;
+            }
+            case io.github.rowena151.endoverhaul.aberrant.Aberrant.DAZED -> {
+                float sway = Mth.sin(age * 0.25F);
+                body.zRot = sway * 0.1F;
+                head.xRot = 0.7F;
+                head.zRot = sway * 0.45F;
+                rightArm.xRot = 0.15F;
+                leftArm.xRot = 0.15F;
+                rightArm.zRot = 0.05F + sway * 0.08F;
+                leftArm.zRot = -0.05F + sway * 0.08F;
+            }
+            default -> { // wailing
+                float tremble = Mth.sin(age * 4.0F) * 0.08F;
+                head.xRot = -0.9F;
+                head.y -= 3.0F; // the neck stretched, as a scream opens an Enderman's jaw
+                head.zRot = tremble;
+                body.xRot = -0.1F;
+                rightArm.xRot = -0.3F;
+                leftArm.xRot = -0.3F;
+                rightArm.zRot = 1.25F + tremble;
+                leftArm.zRot = -1.25F - tremble;
+            }
+        }
     }
 
     private void idle(EnderMan e, float age, float w) {

@@ -30,6 +30,13 @@ public final class ModLoot {
                     () -> new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(
                             io.github.rowena151.endoverhaul.loot.FirstVaultOpenerCondition.CODEC));
 
+    public static final DeferredHolder<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType,
+            net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> KEEPER_FIGHTER = CONDITIONS.register("keeper_fighter",
+                    () -> new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(
+                            io.github.rowena151.endoverhaul.loot.KeeperFighterCondition.CODEC));
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction>> KEEPER_SURVEY =
+            FUNCTIONS.register("keeper_survey", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction.CODEC));
+
     public static void register(IEventBus bus) {
         FUNCTIONS.register(bus);
         CONDITIONS.register(bus);
