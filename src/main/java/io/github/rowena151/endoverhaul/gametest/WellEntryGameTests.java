@@ -136,7 +136,7 @@ public final class WellEntryGameTests {
             StarLock.set(p, 4243L, -600, 800);
             heart.drain(end);
             h.assertFalse(heart.full(), "the bottle did not drain the well");
-            // Dry, the surface is the floor it looks: the player is lifted back onto it, and still in the basin.
+            // Dry, the surface is the floor it looks: the player is lifted back onto it (aWellGoingDryLiftsWhoStandsInIt), and still in the basin.
             p.teleportTo(at.getX() + 1.5, at.getY() + 0.5, at.getZ() + 0.5);
             for (int t = 0; t < WellEntryConfig.sinkTicks() * 2; t++)
                 h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.DRY, "a dry well began to take the player");
@@ -149,6 +149,22 @@ public final class WellEntryGameTests {
             clear(h, end, at, p);
         }
         h.succeed();
+    }
+
+    /** A well going dry firms up under whoever stands shin-deep in it: they are lifted onto the surface, not left inside it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWellGoingDryLiftsWhoStandsInIt(GameTestHelper h) {
+        BlockPos heart = new BlockPos(2, 2, 2);
+        h.setBlock(heart, ModFirst.WELL_HEART.get().defaultBlockState());
+        h.setBlock(heart.east(), ModFirst.VOID_WELL.get().defaultBlockState());
+        var stand = h.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND, new net.minecraft.world.phys.Vec3(heart.east().getX() + 0.5, heart.getY() + 0.25, heart.getZ() + 0.5));
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(stand.getY() < h.absolutePos(heart).getY() + 0.5, "the full surface did not give underfoot: y " + stand.getY());
+            io.github.rowena151.endoverhaul.block.VoidWellBlock.setFull(h.getLevel(), h.absolutePos(heart), false);
+            double y = stand.getY() - h.absolutePos(heart).getY();
+            h.assertTrue(y >= 0.5 - 1.0E-6, "going dry left the stand inside the surface at " + y);
+            h.succeed();
+        });
     }
 
     /** No well takes a player again within entryCooldownTicks of an entry or a Lattice arrival. */
@@ -200,6 +216,32 @@ public final class WellEntryGameTests {
             clear(h, end, at, p);
         }
         h.succeed();
+    }
+
+    /**
+     * A sinking that broke off (the player left the End mid-sink, or the ticks stopped) starts over when they are next in
+     * the well: no stay is finished in a few ticks on the strength of an old one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBrokenOffSinkingStartsOver(GameTestHelper h) {
+        ServerLevel end = end(h);
+        BlockPos at = well(end, 42000, 41000);
+        ServerPlayer p = player(h, end, at);
+        StarLock.set(p, 4246L, -600, 800);
+        int n = WellEntryConfig.sinkTicks();
+        for (int t = 1; t < n; t++) WellSink.tick(p);
+        BlockPos away = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(h.getLevel(), away.getX() + 0.5, away.getY(), away.getZ() + 0.5, 0, 0); // out of the End a moment
+        h.runAfterDelay(5, () -> {
+            try {
+                p.teleportTo(end, at.getX() + 1.5, at.getY() + 0.25, at.getZ() + 0.5, 0, 0);
+                for (int t = 1; t < n; t++)
+                    h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.SINKING, "a broken-off sinking carried on (tick " + t + " back)");
+            } finally {
+                clear(h, end, at, p);
+            }
+            h.succeed();
+        });
     }
 
     /** A trip that ends at a well (or back out where one was entered) sets the traveller on its rim, never in its liquid. */

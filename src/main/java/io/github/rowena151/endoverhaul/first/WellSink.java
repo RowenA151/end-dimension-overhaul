@@ -53,8 +53,11 @@ public final class WellSink {
         }
     }
 
-    /** A player sinking into a well: ticks so far, the Heart, where it leads (found when the sinking began), and a hint already shown. */
-    private record Sink(int ticks, BlockPos heart, int[] target, Kind hinted) {}
+    /**
+     * A player sinking into a well: ticks so far, the Heart, where it leads (found when the sinking began), a hint already
+     * shown, and the game time it was last seen (a stay that broke off, as by leaving the End mid-sink, starts over).
+     */
+    private record Sink(int ticks, BlockPos heart, int[] target, Kind hinted, long seen) {}
 
     private static final Map<UUID, Sink> SINKING = new ConcurrentHashMap<>();
     /** Persistent tag: game time of the player's last well entry or Lattice arrival. */
@@ -124,7 +127,9 @@ public final class WellSink {
         }
         ServerLevel level = p.serverLevel();
         BlockPos h = heart.getBlockPos();
-        if (was != null && !was.heart().equals(h)) was = null; // another well: start over
+        long now = level.getGameTime();
+        // Another well, or a stay that broke off (they left the End mid-sink and came back): start over.
+        if (was != null && (!was.heart().equals(h) || was.seen() < now - 1)) was = null;
         Kind hinted = was == null ? Kind.NONE : was.hinted();
         if (!heart.full()) return hold(p, h, Kind.DRY, hinted, "dry");
         if (resting(p)) return hold(p, h, Kind.COOLING, hinted, "cooling");
@@ -148,7 +153,7 @@ public final class WellSink {
         int slow = WellEntryConfig.sinkSlowness();
         if (slow > 0) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, slow - 1, false, false, false));
         if (ticks < WellEntryConfig.sinkTicks()) {
-            SINKING.put(p.getUUID(), new Sink(ticks, h, target, Kind.SINKING));
+            SINKING.put(p.getUUID(), new Sink(ticks, h, target, Kind.SINKING, now));
             return new Result(Kind.SINKING, Optional.of(target));
         }
         return enter(p, heart, target);
@@ -162,7 +167,7 @@ public final class WellSink {
         boolean locked = StarLock.of(p).isPresent();
         double cx = p.getX(), cy = p.getY(), cz = p.getZ();
         if (!LatticeTravel.enterGuided(p, to[0], to[1])) {
-            SINKING.put(p.getUUID(), new Sink(0, h, null, Kind.NO_LATTICE));
+            SINKING.put(p.getUUID(), new Sink(0, h, null, Kind.NO_LATTICE, level.getGameTime()));
             return new Result(Kind.NO_LATTICE, Optional.of(to));
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, cx, cy + 0.6, cz, 14, 0.4, 0.5, 0.4, 0.03);
@@ -179,7 +184,7 @@ public final class WellSink {
     private static Result hold(ServerPlayer p, BlockPos h, Kind why, Kind hinted, String key) {
         if (hinted != why)
             p.displayClientMessage(Component.translatable("message.endoverhaul.well_entry." + key).withStyle(ChatFormatting.GRAY), true);
-        SINKING.put(p.getUUID(), new Sink(0, h, null, why));
+        SINKING.put(p.getUUID(), new Sink(0, h, null, why, p.serverLevel().getGameTime()));
         return Result.of(why);
     }
 

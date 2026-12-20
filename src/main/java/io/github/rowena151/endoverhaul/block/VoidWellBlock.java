@@ -111,7 +111,10 @@ public class VoidWellBlock extends TooltipBlock {
     public static void setFull(ServerLevel level, BlockPos heart, boolean full) {
         for (BlockPos p : BlockPos.betweenClosed(heart.offset(-2, -1, -2), heart.offset(2, 1, 2))) {
             BlockState s = level.getBlockState(p);
-            if (s.is(ModFirst.VOID_WELL.get()) && s.getValue(FULL) != full) level.setBlock(p, s.setValue(FULL, full), 3);
+            if (!s.is(ModFirst.VOID_WELL.get()) || s.getValue(FULL) == full) continue;
+            // Dry, the surface firms up from shin-deep to its half block: lift whoever stands in it onto it, not inside it.
+            BlockState to = full ? s.setValue(FULL, true) : pushEntitiesUp(s, s.setValue(FULL, false), level, p);
+            level.setBlock(p, to, 3);
         }
     }
 }
