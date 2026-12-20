@@ -75,6 +75,7 @@ public final class EndOverhaul {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModBiomeLife.register(modBus); // docs/11 (w3-biomes): urns and biome spawns
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
         io.github.rowena151.endoverhaul.registry.ModChorus.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMaterials.register(modBus);

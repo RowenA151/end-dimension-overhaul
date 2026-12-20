@@ -77,6 +77,18 @@ public final class TearPondSpawner {
         return out;
     }
 
+    /**
+     * A Tear Cube on the pool at {@code pool} if its biome is one of {@code tearPond.cubeBiomes} and the spot takes it
+     * (not on Peaceful); null if not. For the smoke test (the Breath Fen's pools, 2026-12-20).
+     */
+    @Nullable
+    public static Mob cubeAt(ServerLevel level, BlockPos pool) {
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return null;
+        String biome = level.getBiome(pool).unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (!EndOverhaulConfig.pondCubeBiomes().contains(biome)) return null;
+        return spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above());
+    }
+
     @Nullable
     private static Mob spawn(ServerLevel level, @Nullable Mob mob, BlockPos at) {
         if (mob == null) return null;

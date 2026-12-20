@@ -146,8 +146,9 @@ public final class EndOverhaulConfig {
             POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
     private static final ModConfigSpec.DoubleValue POND_FROG_CHANCE, POND_CUBE_CHANCE, POND_BOTTLE_CHANCE, POND_FIELD_BOUNCE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> POND_FROG_BIOMES, POND_CUBE_BIOMES;
-    private static final List<String> DEFAULT_FROG_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:chorus_grove", "endoverhaul:crystal_shelf");
-    private static final List<String> DEFAULT_CUBE_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest");
+    private static final List<String> DEFAULT_FROG_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:chorus_grove", "endoverhaul:crystal_shelf",
+            "endoverhaul:breath_fen");
+    private static final List<String> DEFAULT_CUBE_BIOMES = List.of("endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:breath_fen");
     private static final ModConfigSpec.BooleanValue CAVES_ENABLED;
     private static final ModConfigSpec.IntValue CAVES_MIN_Y, CAVES_MAX_Y, CAVES_ROOF, CAVES_FLOOR, CAVES_EDGE, CAVES_DECOR_TRIES, CAVES_DEEP_Y, CAVES_ROOF_REACH;
     private static final ModConfigSpec.DoubleValue CAVES_MIN_HEIGHT, CAVES_FISSURE_SCALE, CAVES_FISSURE_WIDTH, CAVES_FISSURE_STRETCH, CAVES_FISSURE_SHARE,
@@ -2173,6 +2174,7 @@ public final class EndOverhaulConfig {
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
