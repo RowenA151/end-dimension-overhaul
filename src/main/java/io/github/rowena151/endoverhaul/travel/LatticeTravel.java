@@ -34,7 +34,11 @@ public final class LatticeTravel {
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onTick);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onDamage);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onChangedDimension);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> CROUCHED.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            CROUCHED.remove(e.getEntity().getUUID());
+            RELEASED.remove(e.getEntity().getUUID());
+            WAITED.remove(e.getEntity().getUUID());
+        });
     }
 
     public static boolean inLattice(Level level) {
@@ -57,6 +61,11 @@ public final class LatticeTravel {
 
     /** Ticks each traveller has held crouch, to leave the way they came. */
     private static final java.util.Map<java.util.UUID, Integer> CROUCHED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Ticks each traveller's trip has waited for their game to load the Lattice; at most {@link #MAX_LOAD_WAIT}. */
+    private static final java.util.Map<java.util.UUID, Integer> WAITED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_LOAD_WAIT = 600;
+    /** Travellers seen not crouching since they came into the Lattice: only their crouch counts toward leaving. */
+    private static final java.util.Set<java.util.UUID> RELEASED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** A 1×2 cell of barrier around the parking spot, so the traveller cannot walk off. */
     private static void buildCell(ServerLevel lattice, Vec3 at) {
@@ -91,7 +100,12 @@ public final class LatticeTravel {
         return p.level() == lattice;
     }
 
-    /** One tick of a guided trip: on toward its target whatever the gaze; crouch a while to get out where it began. */
+    /**
+     * One tick of a guided trip: a flight of set length toward its target whatever the gaze (latticeTravel.flight*),
+     * after a moment held still (holdSeconds); crouch a while to get out where it began. The clock waits while the
+     * traveller's game is still loading the Lattice, so no trip is flown behind the loading screen (2026-12-20: "even
+     * the liquid instantly forces you to exit").
+     */
     private static void guidedTick(ServerPlayer p, LatticeTrip trip, int crouched) {
         LatticeNav.State s = trip.nav();
         if (crouched >= EndOverhaulConfig.latticeLeaveTicks()) {
@@ -100,18 +114,26 @@ public final class LatticeTravel {
             return;
         }
         LatticeStar target = new LatticeStar(trip.targetX(), trip.targetZ());
-        LatticeNav.Step step = LatticeNav.step(s, target, EndOverhaulConfig.latticeNav());
-        // Nearly there already (a star overhead): no trip to speak of.
-        if (step.arrived() || Math.hypot(trip.targetX() + 0.5 - s.x(), trip.targetZ() + 0.5 - s.z()) <= EndOverhaulConfig.latticeNav().arrive()) {
+        double way = Math.hypot(trip.targetX() - s.entryX(), trip.targetZ() - s.entryZ());
+        int total = trip.total() > 0 ? trip.total() : EndOverhaulConfig.latticeFlight().ticks(way);
+        // Not here yet on their screen (a game that never says so, as a stand-in player's, is waited for only so long).
+        if (p.isChangingDimension() && WAITED.merge(p.getUUID(), 1, Integer::sum) <= MAX_LOAD_WAIT) {
+            p.setData(ModLattice.TRIP, trip.next(s, trip.flown(), total));
+            send(p, s, List.of(target), target);
+            return;
+        }
+        int flown = trip.flown() + 1, t = flown - EndOverhaulConfig.latticeHoldTicks();
+        if (t >= total) {
             arriveAt(p, trip.targetX(), trip.targetZ());
             return;
         }
-        if (step.state().speed() > 0 && p.tickCount % 30 == 0) {
-            float f = (float) Math.max(0, Math.min(1, Math.log1p(step.state().speed()) / Math.log1p(EndOverhaulConfig.latticeNav().maxSpeed() * 100)));
+        LatticeNav.State now = t <= 0 ? s : LatticeNav.flown(s, trip.targetX(), trip.targetZ(), t, total);
+        if (t > 0 && p.tickCount % 30 == 0) {
+            float f = (float) Math.max(0, Math.min(1, now.speed() / Math.max(1e-6, LatticeNav.topSpeed(way, total))));
             p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
         }
-        p.setData(ModLattice.TRIP, trip.next(step.state()));
-        send(p, step.state(), List.of(target), target);
+        p.setData(ModLattice.TRIP, trip.next(now, flown, total));
+        send(p, now, List.of(target), target);
     }
 
     /** Out of the Lattice in the End at (x, z): the nearest island surface (endLandingSearchRadius), else a platform. */
@@ -175,9 +197,13 @@ public final class LatticeTravel {
             p.teleportTo(park.x, park.y, park.z);
         }
         p.resetFallDistance();
-        // Holding crouch builds a rising chime, so a traveller learns that crouching is the way home.
-        int crouched = p.isShiftKeyDown() ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
-        if (!p.isShiftKeyDown()) CROUCHED.remove(p.getUUID());
+        // Holding crouch builds a rising chime, so a traveller learns that crouching is the way home. Only a crouch begun
+        // in the Lattice counts: one held from before (sneaking at the well, a sneak key stuck through the loading
+        // screen) must be let go first, or the trip would end the moment it began.
+        boolean down = p.isShiftKeyDown();
+        if (!down) RELEASED.add(p.getUUID());
+        int crouched = down && RELEASED.contains(p.getUUID()) ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
+        if (crouched == 0) CROUCHED.remove(p.getUUID());
         if (crouched > 0 && crouched % 10 == 1)
             p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
                     0.5F + 1.5F * Math.min(1F, crouched / (float) EndOverhaulConfig.latticeLeaveTicks()));
@@ -224,6 +250,8 @@ public final class LatticeTravel {
 
     private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         CROUCHED.remove(e.getEntity().getUUID()); // a crouch never carries into the next trip
+        RELEASED.remove(e.getEntity().getUUID());
+        WAITED.remove(e.getEntity().getUUID());
         if (e.getFrom() == ModLattice.LATTICE && e.getEntity() instanceof ServerPlayer p) p.setData(ModLattice.TRIP, LatticeTrip.NONE);
     }
 }
