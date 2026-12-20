@@ -589,7 +589,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             for (Cluster cl : l.clustersAround(x / e, z / e, 1))
                 for (Satellite sat : cl.satellites())
                     for (RiftExtras.Extra ex : RiftExtraGates.plan(l, sat)) {
-                        if (ex.kind() == RiftExtras.Kind.TARGET) continue;
+                        if (ex.kind().setOnUse()) continue;
                         double d = Math.hypot(x - ex.farX(), z - ex.farZ()) - OUTPOST_REACH;
                         if (d <= reach) best = Math.min(best, d);
                     }

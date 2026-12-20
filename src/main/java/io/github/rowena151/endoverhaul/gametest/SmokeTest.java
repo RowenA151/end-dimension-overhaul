@@ -743,7 +743,7 @@ public final class SmokeTest {
                     BlockPos a = riftHalf(end, x.nearX(), x.nearZ(), id);
                     if (a == null) bad.add(x.ref() + " waystone at " + x.nearX() + "," + x.nearZ());
                     else if (end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED)) bad.add(x.ref() + " waystone chained");
-                    if (x.kind() == io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.TARGET) {
+                    if (x.kind().setOnUse()) { // a Keeper's or a well's: its far half is set when first used (checked below)
                         targets++;
                         continue;
                     }
@@ -813,6 +813,45 @@ public final class SmokeTest {
             require(keeper.isPresent() && Math.hypot(keeper.get().getX() - b.getX(), keeper.get().getZ() - b.getZ()) < 32,
                     "the far half at " + b + " is not at a Keeper's dungeon (its arrival: " + keeper + ")");
             EndOverhaul.LOGGER.info("SMOKE target gate {} leads to {} (dungeon at {})", t.ref(), b, keeper.get());
+        }));
+        add.accept(new Check("the way out of the domain: the Eyrie's eye finds a well, and a Well gate's far half lands on a standing well's rim", () -> {
+            long seed = ow.getSeed();
+            int ex = spawn.centerX() * e, ez = spawn.centerZ() * e;
+            var eye = io.github.rowena151.endoverhaul.item.DriftingEyeItem.target(end, ex, ez);
+            require(eye != null, "the Eyrie's Drifting Ender Eye hangs still: no well within " + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellLocateFar());
+            EndOverhaul.LOGGER.info("SMOKE the Eyrie's eye drifts to the well at {}, {} ({} blocks)", eye.x(), eye.z(), (int) eye.distance(ex, ez));
+            io.github.rowena151.endoverhaul.rift.RiftExtras.Extra w = null;
+            for (int r = 0; r <= 1 && w == null; r++)
+                for (Cluster c : l.clustersAround(spawn.centerX(), spawn.centerZ(), r))
+                    for (Satellite s : c.satellites())
+                        for (var x : io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, s))
+                            if (w == null && x.kind() == io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.WELL) w = x;
+            require(w != null, "no Well gate in the clusters round spawn");
+            java.util.UUID id = w.pair(seed);
+            BlockPos a = riftHalf(end, w.nearX(), w.nearZ(), id);
+            require(a != null, "the Well gate's waystone is missing at " + w.nearX() + "," + w.nearZ());
+            int sculk = 0;
+            for (BlockPos q : BlockPos.betweenClosed(a.offset(-2, -3, -2), a.offset(2, 0, 2)))
+                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SCULK)) sculk++;
+            require(sculk >= 8, "the Well waystone at " + a + " has " + sculk + " sculk, not a ring");
+            require("well".equals(io.github.rowena151.endoverhaul.rift.RiftGates.leads(server, w.ref(), 0)), "the Well waystone does not say where it leads");
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            player.setPos(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the Well gate refused the hop");
+            var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
+            require(at != null, "the Well gate's far half was not set");
+            BlockPos b = new BlockPos(at.x(), at.y(), at.z());
+            BlockPos heart = null;
+            for (BlockPos q : BlockPos.betweenClosed(b.offset(-6, -3, -6), b.offset(6, 3, 6)))
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) heart = q.immutable();
+            require(heart != null, "no Well Heart within 6 blocks of the far half at " + b);
+            require(Math.abs(b.getX() - heart.getX()) > 1 || Math.abs(b.getZ() - heart.getZ()) > 1, "the far half at " + b + " is in the basin");
+            var site = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(seed).siteInChunk(heart.getX() >> 4, heart.getZ() >> 4);
+            require(site.isPresent() && io.github.rowena151.endoverhaul.first.Wells.stands(end, site.get()), "the far half's well at " + heart + " is no standing site");
+            Cluster home = l.cluster(w.sat().cell());
+            require(!home.inDomain(b.getX() / (double) e, b.getZ() / (double) e), "the Well gate's far half at " + b + " is inside its domain");
+            EndOverhaul.LOGGER.info("SMOKE Well gate {} leads out to {} (Heart {}, {} blocks from its satellite)", w.ref(), b, heart,
+                    (int) Math.hypot(b.getX() - w.nearX(), b.getZ() - w.nearZ()));
         }));
         add.accept(new Check("the main stronghold's portal room has a chest with a Rift Gate", () -> {
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);

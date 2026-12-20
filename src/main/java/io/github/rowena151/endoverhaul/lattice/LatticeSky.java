@@ -19,7 +19,23 @@ public final class LatticeSky {
     public record Star(Dir dir, float bright) {}
 
     /** A gate's constellation: its centre, its stars in drawing order (lines join neighbours) and its role. */
-    public record Constellation(int gateX, int gateZ, Dir centre, double radiusDegrees, List<Star> stars, boolean entry, boolean aimed) {}
+    public record Constellation(int gateX, int gateZ, Dir centre, double radiusDegrees, List<Star> stars, boolean entry, boolean aimed, Kind kind) {
+        public Constellation(int gateX, int gateZ, Dir centre, double radiusDegrees, List<Star> stars, boolean entry, boolean aimed) {
+            this(gateX, gateZ, centre, radiusDegrees, stars, entry, aimed, Kind.GATE);
+        }
+    }
+
+    /** What a figure stands for: where a trip is bound (or began), or a standing well it passes (w5 B). */
+    public enum Kind { GATE, WELL }
+
+    /**
+     * How passing wells look (config {@code latticeSky.*}): their size as a share of a bound figure's at the same
+     * distance, their star counts, how high the nearest stands (degrees; they rise from the horizon as they near and
+     * sink as they fall behind), the range they are seen within, and the cone (degrees) the gaze must hold to pick one.
+     */
+    public record WellLook(double scale, int minStars, int maxStars, double band, double range, double cone) {
+        public static final WellLook DEFAULT = new WellLook(0.25, 2, 3, 20, 1200, 6);
+    }
 
     /**
      * The sky's numbers (config {@code latticeTravel.sky*}): elevation band (degrees either side of the horizon), the
@@ -64,6 +80,50 @@ public final class LatticeSky {
         }
         return out;
     }
+
+    /**
+     * The passing wells (End x, z pairs) seen from virtual (x, z): small dim figures of {@code look.minStars..maxStars}
+     * stars, by the same seeded placement and radius maths as a bound figure but {@code look.scale} its size, standing
+     * higher the nearer they are (none above {@code look.band} degrees), so they rise, sweep past and fall behind.
+     */
+    public static List<Constellation> wells(double x, double z, List<int[]> wells, WellLook look, Params p) {
+        List<Constellation> out = new ArrayList<>(wells.size());
+        for (int[] g : wells) {
+            double dx = g[0] + 0.5 - x, dz = g[1] + 0.5 - z, d = Math.hypot(dx, dz);
+            double az = Math.atan2(-dx, dz);
+            long seed = mix(g[0], g[1]) ^ WELL_SALT;
+            double near = Math.max(0, Math.min(1, 1 - d / Math.max(1, look.range())));
+            double elev = Math.toRadians(1.5 + Math.max(0, look.band() - 1.5) * (0.35 + 0.65 * unit(seed, 1)) * near);
+            double rDeg = Math.max(p.minRadius() * 0.5, radiusDegrees(d, p) * Math.max(0.01, Math.min(1, look.scale())));
+            double r = Math.toRadians(rDeg);
+            int lo = Math.max(1, look.minStars()), n = lo + (int) (unit(seed, 2) * (Math.max(lo, look.maxStars()) - lo + 1));
+            List<Star> stars = new ArrayList<>(n);
+            for (int k = 0; k < n; k++) {
+                double a = unit(seed, 10 + k) * Math.PI * 2, rr = (0.35 + 0.65 * Math.sqrt(unit(seed, 30 + k))) * r;
+                stars.add(new Star(dir(az + Math.cos(a) * rr / Math.max(0.2, Math.cos(elev)), elev + Math.sin(a) * rr), 0.4F + 0.3F * (float) unit(seed, 50 + k)));
+            }
+            out.add(new Constellation(g[0], g[1], dir(az, elev), rDeg, stars, false, false, Kind.WELL));
+        }
+        return out;
+    }
+
+    /**
+     * Where the {@code count} sign stars of a bound figure sit: seeded by its place, inside its radius, the same
+     * every time (one bright star per thing found by its far end).
+     */
+    public static List<Dir> signStars(Constellation c, int count) {
+        List<Dir> out = new ArrayList<>(count);
+        long seed = mix(c.gateX(), c.gateZ()) ^ SIGN_SALT;
+        double r = Math.toRadians(c.radiusDegrees()), cy = Math.asin(Math.max(-1, Math.min(1, c.centre().y())));
+        double az = Math.atan2(-c.centre().x(), c.centre().z());
+        for (int k = 0; k < count; k++) {
+            double a = (unit(seed, k) + k / (double) Math.max(1, count)) * Math.PI * 2, rr = (0.25 + 0.3 * unit(seed, 20 + k)) * r;
+            out.add(dir(az + Math.cos(a) * rr / Math.max(0.2, Math.cos(cy)), cy + Math.sin(a) * rr));
+        }
+        return out;
+    }
+
+    private static final long WELL_SALT = 0x57E11_5A17L, SIGN_SALT = 0x5161_0F_7EL;
 
     /** Where the marker above the origin is, from virtual (x, z): its direction and angular radius in degrees. */
     public static double[] marker(double x, double z, Params p) {

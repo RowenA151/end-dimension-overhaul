@@ -39,7 +39,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * slabs pointing the way it leads. The <b>Keeper's waystone</b> (a {@link RiftExtras.Kind#TARGET} gate's) is built
  * otherwise, so it reads from afar: banded End Stone Bricks round a chiselled heart with obsidian corners, purpur posts
  * carrying soul lanterns (blue, where every other waystone burns white), and in place of the arrow a soul-lit post
- * with the Keeper's broken chain lying at its foot;</li>
+ * with the Keeper's broken chain lying at its foot. The <b>Well waystone</b> (a {@link RiftExtras.Kind#WELL} gate's, w5)
+ * is the ordinary one ringed with sculk where the First have stood, and in place of the arrow a two-high cairn of the
+ * First's own stacking with an End Rod on top pointing out, the way to their well;</li>
  * <li>a <b>shrine</b> (a far half, side 1): the satellite's {@link RiftShrine} (one of its three forms) raised on a
  * stepped 9x9 plinth of End Stone Bricks, an obelisk at each corner (one or two fallen), chorus at the plinth's foot. On
  * ground it is founded down to the island; over the void it hangs on a tapering knot of End Stone. A builders' urn
@@ -62,6 +64,8 @@ public class RiftWaystonePiece extends BuildPiece {
     private final float bearing;
     /** Its gate leads to a Keeper's dungeon (a {@link RiftExtras.Kind#TARGET} gate): the Keeper's waystone. */
     private final boolean target;
+    /** Its gate leads out to a First well (a {@link RiftExtras.Kind#WELL} gate): the Well waystone. */
+    private final boolean well;
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> SHRINE_URN = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/rift_shrine"));
     /** Where a far shrine's urn and its spent altar stand on the plinth (piece-local, on the floor), off the obelisks' corners so they show. */
@@ -77,6 +81,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.floating = floating;
         this.bearing = (float) Math.atan2(x.farZ() - x.nearZ(), x.farX() - x.nearX());
         this.target = x.kind() == RiftExtras.Kind.TARGET;
+        this.well = x.kind() == RiftExtras.Kind.WELL;
     }
 
     public RiftWaystonePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -87,6 +92,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.floating = tag.getBoolean("floating");
         this.bearing = tag.getFloat("bearing");
         this.target = tag.getBoolean("target");
+        this.well = tag.getBoolean("well");
     }
 
     @Override
@@ -98,6 +104,7 @@ public class RiftWaystonePiece extends BuildPiece {
         tag.putBoolean("floating", floating);
         tag.putFloat("bearing", bearing);
         tag.putBoolean("target", target);
+        tag.putBoolean("well", well);
     }
 
     private static BlockState b(Block block) {
@@ -128,7 +135,36 @@ public class RiftWaystonePiece extends BuildPiece {
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         if (far) shrine();
         else if (target) keeperWaystone();
+        else if (well) wellWaystone();
         else waystone();
+    }
+
+    /**
+     * The Well waystone: the ordinary waystone, ringed with sculk where the First have stood, and where the slab arrow
+     * would lie a two-high cairn of the First's stacking with an End Rod on top lying the way it leads.
+     */
+    private void wellWaystone() {
+        waystone();
+        int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
+        int ex = Math.max(-2, Math.min(2, dx)), ez = Math.max(-2, Math.min(2, dz));
+        if (Math.abs(ex) < 2 && Math.abs(ez) < 2) { // a diagonal: the cairn stands off the corner
+            ex = dx >= 0 ? 2 : -2;
+            ez = dz >= 0 ? 2 : -2;
+        }
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++) {
+                if (Math.max(Math.abs(x), Math.abs(z)) != 2) continue;
+                foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 4);
+                set(x, 0, z, x == ex && z == ez ? Blocks.END_STONE.defaultBlockState() : Blocks.SCULK.defaultBlockState());
+                set(x, 1, z, Blocks.AIR.defaultBlockState());
+            }
+        BlockPos base = at(ex, 1, ez);
+        // Stacked as the lower two of a three-high cairn: a two-high one's top may be a dead chorus flower, and the rod
+        // stands on stone.
+        for (int i = 0; i < 2; i++) set(ex, 1 + i, ez, io.github.rowena151.endoverhaul.first.Cairns.blockFor(
+                io.github.rowena151.endoverhaul.lattice.FirstWellSites.CAIRN, i, 3, base.getX(), base.getZ()));
+        Direction out = Direction.fromYRot(Math.toDegrees(bearing) - 90);
+        set(ex, 3, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
     }
 
     private void waystone() {

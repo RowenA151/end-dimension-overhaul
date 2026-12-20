@@ -125,7 +125,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
             WELL_WAYFINDER_RANGE, CAIRN_RADIUS, CAIRN_MAX, CAIRN_HEIGHT, TOTEM_HEIGHT, CAIRN_INTERVAL, CAIRN_PER_DAY, CROP_RADIUS, CROP_MAX, CROP_INTERVAL,
             CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
-            WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE;
+            WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE, WELL_LOCATE_FAR;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
     private static final ModConfigSpec.BooleanValue WELL_PATHS, WELL_CROP_PATCH, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
@@ -298,8 +298,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
     private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
             EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
-            EXTRA_HANG_Y, EXTRA_CRYPT_COVER, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
-    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR;
+            EXTRA_HANG_Y, EXTRA_CRYPT_COVER, EXTRA_WELL_BEYOND, EXTRA_WELL_SEARCH, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
+    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
@@ -609,7 +609,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
-                "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon. Distances are End blocks.").push("riftExtras");
+                "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon or out to a First well. Distances are End blocks.").push("riftExtras");
         EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
         EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
                 .defineListAllowEmpty("chances", List.of(1.0, 0.55, 0.3, 0.15), () -> 0.5, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
@@ -628,6 +628,13 @@ public final class EndOverhaulConfig {
         EXTRA_ARRIVAL_SPOTS = b.comment("Spots beside a Keeper's dungeon arrival (west and east of it, stepping south) a target gate's far half may stand on.")
                 .defineInRange("arrivalSpots", 6, 1, 16);
         EXTRA_TARGET_BEYOND = b.comment("Overworld blocks past its domain's edge where such a gate starts looking (the Keeper's dungeons lie past every domain).").defineInRange("targetBeyond", 96, 0, 2048);
+        EXTRA_WELL_CHANCE = b.comment("Chance that a satellite whose farthest extra gate is not a Keeper's makes it a Well gate instead: its waystone has a sculk",
+                "ring, a fragment cairn and an End Rod pointing out, and its far end is set on the rim of a First well out past the domain's edge",
+                "the first time it is used (world gen).").defineInRange("wellChance", 0.5, 0.0, 1.0);
+        EXTRA_WELL_BEYOND = b.comment("Overworld blocks past its domain's edge where a Well gate's planned far end lies; its well is the standing one nearest there.")
+                .defineInRange("wellBeyond", 40, 0, 2048);
+        EXTRA_WELL_SEARCH = b.comment("How far (End blocks) from its planned far end a Well gate looks for a standing First well (seeded sites only; a miss",
+                "is saved and looked for again after targetRetryTicks).").defineInRange("wellSearch", 3000, 64, 65536);
         EXTRA_RING = b.comment("End blocks from a satellite's centre to its waystones (outside its arrival room; world gen).").defineInRange("waystoneRing", 15, 12, 40);
         EXTRA_CLEARANCE = b.comment("A far end keeps at least this far from any satellite's point (and three times this from an Eyrie; world gen).").defineInRange("clearance", 96, 0, 2048);
         EXTRA_LAND_SOLID = b.comment("Island height (vanilla density units, 80 a full plateau) a far end's site and a satellite's own point need to count",
@@ -1130,6 +1137,9 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
         b.pop();
+        b.comment("The Lattice shows the road (docs/07): passing wells, a glimpse of the far end, turning aside to a passing well.").push("latticeSky");
+        LatticeSkyConfig.define(b); // wellRange, maxWells, glimpseRange, divertCone, divertsPerTrip, ...
+        b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
         OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
@@ -1222,6 +1232,9 @@ public final class EndOverhaulConfig {
                 .define("cropPatch", true);
         WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
+        WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
+                "rings, seeded sites only) to this many End blocks, so the dragon's reward still finds the First from deep in a domain.",
+                "The End Rod Wayfinder keeps the short range.").defineInRange("locateFar", 12288, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
         CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);
@@ -3135,6 +3148,7 @@ public final class EndOverhaulConfig {
     public static boolean wellPaths() { return safeB(WELL_PATHS, true); }
     public static boolean wellCropPatch() { return safeB(WELL_CROP_PATCH, true); }
     public static int wellWayfinderRange() { return safe(WELL_WAYFINDER_RANGE, 4096); }
+    public static int wellLocateFar() { return safe(WELL_LOCATE_FAR, 12288); }
     public static int wellReturnDistance() { return safe(WELL_RETURN_DISTANCE, 10); }
     public static int wayfinderEdgeTicks() { return safe(WELL_EDGE_INTERVAL, 1200); }
     public static boolean cairnsOn() { return safeB(CAIRNS_ON, true); }
@@ -3869,8 +3883,10 @@ public final class EndOverhaulConfig {
         }
         return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
                 safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
-                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()));
+                safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()),
+                safeD(EXTRA_WELL_CHANCE, d.wellChance()), safe(EXTRA_WELL_BEYOND, d.wellBeyond()));
     }
+    public static int riftExtraWellSearch() { return safe(EXTRA_WELL_SEARCH, 3000); }
     public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 8192); }
     public static int riftExtraTargetChecks() { return safe(EXTRA_TARGET_CHECKS, 8); }
     public static int riftExtraTargetRetry() { return safe(EXTRA_TARGET_RETRY, 24000); }

@@ -80,6 +80,8 @@ public final class ClientTour {
             run(mc, STOPS.get(0));
             return;
         }
+        Runnable each = perTick;
+        if (each != null) mc.getSingleplayerServer().execute(each);
         if (--timer > 0) return;
         Stop s = STOPS.get(index);
         // Read now: the callback runs on the IO pool after the next stop has begun (and after mc.stop() on the last).
@@ -154,7 +156,11 @@ public final class ClientTour {
         return Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayer(tourist);
     }
 
+    /** Run on the server thread every tick of the current stop (set by its action), as a player tracking something would. */
+    private static volatile Runnable perTick;
+
     private static void run(Minecraft mc, Stop s) {
+        perTick = null;
         EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
         var server = mc.getSingleplayerServer();
         var uuid = tourist = mc.player.getUUID();
@@ -1160,6 +1166,7 @@ public final class ClientTour {
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (all || has(onlys, "dead")) deadStops(mc, server);
+        if (all || has(onlys, "lattice")) latticeStops(mc, server);
         if (all || has(onlys, "biome") || has(onlys, "drifter")) biomeStops(server);
         if (all || has(onlys, "dome") || has(onlys, "rough")) domeAndRoughStops(server, l, c, end);
         if (all || has(onlys, "weather")) weatherStops(server);
@@ -1402,6 +1409,73 @@ public final class ClientTour {
             STOPS.add(new Stop("biome-shelf", List.of(end + "positioned " + x + " 0 " + z + " positioned over motion_blocking run tp @s ~-18 ~9 ~-18 facing ~ ~2 ~"), 100));
             break;
         }
+    }
+
+    /**
+     * A ride through the Lattice (w5 B): from a standing well near the spawn cluster along its well road, shot mid-flight
+     * looking ahead (the bound figure with its glimpse label and sign stars, passing wells), again a moment later, and
+     * then with the gaze held on the nearest passing well (the divert hint on the action bar).
+     */
+    private static void latticeStops(Minecraft mc, net.minecraft.server.MinecraftServer server) {
+        STOPS.add(new Stop("lattice-ride", List.of(), 100, () -> {
+            var p = player0();
+            var end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (p == null || end == null) return;
+            var l = EndLattice.get(server);
+            io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site from = null;
+            for (var s : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(0, 0, 14000))
+                if (io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, s.ri(), s.rj()).isPresent()) {
+                    from = s;
+                    break;
+                }
+            if (from == null) {
+                EndOverhaul.LOGGER.warn("TOUR no standing well for the Lattice ride");
+                return;
+            }
+            // Facing away from the origin: the road leads on out into the Wastes.
+            float yaw = (float) Math.toDegrees(Math.atan2(-from.x(), from.z()));
+            var to = io.github.rowena151.endoverhaul.first.Wells.road(end, from.x() + 0.5, from.z() + 0.5, yaw, null, 64);
+            if (to.isEmpty()) {
+                EndOverhaul.LOGGER.warn("TOUR no well road from {} {}", from.x(), from.z());
+                return;
+            }
+            p.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            p.teleportTo(end, from.x() + 0.5, 200, from.z() + 0.5, yaw, 0);
+            int tx = to.get().x(), tz = to.get().z();
+            boolean in = io.github.rowena151.endoverhaul.travel.LatticeTravel.enterGuided(p, tx, tz);
+            float face = (float) Math.toDegrees(Math.atan2(-(tx - from.x()), tz - from.z()));
+            EndOverhaul.LOGGER.info("TOUR Lattice ride from {} {} to {} {} ({}): facing {}", from.x(), from.z(), tx, tz, in, face);
+            if (in) p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), face, -6);
+        }));
+        STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
+        STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
+    }
+
+    /** The tourist's gaze on the nearest passing well that can be picked, as a player tracking it would hold it. */
+    private static int[] lookedAt;
+
+    private static void lookAtPassingWell() {
+        var p = player0();
+        if (p == null) return;
+        var server = p.server;
+        var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+        if (!trip.active()) return;
+        var l = EndLattice.get(server);
+        List<int[]> ok = new ArrayList<>();
+        for (var s : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(trip.x(), trip.z(), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellRange()))
+            if (io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, s.ri(), s.rj()).isPresent()
+                    && io.github.rowena151.endoverhaul.lattice.LatticeGlimpse.divertable(s.x(), s.z(), trip.x(), trip.z(), trip.targetX(), trip.targetZ(),
+                            trip.entryX(), trip.entryZ(), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.divertClear())) ok.add(new int[] {s.x(), s.z()});
+        List<int[]> picked = new ArrayList<>();
+        var dirs = io.github.rowena151.endoverhaul.travel.LatticeRoad.pickable(ok, trip.x(), trip.z(), trip.targetX(), trip.targetZ(),
+                io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky(), picked);
+        if (dirs.isEmpty()) return;
+        int k = 0;
+        for (int i = 0; i < picked.size(); i++)
+            if (lookedAt != null && picked.get(i)[0] == lookedAt[0] && picked.get(i)[1] == lookedAt[1]) k = i; // keep tracking the same one
+        lookedAt = picked.get(k);
+        var c = dirs.get(k);
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), (float) Math.toDegrees(Math.atan2(-c.x(), c.z())), (float) -Math.toDegrees(Math.asin(c.y())));
     }
 
     /** The First's small frame in the nearest Ancient City, then the city's cold room and its mural. */
