@@ -55,6 +55,10 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.IntValue EYRIE_RADIUS;
     public static final ModConfigSpec.IntValue SATELLITE_ISLAND_RADIUS;
     public static final ModConfigSpec.IntValue STEPPING_STONE_SPACING;
+    public static final ModConfigSpec.BooleanValue CAUSEWAYS_ENABLED;
+    public static final ModConfigSpec.IntValue CAUSEWAY_LINKS, CAUSEWAY_CITY_CLEAR;
+    public static final ModConfigSpec.DoubleValue CAUSEWAY_MAX_LENGTH, CAUSEWAY_SPACING, CAUSEWAY_COURT_GAP, CAUSEWAY_STRAY, CAUSEWAY_BOW,
+            CAUSEWAY_RADIUS_MIN, CAUSEWAY_RADIUS_MAX, CAUSEWAY_GAP_CHANCE, CAUSEWAY_STRETCH, CAUSEWAY_PEBBLE_CHANCE, CAUSEWAY_PEAK_MIN;
     public static final ModConfigSpec.DoubleValue SMALL_DEBRIS_SHARE;
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
     private static final ModConfigSpec.BooleanValue LIGHT_PAIRS;
@@ -423,6 +427,26 @@ public final class EndOverhaulConfig {
                 .defineInRange("smallDebrisShare", 0.6, 0.0, 1.0);
         STEPPING_STONE_SPACING = b.comment("Blocks between the small stepping-stone islands from an Eyrie out to each satellite (0 = none).")
                 .defineInRange("steppingStoneSpacing", 64, 0, 512);
+        b.comment("The First's causeways: chains of small stepping-stone islands joining each standing First well to its nearest neighbours",
+                "across the Wastes (new chunks only).").push("causeways");
+        CAUSEWAYS_ENABLED = b.comment("Raise the causeways at all.").define("enabled", true);
+        CAUSEWAY_LINKS = b.comment("Nearest standing neighbour wells each well links to (a link exists if either end picks the other).")
+                .defineInRange("links", 2, 0, 6);
+        CAUSEWAY_MAX_LENGTH = b.comment("Longest link, Heart to Heart, End blocks.").defineInRange("maxLength", 400.0, 0.0, 1024.0);
+        CAUSEWAY_SPACING = b.comment("Blocks between stones along a link.").defineInRange("spacing", 24.0, 4.0, 256.0);
+        CAUSEWAY_COURT_GAP = b.comment("Blocks a stone's ragged edge keeps from either well's Heart (the court and islet stay clear).")
+                .defineInRange("courtGap", 18.0, 0.0, 128.0);
+        CAUSEWAY_STRAY = b.comment("Most a stone is pushed off its chain sideways, as a share of the spacing.").defineInRange("stray", 0.2, 0.0, 4.0);
+        CAUSEWAY_BOW = b.comment("Most a chain bows to one side at its middle, as a share of the link's length.").defineInRange("bow", 0.1, 0.0, 0.5);
+        CAUSEWAY_RADIUS_MIN = b.comment("Least stone radius, blocks.").defineInRange("radiusMin", 6.0, 1.0, 64.0);
+        CAUSEWAY_RADIUS_MAX = b.comment("Greatest stone radius, blocks.").defineInRange("radiusMax", 12.0, 1.0, 64.0);
+        CAUSEWAY_GAP_CHANCE = b.comment("Chance a stone is left out, a break to pearl or bridge.").defineInRange("gapChance", 0.08, 0.0, 1.0);
+        CAUSEWAY_STRETCH = b.comment("Greatest ratio of a stone's long axis to its short one (1: round stones).").defineInRange("stretch", 1.8, 1.0, 4.0);
+        CAUSEWAY_PEBBLE_CHANCE = b.comment("Chance a stone has a small pebble island beside it.").defineInRange("pebbleChance", 0.35, 0.0, 1.0);
+        CAUSEWAY_PEAK_MIN = b.comment("Least peak of a stone's island value (80: a full flat-topped plateau; lower: a thinner, domed stone).")
+                .defineInRange("peakMin", 45.0, 1.0, 80.0);
+        CAUSEWAY_CITY_CLEAR = b.comment("Chunks a stone keeps from an End City placement chunk (so no city ever starts on a stone).").defineInRange("cityClear", 3, 0, 32);
+        b.pop();
         VOID_SURFACE = b.comment("Shade the void-tear sea near-black from above, so from the islands it reads as the vanilla void (client side).",
                 "Off: the bare tears. Never drawn from inside the tears.").define("voidSurface", true);
         VOID_SURFACE_TINT = b.comment("Opacity of the near-black shade laid over the void tears (0: none, 1: hides the tears).").defineInRange("voidSurfaceShade", 0.94, 0.0, 1.0);
@@ -2338,6 +2362,18 @@ public final class EndOverhaulConfig {
 
     public static int steppingStoneSpacing() {
         return safe(STEPPING_STONE_SPACING, 64);
+    }
+
+    public static boolean causewaysEnabled() { return safeB(CAUSEWAYS_ENABLED, true); }
+    public static int causewayCityClear() { return safe(CAUSEWAY_CITY_CLEAR, 3); }
+
+    /** The causeway numbers ({@code terrain.causeways}). */
+    public static io.github.rowena151.endoverhaul.lattice.WellCauseways.Params causewayParams() {
+        var d = io.github.rowena151.endoverhaul.lattice.WellCauseways.Params.DEFAULT;
+        return new io.github.rowena151.endoverhaul.lattice.WellCauseways.Params(safe(CAUSEWAY_LINKS, d.links()), safeD(CAUSEWAY_MAX_LENGTH, d.maxLength()),
+                safeD(CAUSEWAY_SPACING, d.spacing()), safeD(CAUSEWAY_COURT_GAP, d.courtGap()), safeD(CAUSEWAY_STRAY, d.stray()), safeD(CAUSEWAY_BOW, d.bow()),
+                safeD(CAUSEWAY_RADIUS_MIN, d.radiusMin()), safeD(CAUSEWAY_RADIUS_MAX, d.radiusMax()), safeD(CAUSEWAY_GAP_CHANCE, d.gapChance()),
+                safeD(CAUSEWAY_STRETCH, d.stretch()), safeD(CAUSEWAY_PEBBLE_CHANCE, d.pebbleChance()), safeD(CAUSEWAY_PEAK_MIN, d.peakMin()));
     }
 
     public static double wastesDebrisChance() {
