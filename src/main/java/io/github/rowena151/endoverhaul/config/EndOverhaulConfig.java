@@ -74,6 +74,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
     private static final ModConfigSpec.DoubleValue KEEPER_HEALTH, KEEPER_ATTACK, KEEPER_ARMOR, KEEPER_SPEED;
+    private static final ModConfigSpec.IntValue LITH_XP_MIN, LITH_XP_MAX, WYRM_XP;
     private static final ModConfigSpec.DoubleValue KEEPER_PHASE2, KEEPER_PHASE3, KEEPER_PROJECTILE_MULT, KEEPER_SLAM_RADIUS, KEEPER_SLAM_DAMAGE,
             KEEPER_GLARE_DAMAGE, KEEPER_GLARE_RANGE, KEEPER_AWAKEN_RANGE, KEEPER_P3_SPEED;
     private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
@@ -188,7 +189,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
     private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
-    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT, BLOOM_XP_STORE;
+    private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT, BLOOM_XP_STORE, BLOOM_CROWD_RADIUS, BLOOM_CROWD_HEIGHT, BLOOM_CROWD_SHARE;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_XP_RELEASE, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
@@ -818,7 +819,7 @@ public final class EndOverhaulConfig {
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
         ROOST_RADIUS = b.comment("Radius of the Roost around the perch.").defineInRange("roostRadius", 80, 32, 160);
         XP_TRAIL_INTERVAL = b.comment("Ticks between the XP orbs a dragon trails while flying over the Roost.").defineInRange("xpTrailInterval", 100, 10, 2400);
-        XP_TRAIL_VALUE = b.comment("Experience in each trailed orb.").defineInRange("xpTrailValue", 2, 1, 100);
+        XP_TRAIL_VALUE = b.comment("Experience in each trailed orb (4: about 290 XP an hour under a flying dragon, the best steady pay in the End, for standing in its most dangerous part).").defineInRange("xpTrailValue", 4, 1, 100);
         SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales (one per perch cycle).").defineInRange("scaleShedMin", 6000, 200, 72000);
         SCALE_SHED_MAX = b.comment("Most ticks between shed Dragon Scales.").defineInRange("scaleShedMax", 9600, 200, 72000);
         STORM_CALM = b.comment("Ticks between storm strikes while every crystal stands.").defineInRange("stormCalm", 600, 20, 12000);
@@ -1484,6 +1485,8 @@ public final class EndOverhaulConfig {
         LITH_SPEED = b.comment("Blocks a tick a Lith crosses at (0.1 = 2 blocks a second).").defineInRange("speed", 0.1, 0.01, 1.0);
         LITH_PAUSE = b.comment("Ticks a Lith waits at each end.").defineInRange("pauseTicks", 400, 0, 24000);
         LITH_HEALTH = b.comment("A Lith's health.").defineInRange("health", 100.0, 1.0, 1024.0);
+        LITH_XP_MIN = b.comment("Least XP a slain Lith drops (its lane is gone for regrowDays).").defineInRange("xpMin", 30, 0, 100000);
+        LITH_XP_MAX = b.comment("Most XP a slain Lith drops.").defineInRange("xpMax", 50, 0, 100000);
         LITH_OTHER_DAMAGE = b.comment("Share of damage a Lith takes from anything but a pickaxe.").defineInRange("otherDamage", 0.2, 0.0, 1.0);
         LITH_REGROW = b.comment("In-game days before a lane whose Lith died grows a new one (it starts small and reaches full size over a day).").defineInRange("regrowDays", 5.0, 0.0, 100.0);
         LITH_VIEW = b.comment("Blocks from a player within which a lane's Lith is put down.").defineInRange("viewRange", 112, 32, 512);
@@ -1713,9 +1716,13 @@ public final class EndOverhaulConfig {
         BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
         BLOOM_PATCH_EDGE = b.comment("Chance a Chorus Grove chunk at the domain's edge holds a bloom patch.").defineInRange("patchChanceEdge", 0.12, 0.0, 1.0);
         BLOOM_PATCH_TRIES = b.comment("Tries to place a bud in one patch.").defineInRange("patchTries", 8, 1, 64);
-        BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (2400 = two minutes; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 2400, 0, 720000);
+        BLOOM_XP_TICKS = b.comment("Ticks between the XP orbs an open bloom condenses from the dragon's presence (4800 = four minutes, about 30 XP an hour a bloom, so a wild patch pays less than the Roost; 0 = never). Checked on the bloom's re-check, so it is never more often than recheckTicks.").defineInRange("xpTicks", 4800, 0, 720000);
         BLOOM_XP_AMOUNT = b.comment("XP in each orb's worth an open bloom condenses and holds.").defineInRange("xpAmount", 2, 1, 100);
         BLOOM_XP_STORE = b.comment("Most orbs' worth of XP a bloom holds; a full bloom condenses no more until it lets go (16 at most).").defineInRange("xpStoreMax", 8, 1, 16);
+        BLOOM_CROWD_RADIUS = b.comment("Blocks sideways round a bloom in which other blooms crowd it (its crowding box; economy pass). A wild patch is 7 across.").defineInRange("xpCrowdRadius", 4, 0, 16);
+        BLOOM_CROWD_HEIGHT = b.comment("Blocks up and down in a bloom's crowding box (512: the whole height, so bloom layers stacked any distance apart share as one; only chunk sections that may hold a bloom are read).").defineInRange("xpCrowdHeight", 512, 0, 4064);
+        BLOOM_CROWD_SHARE = b.comment("Most blooms' worth of XP one crowding box condenses: with more blooms in it than this, each condenses only that share of",
+                "its orbs, so a packed or stacked bed is no bigger farm than a wild patch (a wild patch holds 8 at most; 0 turns crowding off).").defineInRange("xpCrowdShare", 8, 0, 4096);
         BLOOM_XP_RELEASE = b.comment("Blocks within which a player makes a bloom let its held XP go as one orb (0 = only a redstone signal does). It drops under the bloom's soil when that space is open (a collector farm), else at the bloom. A redstone signal at the bloom or its soil always lets it go.").defineInRange("xpReleaseRadius", 4.0, 0.0, 16.0);
         GROVE_LUSH_EDGE = b.comment("Lushness of a living domain at its edge, as a share of the Eyrie's (1 there): grove flora (chorus, Breath Moss, Grove Sprouts) thins toward the edge and stops outside.").defineInRange("groveLushnessEdge", 0.35, 0.0, 1.0);
         GROVE_MOSS_PATCHES = b.comment("Breath Moss patches per chunk at a domain's centre (scaled by lushness; world gen).").defineInRange("mossPatchesPerChunk", 0.6, 0.0, 16.0);
@@ -1750,6 +1757,7 @@ public final class EndOverhaulConfig {
         MOSS_SPROUT = b.comment("Chance each block bone meal turns to moss also gets a Grove Sprout on top.").defineInRange("mossSproutChance", 0.04, 0.0, 1.0);
         b.pop();
         b.comment("Wyrms (bestiary sphere 3): lesser wingless draconics of active domains; their shed scales craft into Phantom Membrane.").push("wyrms");
+        WYRM_XP = b.comment("XP a Wyrm gives when a player kills it (it fights back; a Breath Grazer gives 1 to 3).").defineInRange("xp", 3, 0, 10000);
         WYRM_SHED_MIN = b.comment("Fewest ticks between a nourished Wyrm's shed scales.").defineInRange("shedMinTicks", 6000, 20, 720000);
         WYRM_SHED_MAX = b.comment("Most ticks between a nourished Wyrm's shed scales.").defineInRange("shedMaxTicks", 12000, 20, 720000);
         WYRM_BURST_RANGE = b.comment("Blocks from a Wyrm's side within which a player sets off its harmless breath burst.").defineInRange("burstRange", 2.5, 0.5, 16.0);
@@ -2378,6 +2386,9 @@ public final class EndOverhaulConfig {
     public static double doubleCharge() { return safeD(DOUBLE_CHARGE, 2.0); }
     public static double tripleCharge() { return safeD(TRIPLE_CHARGE, 3.0); }
     public static double keeperHealth() { return safeD(KEEPER_HEALTH, 120.0); }
+    public static int lithXpMin() { return safe(LITH_XP_MIN, 30); }
+    public static int lithXpMax() { return safe(LITH_XP_MAX, 50); }
+    public static int wyrmXp() { return safe(WYRM_XP, 3); }
     public static double keeperAttack() { return safeD(KEEPER_ATTACK, 12.0); }
     public static double keeperArmor() { return safeD(KEEPER_ARMOR, 8.0); }
     public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
@@ -2704,7 +2715,7 @@ public final class EndOverhaulConfig {
     public static int breathDuration() { return safe(BREATH_DURATION, 1200); }
     public static int roostRadius() { return safe(ROOST_RADIUS, 80); }
     public static int xpTrailInterval() { return safe(XP_TRAIL_INTERVAL, 100); }
-    public static int xpTrailValue() { return safe(XP_TRAIL_VALUE, 2); }
+    public static int xpTrailValue() { return safe(XP_TRAIL_VALUE, 4); }
     public static int scaleShedMin() { return safe(SCALE_SHED_MIN, 6000); }
     public static int scaleShedMax() { return Math.max(scaleShedMin(), safe(SCALE_SHED_MAX, 9600)); }
     public static int stormCalm() { return safe(STORM_CALM, 600); }
@@ -3449,9 +3460,12 @@ public final class EndOverhaulConfig {
     public static double bloomPatchChanceCenter() { return safeD(BLOOM_PATCH_CENTER, 0.5); }
     public static double bloomPatchChanceEdge() { return safeD(BLOOM_PATCH_EDGE, 0.12); }
     public static int bloomPatchTries() { return safe(BLOOM_PATCH_TRIES, 8); }
-    public static int bloomXpTicks() { return safe(BLOOM_XP_TICKS, 2400); }
+    public static int bloomXpTicks() { return safe(BLOOM_XP_TICKS, 4800); }
     public static int bloomXpAmount() { return safe(BLOOM_XP_AMOUNT, 2); }
     public static int bloomXpStoreMax() { return safe(BLOOM_XP_STORE, 8); }
+    public static int bloomXpCrowdRadius() { return safe(BLOOM_CROWD_RADIUS, 4); }
+    public static int bloomXpCrowdHeight() { return safe(BLOOM_CROWD_HEIGHT, 512); }
+    public static int bloomXpCrowdShare() { return safe(BLOOM_CROWD_SHARE, 8); }
     public static double bloomXpReleaseRadius() { return safeD(BLOOM_XP_RELEASE, 4.0); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
     public static int wyrmShedMax() { return Math.max(wyrmShedMin(), safe(WYRM_SHED_MAX, 12000)); }

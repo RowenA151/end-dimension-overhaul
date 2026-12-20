@@ -107,13 +107,37 @@ public final class FirstTableGameTests {
         h.succeed();
     }
 
+    /**
+     * Economy pass (2026-12-20): a Hoard Crystal can be steeped from any XP, and a cluster grown from XP in a fed Drift
+     * field, so a well takes only so many a day; the rest float back. Without the cap an XP farm poured out First
+     * Liquid without limit, round the Bottle o' Enchanting's cooldown.
+     */
+    @GameTest(template = "empty5", batch = "first_table")
+    public static void aWellDrinksOnlySoManyHoardCrystalsAndClustersADay(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        @SuppressWarnings("removal")
+        var p = h.makeMockServerPlayerInLevel();
+        int hoardCap = FirstConfig.hoardsPerDay(), clusterCap = FirstConfig.clustersPerDay();
+        int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), hoardCap + 3, p);
+        h.assertTrue(hoards == hoardCap, "the well took " + hoards + " Hoard Crystals, its cap is " + hoardCap);
+        int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), clusterCap + 3, p);
+        h.assertTrue(clusters == clusterCap, "the well took " + clusters + " clusters, its cap is " + clusterCap);
+        int liquid = count(h, ModFirst.FIRST_LIQUID.get()), sealed = count(h, ModFirst.SEALED_FIRST_LIQUID.get());
+        h.assertTrue(liquid + sealed * 3 <= hoardCap * 3, "capped Hoard Crystals still brought " + liquid + " First Liquid and " + sealed + " sealed");
+        long tomorrow = h.getLevel().getGameTime() + 24000;
+        h.assertTrue(heart.takeHoard(tomorrow) && heart.takeCluster(tomorrow), "the daily count never resets");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "first_table")
     public static void aHoardCrystalIsDrunkForFirstLiquidAndAClusterAnsweredWithLight(GameTestHelper h) {
         well(h);
         @SuppressWarnings("removal")
         var p = h.makeMockServerPlayerInLevel();
-        int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), 6, p);
-        h.assertTrue(hoards == 6, "the well took " + hoards + " of 6 Hoard Crystals");
+        int hoardCap = Math.min(6, FirstConfig.hoardsPerDay());
+        int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), hoardCap, p);
+        h.assertTrue(hoards == hoardCap, "the well took " + hoards + " of " + hoardCap + " Hoard Crystals");
         // One drawn on as an XP battery (Silk Touch keeps its drawn state) floats back: its XP isn't paid twice.
         ItemStack spent = new ItemStack(ModHoard.HOARD_CRYSTAL_ITEM.get());
         spent.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, net.minecraft.world.item.component.BlockItemStateProperties.EMPTY
@@ -124,8 +148,9 @@ public final class FirstTableGameTests {
         spentItem.discard();
         int liquid = count(h, ModFirst.FIRST_LIQUID.get()), sealed = count(h, ModFirst.SEALED_FIRST_LIQUID.get());
         h.assertTrue(liquid % 3 == 0 && liquid + sealed > 0, "Hoard Crystals brought " + liquid + " First Liquid and " + sealed + " sealed");
-        int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), 6, p);
-        h.assertTrue(clusters == 6, "the well took " + clusters + " of 6 clusters");
+        int clusterCap = Math.min(6, FirstConfig.clustersPerDay());
+        int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), clusterCap, p);
+        h.assertTrue(clusters == clusterCap, "the well took " + clusters + " of " + clusterCap + " clusters");
         int motes = count(h, ModMotes.BOTTLED_VOID_MOTE.get()), eyes = count(h, ModItems.DRIFTING_ENDER_EYE.get());
         h.assertTrue(motes + eyes > 0 && motes + eyes <= 6, "clusters brought " + motes + " motes and " + eyes + " eyes");
         h.getLevel().getServer().getPlayerList().remove(p);

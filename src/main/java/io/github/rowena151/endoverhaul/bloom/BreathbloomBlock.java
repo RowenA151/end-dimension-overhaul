@@ -47,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
  * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
  * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing. While open it
- * condenses the dragon's presence into XP every couple of minutes and holds it ({@link #STORED}); it lets the held XP go
+ * condenses the dragon's presence into XP every few minutes and holds it (crowded blooms share; {@link BloomXp#shares}) ({@link #STORED}); it lets the held XP go
  * only when a player comes close or a redstone signal reaches it, as one orb dropped below it ({@link #release}).
  * <p>
  * World gen sets blooms already open; a shut one re-reads its domain on a random tick, and an open one re-checks itself
@@ -164,7 +164,8 @@ public class BreathbloomBlock extends TooltipBlock {
         BlockState next = state.setValue(OPEN, open).setValue(POWER, open ? power : 0);
         if (next != level.getBlockState(pos)) level.setBlock(pos, next, Block.UPDATE_ALL);
         if (open) {
-            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong()))
+            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong())
+                    && BloomXp.shares(crowd(level, pos), EndOverhaulConfig.bloomXpCrowdShare(), r.nextDouble()))
                 store(level, pos);
             if (shouldRelease(level, pos)) release(level, pos);
             level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
@@ -181,6 +182,38 @@ public class BreathbloomBlock extends TooltipBlock {
             level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.1, 0.1, 0.1, 0.0);
         }
         return held;
+    }
+
+    /**
+     * Breathblooms (itself included) in the bloom's crowding box: {@code bloom.xpCrowdRadius} blocks sideways and
+     * {@code bloom.xpCrowdHeight} up and down (by default the whole height, so bloom layers stacked any distance apart
+     * share as one). Only loaded chunks are read (none is loaded), and only the chunk sections that may hold a bloom.
+     */
+    public static int crowd(ServerLevel level, BlockPos pos) {
+        int r = EndOverhaulConfig.bloomXpCrowdRadius(), hgt = EndOverhaulConfig.bloomXpCrowdHeight(), n = 0;
+        Block bloom = level.getBlockState(pos).getBlock();
+        java.util.function.Predicate<BlockState> isBloom = s -> s.is(bloom);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        int minY = Math.max(level.getMinBuildHeight(), y - hgt), maxY = Math.min(level.getMaxBuildHeight() - 1, y + hgt);
+        if (minY > maxY) return 1;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                int x0 = Math.max(x - r, cx << 4), x1 = Math.min(x + r, (cx << 4) + 15);
+                int z0 = Math.max(z - r, cz << 4), z1 = Math.min(z + r, (cz << 4) + 15);
+                for (int si = level.getSectionIndex(minY); si <= level.getSectionIndex(maxY); si++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection sec = chunk.getSection(si);
+                    if (sec.hasOnlyAir() || !sec.maybeHas(isBloom)) continue;
+                    int base = level.getSectionYFromSectionIndex(si) << 4;
+                    int y0 = Math.max(minY, base), y1 = Math.min(maxY, base + 15);
+                    for (int bx = x0; bx <= x1; bx++)
+                        for (int bz = z0; bz <= z1; bz++)
+                            for (int by = y0; by <= y1; by++)
+                                if (sec.getBlockState(bx & 15, by & 15, bz & 15).is(bloom)) n++;
+                }
+            }
+        return Math.max(1, n);
     }
 
     /** Whether the bloom lets its XP go: a player (not a spectator) close by, or a redstone signal reaching it or its soil. */

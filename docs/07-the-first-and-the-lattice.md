@@ -31,8 +31,8 @@ The exchange with the First is the well. Throw an item into it and the First res
 | Resin | Nothing | An architectural fragment |
 | Echo Shard | The First go still and mourn | Nothing; the shard is returned |
 | Dragon Scale | An architectural fragment | A First Trinket (`firstTable.scaleRareChance`, 0.1); a well takes `scalesPerDay` (4) a day, the rest float back |
-| Hoard Crystal | Three First Liquid, and the village's catalyst blooms (`hoardCatalystCharge`, 40) | A sealed First Liquid (`hoardRareChance`, 0.25) |
-| Shelf Crystal Cluster | A Bottled Void Mote | A Drifting Ender Eye (`clusterRareChance`, 0.15) |
+| Hoard Crystal | Three First Liquid, and the village's catalyst blooms (`hoardCatalystCharge`, 40) | A sealed First Liquid (`hoardRareChance`, 0.25); a well takes `hoardsPerDay` (3) a day, the rest float back |
+| Shelf Crystal Cluster | A Bottled Void Mote | A Drifting Ender Eye (`clusterRareChance`, 0.15); a well takes `clustersPerDay` (6) a day |
 | End Crystal | First Liquid | A sealed First Liquid (`endCrystalRareChance`, 0.2) |
 | Eye of Ender | Nothing (the First accept it) | A Drifting Ender Eye (`enderEyeRareChance`, 0.15) |
 | An Architectural Fragment (the First's own stone, given back; 2026-12-19) | Nothing, but the well is warmer: `fragmentGenerosity` (0.1) for `fragmentTicks` (2400), refreshed, never stacked; a well takes `fragmentsPerDay` (16) a day, the rest float back | A First Trinket (`fragmentTrinketChance`, 0.03) |

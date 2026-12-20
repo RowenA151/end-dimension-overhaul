@@ -38,4 +38,19 @@ class BloomXpTest {
         assertEquals(8, BloomXp.stored(8, 8));
         assertEquals(9, BloomXp.stored(9, 3)); // a lowered cap never takes held XP away
     }
+
+    @Test
+    void aCrowdedBedCondensesNoMoreThanItsShare() {
+        // A wild patch (at most the share) is untouched.
+        for (int n = 1; n <= 8; n++) assertTrue(BloomXp.shares(n, 8, 0.999));
+        // A packed box of n blooms gives about `share` blooms' worth in all, however big n grows.
+        java.util.Random r = new java.util.Random(7);
+        for (int n : new int[] {9, 40, 300}) {
+            int orbs = 0, rounds = 2000;
+            for (int k = 0; k < rounds; k++) for (int b = 0; b < n; b++) if (BloomXp.shares(n, 8, r.nextDouble())) orbs++;
+            double perRound = orbs / (double) rounds;
+            assertTrue(perRound > 7.5 && perRound < 8.5, n + " blooms gave " + perRound + " a round");
+        }
+        assertTrue(BloomXp.shares(1000, 0, 0.99), "a share of 0 turns crowding off");
+    }
 }

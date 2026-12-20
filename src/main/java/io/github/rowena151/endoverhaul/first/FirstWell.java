@@ -155,6 +155,15 @@ public final class FirstWell {
                 return;
             }
         }
+        // A well drinks only so many Hoard Crystals and Shelf Crystal Clusters a day (both can be made from XP: steeped
+        // End Stone, buds grown in a fed Drift field); the rest float back for tomorrow. Bottles o' Enchanting have
+        // their own cooldown (first.bottleCooldownTicks); this closes the same loop for the crystals.
+        boolean cluster = stack.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem());
+        if ((hoard || cluster) && !first.isEmpty() && heart != null && heart.heard(level.getGameTime(), first)
+                && !(hoard ? heart.takeHoard(level.getGameTime()) : heart.takeCluster(level.getGameTime()))) {
+            floatOut(level, pos, item);
+            return;
+        }
         double g = generosityFor(level, heart, item);
         // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
         boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));

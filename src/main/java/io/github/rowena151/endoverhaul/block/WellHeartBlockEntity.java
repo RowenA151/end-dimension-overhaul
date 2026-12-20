@@ -529,6 +529,23 @@ public class WellHeartBlockEntity extends BlockEntity {
             fragmentDayStart = -1;
     private double hornValue, noteSway, jukeboxValue;
     private int scalesTaken, fragmentsTaken;
+    /** Hoard Crystals and Shelf Crystal Clusters taken today (firstTable.hoardsPerDay, clustersPerDay). */
+    private final io.github.rowena151.endoverhaul.first.DailyTally hoardsToday = new io.github.rowena151.endoverhaul.first.DailyTally(),
+            clustersToday = new io.github.rowena151.endoverhaul.first.DailyTally();
+
+    /** Whether the well takes one more Hoard Crystal today; counts it if so (XP farms can't pour First Liquid out without limit). */
+    public boolean takeHoard(long now) {
+        boolean ok = hoardsToday.take(now, io.github.rowena151.endoverhaul.config.FirstConfig.hoardsPerDay());
+        if (ok) setChanged();
+        return ok;
+    }
+
+    /** Whether the well takes one more Shelf Crystal Cluster today; counts it if so. */
+    public boolean takeCluster(long now) {
+        boolean ok = clustersToday.take(now, io.github.rowena151.endoverhaul.config.FirstConfig.clustersPerDay());
+        if (ok) setChanged();
+        return ok;
+    }
 
     /** An Architectural Fragment was given back: the First are a little warmer for a while. */
     public void fragmentGiven(long now) {
@@ -823,6 +840,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("FragmentAt", fragmentAt);
         tag.putLong("FragmentDayStart", fragmentDayStart);
         tag.putInt("FragmentsTaken", fragmentsTaken);
+        tag.putLong("HoardDayStart", hoardsToday.start());
+        tag.putInt("HoardsTaken", hoardsToday.taken());
+        tag.putLong("ClusterDayStart", clustersToday.start());
+        tag.putInt("ClustersTaken", clustersToday.taken());
         tag.putLong("LastMend", lastMend);
     }
 
@@ -863,6 +884,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         fragmentAt = tag.contains("FragmentAt") ? tag.getLong("FragmentAt") : -1;
         fragmentDayStart = tag.contains("FragmentDayStart") ? tag.getLong("FragmentDayStart") : -1;
         fragmentsTaken = tag.getInt("FragmentsTaken");
+        hoardsToday.load(tag.contains("HoardDayStart") ? tag.getLong("HoardDayStart") : -1, tag.getInt("HoardsTaken"));
+        clustersToday.load(tag.contains("ClusterDayStart") ? tag.getLong("ClusterDayStart") : -1, tag.getInt("ClustersTaken"));
         lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
     }
 

@@ -405,6 +405,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie
 
     public Wyrm(EntityType<? extends Wyrm> type, Level level) {
         super(type, level);
+        xpReward = EndOverhaulConfig.wyrmXp(); // wyrms.xp
         moveControl = new FlyingMoveControl(this, 6, true);
         setNoGravity(true);
     }

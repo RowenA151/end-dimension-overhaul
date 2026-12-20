@@ -213,7 +213,7 @@ The design goal is that a server argues about whether to kill it. The living dra
 
 | Service | How | Status |
 | --- | --- | --- |
-| Falling XP | While flying inside the Roost the dragon trails XP orbs. Standing in the most dangerous part of the domain is paid for | Accepted |
+| Falling XP | While flying inside the Roost the dragon trails XP orbs. Standing in the most dangerous part of the domain is paid for: `roost.xpTrailValue` (4) every `xpTrailInterval` (100) ticks, about 290 an hour, the steadiest XP in the End (2026-12-20) | Accepted |
 | Dragon Scales | Shed one per perch cycle (every 5–8 minutes). 30–60 minutes of farming matches a kill's drop | Accepted |
 | The Roost | Sphere 3 at full density, the storm, breath thick enough to bottle by walking | Accepted |
 | Heal-spill XP | Each crystal heal spills XP around the pillar | Built (2026-12-18): each time a crystal mends the dragon, `dragon.healSpillXp` (3) XP spills as up to three orbs on the ground `dragon.healSpillRadius` (8, three quarters to all of it) from the crystal round its pillar's foot (the crystal itself where that side is void), at most every `dragon.healSpillInterval` (40) ticks per dragon (`ClusterDragon.spillHealXp`, from vanilla's heal via `DragonCrystalRingsMixin`). Game test `aHealingCrystalSpillsXpRoundItsPillar` |
@@ -387,8 +387,8 @@ The exchange with the First is the well. Throw an item into it and the First res
 | Resin | Nothing | An architectural fragment |
 | Echo Shard | The First go still and mourn | Nothing; the shard is returned |
 | Dragon Scale | An architectural fragment | A First Trinket (`firstTable.scaleRareChance`, 0.1); a well takes `scalesPerDay` (4) a day, the rest float back |
-| Hoard Crystal | Three First Liquid, and the village's catalyst blooms (`hoardCatalystCharge`, 40) | A sealed First Liquid (`hoardRareChance`, 0.25) |
-| Shelf Crystal Cluster | A Bottled Void Mote | A Drifting Ender Eye (`clusterRareChance`, 0.15) |
+| Hoard Crystal | Three First Liquid, and the village's catalyst blooms (`hoardCatalystCharge`, 40) | A sealed First Liquid (`hoardRareChance`, 0.25); a well takes `hoardsPerDay` (3) a day, the rest float back |
+| Shelf Crystal Cluster | A Bottled Void Mote | A Drifting Ender Eye (`clusterRareChance`, 0.15); a well takes `clustersPerDay` (6) a day |
 | End Crystal | First Liquid | A sealed First Liquid (`endCrystalRareChance`, 0.2) |
 | Eye of Ender | Nothing (the First accept it) | A Drifting Ender Eye (`enderEyeRareChance`, 0.15) |
 | An Architectural Fragment (the First's own stone, given back; 2026-12-19) | Nothing, but the well is warmer: `fragmentGenerosity` (0.1) for `fragmentTicks` (2400), refreshed, never stacked; a well takes `fragmentsPerDay` (16) a day, the rest float back | A First Trinket (`fragmentTrinketChance`, 0.03) |
@@ -695,6 +695,18 @@ Every Aberrant number is in the STARTUP config section `aberrant` (`config/Aberr
 - Jade: an Aberrant's line names its mood (hunts on sight / marking: step aside / dazed / about to shriek); a Wyrm Shadow's reads "Cast by a fed Wyrm. Cats keep them off".
 - Wastes pressure, config only: the Peeled's `peeled.spawnChance` outside domains 0.08 → 0.12, and the Tear Cube `tearPond.cubeCap` 2 → 3.
 - Tests: `AberrantRulesTest` (the mark's bearing, the dodge, range, daze damage, cooldowns, the rising wail); `AberrantGameTests` (hunts without a stare, a still player is struck on the mark, a dodge leaves it dazed and taking 1.5x, the shriek darkens a bare-handed player but not one holding an Echo Shard, a hunting Aberrant blinks on its own, a persistent Aberrant stays on Peaceful). Tour stops `anim-aberrant-*`.
+
+### Economy (balance pass 2026-12-20, ticket w3-economy)
+
+Rule of thumb: the living dragon pays the steadiest XP, and only to whoever stands where it is dangerous; everything
+made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back into the First's riches without limit.
+
+- XP an hour at default config: the Roost under a flying dragon about 290 (`roost.xpTrailValue` 4, was 2), heal-spill up to 270 mid-fight, a Breathbloom 30 (`breathbloom.xpTicks` 4800, was 2400), so a wild patch of up to eight about 240. Kills: Eyrie dragon 12000 first, 500 repeat; wild dragon 400; Threshold Keeper 120 (`keeperCombat.xp`), Custodian 40; Lith 30 to 50 (`lith.xpMin`/`xpMax`); Wyrm 3 (`wyrms.xp`, was 0).
+- Crowded blooms share: blooms in one 9 x 9 column, the whole height (`breathbloom.xpCrowdRadius` 4, `xpCrowdHeight` 512; only chunk sections that may hold a bloom are read) condense no more than `breathbloom.xpCrowdShare` (8) blooms' worth between them, so a packed or stacked bed of placed blooms is no bigger farm than a wild patch. A stacked bed in a living domain or a Heart's zone was an unbounded AFK farm (about 150,000 XP an hour a chunk column).
+- Wells take only so much of the End's XP-made riches a day: `firstTable.hoardsPerDay` (3) Hoard Crystals and `clustersPerDay` (6) Shelf Crystal Clusters per well, the rest float back for tomorrow, as Dragon Scales (4) and Fragments (16) already did. A Hoard Crystal can be steeped from any XP, so without the cap an XP farm poured out First Liquid without limit, round the Bottle o' Enchanting's one-a-day cooldown.
+- Wing Membranes piled up once a player had a Dragonwing Elytra: one now crafts into two Phantom Membranes.
+- Checked and left: Drift Crystal and Lift Pad feeding store exactly the level taken and spill only what players fed; Steeped End Stone gives back what was poured; a part-drawn Hoard Crystal floats back at a well; the Onlooker's death cover skips keepInventory and grave mods; a resummon farm costs four End Crystals and a full fight per kill.
+- Tests: `DailyTallyTest`, `BloomXpTest.aCrowdedBedCondensesNoMoreThanItsShare`, `FirstTableGameTests.aWellDrinksOnlySoManyHoardCrystalsAndClustersADay`, `BloomGameTests.aPackedBloomBedSharesTheDragonsPresence`.
 
 ## Lore
 
