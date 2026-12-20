@@ -21,6 +21,7 @@ public final class EndInfo {
 
     private static final String[] IDS = {
             "void_tears_bottle",
+            "end_guide",
             "trial_key",
             "rift_gate",
             "broken_rift_gate",

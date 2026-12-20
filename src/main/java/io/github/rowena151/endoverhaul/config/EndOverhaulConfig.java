@@ -2157,6 +2157,7 @@ public final class EndOverhaulConfig {
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        GuideConfig.define(b); // the guide book: guide
         STARTUP_SPEC = b.build();
     }
 
