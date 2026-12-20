@@ -170,7 +170,7 @@ ${film('entry_vault','The reward room: each fighter’s Trial Key goes into the 
 <h2>One vault, a share for every fighter</h2>
 <p>The Keeper’s vault is a vanilla vault block keyed to the Trial Key. Each player can open it once; it counts that Keeper’s fight when it stands within 48 blocks of the Keeper’s post.</p>
 ${tb(['Always','Sometimes'],[
-['The Trial Key back, unbound: the dungeon lies far from any domain, so it lights whichever chained gate you choose','1 or 2 rolls: 2 to 5 ender pearls, 1 or 2 Eyes of Ender, 3 to 8 chorus fruit, or a diamond'],
+['The Trial Key back, unbound: the dungeon lies far from any domain, so it frees whichever chained link you choose','1 or 2 rolls: 2 to 5 ender pearls, 1 or 2 Eyes of Ender, 3 to 8 chorus fruit, or a diamond'],
 ['A Rift Gate, if you fought that Keeper (the fight is saved with the world, keyed by its post)','An enchanted book with a rare Void enchantment (15%)'],
 ['A Keeper’s Survey that skips this dungeon and leads to the next','The music disc <i>Lattice</i> (8%)']])}
 <p>Four builders’ urns stand round the vault, one stack each: pearls, chorus fruit, crying obsidian, chains, gold, XP bottles, now and then a diamond or a book.</p>
@@ -198,17 +198,17 @@ ${tb(['Sockets','Already filled','You add'],[['2','0','2'],['3','1','2'],['4','2
 <p>Frames work like Nether portals: the Overworld frame takes you to eight times its position, and the return frame brings you back. A Threshold frame always lands in its own satellite’s arrival room. You arrive standing on one of the frame’s blocks facing away from the opening, never in the hole or a wall. Coming home, you come out beside the stronghold’s frame, deep underground, if a lit frame is within 24 blocks of the mapped point. Items and mobs dropping through come out on the surface.</p>`},
 
 {title:'The arrival room', html:`
-${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the chained Rift Gate half, the waystone outside, the Trial Key, and a pearl through to the Eyrie.')}`},
+${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the Rift Gate half, the waystone outside, the Trial Key, and a pearl through to the Eyrie. Since Dec 20 the half needs no key to cross out: its chain is on the Eyrie’s side.')}`},
 {title:'A quiet room on an island', html:`
 <h2>The arrival room</h2>
 <p>Every satellite island has one, at its centre: an open, ruined hall of end stone bricks with no roof, so you arrive inside it. ${st('Built')} Since Dec 16 it is no longer a square. Its plan is drawn from the seed: an apse with a reliquary and a pale lamp, or a shallow window bay with a bench; a side chapel off one or both walls (a tomb, a lamp niche, or broken floor with dead chorus); notched or chamfered corners; and a porch before the arched door, a portico, a walled narthex or a portico half fallen.</p>
 ${tb(['In the room','What it is for'],[
 ['The return frame','Already lit, four Eyes in alternate sockets. Back home, beside the stronghold’s frame'],
 ['A broken frame','Two frame blocks, one a socket, and a slab: a hint that frames are only objects'],
-['The island’s Rift Gate half','Pre-paired with a half on the Eyrie and chained, with a column of chains above it'],
+['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Since Dec 20 (PR 324) it is lit, with no chain column over it: one pearl takes you out to the Eyrie, no key needed'],
 ['Nothing hostile','No hostile mob spawns in the room']])}
 <p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt or a Keeper’s dungeon. Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
-<p>Use a Trial Key on the chained half. Its chains go, it lights, and its partner on the Eyrie lights with it. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
+<p>The link is chained only on the dragon’s side: the Eyrie half lets you in, not out. A Trial Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
 <div class="strip">${I('trial-key','Trial Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
 {title:'The arrival court', html:`
 ${film('entry_court','Out from the arrival room to its court: the ledge, the rings of paving, the old frame lying flat where it fell, the First’s standing stones, and the Wayfinder stone whose rod already points to the nearest well, with its urn.')}`},
@@ -225,17 +225,18 @@ ${film('entry_court','Out from the arrival room to its court: the ledge, the rin
 <p>Nothing in the court takes anyone anywhere. Standing in it earns the advancement <b>Stones That Waited</b>. The urn’s fragments, with four Shelf Crystals and an Eye of Ender, are enough for a Drifting Ender Eye (see Getting around).</p>
 <p class="small">Config: <code>arrivalCourt.enabled</code>, <code>distance</code> 30, <code>maxStep</code> 6, <code>wellSearch</code> 12,288.</p>`},
 {title:'The Eyrie’s ring', html:`
-${film('entry_eyrie_ring','The Eyrie as a hub: one chained half per satellite in a ring round the portal, each under its own shrine. Satellites keyed one by one light their spokes; the dragon’s death lights every one left.')}`},
+${film('entry_eyrie_ring','The Eyrie as a hub: one chained half per satellite in a ring round the portal, each under its own shrine. Since Dec 20 each spoke is open outward from its satellite; a Trial Key frees one spoke’s way back, and the dragon’s death frees every one left.')}`},
 {title:'Keys and spokes', html:`
 <h2>Every satellite is one more spoke</h2>
-<p>On the Eyrie the portal stands in the Spire’s forecourt: the 3×3 frame where the main stronghold’s portal lands, always lit. Round it lies the landing, a broken ring walk with a path in from each shrine, and in the shrines hang the cluster’s chained halves, one per satellite, each facing its own island. ${st('Built')}</p>
+<p>On the Eyrie the portal stands in the Spire’s forecourt: the 3×3 frame where the main stronghold’s portal lands, always lit. Round it lies the landing, a broken ring walk with a path in from each shrine, and in the shrines hang the cluster’s halves, one per satellite, each facing its own island and chained on this side until the dragon dies. ${st('Built')}</p>
 ${tb(['Shrine','How it looks'],[
 ['Grand (one or two)','A 5×5 void slate plinth with steps, a purpur arch across it facing the satellite, the half floating under the keystone with its chains, lamps on the corners'],
 ['Light (the rest)','A 3×3 dais and one slender void slate post whose arm holds the dark keystone the half hangs from, an End Rod at its tip']])}
-${tb(['Key','From','Lights'],[
-['Trial Key','The Keeper’s drop, one for each fighter; the vault hands it back unbound','Any one chained link you choose'],
+${tb(['Key','From','Frees'],[
+['Nothing','Since Dec 20 (PR 324)','Every satellite’s way out to the Eyrie: one pearl, no key'],
+['Trial Key','The Keeper’s drop, one for each fighter; the vault hands it back unbound','The way back on any one chained link you choose, from either half'],
 ['The dragon’s death','Killing the Eyrie Dragon','Every link still chained, one after another']])}
-<p>So the player who beats a Keeper can carry its key to any satellite they like. Clearing a Keeper is a way onto the Eyrie that needs no dragon kill, and every satellite keyed makes the hub one spoke bigger.</p>
+<p>So a fresh player reaches the Eyrie from any satellite with a pearl, and comes home by the Eyrie’s lit portal. The player who beats a Keeper can carry its key to any link they like to open the way back to that satellite, and every link freed makes the hub one spoke bigger.</p>
 <ul class="pr">
 <li>When a half lights, the chain column over it goes.</li>
 <li>No crying obsidian stands near a chained half (Dec 19): it read as if crying obsidian opened it. The gate’s Jade line and right-click say what does.</li>
@@ -254,7 +255,7 @@ ${tb(['','A Threshold Stronghold','The main stronghold'],[
 ['Where you land','A quiet arrival room on a satellite island','The Eyrie’s portal in the Spire’s forecourt, under the dragon and its storm'],
 ['What you take with you','The Chart, a Keeper’s Survey, supplies','A loose Rift Gate, 2 to 4 rolls of pearls, Eyes or a Tuning Fork'],
 ['Risk','Low','High']])}
-<p>The stronghold’s portal always lands on its own cluster’s Eyrie. The Eyrie’s portal takes you back. Its ring of halves is still chained, so you can’t walk out to the satellites until you key them or kill the dragon.</p>
+<p>The stronghold’s portal always lands on its own cluster’s Eyrie. The Eyrie’s portal takes you back. Its ring of halves is still chained on this side, so you can’t pearl out to the satellites until a Trial Key frees a link or the dragon dies.</p>
 <p>No End frame ever plays the credits: going through one marks you as having seen them, because the vanilla dragon fight is gone.</p>`},
 {title:'What you see and hear', html:`
 <h2>Reading the Keeper by ear</h2>
@@ -473,7 +474,7 @@ ${tb(['You want to','Best way','Why'],[
 ['Find a First well','A Drifting Ender Eye, or the court’s Wayfinder stone','Crafted from the court’s fragments'],
 ['Get home in a hurry','Drink a bottle of Void Tears','Straight to spawn'],
 ['Get home to the right place','A Rift Gate pair you built','One pearl, exact'],
-['Cross the world','A Sealed First Liquid into the Lattice, then Spatial Anchoring','Seconds instead of hours']])}
+['Cross the world','Into a First well (or a Sealed First Liquid) and through the Lattice to a locked star, then Spatial Anchoring','Seconds instead of hours']])}
 <p>The End is never a shortcut on foot: it is eight times slower to walk than the Overworld. What makes it fast is what you build or tame on top of it, and every one of those has a catch you can see coming.</p>`}
 ]);
 }

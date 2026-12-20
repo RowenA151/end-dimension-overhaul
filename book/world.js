@@ -963,8 +963,8 @@ SC.film_cross = () => {
   const vb = new VB();
   for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++){ vb.add(-44+dx,1,dz,'#b48a5a'); vb.add(-44+dx,2,dz,'#b48a5a'); vb.add(-44+dx,3,dz,'#8a5a34'); }
   island(vb,-44,25,0,3,C.es,4); island(vb,-36,25,1,3.5,C.es,6);
-  for (let y=26;y<=29;y++){ vb.add(-37,y,1,'#2a2238'); vb.add(-34,y,1,'#2a2238'); } vb.add(-36,29,1,'#2a2238'); vb.add(-35,29,1,'#2a2238');
-  vb.add(-36,27,1,'#f0b648',{glow:1}); vb.add(-35,27,1,'#f0b648',{glow:1}); vb.add(-36,28,1,'#f0b648',{glow:1}); vb.add(-35,28,1,'#f0b648',{glow:1}); vb.add(-36,26,1,'#f0b648',{glow:1}); vb.add(-35,26,1,'#f0b648',{glow:1});
+  // A First well (the way into the Lattice since Dec 20): a rim of void slate round a basin of teal First Liquid.
+  for (let x=-38;x<=-33;x++) for (let z=-1;z<=3;z++){ const rim = x===-38||x===-33||z===-1||z===3; vb.add(x,26,z, rim ? '#2a2238' : '#1f8a7a', rim ? undefined : {glow:1}); }
   vb.build(s);
   const fg = flag('#f0b648'); fg.position.set(66,.5,0); s.add(fg);
   const con = (x, col) => { const pts = [V3(0,0,0),V3(3,2,0),V3(6,0,1),V3(4,-3,0),V3(1,-2,-1)].map(p => p.add(V3(x,51,-2))); s.add(new TH.LineLoop(new TH.BufferGeometry().setFromPoints(pts), new TH.LineBasicMaterial({color:col}))); };
@@ -983,14 +983,14 @@ SC.film_cross = () => {
     if (t < 25) return [kf([[21,64,48,0],[24.5,64,1,0]],t), false];
     return [V3(64,1,0), false];
   };
-  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*17)} of ~0:17` : '';
-  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld', p:V3(-55,2,12)},{t:'End · coordinates × 8', p:V3(-55,26,12)},{t:'The Lattice', p:V3(-55,52,12)},{t:'Home', p:V3(-44,7,0)},{t:'Lattice Gate', p:V3(-35.5,31.5,1)},{t:'Target · 200,000 blocks away', p:V3(66,5,0)},{t:'Way home', p:V3(-36,55,-2)}, hud],
+  const tm = t => t < 12 ? '' : t < 21 ? `Lattice · ${clock(Math.min(1,(t-12)/8.5)*18)} of ~0:18` : '';
+  return {scene:s, cam:{fov:50}, labels:[{t:'Overworld', p:V3(-55,2,12)},{t:'End · coordinates × 8', p:V3(-55,26,12)},{t:'The Lattice', p:V3(-55,52,12)},{t:'Home', p:V3(-44,7,0)},{t:'A First well', p:V3(-35.5,29.5,1)},{t:'Target · 200,000 blocks away', p:V3(66,5,0)},{t:'Way home', p:V3(-36,55,-2)}, hud],
     film:{dur, steps:[
       [0,'The goal: a spot 200,000 blocks away in the Overworld. On foot that is about 13 hours.'],
       [4,'Drink a Potion of Dimensional Phase: up one dimension, coordinates × 8.'],
-      [7,'Walk to a Lattice Gate. A Drifting Ender Eye points the way; a Wayfinder can only walk you to a First well.'],
-      [10,'Step through its fixed portal into the Lattice.'],
-      [12,'Look at a gate’s constellation until it locks, and space speeds that way: 200,000 blocks in about 17 seconds.'],
+      [7,'Lock the target’s star through a First-sight spyglass, then walk to a First well. A Drifting Ender Eye or a Wayfinder points the way.'],
+      [10,'Step into its liquid. You sink for a moment and the Lattice takes you (a Sealed First Liquid does the same anywhere in the End).'],
+      [12,'A 2-second hold under the constellations, then the flight: 1.6 million End blocks in 16 seconds, the longest a trip lasts.'],
       [21,'Drink Spatial Anchoring: shift down while keeping your absolute X and Z.'],
       [25,'You arrive at the true Overworld coordinates: seconds in the Lattice instead of 13 hours on foot.']],
       cam(t){
@@ -1084,7 +1084,6 @@ SC.sky = () => {
     const e = node(az,d,2.6,'#b77dff'); if (!k) labels.push({t:'Eyrie link', p:e.position.clone().multiplyScalar(.97)});
     for (let i=0;i<6;i++){ const a2 = az + (i-2.5)*.07, d2 = d + (r()-.5)*.12; const sN = node(a2,d2,1.1, i===4&&k===1 ? '#7ce08a' : i===2&&k===2 ? '#ff6b6b' : k===3 ? '#8a8696' : '#ffffff'); lines.push(e.position.clone(), sN.position.clone()); if (k===0&&i===1) labels.push({t:'Satellite links', p:sN.position.clone().multiplyScalar(.97)}); if (k===1&&i===4) labels.push({t:'Moved to the Overworld', p:sN.position.clone().multiplyScalar(.97)}); if (k===2&&i===2) labels.push({t:'Orphaned', p:sN.position.clone().multiplyScalar(.97)}); if (k===3&&i===0) labels.push({t:'Inside an active domain', p:sN.position.clone().multiplyScalar(.97)}); if (k===0&&i===5) fl.push(sN); }
   });
-  const hub = node(1.3,.9,4.2,'#f0b648'); labels.push({t:'Lattice Gate', p:hub.position.clone().multiplyScalar(.97)});
   const z = node(0,0,1.6,'#ffffff'); labels.push({t:'Zenith: your position × 8', p:z.position.clone().multiplyScalar(.97)});
   labels.push({t:'Loose Tether (flickers)', p:fl[0].position.clone().multiplyScalar(.97)});
   s.add(new TH.LineSegments(new TH.BufferGeometry().setFromPoints(lines), new TH.LineBasicMaterial({color:'#9b8fd8', transparent:true, opacity:.35})));
@@ -1479,18 +1478,17 @@ SC.intravel = () => {
     eye:{name:'Following a Drifting Eye', build(g){
       const vb = new VB(); [[-24,0,4,4],[-10,-1,-3,3],[4,1,3,3.5],[18,0,-4,3]].forEach(([x,y,z,r],i) => island(vb,x,y,z,r,C.es,101+i));
       island(vb,34,2,0,6,'#2a2238',110);
-      for (let y=3;y<=9;y++){ vb.add(32,y,0,'#2a2238'); vb.add(36,y,0,'#2a2238'); } for (let x=32;x<=36;x++) vb.add(x,10,0,'#2a2238');
-      for (let x=33;x<=35;x++) for (let y=3;y<=9;y++) vb.add(x,y,0,'#f0b648',{glow:1});
+      for (let x=31;x<=37;x++) for (let z=-3;z<=3;z++){ const rim = Math.abs(x-34)===3||Math.abs(z)===3; vb.add(x,3,z, rim ? '#2a2238' : '#1f8a7a', rim ? undefined : {glow:1}); }
       vb.build(g);
       this.e = itemModel('drifting-eye',.06); g.add(this.e); this.pl = person(); g.add(this.pl); this.m = moteModel(); this.m.position.set(28,4,4); this.m.scale.setScalar(2); g.add(this.m);
-    }, cam:{t:V3(5,3,0), d:62}, film:{dur:20, steps:[[0,'A Drifting Ender Eye comes from a Domain End City vault.'],[2,'Release it and it doesn’t shatter. It drifts toward the nearest Lattice Gate, slowly enough to follow.'],[9,'In the Wastes you read the world too: Void Motes gather near First territory.'],[15,'The gate holds a fixed portal into the Lattice. It can be destroyed, sealing that way in for good.']],
+    }, cam:{t:V3(5,3,0), d:62}, film:{dur:20, steps:[[0,'A Drifting Ender Eye comes from a Domain End City vault.'],[2,'Release it and it doesn’t shatter. It drifts toward the nearest First well, slowly enough to follow.'],[9,'In the Wastes you read the world too: Void Motes gather near First territory.'],[15,'The well is the First’s way into the Lattice: step into its liquid and it carries you on, toward the way you face.']],
       cam:t => { const x = -24 + Math.min(1,t/16)*52; return {p:V3(x-8, 10, 22), t:V3(x+8, 3, 0)}; }},
     upd(t,T,L){ const d = defs.eye; const u = Math.min(1, t/16), x = -24 + u*56;
       d.e.position.set(x+2, 4 + Math.sin(T*1.5)*.4, Math.sin(u*9)*1.5); d.e.rotation.y = T;
       const isl = [[-24,0,4],[-10,-1,-3],[4,1,3],[18,0,-4],[31,2,0]], k = Math.min(4, Math.floor(u*4.6)); const [ix,iy,iz] = isl[k]; d.pl.position.set(ix,iy+1,iz); d.pl.rotation.y = Math.PI/2; d.pl.userData.walk(T,false);
       d.m.userData.anim(T);
       L[0].hide = false; L[0].t = 'Drifting Ender Eye'; L[0].p.copy(d.e.position).add(V3(0,1.4,0));
-      L[1].hide = t < 13; L[1].t = 'Lattice Gate'; L[1].p.set(34,12,0);
+      L[1].hide = t < 13; L[1].t = 'A First well'; L[1].p.set(34,7,0);
     }},
     wing:{name:'Dragonwing Elytra', build(g){
       const vb = new VB(); island(vb,-12,0,0,5,C.es,121); island(vb,12,0,-2,5,C.es,122); [[-10,2],[0,-6],[10,0]].forEach(([x,z]) => { for (let y=1;y<=2;y++) vb.add(x,y- (x===0?6:0),z,C.obs); vb.add(x,3-(x===0?6:0),z,C.pur); }); island(vb,0,-6,-6,2,C.es,123); vb.build(g);
@@ -1576,15 +1574,16 @@ SC.struct = () => {
       vb.add(2,1,-3,'#6b6474'); vb.add(3,1,-3,'#6b6474'); vb.add(2,2,-3,'#6b6474');
       vb.build(g);
       const p = new TH.Group(); bx(p,0,0,0,1.6,1.6,.3,C.pur); bx(p,0,0,.02,1.2,1.2,.32,'#1a1622',{flat:1}); bx(p,0,0,.2,1.5,.12,.05,'#6b6a75'); bx(p,0,0,.2,.12,1.5,.05,'#6b6a75'); p.position.set(-2.5,1.9,-3.4); g.add(p); },
-      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Chained portal half: use the Trial Key'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
-    hub:{name:'Lattice Gate', cam:{t:V3(0,4,0), d:34}, build(g){ const vb = new VB();
-      island(vb,0,0,0,9,'#2a2238',41);
-      for (let y=1;y<=8;y++){ vb.add(-3,y,0,'#1c2a34'); vb.add(3,y,0,'#1c2a34'); } for (let x=-3;x<=3;x++) vb.add(x,9,0,'#1c2a34');
-      for (let x=-2;x<=2;x++) for (let y=1;y<=8;y++) vb.add(x,y,0,'#f0b648',{glow:1});
+      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Rift Gate half: lit, one way out to the Eyrie'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
+    hub:{name:'First well', cam:{t:V3(0,2,0), d:30}, build(g){ const vb = new VB();
+      island(vb,0,0,0,9,C.es,41);
+      for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++){ const d = Math.max(Math.abs(x),Math.abs(z)); if (d === 3) vb.add(x,1,z,'#2a2238'); else vb.add(x,0,z, x===0&&z===0 ? '#5ff2d6' : '#1f8a7a', {glow:1}); }
+      for (const [x,z] of [[-6,2],[5,-5],[6,4]]) for (let y=1;y<=2+(x>0?1:0);y++) vb.add(x,y,z, y%2 ? C.obs : C.pur);
       vb.build(g);
-      const r = rng(5); this.fr = Array.from({length:12}, (_,i) => { const m = bx(g,(r()-.5)*14, 3 + r()*8, (r()-.5)*10, .6+r()*1.4, .6+r()*1.4, .6+r()*1.4, i%3?'#1c2a34':'#2fa38f', i%3?{op:.75}:{glow:1}); m.userData.p = m.position.clone(); m.userData.s = r()*6; return m; });
+      this.p = person(); g.add(this.p);
       this.m = moteModel(); this.m.position.set(5,3,4); this.m.scale.setScalar(2); g.add(this.m); },
-      upd(T,L){ this.fr.forEach(m => { m.position.copy(m.userData.p); m.position.y += Math.sin(T*.5+m.userData.s)*.6; m.rotation.set(T*.2+m.userData.s, T*.3, 0); if ((T*.4 + m.userData.s) % 4 < .1) m.position.x += .7; }); this.m.userData.anim(T); L[0].hide = false; L[0].t = 'Fixed portal into the Lattice'; L[0].p.set(0,10.5,0); L[1].hide = false; L[1].t = 'Phased First geometry'; L[1].p.copy(this.fr[0].position).add(V3(0,1.5,0)); }},
+      upd(T,L){ const u = (T*.18) % 1; this.p.position.set(-1 + u*1.2, 1 - Math.max(0, (u-.45)*2.2), 0); this.p.visible = u < .9; this.p.rotation.y = Math.PI/2; this.m.userData.anim(T);
+        L[0].hide = false; L[0].t = u < .45 ? 'Step into a full well' : 'Sinking: crouch or step out to stay'; L[0].p.set(0,4.5,0); L[1].hide = false; L[1].t = 'First Liquid: the way into the Lattice'; L[1].p.set(2,1.2,2.5); L[2].hide = false; L[2].t = 'Cairns of the First'; L[2].p.set(5,4.6,-5); }},
     altar:{name:'XP Altar', cam:{t:V3(0,2,0), d:22}, build(g){ const vb = new VB();
       island(vb,0,0,0,7,(x,z,n) => n>.6 ? C.sculk : '#4f6a45',51);
       for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ vb.add(x,1,z,'#3b5a3a'); if (Math.max(Math.abs(x),Math.abs(z))<2) vb.add(x,2,z,'#6a8a5a'); } vb.add(0,3,0,'#9ee35a',{glow:1});
@@ -1847,7 +1846,7 @@ SC.changes = () => {
       const r = rng(41); this.st = []; for (let i=0;i<70;i++){ const th = r()*6.28, ph = .35 + r()*1.0, d = 13; const c = i < 8 ? '#5ff2d6' : (i < 40 ? '#f0b648' : '#cfc4ff'); this.st.push(bx(g,Math.cos(th)*Math.sin(ph)*d, Math.cos(ph)*d*.7 + 3, Math.sin(th)*Math.sin(ph)*d, i<40?.35:.15,i<40?.35:.15,i<40?.35:.15,c,{glow:1})); }
       this.ring = new TH.Mesh(new TH.RingGeometry(.9,1.1,40,1,0,.01), new TH.MeshBasicMaterial({color:'#5ff2d6', side:TH.DoubleSide})); this.ring.rotation.x = -Math.PI/2; this.ring.position.y = .05; g.add(this.ring); },
       upd(T,L){ const u = (T*.3) % 1.3, k = Math.min(1, u/1); this.p.scale.y = u < 1 ? .82 : 1; this.ring.geometry.dispose(); this.ring.geometry = new TH.RingGeometry(.9,1.1,40,1,0,Math.max(.01,k*6.283));
-        lab(L,0, u < 1 ? `Hold crouch 3 s to leave (${(k*3).toFixed(1)} s)` : 'Back out through the gate you came in by',0,2.8,0); lab(L,1,'Orange: Lattice Gates',this.st[12].position); lab(L,2,'Teal: your entry gate',this.st[2].position); lab(L,3,'Trips take seconds; hum, chime and crouch cues; no HUD',0,-1,2); }}
+        lab(L,0, u < 1 ? `Hold crouch 3 s to leave (${(k*3).toFixed(1)} s)` : 'Back out where you went in',0,2.8,0); lab(L,1,'Orange: other constellations',this.st[12].position); lab(L,2,'Teal: the way home',this.st[2].position); lab(L,3,'A 2 s hold, then 8 to 16 s of flight; no HUD',0,-1,2); }}
   };
   const S = pickScene(s, defs, 'eyrie'); S.cam = {target:V3(0,5,0), dist:52, el:.35, az:.7, min:6, max:160};
   S.update = function(T){ if (S.key && defs[S.key].upd) defs[S.key].upd.call(defs[S.key], T, S.labels); };

@@ -623,13 +623,13 @@ W.SC.entry_arrival = () => {
   const pl = person(); s.add(pl); const key = itemModel('trial-key',.06); s.add(key);
   const fl = burst(s,'#7f5cff'), f2 = burst(s,'#c58cff'), beam = beamMesh(s,'#c58cff',.12), pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1});
   const dr = dragonModel(); dr.scale.setScalar(.7); s.add(dr);
-  return {scene:s, cam:{fov:50}, labels:[{t:'Return frame: lit, four Eyes', p:V3(2.5,3,-.5)},{t:'A broken frame', p:V3(-3.5,3,3.5)},{t:'The island’s Rift Gate half, chained', p:V3(-4,5.4,-4)},{t:'The Eyrie, 2,000 to 6,000 blocks away', p:V3(70,26,-50)},{t:'You', p:V3(), hide:true},{t:'The waystone: an extra gate, already lit', p:V3(9,5,8)}],
+  return {scene:s, cam:{fov:50}, labels:[{t:'Return frame: lit, four Eyes', p:V3(2.5,3,-.5)},{t:'A broken frame', p:V3(-3.5,3,3.5)},{t:'The island’s Rift Gate half: open out, chained on the Eyrie’s side', p:V3(-4,5.4,-4)},{t:'The Eyrie, 2,000 to 6,000 blocks away', p:V3(70,26,-50)},{t:'You', p:V3(), hide:true},{t:'The waystone: an extra gate, already lit', p:V3(9,5,8)}],
     film:{dur:30, steps:[
       [0,'You arrive inside a ruined, roofless hall at the middle of a satellite island: walls one to three blocks high, with gaps. Its plan differs on every island.'],
       [4,'Behind you, the return frame, already lit with four Eyes. It takes you back beside the stronghold’s frame at home.'],
       [8,'In one corner a broken frame, two blocks of it and a slab: a hint that frames are just objects.'],
-      [11.5,'In another, the island’s own Rift Gate half, pre-paired with a half on the Eyrie and wrapped in chains.'],
-      [15,'Use the Trial Key on it. The chains fall, it lights, and so does its partner on the Eyrie.'],
+      [11.5,'In another, the island’s own Rift Gate half, pre-paired with a half on the Eyrie. The film shows it as it was before Dec 20, wrapped in chains; now it is lit from the start and only the Eyrie’s half is chained.'],
+      [15,'A Trial Key frees the link both ways: the chains fall, and its partner on the Eyrie lets you back.'],
       [20,'Throw an ender pearl into it. One pearl per trip, and you’re standing on the Eyrie.'],
       [25,'No hostile mob spawns in the arrival room. Outside stand a lit waystone and, farther out, the arrival court. Nobody arrives with elytra, so the first visit is on foot.']],
       cam(t){ return {p:kf([[0,9,9,13],[5,-2,10,13],[9,-10,8,9],[13,-12,8,-6],[17,-2,10,-14],[21,10,20,-14],[26,50,24,-24],[30,58,26,-28]],t), t:kf([[0,0,1,0],[5,2,1,-.5],[9,-3,1,3],[13,-4,2,-4],[17,-4,2,-4],[21,20,8,-20],[26,66,14,-46],[30,68,14,-48]],t)}; }},
@@ -663,12 +663,12 @@ W.SC.entry_eyrie_ring = () => {
   const beams = H.map(() => beamMesh(s,'#c58cff',.1));
   const dr = dragonModel(); s.add(dr); const db = burst(s,'#ff7ad9');
   const order = [[0,4],[3,9],[1,14]], lightAt = i => { const k = order.find(o => o[0] === i); return k ? k[1] : 20.5 + i*.35; };
-  return {scene:s, cam:{fov:50}, labels:[{t:'The Eyrie’s portal, always lit', p:V3(0,4.6,0)},{t:'One chained half per satellite, each in its shrine', p:V3(H[2][0],6,H[2][1])},{t:'', p:V3(), hide:true}],
+  return {scene:s, cam:{fov:50}, labels:[{t:'The Eyrie’s portal, always lit', p:V3(0,4.6,0)},{t:'One half per satellite, chained on this side', p:V3(H[2][0],6,H[2][1])},{t:'', p:V3(), hide:true}],
     film:{dur:30, steps:[
       [0,'The Eyrie’s landing: the lit portal in the Spire’s forecourt, ringed by one chained Rift Gate half per satellite, each in its shrine facing its own island.'],
-      [4,'A satellite keyed with its Trial Key lights its half, and the matching half here lights with it. The chain column over it goes.'],
-      [9,'Keyed satellites are spokes of the hub. You can reach the Eyrie without the dragon dying.'],
-      [14,'A Trial Key from a Keeper is unbound: each fighter gets one, the vault hands it back, and it lights any one link they choose.'],
+      [4,'Every satellite can pearl in here with no key (Dec 20). A Trial Key frees a link’s way back: the half here lights and its chain column goes.'],
+      [9,'Freed links are two-way spokes of the hub. Until then the way home is the lit portal.'],
+      [14,'A Trial Key from a Keeper is unbound: each fighter gets one, the vault hands it back, and it frees any one link they choose.'],
       [19,'When the dragon dies, every remaining link on the island lights at once.'],
       [24,'From then on every satellite is one pearl from the Eyrie, and the Eyrie one pearl from each of them.']],
       cam(t){ return {p:kf([[0,20,22,26],[10,-26,30,24],[19,10,40,40],[30,30,36,-30]],t), t:kf([[0,0,2,0],[10,0,2,0],[19,0,6,0],[30,0,2,0]],t)}; }},

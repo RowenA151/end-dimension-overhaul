@@ -149,8 +149,9 @@ ${tb(['Creature','Where','Around you'],[
 ['Onlooker','High over the Wastes; never in a domain or near a village','common out there'],
 ['The First, Motes','Wells in the Wastes; dead domains after 3 days','up to 8 Motes round a well'],
 ['Void Drifter','Void-tear seas everywhere','6 within 48; 12 in the Kelp Forest'],
-['Tear Frog, Tear Cube','Pools; cubes only in the Wastes and Kelp Forest','4 frogs within 48, in twos and threes; 3 cubes, alone'],
-['Seam Crawler','End caves, 6+ blocks under the surface','up to 4 within 40, plus what sacs hatch']])}`}
+['Tear Frog, Tear Cube','Pools; cubes in the Wastes, the Kelp Forest and (Dec 20) an alive Breath Fen’s pools','4 frogs within 48, in twos and threes; 3 cubes, alone'],
+['Seam Crawler','End caves, 6+ blocks under the surface; since Dec 20 also under a dark Duskcap (a glowing one keeps them off)','up to 4 within 40, plus what sacs hatch'],
+['Aberrant Enderman, Shellless Shulker, the Peeled (Dec 20)','Aberrants walk into the First Margin (never within 24 of a well); Shellless on the Crystal Shelf (2 at most); the Peeled and the Hollow on the Ribbons, three times as often round a quarry','one roll per player and kind every 5 s, 24 to 48 blocks off; never on Peaceful']])}`}
 ]);
 
 // ===================== Ecology =====================
@@ -301,8 +302,8 @@ ${film('living_hive','A wild Chorus Nest’s three Crawlers move into a crafted 
 <p>A Breathbloom is open and glowing (light 6) wherever its domain lives. Its comparator signal is its place in the domain: 15 at the centre falling evenly to 1 at the edge, plus up to 2 from the Breath Tide at full moon, never past 15. Outside a domain it is shut. A placed Heart’s zone keeps blooms open but gives them no power.</p>
 <p>A Grazer that drifts within 1.5 blocks of an open bloom eats it, and the bloom stays shut for a day. A bottle of dragon’s breath used on a bloom plants a new bud within 3 blocks. Blooms root only in Breath Moss, so a wild bloom brings its own block of it.</p>
 <h3>They hold XP ${st('Built')}</h3>
-<p>Since PR 233 an open bloom condenses the dragon’s presence into XP: one orb’s worth (2 XP) every 2 minutes, up to 8 held (16 XP). A player within 4 blocks, or a redstone signal at the bloom or its soil, makes it let go of everything as one orb. The orb drops under the soil when that space is open, so a hopper or collector under a bed of blooms is a slow XP farm. A shut bloom keeps what it holds.</p>
-<p class="small">Config: <code>breathbloom.*</code> (<code>xpTicks</code> 2400, <code>xpAmount</code> 2, <code>xpStoreMax</code> 8, <code>xpReleaseRadius</code> 4, <code>spentTicks</code> 24000).</p>`},
+<p>Since PR 233 an open bloom condenses the dragon’s presence into XP: one orb’s worth (2 XP) every 4 minutes since Dec 20 (it was 2), up to 8 held (16 XP). A packed bed shares: all the blooms in a 9 × 17 × 9 box condense no more than 8 blooms’ worth between them, so a wild patch is untouched and a stacked farm is no longer endless. A player within 4 blocks, or a redstone signal at the bloom or its soil, makes it let go of everything as one orb. The orb drops under the soil when that space is open, so a hopper or collector under a bed of blooms is a slow XP farm. A shut bloom keeps what it holds.</p>
+<p class="small">Config: <code>breathbloom.*</code> (<code>xpTicks</code> 4800, <code>xpAmount</code> 2, <code>xpCrowdShare</code> 8, <code>xpCrowdRadius</code> 4, <code>xpCrowdHeight</code> 8, <code>xpStoreMax</code> 8, <code>xpReleaseRadius</code> 4, <code>spentTicks</code> 24000).</p>`},
 {title:'Breathblooms at work', html:`
 ${fig('living_bloom','Eight blooms on a line from the Eyrie to the domain’s edge, each with a comparator and its dust. Each label shows the signal and the XP held. Slide the moon for the tide, let a Grazer eat one, place a Heart, walk past to take their XP, or kill the dragon and resummon it.', sliders(['moon','Moon','0','100','50'])+btn('graze','A Grazer feeds')+btn('heart','Place a Heart')+btn('release','Walk past')+btn('kill','Kill the dragon')+btn('resummon','Resummon'), 'tall')}`},
 {title:'Domain Coral', html:`

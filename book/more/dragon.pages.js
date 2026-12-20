@@ -161,12 +161,12 @@ ${pfig('dragon_clouds','One interval a second, a cloud’s minute as four second
 <p>The bolts are shown only to players near the Roost and do nothing: no fire, no damage, no charged creepers, no copper or rod effects. They are weather, not a weapon.</p>
 <h3>What falls in the Roost</h3>
 ${tb(['What','How much'],[
-['XP orbs from the flying dragon','2 XP every 100 ticks (5 s)'],
+['XP orbs from the flying dragon','4 XP every 100 ticks (5 s; 2 before Dec 20)'],
 [I('dragon-scale','Dragon Scale'),'One per perch cycle (every 6,000 to 9,600 ticks), unless 16 lie loose already'],
 [I('breath','Breath clouds'),'4× as often and 4× as many as elsewhere'],
 ['Grazer herds, Wyrms, coral on every surface','Densest here']])}
 <p>A patient player can sit in the Roost and leave with levels, scales and bottles without striking the dragon once. An hour there matches the scales of a kill.</p>
-<p class="small">Config: <code>roost.roostRadius</code> 80, <code>stormCalm</code> 600, <code>stormWild</code> 100, <code>xpTrailInterval</code> 100, <code>xpTrailValue</code> 2, <code>maxLooseScales</code> 16.</p>`},
+<p class="small">Config: <code>roost.roostRadius</code> 80, <code>stormCalm</code> 600, <code>stormWild</code> 100, <code>xpTrailInterval</code> 100, <code>xpTrailValue</code> 4, <code>maxLooseScales</code> 16.</p>`},
 
 {title:'The Roost storm', html:`
 ${fig('dragon_roost','The Roost with its dragon circling. Break crystals and the storm speeds up, from a strike every 30 s to one every 5 s (shown 20× faster here). XP falls from the dragon and a scale drops now and then.', btn('crystal','Break a crystal')+btn('crown','Crown the pillars'), 'tall')}`},
