@@ -67,13 +67,16 @@ public final class LatticeTravel {
     /** Travellers seen not crouching since they came into the Lattice: only their crouch counts toward leaving. */
     private static final java.util.Set<java.util.UUID> RELEASED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** A 1×2 cell of barrier around the parking spot, so the traveller cannot walk off. */
-    private static void buildCell(ServerLevel lattice, Vec3 at) {
+    /** Air blocks over the parking spot's floor: room for a jump (w5 B: a jump turns a trip aside), which a 2-high cell capped at 0.2. */
+    public static final int CELL_HEIGHT = 3;
+
+    /** A 1×{@link #CELL_HEIGHT} cell of barrier around the parking spot, so the traveller cannot walk off. */
+    public static void buildCell(ServerLevel lattice, Vec3 at) {
         BlockPos b = BlockPos.containing(at);
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
-                for (int dy = -1; dy <= 2; dy++) {
-                    boolean inside = dx == 0 && dz == 0 && (dy == 0 || dy == 1);
+                for (int dy = -1; dy <= CELL_HEIGHT; dy++) {
+                    boolean inside = dx == 0 && dz == 0 && dy >= 0 && dy < CELL_HEIGHT;
                     lattice.setBlock(b.offset(dx, dy, dz), inside ? Blocks.AIR.defaultBlockState() : Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
     }

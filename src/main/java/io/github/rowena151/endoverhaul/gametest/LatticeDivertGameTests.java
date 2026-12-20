@@ -112,6 +112,23 @@ public final class LatticeDivertGameTests {
         h.succeed();
     }
 
+    /**
+     * The parking cell leaves room for the jump that turns a trip aside: a real player's jump is stopped by the cell's
+     * ceiling, and under a 2-high cell it rose 0.2, never the divertRise the server waits for (game tests teleport).
+     */
+    @GameTest(template = "empty5")
+    public static void theParkingCellLeavesRoomForAJump(GameTestHelper h) {
+        BlockPos floor = new BlockPos(2, 1, 2);
+        LatticeTravel.buildCell(h.getLevel(), net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(floor)));
+        int air = 0;
+        while (air < 8 && h.getBlockState(floor.above(air)).isAir()) air++;
+        h.assertTrue(h.getBlockState(floor.below()).is(Blocks.BARRIER), "no floor under the parking spot");
+        h.assertTrue(h.getBlockState(floor.above(air)).is(Blocks.BARRIER), "no ceiling over the parking spot");
+        // Standing height 1.8, plus the rise that counts as a jump, must fit under the ceiling.
+        h.assertTrue(air - 1.8 > LatticeSkyConfig.divertRise(), "a jump in the cell can rise only " + (air - 1.8) + ", divertRise is " + LatticeSkyConfig.divertRise());
+        h.succeed();
+    }
+
     /** A 3x3 well (Heart in the middle) in a rim and a little end stone ground, at End ({@code x}, 200, {@code z}). */
     private static BlockPos well(ServerLevel end, int x, int z) {
         BlockPos h = new BlockPos(x, 200, z);
