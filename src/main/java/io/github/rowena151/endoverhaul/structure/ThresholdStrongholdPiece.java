@@ -574,7 +574,8 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         mural(33, 5, 24, Direction.EAST, 2, 5, 3);
         for (int x = 26; x <= 30; x++) set(x, 1, 29, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
-        lectern(28, 1, 23, Direction.SOUTH, 2);
+        // When deep, the lectern stands aside from where the map room's ceiling came down ({@link #decay}), so the book survives.
+        lectern(deep ? 25 : 28, 1, 23, Direction.SOUTH, 2);
         fill(28, 5, 26, 28, 5, 26, CHAIN);
         lantern(28, 4, 26);
         if (!deep) {

@@ -233,8 +233,9 @@ public class RiftCryptPiece extends RuinBuild {
         candles(11, 2, -1, 80);
         candles(11, 2, 1, 81);
         mural(12, 4, -1, Direction.EAST, (int) (rand(3) * 8), 3, 2);
-        set(8, 4, 0, CHAIN);
-        set(8, 3, 0, SOUL_LANTERN);
+        // Hung high and to one side, clear of the line from the door to the vault.
+        set(8, 4, -2, SOUL_LANTERN);
+        set(8, 4, 2, SOUL_LANTERN);
     }
 
     private void ossuary() {
