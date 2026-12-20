@@ -1130,6 +1130,9 @@ public final class EndOverhaulConfig {
         SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
         b.pop();
+        b.comment("The Lattice shows the road (docs/07): passing wells, a glimpse of the far end, turning aside to a passing well.").push("latticeSky");
+        LatticeSkyConfig.define(b); // wellRange, maxWells, glimpseRange, divertCone, divertsPerTrip, ...
+        b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
         OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
