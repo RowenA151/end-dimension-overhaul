@@ -150,6 +150,13 @@ public final class AimedTravelGameTests {
                 : io.github.rowena151.endoverhaul.first.Wells.nearest(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
         h.assertTrue(well.isPresent() == expect.isPresent() && (expect.isEmpty() || well.get()[0] == expect.get()[0] && well.get()[1] == expect.get()[1]),
                 "unaimed, the drink is not bound along the well road");
+        // The drink's chat line is measured from where it was drunk: 1,200 blocks east and 1,200 north reads northeast, about 1,700.
+        var line = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.boundLine(100.5, 100.5, new int[] {1300, -1100});
+        h.assertTrue(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                && tc.getArgs().length == 2 && tc.getArgs()[0] instanceof net.minecraft.network.chat.Component w
+                && w.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents wc
+                && wc.getKey().equals("message.endoverhaul.well_entry.dir.northeast") && "1,700".equals(tc.getArgs()[1]),
+                "the drink's line is wrong: " + line.getString());
         // Sneak-used, it unseals into First Liquid as before.
         p.setShiftKeyDown(true);
         p.getMainHandItem().use(end, p, InteractionHand.MAIN_HAND);

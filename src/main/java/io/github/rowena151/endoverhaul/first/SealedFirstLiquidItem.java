@@ -82,6 +82,14 @@ public class SealedFirstLiquidItem extends TooltipItem {
         return Wells.nearest(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
     }
 
+    /** The drink's chat line: the compass word from End (x, z) to {@code to} and the distance rounded to tens. */
+    public static net.minecraft.network.chat.MutableComponent boundLine(double x, double z, int[] to) {
+        double dx = to[0] - x, dz = to[1] - z;
+        return Component.translatable("message.endoverhaul.sealed_liquid.bound",
+                Component.translatable("message.endoverhaul.well_entry.dir." + io.github.rowena151.endoverhaul.lattice.WellRoute.COMPASS[io.github.rowena151.endoverhaul.lattice.WellRoute.compass(dx, dz)]),
+                String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.sqrt(dx * dx + dz * dz) / 10.0) * 10));
+    }
+
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!(level instanceof ServerLevel sl) || !(entity instanceof ServerPlayer p)) return stack;
@@ -90,12 +98,11 @@ public class SealedFirstLiquidItem extends TooltipItem {
         boolean locked = StarLock.of(p).isPresent();
         sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8F, 0.8F);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getEyeY() - 0.3, p.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
+        // Measured from where they drink: once in the Lattice they stand at its parking spot, not in the End.
+        double fromX = p.getX(), fromZ = p.getZ();
         if (!LatticeTravel.enterGuided(p, to.get()[0], to.get()[1])) return stack;
         if (locked) StarLock.clear(p);
-        double dx = to.get()[0] - p.getX(), dz = to.get()[1] - p.getZ();
-        p.displayClientMessage(Component.translatable("message.endoverhaul.sealed_liquid.bound",
-                Component.translatable("message.endoverhaul.well_entry.dir." + io.github.rowena151.endoverhaul.lattice.WellRoute.COMPASS[io.github.rowena151.endoverhaul.lattice.WellRoute.compass(dx, dz)]),
-                String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.sqrt(dx * dx + dz * dz) / 10.0) * 10)).withStyle(ChatFormatting.DARK_AQUA), false); // chat: the action bar is lost behind the Lattice's loading
+        p.displayClientMessage(boundLine(fromX, fromZ, to.get()).withStyle(ChatFormatting.DARK_AQUA), false); // chat: the action bar is lost behind the Lattice's loading
         p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
         if (p.getAbilities().instabuild) return stack;
         stack.shrink(1);
