@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
@@ -29,7 +30,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * may write. Leaves chunks with a structure on or by them alone.
  */
 public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL;
+    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL;
 
     public ObsidianOutcropFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -42,23 +43,38 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
         if (!PatchLand.free(level, cx, cz)) return false;
-        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.OBSIDIAN_WASTES, PatchLand.OBSIDIAN_HEADROOM);
-        if (land.land == 0) return false;
+        PatchLand land = PatchLand.withSpill(level, cx, cz, ModPatchBiomes.OBSIDIAN_WASTES, PatchLand.OBSIDIAN_HEADROOM);
+        if (land.land == 0 && land.spilled == 0) return false;
         ClusterLattice l = EndLattice.forSeed(seed);
         if (!EyrieGen.clear(seed, land.x0 + 8, land.z0 + 8)) return false; // nothing in a nest's breath-cleared ground
+        double[] depth = land.depths((x, z) -> EndBiomes.patchDepth(l, x, z, EndZones.Zone.OBSIDIAN));
         double life = EndBiomes.potential(l, land.x0 + 8, land.z0 + 8);
         double crying = EndOverhaulConfig.obsidianCryingQuiet() + (EndOverhaulConfig.obsidianCryingAlive() - EndOverhaulConfig.obsidianCryingQuiet()) * life;
-        boolean changed = ground(level, land, seed, crying);
+        boolean changed = ground(level, land, seed, crying, depth);
         java.util.List<Integer> feet = land.inner(3);
         if (feet.isEmpty()) return changed;
+        double ramp = EndOverhaulConfig.obsidianEdgeRamp();
+        // every roll keeps its draws whatever the depth, then thins by the patch's fade at its foot (the middle stays dense)
         int outcrops = r.nextInt(EndOverhaulConfig.obsidianOutcrops() + 1);
-        for (int n = 0; n < outcrops && !feet.isEmpty(); n++) changed |= outcrop(level, r, land, feet.get(r.nextInt(feet.size())), crying);
-        if (r.nextDouble() < EndOverhaulConfig.obsidianRidgeChance()) changed |= ridge(level, r, land, feet.get(r.nextInt(feet.size())), crying);
+        for (int n = 0; n < outcrops; n++) {
+            int i = feet.get(r.nextInt(feet.size()));
+            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= outcrop(level, r, land, i, crying);
+        }
+        if (r.nextDouble() < EndOverhaulConfig.obsidianRidgeChance()) {
+            int i = feet.get(r.nextInt(feet.size()));
+            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= ridge(level, r, land, i, crying);
+        }
         int shards = r.nextInt(EndOverhaulConfig.obsidianShards() + 1);
-        for (int n = 0; n < shards && !feet.isEmpty(); n++) changed |= shard(level, r, land, feet.get(r.nextInt(feet.size())), crying);
+        for (int n = 0; n < shards; n++) {
+            int i = feet.get(r.nextInt(feet.size()));
+            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= shard(level, r, land, i, crying);
+        }
         if (r.nextDouble() < EndOverhaulConfig.obsidianSpikeChance()) {
             java.util.List<Integer> mid = land.inner(5);
-            if (!mid.isEmpty()) changed |= spike(level, r, land, mid.get(r.nextInt(mid.size())), crying);
+            if (!mid.isEmpty()) {
+                int i = mid.get(r.nextInt(mid.size()));
+                if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= spike(level, r, land, i, crying);
+            }
         }
         return changed;
     }
@@ -68,17 +84,29 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         return (r.nextDouble() < crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState();
     }
 
-    /** Patches of obsidian ground over the End Stone, by a fine noise: a pure function of seed and position. */
-    static boolean ground(WorldGenLevel level, PatchLand land, long seed, double crying) {
+    /**
+     * Patches of obsidian ground over the End Stone, by a fine noise: a pure function of seed and position. The share
+     * ramps in from the patch's edge ({@code obsidian.edgeRamp}) and a little spills onto the End Wastes next door as
+     * scattered specks ({@code edgeSpill}, {@code spillShare}), so the cover fades instead of stopping on the biome line.
+     */
+    static boolean ground(WorldGenLevel level, PatchLand land, long seed, double crying, double[] depth) {
         double share = EndOverhaulConfig.obsidianGroundShare();
         if (share <= 0) return false;
+        double ramp = EndOverhaulConfig.obsidianEdgeRamp(), spill = EndOverhaulConfig.obsidianEdgeSpill(), spillShare = EndOverhaulConfig.obsidianSpillShare();
         boolean changed = false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
-            int y = land.tops[i];
-            if (y == Integer.MIN_VALUE) continue;
             int x = land.x0 + (i & 15), z = land.z0 + (i >> 4);
-            if (GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20) <= 1 - share) continue;
+            int y = land.tops[i];
+            if (y != Integer.MIN_VALUE) {
+                double s = share * EndZones.coverShare(Math.max(1e-9, depth[i]), ramp, spill, spillShare);
+                if (GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20) <= 1 - s) continue;
+            } else {
+                y = land.spill[i];
+                if (y == Integer.MIN_VALUE) continue;
+                double s = share * EndZones.coverShare(Math.min(0, depth[i]), ramp, spill, spillShare); // a Wastes quart over the noise's edge counts as the edge
+                if (s <= 0 || GroundMath.unit(seed ^ SPILL_SALT, x, 0, z) >= s) continue;
+            }
             boolean cry = GroundMath.unit(seed ^ GROUND_SALT, x, y, z) < crying;
             level.setBlock(m.set(x, y, z), (cry ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), Block.UPDATE_CLIENTS);
             changed = true;

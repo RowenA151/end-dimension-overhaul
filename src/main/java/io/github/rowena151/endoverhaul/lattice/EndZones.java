@@ -53,8 +53,8 @@ public final class EndZones {
      * @param clearRamp   End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in
      */
     public record Fen(int scale, double cover, double coverDomain, double domainBand, double clearRamp) {
-        public static final Fen DEFAULT = new Fen(144, 0.05, 0.07, 0.5, 96);
-        public static final Fen NONE = new Fen(144, 0, 0, 0.5, 96);
+        public static final Fen DEFAULT = new Fen(240, 0.05, 0.07, 0.5, 96);
+        public static final Fen NONE = new Fen(240, 0, 0, 0.5, 96);
 
         public boolean on() {
             return cover > 0 || coverDomain > 0;
@@ -72,8 +72,8 @@ public final class EndZones {
      * @param mushroomCover share of the Wastes in Mushroom patches (rare; Mushroom wins where both would be)
      */
     public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
-        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 256, 0.035);
-        public static final Patches NONE = new Patches(192, 0, 0.65, 256, 0);
+        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 448, 0.045);
+        public static final Patches NONE = new Patches(192, 0, 0.65, 448, 0);
     }
 
     /**
@@ -369,6 +369,72 @@ public final class EndZones {
     private static double smooth(double t) {
         t = Math.max(0, Math.min(1, t));
         return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * Rough End blocks per patch-rank unit near an Obsidian patch's edge, per block of the patch noise's grid: a rank
+     * margin of {@code m} on a grid of {@code scale} lies about {@code m * RANK_BLOCKS * scale} blocks in (0.08 on 192 is
+     * ~24 at the median edge, EndZonesTest). Used only to put a domain's inner limit, an End-block distance, on the same
+     * footing as the noise's margin, so the patch fades out before it too; a property of the noise, not a tuning number.
+     */
+    static final double RANK_BLOCKS = 1.5;
+
+    /**
+     * How far into an Obsidian ({@link Zone#OBSIDIAN}) or Duskcap ({@link Zone#MUSHROOM}) patch End (x, z) lies, in
+     * patch-rank units (w4 audit B1): positive inside, 0 or less outside, and smooth across the edge, so world gen can
+     * ramp a patch's cover and growth in from its edge and spill a little of it onto the Wastes next door, as
+     * {@link #fenDepth} and {@link #invertedDepth} do. -1 in the Eyrie's clearing and a Margin (where the zone never is).
+     * It shrinks toward whatever cuts the patch: an Obsidian patch fades out before a Duskcap patch (which wins there)
+     * and a domain's inner limit; both fade out before a Grove pocket, an Inverted Shelf patch and a Fen patch. Ignores
+     * the Ribbons and the Shelf (their own edges follow terrain and distance). Positive exactly where the patch noise and
+     * those rules would make the zone, the Ribbons, the Shelf and the deep Wastes aside.
+     */
+    public static double patchDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites, Patches p, Inverted inv, Fen fen, Zone which) {
+        if (which != Zone.OBSIDIAN && which != Zone.MUSHROOM) throw new IllegalArgumentException("not a patch zone: " + which);
+        long seed = lattice.seed();
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        double mush = p.mushroomCover() > 0 ? GroundMath.patchRank(seed ^ MUSHROOM_SALT, ix, iz, p.mushroomScale()) - (1 - p.mushroomCover()) : -1;
+        double d;
+        double e = lattice.settings().endScale();
+        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
+        if (which == Zone.MUSHROOM) d = mush;
+        else {
+            if (p.obsidianCover() <= 0) return -1;
+            d = GroundMath.patchRank(seed ^ OBSIDIAN_SALT, ix, iz, p.obsidianScale()) - (1 - p.obsidianCover());
+            d = Math.min(d, -mush);
+            double ox = x / e, oz = z / e, perRank = RANK_BLOCKS * Math.max(1, p.obsidianScale());
+            for (Domain dm : around)
+                if (dm.radius() > 0) d = Math.min(d, (dm.distance(ox, oz) - dm.radius() * p.obsidianInner()) * e / perRank);
+        }
+        if (d <= -1) return d;
+        if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
+        double g = groveStrength(lattice, around, x, z, r);
+        d = Math.min(d, -g);
+        double iv = invertedRank(lattice, around, x, z, r, sites, inv);
+        d = Math.min(d, -iv);
+        double fr = fenRank(lattice, around, x, z, r, sites, fen);
+        return Math.min(d, -fr);
+    }
+
+    /**
+     * The share of a patch's full cover and growth at depth {@code depth} (from {@link #patchDepth}): eased in from 0 at
+     * the edge to 1 at {@code edgeRamp} rank units in. 0 outside.
+     */
+    public static double patchFade(double depth, double edgeRamp) {
+        if (depth <= 0) return 0;
+        return edgeRamp <= 0 ? 1 : smooth(depth / edgeRamp);
+    }
+
+    /**
+     * The share of a patch's full ground cover a column at depth {@code depth} gets (w4 audit B1). Inside, it eases from
+     * {@code spillShare} at the edge up to 1 at {@code edgeRamp} in; outside, the Wastes next door keep {@code spillShare}
+     * at the edge, thinning to none at {@code edgeSpill} out. Continuous across the edge, never above 1.
+     */
+    public static double coverShare(double depth, double edgeRamp, double edgeSpill, double spillShare) {
+        double s = Math.max(0, Math.min(1, spillShare));
+        if (depth > 0) return s + (1 - s) * patchFade(depth, edgeRamp);
+        if (edgeSpill <= 0 || s <= 0) return 0;
+        return s * (1 - smooth(-depth / edgeSpill));
     }
 
     /** End Wastes, or an Obsidian or Mushroom patch over it (V1-I). */

@@ -2,6 +2,10 @@ package io.github.rowena151.endoverhaul.patchbiome;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
@@ -23,7 +27,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * with a structure on or by them alone.
  */
 public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long GROUND_SALT = 0x5BE0CD19137E2179L;
+    private static final long GROUND_SALT = 0x5BE0CD19137E2179L, SPILL_SALT = 0x7137449123EF65CDL;
 
     public DuskcapFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -36,23 +40,30 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
         if (!PatchLand.free(level, cx, cz)) return false;
-        PatchLand land = PatchLand.of(level, cx, cz, ModPatchBiomes.DUSKCAP_FOREST, headroom());
-        if (land.land == 0) return false;
+        PatchLand land = PatchLand.withSpill(level, cx, cz, ModPatchBiomes.DUSKCAP_FOREST, headroom());
+        if (land.land == 0 && land.spilled == 0) return false;
         if (!EyrieGen.clear(seed, land.x0 + 8, land.z0 + 8)) return false; // nothing in a nest's breath-cleared ground
-        boolean changed = ground(level, land, seed);
+        ClusterLattice l = EndLattice.forSeed(seed);
+        double[] depth = land.depths((x, z) -> EndBiomes.patchDepth(l, x, z, EndZones.Zone.MUSHROOM));
+        boolean changed = ground(level, land, seed, depth);
+        double ramp = EndOverhaulConfig.mushroomEdgeRamp();
+        // the rolls keep their draws whatever the depth, then thin by the patch's fade at the foot: the forest's middle stays dense
         if (r.nextDouble() < EndOverhaulConfig.mushroomGiantChance()) {
             java.util.List<Integer> mid = land.inner(5);
             if (!mid.isEmpty()) {
                 int i = mid.get(r.nextInt(mid.size()));
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
-                changed |= giant(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), min + r.nextInt(max - min + 1));
+                int h = min + r.nextInt(max - min + 1);
+                if (r.nextDouble() < EndZones.patchFade(depth[i], ramp))
+                    changed |= giant(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), h);
             }
         }
         java.util.List<Integer> feet = land.inner(2);
         int stalks = r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
         for (int n = 0; n < stalks && !feet.isEmpty(); n++) {
             int i = feet.remove(r.nextInt(feet.size()));
-            changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
+            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp))
+                changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
         }
         return changed;
     }
@@ -69,17 +80,29 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     /** The most a giant's cap rises over its stalk's top: round(max(1.5, 9 / 2.6)). */
     static final int CAP_RISE = 3;
 
-    /** Mycelium in patches over the End Stone, by a fine noise: a pure function of seed and position. */
-    private static boolean ground(WorldGenLevel level, PatchLand land, long seed) {
+    /**
+     * Mycelium in patches over the End Stone, by a fine noise: a pure function of seed and position. The share ramps in
+     * from the patch's edge ({@code mushroom.edgeRamp}) and a little spills onto the End Wastes next door as scattered
+     * specks ({@code edgeSpill}, {@code spillShare}), so the forest floor fades out instead of stopping on the biome line.
+     */
+    private static boolean ground(WorldGenLevel level, PatchLand land, long seed, double[] depth) {
         double share = EndOverhaulConfig.mushroomGroundShare();
         if (share <= 0) return false;
+        double ramp = EndOverhaulConfig.mushroomEdgeRamp(), spill = EndOverhaulConfig.mushroomEdgeSpill(), spillShare = EndOverhaulConfig.mushroomSpillShare();
         boolean changed = false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
-            int y = land.tops[i];
-            if (y == Integer.MIN_VALUE) continue;
             int x = land.x0 + (i & 15), z = land.z0 + (i >> 4);
-            if (GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20) <= 1 - share) continue;
+            int y = land.tops[i];
+            if (y != Integer.MIN_VALUE) {
+                double s = share * EndZones.coverShare(Math.max(1e-9, depth[i]), ramp, spill, spillShare);
+                if (GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20) <= 1 - s) continue;
+            } else {
+                y = land.spill[i];
+                if (y == Integer.MIN_VALUE) continue;
+                double s = share * EndZones.coverShare(Math.min(0, depth[i]), ramp, spill, spillShare); // a Wastes quart over the noise's edge counts as the edge
+                if (s <= 0 || GroundMath.unit(seed ^ SPILL_SALT, x, 0, z) >= s) continue;
+            }
             level.setBlock(m.set(x, y, z), Blocks.MYCELIUM.defaultBlockState(), Block.UPDATE_CLIENTS);
             changed = true;
         }
